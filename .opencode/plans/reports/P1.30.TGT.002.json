@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.30.TGT.002",
+  "task": "P1.30 Follow-Up Attack — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.",
+  "layer": "TGT",
+  "rawRef": "hsr-data/characters.json#/40/skills/122004",
+  "expected": "Feixiao Talent FUA triggers only once per turn and hits the primary target of the triggering ally attack.",
+  "actual": "Two ally attacks inside one turn produced exactly 1 Feixiao ACTION_START/followUpAttack; every DAMAGE_DEALT/fua targeted the primary enemy.",
+  "deviation": "Before fix: 2 FUA action starts, the second empty with no damage.",
+  "rootCause": "src/core/kits/hunt.ts:820 — once-per-turn gate was checked inside thunderhuntFua after the action logger had already started.",
+  "fix": "Moved the !rt.fuaThisTurn check into the onAfterAttack start condition so blocked activations emit no action.",
+  "verification": [
+    "focused check P1.30.TGT.002 in tests/regression/follow-up-attack.ts",
+    "rtk npm test -- follow-up-attack.ts: 12/12",
+    "rtk npm test: 3574 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

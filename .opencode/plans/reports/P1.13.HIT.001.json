@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.13.HIT.001",
+  "task": "P1.13 CRIT Rate — проверить caps, conditional rate, force crit, guarantee window.",
+  "layer": "HIT",
+  "rawRef": "hsr-data/data/lightcones.json#/23012/refinements: 'When the wearer's Basic ATK or Skill DMG does not result in a CRIT Hit'; src/core/entities/Unit.ts#HitOpts.abilityType",
+  "expected": "Sleep Like the Dead must trigger only after a non-CRIT Basic ATK or Skill DMG. Ultimate must not trigger it. A retyped FUA whose ability identity is Basic must trigger it; Basic DMG carrying Ultimate identity must not. S1 buff value is 0.36.",
+  "actual": "Ability-identity probes: ult=0 skill=1#4/0.36 fua/basic=1#4/0.36 basic/ult=0. BUFF_APPLIED event #4 carries payload mods critRate=0.36 for valid Basic/Skill non-CRIT hits.",
+  "deviation": "Before fix the cone hook fired on any non-CRIT hit because it had no ability-type argument; Ultimate and retyped non-Basic/Skill hits could grant the CRIT Rate buff.",
+  "rootCause": "src/core/gear.ts:142 GearDef.onNonCrit omitted ability; src/core/gear.ts:820 sleep_like_dead.onNonCrit gated only by DmgType; src/core/combat/DamagePipeline.ts:178 invoked cone onNonCrit without ctx.ability.",
+  "fix": "Added AbilityType to GearDef.onNonCrit, passed ctx.ability from DamagePipeline, and gated sleep_like_dead.onNonCrit on ability basic/skill with a three-wearer-turn cooldown; updated the golden cone-hook call.",
+  "verification": [
+    "P1.13.HIT.001 — rtk npm test -- crit-rate.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 47/47",
+    "rtk npm test -- corpus.ts: 325/325",
+    "rtk npm test: 3414 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing TS2307 sharp errors"
+  ],
+  "status": "verified"
+}

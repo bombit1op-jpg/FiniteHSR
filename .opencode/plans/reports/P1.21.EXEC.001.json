@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.21.EXEC.001",
+  "task": "P1.21 Effect Hit Rate — проверить всех дебафферов и формулу шанса.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Effect Hit Rate.md:5,9; docs/combat_mechanics/Debuff RES.md:5,9",
+  "expected": "Shared applyDebuff multiplies base chance by (1+EHR_Attacker), (1−Effect RES_Target) and (1−Debuff RES_Target), caps to [0,1], then rolls once. Burn-immune target must resist; target with 50% Effect RES and 50% Burn RES at 150% chance lands on roll 0.3; 200% base chance lands on roll 0.99.",
+  "actual": "Focused probe P1.21.EXEC.001: immune target 0 landed debuffs on roll 0.4; half RES+half Burn RES chance=0.375 landed on roll 0.3; uncapped 2× chance landed on roll 0.99; formulaLanded=2. Case passed. Runtime formula at src/core/simulator.ts:482-487.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.21.EXEC.001 in tests/regression/effect-hit-rate.ts",
+    "rtk npm test -- effect-hit-rate.ts: 9/9",
+    "rtk npm test: 3485 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: Damage/Timeline/Break sections passed; no failures surfaced",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

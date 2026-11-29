@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.22.LOG.001",
+  "task": "P1.22 Effect RES — проверить target RES и debuff RES раздельно.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Effect RES.md:5,9; docs/combat_mechanics/Debuff RES.md:5,9,382-389; tests/_helpers/allyProbe.ts#/unitState",
+  "expected": "RESISTS NOTE must print the fully resolved combined chance, including buff-based Control RES: 1 × 1.25 × 0.8 × (1 − 0.25) × (1 − 0.35) = 0.4 → '(40% chance)'. A logger snapshot must include the synthetic target and its p122_cc controlRes=0.35 buff.",
+  "actual": "Focused probe: NOTE eventId=1, raw='вњ• p122_log_tgt RESISTS P1.22 Logged Control (40% chance)'; snapshotId=snap-1; unitState(p122_log_tgt).buffs=[p122_cc controlRes=0.35]. Case passed.",
+  "deviation": "Pre-fix NOTE printed 75% because debuffResMult ignored controlRes, and snapshot lookup returned no target because the synthetic units were not registered in logSim.roster.",
+  "rootCause": "src/core/combat/StatResolver.ts:90-96 ignored buff-based controlRes; tests/regression/effect-res.ts probe did not push logSrc/logTgt into logSim.roster.",
+  "fix": "Shared resolver now applies controlRes; probe registers both synthetic units with logSim.roster.push(logSrc, logTgt) before applyDebuff and snapshot().",
+  "verification": [
+    "focused check P1.22.LOG.001 in tests/regression/effect-res.ts",
+    "rtk npm test -- effect-res.ts: 20/20",
+    "rtk npm test: 3492 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED after golden refresh",
+    "rtk npm run lab: exit true; no failures surfaced",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -25,6 +25,7 @@ export type Action = { kind: 'basic' } | { kind: 'skill'; targetId?: string } | 
 /** damage category reaching an ally through a loss interceptor (Arlan A6 Repel ignores DoTs).
  *  'dot' = DoT tick, 'add' = Additional DMG (Entanglement), 'attack' = direct hit / bounce. */
 export type LossKind = 'dot' | 'add' | 'attack'
+export type LossInterceptor = (u: Unit, dmg: number, kind: LossKind, source?: Unit) => number
 
 /** Primitives a kit may call. Implemented by Simulator. */
 export interface SimApi {
@@ -86,6 +87,7 @@ export interface SimApi {
   addTargetOverride(attacker: Unit, forced: Unit, turns: number): void
   /** clear any forced-target mark on `attacker` before it expires */
   removeTargetOverride(attacker: Unit): void
+  removeTargetOverridesFrom(sourceId: string): void
   addBuff(u: Unit, b: Buff): void
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED). Kits MUST NOT push into
    *  `unit.dots` directly — that leaves the events unemitted and the log blind until first tick. */
@@ -95,9 +97,11 @@ export interface SimApi {
   /** decrement a unit's timed buffs by `by`, firing onBuffExpire for each that ends; returns the count
    *  decremented. The single expiry path — also used for units without a turn timer (Little Ica). */
   expireBuffs(u: Unit, by?: number): number
+  fireBuffExpire(u: Unit, b: Buff): void
   advance(u: Unit, pct: number): void
   delay(u: Unit, pct: number): void
   setSpeedDynamic(u: Unit, spd: number): void
+  ahaSync(a: Unit): void
 
   gainEnergy(u: Unit, base: number, reason?: string): void
   /** flat energy regen — NOT multiplied by ERR (light cones / sets / wave-start / techniques) */
@@ -106,6 +110,8 @@ export interface SimApi {
    *  (enemy "drain %Max Energy" abilities). Emits ENERGY_LOSS when any is removed. */
   loseEnergy(u: Unit, base: number): void
   heal(u: Unit, amount: number, src?: Unit): void
+  applyCorrosion(source: Unit, target: Unit, amount: number, abilityId?: string, abilityName?: string): void
+  restoreCorrosion(target: Unit, amount: number, src?: Unit): number
   /** §8 typed HP mutation for cost/drain/redirect/set/restore semantics: signed delta (negative =
    *  loss) with explicit bounds, returns the applied delta. Replaces raw `unit.hp -= x` in kits/gear. */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number
@@ -126,10 +132,11 @@ export interface SimApi {
   /**
    * Roll a debuff to land: chance = baseChance × (1+EHR) × (1−Effect RES) × (1−Debuff RES), capped at 1.
    * `kind` opts the roll into the target's Debuff RES for that category (Bleed/Burn/Shock/WindShear/
-   * Freeze/Entanglement/Imprisonment); omit it for debuffs outside those categories. applyFn runs only
-   * on success.
+   * Freeze/Entanglement/Imprisonment/Control); omit it for debuffs outside those categories. applyFn receives
+   * the roll and effective chance; it may return false, or `{ landed: false, chance }`, when a
+   * category gate resolved after the roll rejects it.
    */
-  applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: () => void, name: string, kind?: DebuffCategory): void
+  applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void
 
   /** add an elemental weakness (no-op if already present) and fire ally gear weakness-apply hooks */
   applyWeakness(source: Unit, target: Unit, elem: Elem): void
@@ -138,10 +145,14 @@ export interface SimApi {
   account(name: string, skill: string, dmg: number): void
 
   spendSp(n: number): boolean
+  /** enemy drain: remove up to n SP from the shared pool without ally-spend hooks */
+  drainSp(n: number): void
+  /** consume an alternative resource as equivalent SP use without draining the shared pool */
+  spendEquivalentSp(n: number, resource: string): boolean
   gainSp(n: number): void
   sp(): number
-  /** gain shared team Punchline (Path of Elation) */
-  gainPunchline(n: number): void
+  /** gain/spend shared team Punchline (Path of Elation) */
+  gainPunchline(n: number, source?: Unit | string): void
   /** current shared team Punchline pool */
   punchlinePool(): number
   /** highest the shared pool reached this battle (Aha drains it back to 0) */
@@ -161,6 +172,7 @@ export interface SimApi {
   /** effective combat values (with buffs) */
   effBe(u: Unit): number
   effCritDmg(u: Unit): number
+  effCritDmgSource(u: Unit): number
   effAtk(u: Unit): number
   effDef(u: Unit): number
   /** lowest HP-ratio living ally char (Pearl skill heal target), or undefined if none */
@@ -176,7 +188,7 @@ export interface SimApi {
   rt(u: Unit): KitRuntime
 
   /** immediate extra action without consuming the timeline slot (Seele) */
-  grantExtraTurn(u: Unit): void
+  grantExtraTurn(u: Unit, allowUlt?: boolean): void
   /** §P5 cross-kit action deferral: re-issue an ALREADY-DECIDED action at the current point of the
    *  timeline, classified as an Extra Turn (`ctx.extraRelease`) without granting a further timeline
    *  action. Distinct from `grantExtraTurn`, whose self-granted Extra Turns carry kit-specific
@@ -190,10 +202,13 @@ export interface SimApi {
   /** redirect part of an ally's incoming damage elsewhere; ALL registered interceptors run in order
    *  against the hit's remaining damage and return what each absorbs (Castorice Mooncocoon, Mydei A1).
    *  Each receives the damage `kind` it is consuming (dot / add / attack). */
-  addLossInterceptor(fn: (u: Unit, dmg: number, kind: LossKind) => number, kind?: 'intercept' | 'redirect'): void
-  removeLossInterceptor(fn: (u: Unit, dmg: number, kind: LossKind) => number): void
+  addLossInterceptor(fn: LossInterceptor, kind?: 'intercept' | 'redirect'): void
+  removeLossInterceptor(fn: LossInterceptor): void
   /** run every loss interceptor sequentially (each sees the hit's remaining damage); total absorbed */
-  interceptLoss(u: Unit, dmg: number, kind?: LossKind): number
+  interceptLoss(u: Unit, dmg: number, kind?: LossKind, source?: Unit): number
+  addPreShieldLossInterceptor(fn: LossInterceptor, kind?: 'intercept' | 'redirect'): void
+  removePreShieldLossInterceptor(fn: LossInterceptor): void
+  interceptPreShieldLoss(u: Unit, dmg: number, kind?: LossKind, source?: Unit): number
 
   /** remove the first debuff on u; emits DISPELLED + log; returns true if one was removed (Arlan E2, Sunday A6) */
   dispel(u: Unit): boolean
@@ -201,6 +216,8 @@ export interface SimApi {
   /** deal fixed **True DMG** that ignores DEF/RES/mitigation/vuln (Tribbie E1 etc.).
    *  Applies hp directly, logs, runs kill check; does NOT fire onAfterAttack (no recursion). */
   trueDamage(attacker: Unit, target: Unit, amount: number): void
+
+  atrophyDamage(attacker: Unit, target: Unit, amount: number, opts?: { elem?: Elem; label?: string }): void
 
   /** true while an Ultimate cast triggered outside any unit's turn is resolving */
   ultCastOutOfTurn(): boolean
@@ -219,6 +236,7 @@ export interface SimApi {
 
   /** Fire onAfterAttack hooks across all kits; atkToughRed = attack's toughness damage incl. Broken targets */
   fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean): void
+  fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number): void
   /** Fire the wearer's gear onElationSkill hooks (Diviner once-per-battle team Elation buff); identity = which Elation Skill (sim standard 'great_encore') */
   fireElationSkill(u: Unit, identity?: string): void
   /** Fire the cone onAhaInstant hooks for every living ally char at the start of an Aha Instant */
@@ -318,6 +336,7 @@ export interface HitOpts {  type: DmgType
    *  ATK, an Ultimate whose DMG counts as FUA). Type-keyed boosts/vuln/critDMG of every tag
    *  apply; `type` stays the primary tag for gates, action identity and event `attackType`. */
   also?: DmgType[]
+  afterAttackType?: DmgType
   /** the pressed ability this hit belongs to (Basic ATK / Skill / Ult / …), overriding the
    *  engine's context/derivation. Set it on a hit whose damage type was retyped away from the
    *  ability that produced it (e.g. an Enhanced Basic dealing `fua` DMG still counts as `basic`). */
@@ -353,6 +372,7 @@ export interface HitOpts {  type: DmgType
   /** follow-up strike fired by another unit's attack: stays inside the triggering attack's
    *  sequence, so once-per-attack gates on the trigger (Moze Talent) still hold */
   noSeq?: boolean
+  noAfterAttack?: boolean
   /** extra DEF-ignore on this hit (DoT detonations keep their dot's own defIgnore, e.g. Arcana) */
   defIgnore?: number
   /** allow a hit whose source is already flagged dead — the enemy on-killing-blow death-rattle
@@ -395,6 +415,7 @@ export interface KitDef {
   elem: Elem
   energyMax: number
   base: BaseStats
+  cbDurationBonus?: number
   /** pre-fight Technique (optional) */
   technique?: TechniqueDef
   /** Ultimate readiness gate; absent = `energy >= maxEnergy` */
@@ -441,6 +462,7 @@ export interface KitDef {
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
   onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType): void
+  onAdditionalDamage?(sim: SimApi, attacker: Unit, target: Unit, ctx: KitRuntime, dmg?: number): void
   /** Resolution window for this kit's `onAfterAttack` (§13). Default `hit` = per-hit (historical
    *  order). `attack` = defer to the end of the whole attack, so the attack's own remaining hits
    *  land before an AoE after-attack proc (Yao Guang Great Boon on a Blast). */
@@ -512,8 +534,10 @@ export interface KitDef {
   /** Aha Instant battle event: this character uses their Elation Skill 1 time (Sparxie Great Encore).
    *  Fired by Aha's turn for every Elation-Skill-capable unit, in roster (participant-ID) order. */
   onAhaInstant?(sim: SimApi, u: Unit, ctx: KitRuntime): void
-  /** When an ally character regenerates Energy (fires for ALL kits; Remembrance TB Mem Charge) */
-  onAllyEnergy?(sim: SimApi, unit: Unit, base: number, ctx: KitRuntime): void
+  onAhaEnd?(sim: SimApi, u: Unit, ctx: KitRuntime): void
+  /** When an ally character regenerates Energy: `amount` is pre-cap regen after ERR,
+   *  `gained` is the actual Energy added. Fires for ALL kits. */
+  onAllyEnergy?(sim: SimApi, unit: Unit, amount: number, gained: number, ctx: KitRuntime): void
   /** When a unit gains Certified Banger (fires for ALL kits; Evanescia CB<->Energy exchange) */
   onCbGain?(sim: SimApi, gainer: Unit, pts: number, ctx: KitRuntime): void
   /** When a unit's Certified Banger state expires (fires for ALL kits; Evanescia A6 conversion) */

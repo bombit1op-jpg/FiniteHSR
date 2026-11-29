@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.09.STAT.001",
+  "task": "P1.09 Break Effect — проверить BE источники, cap, break/superbreak/д的花? перевести: проверить вклад BE в Break DMG и Super Break.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Break Effect/text; docs/combat_mechanics/Toughness.md#Break Damage",
+  "expected": "BE from multiple sources contributes additively through the stat resolver; BE 0.3 + 0.5 with 2 stacks must produce eff().be=1.3; no engine-level cap at 360% because raw BE text defines no cap.",
+  "actual": "Probe buff snapshots: probe_be_a=0.3, probe_be_b=0.5x2 stacks; eff(ally).be=1.3. Separate BE=4 probe returned eff().be=4 with no clamping.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.09.STAT.001 — rtk npm test -- break-effect.ts: 17/17",
+    "rtk npm test: 3370 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

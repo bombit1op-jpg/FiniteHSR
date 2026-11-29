@@ -175,11 +175,11 @@
     },
     {
       "id": "ultra_count",
-      "hint": "Canon: Energy-rich kit — a second full Ultimate must be reachable during the battle. Parameters: the Ultimate cost is 350 and every recharge path yields exactly sp_base Energy.",
-      "claim": "Engine: the second full-Energy Ultimate fires the same stance entry (countdown resets via re-registration).",
+      "hint": "Canon: Energy-rich kit — repeated full Ultimates must be reachable during the battle. Parameters: the Ultimate cost is 350 and every recharge path yields exactly sp_base Energy.",
+      "claim": "Engine: repeated full-Energy Ultimates fire the same stance entry (countdown resets via re-registration).",
       "assertion": {
         "assert": "count",
-        "value": 2,
+        "value": 3,
         "of": {
           "type": "NOTE",
           "log": "Aglaea Ultimate: Supreme Stance \\(Joint ATK, countdown SPD 100\\)"

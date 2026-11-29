@@ -86,7 +86,7 @@ body.busy { cursor: progress; }
 }
 /* real local art: badge grows to the icon, chip stays the element-tinted circle */
 .charBadge:has(.gameIcon img) { width: auto; height: auto; border-radius: 8px; background: #0d1117; }
-.pieceBadge { width: 34px; height: 34px; border-radius: 8px; background: #0d1117; }
+.pieceBadge { width: 48px; height: 48px; border-radius: 8px; background: #0d1117; }
 .gearBadge:has(.gameIcon img) { width: auto; height: auto; border-radius: 6px; }
 .gameIcon { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
 .gameIcon img { display: block; border-radius: inherit; }
@@ -94,9 +94,9 @@ body.busy { cursor: progress; }
 /* consistent icon sizes: portrait (team/eidolon) > gear (cone/set) > piece > slot */
 .gameIcon.charIcon img { width: 44px; height: 44px; }
 .gameIcon.gearIcon img { width: 30px; height: 30px; }
-.pieceIconWrap { position: relative; width: 34px; height: 34px; flex: 0 0 34px; }
+.pieceIconWrap { position: relative; width: 48px; height: 48px; flex: 0 0 48px; }
 .pieceIconWrap > img,
-.pieceIconWrap > .iconChip { position: absolute; inset: 0; width: 34px; height: 34px; border-radius: 8px; }
+.pieceIconWrap > .iconChip { position: absolute; inset: 0; width: 48px; height: 48px; border-radius: 8px; }
 .pieceIconWrap > .iconChip { display: flex; align-items: center; justify-content: center; }
 .pieceIconWrap > img { object-fit: contain; }
 .iconChip {
@@ -108,7 +108,7 @@ body.busy { cursor: progress; }
 }
 .gameIcon.charIcon .iconChip { width: 44px; height: 44px; font-size: 15px; }
 .gameIcon.gearIcon .iconChip { width: 30px; height: 30px; font-size: 13px; }
-.gameIcon.pieceIcon .iconChip { width: 34px; height: 34px; border-radius: 8px; font-size: 14px; }
+.gameIcon.pieceIcon .iconChip { width: 48px; height: 48px; border-radius: 8px; font-size: 18px; }
 /* element / path chip (§1) — small, inline with the character name */
 .metaBadge { flex: none; display: inline-flex; align-items: center; }
 .gameIcon.metaIcon img { width: 18px; height: 18px; }
@@ -761,13 +761,17 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #
 .pickConeRarity.r5 { color: #f2c94c; }
 .pickConeRarity.r4 { color: #a78bfa; }
 .pickConeRarity.r3 { color: #5ea9d6; }
-.pickSetCard { display: grid; grid-template-columns: 48px 1fr; align-items: start; gap: 2px 10px; padding: 8px; background: #111a14; border: 1px solid #26352b; border-radius: 10px; cursor: pointer; color: inherit; text-align: left; }
+.pickSetCard { display: grid; grid-template-columns: 64px 1fr; align-items: start; gap: 2px 10px; padding: 8px; background: #111a14; border: 1px solid #26352b; border-radius: 10px; cursor: pointer; color: inherit; text-align: left; }
 .pickSetCard:hover { border-color: #67b97b; background: #17241b; }
 .pickSetCard.current { border-color: #f2c94c; }
-.pickSetCard .gearIcon { grid-row: 1 / span 2; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #0a120d; border-radius: 8px; }
-.pickSetCard .gearIcon img { max-width: 48px; max-height: 48px; object-fit: contain; }
+.pickSetCard .gearIcon { grid-row: 1 / span 2; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: #0a120d; border-radius: 8px; }
+.pickSetCard .gearIcon img { width: 64px; height: 64px; max-width: 64px; max-height: 64px; object-fit: contain; }
+.pickSetCard .gearIcon .iconChip { width: 64px; height: 64px; border-radius: 8px; font-size: 24px; }
+.setPickerBtn .ddOptIcon { width: 32px; height: 32px; }
+.setPickerBtn.ddNone { justify-content: center; padding-left: 28px; }
+.setPickerBtn.ddNone .ddOptLabel { text-align: center; }
 .pickSetName { grid-column: 2; font-size: 12px; font-weight: 700; color: #dbe8de; }
-.pickSetEffect { grid-column: 2; font-size: 11px; line-height: 1.35; color: #9fb2a4; }
+.pickSetEffect { grid-column: 2; font-size: 10px; line-height: 1.25; color: #9fb2a4; }
 .pickSetPct { color: #ffb84d; font-weight: 700; }
 .pickerList { display: flex; flex-direction: column; gap: 2px; }
 .pickerCone { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; background: transparent; border: 1px solid transparent; border-radius: 7px; color: inherit; cursor: pointer; text-align: left; }
@@ -1180,13 +1184,17 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #
 @media (max-width: 600px) { .simPartySlotsGrid { grid-template-columns: 1fr; } }
 .simPartySlot { background: #101812; border: 1px solid #2a4a35; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
 .simPartySlot.empty { color: #55606f; font-style: italic; padding: 20px; }
-.simSlotPortraitWrap { width: 64px; height: 88px; }
+.simSlotMetaLine { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; line-height: 1.2; }
+.simSlotPortraitWrap { position: relative; width: 112px; height: 128px; }
 .simSlotPortrait { width: 100%; height: 100%; }
-.simSlotName { font-size: 12px; font-weight: 600; color: #e6ebf2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.simSlotChips { display: flex; gap: 4px; }
-.simSlotEidolon { font-size: 11px; color: #f2c94c; font-weight: 600; }
-.simSlotCone { opacity: 0.8; }
-.simSlotRelics { display: flex; gap: 2px; }
+.simSlotPortrait img { width: 100%; height: 100%; object-fit: cover; }
+.simSlotName { min-width: 0; font-size: 11px; font-weight: 600; color: #e6ebf2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.simSlotEidolon { position: absolute; top: 3px; right: 3px; padding: 1px 4px; border-radius: 4px; background: rgba(13, 17, 23, 0.85); border: 1px solid #f2c94c; font-size: 10px; line-height: 1.2; color: #f2c94c; font-weight: 600; }
+.simSlotCone { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.simSlotCone .gearIcon img { width: 48px; height: 48px; }
+.simSlotCone .gearIcon .iconChip { width: 48px; height: 48px; font-size: 16px; }
+.simSlotConeSi { font-size: 11px; font-weight: 700; color: #f2c94c; }
+.simSlotRelics { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 100%; }
 
 .simParams { display: flex; flex-direction: column; gap: 10px; }
 .simParams label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #9aa7ba; }

@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.18.STAT.001",
+  "task": "P1.18 DMG Boost — проверить type/elem/all boosts, `also` tags, conditional boosts.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/DMG Boost.md:5; docs/combat_mechanics/Damage.md:17",
+  "expected": "dmgBoostMult sums active Type, Element, All, and explicitly requested also-type boosts: skill+Wind+all = 1+0.2+0.3+0.1 = 1.6; with also:fua = 1.75; wrong element Fire = 1.3; ultimate = 1.8. Inert boosts must not enter the pool.",
+  "actual": "Direct StatResolver probe returned skill=1.6 also=1.75 wrongElem=1.3 wrongType=1.8. Case P1.18.STAT.001 passed; no runtime events.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.18.STAT.001 in tests/regression/damage-boost.ts",
+    "rtk npm test -- damage-boost.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 51/51",
+    "rtk npm test: 3457 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

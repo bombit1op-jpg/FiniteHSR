@@ -10,7 +10,7 @@
  *   5. deterministic HP rules — `lowest_hp` / `highest_hp`
  *   6. `random` (uniform) and the default weighted-aggro draw (covers `single`/`aggro`)
  *
- * The resolver is pure: the caller supplies `weights` (base aggro + buff aggro) and the seeded
+ * The resolver is pure: the caller supplies `weights` (base aggro × (1 + fractional aggro modifier)) and the seeded
  * `rng`, so it consumes exactly the rolls its chosen rule needs (weighted/random = 1, the rest = 0).
  * Golden traces depend on that roll count matching the pre-§62 code exactly.
  */
@@ -26,7 +26,7 @@ export interface TargetContext {
   actorId: string
   rule: TargetRule
   candidates: Unit[]
-  /** precomputed aggro weights in candidate order (base `aggro` + buff aggro); default = `u.aggro ?? 100` */
+  /** precomputed aggro weights in candidate order (`(u.aggro ?? 100) * (1 + modifier)`); default = `u.aggro ?? 100` */
   weights?: number[]
   /** §25 Taunt: a validated pinned target (already restricted to `candidates`) */
   forcedTarget?: Unit

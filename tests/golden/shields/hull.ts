@@ -8,8 +8,8 @@ import { absorbWithShields } from '../../../src/core/combat/ShieldResolver'
  *  DoT / Entanglement ticks, Aha chip damage) leaked straight through the shield while the buff still
  *  claimed to be absorbing. `ShieldResolver.absorbWithShields` is now the one character-shield hull
  *  (`reference/docs/combat_mechanics/Shield.md`: a shield absorbs DMG taken in place of HP, overflow
- *  is dealt to the character). These cases pin the hull's own semantics (spill across a stack, a
- *  broken shield is dropped, the old enemyHit emit quirks preserved) AND prove the enemy-*ability*
+ *  is dealt to the character). These cases pin the hull's own semantics (no-stack simultaneous
+ *  absorb, a broken shield is dropped, the old enemyHit emit quirks preserved) AND prove the enemy-*ability*
  *  pipeline now reaches it — an enemy that only casts abilities (never its built-in basic, which is
  *  the one path that already absorbed) emits SHIELD_ABSORBED only because the hull exists. */
 
@@ -49,15 +49,17 @@ export default (): Case[] => {
     cases.push(t.eq('hull: an emptied shield emits SHIELD_BROKEN', events.filter(e => e.type === 'SHIELD_BROKEN').length, 1))
   }
 
-  // a stack spills inner → next before anything reaches HP
+  // no-stack: every shield absorbs the full hit; overflow only past the highest shield
   {
     const { target, events, s } = stub([{ id: 'inner', shield: 100 }, { id: 'outer', shield: 400 }])
     const left = absorbWithShields(s, target as never, 250)
     const spans = events.filter(e => e.type === 'SHIELD_ABSORBED').map(e => e.payload.id)
-    cases.push(t.eq('hull: stack spill reaches HP only after both shields', left, 0))
-    cases.push(t.eq('hull: stack is drained in order (inner then outer)', spans.join(','), 'inner,outer'))
+    const amts = events.filter(e => e.type === 'SHIELD_ABSORBED').map(e => e.payload.amount)
+    cases.push(t.eq('hull: no-stack overflow uses the highest shield', left, 0))
+    cases.push(t.eq('hull: every shield absorbs the full hit', spans.join(','), 'inner,outer'))
+    cases.push(t.eq('hull: absorbed amounts are the full hit per shield', amts.join(','), '100,250'))
     cases.push(t.eq('hull: only the emptied inner shield is dropped', target.buffs.map(b => b.id).join(','), 'outer'))
-    cases.push(t.eq('hull: the outer shield keeps the untouched remainder', target.buffs[0]!.shield, 250))
+    cases.push(t.eq('hull: the outer shield keeps 150 after the full hit', target.buffs[0]!.shield, 150))
   }
 
   // no shield = pure passthrough

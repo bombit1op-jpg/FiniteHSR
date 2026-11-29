@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.27.LOG.001",
+  "task": "P1.27 Energy Regeneration Rate — проверить ERR на flat/multiplicative gain, не применять к special resource.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Energy Regeneration Rate.md:5,9; docs/combat_mechanics/Energy.md:9",
+  "expected": "ENERGY_GAIN stream distinguishes ERR-scaled gain from flat exception: payload err carries the applied ERR and flat=true marks ERR-immune sources.",
+  "actual": "LOG probe: event #3 payload n=30 err=0.5 reason=p127_probe; event #4 payload n=20 err=0 flat=true. Gilgamesh E1-E6 golden traces now reflect split multiplicative Skill regen plus flat E1 +40.",
+  "deviation": "Before fix flat exceptions were emitted as ordinary ERR-scaled ENERGY_GAIN events; Gilgamesh eidolon goldens diverged in six fixtures after splitting base 30 and E1 flat +40.",
+  "rootCause": "src/core/kits/harmony.ts:698,725; abundance.ts:950; destruction.ts:2331,2429,2515-2516,2577,2618; hunt.ts:1711; nihility.ts:2361; elation.ts:504,1047 used gainEnergy for ERR-immune sources.",
+  "fix": "Those sources now use gainEnergyFlat. verification/golden/gilgamesh/e1-e6.json plus gil-solo/gil-saber were refreshed with `rtk npx --no-install tsx src/verification/index.ts gilgamesh --golden`. Regression P1.27.LOG.001 pins both event payloads.",
+  "verification": [
+    "focused check P1.27.LOG.001 in tests/regression/energy-regeneration-rate.ts",
+    "rtk npm test -- energy-regeneration-rate.ts: 6/6",
+    "rtk npm test: 3535 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors"
+  ],
+  "status": "verified"
+}

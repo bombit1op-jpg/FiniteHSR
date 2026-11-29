@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Herta|-|- [1]",
   "BATTLE_START|-|-|-|- [1,3,7]",
+  "BUFF_APPLIED|-|Herta|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]",
   "ACTION_SCHEDULED|-|Herta|-|- [0,50,50]",
@@ -137,6 +138,9 @@
   "DAMAGE_DEALT|Herta|Elite|One-Time Offer|skill [-808,0.7,2000,642,8000]",
   "HIT_END|Herta|Elite|-|skill [-808,642]",
   "DEATH|Herta|Elite|-|- [0]",
+  "ACTION_START|Herta|-|-|-",
+  "ABILITY_USED|Herta|-|-|-",
+  "ACTION_END|Herta|-|-|-",
   "ACTION_END|Herta|-|-|-",
   "BATTLE_END|-|-|-|- [0,0,1,15,2,300,8,8808]"
  ]

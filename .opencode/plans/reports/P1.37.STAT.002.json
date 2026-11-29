@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.STAT.002",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md; src/core/combat/StatResolver.ts",
+  "expected": "AW Aha SPD boost must not be represented as a permanent spdFlat buff on AW or Aha.",
+  "actual": "solo team after grant: AW buffs contain no id 'aw_a1_aha_spd'; Aha buffs = [aha_elation] with mods stat='elation' value=2 only, no spdFlat 25; runtime(Aha).ahaSpdBonus=25 with sourceId='a1'; EVT12 records 105.8 -> 130.8.",
+  "deviation": "Before fix, the effect used a spdFlat buff named aw_a1_aha_spd, so it looked like a general AW stat modifier instead of an Aha-lifetime resource.",
+  "rootCause": "src/core/kits/elation.ts onAfterAttack previously added a permanent spdFlat buff rather than writing runtime(Aha).ahaSpdBonus.",
+  "fix": "STAT: removed spdFlat representation; runtime source added at src/core/kits/elation.ts:1286-1288 and consumed by ahaSync src/core/simulator.ts:920-922; regression P1.37.STAT.002 added.",
+  "verification": [
+    "focused check P1.37.STAT.002 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

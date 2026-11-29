@@ -128,6 +128,8 @@ function setEffectLines(name: string): string[] {
     const params = bonus.param_list ?? []
     const text = bonus.desc
       .replace(/<\/?unbreak>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
       .replace(/#(\d+)\[i\]%/g, (_, i: string) => `${Math.round((params[Number(i) - 1] ?? 0) * 100)}%`)
       .replace(/#(\d+)\[f1\]%/g, (_, i: string) => `${((params[Number(i) - 1] ?? 0) * 100).toFixed(1)}%`)
       .replace(/#(\d+)\[i\]/g, (_, i: string) => `${Math.round(params[Number(i) - 1] ?? 0)}`)
@@ -167,7 +169,7 @@ export function openSetPicker(opts: {
     btn.dataset.setId = id
     if (id) {
       btn.append(iconNode(gearIconUrl(opts.kind, id), name, {
-        cls: 'gearIcon', size: 48, fit: 'contain',
+        cls: 'gearIcon', size: 64, fit: 'contain',
         fallbackText: safeInitial(name), tint: '#7fb3ff', title: name,
       }))
     }
@@ -220,14 +222,17 @@ export class SetPicker {
 
   private paint(): void {
     this.btn.textContent = ''
+    this.btn.classList.toggle('ddNone', !this._value)
     const icon = this.icons[this._value]
     if (icon) {
       const img = document.createElement('img')
       img.className = 'ddOptIcon'
       img.src = icon
       img.alt = ''
+      img.width = 32
+      img.height = 32
       this.btn.append(img)
-    } else {
+    } else if (this._value) {
       const ph = el('span', 'ddOptIcon ddOptIcon-placeholder')
       this.btn.append(ph)
     }
@@ -239,6 +244,7 @@ export class SetPicker {
 
 const PATHS = [...new Set(Object.values(KIT_PATH))].filter(Boolean).sort()
 const ELEMS = [...new Set(KITS.map(k => k.elem))].sort()
+const KITS_ALPHABETICAL = [...KITS].sort((a, b) => a.name.localeCompare(b.name, 'en'))
 
 /**
  * Character picker: grid of cropped round icons, with search + element/path filter buttons like Fribbels.
@@ -305,7 +311,7 @@ const paint = () => {
   grid.innerHTML = ''
   const q = search.value.trim().toLowerCase()
   let index = 0
-  for (const k of KITS) {
+  for (const k of KITS_ALPHABETICAL) {
     if (exclude.has(k.id)) continue
     const p = KIT_PATH[k.id] ?? ''
     if (curPath !== '*' && p !== curPath) continue

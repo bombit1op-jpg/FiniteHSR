@@ -1,0 +1,228 @@
+# FiniteHSR — полный переаудит механик союзных персонажей
+
+## Overview
+- Scope: **только союзные персонажи и их gear/trigger/buff/damage interaction**. Врагов не трогать, кроме чтения их как цели для проверки союзных механик.
+- Source of truth: `hsr-data/characters.json`, `hsr-data/data/*.json`, `docs/combat_mechanics/*.md`, затем код симулятора.
+- Старые тесты и debug-kits **не считать доказательством**: они могли устареть. Каждая механика проверяется заново от raw-описания.
+- Protocol для каждой задачи: прочитать raw-описание ability/rank/trace → выписать ожидаемое поведение → построить минимальный battle probe → сравнить логи/события/урон/баффы → исправить корень → добавить новый focused check → прогнать targeted + full verification.
+- Verification: `npm test`, `npm run verify`, `npx tsc --noEmit`, `git diff --check`.
+- Не committing без явной просьбы.
+
+completion_promise: ALL_ALLY_MECHANICS_REAUDITED
+
+## Tasks
+
+- [x] **P0.01 Инвентаризировать данные** `hsr-data/characters.json` + `hsr-data/data/*.json`: посчитать персонажей, abilities, eidolons, bonus abilities, memosprite skills, light cones, relic sets, mechanic categories.
+- [x] **P0.02 Построить map `kitId → raw character name`** для всех KITS, включая trailblazer variants и `march7th_the_hunt`.
+- [x] **P0.03 Построить индекс всех союзных механик** из `skills`, `ranks`, `bonus_abilities`, `memosprite` и сохранить как рабочий чеклист.
+- [x] **P0.04 Построить индекс всех категорий из `combat_mechanics.json`** (52 категории) и связать их с кодовыми модулями.
+- [x] **P0.05 Проверить `skill_hits.json`**: данные почти пустые; решить, где хранить hits/split/ability shape и как проверять количество ударов.
+- [x] **P0.06 Создать независимый probe-harness** для audits: малый battle setup, фиксированный seed, event/log dump, buff snapshots до/после хита.
+- [x] **P0.07 Создать mechanism audit report format**: expected, actual, deviation, root cause, fix, check id.
+- [x] **P0.08 Разделить проверки по слоям**: data parsing, stat application, targeting, execution, hit shape, damage pipeline, trigger fanout, state lifetime, events/log.
+
+## P1. Cross-cutting mechanics from `combat_mechanics.json`
+
+- [x] **P1.01 Additional DMG** — проверить tag `add`, источник, DSM/counters, триггеры, урон без двойного счёта.
+- [x] **P1.02 Aggro** — проверить targeting weight, taunt/forced target, aggro buffs.
+- [x] **P1.03 Aha Instant** — проверить инициацию, выбор получателя, один раз за событие, interaction с Elation.
+- [x] **P1.04 Alien Dream** — проверить наложение/тик/снятие/источник.
+- [x] **P1.05 ATK** — проверить base/percent/flat/source-dependent ATK, order и snapshot в уроне.
+- [x] **P1.06 Atrophy DMG** — проверить отдельный damage path и его источники.
+- [x] **P1.07 Auto-Battle** — проверить выбор abilities без ручного UI, приоритеты и ult gate.
+- [x] **P1.08 Barrier** — проверить屏障/redirect/interceptor semantics.
+- [x] **P1.09 Break Effect** — проверить BE источники, cap, break/superbreak/д的花? перевести: проверить вклад BE в Break DMG и Super Break.
+- [x] **P1.10 Certified Banger** — проверить генерацию, cap,消耗, damage conversion, события.
+- [x] **P1.11 Corrosion** — проверить DoT-like состояние, источник, duration, tick.
+- [x] **P1.12 CRIT DMG** — проверить тип-зависимые бонусы (`critDmg:fua` и др.), source, cap, snapshot.
+- [x] **P1.13 CRIT Rate** — проверить caps, conditional rate, force crit, guarantee window.
+- [x] **P1.14 Damage** — проверить полную формулу и stage order на реальных кейсах.
+- [x] **P1.15 Damage RES** — проверить RES reduction cap, RES PEN floor, elem/all RES, source/target стороны.
+- [x] **P1.16 Debuff RES** — проверить chance formula, category columns, control debuffs.
+- [x] **P1.17 DEF** — проверить DEF ignore/reduce/source-side vs target-side, caps/floor.
+- [x] **P1.18 DMG Boost** — проверить type/elem/all boosts, `also` tags, conditional boosts.
+- [x] **P1.19 DMG Mitigation** — проверить мытигацию/уменьшение входящего, порядок до HP.
+- [x] **P1.20 DoT** — проверить application/tick/source BE/DEF ignore/provenance/expire.
+- [x] **P1.21 Effect Hit Rate** — проверить всех дебафферов и формулу шанса.
+- [x] **P1.22 Effect RES** — проверить target RES и debuff RES раздельно.
+- [x] **P1.23 Eidolon** — проверить levels +2/+1 и все eidolon gates для союзников.
+- [x] **P1.24 Elation (Stat)** — проверить генерацию/indow/expiration, cap.
+- [x] **P1.25 Elation DMG** — проверить отдельный damage pipeline и tags.
+- [x] **P1.26 Energy** — проверить start energy, gain sources, cap, consumption, special resources vs fake energy.
+- [x] **P1.27 Energy Regeneration Rate** — проверить ERR на flat/multiplicative gain, не применять к special resource.
+- [x] **P1.28 Extra Turn** — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.
+- [x] **P1.29 Final DMG Boost** — проверить final stage и источники.
+- [x] **P1.30 Follow-Up Attack** — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.
+- [x] **P1.31 Healing** — проверить formula, OHB, incoming heal, overheal, source attribution.
+- [x] **P1.32 HP** — проверить HP loss/consume/drain/restore/revive/redirect раздельно.
+- [x] **P1.33 Joint ATK** — проверить multi-source ownership/damage credit/timeline.
+- [x] **P1.34 Memosprite** — проверить owner, stats source, crit source, timeline, action identity, lifecycle.
+- [x] **P1.35 Merrymake** — проверить стек/logic/expiration.
+- [x] **P1.36 Outgoing Healing Boost** — проверить везде, где heal.
+- [x] **P1.37 Path** — проверить path-gated effects для всех союзников.
+- [x] **P1.38 Punchline** — проверить gain/spend/cap/source.
+- [x] **P1.39 Safeguard** — проверить interaction с damage routing.
+- [x] **P1.40 Shield** — проверить apply/absorb/break/expire/source/order.
+- [x] **P1.41 Skill Point** — проверить gain/spend caps, hooks, turn counters.
+- [x] **P1.42 Speed** — проверить SPD buffs, action advance/delay, AV rounding, timeline order.
+- [ ] **P1.43 Status Effect** — проверить все статусы из wiki, dispel/duration/source.
+- [ ] **P1.44 Summon** — проверить spawn/action/despawn/owner attribution.
+- [ ] **P1.45 Territory** — проверить zone/field lifetime, refresh/replace, enter/exit.
+- [ ] **P1.46 Toughness** — проверить toughness damage, WBE, pierce, break timing, multi-bar.
+- [ ] **P1.47 Trace** — проверить minor traces, stat bonuses, eidolon level boosts.
+- [ ] **P1.48 Trailblaze Companions** — проверить所有 companion variants.
+- [ ] **P1.49 True DMG** — проверить bypass и источники.
+- [ ] **P1.50 Type** — проверить elem weakness, type-specific buffs/debuffs, type tags.
+- [ ] **P1.51 Untargetable** — проверить target eligibility/fallback.
+- [ ] **P1.52 Vulnerability** — проверить cap, source/target side, elem/all/type vulnerability.
+- [ ] **P1.53 War Armor** — проверить enemy state только как внешний триггер союзников.
+- [ ] **P1.54 Weaken** — проверить outgoing damage weakening source-side.
+- [ ] **P1.55 Zone** — проверить zone как state object, precedence, wave persistence.
+
+## P2. Engine trigger/buff architecture
+
+- [ ] **P2.01 EventBus fanout** — проверить все хуки и фильтры: who hears, attacker vs owner vs summon vs memosprite.
+- [ ] **P2.02 TriggerQueue windows** — проверить hit/attack/turn ordering и вложенные FUA.
+- [ ] **P2.03 Buff apply lifecycle** — fresh/stack/refresh/replace/expire/remove, events.
+- [ ] **P2.04 Buff provenance** — заполнять sourceKind/abilityId/abilitySlot/triggeredBy для всех новых баффов.
+- [ ] **P2.05 Buff lifetime** — owner/source clock, `tickOnSource`, Infinity, wave/cycle/battle scopes.
+- [ ] **P2.06 Conditional mods** — `whenAbility`, type/elem/state conditions, snapshot time.
+- [ ] **P2.07 Buff order in damage** — баффы, наложенные во время атаки, должны/не должны влиять на текущий хит по канону.
+- [ ] **P2.08 Debuff classification** — `isDebuff`, dispel categories, positive buff с плохим значением.
+- [ ] **P2.09 DoT provenance** — sourceId/sourceBe/defIgnore и наследование источника.
+- [ ] **P2.10 Attack identity** — `attackNo` vs `attackAct`, noSeq, retyped hits, multi-hit.
+- [ ] **P2.11 TargetResolver** — single/blast/aoe/random/manual/fallback, primary target rule.
+- [ ] **P2.12 Availability state** — disabled/replaced abilities, transformed states, off-turn entities.
+- [ ] **P2.13 Resource API** — special resources не должны проходить через ERR/energy events.
+- [ ] **P2.14 State machine / transformation** — enter/exit, available abilities, buff source, lifetime.
+- [ ] **P2.15 Event stream completeness** — каждый триггер должен быть виден в логе/events.
+- [ ] **P2.16 Damage trace attribution** — source/owner/attacker/abilityId везде.
+- [ ] **P2.17 Wave transition** — buff/technique/state persistence между волнами.
+- [ ] **P2.18 Turn end** — DoT, buff tick, source-clock buffs, one-per-turn gates.
+- [ ] **P2.19 Out-of-turn ult window** — не должно ломать identity и order.
+- [ ] **P2.20 Memosprite/summon ownership** — damage credit, crit/stat source, trigger source.
+
+## P3. Per-character full reaudit (from scratch)
+
+- [ ] **C01 seele** — Basic/Skill/Ult/Talent, Resurgence, E1-E6, traces, hit splits, energy, FUA.
+- [ ] **C02 jingyuan** — Lightning Lord, summon turns, stacks, E1-E6, FUA attribution, AV.
+- [ ] **C03 firefly** — Complete Combustion state, Super Break, Enhanced Basic/Skill, E1-E6.
+- [ ] **C04 bronya** — Action Advance, ATK buff, Skill window, E1-E6, SP.
+- [ ] **C05 pela** — DEF debuff, team debuff, E1-E6, hit shape.
+- [ ] **C06 guinaifen** — Burn, Firekiss, E1-E6, DoT vulnerability.
+- [ ] **C07 sparkle** — Crit DMG buff, ATK, action advance, E1-E6.
+- [ ] **C08 gallagher** — Besotted, heal-on-hit, E1-E6, Enhanced Basic.
+- [ ] **C09 huohuo** — heal, energy, debuff RES, E1-E6.
+- [ ] **C10 march7th** — Shield, counter/FUA, freeze, E1-E6.
+- [ ] **C11 danheng** — pierce buff, E1-E6, skill shape.
+- [ ] **C12 himeko** — burn/trigger FUA, E1-E6.
+- [ ] **C13 welt** — Slow, Imprisonment, E1-E6.
+- [ ] **C14 kafka** — DoT detonation, Shock, E1-E6, follow-up.
+- [ ] **C15 silverwolf** — debuffs, weakness implant, E1-E6.
+- [ ] **C16 luocha** — Auto-heal field, heal, E1-E6.
+- [ ] **C17 yukong** — bowstrings/rousing, buff timing, E1-E6.
+- [ ] **C18 blade** — HP loss/consume, enhanced basic, E1-E6.
+- [ ] **C19 luka** — Bleed, enhanced basic, E1-E6.
+- [ ] **C20 danhengil** — squama, enhanced basics, E1-E6.
+- [ ] **C21 fuxuan** — damage redistribution, matrix, E1-E6.
+- [ ] **C22 asta** — SPD buff charge, E1-E6.
+- [ ] **C23 arlan** — low HP gating, E1-E6.
+- [ ] **C24 herta** — AoE/FUA, E1-E6.
+- [ ] **C25 serval** — Shock, area, E1-E6.
+- [ ] **C26 gepard** — shield, freeze, E1-E6.
+- [ ] **C27 natasha** — heal, E1-E6.
+- [ ] **C28 lynx** — heal, taunt/cleanse, E1-E6.
+- [ ] **C29 topaz** — Numby, FUA, mark, E1-E6.
+- [ ] **C30 jingliu** — Syzygy, HP consumption, enhanced state, E1-E6.
+- [ ] **C31 tingyun** — energy gift, attack buff, E1-E6.
+- [ ] **C32 blackswan** — Arcana,Epiphany, DoT, E1-E6.
+- [ ] **C33 sparxie** — Elation, Punchline/CB, E1-E6.
+- [ ] **C34 yao_guang** — Elation, Aha, E1-E6.
+- [ ] **C35 aglaea** — Garmentmaker, Supreme Stance, memosprite, E1-E6.
+- [ ] **C36 hyacine** — memosprite, heal, sky dome, E1-E6.
+- [ ] **C37 tribbie** — zone, True DMG, follow-up, E1-E6.
+- [ ] **C38 sunday** — action advance, summon buff, E1-E6.
+- [ ] **C39 danhengperman** — Bondmate, summon, E1-E6.
+- [ ] **C40 cipher** — mark, damage record, E1-E6.
+- [ ] **C41 cerydra** — Coup de Main, extra action hijack, E1-E6.
+- [ ] **C42 castorice** — Newbud, memosprite, Death's Veil, E1-E6.
+- [ ] **C43 phainon** — Coreflame, transformation, Khaslana, E1-E6.
+- [ ] **C44 aventurine** — shields, FUA, E1-E6.
+- [ ] **C45 fugue** — Foxian Prayer, break, E1-E6.
+- [ ] **C46 clara** — counter, taunt, E1-E6.
+- [ ] **C47 sampo** — DoT, E1-E6.
+- [ ] **C48 hook** — burn, enhanced skill, E1-E6.
+- [ ] **C49 qingque** — tiles, enhanced basic, E1-E6.
+- [ ] **C50 yanqing** — Soulsteel Sync, FUA, E1-E6.
+- [ ] **C51 bailu** — heal, revival, E1-E6.
+- [ ] **C52 xueyi** — Karma, toughness, FUA, E1-E6.
+- [ ] **C53 hanya** — Burden, SP/ATK, E1-E6.
+- [ ] **C54 misha** — SP-consuming extra hit, E1-E6.
+- [ ] **C55 jiaoqiu** — Ashen Roast, Vulnerability, E1-E6.
+- [ ] **C56 feixiao** — Flying Aureus, Thunderhunt FUA, Terrasplit, Boltcatch, E1-E6.
+- [ ] **C57 yunli** — Parry, Intuit counters, E1-E6.
+- [ ] **C58 lingsha** — fumoise, break, heal, E1-E6.
+- [ ] **C59 argenti** — half-energy ult, AoE, E1-E6.
+- [ ] **C60 ruanmei** — zone, BE, weakness break efficiency, E1-E6.
+- [ ] **C61 dr_ratio** — debuff-gated FUA, E1-E6.
+- [ ] **C62 moze** — Departed, FUA, E1-E6.
+- [ ] **C63 acheron** — Slashed Dream, Crimson Knot, ult, E1-E6.
+- [ ] **C64 robin** — Concerto, team FUA, E1-E6.
+- [ ] **C65 jade** — Pawned Asset, FUA, E1-E6.
+- [ ] **C66 boothill** — Pocket Trickshot, break, E1-E6.
+- [ ] **C67 rappa** — Erudition/Elation hybrid, E1-E6.
+- [ ] **C68 the_herta** — Intelligent FUA, E1-E6.
+- [ ] **C69 mydei** — Vendetta, HP consumption, E1-E6.
+- [ ] **C70 anaxa** — weakness implant, E1-E6.
+- [ ] **C71 hysilens** — DoT, zone, E1-E6.
+- [ ] **C72 evernight** — memosprite, Rime, E1-E6.
+- [ ] **C73 cyrene** — Recollection, zone, E1-E6.
+- [ ] **C74 saber** — energy/ult spam, E1-E6.
+- [ ] **C75 archer** — SP guardian, E1-E6.
+- [ ] **C76 rin** — Rin Tohsaka, ATK, team interactions, E1-E6.
+- [ ] **C77 gilgamesh** — attribute stacking, E1-E6.
+- [ ] **C78 trailblazerPreservation** — shield, taunt, E1-E6.
+- [ ] **C79 trailblazerHarmony** — Super Break, E1-E6.
+- [ ] **C80 trailblazerRemembrance** — Mem, memosprite, E1-E6.
+- [ ] **C81 trailblazerDestruction** — trailblazer destruction, E1-E6.
+- [ ] **C82 trailblazerElation** — trailblazer elation, E1-E6.
+- [ ] **C83 pearl** — Elation, Archetype, Deep Learning, E1-E6.
+- [ ] **C84 ashveil** — Bait/Charge/Gluttony/Flog/Rancor/Enmity Reprisal/Banquet, bonus attacks, E1-E6.
+- [ ] **C85 the_dahlia** — Zone/Wilt/Dance Partner/Super Break, E1-E6.
+- [ ] **C86 sushang** — Sword Stance/Dawn Herald, E1-E6.
+- [ ] **C87 evanescia** — CB/Energy exchange, E1-E6.
+- [ ] **C88 mortenaxBlade** — 80 overflow energy, E1-E6.
+- [ ] **C89 aventurineWaveflair** — Elation variant, E1-E6.
+- [ ] **C90 himekoNova** — Assist/forced action, E1-E6.
+- [ ] **C91 silverWolfLv999** — MMR, Zone, Top Loot Box, E1-E6.
+- [ ] **C92 robinSummeretto** — Remembrance variant, E1-E6.
+- [ ] **C93 march7thTheHunt** — Hunt variant, E1-E6.
+
+## P4. Gear affecting allies
+
+- [ ] **G01 lightcones.json** — проверить все пассивные хуки, SI scaling, /conditional buff.
+- [ ] **G02 relicsets.json** — проверить 2pc/4pc activation, conditional passives, stack/refresh.
+- [ ] **G03 relic_stats.json** — проверить main/substat ranges и итоговые статы.
+- [ ] **G04 planar/relic set hooks** — проверить onStart/onWaveStart/onAfterAttack/onAllyAttack/onSpSpend.
+- [ ] **G05 signature cone mapping** — `gearPrefs.ts` generator vs raw data.
+- [ ] **G06 gear buff provenance** — sourceKind lightCone/relic, SI, owner.
+
+## P5. New checks and regression discipline
+
+- [ ] **V01 Создать `tests/regression/ally-mechanics-reaudit.ts`** с独立 checks, не зависящими от старых debug-kits.
+- [ ] **V02 Для каждой исправленной механики добавить check** с ожидаемым числом/событием из raw.
+- [ ] **V03 Проверять event stream**, а не только финальный урон.
+- [ ] **V04 Проверять buff snapshot до и после хита.**
+- [ ] **V05 Проверять multitarget/blast/aoe hit shape.**
+- [ ] **V06 Проверять E0/E1/E2/E4/E6 отдельно.**
+- [ ] **V07 Проверять wave 1/2 persistence.**
+- [ ] **V08 Проверять manual target fallback.**
+- [ ] **V09 Проверять trigger order при одновременных FUA/counter/Add.**
+- [ ] **V10 Полный прогон после каждого character block.**
+
+## Start order
+1. P0 inventory done from raw data.
+2. P2 trigger/buff architecture audit.
+3. C84 ashveil — user-visible missing bonus attacks.
+4. C56 feixiao — known incorrect Flying Aureus/FUA/Ult.
+5. Continue C01..C93 in order, adding fixes and checks.

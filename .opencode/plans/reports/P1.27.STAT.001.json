@@ -1,0 +1,19 @@
+{
+  "checkId": "P1.27.STAT.001",
+  "task": "P1.27 Energy Regeneration Rate — проверить ERR на flat/multiplicative gain, не применять к special resource.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Energy Regeneration Rate.md:9; hsr-data/characters.json Trailblazer (Remembrance) Mem Charge",
+  "expected": "Ally-energy hooks must observe actual gained Energy after ERR and cap, not only the pre-ERR source amount.",
+  "actual": "STAT probe: Asta gain base 20 with ERR +50% produced ENERGY_GAIN event #4 payload n=30 err=0.5; Trailblazer Remembrance rt.tbRemEnergyTotal=30.",
+  "deviation": "Before fix onAllyEnergy received only one scalar (base or gained), so hooks needing different semantics were forced to share it; Mem Charge could count 20 instead of 30.",
+  "rootCause": "src/core/combat/ResourceSystem.ts:83,103 passed a single scalar; src/core/kit.ts:529 declared one scalar; src/core/kits/remembrance.ts:2504 consumed that scalar.",
+  "fix": "src/core/combat/ResourceSystem.ts:72-83,89-103 now passes amount (post-ERR pre-cap) and gained (actual); src/core/kit.ts:529 declares both; src/core/kits/remembrance.ts:2504 and elation.ts:953 use gained; nihility.ts:2731 uses amount. Regression P1.27.STAT.001 pins memTotal=30.",
+  "verification": [
+    "focused check P1.27.STAT.001 in tests/regression/energy-regeneration-rate.ts",
+    "rtk npm test -- energy-regeneration-rate.ts: 6/6",
+    "rtk npm test: 3535 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors"
+  ],
+  "status": "verified"
+}

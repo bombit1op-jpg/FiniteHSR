@@ -1,7 +1,7 @@
 import type { Elem, Unit } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { computeBreakDamage } from './DamageCalculator'
-import { buffSum, eff, stdMultipliers } from './StatResolver'
+import { buffSum, debuffResMult, eff, effectHitRateOf, effectResOf, stdMultipliers, type DebuffCategory } from './StatResolver'
 import { levelMultiplier } from './LevelMultiplier'
 import type { DoTWithSource, Simulator } from '../simulator'
 import type { DamagePipeline } from './DamagePipeline'
@@ -109,36 +109,48 @@ if (target.toughness <= 0) {
 
   applyBreakDebuff(source: Unit, target: Unit, elem: Elem): void {
     const be = eff(source).be
+    const debuffKind: DebuffCategory =
+      elem === 'Physical' ? 'Bleed' :
+      elem === 'Fire' ? 'Burn' :
+      elem === 'Ice' ? 'Freeze' :
+      elem === 'Lightning' ? 'Shock' :
+      elem === 'Wind' ? 'WindShear' :
+      elem === 'Quantum' ? 'Entanglement' : 'Imprisonment'
     const mk = (kind: DoT['kind'], extra?: Partial<DoT>): DoTWithSource =>
-      Object.assign({ kind, elem, turns: 2, baseDmg: 0, sourceUnit: source }, extra) as DoTWithSource
-    switch (elem) {
-      case 'Physical': this.s.applyDot(target, mk('Bleed')); break
-      case 'Fire': this.s.applyDot(target, mk('Burn')); break
-      case 'Ice': this.s.applyDot(target, mk('Freeze', { turns: 1 })); break
-      case 'Lightning': this.s.applyDot(target, mk('Shock')); break
-      case 'Wind': {
-        const ex = target.dots.find(d => d.kind === 'WindShear')
-        if (ex) { ex.stacks = Math.min(5, (ex.stacks ?? 1) + 3); ex.turns = 2 }
-        else this.s.applyDot(target, mk('WindShear', { stacks: 3 }))
-        break
+      Object.assign({ kind, elem, turns: 2, baseDmg: 0, sourceUnit: source, sourceBe: be, noDmgBoost: true }, extra) as DoTWithSource
+    const apply = (): void => {
+      switch (elem) {
+        case 'Physical': this.s.applyDot(target, mk('Bleed')); break
+        case 'Fire': this.s.applyDot(target, mk('Burn')); break
+        case 'Ice': this.s.applyDot(target, mk('Freeze', { turns: 1 })); break
+        case 'Lightning': this.s.applyDot(target, mk('Shock')); break
+        case 'Wind': {
+          const ex = target.dots.find(d => d.kind === 'WindShear')
+          if (ex) { ex.stacks = Math.min(5, (ex.stacks ?? 1) + 3); ex.turns = 2 }
+          else this.s.applyDot(target, mk('WindShear', { stacks: 3 }))
+          break
+        }
+        case 'Quantum': {
+          this.s.delay(target, 0.20 * (1 + be))
+          const existing = target.dots.find(d => d.kind === 'Entanglement')
+          if (existing) { existing.stacks = Math.min(5, (existing.stacks ?? 1) + 1); existing.turns = 1 }
+          else this.s.applyDot(target, mk('Entanglement', { turns: 1, stacks: 1 }))
+          break
+        }
+        case 'Imaginary':
+          this.s.delay(target, 0.30 * (1 + be))
+          this.s.applyDot(target, mk('Imprisonment', { turns: 1 }))
+          this.s.addBuff(target, { id: 'imprisonSpd', name: 'Imprisoned SPD-10%', mods: [{ stat: 'spdDown', value: 0.1 }] })
+          break
       }
-      case 'Quantum': {
-        this.s.delay(target, 0.20 * (1 + be))
-        const existing = target.dots.find(d => d.kind === 'Entanglement')
-        if (existing) { existing.stacks = Math.min(5, (existing.stacks ?? 1) + 1); existing.turns = 1 }
-        else this.s.applyDot(target, mk('Entanglement', { turns: 1, stacks: 1 }))
-        break
-      }
-      case 'Imaginary':
-        this.s.delay(target, 0.30 * (1 + be))
-        this.s.applyDot(target, mk('Imprisonment', { turns: 1 }))
-        this.s.addBuff(target, { id: 'imprisonSpd', name: 'Imprisoned SPD-10%', mods: [{ stat: 'spdDown', value: 0.1 }] })
-        break
+      this.s.log(`${target.name} afflicted by ${elem} break debuff`)
     }
+    const chance = 1.5 * (1 + effectHitRateOf(source)) * (1 - effectResOf(target)) * debuffResMult(target, debuffKind)
+    if (chance >= 1) apply()
+    else this.s.applyDebuff(source, target, 1.5, () => apply(), `${elem} Weakness Break debuff`, debuffKind)
     const g = this.s.gearMap.get(source.id)
     g?.cone?.onAfterBreak?.(this.s, source, target, g.coneSi)
     g?.relicSets?.forEach(s => s.onAfterBreak?.(this.s, source, target))
-    this.s.log(`${target.name} afflicted by ${elem} break debuff`)
   }
 
   superBreak(attacker: Unit, target: Unit, toughnessReduced: number, abilityMult: number): void {
@@ -186,5 +198,6 @@ if (target.toughness <= 0) {
       u.toughness = u.maxToughness
     }
     this.bars.resetTarget(u)
+    if (u.side === 'enemy') enemyBehavior(u.name)?.passive?.onRecover?.(this.s, u)
   }
 }

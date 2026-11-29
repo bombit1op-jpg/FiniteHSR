@@ -232,7 +232,7 @@ export async function runChecks(): Promise<{ text: string; failed: number }> {
     })
     eq('Aha Instant fired', ab.logLines.some(l => l.includes('AHA INSTANT')) ? 1 : 0, 1)
     eq('Certified Banger granted by Aha Instant', ab.logLines.some(l => l.includes('Certified Banger')) ? 1 : 0, 1)
-    eq('Aha drains Punchline to 0', ab.punchline, 0)
+    eq('Aha drains then regenerates 1 Punchline per Elation char', ab.punchline >= 1 ? 1 : 0, 1)
     eq('pool was positive (peak>0)', ab.punchlinePeak() > 0 ? 1 : 0, 1)
   }
 

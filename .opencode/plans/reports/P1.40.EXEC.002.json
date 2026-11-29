@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.40.EXEC.002",
+  "task": "P1.40 Shield — проверить apply/absorb/break/expire/source/order.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Shield.md:5; hsr-data/data/combat_mechanics.json#/Shield/text",
+  "expected": "With standing shields 100 and 400, an incoming 500 hit absorbs 100 from the lower shield and 400 from the higher shield, breaks both, and leaves 100 damage to HP because the highest shield was 400.",
+  "actual": "Probe EXEC002: left=100; SHIELD_ABSORBED EVT7 low_shield amount=100, EVT9 high_shield amount=400; SHIELD_BROKEN EVT8 low_shield and EVT10 high_shield; remaining shield buffs=[].",
+  "deviation": "Pre-fix sequential absorption reduced the leftover to 0 and missed the 100 overflow past the highest standing shield.",
+  "rootCause": "src/core/combat/ShieldResolver.ts:19-41 (pre-fix) used a running remainder and no highest-shield overflow rule.",
+  "fix": "src/core/combat/ShieldResolver.ts now uses highest-shield overflow and simultaneous per-shield absorption; the shared DamagePipeline receives the 100 leftover for HP.",
+  "verification": [
+    "focused check P1.40.EXEC.002 in tests/regression/shield.ts",
+    "rtk npm test -- shield.ts hull.ts: shield 17/17; hull 21/21",
+    "rtk npm run verify -- gepard|luocha|trailblazer_preservation|yanqing: all focused specs PASS, DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

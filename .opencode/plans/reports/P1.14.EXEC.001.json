@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.14.EXEC.001",
+  "task": "P1.14 Damage — проверить полную формулу и stage order на реальных кейсах.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Damage.md#DMG formula stage order; hsr-data/data/combat_mechanics.json#Damage.text",
+  "expected": "dealDamage must compute Base, Original, CRIT, Boost, Weaken, DEF, RES, Vulnerability, Mitigation, Broken in raw order and multiply all stages; engine-only finalDmgBoost is an explicit extension after the raw stages.",
+  "actual": "Source scan of src/core/combat/DamageCalculator.ts:dealDamage found stage assignments in order baseDmg, critMult, boostM, weakenM, defM, resM, vulnM, mitM, brokenM, finalM and product 'baseDmg * critMult * boostM * weakenM * defM * resM * vulnM * mitM * brokenM * finalM'. Full runtime hit emitted ordered events #11 HIT_START, #12 DAMAGE_CALCULATED, #13 DAMAGE_DEALT, #14 HIT_END.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.14.EXEC.001 — rtk npm test -- damage.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 48/48",
+    "rtk npm test: 3423 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

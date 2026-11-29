@@ -1,0 +1,23 @@
+{
+  "checkId": "P1.20.DATA.001",
+  "task": "P1.20 DoT — проверить application/tick/source BE/DEF ignore/provenance/expire.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/DoT.md:4-7; docs/combat_mechanics/Toughness.md:49; hsr-data/data/combat_mechanics.json#/DoT/text; hsr-data/data/combat_mechanics.json#/Toughness/text",
+  "expected": "Raw DoT and Toughness sources pin turn-start ticks, no CRIT, Arcana counting as all four basic DoTs, two calculation sources, 150% Weakness Break debuff chance, and break DoT scaling without character DMG Boost.",
+  "actual": "All eight raw-substring anchors resolved true: dotCrit=true arcana=true rawTurn=true rawChar=true rawNoBoost=true raw150=true doc150=true docBase=true. Case P1.20.DATA.001 passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.20.DATA.001 in tests/regression/dot.ts",
+    "rtk npm test -- dot.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 53/53",
+    "rtk npm test: 3475 cases, 0 failed",
+    "rtk npm run verify -- --golden: golden fixtures refreshed after break-DoT DMG Boost fix",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

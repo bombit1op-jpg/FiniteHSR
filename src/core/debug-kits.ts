@@ -3222,7 +3222,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   chk(simN, 'castorice', `owner fold: урон деспавнувшегося Netherwing уходит Castorice (own=${Math.round(castOwn)}, wings=${Math.round(wingDmg)}, fold=${Math.round(castFold)})`, !!cast && wingDmg > 0 && Math.abs(castFold - (castOwn + wingDmg)) < 1)
 }
 
-// ============ 34b. CASTORICE canon audit (27-09-2026): Netherwing MaxHP / Mooncocoon 5% /
+// ============ 34b. CASTORICE canon audit (27-09-2026): Netherwing MaxHP / Mooncocoon 500% /
 // Newbud→wing conversion / 3-turn lifespan. White-box: enemy turn cadence must not decide these. ============
 {
   const CTX = { eidolon: 0, basic: 10, skill: 10, ult: 10, talent: 10 } as never
@@ -3245,10 +3245,10 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
     return { p, owner, ctx, nw: p.find(`nw_${owner.id}`)!, mate: p.addChar(mateKit, 'Mate', { hp: mateHp, atk: 2200, def: 1300, spd: 150 }) }
   }
 
-  // 1140703 #1 = 5: "their current HP can be reduced down to a minimum of 1, after which Netherwing
-  // will bear the HP loss. But Netherwing consumes HP equal to #1% of the original value".
+  // 1140703 #1 = 5; HP.md reads it as 500% of the original value: "their current HP can be reduced
+  // down to a minimum of 1, after which Netherwing will consume HP at 500% of the original value".
   // A non-lethal hit is the ally's own loss (the wing is a *backup*, not a shield); the wing only
-  // covers the part beyond 1 HP, and pays 5% of the original for it.
+  // covers the part beyond 1 HP, and pays 5× the original for it.
   const A = mk(40_000)
   chk(A.p, 'castorice-canon', `Netherwing MaxHP = 34000 = 100% of max Newbud (got ${Math.round(A.nw.maxHp)})`, Math.round(A.nw.maxHp) === 34000 && Math.round(A.nw.hp) === 34000) // 140703 #3 = 1 as a fraction
   const soft = A.p.interceptLoss(A.mate, 1000)
@@ -3257,24 +3257,24 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   A.mate.hp = 400
   const absorbed = A.p.interceptLoss(A.mate, 1000)
   chk(A.p, 'castorice-canon', `Mooncocoon bears the loss past 1 HP (absorbed ${absorbed}/1000)`, Math.round(absorbed) === 601)
-  chk(A.p, 'castorice-canon', `Mooncocoon wing cost = 5% of the original 1000 (got ${Math.round(A.nw.maxHp - A.nw.hp)})`, Math.round(A.nw.maxHp - A.nw.hp) === 50)
-  chk(A.p, 'castorice-canon', 'Mooncocoon logged', A.p.logLines.some(l => /Mooncocoon: Netherwing bears 601 of 1000 for \S+ at 1 HP, consumes 50/.test(l)))
-  // §18: Mooncocoon MOVES the loss to the wing (it also pays 5% of the original on top), so the event
+  chk(A.p, 'castorice-canon', `Mooncocoon wing cost = 500% of the original 1000 (got ${Math.round(A.nw.maxHp - A.nw.hp)})`, Math.round(A.nw.maxHp - A.nw.hp) === 5000)
+  chk(A.p, 'castorice-canon', 'Mooncocoon logged', A.p.logLines.some(l => /Mooncocoon: Netherwing bears 601 of 1000 for \S+ at 1 HP, consumes 5000/.test(l)))
+  // §18: Mooncocoon MOVES the loss to the wing (it also pays 500% of the original on top), so the event
   // stream must say HP_REDIRECT with the movement flag, never the plain HP_INTERCEPT.
   const ared = A.p.logger.events.filter(e => e.type === 'HP_REDIRECT')
   chk(A.p, 'castorice-canon', `HP_REDIRECT emitted for the Mooncocoon movement (${ared.length} events)`, ared.length > 0 && ared.every(e => e.payload?.by === 'redirector' && e.payload?.incoming === 1000 && e.payload?.remaining === 399))
   chk(A.p, 'castorice-canon', 'a redirector never emits HP_INTERCEPT', A.p.logger.events.filter(e => e.type === 'HP_INTERCEPT').length === 0)
   chk(A.p, 'castorice-canon', 'Lost Netherland up while the wing lives', A.p.livingEnemiesOf(A.owner).some(e => e.buffs.some(b => b.id === 'cast_terr')))
 
-  // floor: an ally already at 1 HP is still saved, and the wing pays 5% of the hit out of its own HP
+  // floor: an ally already at 1 HP is still saved, and the wing pays 500% of the hit out of its own HP
   const F = mk(40_000)
   F.mate.hp = 1
   const floored = F.p.interceptLoss(F.mate, 2000)
-  chk(F.p, 'castorice-canon', `1 HP floor holds (absorbed ${floored}/2000, wing paid ${Math.round(F.nw.maxHp - F.nw.hp)}/34000)`, floored === 2000 && Math.round(F.nw.maxHp - F.nw.hp) === 100)
+  chk(F.p, 'castorice-canon', `1 HP floor holds (absorbed ${floored}/2000, wing paid ${Math.round(F.nw.maxHp - F.nw.hp)}/34000)`, floored === 2000 && Math.round(F.nw.maxHp - F.nw.hp) === 10000)
   // ...but an empty wing cannot shield for free: the last HP pays out and the wing disappears (140703)
   F.nw.hp = 40
   const drained = F.p.interceptLoss(F.mate, 2000)
-  chk(F.p, 'castorice-canon', `wing at 40 HP pays 100 and despawns (absorbed ${drained})`, drained === 2000 && !F.p.find(`nw_${F.owner.id}`))
+  chk(F.p, 'castorice-canon', `wing at 40 HP pays 40 and despawns (absorbed ${drained})`, drained === 2000 && !F.p.find(`nw_${F.owner.id}`))
   chk(F.p, 'castorice-canon', 'Wings pays out on the Mooncocoon death', F.p.logLines.some(l => /Netherwing disappears/.test(l)) && !F.p.livingEnemiesOf(F.owner).some(e => e.buffs.some(x => x.id === 'cast_terr')))
   chk(F.p, 'castorice-canon', 'Mooncocoon disarms after the wing died', (() => { const m = F.p.addChar('seele', 'Seele3', { hp: 40_000, atk: 2200, def: 1300, spd: 150 }); return F.p.interceptLoss(m, 1000) === 0 })())
 

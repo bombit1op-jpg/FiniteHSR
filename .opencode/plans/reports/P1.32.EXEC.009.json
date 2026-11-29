@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.32.EXEC.009",
+  "task": "P1.32 HP — проверить HP loss/consume/drain/restore/revive/redirect раздельно.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/HP.md#/Fu Xuan/Known by Stars, Shown by Hearts; reference/hsr_simulator_unified_guide.txt#/Fu Xuan Matrix Max HP cap",
+  "expected": "Fu Xuan's redistributed HP loss stops at the Matrix Max HP cap; 400000 incoming damage against a 30000 Max HP Fu Xuan cannot reduce her HP below 15000.",
+  "actual": "Focused probe set Fu Xuan to 30000 Max HP and 25000 current HP and intercepted 400000: Fu Xuan HP became 15000, not 1 or negative.",
+  "deviation": "Before fix: the post-hit redistributor used hpChange('hit') without a Math.max HP floor, so extreme incoming damage could drain Fu Xuan below the Matrix cap.",
+  "rootCause": "src/core/kits/preservation.ts Matrix redistribution lacked an explicit cap/floor and was applied after mitigation.",
+  "fix": "Pre-shield redirect now uses Math.round(fx.maxHp * 1.5) as the cap, hpChange('redirect', {floor:0}), and fixed-point redistribution once per incoming event.",
+  "verification": [
+    "focused check P1.32.EXEC.009 in tests/regression/hp-semantics.ts",
+    "rtk npm test -- hp-semantics.ts: 15/15",
+    "rtk npm test: 3603 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

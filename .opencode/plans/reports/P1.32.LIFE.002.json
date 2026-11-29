@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.32.LIFE.002",
+  "task": "P1.32 HP — проверить HP loss/consume/drain/restore/revive/redirect раздельно.",
+  "layer": "LIFE",
+  "rawRef": "docs/combat_mechanics/HP.md#/Mydei/Life's End; hsr-data/characters.json#/Mydei/eidolons/A1",
+  "expected": "Mydei A1 revives at most three times per battle; after three Vendetta lethal hits the fourth lethal hit kills him and produces DEATH without another REVIVAL.",
+  "actual": "Focused probe revived Mydei at 15000 HP three times, then on the fourth Vendetta lethal hit HP became 0, alive=false, and REVIVAL count stayed 3 with CE cycle reset intact.",
+  "deviation": "Before fix: the limited-revive gate existed but the revival implementation restored HP through healing and allowed the residual incoming damage to kill immediately.",
+  "rootCause": "src/core/kits/destruction.ts Mydei A1 needed three revives counted correctly but did not consume the full lethal damage.",
+  "fix": "Revive counter remains rt.mydeiRevivesUsed < 3 and each allowed revive now consumes full incoming damage and restores 50% Max HP through sim.revive.",
+  "verification": [
+    "focused check P1.32.LIFE.002 in tests/regression/hp-semantics.ts",
+    "rtk npm test -- hp-semantics.ts: 15/15",
+    "rtk npm test: 3603 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

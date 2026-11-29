@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.19.STAT.001",
+  "task": "P1.19 DMG Mitigation — проверить мытигацию/уменьшение входящего, порядок до HP.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/DMG Mitigation.md:9; hsr-data/data/combat_mechanics.json#DMG Mitigation",
+  "expected": "Separate mitigation sources multiply: 0.30 and 0.20 produce 0.56 total multiplier, not 0.50. A stacked single mod follows value×stacks, so 0.30 at 3 stacks yields 0.10 multiplier; 100% or over mitigation floors at zero; unrelated stats leave the multiplier at 1.",
+  "actual": "mitigationMult probes returned separate=0.5599999999999999, stacked=0.10000000000000009, immune=0, over=0, inert=1. Case P1.19.STAT.001 passed; no runtime events.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.19.STAT.001 in tests/regression/damage-mitigation.ts",
+    "rtk npm test -- damage-mitigation.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 52/52",
+    "rtk npm test: 3466 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

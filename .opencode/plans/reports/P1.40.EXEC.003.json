@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.40.EXEC.003",
+  "task": "P1.40 Shield — проверить apply/absorb/break/expire/source/order.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Shield.md:5,9; hsr-data/characters.json (Gepard ultimate shield entry)",
+  "expected": "Re-applying an existing shield refreshes its remaining value to the newly computed amount, refreshes its turns, updates source/appliedBy, and emits SHIELD_APPLIED for the refresh.",
+  "actual": "Probe EXEC003: first shield=1106; forced stored value=1; after second ultimate refreshed=1106, turns=3; SHIELD_APPLIED ids 8,10,13,15 all amount=1106, buffId=gepard_shield, sourceId=a2, appliedById=a2; BUFF_REFRESHED ids 12,14 carry sourceId=a2.",
+  "deviation": "Pre-fix refresh kept the stale shield value/source and emitted no SHIELD_APPLIED, so a refreshed shield stayed depleted and invisible to shield observers.",
+  "rootCause": "src/core/effects/BuffSystem.ts:87-100 (pre-fix) refreshed ex.turns/mods only, left ex.shield and source fields stale, and emitted only BUFF_REFRESHED.",
+  "fix": "src/core/effects/BuffSystem.ts:87-100 now copies shield/source/appliedById, recalculates amplification, fires fireAllyShield, and emits SHIELD_APPLIED after REFRESHED.",
+  "verification": [
+    "focused checks P1.40.EXEC.003 and P1.40.LOG.002 in tests/regression/shield.ts",
+    "rtk npm test -- shield.ts hull.ts: shield 17/17; hull 21/21",
+    "rtk npm run verify -- gepard|luocha|trailblazer_preservation|yanqing: all focused specs PASS, DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

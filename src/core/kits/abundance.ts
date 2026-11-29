@@ -94,7 +94,7 @@ export const gallagherKit: KitDef = {
       // base flat heal; trace Novel Concoction adds 50% of BE as bonus healing, capped at 75%
       const bonus = Math.min(0.75, 0.5 * sim.effBe(u))
       const amount = mult('gallagher', 'skill', lv.skill) * (1 + bonus)
-      sim.heal(t, amount)
+      sim.heal(t, amount, u)
       sim.log(`${u.name} heals ${t.name} for ${Math.round(amount)} [Special Brew]`)
       // E2 Lion's Tail: dispel 1 debuff + target Effect RES +30% for 2 turns
       if (eid >= 2) {
@@ -124,7 +124,7 @@ export const gallagherKit: KitDef = {
         const bonus = Math.min(0.75, 0.5 * sim.effBe(u))
         const amount = mult('gallagher', 'talent_a2', lv.talent) * (1 + bonus)
         for (const a of sim.allies('ally')) {
-          if (a.kind === 'char' && !a.dead && a.id !== u.id) sim.heal(a, amount)
+          if (a.kind === 'char' && !a.dead && a.id !== u.id) sim.heal(a, amount, u)
         }
         sim.log('A6 Bottoms Up: Nectar Blitz heals all teammates')
       }
@@ -147,7 +147,7 @@ export const gallagherKit: KitDef = {
     const g = sim.allies('ally').find(u => u.kitId === 'gallagher' && !u.dead) ?? attacker
     const bonus = Math.min(0.75, 0.5 * sim.effBe(g))
     const amount = mult('gallagher', 'talent_a2', lv.talent) * (1 + bonus)
-    sim.heal(attacker, amount)
+    sim.heal(attacker, amount, g)
     sim.log(`${attacker.name} healed +${Math.round(amount)} (Besotted Talent)`)
   },
 }
@@ -174,7 +174,7 @@ function talentHeal(sim: SimApi, u: Unit, lv: AbilityLevels, target: Unit, eid: 
 }
 
 function healWithE6(sim: SimApi, u: Unit, t: Unit, amount: number, eid: number): void {
-  sim.heal(t, amount)
+  sim.heal(t, amount, u)
   // E6: healed ally DMG+50% for 2 turns
   if (eid >= 6 && t.kind === 'char') sim.addBuff(t, { id: 'huohuo_e6', name: 'Woven Together, Cohere Forever', mods: [{ stat: 'dmgAll', value: 0.50 }], turns: 2 })
 }
@@ -253,7 +253,7 @@ export const huohuoKit: KitDef = {
     ctx.divineProvRevives = 0
     grantDivineProvision(sim, u, (ctx.eidolon as number) ?? 0, 2)
     // A4 The Cursed One: +35% CC RES
-    sim.addBuff(u, { id: 'huohuo_a4', name: 'The Cursed One', mods: [{ stat: 'effRes', value: 0.35 }] })
+    sim.addBuff(u, { id: 'huohuo_a4', name: 'The Cursed One', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
   },
   onTurnStart(sim, u, ctx) {
     // Divine Provision duration decreases by 1 turn at the start of Huohuo's turn
@@ -384,6 +384,9 @@ export const luochaKit: KitDef = {
       sim.log('Luocha Technique: Prayer of Abyss Flower (Talent) triggered')
     },
   },
+  onStart(sim, u) {
+    sim.addBuff(u, { id: 'luocha_a6', name: 'Through the Valley', mods: [{ stat: 'controlRes', value: 0.7 }], turns: Infinity })
+  },
   // E1: Zone active → all allies +20% ATK (refreshed on each ally's turn)
   onAllyTurnStart(sim, ally, ctx) {
     if (((ctx.eidolon as number) ?? 0) < 1) return
@@ -404,10 +407,10 @@ export const luochaKit: KitDef = {
     if (!lc || !sim.hasBuff(lc, 'luocha_zone')) return
     const lv = levelsOf(ctx)
     const main = Math.round(sim.effAtk(lc) * mult('luocha', 'talent_a2', lv.talent) + mult('luocha', 'talent_a3', lv.talent))
-    sim.heal(attacker, main)
+    sim.heal(attacker, main, lc)
     const side = Math.round(sim.effAtk(lc) * 0.07 + 93)
     for (const a of sim.allies('ally')) {
-      if (a.kind === 'char' && !a.dead && a.id !== attacker.id) sim.heal(a, side)
+      if (a.kind === 'char' && !a.dead && a.id !== attacker.id) sim.heal(a, side, lc)
     }
     sim.log(`Zone heals ${attacker.name}+${main}, others+${side}`)
   },
@@ -425,7 +428,7 @@ export const luochaKit: KitDef = {
     // E2: auto version = Skill trigger → target is always <50% → Outgoing Healing +30%
     if (((ctx.eidolon as number) ?? 0) >= 2) amt = Math.round(amt * 1.3)
     sim.gainEnergy(lc, 30)
-    sim.heal(target, amt)
+    sim.heal(target, amt, lc)
     sim.log(`Abyss Flower auto-heals ${target.name}+${amt} (energy +30)`)
     addFlower(sim, lc, ctx, levelsOf(ctx))
   },
@@ -466,7 +469,7 @@ export const luochaKit: KitDef = {
     sim.markAlliedTarget(ally)
       let amt = skillHealAmount(sim, u, lv)
       // A2 Purification: dispels 1 debuff
-      const debuff = ally.buffs.find(b => b.sourceId !== 'gear' && b.id !== 'traces')
+      const debuff = ally.buffs.find(b => b.sourceId !== 'gear' && b.id !== 'traces' && isDebuff(b))
       if (debuff) {
         sim.removeBuff(ally, debuff.id)
         sim.log(`Prayer dispels ${debuff.name} from ${ally.name}`)
@@ -475,7 +478,7 @@ export const luochaKit: KitDef = {
         if (ally.hp / ally.maxHp < 0.5) amt = Math.round(amt * 1.3)
         else sim.addBuff(ally, { id: 'luocha_e2_shield', name: 'Bestowal From the Pure', mods: [], turns: 2, sourceId: u.id, shield: Math.round(sim.effAtk(u) * 0.18 + 240) })
       }
-      sim.heal(ally, amt)
+      sim.heal(ally, amt, u)
       sim.log(`${u.name} heals ${ally.name}+${amt}`)
       addFlower(sim, u, ctx, lv)
       return
@@ -651,21 +654,21 @@ function levelsOf_lynx(ctx: { levels?: AbilityLevels }): AbilityLevels {
   return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
 }
 
-interface Hot_lynx { heal: number; turns: number; eid: number }
+interface Hot_lynx { heal: number; turns: number; eid: number; srcId: string }
 
-function healOut(sim: SimApi, t: Unit, amount: number, eid: number): void {
+function healOut(sim: SimApi, t: Unit, amount: number, eid: number, src?: Unit): void {
   // E1 Morning of Snow Hike: healing allies at ≤50% HP is boosted by 20% (also continuous healing)
   if (eid >= 1 && t.hp <= t.maxHp * 0.5) {
     amount *= 1.2
     sim.log(`Lynx E1: healing ally at ≤50% HP, Outgoing +20%`)
   }
-  sim.heal(t, Math.round(amount))
+  sim.heal(t, Math.round(amount), src)
 }
 function tickHot_lynx(fx: SimApi, ctx: Record<string, unknown>, ally: Unit): void {
   const hots = (ctx.hots as Record<string, Hot_lynx> | undefined) ?? {}
   const h = hots[ally.id]
   if (!h) return
-  healOut(fx, ally, h.heal, h.eid)
+  healOut(fx, ally, h.heal, h.eid, fx.find(h.srcId))
   fx.log(`Lynx Talent: ${ally.name} +${Math.round(h.heal)} (Outdoor Survival Experience)`)
   h.turns--
   if (h.turns <= 0) delete hots[ally.id]
@@ -678,7 +681,7 @@ function addHot_lynx(fx: SimApi, ctx: Record<string, unknown>, ally: Unit, lx: U
   if (fx.hasBuff(ally, 'lynx_sr')) heal += lx.maxHp * mult('lynx', 'talent_a4', lv.talent) + mult('lynx', 'talent_a5', lv.talent)
   // A6 Survival in the Extreme: HoT +1 turn (#1=2 → 3)
   const turns = Math.round(mult('lynx', 'talent', lv.talent)) + 1
-  hots[ally.id] = { heal, turns, eid }
+  hots[ally.id] = { heal, turns, eid, srcId: lx.id }
 }
 
 export const lynxKit: KitDef = {
@@ -704,8 +707,9 @@ export const lynxKit: KitDef = {
       }
     },
   },
-  onStart(sim, _u, ctx) {
+  onStart(sim, u, ctx) {
     ctx.hots = {}
+    sim.addBuff(u, { id: 'lynx_a4', name: 'Exploration Techniques', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
   },
   decide(sim, u, _ctx) {
     const hurt = sim.allies('ally').some(a => a.kind === 'char' && !a.dead && a.hp < a.maxHp * 0.85)
@@ -724,7 +728,7 @@ export const lynxKit: KitDef = {
       // Snowfield First Aid: dispel 1 debuff from all allies + heal them (#2/#3 of Lynx's Max HP); Talent HoT applies to each
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.dead) continue
-        healOut(sim, a, u.maxHp * mult('lynx', 'ult_a2', lv.ult) + mult('lynx', 'ult_a3', lv.ult), eid)
+        healOut(sim, a, u.maxHp * mult('lynx', 'ult_a2', lv.ult) + mult('lynx', 'ult_a3', lv.ult), eid, u)
         const debuff = a.buffs.find(b => b.sourceId !== 'gear' && b.id !== 'traces' && isDebuff(b))
         if (debuff) sim.removeBuff(a, debuff.id)
         addHot_lynx(sim, ctx, a, u, lv, eid)
@@ -739,15 +743,15 @@ export const lynxKit: KitDef = {
       const target = targets.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), targets[0])
       sim.markAlliedTarget(target)
       // instant heal component (#4/#5 of Lynx's Max HP)
-      healOut(sim, target, u.maxHp * mult('lynx', 'skill_a3', lv.skill) + mult('lynx', 'skill_a4', lv.skill), eid)
+      healOut(sim, target, u.maxHp * mult('lynx', 'skill_a3', lv.skill) + mult('lynx', 'skill_a4', lv.skill), eid, u)
       // Survival Response: Max HP +#1% of Lynx's Max HP + #2 flat for #3 turns; E6 adds +6% of Lynx Max HP
       const maxHpBoost = Math.round(u.maxHp * mult('lynx', 'skill', lv.skill) + mult('lynx', 'skill_a2', lv.skill))
         + (eid >= 6 ? Math.round(u.maxHp * 0.06) : 0)
       const mods: Mod[] = []
       mods.push({ stat: 'hpFlat', value: maxHpBoost })
-      // Survival Response: Destruction/Preservation targets draw aggro (+500 weight, "greatly increased")
+      // Survival Response: Destruction/Preservation targets draw aggro (+500%, "greatly increased")
       if (target.base.path === 'Destruction' || target.base.path === 'Preservation')
-        mods.push({ stat: 'aggro', value: 500 })
+        mods.push({ stat: 'aggro', value: 5 })
       // E6 Dawn of Explorers' Chart: Effect RES +30% for the Survival Response holder
       if (eid >= 6) mods.push({ stat: 'effRes', value: 0.3 })
       if (sim.hasBuff(target, 'lynx_sr')) sim.removeBuff(target, 'lynx_sr')
@@ -943,7 +947,7 @@ export const bailuKit: KitDef = {
     if (eid_bailu(ctx) < 1 || b.id !== 'bailu_invig' || u.dead || u.side !== 'ally') return
     // E1 Ambrosial Aqua: Invigoration ends on a full-HP ally → +8 Energy to them
     if (u.hp >= u.maxHp) {
-      sim.gainEnergy(u, 8)
+      sim.gainEnergyFlat(u, 8)
       sim.log(`E1 Ambrosial Aqua: ${u.name} +8 energy`)
     }
   },
@@ -968,10 +972,10 @@ function clearE6Res(sim: SimApi, u: Unit): void {
   for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'lingsha_e6_res')
 }
 
-function healAllies(sim: SimApi, u: Unit, pct: number, flat: number): void {
+function healAllies(sim: SimApi, u: Unit, pct: number, flat: number, src: Unit = u): void {
   for (const a of sim.allies('ally')) {
     if (a.kind !== 'char' || a.dead) continue
-    sim.heal(a, Math.floor(sim.effAtk(u) * pct + flat))
+    sim.heal(a, Math.floor(sim.effAtk(u) * pct + flat), src)
   }
 }
 
@@ -1005,13 +1009,13 @@ function fuyuanAct(sim: SimApi, fy: Unit, owner: Unit, ctx: KitRuntime): void {
     sim.logger.endFollowUpAttack()
   }
   // Heal all (#3% ATK + #4 flat)
-  healAllies(sim, owner, mult('lingsha', 'talent_a3', lv.talent), mult('lingsha', 'talent_a4', lv.talent))
+  healAllies(sim, owner, mult('lingsha', 'talent_a3', lv.talent), mult('lingsha', 'talent_a4', lv.talent), fy)
   // E4: heal lowest-HP ally 40% ATK
   if (eid >= 4) {
     const chars = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead)
     if (chars.length) {
       const lowest = chars.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), chars[0])
-      sim.heal(lowest, Math.floor(sim.effAtk(owner) * 0.4))
+      sim.heal(lowest, Math.floor(sim.effAtk(owner) * 0.4), fy)
     }
   }
   // consume 1 action count; at 0 → disappears

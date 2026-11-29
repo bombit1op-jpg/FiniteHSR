@@ -1,7 +1,7 @@
 // Kits of the Preservation path, merged from the former per-character modules (6 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import { type DoTWithSource } from '../simulator'
-import { levelsOf, manualTarget, decideByPattern, type KitDef, type SimApi, type KitRuntime, type DmgType } from '../kit'
+import { levelsOf, manualTarget, decideByPattern, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
 import { isFieldUnit, type Unit, type AbilityLevels, type StatKey } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -30,10 +30,12 @@ export const march7thKit: KitDef = {
       const enemies = sim.livingEnemiesOf(u)
       if (!enemies.length) return
       const e = sim.rngPick(enemies)
-      sim.applyDebuff(u, e, 1.0, () => sim.applyDot(e, {
-        kind: 'Freeze', elem: 'Ice', turns: 1,
-        baseDmg: sim.effAtk(u) * 0.5, sourceUnit: u,
-      } as unknown as DoTWithSource), 'Freeze', 'Freeze')
+      sim.applyDebuff(u, e, 1.0, () => {
+        sim.applyDot(e, {
+          kind: 'Freeze', elem: 'Ice', turns: 1,
+          baseDmg: sim.effAtk(u) * 0.5, sourceUnit: u,
+        } as unknown as DoTWithSource)
+      }, 'Freeze', 'Freeze')
     },
   },
   onStart(sim, u) {
@@ -63,7 +65,7 @@ export const march7thKit: KitDef = {
     if (!march) return
     if (((ctx.eidolon as number) ?? 0) < 6) return
     const amount = Math.round(ally.maxHp * 0.04 + 106)
-    sim.heal(ally, amount)
+    sim.heal(ally, amount, march)
     sim.log(`March E6: heals ${ally.name} +${amount} (Shield regen)`)
   },
   decide(sim, u, ctx) {
@@ -121,7 +123,7 @@ export const march7thKit: KitDef = {
       sim.removeBuff(ally, 'march_shield')
       sim.addBuff(ally, {
         id: 'march_shield', name: 'March 7th, the Apex Heroine',
-        mods: ally.hp / ally.maxHp >= 0.3 ? [{ stat: 'aggro', value: 150 }] : [],
+        mods: ally.hp / ally.maxHp >= 0.3 ? [{ stat: 'aggro', value: 5 }] : [],
         // A4 Reinforce: shield duration extended by 1 turn (canon 3t + 1)
         turns: 4, sourceId: u.id, shield: amount,
       })
@@ -165,7 +167,7 @@ export const march7thKit: KitDef = {
     const frozen = u.dots.find(d => d.kind === 'Freeze') as DoTWithSource | undefined
     if (!frozen?.sourceUnit || frozen.sourceUnit.kitId !== 'march7th') return
     if (!(frozen.baseDmg > 0)) return
-    sim.hit(frozen.sourceUnit, u, { type: 'dot', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
+    sim.hit(frozen.sourceUnit, u, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
   },
 }
 
@@ -181,7 +183,7 @@ function maybeHeal(sim: any, u: any, ctx: any) {
   const lv = levelsOf_fuxuan(ctx)
   ctx.talentCharges = charges - 1
   const heal = Math.round((u.maxHp - u.hp) * mult('fuxuan', 'talent_a2', lv.talent))
-  sim.heal(u, heal)
+  sim.heal(u, heal, u)
   sim.log(`Fu Xuan Talent: HP Restore +${heal} (${ctx.talentCharges} charges left)`)
 }
 
@@ -195,7 +197,8 @@ export const fuxuanKit: KitDef = {
   technique: {
     name: 'Of Fortune Comes Fate',
     kind: 'buff',
-    apply(sim, u, _ctx) {
+    apply(sim, u, ctx) {
+      ctx.matrixPaid = 0
       sim.addBuff(u, { id: 'fx_matrix', name: 'Matrix of Prescience', mods: [], turns: 2 })
       sim.log('Fu Xuan Technique: Matrix of Prescience active (2 turns)')
     },
@@ -204,6 +207,32 @@ export const fuxuanKit: KitDef = {
     ctx.talentCharges = 1
     ctx.e2Used = false
     ctx.hpLossTotal = 0
+    ctx.matrixPaid = 0
+    const eid = (ctx.eidolon as number) ?? 0
+    const redirect = (t: Unit, dmg: number, _kind: LossKind, source?: Unit): number => {
+      if (t.side !== 'ally' || t.kind !== 'char') return 0
+      const fx = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
+      if (!fx || fx === t || !sim.hasBuff(fx, 'fx_matrix')) return 0
+      const cap = Math.round(fx.maxHp * 1.5)
+      const paid = (ctx.matrixPaid as number) ?? 0
+      const transfer = Math.min(Math.round(dmg * 0.65), Math.max(0, cap - paid))
+      if (transfer <= 0) return 0
+      const actual = -sim.hpChange(fx, -transfer, 'redirect', { floor: 0 })
+      if (actual <= 0) return 0
+      ctx.matrixPaid = paid + actual
+      if (eid >= 6) ctx.hpLossTotal = ((ctx.hpLossTotal as number) ?? 0) + actual
+      sim.fireAllyHpLoss(fx, actual)
+      if (eid >= 4) {
+        sim.gainEnergy(fx, 5)
+        sim.log('Fu Xuan E4: +5 Energy')
+      }
+      sim.log(`Fu Xuan redirects ${actual} DMG from ${t.name} before Shields (Matrix cap ${ctx.matrixPaid}/${cap})`)
+      if (fx.hp <= 0) sim.kill(source ?? t, fx)
+      else if (fx.hp <= fx.maxHp * 0.5) maybeHeal(sim, fx, ctx)
+      return actual
+    }
+    ctx.matrixFn = redirect
+    sim.addPreShieldLossInterceptor(redirect, 'redirect')
     // Talent passive: Misfortune Avoidance — whole team takes less DMG while Fu Xuan is alive
     const lv = levelsOf_fuxuan(ctx)
     for (const a of sim.allies('ally')) {
@@ -234,7 +263,7 @@ export const fuxuanKit: KitDef = {
       // A4 Dunjia: heals all other allies by 5% of Fu Xuan Max HP + 133
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.dead || a === u) continue
-        sim.heal(a, Math.round(u.maxHp * 0.05) + 133)
+        sim.heal(a, Math.round(u.maxHp * 0.05) + 133, u)
       }
       sim.log('Fu Xuan Ult: Dunjia heals allies')
       ctx.talentCharges = Math.min(2, ((ctx.talentCharges as number) ?? 1) + 1)
@@ -255,7 +284,7 @@ export const fuxuanKit: KitDef = {
         sim.gainEnergy(u, 20)
         sim.log('Fu Xuan A2: +20 extra Energy')
       }
-      // Matrix of Prescience: allies distribute 65% of incoming DMG to Fu Xuan, 3 turns
+      ctx.matrixPaid = 0
       sim.addBuff(u, { id: 'fx_matrix', name: 'Matrix of Prescience', mods: [], turns: 3 })
       // Knowledge: MaxHP +#% of Fu Xuan Max HP (applied once per application), CRIT Rate +#
       const kHp = Math.round(u.maxHp * mult('fuxuan', 'skill_a2', lv.skill))
@@ -283,7 +312,7 @@ export const fuxuanKit: KitDef = {
     if (u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
   },
 
-  onAllyHit(sim, attacker, target, dmg, ctx) {
+  onAllyHit(sim, _attacker, target, dmg, ctx) {
     const u = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
     if (!u) return
     const eid = (ctx.eidolon as number) ?? 0
@@ -299,23 +328,7 @@ export const fuxuanKit: KitDef = {
     // E6 tally: total HP lost by all team members (incl. Fu Xuan's own hits)
     if (eid >= 6) { ctx.hpLossTotal = ((ctx.hpLossTotal as number) ?? 0) + dmg; sim.log('Fu Xuan E6 tally +DMG') }
     // Talent HP Restore triggers the moment Fu Xuan's HP falls to ≤50% (not only on her turn)
-    if (target === u) {
-      if (matrix && u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
-      return
-    }
-    // redistribute 65% of the damage to Fu Xuan — the ally keeps only 35%
-    if (!matrix) return
-    const transfer = Math.round(dmg * 0.65)
-    if (transfer <= 0) return
-    sim.hpChange(target, transfer, 'heal')
-    sim.hpChange(u, -transfer, 'redirect')
-    sim.fireAllyHpLoss(u, transfer)
-    sim.log(`Fu Xuan redirects ${transfer} DMG from ${target.name}`)
-    if (eid >= 4) sim.gainEnergy(u, 5) // E4: +5 Energy per ally hit under Matrix
-    if (eid >= 4) sim.log('Fu Xuan E4: +5 Energy')
-    if (u.hp <= 0) sim.kill(attacker, u)
-    // recalc: Fu Xuan took the transfer, so re-check the ≤50% restore
-    if (u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
+    if (target === u && matrix && u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
   },
   // Knowledge's Max HP is carried by its hpFlat mod; drop the current-HP grant and clamp when it ends
   onBuffExpire(sim, target, b, _ctx) {
@@ -373,7 +386,7 @@ export const gepardKit: KitDef = {
       const shieldVal = Math.floor(sim.effDef(u) * shieldPct + shieldFlat)
       for (const a of sim.allies('ally')) {
         if (!isFieldUnit(a)) continue
-        sim.addBuff(a, { id: 'gepard_shield', name: 'Enduring Bulwark', mods: [], turns: mult('gepard', 'ult_a2', lv.ult), shield: shieldVal })
+        sim.addBuff(a, { id: 'gepard_shield', name: 'Enduring Bulwark', mods: [], turns: mult('gepard', 'ult_a2', lv.ult), shield: shieldVal, sourceId: u.id })
       }
       sim.log(`Gepard Ult: Shield ${shieldVal} to all allies`)
       return
@@ -409,6 +422,7 @@ export const gepardKit: KitDef = {
       }
     }
     ctx.gepard_revived = false
+    sim.addBuff(u, { id: 'gepard_integrity', name: 'Integrity', sourceId: u.id, mods: [{ stat: 'aggro', value: 3 }], turns: Infinity })
   },
 
   onTurnStart(sim, u) {
@@ -425,7 +439,7 @@ export const gepardKit: KitDef = {
       sim.log(`Gepard E2: ${target.name} unfrozen → SPD-20% (1 turn)`)
     }
     if (!(frozen.baseDmg > 0)) return
-    sim.hit(frozen.sourceUnit, target, { type: 'dot', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
+    sim.hit(frozen.sourceUnit, target, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
   },
 
   onAllyHit(sim, attacker, target, _dmg, ctx) {
@@ -440,7 +454,7 @@ export const gepardKit: KitDef = {
     sim.gainEnergy(target, target.maxEnergy)
     sim.log(`Gepard revives with ${Math.round(revivePct * 100)}% HP!`)
     if (eid(ctx) >= 6) {
-      sim.heal(target, Math.floor(target.maxHp * 0.5))
+      sim.heal(target, Math.floor(target.maxHp * 0.5), target)
       sim.immediateTurn(target)
       sim.log('Gepard E6: immediately takes action + 50% MaxHP heal')
     }
@@ -1002,7 +1016,7 @@ export const trailblazerPreservationKit: KitDef = {
         for (const e of sim.livingEnemiesOf(u)) sim.hit(u, e, { type: 'basic', elem: 'Fire', flat: extraDef, label: 'E1 Enhanced Bonus' })
       }
       // Unwavering Gallantry: heal 5% MaxHP
-      sim.heal(u, Math.round(u.maxHp * 0.05))
+      sim.heal(u, Math.round(u.maxHp * 0.05), u)
       // E6: enhanced basic → DEF+10% stack 3
       if (eid >= 6) sim.addBuff(u, { id: 'tb_pres_e6', name: 'City-Forging Bulwarks', mods: [{ stat: 'defPct', value: 0.10 }], turns: Infinity, maxStacks: 3 })
       applyShield(sim, u, lv, eid)

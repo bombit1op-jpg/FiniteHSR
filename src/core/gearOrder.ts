@@ -74,3 +74,24 @@ export function planarOptions(slug: string): Opt[] {
 export function signatureCone(slug: string): string | undefined {
   return GEAR_PREFS[slug]?.signature
 }
+
+export type StarterGear = {
+  coneId: string
+  si: number
+  relic1: string
+  relic2: string
+  planar: string
+}
+
+/** Recommended set-only gear: signature cone at S1 and the top relic/planar sets. */
+export function starterGear(slug: string): StarterGear {
+  const pref = GEAR_PREFS[slug]
+  const relic = pref?.relics[0] ?? ''
+  return {
+    coneId: signatureCone(slug) ?? '',
+    si: 1,
+    relic1: relic,
+    relic2: relic,
+    planar: pref?.ornaments[0] ?? '',
+  }
+}

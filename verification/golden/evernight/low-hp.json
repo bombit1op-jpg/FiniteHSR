@@ -16,7 +16,8 @@
   "BUFF_APPLIED|-|Evernight|-|- [1,Infinity]",
   "BUFF_APPLIED|-|Evey|-|- [1,Infinity]",
   "ACTION_ADVANCE|Evey|Evey|-|- [0,1]",
-  "HEAL_APPLIED|-|Evey|-|- [0,0,0,7080,7080]",
+  "HEAL_CALCULATED|Evernight|Evey|-|- [0,0,1,7080,7080]",
+  "HEAL_APPLIED|Evernight|Evey|-|- [0,0,0,7080,7080]",
   "ENERGY_GAIN|Evernight|Evernight|-|- [0,190,240,70]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]",
@@ -115,9 +116,9 @@
   "ENERGY_GAIN|Evey|Evernight|-|- [0,240,5,5]",
   "BUFF_STACKED|-|Evernight|-|- [2,4,99]",
   "BUFF_APPLIED|-|Evernight|-|- [1,2]",
-  "ENERGY_GAIN|Evey|Evernight|-|- [0,10,240,5]",
+  "ENERGY_GAIN|Evernight|Evernight|-|- [0,10,240,5]",
   "ENERGY_LOSS|Evernight|-|-|- [10,230]",
-  "ENERGY_GAIN|Evey|Evernight|-|- [0,15,240,5]",
+  "ENERGY_GAIN|Evernight|Evernight|-|- [0,15,240,5]",
   "ACTION_END|Evernight|-|-|-",
   "BATTLE_END|-|-|-|- [0,1,1,150,5,7,8,89474]"
  ]

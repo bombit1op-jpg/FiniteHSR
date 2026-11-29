@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.32.DATA.003",
+  "task": "P1.32 HP — проверить HP loss/consume/drain/restore/revive/redirect раздельно.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/characters.json#/Fu Xuan/skills/120802, #/Castorice/skills/140703; docs/combat_mechanics/HP.md",
+  "expected": "Fu Xuan Matrix distributes 65% of incoming damage before shields to Fu Xuan; Mooncocoon makes Netherwing consume HP at 500% of the original value after the ally is reduced to a minimum of 1 HP; the wing leaves field when its HP reaches the despawn condition.",
+  "actual": "DATA probe read Fu Xuan 120802 #1=0.65 and HP.md phrases 'before this DMG is mitigated by any Shields' and 'consume HP at 500% of the original value'; Castorice 140703 #5=0 supplied the 25% low-HP trigger used by the raw memosprite skill.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.32.DATA.003 in tests/regression/hp-semantics.ts",
+    "rtk npm test -- hp-semantics.ts: 15/15",
+    "rtk npm test: 3603 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

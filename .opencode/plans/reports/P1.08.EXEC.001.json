@@ -1,0 +1,19 @@
+{
+  "checkId": "P1.08.EXEC.001",
+  "task": "P1.08 Barrier — проверить屏障/redirect/interceptor semantics.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Barrier/text; docs/combat_mechanics/Barrier.md",
+  "expected": "An attacked enemy carrying Barrier must take zero incoming attack HP loss, emit HP_INTERCEPT with reason='barrier' and amount equal to raw incoming attack damage, then lose Barrier after the attack resolves.",
+  "actual": "Probe: sim.hit(mult 1, canCrit false) against 1e9 HP Barrier carrier left enemy HP unchanged (loss=0); HP_INTERCEPT payload.reason='barrier' and payload.amount equals returned incoming damage; sim.hasBuff(enemy,'shield_barrier')=false after hit.",
+  "deviation": "Pre-fix: shield_barrier on \"The Shield\" was an inert buff marker with no defense-hull check, so incoming attack HP loss was applied normally.",
+  "rootCause": "src/core/enemy/defense.ts:routeEnemyDamage had no barrier branch; src/core/combat/DamagePipeline.ts:hitPost had no barrier consumption.",
+  "fix": "Added generic Buff.barrier flag (src/core/effects/Buff.ts:38), ENEMY_BARRIER_BUFF_ID and barrier branch in routeEnemyDamage (src/core/enemy/defense.ts:4,114), consumeEnemyBarrier in hitPost (src/core/combat/DamagePipeline.ts:220) and applyRouted (src/core/enemy/defense.ts:170), plus EnemyEffect op 'barrier' (src/core/enemy/ability.ts:223).",
+  "verification": [
+    "P1.08.EXEC.001 — rtk npm test -- barrier.ts: 15/15",
+    "rtk npm test: 3352 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npx tsc --noEmit: only pre-existing sharp TS2307",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

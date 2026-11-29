@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.11.HIT.001",
+  "task": "P1.11 Corrosion — проверить DoT-like состояние, источник, duration, tick.",
+  "layer": "HIT",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Corrosion: restore a portion of Corroded HP (20% Per Target); more targets -> more restored",
+  "expected": "One attack restoring against two distinct enemies heals 20% of the attack-start Corrosion pool per target: 400 total from a 1000 pool; pool drops by actual restored HP.",
+  "actual": "AoE probe: two HEAL_APPLIED events sourced from Probe Ally, restored=400, pool=600 after; per-attack per-target gate prevented extra restores.",
+  "deviation": "Before fix: no post-attack restore path and no per-attack/per-target gate existed.",
+  "rootCause": "src/core/combat/DamagePipeline.ts:218 hitPost had no ally Corrosion restore; SimApi exposed no restore primitive.",
+  "fix": "CorrosionSystem.restoreOnAttack snapshots the 20% amount once per attack, applies it once per distinct enemy target, and deducts actual restored HP from the pool through the guarded shared heal path.",
+  "verification": [
+    "P1.11.HIT.001 — rtk npm test -- corrosion.ts: 6/6",
+    "rtk npm test: 3397 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

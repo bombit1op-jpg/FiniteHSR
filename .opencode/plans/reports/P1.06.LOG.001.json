@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.06.LOG.001",
+  "task": "P1.06 Atrophy DMG** — проверить отдельный damage path и его источники.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Atrophy DMG.md; hsr-data/enemies.json#Guide of Withering and Decay/To Mourn the Departing; src/core/simulator.ts#atrophyDamage",
+  "expected": "Atrophy must emit a structured `DAMAGE_DEALT` event with `attackType='atrophy'`, source/target ids, ability-derived label, Quantum element, amount, HP snapshot, and explicit `ignoresShields`/`distributable` flags.",
+  "actual": "Focused probe tests/regression/atrophy-dmg.ts::P1.06.LOG.001 passed: `source=foe.id label=To Mourn the Departing flags=true/false`; event carried `targetId` of an austere target, `hpAfter`/`maxHp` numbers, and `DAMAGE_DEALT(attackType=atrophy, element=Quantum)`.",
+  "deviation": "Before fix, fixed HP loss had no damage event; log consumers could not distinguish Atrophy from ordinary damage or prove shield/distribution semantics.",
+  "rootCause": "src/core/simulator.ts had no `atrophyDamage` emitter; generic HP mutation only produced the ordinary hit event stream.",
+  "fix": "LOG layer: emitted `DAMAGE_DEALT(trace='DMG', attackType='atrophy')` with source/target identity, label, amount, HP snapshot, `first/last`, `ignoresShields=true`, and `distributable=false`, plus damage accounting.",
+  "verification": [
+    "P1.06.LOG.001",
+    "tests/regression/atrophy-dmg.ts::P1.06.LOG.001",
+    "npm test -- atrophy-dmg.ts",
+    "npm test",
+    "npm run verify",
+    "node --import tsx src/verification/index.ts --golden",
+    "npx tsc --noEmit (pre-existing sharp TS2307 only)",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

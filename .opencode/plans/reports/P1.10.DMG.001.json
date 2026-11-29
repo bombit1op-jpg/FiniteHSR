@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.10.DMG.001",
+  "task": "P1.10 Certified Banger — проверить генерацию, cap,消耗, damage conversion, события.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Certified Banger.md#punchline; docs/combat_mechanics/Elation DMG.md#CB-vs-Punchline; hsr-data/data/combat_mechanics.json#Certified Banger table 5",
+  "expected": "CB-gated Elation DMG requires cached CB, uses summed CB in 1 + CB×5/(CB+240), and must not read the shared Punchline pool. No hard cap.",
+  "actual": "cbElationHit with zero CB returned 0 damage. For equal base scaling, m40/m20 = punchlineMult(40)/punchlineMult(20); m20 with shared pool=1000 equals m20 with pool=0.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.10.DMG.001 — rtk npm test -- certified-banger.ts: 19/19",
+    "rtk npm test: 3390 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

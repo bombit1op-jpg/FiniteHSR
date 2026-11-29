@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.08.EXEC.002",
+  "task": "P1.08 Barrier — проверить屏障/redirect/interceptor semantics.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Barrier/text; docs/combat_mechanics/Barrier.md",
+  "expected": "DoT triggers must bypass Barrier nullification; Barrier must remain active until an attack consumes it.",
+  "actual": "Probe: Burn baseDmg=5000 applied to Barrier carrier; sim.turnPrologue(enemy) tick reduced enemy HP (>0 loss); sim.hasBuff(enemy,'shield_barrier')=true after the tick.",
+  "deviation": "Pre-fix: Barrier had no runtime semantics, so its DoT exception was not modelled as a distinction.",
+  "rootCause": "src/core/enemy/defense.ts:routeEnemyDamage had no barrier branch; the DoT tick path does not call it.",
+  "fix": "Barrier nullification placed only in routeEnemyDamage (src/core/enemy/defense.ts:114); the DoT path stays outside the hull, preserving the raw exception.",
+  "verification": [
+    "P1.08.EXEC.002 — rtk npm test -- barrier.ts: 15/15",
+    "rtk npm test: 3352 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

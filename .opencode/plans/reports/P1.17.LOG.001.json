@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.17.LOG.001",
+  "task": "P1.17 DEF — проверить DEF ignore/reduce/source-side vs target-side, caps/floor.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/DEF.md:9,17; hsr-data/data/combat_mechanics.json#DEF",
+  "expected": "Resolved DEF Pen must be inspectable in DmgTrace and DAMAGE_DEALT.breakdown, but DAMAGE_CALCULATED payload must not gain a resolved numeric field because src/verification/TraceMatcher.ts#amountOf fingerprints every payload number.",
+  "actual": "Probe emitted #3 HIT_START, #4 DAMAGE_CALCULATED, #5 DAMAGE_DEALT, #6 HIT_END. Trace/breakdown defPen=0.8999999999999999; damageBreakdown() includes 'DEF Pen     = 90.0%'; #4 payload keys exactly boost,broken,crit,critRate,defPen,dmg,mit,mult,noBoost,res,resPen,sourceId,stat,targetId,trace,vuln,weaken; #4 trace index resolved to the same DmgTrace.",
+  "deviation": "none after fix; pre-fix trace/payload defPen=0.4 instead of 0.9 under source-side ignore",
+  "rootCause": "src/core/combat/DamageCalculator.ts#dealDamage pre-fix computed DmgTrace.defPen without attacker buffs.",
+  "fix": "src/core/combat/DamageCalculator.ts:139 and :220 now set defPen from resolvedDefMod(a.buffs, target, ctx.defIgnore ?? 0); no DAMAGE_CALCULATED payload field added.",
+  "verification": [
+    "focused check P1.17.LOG.001 in tests/regression/def.ts",
+    "rtk npm test -- def.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 50/50",
+    "rtk npm test: 3448 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

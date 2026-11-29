@@ -126,9 +126,9 @@
       "id": "ult_consumption",
       "ability": "ultimate",
       "layer": "parameters",
-      "claim": "Ultimate consumes Slashed Dream down to 0 (castUlt ENERGY_LOSS, ultConsumption 'none' = no sp_base +5 refund per Energy.md — Acheron does not use the Energy system), and Slashed Dream never exceeds its cap of 9.",
+      "claim": "Ultimate consumes Slashed Dream (rt.sd), a non-Energy gauge: Energy stays 0 and castUlt emits no ENERGY_LOSS ult_cost or +5 refund (ultConsumption 'none', per Energy.md).",
       "assertion": {
-        "assert": "present",
+        "assert": "absent",
         "of": {
           "type": "ENERGY_LOSS",
           "source": "Acheron",
@@ -141,8 +141,8 @@
         {
           "kitId": "acheron",
           "stat": "energy",
-          "op": "atMost",
-          "value": 9
+          "op": "eq",
+          "value": 0
         }
       ]
     },
@@ -178,7 +178,7 @@
       "id": "ult_res_down",
       "ability": "talent",
       "layer": "interactions",
-      "claim": "Talent during Ultimate: every enemy gets All-RES down (ach_ult_res resAll); the buff is transient but the fixture's last action is the Ultimate itself, so the Elite still holds it (1 buff) at battle end.",
+      "claim": "Talent during Ultimate: every enemy gets All-RES down (ach_ult_res resAll); the buff is transient and may expire before battle end, so the event/buff evidence is authoritative.",
       "fixtures": [
         "base-solo"
       ],
@@ -186,15 +186,7 @@
         "assert": "buff",
         "id": "ach_ult_res",
         "target": "Elite"
-      },
-      "after": [
-        {
-          "unit": "Elite",
-          "stat": "buffs",
-          "op": "eq",
-          "value": 1
-        }
-      ]
+      }
     },
     {
       "id": "thunder_core",

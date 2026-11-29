@@ -1,0 +1,23 @@
+{
+  "checkId": "P1.18.EXEC.003",
+  "task": "P1.18 DMG Boost — проверить type/elem/all boosts, `also` tags, conditional boosts.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/lightcones.json#/21006/refinements/desc,level/1/param_list; docs/combat_mechanics/DMG Boost.md:5",
+  "expected": "The Birth of the Self SI1 must give boost=0.24 on a full-HP FUA, boost=0.48 on a low-HP FUA, and boost=0 on a Skill. The conditional gear hit mod is per-hit: after each hit the attacker must have no residual _gearhm buff. Event ids must be strictly increasing.",
+  "actual": "DAMAGE_CALCULATED event ids 3,9,14 resolved boost=0.24,0.48,0 and dmg=851,1016,686; attacker buff snapshot after the sequence was residual=false. Case P1.18.EXEC.003 passed.",
+  "deviation": "pre-fix conditional FUA left residual _gearhm=true on the attacker; stale transient mods leaked into later hits",
+  "rootCause": "src/core/combat/DamagePipeline.ts#hitDigit pre-fix finally always restored the stale ownBuffs array after hitDigitInner; this undid removeBuff's reassignment and resurrected the per-hit _gearhm conditional mod.",
+  "fix": "Changed hitDigit cleanup to restore ownBuffs only for owner-merged summons: finally { if (owner) attacker.buffs = ownBuffs }. Added P1.18.EXEC.003 regression for boost values and post-hit buff snapshot; refreshed 8 boothill golden traces whose recorded values included the leaked transient buff.",
+  "verification": [
+    "focused check P1.18.EXEC.003 in tests/regression/damage-boost.ts",
+    "rtk npm test -- damage-boost.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 51/51",
+    "rtk npm test: 3457 cases, 0 failed",
+    "rtk npm run verify -- --golden: refreshed 8 boothill traces after transient-buff cleanup",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

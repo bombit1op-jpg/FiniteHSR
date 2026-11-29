@@ -1,7 +1,7 @@
 import { case_, type Case } from '../../suites'
 import { mob } from '../../_helpers/battle'
 import { candidateCount, type SearchSpace } from '../../../src/optimizer/space'
-import { bruteForce } from '../../../src/optimizer/search'
+import { bruteForce, compareCandidates } from '../../../src/optimizer/search'
 import { beamSearch, pruningReport } from '../../../src/optimizer/beam'
 import type { EncounterSpec } from '../../../src/core/encounter'
 
@@ -29,7 +29,7 @@ export default (): Case[] => {
   const report = pruningReport(space, { width: 99 })
 
   return [
-    case_('beam (wide): frontier not pruned ⇒ best equals the exhaustive optimum (§80.2)', !!brute && !!wide.best && JSON.stringify(wide.best.config.members) === JSON.stringify(brute.config.members)),
+    case_('beam (wide): frontier not pruned ⇒ best equals the exhaustive optimum (§80.2)', !!brute && !!wide.best && compareCandidates(brute, wide.best, space.objective) === 0),
     case_('beam (wide): pruningReport.match is true on the small space', report.match && report.bruteCandidates === candidateCount(space) && candidateCount(space) === 5),
     case_('beam: deterministic for the same space/seed/objective (§80.3)', JSON.stringify(wide.ranked.map(c => c.values)) === JSON.stringify(wideAgain.ranked.map(c => c.values))),
     case_('beam: narrow beam prunes (fewer partial evaluations than a wide beam)', narrow.evaluated < wide.evaluated, `narrow=${narrow.evaluated} wide=${wide.evaluated}`),

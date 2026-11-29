@@ -20,6 +20,7 @@ export default async () => {
 
   const { store } = await import('../../src/ui/store')
   const { PartyStore } = await import('../../src/ui/partyStore')
+  const { KITS, KIT_PATH } = await import('../../src/core/kits')
   const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, supportSummaryParts } = await import('../../src/ui/simulationPanel')
   const { runBattle, ENEMY_PRESETS, presetTeam } = await import('../../src/core/battle')
   const { aggregateCombatActions, collectSnapshots } = await import('../../src/ui/combatActionView')
@@ -90,6 +91,10 @@ export default async () => {
     { eventId: -90, time: 0, turn: 0, actionId: 6, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'attack' }, actionCategory: 'attack', combatActionId: 'probe_on_kill_energy' },
     { eventId: -91, time: 0, turn: 0, actionId: 6, type: 'ENERGY_GAIN', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeAllyA.name, targetId: probeAllyA.id, payload: { n: 10, reason: 'on_kill' }, combatActionId: 'probe_on_kill_energy' },
   ] as any, sim, [])[0]
+  const roundedEnergyAction = aggregateCombatActions([
+    { eventId: -92, time: 0, turn: 0, actionId: 8, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'attack' }, actionCategory: 'attack', combatActionId: 'probe_rounded_energy' },
+    { eventId: -93, time: 0, turn: 0, actionId: 8, type: 'ENERGY_GAIN', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeAllyA.name, targetId: probeAllyA.id, payload: { n: 10.6, reason: 'on_kill' }, combatActionId: 'probe_rounded_energy' },
+  ] as any, sim, [])[0]
   const groupedTargetsAction = aggregateCombatActions([
     { eventId: -100, time: 0, turn: 0, actionId: 7, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill' }, actionCategory: 'attack', combatActionId: 'probe_grouped_targets' },
     { eventId: -101, time: 0, turn: 0, actionId: 7, type: 'ABILITY_USED', source: probeAllyA.name, sourceId: probeAllyA.id, attackId: 'probe_grouped_targets_atk', payload: { action: 'skill', abilityName: 'Probe Grouped Skill' }, combatActionId: 'probe_grouped_targets' },
@@ -101,6 +106,7 @@ export default async () => {
   const groupedTargetLabels = [...(renderActionTargets(groupedTargetsAction, sim)?.querySelectorAll<HTMLElement>('.simActionTargetGroupLabel') ?? [])]
     .map(label => label.textContent ?? '')
   const energyLogText = renderEnergyLog(onKillEnergyAction)?.textContent ?? ''
+  const roundedEnergyLogText = renderEnergyLog(roundedEnergyAction)?.textContent ?? ''
 
   const uiHost = doc.getElementById('uiSimulationRoot') as HTMLElement
   const uiStore = new PartyStore()
@@ -149,7 +155,7 @@ export default async () => {
   deltaHost.querySelector<HTMLButtonElement>('.encounterPickBtn')!.click()
   const deltaPickerSearch = doc.querySelector<HTMLInputElement>('.pickerSearch')!
   deltaPickerSearch.value = 'Ice Edge (1)'
-  deltaPickerSearch.oninput?.call(deltaPickerSearch, new Event('input'))
+  deltaPickerSearch.oninput?.call(deltaPickerSearch, new Event('input') as never)
   const deltaPickerCard = [...doc.querySelectorAll<HTMLButtonElement>('.enemyPickerCard')]
     .find(b => b.dataset.variantId === 'Ice Edge (1)')!
   deltaPickerCard.click()
@@ -380,7 +386,7 @@ export default async () => {
         makeEffect('no_max', 'No Max', allyA, allyB, { stacks: 2 }),
         makeEffect('no_max', 'No Max', allyA, allyB, { stacks: 1 }),
         makeEffect('capped_stack', 'Capped Stack', allyA, allyB, { stacks: 3, maxStacks: 5, mods: [{ stat: 'atkPct', value: 0.04 }] }),
-        makeEffect('aggro_up', 'Probe Aggro', allyA, allyB, { mods: [{ stat: 'aggro', value: 150 }] }),
+        makeEffect('aggro_up', 'Probe Aggro', allyA, allyB, { mods: [{ stat: 'aggro', value: 1.5 }] }),
         makeEffect('fire_vuln', 'Fire Vulnerability', allyA, allyB, { mods: [{ stat: 'vuln:Fire', value: 0.3 }] }),
         makeEffect('gear', 'Gear', allyA, allyB, { provenance: { sourceKind: 'relic' }, mods: [{ stat: 'atkPct', value: 0.15 }] }),
         makeEffect('musketeer_set', 'Musketeer ATK', allyA, allyB, { sourceId: 'gear', appliedById: allyA.id, provenance: { sourceKind: 'relic' }, mods: [{ stat: 'atkPct', value: 0.12 }] }),
@@ -588,6 +594,41 @@ export default async () => {
     { eventId: -302, time: 0, turn: 0, actionId: 300, type: 'ENERGY_LOSS', source: allyA.name, sourceId: allyA.id, target: allyA.name, targetId: allyA.id, payload: { amount: 12, reason: 'Probe' }, combatActionId: 'probe_energy' },
   ] as any, sim, [])[0]
 
+  uiStore.patchSlot(firstSlot.id, {
+    coneId: 'secret_vow', si: 3, eidolon: 2,
+    relic1: 'musketeer', relic2: 'passerby', planar: 'salsotto',
+  })
+  uiHandle.refresh()
+  const activeKit = KITS.find(k => k.id === 'robin_summeretto')!
+  const activePath = KIT_PATH['robin_summeretto'] ?? ''
+  const summarySlot = uiHost.querySelector<HTMLElement>('.simPartySlot')!
+  const metaLine = summarySlot.querySelector<HTMLElement>('.simSlotMetaLine')!
+  const nameNode = metaLine.querySelector<HTMLElement>('.simSlotName')
+  const metaBadges = [...metaLine.querySelectorAll<HTMLElement>('.metaBadge')]
+  const metaTitles = metaBadges.map(badge => badge.title)
+  const portraitWrap = summarySlot.querySelector<HTMLElement>('.simSlotPortraitWrap')!
+  const portraitImg = portraitWrap.querySelector<HTMLImageElement>('.simSlotPortrait img')
+  const eidolonNode = portraitWrap.querySelector<HTMLElement>('.simSlotEidolon')
+  const coneRow = summarySlot.querySelector<HTMLElement>('.simSlotCone')!
+  const coneImg = coneRow.querySelector<HTMLImageElement>('img')
+  const coneSi = coneRow.querySelector<HTMLElement>('.simSlotConeSi')
+  const relicRow = summarySlot.querySelector<HTMLElement>('.simSlotRelics')!
+  const setLabels = relicRow.querySelectorAll('.simSlotSetNames').length
+  const summaryMetaOk = nameNode?.textContent === activeKit.name
+    && metaLine.firstElementChild === nameNode
+    && metaTitles[0] === `Элемент: ${activeKit.elem}`
+    && metaTitles[1] === `Путь: ${activePath}`
+    && metaBadges.every(badge => (badge.querySelector('img')?.getAttribute('src') ?? '').startsWith('/icons/'))
+  const summaryPortraitOk = metaLine.nextElementSibling === portraitWrap
+    && portraitWrap.querySelector('.simSlotName') === null
+    && portraitImg?.getAttribute('width') === '112'
+    && portraitImg.getAttribute('height') === '112'
+    && eidolonNode?.textContent === 'E2'
+  const summaryGearOk = coneImg?.getAttribute('width') === '48'
+    && coneSi?.textContent === 'S3'
+    && relicRow.querySelectorAll('.gearBadge').length === 3
+    && setLabels === 0
+
   for (const row of store.getState().team) store.dispatch({ type: 'team/remove', id: row.id })
   for (const row of originalTeam) store.dispatch({ type: 'team/add', row })
 
@@ -636,6 +677,9 @@ export default async () => {
     raw('battle log labels targets by role', [...uiHost.querySelectorAll('.simActionTargetGroupLabel')].some(label => ['Attack Targets:', 'Buff Targets:', 'Debuff Targets:'].includes(label.textContent ?? '')), `labels=${[...uiHost.querySelectorAll('.simActionTargetGroupLabel')].map(label => label.textContent).join('|')}`),
     raw('effect summary carries stable source id', actions.some(a => a.effects.buffs.some(b => !!b.sourceId)), `withSource=${actions.filter(a => a.effects.buffs.some(b => !!b.sourceId)).length}`),
     raw('E0 renders in simulation party card', e0Text === 'E0', e0Text),
+    raw('active party summary shows name element and path', summaryMetaOk, `${nameNode?.textContent ?? 'missing'} | ${metaTitles.join('/')}`),
+    raw('active party summary places portrait outside name and shows Eidolon', summaryPortraitOk, `width=${portraitImg?.getAttribute('width')} eidolon=${eidolonNode?.textContent ?? 'missing'}`),
+    raw('active party summary shows 48px cone S3 without set captions', summaryGearOk, `${coneSi?.textContent ?? 'missing'} | labels=${setLabels}`),
     raw('Memosprite source uses own icon', (rowsNamed('ATK Up', memoSpriteHost)[0]?.querySelector('.simInspectorEffectSourceIcon img')?.getAttribute('src') ?? '').includes('Memosprite.png'), rowsNamed('ATK Up', memoSpriteHost)[0]?.querySelector('.simInspectorEffectSourceIcon img')?.getAttribute('src') ?? ''),
     raw('effect source from stable sourceId not acting unit', sourceOf(rowsNamed('ATK Up')[0]).includes(allyA.name) && !sourceOf(rowsNamed('ATK Up')[0]).includes(allyB.name), `${sourceOf(rowsNamed('ATK Up')[0])} | actor=${allyB.name}`),
     raw('effect row shows recipient', targetOf(rowsNamed('ATK Up')[0]).includes(allyB.name), `${targetOf(rowsNamed('ATK Up')[0])} | ${textOf(rowsNamed('ATK Up')[0]).slice(0, 120)}`),
@@ -704,6 +748,7 @@ export default async () => {
     raw('notes and phase events visible in event log', eventLogText.includes('Заметка: Sanction Mode') && eventLogText.includes('Фаза: phase: phase_2'), eventLogText),
     raw('kill energy reason retained', onKillEnergyAction?.effects.energyChanges[0]?.reason === 'on_kill', JSON.stringify(onKillEnergyAction?.effects.energyChanges ?? [])),
     raw('energy gain rendered as labeled log', energyLogText.includes('Energy Gain: +10 EN') && energyLogText.includes('убийство'), energyLogText),
+    raw('fractional energy gain rounds to whole EN in log', roundedEnergyLogText.includes('Energy Gain: +11 EN') && roundedEnergyLogText.includes('+11 EN ·'), roundedEnergyLogText),
     raw('targets split into attack buff and debuff groups', groupedTargetGroups.find(g => g.role === 'attack')?.ids.join(',') === probeEnemy.id && groupedTargetGroups.find(g => g.role === 'buff')?.ids.join(',') === probeAllyA.id && groupedTargetGroups.find(g => g.role === 'debuff')?.ids.join(',') === probeEnemy2.id, JSON.stringify(groupedTargetGroups)),
     raw('target groups render explicit labels', groupedTargetLabels.join('|') === 'Attack Targets:|Buff Targets:|Debuff Targets:', groupedTargetLabels.join('|')),
     raw('Dan Heng Bondmate target emitted and shown', !!bondTargetId && dhTechnique?.targetIds.includes(bondTargetId) === true, `bond=${bondTargetId} targets=${dhTechnique?.targetIds.join(',')}`),
@@ -727,7 +772,7 @@ export default async () => {
     raw('effect row describes human-readable modifier', /Увеличивает ATK на 20%/.test(textOf(rowsNamed('ATK Up')[0])), textOf(rowsNamed('ATK Up')[0]).slice(0, 220)),
     raw('effect row names ability from provenance', textOf(rowsNamed('ATK Up')[0]).includes('Способность: Probe Ult'), textOf(rowsNamed('ATK Up')[0]).slice(0, 220)),
     raw('effect row shows current and max stacks', /Стаки:\s*3\/5/.test(textOf(rowsNamed('Capped Stack')[0])), textOf(rowsNamed('Capped Stack')[0]).slice(0, 220)),
-    raw('aggro stays absolute in effect mods', /aggro:\s*\+150(?!%)/.test(textOf(rowsNamed('Probe Aggro')[0])) && !textOf(rowsNamed('Probe Aggro')[0]).includes('+150%'), textOf(rowsNamed('Probe Aggro')[0]).slice(0, 220)),
+    raw('aggro displays as +150% modifier', /aggro:\s*\+150%/.test(textOf(rowsNamed('Probe Aggro')[0])), textOf(rowsNamed('Probe Aggro')[0]).slice(0, 220)),
     raw('vulnerability described in human-readable text', /Уязвимость к Fire урону \+30%/.test(textOf(rowsNamed('Fire Vulnerability')[0])), textOf(rowsNamed('Fire Vulnerability')[0]).slice(0, 220)),
     raw('conditional effect states activation window', /Условие: во время Skill/.test(textOf(rowsNamed('Conditional CD')[0])), textOf(rowsNamed('Conditional CD')[0]).slice(0, 260)),
     raw('relic set icon wins over cone and names source kind', sourceOf(rowsNamed('Musketeer ATK')[0]).includes('Набор реликвий') && rowsNamed('Musketeer ATK')[0]?.querySelector('.simInspectorEffectSourceIcon img')?.getAttribute('src') === gearIconUrl('relic', 'musketeer'), `${sourceOf(rowsNamed('Musketeer ATK')[0])} | ${rowsNamed('Musketeer ATK')[0]?.querySelector('.simInspectorEffectSourceIcon img')?.getAttribute('src')}`),

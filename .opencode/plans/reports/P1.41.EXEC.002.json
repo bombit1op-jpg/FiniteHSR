@@ -1,0 +1,16 @@
+{
+  "checkId": "P1.41.EXEC.002",
+  "task": "P1.41 Skill Point — проверить gain/spend caps, hooks, turn counters.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json (Rin talent: each SP recovered/consumed grants Gem Energy)",
+  "expected": "Rin gains one Gem Energy per consumed Skill Point.",
+  "actual": "Probe rin: EVT1 SP_LOSS payload {n:3,total:2}, EVT2 BUFF_APPLIED id=rin_gem_cd critDmg=0.7 turns=2, runtime gem=3.",
+  "deviation": "Pre-fix Rin received one Gem Energy per SP_LOSS event regardless of n.",
+  "rootCause": "src/core/combat/ResourceSystem.ts spend() invoked hooks without the consumed amount.",
+  "fix": "spend() and spendEquivalentSp() pass n to all SP hooks; rinOnSpChange accepts n.",
+  "verification": [
+    "focused check P1.41.EXEC.002 in tests/regression/skill-point.ts",
+    "rtk npm test -- skill-point.ts: 7/7"
+  ],
+  "status": "verified"
+}

@@ -1,5 +1,5 @@
 import type { KitRuntime, SimApi } from './kit'
-import type { Elem, Unit } from './entities/Unit'
+import type { DmgType, Elem, Unit } from './entities/Unit'
 import { mult } from './progression'
 import { eff } from './combat/StatResolver'
 import { elationLevelMultiplier } from './combat/LevelMultiplier'
@@ -49,11 +49,24 @@ export interface CBStack { pts: number; turns: number }
  *  not break once-per-attack gates on the interrupted attack.
  *  Returns the damage dealt — Silver Wolf LV.999 scales "Big Flipping Sword"
  *  True DMG off the Top Loot Box hit that preceded it. */
-export function elationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false): number {
+export function elationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false, elSkill = false, bonus = false, also?: DmgType[], afterAttackType?: DmgType): number {
   const elation = eff(u).elation
   const merrymake = eff(u).merrymake
-  const m = elationLevelMultiplier(u.base.level) * base * (1 + elation) * punchlineMult(p ?? sim.punchlinePool()) * (1 + merrymake)
-  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit, label, noSeq })
+  const elSkillDmg = elSkill ? eff(u).elSkillDmg : 0
+  const m = elationLevelMultiplier(u.base.level) * base * (1 + elation) * punchlineMult(p ?? sim.punchlinePool()) * (1 + merrymake) * (1 + elSkillDmg)
+  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit, label, noSeq: noSeq || bonus, noAfterAttack: bonus, also, afterAttackType })
+}
+
+export function elationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false, bonus = false, also?: DmgType[], afterAttackType?: DmgType): number {
+  return elationHit(sim, u, t, base, label, elem, canCrit, p, noSeq, true, bonus, also, afterAttackType)
+}
+
+export function bonusElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire'): number {
+  return elationHit(sim, u, t, base, label, elem, true, undefined, true, false, true)
+}
+
+export function bonusElationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', also?: DmgType[], afterAttackType?: DmgType): number {
+  return elationSkillHit(sim, u, t, base, label, elem, true, undefined, true, true, also, afterAttackType)
 }
 
 /** Elation DMG produced by the **Certified Banger** state (Sparxie Sleight etc.).
@@ -65,19 +78,23 @@ export function elationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: s
  *  when the attacker's own is lower).
  *  Returns the damage dealt (0 while CB-gated out) — Silver Wolf LV.999 scales
  *  "Big Flipping Sword" True DMG off the Top Loot Box hit that preceded it. */
-export function cbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, noSeq = false): number {
+export function cbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, noSeq = false, bonus = false): number {
   const src = statsFrom ?? u
   const cb = sim.cbOf(src)
   if (cb <= 0) return 0
   const elation = eff(src).elation
   const merrymake = eff(src).merrymake
   const m = elationLevelMultiplier(u.base.level) * base * (1 + elation) * punchlineMult(cb) * (1 + merrymake)
-  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit: true, label, noSeq })
+  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit: true, label, noSeq: noSeq || bonus, noAfterAttack: bonus })
+}
+
+export function bonusCbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit): number {
+  return cbElationHit(sim, u, t, base, label, elem, statsFrom, true, true)
 }
 
 /** Gain shared team Punchline (Ult bonus, E4, Engagement Farming gift, ...). */
-export function gainPunchline(sim: SimApi, n: number): void {
-  sim.gainPunchline(n)
+export function gainPunchline(sim: SimApi, n: number, source?: Unit | string): void {
+  sim.gainPunchline(n, source)
 }
 
 /** Engagement Farming remuneration (#EngagementFarming, docs/Punchline.md + vash transcript
@@ -138,14 +155,14 @@ export function greatEncore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const instances = eid >= 6 ? Math.min(40, base + sim.punchlinePool()) : base
 
   for (const e of [...sim.livingEnemiesOf(u)]) {
-    elationHit(sim, u, e, mult(char, 'el_skill', lv), 'The Great Encore!')
+    elationSkillHit(sim, u, e, mult(char, 'el_skill', lv), 'The Great Encore!')
   }
   const pool = [...sim.livingEnemiesOf(u)]
   for (let i = 0; i < instances; i++) {
     if (!pool.length) break
     const e = sim.rngPick(pool)
     if (e.dead || e.hp <= 0) continue
-    elationHit(sim, u, e, mult(char, 'el_skill_a2', lv), 'Encore extra touch')
+    bonusElationSkillHit(sim, u, e, mult(char, 'el_skill_a2', lv), 'Encore extra touch')
   }
 
   rt.thrill = ((rt.thrill as number) ?? 0) + 2 // Grants 2 Thrill

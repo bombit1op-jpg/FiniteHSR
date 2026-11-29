@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.21.STAT.002",
+  "task": "P1.21 Effect Hit Rate — проверить всех дебафферов и формулу шанса.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Effect Hit Rate.md:5; hsr-data/enemies.json#/Stellaron Hunter: Sam/stats",
+  "expected": "Enemies use Effect Hit Rate too. Raw per-level enemy EHR must reach the spawned Unit.base.ehr and take part in enemy dot/control/corrosion landing rolls.",
+  "actual": "Focused probe P1.21.STAT.002: enemyAtLevel('Stellaron Hunter: Sam', 100) returned effectHitRate=0.4; sim.addEnemy({...effectHitRate}) produced Unit 'Stellaron Hunter: Sam' with effectHitRateOf(spawned)=0.4. Case passed.",
+  "deviation": "Before fix, EnemySpec had no effectHitRate field, setupSim dropped it, Simulator.addEnemy never set Unit.base.ehr, and enemyAtLevel returned only effectRes/debuffRes. Sam's raw 40% EHR was absent from runtime.",
+  "rootCause": "src/core/endgame.ts:175 (pre-fix) omitted effectHitRate from enemyAtLevel; src/core/battle.ts:259/491 (pre-fix) omitted it from EnemySpec and spawn; src/core/simulator.ts:719 (pre-fix) built enemy BaseStats without ehr.",
+  "fix": "STAT layer: added effectHitRate?: number to EnemySpec, propagated it in setupSim, added effectHitRate from exact-level raw stats with s80 fallback in enemyAtLevel, and set Unit.base.ehr in Simulator.addEnemy.",
+  "verification": [
+    "focused check P1.21.STAT.002 in tests/regression/effect-hit-rate.ts",
+    "rtk npm test -- effect-hit-rate.ts: 9/9",
+    "rtk npm test: 3485 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: Damage/Timeline/Break sections passed; no failures surfaced",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

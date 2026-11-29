@@ -22,6 +22,19 @@
       }
     },
     {
+      "id": "pair-e0-basic",
+      "env": "Same as pair-e0 but the Dahlia uses skillPriority -1 to force Basic ATK, covering canon 132101 and its 1.0x damage multiplier",
+      "battle": {
+        "team": [
+          { "kitId": "the_dahlia", "stats": { "hp": 8000, "atk": 1800, "def": 600, "spd": 150, "breakEffect": 2.0, "critRate": 1.0, "critDmg": 1.0 }, "eidolon": 0, "skillPriority": -1 },
+          { "kitId": "feixiao", "stats": { "hp": 8000, "atk": 2400, "def": 600, "spd": 160, "critRate": 1.0, "critDmg": 1.0 }, "eidolon": 0, "skillPriority": 2 }
+        ],
+        "enemy": { "name": "Boss", "count": 1, "hp": 400000, "spd": 60, "level": 120, "toughness": 400, "weaknesses": ["Fire"], "atk": 1200 },
+        "cycles": 12,
+        "seed": 81
+      }
+    },
+    {
       "id": "pair-e6",
       "env": "The Dahlia E6 + Feixiao E0 vs the same Fire-weak Boss, 12 cycles, seed 84 — exercises the cumulative level bumps (E3 Talent +2 / E5 Skill +2) plus the E2/E4/E6 runtime buffs",
       "battle": {
@@ -53,9 +66,9 @@
     {
       "id": "dahl_basic_cast",
       "layer": "structure",
-      "claim": "The Basic (Fiddle... Fissured Memory) is cast when SP runs out.",
+      "claim": "The Basic (Fiddle... Fissured Memory) is cast when the rotation forces skillPriority -1.",
       "assertion": { "assert": "present", "of": { "type": "ABILITY_USED", "source": "The Dahlia", "action": "basic" } },
-      "fixtures": ["pair-e0"]
+      "fixtures": ["pair-e0-basic"]
     },
     {
       "id": "dahl_skill_mult",
@@ -87,7 +100,7 @@
       "layer": "parameters",
       "claim": "Basic deals 1.0x at engine L6 (canon 132101 #1).",
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "The Dahlia", "label": "Fiddle: Fissured Memory" }, "field": "mult", "value": 1.0, "pick": "first" },
-      "fixtures": ["pair-e0"]
+      "fixtures": ["pair-e0-basic"]
     },
     {
       "id": "dahl_ult_wilt",
@@ -116,8 +129,8 @@
       "id": "dahl_talent_fua_total",
       "ability": "talent",
       "layer": "structure",
-      "claim": "Talent Follow-Up ATK fires repeatedly when the Dance Partner attacks (25 instances in the fixture).",
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "The Dahlia", "label": "Talent FUA" }, "value": 25 },
+      "claim": "Talent Follow-Up ATK fires repeatedly when the Dance Partner attacks (28 instances in the fixture).",
+      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "The Dahlia", "label": "Talent FUA" }, "value": 28 },
       "fixtures": ["pair-e0"]
     },
     {
@@ -148,8 +161,8 @@
     {
       "id": "dahl_energy_sum",
       "layer": "parameters",
-      "claim": "The Dahlia regenerates exactly 173 Energy across the E0 fixture (Basic +20, Skill +30, Talent +35 on entry, A2 ult +13).",
-      "assertion": { "assert": "energy", "who": "The Dahlia", "atLeast": 173, "atMost": 173 },
+      "claim": "The Dahlia regenerates exactly 183 Energy across the E0 fixture under the canon no-fake-Energy tempo.",
+      "assertion": { "assert": "energy", "who": "The Dahlia", "atLeast": 183, "atMost": 183 },
       "fixtures": ["pair-e0"]
     },
     {

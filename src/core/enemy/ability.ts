@@ -2,8 +2,9 @@ import type { DmgType, Elem, Unit } from '../entities/Unit'
 import type { Mod, DoT } from '../effects/Buff'
 import type { SimApi } from '../kit'
 import { counterFiredSeq, enterEnemyCounter, enemyCounterOf, markCounterFired, resetEnemyCounter } from './counter'
-import { enemyDefenseOf } from './defense'
-import { effectResOf } from '../combat/StatResolver'
+import { ENEMY_BARRIER_BUFF_ID, enemyDefenseOf } from './defense'
+import { debuffResMult, effectHitRateOf, effectResOf, type DebuffCategory } from '../combat/StatResolver'
+import { applyAlienDream } from '../effects/AlienDream'
 
 /** §53 — an enemy ability is a declared list of effects, not a bespoke action method.
  *
@@ -25,6 +26,8 @@ export type EnemyEffect =
    *  Lance). Ignores the resolved `targets` and re-reads the live pool per hit; the character-side
    *  random multi-hit already carries this shape (no adjacent splash passed). */
   | { op: 'bounce'; mult: number; hits: number; type?: DmgType; elem?: Elem }
+  | { op: 'atrophy'; mult?: number; fromMaxHp?: number; hits?: number; to?: 'targets' | 'random' | 'all'; elem?: Elem; hpAbove?: number; fallbackMult?: number; ifBuff?: string; label?: string }
+  | { op: 'corrosion'; hpRatio: number; to?: 'targets' | 'all'; chance?: number }
   /** Action Delay on the resolved targets */
   | { op: 'delay'; pct: number }
   /** Action Advance on the actor itself (charge wind-up, enrage) */
@@ -42,8 +45,8 @@ export type EnemyEffect =
   /** apply an ATK- and/or target-Max-HP-scaled damage-over-time (Burn/Bleed/Shock/Wind Shear)
    *  through the shared DoT path. Per-turn base = `effAtk(actor)*mult + target.maxHp*fromMaxHp`
    *  (Bleed is typically the latter); `stacks` seeds a multi-stack DoT (Wind Shear). `chance`
-   *  (default 1) is a BASE chance rolled once per target against the target's Effect RES
-   *  (`effectResOf`), mirroring `applyDebuff`. Element defaults from the kind. */
+   *  (default 1) is a BASE chance rolled once per target against the target's Effect RES and this
+   *  category's Debuff RES (`rollsResist`), mirroring `applyDebuff`. Element defaults from the kind. */
   | { op: 'dot'; kind: 'Burn' | 'Bleed' | 'Shock' | 'WindShear'; mult?: number; fromMaxHp?: number; stacks?: number; turns?: number; chance?: number; elem?: Elem }
   /** grant a stat buff (ATK/SPD/DEF up, DMG reduction, ...) to the actor (`self`, default), the
    *  actor's living allies, or the resolved targets (`targets`, e.g. an enemy that GRANTS the player
@@ -53,19 +56,21 @@ export type EnemyEffect =
   /** grant a damage-absorbing HP shield (fraction of the recipient's Max HP) to the actor
    *  (`self`, default) or the actor's living allies (§57 `routeEnemyDamage` absorbs it) */
   | { op: 'shield'; frac: number; to?: 'self' | 'allies' }
+  | { op: 'barrier'; to?: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom' }
   /** §61 enter a Counter state: the next single-target ally attack on the actor makes it act
    *  immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect"). */
   | { op: 'counter'; ability: EnemyAbilityDefinition; exit?: 'once' | 'manual' }
   /** inflict a DoT-kind control on the target through the shared DoT path (CONTROL_APPLIED +
    *  control-immune gate stay intact). Freeze skips the target's next turn via TurnManager;
    *  Imprisonment and Entanglement mirror their Weakness-Break application (apply-time delay).
-   *  `chance` (default 1) is a BASE chance rolled once per target against the target's Effect RES
-   *  (`effectResOf`), mirroring `applyDebuff`. */
+   *  `chance` (default 1) is a BASE chance rolled once per target against the target's Effect RES and
+   *  this category's Debuff RES (`rollsResist`), mirroring `applyDebuff`. */
   | { op: 'control'; kind: 'Freeze' | 'Imprisonment' | 'Entanglement'; turns?: number; chance?: number; elem?: Elem }
   /** inflict a stat debuff through the shared applyDebuff path: one Effect-RES roll per target,
    *  success adds the buff (`isDebuff` grouping ⇒ DEBUFF_APPLIED). Enemy sources never feed the
    *  ally `onDebuffInflict` kit hooks. */
   | { op: 'debuff'; buff: { id: string; name: string; mods: Mod[]; turns?: number; stacks?: number; maxStacks?: number }; chance?: number }
+  | { op: 'alienDream'; healPct: number; vuln: number; turns?: number; chance?: number }
   /** change the shared Skill Point pool by `delta` (clamped to 0..max) — enemy SP drain/restore
    *  (canon: Abundance Lotus "Samsara" −1). Targets are ignored; the pool is team-wide. */
   | { op: 'sp'; delta: number }
@@ -117,19 +122,23 @@ export interface EnemyAbilityDefinition {
   require?: { buff?: string; noBuff?: string }
 }
 
-/** Effect-RES-aware resist roll for the `dot` / `control` ops. Mirrors `applyDebuff`'s
- *  `baseChance × (1 − Effect RES)` (enemies carry no Effect Hit Rate, so the source term is 1); a
- *  resolved chance ≥ 1 never rolls, so an Effect-RES-free target behaves exactly as the former flat
- *  gate did (RNG-preserving — one roll only when the chance is below 1). */
-function rollsResist(sim: SimApi, target: Unit, baseChance: number): boolean {
-  const p = baseChance * (1 - effectResOf(target))
+/** Effect-RES/Debuff-RES-aware resist roll for `dot` / `control` / `corrosion`. Mirrors
+ *  `applyDebuff`: baseChance × (1+EHR_actor) × (1−Effect RES) × (1−Debuff RES), capped at 1.
+ *  A resolved chance ≥ 1 never rolls, preserving the prior RNG stream at certainty. */
+function rollsResist(sim: SimApi, actor: Unit, target: Unit, baseChance: number, kind?: DebuffCategory): boolean {
+  const p = baseChance * (1 + effectHitRateOf(actor)) * (1 - effectResOf(target)) * debuffResMult(target, kind)
   return p < 1 && sim.rng() >= p
 }
 
 /** run one ability's effects against `targets` (resolved by the caller per `targetRule`).
  *  AoE ignores `targets` and re-reads the live ally list, so it never hits a stale snapshot. */
 export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbilityDefinition, targets: Unit[]): void {
+  const hpBefore = new Map<string, number>()
+  const snapshotHp = (): void => {
+    for (const t of sim.livingEnemiesOf(actor)) if (!hpBefore.has(t.id)) hpBefore.set(t.id, t.hp)
+  }
   for (const e of ability.effects) {
+    if (e.op === 'attack' || e.op === 'blast' || e.op === 'aoe' || e.op === 'bounce' || e.op === 'atrophy') snapshotHp()
     switch (e.op) {
       case 'attack': {
         const t = targets[0]
@@ -149,6 +158,44 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
       case 'bounce':
         sim.hitRandom(actor, e.hits, hitOpts(e.mult, ability, e.type, e.elem))
         break
+      case 'atrophy': {
+        if (e.ifBuff && !sim.hasBuff(actor, e.ifBuff)) break
+        const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
+        let victims: Unit[]
+        if (e.to === 'all') victims = pool
+        else if (e.to === 'random') {
+          const remaining = [...pool]
+          victims = []
+          const picks = Math.min(e.hits ?? 1, remaining.length)
+          for (let i = 0; i < picks; i++) {
+            const picked = remaining.splice(sim.rngInt(remaining.length), 1)[0]
+            if (picked) victims.push(picked)
+          }
+        } else victims = targets.filter(t => !t.dead)
+        for (const t of victims) {
+          if (t.dead) continue
+          if (e.hpAbove !== undefined && t.hp <= t.maxHp * e.hpAbove) {
+            if (e.fallbackMult !== undefined) sim.hit(actor, t, hitOpts(e.fallbackMult, ability, 'basic', e.elem))
+            continue
+          }
+          const amount = Math.max(0, Math.floor(sim.effAtk(actor) * (e.mult ?? 0) + t.maxHp * (e.fromMaxHp ?? 0)))
+          sim.atrophyDamage(actor, t, amount, { elem: e.elem, label: e.label ?? ability.name })
+        }
+        break
+      }
+      case 'corrosion': {
+        const pool = e.to === 'all' ? sim.livingEnemiesOf(actor) : targets
+        for (const t of pool) {
+          if (t.dead) continue
+          const before = hpBefore.get(t.id) ?? t.hp
+          const loss = Math.max(0, before - t.hp)
+          if (loss <= 0) continue
+          if (rollsResist(sim, actor, t, e.chance ?? 1)) continue
+          sim.applyCorrosion(actor, t, Math.floor(loss * e.hpRatio), ability.id, ability.name)
+          hpBefore.delete(t.id)
+        }
+        break
+      }
       case 'delay':
         for (const t of targets) sim.delay(t, e.pct)
         break
@@ -169,7 +216,7 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         const elem = e.elem ?? DOT_ELEM[e.kind]
         for (const t of targets) {
           if (t.dead) continue
-          if (rollsResist(sim, t, e.chance ?? 1)) { sim.log(`${t.name} resists ${e.kind}`); continue }
+          if (rollsResist(sim, actor, t, e.chance ?? 1, e.kind)) { sim.log(`${t.name} resists ${e.kind}`); continue }
           const baseDmg = Math.max(0, Math.floor(sim.effAtk(actor) * (e.mult ?? 0) + t.maxHp * (e.fromMaxHp ?? 0)))
           sim.applyDot(t, { kind: e.kind, elem, turns: e.turns ?? 2, baseDmg, stacks: e.stacks ?? 1, sourceUnit: actor })
         }
@@ -191,12 +238,18 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
           sim.log(`${t.name} gains ${amount} Shield`, { type: 'SHIELD_APPLIED', source: t.name, target: t.name, sourceId: t.id, targetId: t.id, payload: { amount, id: 'enemy_shield', name: 'Defense Shield', remaining: rt.shield } })
         }
         break
+      case 'barrier':
+        for (const t of recipients(sim, actor, e.to, targets)) {
+          if (t.dead || t.side !== 'enemy') continue
+          sim.addBuff(t, { id: ENEMY_BARRIER_BUFF_ID, name: 'Barrier', mods: [], turns: Infinity, sourceId: actor.id, barrier: true })
+        }
+        break
       case 'control': {
         const kind = e.kind
         const elem = e.elem ?? (kind === 'Freeze' ? 'Ice' : kind === 'Imprisonment' ? 'Imaginary' : 'Quantum')
         for (const t of targets) {
           if (t.dead) continue
-          if (rollsResist(sim, t, e.chance ?? 1)) { sim.log(`${t.name} resists ${kind}`); continue }
+          if (rollsResist(sim, actor, t, e.chance ?? 1, kind)) { sim.log(`${t.name} resists ${kind}`); continue }
           const dot: DoT & { sourceUnit?: Unit } = { kind, elem, turns: e.turns ?? 1, baseDmg: 0, sourceUnit: actor }
           sim.applyDot(t, dot)
           // mirror the Weakness-Break application of the same DoT-kinds (BreakResolver §18)
@@ -215,12 +268,19 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
           sim.applyDebuff(actor, t, e.chance ?? 1, () => sim.addBuff(t, { ...e.buff, sourceId: actor.id, debuff: true }), e.buff.name)
         }
         break
+      case 'alienDream':
+        for (const t of targets) {
+          if (t.dead) continue
+          applyAlienDream(sim, actor, t, { ...e, abilityId: ability.id, abilityName: ability.name })
+        }
+        break
       case 'counter':
         enterEnemyCounter(actor, { ability: e.ability, exit: e.exit ?? 'once' })
         sim.log(`${actor.name} enters a Counter state — the next single-target attack is countered (${e.ability.name})`)
         break
       case 'sp':
-        sim.gainSp(e.delta)
+        if (e.delta < 0) sim.drainSp(-e.delta)
+        else sim.gainSp(e.delta)
         break
       case 'dispelSelf':
         sim.removeBuff(actor, e.id)

@@ -1,4 +1,4 @@
-import { isTrueSummon, type Unit } from '../entities/Unit'
+import { isMemosprite, isTrueSummon, type Unit } from '../entities/Unit'
 import { buffSum } from './StatResolver'
 import type { Simulator } from '../simulator'
 
@@ -15,16 +15,23 @@ export class HealingPipeline {
    *  healer's own action); all ungated OHB sources sum as before. */
   private ohb(healer: Unit): number {
     const ability = this.s.pressedAbility(healer.id)
-    let v = 0
-    for (const b of healer.buffs) {
-      const st = b.stacks ?? 1
-      for (const m of b.mods) {
-        if (m.stat !== 'outHeal') continue
-        if (m.whenAbility && (!ability || !m.whenAbility.includes(ability))) continue
-        v += m.value * st
+    const own = healer.buffs
+    const owner = isTrueSummon(healer) ? this.s.find(String(this.s.rt(healer).ownerId ?? '')) : undefined
+    if (owner) healer.buffs = [...own, ...owner.buffs]
+    try {
+      let v = 0
+      for (const b of healer.buffs) {
+        const st = b.stacks ?? 1
+        for (const m of b.mods) {
+          if (m.stat !== 'outHeal') continue
+          if (m.whenAbility && (!ability || !m.whenAbility.includes(ability))) continue
+          v += m.value * st
+        }
       }
+      return v
+    } finally {
+      if (owner) healer.buffs = own
     }
-    return v
   }
 
   apply(u: Unit, amount: number, src?: Unit): void {
@@ -36,15 +43,22 @@ export class HealingPipeline {
     // value (signed IHB keeps the simple 1+IHB−IHR). Floor at 0: a 100%+ anti-heal nullifies
     // healing but never converts it into damage.
     const ihb = buffSum(u.buffs, 'inHeal')
-    const ohb = healer && healer.side === 'ally' && healer.kind === 'char' ? this.ohb(healer) : 0
+    const ohb = healer && healer.side === 'ally' && healer.kind !== 'timer' ? this.ohb(healer) : 0
     const mult = Math.max(0, 1 + ihb + ohb)
     const before = u.hp
     const requested = Math.round(amount * mult)
+    this.s.logger.emit({ type: 'HEAL_CALCULATED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { base: Math.round(amount), requested, mult, ohb, ihb } })
     u.hp = Math.min(u.maxHp, u.hp + requested)
     if (u.hp > before) this.s.events.fireAllyHeal(u, u.hp - before, healer)
     this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: u.hp - before, requested, applied: u.hp - before, hp: u.hp, maxHp: u.maxHp, ohb, ihb } })
+    this.s.corrosion.onHeal(u, healer)
     // the acting ally healed someone else -> fire their gear hook (Goddess Gentle Rain)
-    if (healer && healer.side === 'ally' && healer.kind === 'char' && healer !== u)
-      this.s.gearMap.get(healer.id)?.relicSets?.forEach(s => s.onAllyHeal?.(this.s, healer))
+    if (healer && healer.side === 'ally' && healer !== u) {
+      const gearOwner = isMemosprite(healer)
+        ? this.s.find(String(this.s.rt(healer).ownerId ?? '')) ?? healer
+        : healer
+      if (gearOwner.kind === 'char')
+        this.s.gearMap.get(gearOwner.id)?.relicSets?.forEach(s => s.onAllyHeal?.(this.s, gearOwner))
+    }
   }
 }

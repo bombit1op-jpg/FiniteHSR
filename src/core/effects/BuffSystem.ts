@@ -1,7 +1,8 @@
 import { isTrueSummon, type Unit } from '../entities/Unit'
 import type { Buff } from './Buff'
 import type { Simulator, BuffLogEntry } from '../simulator'
-import { isDebuff } from '../combat/StatResolver'
+import { eff, isDebuff } from '../combat/StatResolver'
+import { rescaleAvBySpeed } from '../timeline/Timeline'
 import { enemyControlImmune } from '../enemy/defense'
 import type { EventType } from '../battlelog'
 
@@ -12,6 +13,15 @@ import type { EventType } from '../battlelog'
  *  `StatResolver.eff` when aggregating mods. A `DebuffSystem` would be a one-method alias. */
 export class BuffSystem {
   constructor(private s: Simulator) {}
+
+  private speedRelevant(b: Buff): boolean {
+    return b.mods.some(m => m.stat === 'spdPct' || m.stat === 'spdFlat' || m.stat === 'spdDown')
+  }
+
+  private rescaleSpeed(u: Unit, spdBefore?: number): void {
+    if (spdBefore === undefined || this.s.inBattleStart) return
+    rescaleAvBySpeed(u, spdBefore, eff(u).spd)
+  }
 
   /** apply a buff: stack it if it already has a cap, refresh it if the id repeats, otherwise add.
    *  Shield amplification from the provider's gear and the Self-Enshrouded 4pc bonus live here
@@ -26,6 +36,7 @@ export class BuffSystem {
       this.s.logger.emit({ type: 'NOTE', raw: `${u.name} is immune to ${b.name}`, minDebug: 2 })
       return
     }
+    const spdBefore = this.speedRelevant(b) ? eff(u).spd : undefined
     const sourceId = b.sourceId ?? b.appliedById
     b.sourceId = sourceId
     b.appliedById = b.appliedById ?? sourceId
@@ -57,25 +68,8 @@ export class BuffSystem {
       // trigger queue (spec §27) is the real fix and is not built yet.
       this.s.events.fireBuffApplied(u, cur ?? b, src)
     }
-    if (ex && b.maxStacks) {
-      ex.stacks = Math.min(b.maxStacks, (ex.stacks ?? 1) + 1)
-      ex.turns = b.turns
-      if (b.mods.length) ex.mods = b.mods
-      if (b.appliedById !== undefined) ex.appliedById = b.appliedById
-      rec(ex.stacks, ex.turns, ex)
-      emit('STACKED')
-      return
-    }
-    if (ex) {
-      ex.turns = b.turns ?? ex.turns
-      if (b.mods.length) ex.mods = b.mods
-      if (b.appliedById !== undefined) ex.appliedById = b.appliedById
-      rec(ex.stacks ?? 1, ex.turns, ex)
-      emit('REFRESHED')
-      return
-    }
-    // shield provided by someone with shield sets: amplify absorption + Self-Enshrouded 4pc ally CRIT DMG
-    if (b.shield !== undefined && b.sourceId) {
+    const amplifyShield = (): void => {
+      if (b.shield === undefined || !b.sourceId) return
       const provider = this.s.gearMap.get(b.sourceId)
       if (provider && provider.shieldMult > 0) b.shield = Math.round(b.shield * (1 + provider.shieldMult))
       if (provider?.relicSets4?.some(s => s.id === 'self_enshrouded')) {
@@ -84,11 +78,47 @@ export class BuffSystem {
       const prov = this.s.find(b.sourceId)
       if (prov) provider?.cone?.onShieldProvide?.(this.s, prov, u, provider.coneSi)
     }
+    const emitShieldApplied = (stored: Buff): void => {
+      this.s.logger.emit({
+        type: 'SHIELD_APPLIED', source: stored.sourceId ? this.s.find(stored.sourceId)?.name : undefined,
+        target: u.name, sourceId: stored.sourceId, targetId: u.id,
+        payload: { amount: stored.shield, id: stored.id, name: stored.name, sourceId: stored.sourceId, appliedById: stored.appliedById, targetId: u.id },
+      })
+    }
+    if (ex && b.maxStacks) {
+      ex.stacks = Math.min(b.maxStacks, (ex.stacks ?? 1) + 1)
+      ex.turns = b.turns
+      if (b.mods.length) ex.mods = b.mods
+      if (b.appliedById !== undefined) ex.appliedById = b.appliedById
+      if (b.sourceId !== undefined) ex.sourceId = b.sourceId
+      this.rescaleSpeed(u, spdBefore)
+      rec(ex.stacks, ex.turns, ex)
+      emit('STACKED')
+      return
+    }
+    if (ex) {
+      ex.turns = b.turns ?? ex.turns
+      if (b.mods.length) ex.mods = b.mods
+      if (b.appliedById !== undefined) ex.appliedById = b.appliedById
+      if (b.sourceId !== undefined) ex.sourceId = b.sourceId
+      if (b.shield !== undefined) {
+        amplifyShield()
+        ex.shield = b.shield
+        this.s.events.fireAllyShield(u, ex.shield, b.sourceId ? this.s.find(b.sourceId) : undefined)
+      }
+      this.rescaleSpeed(u, spdBefore)
+      rec(ex.stacks ?? 1, ex.turns, ex)
+      emit('REFRESHED')
+      if (b.shield !== undefined) emitShieldApplied(ex)
+      return
+    }
+    amplifyShield()
     u.buffs.push({ ...b })
+    this.rescaleSpeed(u, spdBefore)
     if (b.shield !== undefined) this.s.events.fireAllyShield(u, b.shield, b.sourceId ? this.s.find(b.sourceId) : undefined)
     rec(b.stacks ?? 1)
     emit('APPLIED')
-    if (b.shield !== undefined) this.s.logger.emit({ type: 'SHIELD_APPLIED', source: b.sourceId ? this.s.find(b.sourceId)?.name : undefined, target: u.name, sourceId: b.sourceId, targetId: u.id, payload: { amount: b.shield, id: b.id, name: b.name, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id } })
+    if (b.shield !== undefined) emitShieldApplied(b)
   }
 
   /** the one countdown path: tick every timed buff, fire onBuffExpire as each ends, return the count
@@ -96,19 +126,27 @@ export class BuffSystem {
    *  memosprites like Little Ica, whose Continuous Effects tick per her own ability) reuse it too. */
   expire(u: Unit, by = 1): number {
     let ticked = 0
-    u.buffs = u.buffs.filter(b => {
-      if (b.turns === undefined || b.turns === Infinity) return true
+    for (const b of [...u.buffs]) {
+      if (b.turns === undefined || b.turns === Infinity) continue
       // tickOnSource buffs run on the SOURCE's clock — endTick's source pass owns them, so
       // ticking them here too would count every holder's turn as well (half the stated duration)
-      if (b.tickOnSource) return true
+      if (b.tickOnSource) continue
+      const spdBefore = this.speedRelevant(b) ? eff(u).spd : undefined
       b.turns -= by
       ticked++
-      if (b.turns > 0) return true
+      if (b.turns > 0) continue
+      if (spdBefore !== undefined) {
+        const live = u.buffs
+        u.buffs = live.filter(x => x !== b)
+        this.rescaleSpeed(u, spdBefore)
+        u.buffs = live
+      }
       this.s.events.fireBuffExpire(u, b)
       const src = b.sourceId ? this.s.find(b.sourceId)?.name : undefined
       this.s.logger.emit({ type: `${isDebuff(b) ? 'DEBUFF_EXPIRED' : 'BUFF_EXPIRED'}` as EventType, source: src, target: u.name, sourceId: b.sourceId, targetId: u.id, payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id }, provenance: b.provenance })
-      return false
-    })
+      const i = u.buffs.indexOf(b)
+      if (i >= 0) u.buffs.splice(i, 1)
+    }
     return ticked
   }
 }

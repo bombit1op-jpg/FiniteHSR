@@ -3,9 +3,10 @@ import type { Mod } from '../effects/Buff'
 import type { HitOpts } from '../kit'
 import { dealDamage, dealElationDamage } from './DamageCalculator'
 import { buffSum, eff, isDebuff, runtimeString } from './StatResolver'
-import { enemyToughnessImmune, routeEnemyDamage } from '../enemy/defense'
+import { consumeEnemyBarrier, enemyToughnessImmune, routeEnemyDamage } from '../enemy/defense'
 import { fireEnemyCounter } from '../enemy/ability'
 import { enemyBehavior } from '../enemy/behaviors'
+import { dispelAlienDreamOnHit } from '../effects/AlienDream'
 import { dmgBucket, type Simulator } from '../simulator'
 import { absorbWithShields } from './ShieldResolver'
 
@@ -93,6 +94,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     const actKey = `${attacker.id}|${this.s.avElapsed}`
     if (!o.noSeq && atkKey !== this.s.atkKey) { this.s.atkKey = atkKey; this.s.attackSeq++; if (this.s.logger.on) this.s.logger.beginAttack() }
     this.s.atkAct = actKey
+    this.s.corrosion.prepareAttack(attacker)
     if (atkKey !== this.s.toughKey) { this.s.toughKey = atkKey; this.s.attackToughRed = 0 }
     this.s.lastHitTarget = target
     const ability = o.abilityType ?? this.s.pressedAbility(attacker.id) ?? deriveAbility(o.type)
@@ -143,7 +145,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     const owner = attacker.sharesOwnerBuffs ? this.s.find(String(this.s.rt(attacker).ownerId ?? '')) : undefined
     if (owner) attacker.buffs = [...ownBuffs, ...owner.buffs]
     try { return this.hitDigitInner(ctx) }
-    finally { attacker.buffs = ownBuffs }
+    finally { if (owner) attacker.buffs = ownBuffs }
   }
 
   private hitDigitInner(ctx: AttackContext): { dmg: number; crit: boolean } {
@@ -154,7 +156,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     const L = this.s.logger
     if (L.on) L.beginHit()
     L.emit({ type: 'HIT_START', trace: 'HIT', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, attackType: o.type ?? 'skill', element: elem, payload: { label: o.label ?? o.type, frac, statValue, hpBefore: target.hp, maxToughness: target.maxToughness, toughDmg: o.toughDmg ?? 0 } })
-    const hm = this.gearHitMods(attacker, target, o.type ?? 'skill')
+    const hm = this.gearHitMods(attacker, target, o.afterAttackType ?? o.type ?? 'skill')
     if (hm.att.length) this.s.addBuff(attacker, { id: '_gearhm', name: 'Gear hit mods', mods: hm.att, turns: Infinity })
     if (hm.tgt.length) this.s.addBuff(target, { id: '_gearhm', name: 'Gear hit mods', mods: hm.tgt, turns: Infinity })
     const dctx = {
@@ -173,7 +175,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
       cg?.cone?.onCrit?.(this.s, attacker, target, cg.coneSi)
     } else if (dctx.canCrit !== false) {
       const cg = this.s.gearOfAttacker(attacker)
-      cg?.cone?.onNonCrit?.(this.s, attacker, target, cg.coneSi)
+      cg?.cone?.onNonCrit?.(this.s, attacker, target, cg.coneSi, ctx.ability)
       const kt = attacker.kitId ? this.s.kits.get(attacker.kitId) : undefined
       kt?.onNonCrit?.(this.s, attacker, target, this.s.rt(attacker))
     }
@@ -216,14 +218,17 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
   /** once-per-attack effects run once after the (possibly multi-digit) hit resolves. */
   private hitPost(ctx: AttackContext, dmg: number, crit: boolean): void {
     const { attacker, target, o, multi } = ctx
+    if (target.side === 'enemy') consumeEnemyBarrier(this.s, target)
     const ent = target.dots.find(d => d.kind === 'Entanglement')
     if (ent && !target.dead) ent.stacks = Math.min(5, (ent.stacks ?? 1) + 1)
 
-    // Gallagher Besotted: attacking ally heals for the stored flat amount
+    const attackLike = o.type !== 'add' && !o.noAfterAttack
+    if (attackLike && target.hp > 0) dispelAlienDreamOnHit(this.s, attacker, target)
+    if (attackLike) this.s.corrosion.restoreOnAttack(attacker, target)
     const besot = target.buffs.find(b => b.id === 'besotted')
-    if (besot?.payload && attacker.side === 'ally' && attacker.kind === 'char') {
+    if (attackLike && besot?.payload && attacker.side === 'ally' && attacker.kind === 'char') {
       const src = this.s.find(besot.sourceId ?? '')
-      if (src) this.s.heal(attacker, besot.payload)
+      if (src) this.s.heal(attacker, besot.payload, src)
     }
 
     if (!multi) {
@@ -234,16 +239,17 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
 if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 10)
     if (target.hp <= 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
-      this.s.fireAfterAttack(attacker, target, o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill)
+      if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg)
+      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill)
     }
     // §61 — enemy Counter state: a SINGLE-target ally-character attack on a countering enemy
     // makes it act immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect").
     // Blast/AoE/Random shapes are excluded (they are not "an attack by a single character").
-    if (ctx.scope === 'single' && target.side === 'enemy' && attacker.side === 'ally' && attacker.kind === 'char' && !target.dead)
+    if (attackLike && ctx.scope === 'single' && target.side === 'enemy' && attacker.side === 'ally' && attacker.kind === 'char' && !target.dead)
       fireEnemyCounter(this.s, target, attacker)
     // §57 enemy passive: a "reacts when attacked" status (War Armor). Once per attack-target, in the
     // same window as the Counter. Skipped when the attack is a unit hitting itself (no self-reaction).
-    if (target.side === 'enemy' && !target.dead && attacker !== target)
+    if (attackLike && target.side === 'enemy' && !target.dead && attacker !== target)
       enemyBehavior(target.name)?.passive?.onHitTaken?.(this.s, target, attacker, ctx.ability)
   }
 

@@ -1,0 +1,23 @@
+{
+  "checkId": "P1.20.DMG.001",
+  "task": "P1.20 DoT — проверить application/tick/source BE/DEF ignore/provenance/expire.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/DoT.md:7; docs/combat_mechanics/Damage.md:9,35; docs/combat_mechanics/DMG Mitigation.md:9",
+  "expected": "DoT damage resolves the full chain with RES, Vulnerability, Mitigation, dotRES and Broken, and ignores source CRIT entirely.",
+  "actual": "Plain and guaranteed-CRIT probes both resolved 460 damage with ids 8/8 against expected 460; both targets were Broken before the tick; L80 multiplier 3767.5533. Case P1.20.DMG.001 passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.20.DMG.001 in tests/regression/dot.ts",
+    "rtk npm test -- dot.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 53/53",
+    "rtk npm test: 3475 cases, 0 failed",
+    "rtk npm run verify -- --golden: golden fixtures refreshed after break-DoT DMG Boost fix",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

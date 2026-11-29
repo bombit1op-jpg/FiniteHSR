@@ -39,6 +39,13 @@ export class EventBus {
     this.resolveAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill)
   }
 
+  fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number): void {
+    for (const u of [...this.s.roster].reverse()) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      this.s.kits.get(u.kitId)?.onAdditionalDamage?.(this.s, attacker, target, this.s.rt(u), dmg)
+    }
+  }
+
   private resolveAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean): void {
     // A buff-inheriting summon counts as its wearer for the wearer's own after-attack hooks: it
     // uses all of the wearer's buffs, so the wearer's set bonuses fire for it (Valorous 4pc).
@@ -244,6 +251,7 @@ const g = this.s.gearMap.get(u.id)
    *  canon <at the start of any target's turn or after any target takes action>). `endTick` is the
    *  single choke point for ally/enemy/summon/timer actions, so one call site covers them all. */
   fireAllyActionEnd(actor: Unit): void {
+    this.s.corrosion.endAction(actor)
     for (const u of this.listeners()) {
       if (!u.kitId || u.id === actor.id) continue
       this.s.kits.get(u.kitId)?.onAllyActionEnd?.(this.s, actor, this.s.rt(u))
@@ -256,9 +264,15 @@ const g = this.s.gearMap.get(u.id)
    *  Fuyuan), not a memosprite, so it is filtered out here. */
   fireAllyMemospriteAct(summon: Unit): void {
     if (summon.side !== 'ally' || summon.kind !== 'summon' || summon.sharesOwnerBuffs) return
-    for (const u of this.listeners()) {
-      if (!u.kitId) continue
-      this.s.kits.get(u.kitId)?.onAllyMemospriteAct?.(this.s, u, summon, this.s.rt(u))
+    const prevActor = this.s.currentActor
+    this.s.currentActor = summon
+    try {
+      for (const u of this.listeners()) {
+        if (!u.kitId) continue
+        this.s.kits.get(u.kitId)?.onAllyMemospriteAct?.(this.s, u, summon, this.s.rt(u))
+      }
+    } finally {
+      this.s.currentActor = prevActor
     }
   }
 

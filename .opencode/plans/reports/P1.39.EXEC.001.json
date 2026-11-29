@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.39.EXEC.001",
+  "task": "P1.39 Safeguard — проверить interaction с damage routing.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Damage.md; docs/combat_mechanics/HP.md; docs/combat_mechanics/Safeguard.md:9-15",
+  "expected": "Damage routing receives the resolved, safeguarded amount: redirect source HP is unchanged, linked recipient loses exactly the applied amount, and one HP_REDIRECT event carries that amount.",
+  "actual": "Redirect probe src HP 1000000000->1000000000; sink HP 1000000000->999998863 (loss=1137); incoming=1137; EVT6 HP_REDIRECT by=redirect_to applied=1137. Applied amount equals both incoming damage and recipient HP loss; no second mitigation/recalculation after routing.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.39.EXEC.001 in tests/regression/safeguard.ts",
+    "rtk npm test -- safeguard.ts: 11/11",
+    "rtk npm test: 3763 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 321 specs, ALL SPECS PASSED; GEAR FIXTURES 229 specs, 0 failing requirement(s)",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

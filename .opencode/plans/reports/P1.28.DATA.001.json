@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.28.DATA.001",
+  "task": "P1.28 Extra Turn — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/Extra Turn.md:5,35; reference/total_guide.txt:1152-1161; hsr-data/characters.json#Archer note:7770",
+  "expected": "Extra Turns are outside normal turn order, do not tick statuses, do not change action-bar position, and normally forbid Ultimate. Multiple Extra Turns are performed in trigger order; Skills that state the turn does not end are queued behind the Extra Turn/Ultimate queue as regular turns. Hark! is the explicit exception that permits inserted Ultimate.",
+  "actual": "Canon scan matched all five required phrases: noUlt=true, av=true, order=true, noTick=true, hark=true. Archer CC still calls sim.grantExtraTurn(u, true) at hunt.ts:1476; Hark! calls sim.grantExtraTurn(actor, true) at erudition.ts:2402.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.28.DATA.001 in tests/regression/extra-turn.ts",
+    "rtk npm test -- extra-turn.ts: 10/10",
+    "rtk npm test: 3546 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

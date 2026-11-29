@@ -33,6 +33,9 @@ export function damageLab(): LabCase[] {
     // ---- DEF multiplier ----
     eq('DEF mult lvl80 vs lvl95', defMultiplier(80, 95, mkUnit({ base: { level: 95, hp: 1, atk: 1, def: 0, spd: 1 } })), defM),
     eq('DEF mult +50% ignore', defMultiplier(80, 95, mkUnit(), 0.5), rawDefMult(80, 95, 0.5)),
+    eq('DEF source-side ignore on attacker', defMultiplier(80, 95, mkUnit(), 0, [mod('defIgnore', 0.5)]), rawDefMult(80, 95, 0.5)),
+    eq('DEF source+target+extra ignore floors at 1.0', defMultiplier(80, 95, mkUnit({ buffs: [mod('defIgnore', 0.6), mod('defRed', 0.4)] }), 1, [mod('defIgnore', 0.5)]), 1),
+    eq('DEF source-side defBonus does not enter defender mod', defMultiplier(80, 95, mkUnit(), 0, [mod('defBonus', 0.5)]), defM),
 
     // ---- RES cap 90% + PEN floor -100% (StatResolver caps [-1, 0.9]) ----
     eq('RES 20% no pen -> 0.8', resFactor(target, noBuff, 'Fire'), 0.8, 1e-9),

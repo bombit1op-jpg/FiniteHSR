@@ -10,7 +10,7 @@ import { runBattle, ENEMY_PRESETS } from '../core/battle'
 import { resolveEncounter, type EncounterSpec, validateEncounter } from '../core/encounter'
 import { toTeamSpec } from './team'
 import { techniquesForRows } from './store'
-import { charIconUrl, iconNode, metaBadge, enemyIconUrl, charPortraitUrl, gearBadge, gearIconUrl, effectIconUrl, abilityIconUrl, statIconUrlForKey, summonIconUrl, elemIconUrl } from './icons'
+import { charIconUrl, iconNode, enemyIconUrl, charPortraitUrl, gearBadge, gearIconUrl, effectIconUrl, abilityIconUrl, statIconUrlForKey, summonIconUrl, elemIconUrl, metaBadge } from './icons'
 import { el, STAT_LABELS } from './dom'
 
 import { withBusy, showStatus } from './shell'
@@ -164,11 +164,11 @@ export function renderEnergyLog(action: CombatActionRecord): HTMLElement | undef
     : rows.every(change => change.delta < 0) ? 'Energy Loss' : 'Energy Change'
   const details = el('details', 'simActionEnergyLog')
   const summary = el('summary')
-  summary.textContent = `${title}: ${total > 0 ? '+' : ''}${total} EN`
+  summary.textContent = `${title}: ${formatEnergyDelta(total)}`
   details.append(summary)
   for (const row of rows) {
     const item = el('div', 'simActionEnergyRow')
-    const parts = [`${row.delta > 0 ? '+' : ''}${row.delta} EN`, row.targetName]
+    const parts = [formatEnergyDelta(row.delta), row.targetName]
     if (row.reason) parts.push(reasonLabel(row.reason))
     item.textContent = parts.join(' · ')
     details.append(item)
@@ -342,9 +342,13 @@ function formatSpDelta(delta: number | undefined): string {
   return `${value >= 0 ? '+' : ''}${value}`
 }
 
-function formatEnergyDelta(delta: number): string {
+function formatSignedWhole(delta: number): string {
   const value = Math.round(Number(delta) || 0)
-  return `${value >= 0 ? '+' : ''}${value} EN`
+  return `${value >= 0 ? '+' : ''}${value}`
+}
+
+function formatEnergyDelta(delta: number): string {
+  return `${formatSignedWhole(delta)} EN`
 }
 
 function weaknessIcons(unit: Pick<SnapshotUnit, 'weaknesses'> | undefined): HTMLElement | undefined {
@@ -366,7 +370,7 @@ function isNeutralEffect(effect: any): boolean {
   return provenance === 'trace'
 }
 
-const ABSOLUTE_MOD_STATS = new Set(['aggro'])
+const ABSOLUTE_MOD_STATS = new Set<string>()
 const ABILITY_LABELS: Record<string, string> = {
   basic: 'Basic ATK', skill: 'Skill', ult: 'Ultimate', talent: 'Talent',
   technique: 'Technique', fua: 'Follow-up Attack', add: 'Additional DMG',
@@ -967,42 +971,34 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (slot.kitId) {
         const kit = KITS.find(k => k.id === slot.kitId)
         if (kit) {
-          // Portrait
-          const portraitWrap = el('div', 'simSlotPortraitWrap')
-          portraitWrap.append(iconNode(charPortraitUrl(slot.kitId), kit.name, {
-            cls: 'simSlotPortrait', size: 80, fit: 'cover',
-fallbackText: safeInitial(kit.name), tint: '#7fb3ff', title: kit.name,
-          }))
-          slotEl.append(portraitWrap)
-
-          // Name
+          const metaLine = el('div', 'simSlotMetaLine')
           const nameEl = el('div', 'simSlotName')
           nameEl.textContent = kit.name
-          slotEl.append(nameEl)
+          metaLine.append(nameEl, metaBadge('elem', kit.elem), metaBadge('path', KIT_PATH[slot.kitId] ?? ''))
+          slotEl.append(metaLine)
 
-          // Element + Path
-          const chips = el('div', 'simSlotChips')
-          chips.append(metaBadge('elem', kit.elem))
-          chips.append(metaBadge('path', KIT_PATH[slot.kitId] ?? ''))
-          slotEl.append(chips)
-
-          // Eidolon
+          const portraitWrap = el('div', 'simSlotPortraitWrap')
+          portraitWrap.append(iconNode(charPortraitUrl(slot.kitId), kit.name, {
+            cls: 'simSlotPortrait', size: 112, fit: 'cover',
+            fallbackText: safeInitial(kit.name), tint: '#7fb3ff', title: kit.name,
+          }))
           const eidolonEl = el('div', 'simSlotEidolon')
           eidolonEl.textContent = `E${slot.eidolon}`
-          slotEl.append(eidolonEl)
+          portraitWrap.append(eidolonEl)
+          slotEl.append(portraitWrap)
 
-          // Light Cone
           if (slot.coneId) {
-            const coneName = el('div', 'simSlotCone')
+            const coneRow = el('div', 'simSlotCone')
             const cone = gearBadge('cone', slot.coneId)
-            cone.style.transform = 'scale(0.7)'
-            cone.style.transformOrigin = 'left center'
-            coneName.append(cone)
-            slotEl.append(coneName)
+            const coneImg = cone.querySelector('img')
+            if (coneImg) { coneImg.width = 48; coneImg.height = 48 }
+            const siEl = el('span', 'simSlotConeSi')
+            siEl.textContent = `S${slot.si || 1}`
+            coneRow.append(cone, siEl)
+            slotEl.append(coneRow)
           }
 
-          // Relics summary
-          if (slot.relic1 || slot.relic2) {
+          if (slot.relic1 || slot.relic2 || slot.planar) {
             const relicsEl = el('div', 'simSlotRelics')
             if (slot.relic1) relicsEl.append(gearBadge('relic', slot.relic1))
             if (slot.relic2) relicsEl.append(gearBadge('relic', slot.relic2))
@@ -2052,7 +2048,7 @@ fallbackText: safeInitial(kit.name), tint: '#7fb3ff', title: kit.name,
           const target = el('span')
           target.textContent = targetUnit?.name || row.targetId
           const delta = el('span', row.delta >= 0 ? 'positive' : 'negative')
-          delta.textContent = `${row.delta >= 0 ? '+' : ''}${row.delta}`
+          delta.textContent = formatSignedWhole(row.delta)
           const reason = el('span', 'reason')
           reason.textContent = reasonLabel(row.reason)
           item.append(target, delta, reason)

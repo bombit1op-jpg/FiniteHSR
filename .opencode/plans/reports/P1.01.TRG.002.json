@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.01.TRG.002",
+  "task": "P1.01 Additional DMG — проверить tag `add`, источник, DSM/counters, триггеры, урон без двойного счёта.",
+  "layer": "TRG",
+  "rawRef": "docs/combat_mechanics/Additional DMG.md#5; hsr-data/enemies.json:81515; hsr-data/enemies.json:75935",
+  "expected": "Additional DMG is not an attack. Silvermane Lieutenant Shield Reflect triggers when attacked by a single character, and War Armor loses one stack after being attacked. An `add` hit must trigger neither Counter nor War Armor loss.",
+  "actual": "Focused probe `tests/regression/additional-dmg.ts::P1.01.TRG.002`: `DAMAGE_DEALT` from enemy to Hook after add count=0, Hook HP 30000→30000, `BUFF_APPLIED/STAT_CHANGED[warArmor]` stack loss 7→7, enemy Counter still armed (`enemyCounterOf(e) !== undefined`).",
+  "deviation": "Before fix: the same `add` hit produced one enemy `DAMAGE_DEALT` Counter and reduced War Armor 7→6, treating non-attack Additional DMG as an attack.",
+  "rootCause": "src/core/combat/DamagePipeline.ts:243 and :247 invoked `fireEnemyCounter` and enemy passive `onHitTaken` for every single-target ally hit, without an `attackLike` gate.",
+  "fix": "TRG layer: defined `attackLike = o.type !== 'add'` in `hitPost` and gated Counter plus enemy `onHitTaken` behind it; add damage now routes only through `fireAdditionalDamage`.",
+  "verification": [
+    "P1.01.TRG.002",
+    "P1.01.TRG.003 attack control",
+    "npm test -- additional-dmg",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

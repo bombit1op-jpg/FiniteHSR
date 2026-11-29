@@ -62,16 +62,24 @@ export function abilityDimensions(a: EnemyAbilityDefinition): string[] {
       case 'blast': addDamage(e); d.add('hit-pattern'); break
       case 'aoe': addDamage(e); break
       case 'bounce': addDamage(e); d.add('hit-pattern'); d.add('random-target'); break
+      case 'atrophy':
+        d.add('damage')
+        if (e.elem) d.add('element')
+        if ((e.hits ?? 1) > 1 || e.to === 'random') { d.add('hit-pattern'); d.add('random-target') }
+        if (e.hpAbove !== undefined || e.ifBuff) d.add('state-gate')
+        break
       case 'delay': d.add('timeline'); break
       case 'advanceSelf': d.add('timeline'); break
       case 'advance': d.add('timeline'); break
       case 'heal': d.add('heal'); break
       case 'dot': d.add('dot'); break
       case 'buff': d.add('buff'); break
+      case 'barrier': d.add('buff'); break
       case 'shield': d.add('shield'); break
       case 'counter': d.add('counter'); break
       case 'control': d.add('control'); break
       case 'debuff': d.add('debuff'); break
+      case 'alienDream': d.add('debuff'); d.add('control'); d.add('heal'); d.add('vulnerability'); break
       case 'sp': d.add('resource'); break
       case 'dispelSelf': d.add('cleanse'); break
       case 'allyEnergyPct': d.add('resource'); break

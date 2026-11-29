@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.34.STAT.001",
+  "task": "P1.34 Memosprite — проверить owner, stats source, crit source, timeline, action identity, lifecycle.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#Aglaea/skills/140204/levels/10/params[3,4,5]; docs/combat_mechanics/Memosprite.md#Aglaea",
+  "expected": "Garmentmaker Max HP = round(owner Max HP × 0.66 + 720) = 20520; SPD = round(owner SPD × 0.35) = 49; ATK mirrors owner 2500; live CRIT Rate mirrors owner 0.05; runtime ownerId = owner id.",
+  "actual": "hp=20520/20520, spd=49/49, atk=2500/2500, critRate=0.05/0.05 ±1e-9, ownerId=a1; SUMMON_CREATED event 7 sourceId=a1 payload.ownerId=a1 hp=20520 spd=49.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.34.STAT.001 in tests/regression/memosprite.ts",
+    "rtk npm test -- memosprite.ts: 50/50",
+    "rtk npm test: 3665 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Gepard|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|Gepard|Gepard|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Gepard|-|-|-",
   "BUFF_APPLIED|Gepard|Gepard|-|- [1,2,326]",
   "SHIELD_APPLIED|Gepard|Gepard|-|- [326]",

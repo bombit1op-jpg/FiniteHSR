@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.06.DATA.001",
+  "task": "P1.06 Atrophy DMG** — проверить отдельный damage path и его источники.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/Atrophy DMG.md; hsr-data/data/combat_mechanics.json#Atrophy DMG.text; hsr-data/enemies.json#Guide of Withering and Decay/To Stay the Fallen+To Bury the Slumbered+To Mourn the Departing; #Pollux/To Stay the Fallen+To Bury the Slumbered+To Mourn the Departing; #The Long Arms of Sorrow/The Dead Shan't Avoid",
+  "expected": "Atrophy DMG is a fixed damage amount that ignores Shields and cannot be distributed. Raw sources are Guide 15% Target Max HP under Fragrance of Death, Guide To Mourn 30% Target Max HP to 3 random targets, Pollux 300%/800% ATK conversion above 50% HP plus 30% Max HP to 3 random targets, and Long Arms 8% Target Max HP; the Corrosive Retaliation amount is unquantified.",
+  "actual": "Focused probe tests/regression/atrophy-dmg.ts::P1.06.DATA.001 passed: raw mechanics text contains `cannot be offset by Shields or distributed`, raw enemy strings contain `15% Target Max HP`, `30% Target Max HP`, `8% Target Max HP`, `800% ATK`, `above a certain percentage ( 50% )`, and authored profiles declare `op:atrophy` / `fromMaxHp:0.3`.",
+  "deviation": "Before fix, authored profiles had no Atrophy op; every quantified source was either an ordinary shared-pipeline hit or omitted entirely, so no raw fixed-damage source was represented.",
+  "rootCause": "src/core/enemy/ability.ts had no `atrophy` op; src/core/enemy/profiles.ts and src/core/enemy/mob-profiles.ts encoded Atrophy sources as normal attacks.",
+  "fix": "DATA/EXEC layers: added `atrophy` to EnemyEffect, authored all quantified Guide/Pollux/Long Arms sources, and recorded the unquantified Corrosive Retaliation variant as a known deviation.",
+  "verification": [
+    "P1.06.DATA.001",
+    "tests/regression/atrophy-dmg.ts::P1.06.DATA.001",
+    "npm test -- atrophy-dmg.ts",
+    "npm test",
+    "npm run verify",
+    "node --import tsx src/verification/index.ts --golden",
+    "npx tsc --noEmit (pre-existing sharp TS2307 only)",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.19.DMG.001",
+  "task": "P1.19 DMG Mitigation — проверить мытигацию/уменьшение входящего, порядок до HP.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/DMG Mitigation.md:9; docs/combat_mechanics/Toughness.md:49,65; docs/combat_mechanics/Elation DMG.md:9",
+  "expected": "Break, Super Break, Elation, DoT and Entanglement all consume the same target mitigation multiplier; layered 0.30 and 0.20 sources must equal a single 0.44 source because 1-0.56=0.44.",
+  "actual": "stdMultipliers matched 0.26046511627906976/0.26046511627906976; computeBreakDamage 2649/2649; dealElationDamage 260/260; computeDotDamage 260/260; Entanglement runtime with p19_ent_mit buff snapshot and turnPrologue hp-loss probe matched 1059/1059. Case P1.19.DMG.001 passed; calculator probes carry no event stream.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.19.DMG.001 in tests/regression/damage-mitigation.ts",
+    "rtk npm test -- damage-mitigation.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 52/52",
+    "rtk npm test: 3466 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

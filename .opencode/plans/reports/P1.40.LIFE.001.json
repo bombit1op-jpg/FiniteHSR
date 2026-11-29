@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.40.LIFE.001",
+  "task": "P1.40 Shield — проверить apply/absorb/break/expire/source/order.",
+  "layer": "LIFE",
+  "rawRef": "hsr-data/data/combat_mechanics.json#/Shield/text (lower-value shield can break in the background); docs/combat_mechanics/Shield.md:5",
+  "expected": "When a lower shield with an extra aggro modifier breaks in the background, its buff and aggro modifier are removed while the higher shield survives with the remainder after simultaneous absorption.",
+  "actual": "Probe LIFE001: SHIELD_BROKEN EVT8 march_aggro_shield; march=false, aggro modifier=false; gepard_shield=true, gepardValue=150 after incoming 250.",
+  "deviation": "Pre-fix background break was tied to sequential consumption, so the higher shield did not absorb the full hit while the lower shield's status cleanup occurred after partial depletion.",
+  "rootCause": "src/core/combat/ShieldResolver.ts:19-41 (pre-fix) did not model full-hit simultaneous absorption and background break cleanup together.",
+  "fix": "src/core/combat/ShieldResolver.ts now emits SHIELD_BROKEN and calls removeBuff for each shield emptied by the full hit; extra mods leave with the removed buff.",
+  "verification": [
+    "focused check P1.40.LIFE.001 in tests/regression/shield.ts",
+    "rtk npm test -- shield.ts hull.ts: shield 17/17; hull 21/21",
+    "rtk npm run verify -- gepard|luocha|trailblazer_preservation|yanqing: all focused specs PASS, DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

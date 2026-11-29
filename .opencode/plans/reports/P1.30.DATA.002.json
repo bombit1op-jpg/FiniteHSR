@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.30.DATA.002",
+  "task": "P1.30 Follow-Up Attack — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/characters.json#/4/ranks/6",
+  "expected": "Kafka E6 Leggiero only boosts Shock DMG multiplier by 156% and increases its duration by 1 turn; no Talent charge wording exists.",
+  "actual": "Parsed rank6 desc contains both 'DMG multiplier increase of 156%' and 'lasts 1 turn(s) longer'.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.30.DATA.002 in tests/regression/follow-up-attack.ts",
+    "rtk npm test -- follow-up-attack.ts: 12/12",
+    "rtk npm test: 3574 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

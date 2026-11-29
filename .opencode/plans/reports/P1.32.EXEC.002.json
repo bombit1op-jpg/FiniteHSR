@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.32.EXEC.002",
+  "task": "P1.32 HP — проверить HP loss/consume/drain/restore/revive/redirect раздельно.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/Mortenax Blade/skills/150703; docs/combat_mechanics/HP.md",
+  "expected": "Blade Ult at 30000 Max HP consumes 6000 HP through the cost path and announces exactly 6000 through onAllyHpLoss hooks.",
+  "actual": "Focused probe set Mortenax Blade to full energy and 30000 HP and used Ult: HP became 24000/30000 and the injected listener observed {name:'Mortenax Blade', amount:6000}.",
+  "deviation": "Before fix: selfHpCost mutated HP directly and did not call fireAllyHpLoss, so Eclipse/Newbud-style listeners never saw the 20% ultimate cost.",
+  "rootCause": "src/core/kits/nihility.ts:2545-2553 selfHpCost called sim.hpChange without the shared hook fanout.",
+  "fix": "selfHpCost now derives cost from actual hpChange delta and calls sim.fireAllyHpLoss with that actual amount.",
+  "verification": [
+    "focused check P1.32.EXEC.002 in tests/regression/hp-semantics.ts",
+    "rtk npm test -- hp-semantics.ts: 15/15",
+    "rtk npm test: 3603 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

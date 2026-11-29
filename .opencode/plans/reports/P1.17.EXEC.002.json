@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.17.EXEC.002",
+  "task": "P1.17 DEF — проверить DEF ignore/reduce/source-side vs target-side, caps/floor.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/DEF.md:13,17; hsr-data/data/combat_mechanics.json#DEF",
+  "expected": "Source-side DEF Ignore is owned by its caster: the buffed attacker gets DEF Pen 0.5, the other attacker stays 0, and source attribution on DAMAGE_CALCULATED remains per hit.",
+  "actual": "Two-hit probe produced DAMAGE_CALCULATED ids 3 and 8; #3 sourceId=P17 Source with defPen=0.5, #8 sourceId=P17 Other with defPen=0; buffed attacker damage exceeded unbuffed attacker damage.",
+  "deviation": "none after fix; pre-fix both attackers had defPen=0 because source buffs were not consumed",
+  "rootCause": "src/core/combat/StatResolver.ts#defMultiplier pre-fix had no attacker-buff input, so per-source ownership of defIgnore was lost.",
+  "fix": "resolvedDefMod reads attackerBuffs only from the current attacker; all callers now pass that attacker's buffs.",
+  "verification": [
+    "focused check P1.17.EXEC.002 in tests/regression/def.ts",
+    "rtk npm test -- def.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 50/50",
+    "rtk npm test: 3448 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

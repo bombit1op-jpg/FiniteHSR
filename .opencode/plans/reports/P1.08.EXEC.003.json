@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.08.EXEC.003",
+  "task": "P1.08 Barrier — проверить屏障/redirect/interceptor semantics.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Shield.md; hsr-data/data/combat_mechanics.json#Shield",
+  "expected": "A shield must absorb incoming damage before HP; overflow after the shield is emptied reaches HP; SHIELD_ABSORBED reports the absorbed amount and SHIELD_BROKEN marks the emptied shield.",
+  "actual": "Probe: shield buff shield=100, incoming=150; absorbWithShields returned left=50; SHIELD_ABSORBED payload.amount=100; SHIELD_BROKEN payload.id='probe_shield' present.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.08.EXEC.003 — rtk npm test -- barrier.ts: 15/15",
+    "rtk npm test: 3352 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

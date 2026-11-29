@@ -180,6 +180,7 @@
   "HIT_END|The Herta|Elite|-|skill [1074,399452]",
   "DEBUFF_APPLIED|-|Elite|-|- [18,42,Infinity]",
   "ENERGY_GAIN|The Herta|The Herta|-|- [0,2,220,220]",
+  "ENERGY_FULL|The Herta|The Herta|-|-",
   "HIT_START|The Herta|Elite|Big Brain Energy (2/3)|skill [1,10,120,2596,399452]",
   "DAMAGE_CALCULATED|The Herta|Elite|-|skill [0,0,0,0,0,0,0.05,0.224,0.77,1193,16,2596]",
   "DAMAGE_DEALT|The Herta|Elite|Big Brain Energy (2/3)|skill [0.77,1193,2596,398259,500000]",

@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.18.DATA.001",
+  "task": "P1.18 DMG Boost — проверить type/elem/all boosts, `also` tags, conditional boosts.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/DMG Boost.md:5; docs/combat_mechanics/Damage.md:17; hsr-data/data/combat_mechanics.json#DMG Boost,#Elation DMG",
+  "expected": "Raw docs define outgoing DMG boosts by Type, attack type, or all types; different sources stack additively: DMG Boost Multiplier=1+Type DMG Boost+Elemental DMG Boost+All DMG Boost. Weakness Break-related DMG and Elation DMG are excluded.",
+  "actual": "Flattened doc/JSON probe found 'Different sources of DMG Boosts stack additively.', 'not affected by DMG Boosts', 'DMG Boost Multiplier=1+Type DMG Boost+Elemental DMG Boost+All DMG Boost', and raw Elation DMG text 'not affected by DMG Boost'. Case P1.18.DATA.001 passed; no runtime events.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.18.DATA.001 in tests/regression/damage-boost.ts",
+    "rtk npm test -- damage-boost.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 51/51",
+    "rtk npm test: 3457 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

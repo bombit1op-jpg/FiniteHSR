@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.03.EXEC.001",
+  "task": "P1.03 Aha Instant — проверить инициацию, выбор получателя, один раз за событие, interaction с Elation.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md#9; hsr-data/data/combat_mechanics.json#.Aha Instant.text",
+  "expected": "Aha selects only living eligible Elation participants and reports them in Participant ID order.",
+  "actual": "Focused probe tests/regression/aha-instant.ts::P1.03.EXEC.001: `users=Yao Guang|Sparxie` for team order Yao Guang then Sparxie.",
+  "deviation": "Before fix: no participant set existed on Aha turn; no `onAhaInstant` fanout was performed.",
+  "rootCause": "TurnManager.ahaTurn() had no participant discovery or ordered callback dispatch.",
+  "fix": "EXEC layer: participant filter and ordered `onAhaInstant` dispatch in `TurnManager.ahaTurn()` (src/core/battle/TurnManager.ts:618-634).",
+  "verification": [
+    "P1.03.EXEC.001",
+    "tests/regression/aha-instant.ts::P1.03.EXEC.001",
+    "npm test -- aha-instant",
+    "npm test",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

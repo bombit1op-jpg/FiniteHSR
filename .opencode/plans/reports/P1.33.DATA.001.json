@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.33.DATA.001",
+  "task": "P1.33 Joint ATK — проверить multi-source ownership/damage credit/timeline.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/characters.json#Aglaea/skills/140208; Castorice/skills/140709; Rin Tohsaka/skills/150805; Gilgamesh/skills/150905",
+  "expected": "Aglaea joint skill params [1,0.45,1,0.45] with 4x25% main-hit split; Castorice params [0.4,0.15,0.25]; Rin params [1.5,4,3,1.5] with 4x25% main and 5x20% freeform split; Gilgamesh params [2,3,3,120,8,1.2] with 18%+18%+18%+46% split.",
+  "actual": "Raw parser returned ag=[1,0.45,1,0.45] ca=[0.4,0.15,0.25] rin=[1.5,4,3,1.5] gil=[2,3,3,120,8,1.2]; all split/order notes matched the raw regexes.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.33.DATA.001 in tests/regression/joint-atk.ts",
+    "rtk npm test -- joint-atk.ts: 10/10",
+    "rtk npm test: 3614 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

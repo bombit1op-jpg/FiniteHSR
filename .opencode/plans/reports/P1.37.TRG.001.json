@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.TRG.001",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "TRG",
+  "rawRef": "hsr-data/characters.json#Aventurine • Waveflair/bonus_abilities/Revel in Raging Tides; docs/combat_mechanics/Follow-Up Attack.md",
+  "expected": "Solo AW Elation Skill must open and close a real Follow-Up Attack action, not just emit a tagged hit.",
+  "actual": "probe: EVT10 ACTION_START sourceId=a1 payload.actionKind='followUpAttack'; EVT11 ABILITY_USED sourceId=a1 payload.actionKind='followUpAttack'; EVT70 ACTION_END sourceId=a1; 11 skill damage events follow inside the action.",
+  "deviation": "Before fix, no ACTION_START/ABILITY_USED FUA wrapper existed; golden mismatch showed expected HIT_START 'Cheers! To Summer's Blaze' against actual ACTION_START at event #35.",
+  "rootCause": "src/core/kits/elation.ts elSkill emitted hits directly without a Follow-Up action boundary; src/core/battlelog.ts lacked the AW-specific wrapper path.",
+  "fix": "TRG: src/core/kits/elation.ts:1137-1140 calls sim.logger.startFollowUpAttack(...) with provenance; :1169 calls endFollowUpAttack() in finally; regression P1.37.TRG.001 added.",
+  "verification": [
+    "focused check P1.37.TRG.001 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

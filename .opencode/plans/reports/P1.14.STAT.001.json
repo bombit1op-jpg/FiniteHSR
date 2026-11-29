@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.14.STAT.001",
+  "task": "P1.14 Damage — проверить полную формулу и stage order на реальных кейсах.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Damage.md#Base DMG = Stat × Ability Multiplier + Flat DMG; hsr-data/data/combat_mechanics.json#Damage.text",
+  "expected": "Base DMG must use the resolved attacker stat and the Ability Multiplier passed to the hit; a real hit must expose both values in the event stream.",
+  "actual": "Full probe atk=1000 and mult=2 produced HIT_START #11 statValue=1000, DAMAGE_DEALT #13 statValue=1000, mult=2, scaleStat=atk; DmgTrace.stat=1000, DmgTrace.mult=2, DmgTrace.flat=250.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.14.STAT.001 — rtk npm test -- damage.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 48/48",
+    "rtk npm test: 3423 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

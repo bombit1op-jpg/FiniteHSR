@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.26.EXEC.001",
+  "task": "P1.26 Energy — проверить start energy, gain sources, cap, consumption, special resources vs fake energy.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Energy.md:5; docs/audit/PHASE_D.md:9-11",
+  "expected": "A normal Energy kit starts at floor(Max Energy × energyStartFrac); with the default 0.5, Asta starts at 60/120. A kit with ultConsumption:'none' has no Energy and must start at 0/0 even when energyStartFrac is explicitly 1.",
+  "actual": "START snapshot: Asta id=a1 energy=60 maxEnergy=120; Acheron id=a1 energy=0 maxEnergy=0 rt.energyStartFrac=1. Focused execution check passed.",
+  "deviation": "Before fix, addChar seeded Energy from fake kit.energyMax for special-resource kits, so an explicit fraction produced nonzero fake Energy instead of 0; after fix Acheron is 0/0 while Asta remains 60/120.",
+  "rootCause": "src/core/simulator.ts:694-700: addChar applied Math.floor(kit.energyMax * energyStartFrac) to every kit; non-Energy kits declared nonzero fake energyMax.",
+  "fix": "src/core/simulator.ts:700 zeroes start Energy when kit.ultConsumption === 'none'; src/core/kits/nihility.ts:1932, src/core/kits/hunt.ts:705, src/core/kits/remembrance.ts:1091,2040, src/core/kits/destruction.ts:1098 and src/core/kits/elation.ts:1541 declare energyMax: 0. src/core/battle.ts:426 keeps default half start and :435 propagates an explicit fraction for custom gauges.",
+  "verification": [
+    "focused check P1.26.EXEC.001 in tests/regression/energy.ts",
+    "rtk npm test -- energy.ts: 6/6",
+    "rtk npm test: 3528 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

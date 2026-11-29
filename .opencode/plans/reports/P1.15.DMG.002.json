@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.15.DMG.002",
+  "task": "P1.15 Damage RES — проверить RES reduction cap, RES PEN floor, elem/all RES, source/target стороны.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Damage RES.md:9 RES Multiplier formula; hsr-data/data/combat_mechanics.json#Damage RES.text Types/Enemy Damage RES",
+  "expected": "Base RES is element-specific; target resRed:<elem> applies only to that element; signed target resAll applies to every element.",
+  "actual": "Each fresh probe emitted #5 HIT_START, #6 DAMAGE_CALCULATED, #7 DAMAGE_DEALT, #8 HIT_END. RES multipliers: Wind 0.8 and Fire 0.6 from base {Wind:0.2,Fire:0.4}; resRed:Wind 0.2 → Wind 1.0 and Fire 0.6; resAll -0.3 → Wind 1.1 and Fire 0.9; resAll +0.3 → Wind 0.5. Every #6 amount matched the raw chain.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.15.DMG.002 — rtk npm test -- damage-res.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 49/49",
+    "rtk npm test: 3432 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.11.DMG.001",
+  "task": "P1.11 Corrosion — проверить DoT-like состояние, источник, duration, tick.",
+  "layer": "DMG",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Renewal: The next attack's DMG dealt increases by 30%",
+  "expected": "Restorative dispel grants Renewal; Renewal adds dmgAll=0.3 to exactly the next attack and is removed after that action.",
+  "actual": "Probe: BUFF_APPLIED payload.id=corrosion_renewal with dmgAll=0.3; boosted/base damage ratio=1.30 within 0.01; BUFF_EXPIRED after fireAllyActionEnd and no renewal buff remained.",
+  "deviation": "Before fix: restorative dispel had no Renewal effect and no next-attack consumption gate.",
+  "rootCause": "src/core/combat/HealingPipeline.ts:30 had no restorative-dispel hook; src/core/battle/EventBus.ts:253 had no Renewal cleanup; no dmgAll effect was applied for Corrosion.",
+  "fix": "CorrosionSystem grants a permanent corrosion_renewal buff with dmgAll=0.3, marks attackNo() as consumed in prepareAttack, and clears it on attack change or action end.",
+  "verification": [
+    "P1.11.DMG.001 — rtk npm test -- corrosion.ts: 6/6",
+    "rtk npm test: 3397 cases, 0 failed",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

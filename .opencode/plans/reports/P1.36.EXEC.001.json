@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.36.EXEC.001",
+  "task": "P1.36 Outgoing Healing Boost — проверить везде, где heal.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Summon.md:9; docs/combat_mechanics/Outgoing Healing Boost.md:9,11; docs/combat_mechanics/Healing.md:9,11",
+  "expected": "Dance, Destined Weaveress restores Garmentmaker to max HP through HealingPipeline. HEAL_CALCULATED/HEAL_APPLIED use Aglaea as source and apply her Outgoing Healing Boost to the missing HP; old BUFF_APPLIED restore path is invalid.",
+  "actual": "After fix, ult while Garmentmaker is on field with 50% OHB: HEAL_CALCULATED target=Garmentmaker, base=missingHP, requested=round(missingHP * 1.5); HEAL_APPLIED.sourceId=aglaea, ohb=0.5, amount=missingHP. Golden traces changed from BUFF_APPLIED to HEAL_CALCULATED/HEAL_APPLIED.",
+  "deviation": "Before fix, Aglaea's on-field Garmentmaker restore did not go through heal pipeline, produced no HEAL events, and ignored OHB.",
+  "rootCause": "src/core/kits/remembrance.ts:247 restored Garmentmaker HP without an explicit healer/HealingPipeline call, bypassing src/core/combat/HealingPipeline.ts:16 OHB resolution.",
+  "fix": "EXEC: src/core/kits/remembrance.ts:247 now calls sim.heal(gm, gm.maxHp - gm.hp, u); focused regression P1.36.EXEC.001 added to tests/regression/healing.ts.",
+  "verification": [
+    "focused check P1.36.EXEC.001 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 17/17",
+    "rtk npm test: 3708 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

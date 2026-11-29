@@ -43,9 +43,13 @@ export interface CombatHitRecord {
     weaken: number
     defPen: number
     res: number
+    resAll: number
+    resRed: number
     resPen: number
+    resMult: number
     vuln: number
     mit: number
+    mitMult: number
     broken: boolean
   }
 }
@@ -627,9 +631,13 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
         weaken: breakdown.weaken,
         defPen: breakdown.defPen,
         res: breakdown.res,
+        resAll: breakdown.resAll,
+        resRed: breakdown.resRed,
         resPen: breakdown.resPen,
+        resMult: breakdown.resMult,
         vuln: breakdown.vuln,
         mit: breakdown.mit,
+        mitMult: breakdown.mitMult,
         broken: breakdown.broken,
       } : undefined,
     })

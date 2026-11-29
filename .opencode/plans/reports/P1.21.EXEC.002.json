@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.21.EXEC.002",
+  "task": "P1.21 Effect Hit Rate — проверить всех дебафферов и формулу шанса.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Effect Hit Rate.md:19-20; hsr-data/characters.json#/Pela; hsr-data/characters.json#/Misha",
+  "expected": "Pela A4 adds +10% EHR to all allies permanently while on field. Misha Interlock adds +60% EHR during his Ultimate action and removes it at action end. Both are ordinary ehr buff input to the shared resolver.",
+  "actual": "Focused probe P1.21.EXEC.002: pela_a4 buff exists with turns=Infinity and mod ehr=0.1; Misha Ultimate applied misha_a2_ehr and it was absent after action; log contained 'Misha Ult'. Case passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.21.EXEC.002 in tests/regression/effect-hit-rate.ts",
+    "rtk npm test -- effect-hit-rate.ts: 9/9",
+    "rtk npm test: 3485 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: Damage/Timeline/Break sections passed; no failures surfaced",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

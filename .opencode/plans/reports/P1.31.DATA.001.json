@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.31.DATA.001",
+  "task": "P1.31 Healing — проверить formula, OHB, incoming heal, overheal, source attribution.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/Healing.md:5,9,11; docs/combat_mechanics/Outgoing Healing Boost.md:5,9,11; hsr-data/data/combat_mechanics.json#/Healing",
+  "expected": "Healing Amount = (Stat × Percentage Healing + Additive Healing) × Healing Boost Multiplier; Healing Boost Multiplier = 1 + Outgoing Healing Boost(healer) + Incoming Healing Boost(target) − Incoming Healing Reduction(target). OHB and IHB enter one additive multiplier.",
+  "actual": "DATA probe normalized combat_mechanics.json Healing.text and found Healing Amount, Healing Boost Multiplier, Outgoing Healing Boost, and Incoming Healing Boost; no runtime probe needed for this layer.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.31.DATA.001 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 12/12",
+    "rtk npm test: 3587 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

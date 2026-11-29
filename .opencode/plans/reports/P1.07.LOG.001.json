@@ -1,0 +1,17 @@
+{
+  "checkId": "P1.07.LOG.001",
+  "task": "P1.07 Auto-Battle — проверить выбор abilities без ручного UI, приоритеты и ult gate.",
+  "layer": "LOG",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Auto-Battle/text",
+  "expected": "Automatic Ultimate selection must emit an inspectable ACTION_START with Ultimate category, explicit action kind, and extra-turn flag; configured Basic rotation must emit Basic action kind.",
+  "actual": "Auto Ult ACTION_START(sourceId=<probe_turn unit>, actionCategory='ultimate', payload.actionKind='ultimate', payload.extra=false). Sparkle rotation probe ACTION_START(payload.actionKind='basic'). Logger created with log={debug:5}; no manual UI present.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.07.LOG.001 — rtk npm test -- auto-battle.ts: 6/6",
+    "rtk npm test: 3336 cases, 0 failed",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

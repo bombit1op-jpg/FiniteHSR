@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.30.EXEC.005",
+  "task": "P1.30 Follow-Up Attack — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/4/ranks/6",
+  "expected": "Kafka E6 increases Shock DMG multiplier by 156% and extends duration by 1 turn; it does not restore Talent FUA uses.",
+  "actual": "Two pre-Ult ally attacks plus one post-Ult ally attack produced exactly 2 Kafka ACTION_START/followUpAttack events; no extra charge after Ultimate.",
+  "deviation": "Before fix: 3 FUA activations because E6 decremented ctx.fuUses.",
+  "rootCause": "src/core/kits/nihility.ts:584-612 — E6 branch mutated the Talent charge counter instead of only modifying Shock.",
+  "fix": "Removed the E6 ctx.fuUses decrement; E6 now affects Shock multiplier and duration only.",
+  "verification": [
+    "focused check P1.30.EXEC.005 in tests/regression/follow-up-attack.ts",
+    "rtk npm test -- follow-up-attack.ts: 12/12",
+    "rtk npm test: 3574 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

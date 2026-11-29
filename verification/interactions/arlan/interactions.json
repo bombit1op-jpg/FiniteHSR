@@ -102,14 +102,14 @@
     {
       "id": "arlan_a4_endurance",
       "layer": "interactions",
-      "claim": "A4 'Endurance': Arlan carries a permanent +50% DoT RES buff.",
+      "claim": "A4 'Endurance': Arlan carries a permanent +50% DoT Debuff RES buff.",
       "fixtures": [
         "wounded_ref"
       ],
       "assertion": {
         "assert": "buffStat",
         "id": "arlan_endurance",
-        "stat": "dotRes",
+        "stat": "dotDebuffRes",
         "value": 0.5
       }
     },

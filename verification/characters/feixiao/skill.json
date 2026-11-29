@@ -58,8 +58,8 @@
     {
       "id": "fx_ult_action",
       "layer": "structure",
-      "claim": "Terrasplit (122003) is Feixiao's Ultimate; it runs on the special Follow-Up Attack points resource (activation at 6/12 points, not Energy) and the canon accrual sustains 2 casts in this fixture.",
-      "assertion": { "assert": "count", "of": { "type": "ABILITY_USED", "source": "Feixiao", "action": "ultimate" }, "value": 2 }
+      "claim": "Terrasplit (122003) is Feixiao's Ultimate; it runs on the special Follow-Up Attack points resource (activation at 6/12 points, not Energy) and the canon accrual sustains 1 cast in this fixture.",
+      "assertion": { "assert": "count", "of": { "type": "ABILITY_USED", "source": "Feixiao", "action": "ultimate" }, "value": 1 }
     },
     {
       "id": "fx_skill_action",
@@ -76,8 +76,8 @@
     {
       "id": "fx_blitz_count",
       "layer": "structure",
-      "claim": "Terrasplit first launches the mid-ult strike #3 = 6 times per Ultimate (122003); the fixture's 2 Ultimates land 12 strikes, all Waraxe Skyward (targets stay intact during casts).",
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Feixiao", "label": "Waraxe Skyward" }, "value": 12 }
+      "claim": "Terrasplit first launches the mid-ult strike #3 = 6 times per Ultimate (122003); the fixture's single Ultimate lands 6 strikes, all Waraxe Skyward (targets stay intact during casts).",
+      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Feixiao", "label": "Waraxe Skyward" }, "value": 6 }
     },
     {
       "id": "fx_blitz_broken_count",
@@ -161,14 +161,14 @@
     {
       "id": "fx_points_pool",
       "layer": "parameters",
-      "claim": "Flying Aureus (special Resource, not Energy) accrues from the wearer's attacks +1 per 2 and other canon sources; the engine gate on ultConsumption 'none' means enemy attacks never feed the pool. Zero ENERGY_GAIN events reach Feixiao in this fixture, so the 2 Ultimate casts are sustained entirely by canon accrual.",
+      "claim": "Flying Aureus (special Resource, not Energy) accrues from the wearer's attacks +1 per 2 and other canon sources; the engine gate on ultConsumption 'none' means enemy attacks never feed the pool. Zero ENERGY_GAIN events reach Feixiao in this fixture, so the single Ultimate cast is sustained entirely by canon accrual.",
       "assertion": { "assert": "energy", "who": "Feixiao", "atLeast": 0, "atMost": 0 }
     },
     {
       "id": "fx_pool_final",
       "layer": "parameters",
-      "claim": "The canon pool spends 6 points per Ultimate; the fixture ends with 3/12 Flying Aureus.",
-      "assertion": { "assert": "unitState", "who": "Feixiao", "field": "energy", "value": 3 }
+      "claim": "The canon pool spends 6 points per Ultimate; the fixture ends with 0/12 Flying Aureus.",
+      "assertion": { "assert": "unitState", "who": "Feixiao", "field": "energy", "value": 0 }
     },
     {
       "id": "fx_order_ult",

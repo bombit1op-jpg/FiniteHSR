@@ -1,7 +1,7 @@
-import type { BaseStats, DmgType, GearConfig, RelicPiece, StatKey, Unit } from './entities/Unit'
+import type { AbilityType, BaseStats, DmgType, GearConfig, RelicPiece, StatKey, Unit } from './entities/Unit'
 import type { Buff, DoT, Mod } from './effects/Buff'
 import type { SimApi } from './kit'
-import { buffSum, eff, effectResOf, isDebuff } from './combat/StatResolver'
+import { buffSum, eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
 import { coneLevelFactor } from './levelStats'
 
 // ---------------------------------------------------------------- relic stat tables (5-star, +15 / per-roll)
@@ -139,7 +139,7 @@ export interface LightCone {
   /** the wearer lands a CRIT hit (Final Victor Good Fortune, Return to Darkness dispel) */
   onCrit?(sim: SimApi, u: Unit, target: Unit, si: number): void
   /** the wearer lands a non-CRIT hit on a crit-eligible attack (Sleep Like the Dead crit-rate window) */
-  onNonCrit?(sim: SimApi, u: Unit, target: Unit, si: number): void
+  onNonCrit?(sim: SimApi, u: Unit, target: Unit, si: number, ability: AbilityType): void
   /** a DoT applied by the wearer deals its tick damage (cone twin of kit onDoTTick) */
   onDoTTick?(sim: SimApi, u: Unit, target: Unit, dot: DoT, si: number): void
   /** an enemy begins its turn (the missing enemy-turn hook — Erode-style per-enemy-turn effects) */
@@ -393,7 +393,7 @@ export const LIGHT_CONES: LightCone[] = [
       const heal = sim.effAtk(u) * (0.10 + 0.025 * (si - 1))
       const chars = sim.allies(u.side).filter(a => !a.dead && a.kind === 'char')
       const lowest = [...chars].sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0]
-      for (const a of chars) sim.heal(a, heal + (a === lowest ? heal : 0))
+      for (const a of chars) sim.heal(a, heal + (a === lowest ? heal : 0), u)
       const dmg = 0.24 + 0.06 * (si - 1)
       const sum = 0.12 + 0.03 * (si - 1)
       for (const a of chars) {
@@ -430,7 +430,7 @@ export const LIGHT_CONES: LightCone[] = [
         if (a.kind !== 'char' || a.dead) continue
         const lost = (sim.rt(a).sheLost as number) ?? 0
         if (lost <= 0) continue
-        sim.heal(a, Math.round(lost * pct))
+        sim.heal(a, Math.round(lost * pct), u)
         sim.rt(a).sheLost = 0
       }
     },
@@ -784,7 +784,7 @@ export const LIGHT_CONES: LightCone[] = [
     hp: 1058, atk: 423, def: 330,
     mods: si => [{ stat: 'be', value: 0.24 + 0.06 * (si - 1) }],
     onAfterAttack: (sim, u, _t, dmgType, si) => {
-      if (dmgType === 'basic') sim.heal(u, u.maxHp * (0.02 + 0.005 * (si - 1)) + 800)
+      if (dmgType === 'basic') sim.heal(u, u.maxHp * (0.02 + 0.005 * (si - 1)) + 800, u)
     },
   },
   {
@@ -817,7 +817,12 @@ export const LIGHT_CONES: LightCone[] = [
     id: 'sleep_like_dead', name: 'Sleep Like the Dead', rarity: 5, path: 'Hunt',
     hp: 1058, atk: 582, def: 463,
     mods: si => [{ stat: 'critDmg', value: 0.30 + 0.05 * (si - 1) }],
-    onNonCrit: (sim, u, _t, si) => {
+    onNonCrit: (sim, u, _t, si, ability) => {
+      if (ability !== 'basic' && ability !== 'skill') return
+      const rt = sim.rt(u) as { sldTurn?: number }
+      const turn = sim.turnCount?.get(u.id) ?? 0
+      if (rt.sldTurn !== undefined && turn - rt.sldTurn < 3) return
+      rt.sldTurn = turn
       sim.removeBuff(u, 'sld_cr')
       sim.addBuff(u, gearBuff('sld_cr', 'Sleep Like the Dead CR', [{ stat: 'critRate', value: 0.36 + 0.06 * (si - 1) }], 2))
     },
@@ -854,10 +859,10 @@ export const LIGHT_CONES: LightCone[] = [
     hitMods: (_sim, _u, _target, _type, si) => [{ stat: 'dmgAll', value: 0.24 + 0.04 * (si - 1) }],
   },
   {
-    // Moment of Victory: flat aggro feeds weighted enemy target selection; =150 (real, pickTargetByAggro)
+    // Moment of Victory: +200% aggro modifier feeds weighted enemy target selection
     id: 'moment_victory', name: 'Moment of Victory', rarity: 5, path: 'Preservation',
     hp: 1058, atk: 476, def: 595,
-    mods: si => [{ stat: 'defPct', value: 0.24 + 0.04 * (si - 1) }, { stat: 'ehr', value: 0.24 + 0.04 * (si - 1) }, { stat: 'aggro', value: 150 }],
+    mods: si => [{ stat: 'defPct', value: 0.24 + 0.04 * (si - 1) }, { stat: 'ehr', value: 0.24 + 0.04 * (si - 1) }, { stat: 'aggro', value: 2 }],
     onHitTaken: (sim, u, si) => sim.addBuff(u, gearBuff('mom_def', 'Mom of Victory DEF', [{ stat: 'defPct', value: 0.24 + 0.04 * (si - 1) }], 1)),
   },
   {
@@ -879,7 +884,7 @@ export const LIGHT_CONES: LightCone[] = [
       const cd = u.buffs.some(b => b.id === 'texture_cd')
       if (has) sim.addBuff(u, gearBuff('texture_mit', 'Memories Guard', [{ stat: 'mitigation', value: 0.12 + 0.03 * (si - 1) }], 1))
       else if (!cd) {
-        sim.addBuff(u, { id: 'texture_shield', name: 'Memories Barrier', mods: [], shield: Math.round(u.maxHp * (0.16 + 0.04 * (si - 1))), sourceId: 'gear', turns: 2 })
+        sim.addBuff(u, { id: 'texture_shield', name: 'Memories Barrier', mods: [], shield: Math.round(u.maxHp * (0.16 + 0.04 * (si - 1))), sourceId: 'gear', appliedById: u.id, turns: 2 })
         sim.addBuff(u, gearBuff('texture_cd', 'Memories Barrier CD', [], 3))
       }
     },
@@ -913,10 +918,10 @@ export const LIGHT_CONES: LightCone[] = [
       target.hp / target.maxHp > u.hp / u.maxHp ? [{ stat: 'dmgAll', value: 0.20 + 0.05 * (si - 1) }] : [],
   },
   {
-    // Landau's Choice: unconditional DMG-reduction (data-verified); aggro =150 real
+    // Landau's Choice: unconditional DMG-reduction (data-verified); +200% aggro modifier
     id: 'landau_choice', name: "Landau's Choice", rarity: 4, path: 'Preservation',
     hp: 952, atk: 423, def: 397,
-    mods: si => [{ stat: 'mitigation', value: 0.16 + 0.02 * (si - 1) }, { stat: 'aggro', value: 150 }],
+    mods: si => [{ stat: 'mitigation', value: 0.16 + 0.02 * (si - 1) }, { stat: 'aggro', value: 2 }],
   },
   {
     id: 'qpq', name: 'Quid Pro Quo', rarity: 4, path: 'Abundance',
@@ -1073,7 +1078,7 @@ export const LIGHT_CONES: LightCone[] = [
     id: 'defense', name: 'Defense', rarity: 3, path: 'Preservation',
     hp: 952, atk: 264, def: 264,
     mods: () => [],
-    onAfterUlt: (sim, u, si) => { sim.heal(u, u.maxHp * (0.18 + 0.03 * (si - 1))); sim.log(`${u.name} Defense: ult heal`) },
+    onAfterUlt: (sim, u, si) => { sim.heal(u, u.maxHp * (0.18 + 0.03 * (si - 1)), u); sim.log(`${u.name} Defense: ult heal`) },
   },
   {
     id: 'loop', name: 'Loop', rarity: 3, path: 'Nihility',
@@ -1132,7 +1137,7 @@ id: 'mutual_demise', name: 'Mutual Demise', rarity: 3, path: 'Destruction',
     id: 'pioneering', name: 'Pioneering', rarity: 3, path: 'Preservation',
     hp: 952, atk: 264, def: 264,
     mods: () => [],
-    onAfterBreak: (sim, u, _v, si) => { sim.heal(u, u.maxHp * (0.12 + 0.02 * (si - 1))); sim.log(`${u.name} Pioneering: heal on break`) },
+    onAfterBreak: (sim, u, _v, si) => { sim.heal(u, u.maxHp * (0.12 + 0.02 * (si - 1)), u); sim.log(`${u.name} Pioneering: heal on break`) },
   },
   {
 id: 'hidden_shadow', name: 'Hidden Shadow', rarity: 3, path: 'Nihility',
@@ -1313,7 +1318,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
       for (const a of sim.allies(u.side)) {
         if (a.kind !== 'char' || a.dead) continue
         sim.addBuff(a, gearBuff('wildfire_mit', 'Wildfire Mitigation', [{ stat: 'mitigation', value: 0.08 + 0.02 * (si - 1) }], 5))
-        sim.heal(a, (a.maxHp - a.hp) * (0.30 + 0.05 * (si - 1)))
+        sim.heal(a, (a.maxHp - a.hp) * (0.30 + 0.05 * (si - 1)), u)
       }
     },
   },
@@ -1341,7 +1346,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
     mods: si => [{ stat: 'hpPct', value: 0.16 + 0.04 * (si - 1) }],
     onAfterAttack: (sim, u, _t, dmgType, si) => {
       if (dmgType !== 'basic' && dmgType !== 'skill') return
-      for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.heal(a, a.maxHp * (0.02 + 0.005 * (si - 1)))
+      for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.heal(a, a.maxHp * (0.02 + 0.005 * (si - 1)), u)
     },
   },
   {
@@ -1380,7 +1385,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
     id: 'nowhere_run', name: 'Nowhere to Run', rarity: 4, path: 'Destruction',
     hp: 952, atk: 529, def: 264,
     mods: si => [{ stat: 'atkPct', value: 0.24 + 0.06 * (si - 1) }],
-    onKill: (sim, u, _v, si) => { sim.heal(u, sim.effAtk(u) * (0.12 + 0.03 * (si - 1))); sim.log(`${u.name} Nowhere to Run: heal`) },
+    onKill: (sim, u, _v, si) => { sim.heal(u, sim.effAtk(u) * (0.12 + 0.03 * (si - 1)), u); sim.log(`${u.name} Nowhere to Run: heal`) },
   },
   {
     // Dreamville: after wearer uses Basic/Skill/Ult → all allies gain Childishness (DMG for that SAME ability type, 3 turns, non-stacking, only most recent type)
@@ -1422,7 +1427,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
       if ((r.flamesLoss as number) < 0.25 * u.maxHp) return
       r.flamesLoss = 0
       r.flamesCd = 3
-      sim.heal(u, 0.15 * u.maxHp)
+      sim.heal(u, 0.15 * u.maxHp, u)
       sim.addBuff(u, gearBuff('flames_afar', 'Flames Afar DMG', [{ stat: 'dmgAll', value: 0.25 + 0.0625 * (si - 1) }], 2))
       sim.log(`${u.name} Flames Afar: >25% MaxHP loss → heal + DMG+`)
     },
@@ -1748,7 +1753,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
   {
     id: 'dance_sunset', name: 'Dance at Sunset', rarity: 5, path: 'Destruction',
     hp: 1058, atk: 582, def: 463,
-    mods: si => [{ stat: 'critDmg', value: 0.36 + 0.06 * (si - 1) }, { stat: 'aggro', value: 200 }],
+    mods: si => [{ stat: 'critDmg', value: 0.36 + 0.06 * (si - 1) }, { stat: 'aggro', value: 5 }],
     onAfterUlt: (sim, u, si) => sim.addBuff(u, gearBuff('firedance', 'Firedance', [{ stat: 'boost:fua', value: 0.36 + 0.06 * (si - 1) }], 2, 2)),
   },
   {
@@ -1847,7 +1852,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
     onDebuffInflict: (sim, u, target, si) => {
       const rt = sim.rt(u) as { oceanC?: Record<string, number> }
       // 80% base chance to enter Enthrallment per wearer-debuff (EHR vs effRes resolved), same formula as applyDebuff
-      const ehr = (u.base.ehr ?? 0) + buffSum(u.buffs, 'ehr')
+      const ehr = effectHitRateOf(u)
       const res = effectResOf(target)
       const chance = Math.min(1, Math.max(0, 0.8 * (1 + ehr) * (1 - res)))
       if (sim.rng() >= chance) {
@@ -1972,7 +1977,24 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
     hp: 1164, atk: 476, def: 529,
     mods: si => [{ stat: 'spdPct', value: 0.18 + 0.03 * (si - 1) }],
     hitMods: (_sim, _u, _t, type, si) => type === 'elation' ? [{ stat: 'defIgnore', value: 0.20 + 0.04 * (si - 1) }] : [],
-    onAfterUlt: (sim, u, si) => sim.gainPunchline(20 + 5 * (si - 1)),
+    onAfterAttack: (sim, u, _target, dmgType) => {
+      if (dmgType !== 'basic') return
+      const rt = sim.rt(u) as { wccBasics?: number; wccUsed?: boolean }
+      rt.wccBasics = (rt.wccBasics ?? 0) + 1
+      if ((rt.wccBasics as number) >= 3) {
+        rt.wccBasics = 0
+        rt.wccUsed = false
+      }
+    },
+    onAfterUlt: (sim, u, si) => {
+      if (sim.lastAbilityTarget !== u) return
+      const rt = sim.rt(u) as { wccUsed?: boolean }
+      if (rt.wccUsed) return
+      rt.wccUsed = true
+      const n = 20 + 5 * (si - 1)
+      sim.gainPunchline(n, u)
+      sim.log(`${u.name} Welcome to the Cosmic City: +${n} Punchline`)
+    },
   },
   {
     id: 'until_flowers', name: 'Until the Flowers Bloom Again', rarity: 5, path: 'Elation',
@@ -2146,7 +2168,7 @@ export const RELIC_SETS: RelicSet[] = [
     twoPc: [{ stat: 'mitigation', value: 0.08 }],
     onTurnStart: (sim, u) => {
       if (u.hp / u.maxHp <= 0.50) {
-        sim.heal(u, u.maxHp * 0.08)
+        sim.heal(u, u.maxHp * 0.08, u)
         sim.gainEnergyFlat(u, 5)
         sim.log(`${u.name} (Guard) <50% HP: heals 8% max HP + 5 energy`)
       }
@@ -2697,7 +2719,7 @@ function irrTrigger(sim: SimApi, u: Unit, si: number, via: string): void {
   }
   rt.irrTurn = sim.battleTurn
   rt.irrLabel = via
-  sim.heal(u, Math.round(sim.effAtk(u) * (0.08 + 0.01 * (si - 1))))
+  sim.heal(u, Math.round(sim.effAtk(u) * (0.08 + 0.01 * (si - 1))), u)
   sim.removeBuff(u, 'irr_dmg')
   sim.addBuff(u, gearBuff('irr_dmg', 'Irreplaceable DMG', [{ stat: 'dmgAll', value: 0.24 + 0.04 * (si - 1) }], 1))
   sim.log(`${u.name} Irreplaceable: DMG+ until end of next turn (${via})`)

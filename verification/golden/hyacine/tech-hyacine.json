@@ -12,7 +12,8 @@
   "BUFF_APPLIED|-|Hyacine|-|- [1,Infinity]",
   "BUFF_APPLIED|-|Hyacine|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Hyacine|-|-|-",
-  "HEAL_APPLIED|-|Hyacine|-|- [0,0,0,1195,1195]",
+  "HEAL_CALCULATED|Hyacine|Hyacine|-|- [0,0,1,959,959]",
+  "HEAL_APPLIED|Hyacine|Hyacine|-|- [0,0,0,1195,1195]",
   "BUFF_APPLIED|-|Hyacine|-|- [1,2]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"

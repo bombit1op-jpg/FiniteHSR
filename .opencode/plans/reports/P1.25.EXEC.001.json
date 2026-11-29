@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.25.EXEC.001",
+  "task": "P1.25 Elation DMG — проверить отдельный damage pipeline и tags.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Elation DMG.md:9,21; docs/combat_mechanics/Additional DMG.md:5",
+  "expected": "An ordinary Elation hit remains an attack use: it must emit HIT_START/DAMAGE_CALCULATED/DAMAGE_DEALT/HIT_END and fire the shared onAfterAttack path once. The noAfterAttack marker must not suppress ordinary hits.",
+  "actual": "Probe event ids #1:HIT_START, #2:DAMAGE_CALCULATED, #3:DAMAGE_DEALT, #4:HIT_END, #5:NOTE; afterHits=1. Case passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.25.EXEC.001 in tests/regression/elation-dmg.ts",
+    "rtk npm test -- elation-dmg.ts: 8/8",
+    "rtk npm test: 3517 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

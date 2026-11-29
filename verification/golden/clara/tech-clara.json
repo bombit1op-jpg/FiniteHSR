@@ -10,6 +10,7 @@
   "BUFF_APPLIED|-|Clara|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
   "BUFF_APPLIED|-|Clara|-|- [1,Infinity]",
+  "BUFF_APPLIED|-|Clara|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Clara|-|-|-",
   "BUFF_APPLIED|-|Clara|-|- [1,2]",
   "WAVE_START|-|-|-|- [1,1]",

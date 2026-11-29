@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.04.TRG.003",
+  "task": "P1.04 Alien Dream — проверить наложение/тик/снятие/источник.",
+  "layer": "TRG",
+  "rawRef": "src/core/battle/TurnManager.ts#enemyHit",
+  "expected": "Built-in enemy attack path applies Alien Dream vulnerability and dispels after damage.",
+  "actual": "Focused probe tests/regression/alien-dream.ts::P1.04.TRG.003 passed: plain/marked HP loss ratio=1.5, DISPELLED observed, buff removed.",
+  "deviation": "`enemyHit()` bypasses DamagePipeline and previously lacked both `vulnMult` and dispel.",
+  "rootCause": "Two enemy attack paths existed: declarative ability hits and built-in `enemyHit`; only DamagePipeline was patched initially.",
+  "fix": "TRG layer: added `vulnMult(target, src.elem, 'skill')` and `dispelAlienDreamOnHit()` to `enemyHit()`.",
+  "verification": [
+    "P1.04.TRG.003",
+    "tests/regression/alien-dream.ts::P1.04.TRG.003",
+    "npm test -- alien-dream",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

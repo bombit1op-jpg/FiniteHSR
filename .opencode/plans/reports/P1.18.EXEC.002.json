@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.18.EXEC.002",
+  "task": "P1.18 DMG Boost — проверить type/elem/all boosts, `also` tags, conditional boosts.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/DMG Boost.md:5; docs/combat_mechanics/Damage.md:17",
+  "expected": "Boosts for the wrong attack type or wrong element stay inert; an also:fua tag is opt-in and contributes only when explicitly requested. A Wind Skill with ult +40%, Fire +30%, and fua +15% must resolve boost=0 on plain Skill and boost=0.15 on Skill with also:fua, with the second hit dealing more damage.",
+  "actual": "DAMAGE_CALCULATED event ids 3 and 8 resolved boost=0,0.15 and dmg=465,534; source ids matched the attacker on both hits. Case P1.18.EXEC.002 passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.18.EXEC.002 in tests/regression/damage-boost.ts",
+    "rtk npm test -- damage-boost.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 51/51",
+    "rtk npm test: 3457 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

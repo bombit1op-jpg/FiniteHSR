@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.19.EXEC.001",
+  "task": "P1.19 DMG Mitigation — проверить мытигацию/уменьшение входящего, порядок до HP.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Damage.md:9,35; docs/combat_mechanics/DMG Mitigation.md:9",
+  "expected": "A real hit with two target mitigation sources must resolve mit=0.5, mitMult=0.56, apply the multiplier inside the canonical chain before Broken, and reduce enemy HP by exactly the resolved damage.",
+  "actual": "Event ids 2(HIT_START), 3(DAMAGE_CALCULATED), 4(DAMAGE_DEALT), 5(HIT_END) were strictly ordered with matching source/target ids. Trace resolved mit=0.5, mitMult=0.5599999999999999, dmg=260; re-derived raw chain=260; payload dmg/amount=260; HP snapshot 1000000000→999999740, delta=260. Case P1.19.EXEC.001 passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.19.EXEC.001 in tests/regression/damage-mitigation.ts",
+    "rtk npm test -- damage-mitigation.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 52/52",
+    "rtk npm test: 3466 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

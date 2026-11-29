@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.28.EXEC.006",
+  "task": "P1.28 Extra Turn — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Extra Turn.md:5; reference/total_guide.txt:1152-1161",
+  "expected": "A dead unit cannot re-issue an intercepted action. Only ACTION_CANCELLED is emitted; no EXTRA_TURN grant is produced.",
+  "actual": "EXEC probe after marking the releaser dead: cancelled=true, granted=false in the post-call event slice.",
+  "deviation": "Before fix, releaseAsExtraTurn still emitted an Extra Turn and attempted to perform the action for a dead unit.",
+  "rootCause": "src/core/simulator.ts releaseAsExtraTurn had no dead-recipient guard.",
+  "fix": "src/core/simulator.ts:654-657 calls the same cancelExtraTurn path used by grantExtraTurn, producing ACTION_CANCELLED with reason=unit_dead and no EXTRA_TURN.",
+  "verification": [
+    "focused check P1.28.EXEC.006 in tests/regression/extra-turn.ts",
+    "rtk npm test -- extra-turn.ts: 10/10",
+    "rtk npm test: 3546 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

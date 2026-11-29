@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.05.STAT.007",
+  "task": "P1.05 ATK** — проверить base/percent/flat/source-dependent ATK, order и snapshot в уроне.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#/5/bonus_abilities/2.desc; src/core/kits/nihility.ts#onStart",
+  "expected": "Silver Wolf A6 grants ATK% equal to floor(EHR / 10%) × 10%, capped at 50%, using current EHR at battle start.",
+  "actual": "Focused probe tests/regression/atk.ts::P1.05.STAT.007 passed: 35% EHR produced sw_a6 atkPct 0.3.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "none",
+  "verification": [
+    "P1.05.STAT.007",
+    "tests/regression/atk.ts::P1.05.STAT.007",
+    "npm test -- atk.ts",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

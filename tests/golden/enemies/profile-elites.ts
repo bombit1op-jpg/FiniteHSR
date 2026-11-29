@@ -205,7 +205,7 @@ export default () => {
   add(chords, 'Tomorrow in Harmonious Chords runs its 4-skill rotation',
     ranAbility(chords, 'chords_bright') && ranAbility(chords, 'chords_calm') && ranAbility(chords, 'chords_grace') && ranAbility(chords, 'chords_holynight'))
   add(chords, 'Tomorrow in Harmonious Chords All Is Calm inflicts Alien Dream (DEBUFF_APPLIED)',
-    all(chords, 'DEBUFF_APPLIED').some(n => n.payload?.id === 'chords_alien_dream'))
+    all(chords, 'DEBUFF_APPLIED').some(n => n.payload?.id === 'alien_dream'))
   add(chords, 'Tomorrow in Harmonious Chords is Imaginary through the shared hit path', elems(chords).has('Imaginary'), [...elems(chords)].join(','))
   add(chords, 'Holy Night telegraphs charge → release', charged(chords, 'chords_holynight'))
 
@@ -356,7 +356,8 @@ export default () => {
   add(whiteGuard, 'Ironclad White Guard runs From Skyveil to Dawn + Resembling Furious Lion',
     ranAbility(whiteGuard, 'guard_skyveil') && ranAbility(whiteGuard, 'guard_lion'))
   add(whiteGuard, 'Ironclad White Guard Resembling Furious Lion telegraphs charge → release', charged(whiteGuard, 'guard_lion'))
-  add(whiteGuard, 'Ironclad White Guard carries War Armor (Polis Protector)', enemy(whiteGuard).buffs.some(x => x.id === 'warArmor'))
+  add(whiteGuard, 'Ironclad White Guard carries War Armor (Polis Protector)',
+    all(whiteGuard, 'BUFF_APPLIED').some(n => n.payload?.id === 'warArmor'))
   add(whiteGuard, 'Ironclad White Guard is Imaginary through the shared hit path', elems(whiteGuard).has('Imaginary'), [...elems(whiteGuard)].join(','))
 
   // ---- "Harmonious Choir" The Great Septimus (Imaginary, Boss) ------------------------------

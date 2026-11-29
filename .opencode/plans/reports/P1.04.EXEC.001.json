@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.04.EXEC.001",
+  "task": "P1.04 Alien Dream — проверить наложение/тик/снятие/источник.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/enemies.json#All Is Calm; src/core/enemy/ability.ts#alienDream; src/core/effects/AlienDream.ts#applyAlienDream",
+  "expected": "Enemy ability op `alienDream` applies Alien Dream through the shared effect-res path and emits DEBUFF_APPLIED plus CONTROL_APPLIED with enemy source id.",
+  "actual": "Focused probe tests/regression/alien-dream.ts::P1.04.EXEC.001 passed: `DEBUFF_APPLIED.id=alien_dream` and `CONTROL_APPLIED.sourceId=foe.id`.",
+  "deviation": "Before fix, `executeEnemyAbility` had no `alienDream` op and emitted only a plain DEBUFF_APPLIED marker.",
+  "rootCause": "No executable enemy ability op existed for the shared mechanic.",
+  "fix": "EXEC layer: added `alienDream` op/case in enemy ability execution with abilityId/abilityName provenance.",
+  "verification": [
+    "P1.04.EXEC.001",
+    "tests/regression/alien-dream.ts::P1.04.EXEC.001",
+    "npm test -- alien-dream",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

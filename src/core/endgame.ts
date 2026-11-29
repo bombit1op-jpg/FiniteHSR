@@ -172,6 +172,7 @@ export function enemyAtLevel(name: string, level: number, count = 1, weaknesses?
     res: v.resistanceProfile,
     atk: Math.round(baseAtk * atkMult(level)),
     effectRes: s80?.effectRes ?? 0,
+    effectHitRate: v.stats?.[level]?.effectHitRate ?? s80?.effectHitRate ?? 0,
     debuffRes: v.effectResistanceProfile?.values,
     rank,
   }

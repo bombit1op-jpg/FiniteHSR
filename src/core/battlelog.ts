@@ -17,7 +17,7 @@
 import { traceDamage, type DmgTrace } from './combat/DamageCalculator'
 import { auditSummary, verifyInvariants, InvariantWatcher } from './battle/Invariants'
 import type { Simulator } from './simulator'
-import { eff, effectResOf, buffSum, isDebuff } from './combat/StatResolver'
+import { eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
 import type { BuffProvenance } from './effects/Buff'
 
 /** DEBUG levels (§32). 0 = OFF, 1 = SUMMARY, 2 = ACTIONS, 3 = EFFECTS, 4 = DAMAGE,
@@ -37,11 +37,12 @@ export type EventType =
   | 'ABILITY_USED' | 'TECHNIQUE_APPLIED'
   | 'HIT_START' | 'HIT_END'
   | 'DAMAGE_CALCULATED' | 'DAMAGE_DEALT'
-  | 'HEAL_APPLIED'
+  | 'HEAL_CALCULATED' | 'HEAL_APPLIED'
   | 'BUFF_APPLIED' | 'BUFF_STACKED' | 'BUFF_REFRESHED' | 'BUFF_EXPIRED'
   | 'DEBUFF_APPLIED' | 'DEBUFF_STACKED' | 'DEBUFF_REFRESHED' | 'DEBUFF_EXPIRED' | 'DISPELLED'
   | 'ENERGY_GAIN' | 'ENERGY_LOSS' | 'ENERGY_FULL'
   | 'SP_GAIN' | 'SP_LOSS'
+  | 'RESOURCE_CHANGED'
   | 'TOUGHNESS_DAMAGE' | 'WEAKNESS_BREAK' | 'BREAK_DAMAGE' | 'SUPERBREAK' | 'SECONDARY_BAR_EMPTIED' | 'TOUGHNESS_BAR_DEPLETED'
   | 'DOT_APPLIED' | 'DOT_TICK' | 'DOT_EXPIRED'
   | 'ACTION_ADVANCE' | 'ACTION_DELAY' | 'EXTRA_TURN'
@@ -67,8 +68,8 @@ const MIN_DEBUG: Partial<Record<EventType, DebugLevel>> = {
   BREAK_DAMAGE: 4, SUPERBREAK: 4, TOUGHNESS_BAR_DEPLETED: 4,
   BUFF_APPLIED: 3, BUFF_STACKED: 3, BUFF_REFRESHED: 3, BUFF_EXPIRED: 3,
   DEBUFF_APPLIED: 3, DEBUFF_STACKED: 3, DEBUFF_REFRESHED: 3, DEBUFF_EXPIRED: 3, DISPELLED: 3,
-  ENERGY_GAIN: 3, ENERGY_LOSS: 3, ENERGY_FULL: 3, SP_GAIN: 3, SP_LOSS: 3,
-  DOT_APPLIED: 3, DOT_TICK: 3, DOT_EXPIRED: 3, HEAL_APPLIED: 3,
+  ENERGY_GAIN: 3, ENERGY_LOSS: 3, ENERGY_FULL: 3, SP_GAIN: 3, SP_LOSS: 3, RESOURCE_CHANGED: 3,
+  DOT_APPLIED: 3, DOT_TICK: 3, DOT_EXPIRED: 3, HEAL_CALCULATED: 6, HEAL_APPLIED: 3,
   SHIELD_APPLIED: 3, SHIELD_ABSORBED: 3, SHIELD_BROKEN: 3, HP_INTERCEPT: 3, HP_REDIRECT: 3,
   SUMMON_CREATED: 3, SUMMON_DESPAWNED: 3,
   PHASE_START: 2, PHASE_END: 2,
@@ -94,7 +95,7 @@ const SECTION: Partial<Record<EventType, string>> = {
   DEBUFF_APPLIED: 'DEBUFF', DEBUFF_STACKED: 'DEBUFF', DEBUFF_REFRESHED: 'DEBUFF',
   DEBUFF_EXPIRED: 'DEBUFF',
   ENERGY_GAIN: 'ENERGY', ENERGY_LOSS: 'ENERGY', ENERGY_FULL: 'ENERGY',
-  SP_GAIN: 'SKILL POINTS', SP_LOSS: 'SKILL POINTS',
+  SP_GAIN: 'SKILL POINTS', SP_LOSS: 'SKILL POINTS', RESOURCE_CHANGED: 'RESOURCE',
   DOT_APPLIED: 'DoT', DOT_TICK: 'DoT', DOT_EXPIRED: 'DoT',
   SHIELD_APPLIED: 'SHIELD', SHIELD_ABSORBED: 'SHIELD', SHIELD_BROKEN: 'SHIELD',
   HP_INTERCEPT: 'HP LOSS INTERCEPTOR', HP_REDIRECT: 'HP LOSS INTERCEPTOR',
@@ -103,7 +104,7 @@ const SECTION: Partial<Record<EventType, string>> = {
   BOSS_RESET: 'WAVE', ENEMY_SPAWN: 'WAVE', ENEMY_DESPAWN: 'WAVE',
   OBJECTIVE_COMPLETE: 'OBJECTIVE',
   ENCOUNTER_VICTORY: 'ENCOUNTER', ENCOUNTER_DEFEAT: 'ENCOUNTER',
-  DEATH: 'DEATH', REVIVAL: 'DEATH', FLEE: 'FLEE', HEAL_APPLIED: 'HEAL',
+  DEATH: 'DEATH', REVIVAL: 'DEATH', FLEE: 'FLEE', HEAL_CALCULATED: 'HEAL', HEAL_APPLIED: 'HEAL',
   TARGET_SELECTED: 'TARGET SELECTION', STAT_CHANGED: 'STAT',
   CONTROL_APPLIED: 'CONTROL', CONTROL_EXPIRED: 'CONTROL',
   NOTE: 'NOTE',
@@ -117,9 +118,10 @@ export const EVENT_GROUPS: Record<string, EventType[]> = {
   debuff: ['DEBUFF_APPLIED', 'DEBUFF_STACKED', 'DEBUFF_REFRESHED', 'DEBUFF_EXPIRED'],
   energy: ['ENERGY_GAIN', 'ENERGY_LOSS', 'ENERGY_FULL'],
   sp: ['SP_GAIN', 'SP_LOSS'],
+  resource: ['RESOURCE_CHANGED'],
   timeline: ['ACTION_ADVANCE', 'ACTION_DELAY', 'ACTION_START', 'ACTION_END', 'EXTRA_TURN'],
   dot: ['DOT_APPLIED', 'DOT_TICK', 'DOT_EXPIRED'],
-  heal: ['HEAL_APPLIED', 'SHIELD_APPLIED', 'SHIELD_ABSORBED'],
+  heal: ['HEAL_CALCULATED', 'HEAL_APPLIED', 'SHIELD_APPLIED', 'SHIELD_ABSORBED'],
   shield: ['SHIELD_APPLIED', 'SHIELD_ABSORBED', 'SHIELD_BROKEN'],
   death: ['DEATH', 'REVIVAL', 'FLEE'],
   summon: ['SUMMON_CREATED', 'SUMMON_DESPAWNED'],
@@ -766,7 +768,7 @@ units[u.id] = {
         level: u.base.level,
         hp: Math.round(u.hp * 100) / 100,
         maxHp: u.maxHp,
-        shield: u.buffs.reduce((sum, b) => sum + (b.shield ?? 0), 0),
+        shield: Math.max(0, ...u.buffs.map(b => b.shield ?? 0)),
         energy: Math.round(u.energy * 100) / 100,
         maxEnergy: u.maxEnergy,
         av: Math.round(u.av * 1000) / 1000,
@@ -795,7 +797,7 @@ units[u.id] = {
         critRate: stats.critRate ?? 0,
         critDmg: stats.critDmg ?? 0,
         be: stats.be ?? 0,
-        ehr: (u.base.ehr ?? 0) + buffSum(u.buffs, 'ehr'),
+        ehr: effectHitRateOf(u),
         effRes: effectResOf(u),
         wave: u.wave ?? 1,
         kitId: u.kitId,
@@ -877,10 +879,11 @@ units[u.id] = {
       case 'BUFF_EXPIRED': case 'DEBUFF_EXPIRED': return `${e.target ?? who} lost ${String(p.name ?? p.id ?? '')}`
       case 'ENERGY_GAIN': return `${who} gained ${num(Number(p.amount ?? 0))} Energy (${p.before} -> ${p.after})`
       case 'ENERGY_LOSS': return `${who} spent ${num(Number(p.amount ?? 0))} Energy`
-      case 'SP_GAIN': return `Team recovered ${Number(p.n ?? 0)} Skill Point(s) (${p.before} -> ${p.after})`
-      case 'SP_LOSS': return `Team spent ${Number(p.n ?? 0)} Skill Point(s) (${p.before} -> ${p.after})`
+      case 'SP_GAIN': return `Team recovered ${Number(p.n ?? 0)} Skill Point(s) (${Number(p.total ?? 0) - Number(p.n ?? 0)} -> ${p.total})`
+      case 'SP_LOSS': return `Team spent ${Number(p.n ?? 0)} Skill Point(s)${p.equivalent ? ` via ${String(p.equivalent)}` : ''} (${p.equivalent ? p.total : Number(p.total ?? 0) + Number(p.n ?? 0)} -> ${p.total})`
       case 'DOT_TICK': return `${e.target ?? ''} took ${num(Number(p.amount ?? 0))} ${String(p.dot ?? 'DoT')} DMG`
       case 'DOT_APPLIED': return `${e.target ?? ''} afflicted by ${String(p.dot ?? '')}`
+      case 'HEAL_CALCULATED': return `${who ? `${who} → ` : ''}${e.target ?? ''} heal calc ${num(Number(p.requested ?? 0))} HP (OHB ${num(Number(p.ohb ?? 0))}, IHB ${num(Number(p.ihb ?? 0))})`
       case 'HEAL_APPLIED': return `${who ? `${who} → ` : ''}${e.target ?? ''} healed ${num(Number(p.amount ?? 0))} HP`
       case 'SHIELD_APPLIED': return `${who ? `${who} → ` : ''}${e.target ?? ''} gained ${num(Number(p.amount ?? 0))} Shield`
       case 'SHIELD_ABSORBED': return `${e.target ?? ''} absorbed ${num(Number(p.amount ?? 0))}`
@@ -896,6 +899,7 @@ units[u.id] = {
       case 'HP_INTERCEPT': return `${e.target ?? ''} lost ${num(Number(p.amount ?? 0))} HP to ${String(p.by ?? 'interceptor')}`
       case 'HP_REDIRECT': return `${e.source ? e.source + ' ' : ''}redirected ${num(Number(p.amount ?? 0))} to ${String(p.to ?? e.target ?? '')}`
       case 'STAT_CHANGED': return `${who} ${String(p.stat ?? '')} ${p.before} -> ${p.after}`
+      case 'RESOURCE_CHANGED': return `${who} ${String(p.resource ?? '')}: ${String(p.action ?? '')} ${num(Number(p.amount ?? 0))} (total ${num(Number(p.total ?? 0))}, ${String(p.turns ?? '')} turns)`
       case 'NOTE': return e.raw ?? ''
       default: return `${SECTION[e.type] ?? e.type}: ${who}${e.target ? ' -> ' + e.target : ''}`
     }
@@ -978,9 +982,9 @@ units[u.id] = {
         `  DMG Boost   = ${(1 + d.boost).toFixed(3)}${d.noBoost ? '  (boost skipped: noDmgBoost)' : ''}`,
         `  Weaken      = ${(1 - d.weaken).toFixed(3)}`,
         `  DEF Pen     = ${(d.defPen * 100).toFixed(1)}%`,
-        `  RES         = base ${(d.res * 100).toFixed(0)}% pen ${(d.resPen * 100).toFixed(0)}% -> ${(1 - Math.min(0.9, Math.max(-1, d.res - d.resPen))).toFixed(3)}`,
+        `  RES         = base ${(d.res * 100).toFixed(0)}% all ${(d.resAll * 100).toFixed(0)}% red ${(d.resRed * 100).toFixed(0)}% pen ${(d.resPen * 100).toFixed(0)}% -> ${d.resMult.toFixed(3)}`,
         `  Vulnerability= ${(1 + d.vuln).toFixed(3)}`,
-        `  Mitigation  = ${(1 - d.mit).toFixed(3)}`,
+        `  Mitigation  = ${d.mitMult.toFixed(3)}`,
         `  Broken      = ${d.broken ? 1 : 0.9}`)
       out.push(`Final: ${num(d.dmg)}`, '')
     }

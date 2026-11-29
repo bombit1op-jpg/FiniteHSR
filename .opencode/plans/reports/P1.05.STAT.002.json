@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.05.STAT.002",
+  "task": "P1.05 ATK** — проверить base/percent/flat/source-dependent ATK, order и snapshot в уроне.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#/24/skills/120202.desc; src/core/kits/harmony.ts#placeBenediction",
+  "expected": "Benediction grants min(target base ATK × skill%, skill% of Tingyun current ATK), stored as additive ATK at skill time.",
+  "actual": "Focused probe tests/regression/atk.ts::P1.05.STAT.002 passed: BUFF_APPLIED benediction atkFlat matched the raw cap formula.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "none",
+  "verification": [
+    "P1.05.STAT.002",
+    "tests/regression/atk.ts::P1.05.STAT.002",
+    "npm test -- atk.ts",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

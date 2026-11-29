@@ -557,7 +557,7 @@ function paintPiece(node: HTMLElement, setId: string, slot: RelicSlot): void {
   node.innerHTML = ''
   node.append(iconNode(url, label, {
     cls: 'pieceIcon',
-    size: 34,
+    size: 48,
     fit: 'contain',
     fallbackText: '?',
     tint: setId ? tintOf(setId) : '#55606f',

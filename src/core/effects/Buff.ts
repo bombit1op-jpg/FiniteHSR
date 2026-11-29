@@ -6,6 +6,7 @@ export interface Mod {
   /** count this mod only while the owner is performing one of these abilities (Cornucopia: heal
    *  from a Skill/Ultimate). Undefined = always counts. Read at heal time via `pressedAbility`. */
   whenAbility?: AbilityType[]
+  noScalingFeed?: boolean
 }
 
 export interface BuffProvenance {
@@ -35,6 +36,7 @@ export interface Buff {
   payload?: number
   /** remaining damage absorbed by this shield buff (March 7th Skill) */
   shield?: number
+  barrier?: boolean
   /** provenance information for effect tracking */
   provenance?: BuffProvenance
 }
@@ -50,5 +52,6 @@ export interface DoT {
   sourceId?: string
   /** the DoT's own defense ignore (Black Swan Arcana 20%) — applies only to this DoT */
   defIgnore?: number
+  noDmgBoost?: boolean
   provenance?: BuffProvenance
 }

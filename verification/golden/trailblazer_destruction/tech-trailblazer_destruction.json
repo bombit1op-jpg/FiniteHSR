@@ -11,7 +11,8 @@
   "BATTLE_START|-|-|-|- [1,1,7]",
   "ENERGY_GAIN|Trailblazer (Destruction)|Trailblazer (Destruction)|-|- [0,120,15,75]",
   "TECHNIQUE_APPLIED|Trailblazer (Destruction)|-|-|-",
-  "HEAL_APPLIED|-|Trailblazer (Destruction)|-|- [0,0,0,1420,1420]",
+  "HEAL_CALCULATED|Trailblazer (Destruction)|Trailblazer (Destruction)|-|- [0,0,1,213,213]",
+  "HEAL_APPLIED|Trailblazer (Destruction)|Trailblazer (Destruction)|-|- [0,0,0,1420,1420]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"
  ]

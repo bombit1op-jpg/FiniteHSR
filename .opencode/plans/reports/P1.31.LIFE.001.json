@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.31.LIFE.001",
+  "task": "P1.31 Healing — проверить formula, OHB, incoming heal, overheal, source attribution.",
+  "layer": "LIFE",
+  "rawRef": "hsr-data/data/lightcones.json#/23013/refinements; docs/combat_mechanics/Healing.md:9,11",
+  "expected": "Requested healing is calculated before the MaxHP cap; Time Waits for No One records actual Outgoing Healing, not requested amount. Natasha A4 10% + Time Waits SI1 12% gives requested 1220; with 500 missing HP, applied amount and tally are 500.",
+  "actual": "Probe set Natasha 500 HP below max and healed 1000. HEAL_APPLIED payload requested=1220, amount=500, applied=500, hp=maxHp; HEAL_CALCULATED payload requested=1220; runtime twTally=500.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.31.LIFE.001 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 12/12",
+    "rtk npm test: 3587 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

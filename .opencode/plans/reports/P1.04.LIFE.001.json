@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.04.LIFE.001",
+  "task": "P1.04 Alien Dream — проверить наложение/тик/снятие/источник.",
+  "layer": "LIFE",
+  "rawRef": "docs/combat_mechanics/Alien Dream.md; hsr-data/data/combat_mechanics.json#Alien Dream/2 Turns; src/core/battle/TurnManager.ts#turnPrologue",
+  "expected": "Alien Dream skips two start-of-turn actions, heals Max HP each skipped turn from original caster, halves AV like freeze skip, then expires with CONTROL_EXPIRED.",
+  "actual": "Focused probe tests/regression/alien-dream.ts::P1.04.LIFE.001 passed: p1=frozen, p2=frozen, two ACTION_SKIPPED(reason=alien_dream), two HEAL_APPLIED(sourceId=caster), CONTROL_EXPIRED, buff removed.",
+  "deviation": "Old marker did not skip actions, heal, or expire as a control state.",
+  "rootCause": "Marker debuff had no per-turn tick hook and no lifetime behavior.",
+  "fix": "LIFE layer: added `tickAlienDream()` in ally turn prologue with manual turn decrement, caster-attributed heal, ACTION_SKIPPED, AV halving, and explicit expiry.",
+  "verification": [
+    "P1.04.LIFE.001",
+    "tests/regression/alien-dream.ts::P1.04.LIFE.001",
+    "npm test -- alien-dream",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

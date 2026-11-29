@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.28.EXEC.004",
+  "task": "P1.28 Extra Turn — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Extra Turn.md:35; hsr-data/characters.json#Archer note:7770",
+  "expected": "Hark! grants the explicit exception: the assisted character may insert Ultimate, and the Ultimate pays its normal Energy cost. Archer Circuit Connection exit is the other explicit opt-in.",
+  "actual": "EXEC probe with grantExtraTurn(allowedSeele, true): energySpent=true and an ENERGY_LOSS event with payload.reason=ult_cost was present.",
+  "deviation": "Before fix there was one boolean-less API, so ordinary Extra Turns and explicit Ultimate insertion could not be modelled separately.",
+  "rootCause": "src/core/kit.ts SimApi.grantExtraTurn had no allowUlt parameter, and src/core/simulator.ts grantExtraTurn could not tell Hark!/Archer grants apart from ordinary grants.",
+  "fix": "src/core/kit.ts declares SimApi.grantExtraTurn(u: Unit, allowUlt?: boolean): void; src/core/kits/erudition.ts:2402 and src/core/kits/hunt.ts:1476 pass true.",
+  "verification": [
+    "focused check P1.28.EXEC.004 in tests/regression/extra-turn.ts",
+    "rtk npm test -- extra-turn.ts: 10/10",
+    "rtk npm test: 3546 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

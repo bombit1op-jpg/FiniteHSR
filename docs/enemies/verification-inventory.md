@@ -12,21 +12,21 @@ EVIDENCE-IN, not proof of assertion quality — every row still needs an asserti
 
 ## Totals
 
-- Enemies: **250** — abilities: **631** — enumerated requirements: **3224**
+- Enemies: **250** — abilities: **631** — enumerated requirements: **3242**
 - by rank: mob 179 · elite 164 · boss 288
 - telegraphed (cast>0): 68 · with cooldown: 0 · with charges: 8 · state-gated: 43
-- behaviours with §56 phases: 1 · with §57 passive: 71
+- behaviours with §56 phases: 1 · with §57 passive: 72
 - linkage: **linked 631** · enemy-only 0 · none 0 (of 631)
 
 ## Effect-op histogram (abilities declaring each op)
 
 | op | abilities |
 |---|---|
-| attack | 238 |
-| aoe | 159 |
-| buff | 80 |
+| attack | 237 |
+| aoe | 156 |
+| buff | 79 |
 | blast | 72 |
-| debuff | 48 |
+| debuff | 44 |
 | dot | 37 |
 | lockon | 16 |
 | bounce | 16 |
@@ -36,12 +36,15 @@ EVIDENCE-IN, not proof of assertion quality — every row still needs an asserti
 | advance | 11 |
 | guard | 10 |
 | sp | 7 |
+| atrophy | 7 |
 | counter | 6 |
 | heal | 5 |
 | shield | 5 |
 | drainEnergyFlat | 5 |
 | oneOf | 4 |
+| alienDream | 4 |
 | drainEnergyPct | 3 |
+| barrier | 3 |
 | allyEnergyPct | 3 |
 | advanceSelf | 1 |
 
@@ -52,30 +55,30 @@ EVIDENCE-IN, not proof of assertion quality — every row still needs an asserti
 | targeting | 618 |
 | damage | 485 |
 | element | 485 |
-| toughness | 485 |
+| toughness | 481 |
 | target-single | 260 |
-| target-aoe | 167 |
+| target-aoe | 165 |
 | target-self | 103 |
-| hit-pattern | 88 |
-| buff | 80 |
+| hit-pattern | 90 |
+| buff | 82 |
 | target-blast | 69 |
 | charge | 68 |
 | debuff | 48 |
-| state-gate | 43 |
+| state-gate | 47 |
 | dot | 37 |
 | timeline | 24 |
-| target-random | 19 |
+| target-random | 21 |
+| vulnerability | 20 |
 | resource | 18 |
+| random-target | 18 |
+| control | 17 |
 | forced-target | 16 |
-| vulnerability | 16 |
-| random-target | 16 |
 | cleanse | 15 |
 | no-op | 13 |
-| control | 13 |
 | defense | 10 |
+| heal | 9 |
 | charges | 8 |
 | counter | 6 |
-| heal | 5 |
 | shield | 5 |
 | rng-branch | 4 |
 

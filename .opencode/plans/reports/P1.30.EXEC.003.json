@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.30.EXEC.003",
+  "task": "P1.30 Follow-Up Attack — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/8/skills/101304; docs/combat_mechanics/Follow-Up Attack.md:22",
+  "expected": "Herta FUA fires when the qualifying ally attack lowers enemy HP percentage to 50% or lower, including a lethal hit.",
+  "actual": "Lethal-hit probe emitted 1 Herta ACTION_START/followUpAttack after target HP went from 1 to 0.",
+  "deviation": "Before fix: 0 Herta FUA activations when the qualifying hit killed the target.",
+  "rootCause": "src/core/kits/erudition.ts:362-367 — lethal target was dropped before fireTalent ran.",
+  "fix": "Removed the dead-target early return from Herta trigger path so fireTalent runs on the HP-threshold hit.",
+  "verification": [
+    "focused check P1.30.EXEC.003 in tests/regression/follow-up-attack.ts",
+    "rtk npm test -- follow-up-attack.ts: 12/12",
+    "rtk npm test: 3574 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

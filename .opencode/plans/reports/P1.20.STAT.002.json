@@ -1,0 +1,23 @@
+{
+  "checkId": "P1.20.STAT.002",
+  "task": "P1.20 DoT — проверить application/tick/source BE/DEF ignore/provenance/expire.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/DoT.md:7; docs/combat_mechanics/Toughness.md:49,84,105; hsr-data/data/combat_mechanics.json#/DoT/text",
+  "expected": "Weakness Break DoT snapshots the breaker's Break Effect, scales base DMG by 1+BE, and ignores character DMG Boost sources (dmgAll, elemental DMG, boost:dot); later BE gain must not rewrite the snapshot.",
+  "actual": "Event ids 7/7/7/8 for snapshot/boosted/noBE/liveBE probes. Snapshot 2365, boosted 5914, noBE 1577, liveBE after +300% BE still 2365; DOT_TICK computed=2365; L80 multiplier 3767.5533. Case P1.20.STAT.002 passed.",
+  "deviation": "Weakness Break DoT inherited attacker dmgAll/dmg:Fire/boost:dot through computeDotDamage despite raw text forbidding character DMG Boost.",
+  "rootCause": "src/core/combat/DamageCalculator.ts:233-243 computeDotDamage always applied dmgBoostMult to every DoT; src/core/combat/BreakResolver.ts:110-113 marked break DoTs with sourceBe but no noDmgBoost tag.",
+  "fix": "Added DoT.noDmgBoost, set it in BreakResolver.applyBreakDebuff, and gated boostM in computeDotDamage. Golden fixtures refreshed with rtk npm run verify -- --golden.",
+  "verification": [
+    "focused check P1.20.STAT.002 in tests/regression/dot.ts",
+    "rtk npm test -- dot.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 53/53",
+    "rtk npm test: 3475 cases, 0 failed",
+    "rtk npm run verify -- --golden: golden fixtures refreshed after break-DoT DMG Boost fix",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

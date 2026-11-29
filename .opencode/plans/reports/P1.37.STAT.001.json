@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.STAT.001",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md; hsr-data/characters.json#Aventurine • Waveflair/bonus_abilities/Revel in Raging Tides",
+  "expected": "Solo AW raises Aha SPD by +25 via an Aha-lifetime runtime source, not a permanent stat buff.",
+  "actual": "solo team [AW spd120, Gepard spd100]: eff(Aha).spd 105.8 -> 130.8; EVT12 STAT_CHANGED sourceId=a1 targetId=aha payload.stat='spd' before=105.8 after=130.8 reason='Revel in Raging Tides'; runtime(Aha) = {ahaSpdBonus:25, ahaSpdBonusSourceId:'a1'}.",
+  "deviation": "Before fix, SPD came from a spdFlat buff and ahaSync did not observe any runtime bonus.",
+  "rootCause": "src/core/simulator.ts:912 ahaSync previously computed only 80 + Elation ratios; src/core/kits/elation.ts onAfterAttack had no Aha runtime write.",
+  "fix": "STAT: ahaSync src/core/simulator.ts:920-922 reads rt(a).ahaSpdBonus; kit writes source at src/core/kits/elation.ts:1286-1288; regression P1.37.STAT.001 added.",
+  "verification": [
+    "focused check P1.37.STAT.001 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

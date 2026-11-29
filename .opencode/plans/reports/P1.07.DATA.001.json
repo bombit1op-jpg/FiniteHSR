@@ -1,0 +1,17 @@
+{
+  "checkId": "P1.07.DATA.001",
+  "task": "P1.07 Auto-Battle — проверить выбор abilities без ручного UI, приоритеты и ult gate.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Auto-Battle",
+  "expected": "Raw Auto-Battle text must contain the common ability-choice factors (Skill Points, enemy weakness/broken, enemy HP, team HP, Status Effects), the 0 AV Ultimate exception, healing Ultimate HP threshold, and the Ultimate Priority table with levels 6,5,4,3,2,1 including Asta and Huohuo.",
+  "actual": "Parsed Auto-Battle keys=['text','tables']; tables=[6,1,13,4]. priority levels='6,5,4,3,2,1'; priority[0] contains Asta; priority[5] contains Huohuo. text length=5918 and contains 'more Skill Points the team has', 'avoid characters with more than 80% current HP', 'matching weakness or are weakness broken', 'not use Ultimates at 0 AV', 'ally reaches 50% current HP', 'higher priority Ultimates are used first'. DOC: docs/combat_mechanics/Auto-Battle.md mirrors the same table.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.07.DATA.001 — rtk npm test -- auto-battle.ts: 6/6",
+    "rtk npm test: 3336 cases, 0 failed",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

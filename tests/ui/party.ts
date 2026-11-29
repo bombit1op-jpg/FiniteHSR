@@ -28,7 +28,7 @@ import type { TeamRowState } from '../../src/ui/store'
 const row = (id: string, kitId = 'seele'): TeamRowState =>
   ({ id, kitId, stats: {}, coneId: '', si: 1, relic1: '', relic2: '', planar: '', eidolon: 0, levels: { basic: 6, skill: 10, ult: 10, talent: 10 }, traces: true, techniqueUses: 0, skillPriority: 0, skillPattern: 'auto', skillRotation: '', strategy: {}, pieces: [] })
 
-export default () => {
+export default async () => {
   const cases: Case[] = []
 
   // ---------------------------------------------------------------- pure model
@@ -218,13 +218,33 @@ export default () => {
   const setGrid = setOverlay?.querySelector('.pickerGrid.sets')
   const setCards = [...(setGrid?.querySelectorAll<HTMLElement>('.pickSetCard') ?? [])]
   const musketeerCard = setCards.find(c => c.dataset.setId === 'musketeer')
+  const setIconWidth = musketeerCard?.querySelector('img')?.getAttribute('width') ?? ''
   const setPctNodes = [...(musketeerCard?.querySelectorAll<HTMLElement>('.pickSetPct') ?? [])]
   cases.push(raw('set selection opens a filterless modal', !!setOverlay && !setOverlay.querySelector('.pickerSearch') && !setOverlay.querySelector('.pickerBtnRow')))
   cases.push(raw('set modal uses a two-column grid', !!setGrid, String(!!setGrid)))
-  cases.push(raw('set cards show 2pc/4pc effects', !!musketeerCard?.textContent?.includes('2pc: Increases ATK by 12%.'), musketeerCard?.textContent?.slice(0, 120) ?? 'missing'))
+  cases.push(raw('set cards show 2pc/4pc effects and use 64px icons', !!musketeerCard?.textContent?.includes('2pc: Increases ATK by 12%.') && setIconWidth === '64', `${musketeerCard?.textContent?.slice(0, 120) ?? 'missing'} width=${setIconWidth}`))
   cases.push(raw('set effect percent values highlighted', setPctNodes.length > 0 && setPctNodes.every(n => /^\d+(?:\.\d+)?%$/.test(n.textContent ?? '')), setPctNodes.map(n => n.textContent).join('|')))
+  const effectLines = setCards.flatMap(c => [...c.querySelectorAll<HTMLElement>('.pickSetEffect')].map(n => n.textContent ?? ''))
+  const setEffectsNormalized = effectLines.length > 0
+    && effectLines.every(t => !/<unbreak>|#\d+\[|\s{2,}|\n/.test(t))
+  cases.push(raw('set effect descriptions strip markup and collapse whitespace', setEffectsNormalized, `${effectLines.length} lines | ${effectLines.find(t => /Outgoing Healing/.test(t)) ?? effectLines[0] ?? ''}`))
   const closeSetBtn = setOverlay.querySelector<HTMLButtonElement>('.pickerClose')!
   closeSetBtn.onclick?.call(closeSetBtn, new Event('click') as never)
+
+  const activeCardA = host.querySelectorAll<HTMLElement>('.partyCard')[0]!
+  const portrait = activeCardA.querySelector<HTMLElement>('.charPortrait')!
+  const pickPromise = portrait.onclick?.call(portrait, new Event('click') as never) as Promise<void> | undefined
+  const charOverlay = doc.querySelector<HTMLElement>('.pickerOverlay')!
+  const kafkaBtn = [...charOverlay.querySelectorAll<HTMLElement>('.pickerCharIcon')]
+    .find(b => b.dataset.kitId === 'kafka')!
+  kafkaBtn.click()
+  await pickPromise
+  const picked = pStore.active!.slots.find(s => s.id === 'r1')!
+  cases.push(raw('character pick installs signature S1 and set-only starter gear', picked.kitId === 'kafka'
+    && picked.coneId === 'patience' && picked.si === 1
+    && picked.relic1 === 'prisoner' && picked.relic2 === 'prisoner' && picked.planar === 'revelry'
+    && picked.pieces.length === 0 && picked.techniqueUses === 0,
+  `${picked.kitId} ${picked.coneId} S${picked.si} ${picked.relic1}/${picked.relic2}/${picked.planar} pieces=${picked.pieces.length}`))
 
   // collect() must not carry empty slots into the engine
   const setup = collect()

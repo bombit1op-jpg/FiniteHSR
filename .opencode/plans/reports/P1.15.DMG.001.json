@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.15.DMG.001",
+  "task": "P1.15 Damage RES — проверить RES reduction cap, RES PEN floor, elem/all RES, source/target стороны.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Damage RES.md:5 Damage RES ranges between -100% and 90%; RES Multiplier ranges between 10% and 200%",
+  "expected": "Effective RES must clamp to 0.9 at the upper end and -1.0 at the lower end: RES 95% → 0.1x, RES PEN 200% → 2.0x, RES -150% → 2.0x.",
+  "actual": "Each fresh probe emitted #5 HIT_START, #6 DAMAGE_CALCULATED, #7 DAMAGE_DEALT, #8 HIT_END. Trace resMult was 0.1 for base RES 0.95, 2.0 for base RES 0.2 with attacker resPenAll=2.0, and 2.0 for base RES -1.5; every #6 amount matched the raw chain recomputed with that clamped RES multiplier.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.15.DMG.001 — rtk npm test -- damage-res.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 49/49",
+    "rtk npm test: 3432 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

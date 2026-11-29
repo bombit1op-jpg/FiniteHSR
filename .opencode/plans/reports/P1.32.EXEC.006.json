@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.32.EXEC.006",
+  "task": "P1.32 HP — проверить HP loss/consume/drain/restore/revive/redirect раздельно.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/Castorice/skills/140703; docs/combat_mechanics/HP.md#/Castorice/Mooncocoon Shrouds the Form",
+  "expected": "With Netherwing at 34000 HP and an ally at 400 HP, a 1000-damage loss leaves the ally at 1 HP after 601 absorbed and makes Netherwing consume 500% of 1000 = 5000 HP.",
+  "actual": "Focused probe summoned Netherwing, set mate HP=400 and intercepted 1000: absorbed=601, wing HP=29000, HP_REDIRECT payload amount=601, remaining=399, incoming=1000, by='redirector'.",
+  "deviation": "Before fix: Mooncocoon consumed 5% (50 HP) of the original loss instead of the raw 500% (5000 HP).",
+  "rootCause": "src/core/kits/remembrance.ts used MOONCOCOCOON_PCT=0.05; stale debug-kits expectations encoded the same 5% error.",
+  "fix": "Set MOONCOCOCOON_PCT=5 and align stale debug-kits expectations and comments with HP.md 500%.",
+  "verification": [
+    "focused check P1.32.EXEC.006 in tests/regression/hp-semantics.ts",
+    "rtk npm test -- hp-semantics.ts: 15/15",
+    "rtk npm test: 3603 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

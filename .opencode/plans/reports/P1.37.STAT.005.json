@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.STAT.005",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Path.md; hsr-data/characters.json#Lynx; src/core/kits/abundance.ts:759",
+  "expected": "Lynx Survival Response aggro bonus applies only when healed target Path is not Harmony.",
+  "actual": "target Clara base.path=Destruction; EVT15 BUFF_APPLIED targetId=a2 id=lynx_sr name='Survival Response' mods hpFlat=302, aggro=5, turns=2; snapshot buff identical with aggro=5.",
+  "deviation": "none; gate already correct in the current engine.",
+  "rootCause": "none",
+  "fix": "STAT: no source change; regression P1.37.STAT.005 pins the target-Path gate with event and buff snapshot.",
+  "verification": [
+    "focused check P1.37.STAT.005 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

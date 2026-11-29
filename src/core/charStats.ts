@@ -11,7 +11,7 @@
  * for the four cards has no side effects on any real run.
  */
 import { prepareBattle, ENEMY_PRESETS, type BattleSetup, type TeamSpec } from './battle'
-import { buffSum, eff, effectResOf } from './combat/StatResolver'
+import { buffSum, eff, effectHitRateOf, effectResOf } from './combat/StatResolver'
 import type { Unit } from './entities/Unit'
 import { KITS } from './kits'
 
@@ -61,7 +61,7 @@ export function charFinalStats(spec: TeamSpec): CharFinalStats | null {
   return {
     hp: s.hp, atk: s.atk, def: s.def, spd: s.spd,
     critRate: s.critRate, critDmg: s.critDmg, be: s.be,
-    ehr: (u.base.ehr ?? 0) + buffSum(u.buffs, 'ehr'),
+    ehr: effectHitRateOf(u),
     effRes: effectResOf(u),
     // display the total from the 100% base (ResourceSystem.gainEnergy applies `base × (1 + bonus)`)
     err: 1 + buffSum(u.buffs, 'err'),

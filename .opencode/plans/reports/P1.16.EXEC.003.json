@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.16.EXEC.003",
+  "task": "P1.16 Debuff RES — проверить chance formula, category columns, control debuffs",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#141004#talent; hsr-data/characters.json#141004#technique/132007; docs/combat_mechanics/Debuff RES.md#9",
+  "expected": "Hysilens technique 100% base chance applies two random DoTs when target has 0% category RES; with 100% Bleed/Burn/Shock/WindShear RES it applies none and reports the resolved resist chance",
+  "actual": "runAllyProbe normal: DOT_APPLIED eventId=11 kind=Bleed, eventId=13 kind=Burn, NOTE eventId=15 raw='✓ At Ocean's Abode lands on Ice Edge', STATE_SNAPSHOT eventId=26 enemy dots=[Bleed,Burn]. Immune run: NOTE eventId=11 raw='✕ Ice Edge RESISTS At Ocean's Abode (210% chance)', STATE_SNAPSHOT eventId=22 enemy dots=[], errors=[], no technique DOT_APPLIED. P1.16.EXEC.003 case passed.",
+  "deviation": "none after fix; pre-pick experiment shifted Hys golden RNG and final callback gate keeps original rngPick order",
+  "rootCause": "src/core/kits/nihility.ts#Hys technique/talent applied DoTs without per-kind Debuff RES gate; moving picks before applyDebuff changed RNG order",
+  "fix": "src/core/kits/nihility.ts uses applyDebuff callback for Hys technique and talent; pickHysDot remains inside callback and gate uses chance × debuffResMult(e, choice.kind) without extra outer kind",
+  "verification": [
+    "focused check P1.16.EXEC.003 in tests/regression/debuff-res.ts",
+    "rtk npm test -- debuff-res.ts",
+    "rtk npm run verify",
+    "rtk npm run lab"
+  ],
+  "status": "verified"
+}

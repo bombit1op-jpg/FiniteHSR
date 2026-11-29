@@ -1,0 +1,16 @@
+{
+  "checkId": "P1.42.EXEC.004",
+  "task": "P1.42 Speed — проверить SPD buffs, action advance/delay, AV rounding, timeline order.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Speed.md (SPD changes, including buff removal, prorate remaining AV in battle)",
+  "expected": "Expiring a spdPct +0.2 buff restores eff.spd 120 -> 100 and rescales AV back to 50.",
+  "actual": "Probe EXEC004: AV after apply=41.66666666666667; after BuffSystem.expire(tick=1) eff.spd=100, AV=50.00000000000001 (float rounding only).",
+  "deviation": "Pre-fix buff expiry restored speed but left the prorated AV too low.",
+  "rootCause": "src/core/effects/BuffSystem.ts expire() removed expired buffs without computing post-expire SPD.",
+  "fix": "expire() temporarily excludes the expiring speed buff, rescaleAvBySpeed uses post-expire eff.spd, restores the array before normal expiry events, then splices expired buffs.",
+  "verification": [
+    "focused check P1.42.EXEC.004 in tests/regression/speed.ts",
+    "rtk npm test -- speed.ts: 7/7"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.06.EXEC.001",
+  "task": "P1.06 Atrophy DMG** — проверить отдельный damage path и его источники.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/enemies.json#Pollux/To Stay the Fallen#300% ATK + conversion above 50% HP; docs/combat_mechanics/Atrophy DMG.md",
+  "expected": "Pollux To Stay the Fallen converts 300% ATK to Atrophy DMG only while target HP is above 50% Max HP; at or below 50% it resolves as the ordinary Quantum hit.",
+  "actual": "Focused probe tests/regression/atrophy-dmg.ts::P1.06.EXEC.001 passed: `high=1/2400 lowHits=1`; high-HP event `DAMAGE_DEALT(attackType=atrophy, amount=2400, HIT_START=0)`, low-HP path emitted `HIT_START(element=Quantum)` and no Atrophy event.",
+  "deviation": "Before fix, `pollux_stay` was an ordinary 400% Quantum hit with no HP threshold and no fixed-damage conversion.",
+  "rootCause": "src/core/enemy/profiles.ts:1493 had `op:'attack', mult:4.0`; src/core/enemy/ability.ts had no `hpAbove`/`fallbackMult` gate.",
+  "fix": "EXEC layer: added the `atrophy` effect gate with `mult:3.0, hpAbove:0.5, fallbackMult:3.0` while preserving ordinary hit semantics at/below threshold.",
+  "verification": [
+    "P1.06.EXEC.001",
+    "tests/regression/atrophy-dmg.ts::P1.06.EXEC.001",
+    "npm test -- atrophy-dmg.ts",
+    "npm test",
+    "npm run verify",
+    "node --import tsx src/verification/index.ts --golden",
+    "npx tsc --noEmit (pre-existing sharp TS2307 only)",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

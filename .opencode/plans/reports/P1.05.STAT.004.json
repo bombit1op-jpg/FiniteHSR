@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.05.STAT.004",
+  "task": "P1.05 ATK** — проверить base/percent/flat/source-dependent ATK, order и snapshot в уроне.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#/54/skills/130903.desc; src/core/kits/harmony.ts#concertoBuffs",
+  "expected": "Concerto grants each ally additive ATK = round(fraction × Robin current ATK) + flat, snapshotted on Ultimate activation.",
+  "actual": "Focused probe tests/regression/atk.ts::P1.05.STAT.004 passed: BUFF_APPLIED robin_concerto atkFlat matched the raw share formula.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "none",
+  "verification": [
+    "P1.05.STAT.004",
+    "tests/regression/atk.ts::P1.05.STAT.004",
+    "npm test -- atk.ts",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

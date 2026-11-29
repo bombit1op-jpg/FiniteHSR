@@ -24,9 +24,14 @@ const dmg = (c: Ctx, id: string): number => c.sim.ownerDamage.get(kit(c, id).id)
 
 export default () => {
   // 1) Acheron / debuff: two Nihility allies land debuffs → fuel Slashed Dream → Acheron Ult.
-  const nih = run({ team: [{ kitId: 'acheron', skillPriority: 1 }, { kitId: 'pela', skillPriority: 2 }, { kitId: 'guinaifen', skillPriority: 2 }] })
+  const nih = run({
+    team: [{ kitId: 'acheron', skillPriority: 1 }, { kitId: 'pela', skillPriority: 2 }, { kitId: 'guinaifen', skillPriority: 2 }],
+    cycles: 8, seed: 7,
+    enemy: { name: 'Elite', count: 1, hp: 600_000, toughness: 300, spd: 90, level: 120, weaknesses: ['Lightning'], res: {} },
+  })
   const foes = enemyNames(nih)
   const allyDebuffs = all(nih, 'DEBUFF_APPLIED').filter(n => !!n.target && foes.has(n.target))
+  const achNotes = nih.logLines.filter(l => /Slashed Dream/.test(l)).length
 
   // 2) FUA: two follow-up attackers (Topaz / Dr. Ratio) both deal follow-up damage.
   const fua = run({ team: [{ kitId: 'topaz', skillPriority: 1 }, { kitId: 'dr_ratio', skillPriority: 1 }] })
@@ -47,8 +52,13 @@ export default () => {
   const hellscape = hp.sim.buffLog.some(e => e.id === 'hellscape')
 
   // 7) Special-resource Ultimate: Feixiao has no Energy system — Ult ready at 6 Flying Aureus.
-  const spec = run({ team: [{ kitId: 'feixiao', skillPriority: 1 }, { kitId: 'moze', skillPriority: 1 }] })
+  const spec = run({
+    team: [{ kitId: 'feixiao', skillPriority: 1 }, { kitId: 'moze', skillPriority: 1 }],
+    cycles: 8, seed: 7,
+    enemy: { name: 'Elite', count: 1, hp: 600_000, toughness: 300, spd: 90, level: 120, weaknesses: ['Wind'], res: {} },
+  })
   const feixiao = kit(spec, 'feixiao')
+  const fxNotes = spec.logLines.filter(l => /Flying Aureus/.test(l)).length
 
   // 8) Elation: Sparxie + Yao Guang build the shared Punchline pool / deal Elation damage.
   const el = run({ team: [{ kitId: 'sparxie', skillPriority: 1 }, { kitId: 'yao_guang', skillPriority: 1 }] })
@@ -56,7 +66,8 @@ export default () => {
   return [
     // --- Acheron / debuff ---
     raw('acheron: two Nihility allies land debuffs on the enemy', allyDebuffs.length > 0, `n=${allyDebuffs.length}`),
-    raw('acheron: Slashed Dream (energy) built above 0 by ally debuffs', kit(nih, 'acheron').energy > 0, `sd=${kit(nih, 'acheron').energy}`),
+    raw('acheron: Slashed Dream custom gauge observed', achNotes > 0, `notes=${achNotes}`),
+    raw('acheron: no fake Energy gauge', kit(nih, 'acheron').maxEnergy === 0, `max=${kit(nih, 'acheron').maxEnergy}`),
     raw('acheron: Ultimate fired from the special resource', axisOf(nih, 'acheron', 'ult') > 0, `ult=${Math.round(axisOf(nih, 'acheron', 'ult'))}`),
 
     // --- FUA ---
@@ -85,8 +96,9 @@ export default () => {
     raw('hp-consumption: Blade survives the self-cost loop (sustained)', !kit(hp, 'blade').dead),
 
     // --- Special-resource Ultimate ---
+    raw('special-ult: Flying Aureus custom gauge observed', fxNotes > 0, `notes=${fxNotes}`),
     raw('special-ult: Feixiao uses a non-Energy Ultimate (Flying Aureus)', axisOf(spec, 'feixiao', 'ult') > 0, `ult=${Math.round(axisOf(spec, 'feixiao', 'ult'))}`),
-    raw('special-ult: Feixiao resource is the custom pool, not standard energy', feixiao.maxEnergy === 12, `max=${feixiao.maxEnergy}`),
+    raw('special-ult: Feixiao resource is the custom pool, not standard energy', feixiao.maxEnergy === 0, `max=${feixiao.maxEnergy}`),
 
     // --- Elation ---
     raw('elation: Punchline pool built or Elation damage dealt', el.sim.punchline > 0 || axisTotal(el, ['sparxie', 'yao_guang']) > 0,

@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.TRG.002",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "TRG",
+  "rawRef": "src/core/combat/DamagePipeline.ts:159,243; src/core/kit.ts:335; docs/combat_mechanics/Follow-Up Attack.md",
+  "expected": "Gear afterAttack hooks see FUA for solo AW Elation Skill, while kit abilityType and primary damage identity stay Elation Skill.",
+  "actual": "probe: probeCone.hitMods received 11 hits all 'fua'; onAfterAttack received 'fua'; Gepard onAfterAttack saw ability='other'; DAMAGE_DEALT EVT14,21,26,31,36,41,46,51,56,61,66 stayed attackType='elation' with tags ['elation','fua']; Duran merit 0 -> 1.",
+  "deviation": "Before fix, gear hooks were called with 'elation' and no Duran Merit; rewriting abilityType to 'fua' would have mislabeled the skill as a different ability.",
+  "rootCause": "DamagePipeline.ts:159,243 used o.type for gearHitMods/fireAfterAttack with no separate after-attack axis.",
+  "fix": "TRG: added HitOpts.afterAttackType src/core/kit.ts:335; DamagePipeline.ts:159,243 consume it; src/core/elation.ts:57,61,69 forward it from src/core/kits/elation.ts:1127; primary attackType and abilityType untouched.",
+  "verification": [
+    "focused check P1.37.TRG.002 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

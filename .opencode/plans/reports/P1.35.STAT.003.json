@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.35.STAT.003",
+  "task": "P1.35 Merrymake — проверить стек/logic/expiration.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#Evanescia/ranks/150506; docs/combat_mechanics/Merrymake.md#5,9,10",
+  "expected": "Evanescia E6 keeps Merrymake active from battle start at 0.15; below E6 = 0; every 100 CB adds 0.02 up to 1000 CB, so 100 CB = 0.17 and cap = 0.35; energy-to-CB conversion must refresh the same value.",
+  "actual": "base=0.15, low=0, m100=0.16999999999999998, mcap=0.35, convM=0.16999999999999998; BUFF_APPLIED 6 target=a1 id=ev_e6_merry value=0.15; BUFF_REFRESHED 17 value=0.16999999999999998, 21 value=0.35, 18 value=0.16999999999999998.",
+  "deviation": "Before fix: ev_e6_merry was created only by Elation Skill / Master Fox, not at battle start; self-CB energy-conversion path returned before applyMerrymake; CB gain/loss did not refresh the CB-scaled value.",
+  "rootCause": "src/core/kits/elation.ts:947 previously had no onStart applyMerrymake; src/core/kits/elation.ts:981-987 previously returned on r.evSwap before applyMerrymake; src/core/kits/elation.ts:999-1005 previously refreshed only after teammate CB gain and skipped own CB end.",
+  "fix": "STAT/LIFE layer: call applyMerrymake at onStart (947), before the evSwap guard in onCbGain (982), after teammate CB gain (995), and on every CB end (1004); updated verification/characters/evanescia/skill.json:47,250 and re-recorded Evanescia goldens.",
+  "verification": [
+    "focused check P1.35.STAT.003 in tests/regression/merrymake.ts",
+    "rtk npm test -- merrymake.ts: 37/37",
+    "rtk npm run verify -- evanescia --golden: re-recorded E6 traces after source fix",
+    "rtk npm test: 3703 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

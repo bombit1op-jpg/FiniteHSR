@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.01.DMG.002",
+  "task": "P1.01 Additional DMG — проверить tag `add`, источник, DSM/counters, триггеры, урон без двойного счёта.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Additional DMG.md#5; docs/combat_mechanics/Toughness.md#84",
+  "expected": "Entanglement Weakness Break Additional DMG is not DoT damage and ignores DMG Boost and CRIT. With the same Break stats, +100% dmgAll/+100% critRate/+100% critDmg must not change the HP loss.",
+  "actual": "Focused probe `tests/regression/additional-dmg.ts::P1.01.DMG.002`: HP loss without boost equals HP loss with boost (`loss=plain/boosted`, |plain-boosted|<0.001). TurnManager uses `boostM = 1`; Entanglement damage path stays separate from DoT boosts.",
+  "deviation": "Before fix: Entanglement used `dmgBoostMult(attacker.buffs, elem, 'add')`, so Element/All DMG Boost increased Weakness Break Additional DMG.",
+  "rootCause": "src/core/battle/TurnManager.ts:293 applied `dmgBoostMult(..., 'add')` to Entanglement's Break Additional DMG.",
+  "fix": "DMG layer: replaced boost multiplier with `boostM = 1`; damage path remains Break Additional DMG, not DoT. Regression case pins equal HP loss under boost/crit buffs.",
+  "verification": [
+    "P1.01.DMG.002",
+    "npm test -- additional-dmg",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.40.DMG.001",
+  "task": "P1.40 Shield — проверить apply/absorb/break/expire/source/order.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Shield.md:5; hsr-data/data/combat_mechanics.json#/Shield/text",
+  "expected": "With standing shields 100 and 400, an incoming 250 hit is absorbed simultaneously by both shields (100 and 250); overflow is max(0,250-400)=0; the lower shield breaks while the higher shield remains at 150.",
+  "actual": "Probe DMG001: left=0; SHIELD_ABSORBED EVT7 low_shield amount=100, EVT9 high_shield amount=250; SHIELD_BROKEN EVT8 low_shield; low=false, high=true, highValue=150.",
+  "deviation": "Pre-fix absorption was sequential: low absorbed 100 and high absorbed only 150 of the same hit, leaving high at 250 instead of 150.",
+  "rootCause": "src/core/combat/ShieldResolver.ts:19-41 (pre-fix) consumed the incoming amount iteratively instead of applying it in full to every standing shield and deriving overflow from the highest shield.",
+  "fix": "src/core/combat/ShieldResolver.ts now computes overflow from Math.max(shields), subtracts min(shield, incoming) from every shield, and breaks every shield reaching zero.",
+  "verification": [
+    "focused checks P1.40.DMG.001 in tests/regression/shield.ts",
+    "rtk npm test -- shield.ts hull.ts: shield 17/17; hull 21/21",
+    "rtk npm run verify -- gepard|luocha|trailblazer_preservation|yanqing: all focused specs PASS, DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

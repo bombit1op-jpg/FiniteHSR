@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.12.DATA.001",
+  "task": "P1.12 CRIT DMG — проверить тип-зависимые бонусы (`critDmg:fua` и др.), source, cap, snapshot.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/data/combat_mechanics.json#CRIT DMG; hsr-data/characters.json#Bronya/Sparkle percentage-scaling notes; hsr-data/characters.json#Topaz E1 stacking up to 2 time(s)",
+  "expected": "Raw: CRIT DMG is character-only with base 50%; CRIT Multiplier is 1+CRIT DMG on CRIT and 1 otherwise; DoT, True DMG and Weakness Break-related DMG cannot CRIT. Bronya and Sparkle notes forbid percentage-scaling CRIT DMG increases from feeding another percentage-scaling CRIT DMG buff. Topaz E1 stacks up to 2.",
+  "actual": "Probe parsed both raw JSON files and found all required fragments: 'CRIT DMG is a character-only stat', 'DoT , True DMG , and Weakness Break -related DMG cannot CRIT', 'CRIT Multiplier = { 1 + CRIT DMG', both non-recursion notes, and 'stacking up to 2 time(s)'.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.12.DATA.001 — rtk npm test -- crit-dmg.ts: 7/7",
+    "rtk npm test -- regression-manifest.ts: 46/46",
+    "rtk npm test: 3405 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing TS2307 sharp errors"
+  ],
+  "status": "verified"
+}

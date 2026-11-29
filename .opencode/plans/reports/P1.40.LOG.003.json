@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.40.LOG.003",
+  "task": "P1.40 Shield — проверить apply/absorb/break/expire/source/order.",
+  "layer": "LOG",
+  "rawRef": "hsr-data/data/combat_mechanics.json#/Shield/text (highest-value effective shield); docs/combat_mechanics/Shield.md:5",
+  "expected": "StateSnapshot.shield reports the single highest standing shield value, not the sum of overlapping shields.",
+  "actual": "Probe LOG003: snapshotShield=400 with buffs low_shield shield=100 and high_shield shield=400; sum would be 500.",
+  "deviation": "Pre-fix snapshot reported 500 by summing all shield buffs.",
+  "rootCause": "src/core/battlelog.ts:771 (pre-fix) aggregated shield with a summed buff value instead of Math.max over shield buffs.",
+  "fix": "src/core/battlelog.ts now snapshots Math.max(0, ...buffs.map(b => b.shield ?? 0)).",
+  "verification": [
+    "focused check P1.40.LOG.003 in tests/regression/shield.ts",
+    "rtk npm test -- shield.ts hull.ts: shield 17/17; hull 21/21",
+    "rtk npm run verify -- gepard|luocha|trailblazer_preservation|yanqing: all focused specs PASS, DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.11.LOG.001",
+  "task": "P1.11 Corrosion — проверить DoT-like состояние, источник, duration, tick.",
+  "layer": "LOG",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Corrosion/Renewal; docs/combat_mechanics/Corrosion.md",
+  "expected": "Corrosion apply, restore, restorative dispel, and Renewal must be observable with source/target ids and buff/runtime evidence.",
+  "actual": "Probe events: RESOURCE_CHANGED action=apply sourceId=Probe Foe A; RESOURCE_CHANGED action=restore sourceId=Probe Ally; HEAL_APPLIED sourceId=Probe Ally; DISPELLED payload.id=corrosion with dispelledBy=Probe Foe A; BUFF_APPLIED payload.id=corrosion_renewal; corrosion buff absent after dispel.",
+  "deviation": "Before fix: no Corrosion-specific resource, dispel, heal, or Renewal evidence existed in the event stream.",
+  "rootCause": "src/core/battlelog.ts had no Corrosion payloads; src/core/simulator.ts:389 dispel only emitted generic DISPELLED; src/core/combat/HealingPipeline.ts:30 emitted HEAL_APPLIED without restorative-dispel context.",
+  "fix": "CorrosionSystem emits RESOURCE_CHANGED for apply/restore/dispel/renewal, emits DISPELLED with dispelledBy/reason=heal on restorative heal, and leaves existing BUFF_APPLIED/DEBUFF_APPLIED events for buff records.",
+  "verification": [
+    "P1.11.LOG.001 — rtk npm test -- corrosion.ts: 6/6",
+    "rtk npm test: 3397 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,16 @@
+{
+  "checkId": "P1.42.EXEC.002",
+  "task": "P1.42 Speed — проверить SPD buffs, action advance/delay, AV rounding, timeline order.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Speed.md (SPD changes prorate remaining Action Value; current SPD includes dynamic modifiers)",
+  "expected": "A dynamic SPD change from 160 to 175 prorates remaining AV by old/new speed.",
+  "actual": "Probe EXEC002: permanent spdFlat +60 gives eff.spd=160; AV 40 -> setSpeedDynamic(base.spd+15) AV 36.57142857142857, equal to 40 × 160 / 175.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.42.EXEC.002 in tests/regression/speed.ts",
+    "rtk npm test -- speed.ts: 7/7"
+  ],
+  "status": "verified"
+}

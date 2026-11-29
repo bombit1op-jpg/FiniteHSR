@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.07.EXEC.004",
+  "task": "P1.07 Auto-Battle — проверить выбор abilities без ручного UI, приоритеты и ult gate.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Auto-Battle/text",
+  "expected": "Raw: Ultimates are used immediately when available except healing Ultimates; no Ult at 0 AV; when multiple Ultimates are ready, higher PriorityLevel is used first, ties by team slot. Gate must reject unavailable, held, and extra-turn casts; explicit kit decide may still request Ult.",
+  "actual": "charTurn probe ACTION_START(actionKind='ultimate') at energy=1; ACTION_START(actionKind='basic') at energy=0.99, holdUlt=true, and rt.inExtraTurn=true; explicit kit decide with holdUlt=true emits ACTION_START(actionKind='ultimate'). Runtime path: BattleEngine.loop() line 175 selects queue actor, sets next.av=0, calls takeTurn(); TurnManager.charTurn() applies canUltimate/hold/extra gate; auto loop never calls outOfTurnUlts(). Manual BattleIO.pickUlts(ready) returns array in caller order and is not used by runBattle().",
+  "deviation": "Raw immediate out-of-turn Ultimate use and the Ultimate Priority table are not implemented in the auto path. Actual auto Ults replace the owner's own action; out-of-turn Ult order is UI/manual BattleIO order only. Kept as project decision per AGENTS contract 'Ultimate replaces action of this turn'; no fake runtime priority table added.",
+  "rootCause": "src/core/battle/BattleEngine.ts:175-192; src/core/battle/TurnManager.ts:359-397; src/core/battle.ts:350-360; src/core/check.ts:525-527",
+  "fix": "",
+  "verification": [
+    "P1.07.EXEC.004 — rtk npm test -- auto-battle.ts: 6/6",
+    "rtk npm test: 3336 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npx tsc --noEmit: only pre-existing sharp TS2307"
+  ],
+  "status": "verified"
+}

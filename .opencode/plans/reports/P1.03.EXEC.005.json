@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.03.EXEC.005",
+  "task": "P1.03 Aha Instant — проверить инициацию, выбор получателя, один раз за событие, interaction с Elation.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md#9; docs/combat_mechanics/Punchline.md#9",
+  "expected": "Every Aha ACTION_START exposes the participant list and Punchline context in its event payload.",
+  "actual": "Focused probe tests/regression/aha-instant.ts::P1.03.EXEC.005: `starts=2`; all starts carry an array-valued `payload.users`.",
+  "deviation": "Before fix: Aha start events did not report participant selection, so targeting could not be inspected.",
+  "rootCause": "TurnManager.turnStart() payload omitted Aha-specific context.",
+  "fix": "EXEC layer: payload `{punchline, fixed, users, userIds}` emitted before participant callbacks (src/core/battle/TurnManager.ts:625-626).",
+  "verification": [
+    "P1.03.EXEC.005",
+    "tests/regression/aha-instant.ts::P1.03.EXEC.005",
+    "npm test -- aha-instant",
+    "npm test",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

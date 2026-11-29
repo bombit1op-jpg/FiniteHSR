@@ -4,7 +4,7 @@
  "totals": {
   "enemies": 250,
   "abilities": 631,
-  "requirements": 3224,
+  "requirements": 3242,
   "byRank": {
    "mob": 179,
    "elite": 164,
@@ -15,21 +15,22 @@
   "withCharges": 8,
   "withRequire": 43,
   "phasedBehaviors": 1,
-  "passiveBehaviors": 71,
+  "passiveBehaviors": 72,
   "ops": {
    "sp": 7,
-   "attack": 238,
-   "buff": 80,
+   "attack": 237,
+   "buff": 79,
    "dot": 37,
-   "aoe": 159,
+   "aoe": 156,
    "heal": 5,
-   "debuff": 48,
+   "debuff": 44,
    "counter": 6,
    "guard": 10,
    "blast": 72,
    "lockon": 16,
    "drainEnergyPct": 3,
    "shield": 5,
+   "barrier": 3,
    "oneOf": 4,
    "control": 13,
    "allyEnergyPct": 3,
@@ -37,7 +38,9 @@
    "dispelSelf": 15,
    "advance": 11,
    "delay": 12,
+   "alienDream": 4,
    "bounce": 16,
+   "atrophy": 7,
    "advanceSelf": 1
   },
   "dimensions": {
@@ -47,28 +50,28 @@
    "damage": 485,
    "element": 485,
    "target-single": 260,
-   "toughness": 485,
-   "buff": 80,
+   "toughness": 481,
+   "buff": 82,
    "dot": 37,
-   "target-aoe": 167,
-   "heal": 5,
+   "target-aoe": 165,
+   "heal": 9,
    "debuff": 48,
    "counter": 6,
    "defense": 10,
    "no-op": 13,
    "charge": 68,
-   "hit-pattern": 88,
+   "hit-pattern": 90,
    "target-blast": 69,
    "forced-target": 16,
-   "vulnerability": 16,
+   "vulnerability": 20,
    "shield": 5,
-   "target-random": 19,
+   "target-random": 21,
    "rng-branch": 4,
-   "control": 13,
-   "state-gate": 43,
+   "control": 17,
+   "state-gate": 47,
    "cleanse": 15,
    "timeline": 24,
-   "random-target": 16,
+   "random-target": 18,
    "charges": 8
   },
   "linked": 631,
@@ -1616,7 +1619,7 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
@@ -1647,7 +1650,7 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
@@ -1762,9 +1765,11 @@
    "targetRule": "single",
    "ops": [
     "attack",
-    "shield"
+    "shield",
+    "barrier"
    ],
    "dimensions": [
+    "buff",
     "damage",
     "element",
     "shield",
@@ -3448,12 +3453,15 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "debuff"
+    "alienDream"
    ],
    "dimensions": [
+    "control",
     "debuff",
+    "heal",
     "target-single",
-    "targeting"
+    "targeting",
+    "vulnerability"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -3464,7 +3472,6 @@
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -6090,6 +6097,7 @@
    "signals": [
     "ability-id",
     "ability-name",
+    "effect-id",
     "enemy-name"
    ]
   },
@@ -8211,9 +8219,11 @@
    "source": "profiles",
    "targetRule": "self",
    "ops": [
-    "shield"
+    "shield",
+    "barrier"
    ],
    "dimensions": [
+    "buff",
     "shield",
     "target-self",
     "targeting"
@@ -8708,11 +8718,13 @@
    "source": "profiles",
    "targetRule": "aoe",
    "ops": [
-    "aoe"
+    "aoe",
+    "atrophy"
    ],
    "dimensions": [
     "damage",
     "element",
+    "state-gate",
     "target-aoe",
     "targeting",
     "toughness"
@@ -8736,16 +8748,17 @@
    "abilityId": "guide_mourn",
    "abilityName": "To Mourn the Departing",
    "source": "profiles",
-   "targetRule": "aoe",
+   "targetRule": "random",
    "ops": [
-    "aoe"
+    "atrophy"
    ],
    "dimensions": [
     "damage",
     "element",
-    "target-aoe",
-    "targeting",
-    "toughness"
+    "hit-pattern",
+    "random-target",
+    "target-random",
+    "targeting"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -8768,11 +8781,13 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "attack"
+    "attack",
+    "atrophy"
    ],
    "dimensions": [
     "damage",
     "element",
+    "state-gate",
     "target-single",
     "targeting",
     "toughness"
@@ -9036,12 +9051,15 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "debuff"
+    "alienDream"
    ],
    "dimensions": [
+    "control",
     "debuff",
+    "heal",
     "target-single",
-    "targeting"
+    "targeting",
+    "vulnerability"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -9052,7 +9070,6 @@
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -13246,14 +13263,14 @@
    "source": "profiles",
    "targetRule": "aoe",
    "ops": [
-    "aoe"
+    "atrophy"
    ],
    "dimensions": [
     "damage",
     "element",
+    "state-gate",
     "target-aoe",
-    "targeting",
-    "toughness"
+    "targeting"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -13274,16 +13291,17 @@
    "abilityId": "pollux_mourn",
    "abilityName": "To Mourn the Departing",
    "source": "profiles",
-   "targetRule": "aoe",
+   "targetRule": "random",
    "ops": [
-    "aoe"
+    "atrophy"
    ],
    "dimensions": [
     "damage",
     "element",
-    "target-aoe",
-    "targeting",
-    "toughness"
+    "hit-pattern",
+    "random-target",
+    "target-random",
+    "targeting"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -13306,14 +13324,14 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "attack"
+    "atrophy"
    ],
    "dimensions": [
     "damage",
     "element",
+    "state-gate",
     "target-single",
-    "targeting",
-    "toughness"
+    "targeting"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -17059,7 +17077,8 @@
    "source": "mob-profiles",
    "targetRule": "blast",
    "ops": [
-    "blast"
+    "blast",
+    "atrophy"
    ],
    "dimensions": [
     "damage",
@@ -17179,12 +17198,15 @@
    "source": "profiles",
    "targetRule": "aoe",
    "ops": [
-    "debuff"
+    "alienDream"
    ],
    "dimensions": [
+    "control",
     "debuff",
+    "heal",
     "target-aoe",
-    "targeting"
+    "targeting",
+    "vulnerability"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -17194,7 +17216,6 @@
    "link": "linked",
    "signals": [
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -17570,7 +17591,7 @@
    "targetRule": "self",
    "ops": [
     "shield",
-    "buff"
+    "barrier"
    ],
    "dimensions": [
     "buff",
@@ -17587,7 +17608,6 @@
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -17691,12 +17711,15 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "debuff"
+    "alienDream"
    ],
    "dimensions": [
+    "control",
     "debuff",
+    "heal",
     "target-single",
-    "targeting"
+    "targeting",
+    "vulnerability"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -17707,7 +17730,6 @@
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },

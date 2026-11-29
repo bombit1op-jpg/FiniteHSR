@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.10.EXEC.002",
+  "task": "P1.10 Certified Banger — проверить генерацию, cap,消耗, damage conversion, события.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Certified Banger: Punchline points taken into account for multiple states are combined; duration of each state is tracked independently",
+  "expected": "Runtime stores CB as independent {pts,turns} stacks, sums all live stack points in cbOf, and exposes cbOf/addCb as resource API. There is no point cap in raw data.",
+  "actual": "Two addCb grants on gepard produced cbStacks=[{pts:10,turns:1},{pts:20,turns:1}] and cbOf=30; after one holder end tick cbOf=0. Resource gate confirmed cbOf(gepard)=0 with addCb available on Simulator.",
+  "deviation": "CB state used a single collapsed stack, no summed points API, and Aha grants were hardcoded per kit.",
+  "rootCause": "src/core/simulator.ts addCb/cbOf did not model independent stacks; src/core/battle/TurnManager.ts hardcoded Yao Guang 3-turn Aha grant.",
+  "fix": "addCb now pushes independent {pts,turns} stacks via grantedTurns, cbOf sums live stacks, TurnManager Aha grant uses addCb(pool), and KitDef.cbDurationBonus carries duration extension.",
+  "verification": [
+    "P1.10.EXEC.002 — rtk npm test -- certified-banger.ts: 19/19",
+    "rtk npm test: 3390 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,17 @@
+{
+  "checkId": "P1.07.EXEC.003",
+  "task": "P1.07 Auto-Battle — проверить выбор abilities без ручного UI, приоритеты и ult gate.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Auto-Battle/text",
+  "expected": "Ultimate readiness must be one shared gate supporting standard full Energy, half-threshold activation, and custom readiness predicates; one unit below threshold must not satisfy another activation kind.",
+  "actual": "TurnManager.canUltimate probe: standard full energy 100/100 -> true; 99/100 -> false; ultActivation={kind:'energy',at:'half'} at 50/100 -> true; custom ultActivation.check with rt.ready=false -> false, then rt.ready=true -> true. Same Simulator instance, seed=7, full debug log.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.07.EXEC.003 — rtk npm test -- auto-battle.ts: 6/6",
+    "rtk npm test: 3336 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

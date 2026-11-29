@@ -1,0 +1,19 @@
+{
+  "checkId": "P1.01.TRG.003",
+  "task": "P1.01 Additional DMG — проверить tag `add`, источник, DSM/counters, триггеры, урон без двойного счёта.",
+  "layer": "TRG",
+  "rawRef": "docs/combat_mechanics/Additional DMG.md#5; hsr-data/enemies.json:81515; hsr-data/enemies.json:75935",
+  "expected": "Attack control: a real Basic ATK by a single ally character is an attack, so Silvermane Lieutenant Counter fires once and War Armor loses one stack (7→6).",
+  "actual": "Focused probe `tests/regression/additional-dmg.ts::P1.01.TRG.003`: enemy-to-Hook `DAMAGE_DEALT` after basic count=1, `BUFF_APPLIED/STAT_CHANGED[warArmor]` stack 7→6, Counter still armed before the hit.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.01.TRG.003 attack control",
+    "npm test -- additional-dmg",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.01.DMG.001",
+  "task": "P1.01 Additional DMG — проверить tag `add`, источник, DSM/counters, триггеры, урон без двойного счёта.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Additional DMG.md#5; docs/combat_mechanics/Toughness.md#81",
+  "expected": "Frozen Weakness Break Additional DMG fires once at the target's turn start as `add`, cannot CRIT, and ignores DMG Boost including Element/All boosts.",
+  "actual": "Focused probe `tests/regression/additional-dmg.ts::P1.01.DMG.001`: `DAMAGE_DEALT[label='Frozen Additional DMG', attackType='add']` count=1 without boost and count=1 with +100% dmgAll/+100% critRate/+100% critDmg; boosted payload `crit=false`; amount unchanged (|plain-boosted|<0.001).",
+  "deviation": "Before fix: character emitters lacked `noDmgBoost:true, canCrit:false` and some were counted as attacks; the boosted probe could CRIT and take dmgAll boost, contradicting the Weakness Break Additional DMG rule.",
+  "rootCause": "src/core/kits/preservation.ts:164-169, hunt.ts:637-640, destruction.ts:1773-1777 and src/core/battle/TurnManager.ts:293 used ordinary boost/crit defaults for Frozen and Entanglement break damage.",
+  "fix": "DMG layer: Frozen emitters now use `type:'add', noDmgBoost:true, canCrit:false, noSeq:true`; `hitPost` routes add hits through `fireAdditionalDamage`; Embedder's Frozen pulse keeps explicit non-crit, no-boost flags.",
+  "verification": [
+    "P1.01.DMG.001",
+    "npm test -- additional-dmg",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

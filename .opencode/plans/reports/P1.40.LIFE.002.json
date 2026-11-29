@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.40.LIFE.002",
+  "task": "P1.40 Shield — проверить apply/absorb/break/expire/source/order.",
+  "layer": "LIFE",
+  "rawRef": "docs/combat_mechanics/Shield.md:5; reference/hsr_log_format.txt (BUFF_EXPIRED event vocabulary)",
+  "expected": "A timed shield expires on the owner clock through BUFF_EXPIRED with the shield source retained, and expiry is not reported as SHIELD_BROKEN.",
+  "actual": "Probe LIFE002: after expireBuffs(ally,1) — present=false; BUFF_EXPIRED EVT5 payload id=timed_shield sourceId=a2; SHIELD_BROKEN events=[].",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused checks P1.40.LIFE.002 in tests/regression/shield.ts",
+    "rtk npm test -- shield.ts hull.ts: shield 17/17; hull 21/21",
+    "rtk npm run verify -- gepard|luocha|trailblazer_preservation|yanqing: all focused specs PASS, DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

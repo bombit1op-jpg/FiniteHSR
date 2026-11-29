@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.39.DATA.001",
+  "task": "P1.39 Safeguard — проверить interaction с damage routing.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/data/combat_mechanics.json#/Safeguard/tables/0; docs/combat_mechanics/Safeguard.md:9-15; hsr-data/enemies.json#/Memory Zone Meme \"Heartbreaker\"/skills/Aegis of the Unyielding/description",
+  "expected": "Standard Safeguard: DMG taken decreases until Weakness Break; break delays action and increases DMG taken; broken state is removed on recovery. AS: Steadfast Safeguard -50% and Safeguard Breach +100%. Heartbreaker talent supplies 60% mitigation, 75% delay, 50% increased DMG taken.",
+  "actual": "tables=5; tables[0]=Safeguard/Safeguard Broken; tables[1]=Steadfast Safeguard (50%)/Safeguard Breach (100%); docs include recovery text; Heartbreaker raw description has ( 60% ), ( 75% ), ( 50% ); carriers Heartbreaker and Shell of Faded Rage resolved from raw text and profile records.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.39.DATA.001 in tests/regression/safeguard.ts",
+    "rtk npm test -- safeguard.ts: 11/11",
+    "rtk npm test: 3763 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 321 specs, ALL SPECS PASSED; GEAR FIXTURES 229 specs, 0 failing requirement(s)",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

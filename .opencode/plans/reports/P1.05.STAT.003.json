@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.05.STAT.003",
+  "task": "P1.05 ATK** — проверить base/percent/flat/source-dependent ATK, order и snapshot в уроне.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#/72/skills/141204.desc; src/core/kits/harmony.ts#applyMerit",
+  "expected": "Military Merit carrier gains additive ATK equal to the fraction of Cerydra's current ATK, snapshotted when Merit is granted.",
+  "actual": "Focused probe tests/regression/atk.ts::P1.05.STAT.003 passed: BUFF_APPLIED cerydra_atk atkFlat matched talent_a2 × current Cerydra ATK.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "none",
+  "verification": [
+    "P1.05.STAT.003",
+    "tests/regression/atk.ts::P1.05.STAT.003",
+    "npm test -- atk.ts",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

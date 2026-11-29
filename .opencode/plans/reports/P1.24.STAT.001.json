@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.24.STAT.001",
+  "task": "P1.24 Elation (Stat) — проверить генерацию/indow/expiration, cap.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#/name=Sparxie/bonus_abilities/0; hsr-data/characters.json#/name=Trailblazer (Elation)/bonus_abilities/0; hsr-data/characters.json#/name=Yao Guang/bonus_abilities/0; hsr-data/characters.json#/name=Silver Wolf LV.999/bonus_abilities/0; hsr-data/characters.json#/name=Aventurine • Waveflair/bonus_abilities/0; hsr-data/characters.json#/name=Pearl/bonus_abilities/0; hsr-data/characters.json#/name=Evanescia/skills/150504",
+  "expected": "Battle-start Elation stat buffs must apply only above raw thresholds and must clamp at raw caps: Sparxie 0.10 at ATK 2200 and 0.80 cap at ATK 4000, TB 0.20 at ATK 1400 and 0.60 cap, Yao Guang 0.90 at SPD 180 and 2.30 cap, Aventurine Waveflair 0.70 at SPD 180 and 2.30 cap, Silver Wolf LV.999 1.30 at SPD 200 and 2.50 cap, Pearl 0.50 at DEF 3000 and 1.40 cap, Evanescia 0.20 * effective CRIT DMG. Below-threshold cases must not apply the buff.",
+  "actual": "Probe evidence: 3:BUFF_APPLIED sparxie_a0 value=0.1, cap case value=0.8; 3:BUFF_APPLIED tb_el_a0 value=0.2; 3:BUFF_APPLIED yg_a0 value=0.8999999999999999; 3:BUFF_APPLIED aw_a0 value=0.7; 4:BUFF_APPLIED sw_a1 value=1.3; 3:BUFF_APPLIED pearl_a0 value=0.5; 4:BUFF_APPLIED ev_el value=0.4 with want=0.4. Low-threshold probes had no buff. All 12 stat rows matched expected values.",
+  "deviation": "Pre-fix missing battle-start stat application: Sparxie A0, TB Elation A0, Aventurine Waveflair A0, and Silver Wolf LV.999 A0 were absent or delayed; below-threshold gating and caps were not enforced for those sources.",
+  "rootCause": "src/core/kits/elation.ts:74,425,1232 had no onStart A0 stat buff hooks; Silver Wolf LV.999 False Ending Speedrun was only evaluated from onTurnStart before the shared refresh helper existed.",
+  "fix": "Added threshold/capped onStart buffs at src/core/kits/elation.ts:74 (sparxie_a0), :425 (tb_el_a0), :1232 (aw_a0), and a shared refreshFalseEnding helper at :1527 called from onStart (:1570) and onTurnStart (:1693) for Silver Wolf LV.999.",
+  "verification": [
+    "focused check P1.24.STAT.001 in tests/regression/elation-stat.ts",
+    "rtk npm test -- elation-stat.ts: 7/7",
+    "rtk npm test: 3508 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED; aventurine_waveflair/silver_wolf_lv999/trailblazer_elation DIVERGED 0 after golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.15.DATA.001",
+  "task": "P1.15 Damage RES — проверить RES reduction cap, RES PEN floor, elem/all RES, source/target стороны.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/Damage RES.md:5,9; docs/combat_mechanics/Damage.md:29; hsr-data/data/combat_mechanics.json#Damage RES.text",
+  "expected": "Raw sources fix RES Multiplier = 1 - (RES_Target - RES PEN_Attacker), Damage RES range [-100%, 90%], and RES Multiplier range [10%, 200%].",
+  "actual": "Normalized Damage.md, Damage RES.md, and combat_mechanics.json#Damage RES all contain the formula; Damage RES.md and JSON both contain 'Damage RES ranges between -100% and 90%' and 'RES Multiplier ranges between 10% and 200%'.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.15.DATA.001 — rtk npm test -- damage-res.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 49/49",
+    "rtk npm test: 3432 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

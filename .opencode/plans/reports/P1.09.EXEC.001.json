@@ -1,0 +1,19 @@
+{
+  "checkId": "P1.09.EXEC.001",
+  "task": "P1.09 Break Effect — проверить BE источники, cap, break/superbreak/д的花? перевести: проверить вклад BE в Break DMG и Super Break.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Break Effect/text; docs/combat_mechanics/Toughness.md#Break DoT",
+  "expected": "DoT/Delayed DMG inflicted by Weakness Break must scale with the Source BE snapshot: base tick x (1+BE). Non-break DoTs must remain unaffected.",
+  "actual": "After applyBreakDebuff with BE=1, enemy.dots[] carried sourceBe=1; DOT_TICK.payload.computed and observed HP loss doubled relative to BE=0 within 1%. Golden trace ratio at Asta/Sushang was 36448/22780=1.6 for gear_be=0.6, confirming stale baselines after fix.",
+  "deviation": "Pre-fix BE=1 Break DoT tick matched BE=0; ratio 1.0 instead of raw-derived 2.0.",
+  "rootCause": "src/core/battle/TurnManager.ts:257 computed DoT base without source BE; src/core/combat/BreakResolver.ts:113 did not snapshot BE onto break-applied DoTs.",
+  "fix": "BreakResolver.applyBreakDebuff now stamps sourceBe=eff(source).be on break DoTs; TurnManager.tickDots multiplies base by (1+sourceBe) only when sourceBe exists. Re-recorded stale Asta, Boothill, Fugue, Robin Summeretto and The Dahlia golden traces.",
+  "verification": [
+    "P1.09.EXEC.001 — rtk npm test -- break-effect.ts: 17/17",
+    "rtk npm test -- corpus.ts: 325/325",
+    "rtk npm test: 3370 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

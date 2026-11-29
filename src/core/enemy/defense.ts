@@ -1,6 +1,8 @@
 import type { Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
 
+export const ENEMY_BARRIER_BUFF_ID = 'shield_barrier'
+
 /** §57–58 — enemy defensive state and linked entities, DATA-DRIVEN and per-unit, keyed by exact
  *  display name exactly like enemy behaviors. Nothing here is reached through `if (enemyId === ...)`;
  *  the engine only ever consults a unit's resolved defense profile. Incoming HP damage is routed
@@ -47,6 +49,7 @@ export interface EnemyDefenseRuntime {
   defense: EnemyDefenseState
   shield: number
   links: EnemyLinkDef[]
+  barrierPending?: boolean
 }
 
 const DEFENSES = new Map<string, EnemyDefenseState>()
@@ -75,6 +78,14 @@ export function enemyDefenseOf(u: Unit): EnemyDefenseRuntime {
 /** wipe the runtime (wave revive): shield accrual must not survive a respawn */
 export function resetEnemyDefense(u: Unit): void { DEFENSE_RT.delete(u) }
 
+export function consumeEnemyBarrier(sim: Simulator, unit: Unit): void {
+  const rt = enemyDefenseOf(unit)
+  if (!rt.barrierPending) return
+  rt.barrierPending = false
+  const b = unit.buffs.find(x => x.id === ENEMY_BARRIER_BUFF_ID && x.barrier === true)
+  if (b) sim.removeBuff(unit, b.id)
+}
+
 export function enemyInvulnerable(u: Unit): boolean { return enemyDefenseOf(u).defense.invulnerable === true }
 export function enemyToughnessImmune(u: Unit): boolean { return enemyDefenseOf(u).defense.toughnessImmune === true }
 export function enemyDelayImmune(u: Unit): boolean { return enemyDefenseOf(u).defense.delayImmune === true }
@@ -96,6 +107,12 @@ export function routeEnemyDamage(sim: Simulator, unit: Unit, incoming: number, s
   guard.add(unit)
   if (rt.defense.invulnerable === true) {
     sim.logger.emit({ type: 'HP_INTERCEPT', target: unit.name, targetId: unit.id, payload: { amount: incoming, remaining: 0, incoming, by: 'defense', reason: 'invulnerable' } })
+    return 0
+  }
+  const barrier = unit.buffs.find(b => b.barrier === true)
+  if (barrier && incoming > 0) {
+    rt.barrierPending = true
+    sim.logger.emit({ type: 'HP_INTERCEPT', target: unit.name, targetId: unit.id, payload: { amount: incoming, remaining: 0, incoming, by: 'defense', reason: 'barrier', id: barrier.id, name: barrier.name } })
     return 0
   }
   const routed = routeLinks(sim, unit, rt, guard, incoming)
@@ -150,6 +167,7 @@ function routeLinks(sim: Simulator, from: Unit, rt: EnemyDefenseRuntime, guard: 
 
 function applyRouted(sim: Simulator, r: Unit, amount: number, guard: Set<Unit>): number {
   const applied = routeEnemyDamage(sim, r, amount, guard)
+  consumeEnemyBarrier(sim, r)
   r.hp = Math.max(0, r.hp - applied)
   return applied
 }

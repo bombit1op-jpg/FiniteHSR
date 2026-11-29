@@ -554,12 +554,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // "Tomorrow in Harmonious Chords" (Elite, Imaginary): All Is Bright single 300%; All Is Calm
   // inflicts Alien Dream; Redeeming Grace single 420%; Holy Night charges then releases Sleep In
-  // Heavenly Peace (absent → authored AoE Imaginary 300%). Deviation — Alien Dream's action-lock,
-  // per-turn HP regen and dispel-on-attack are not modelled: it is a `vulnAll` marker only.
+  // Heavenly Peace (absent → authored AoE Imaginary 300%).
   '"Tomorrow in Harmonious Chords"': {
     abilities: [
       { id: 'chords_bright', name: 'All Is Bright', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
-      { id: 'chords_calm', name: 'All Is Calm', targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'chords_alien_dream', name: 'Alien Dream', mods: [{ stat: 'vulnAll', value: 0.30 }], turns: 2 } }] },
+      { id: 'chords_calm', name: 'All Is Calm', targetRule: 'single', effects: [{ op: 'alienDream', chance: 1.2, healPct: 0.35, vuln: 0.5 }] },
       { id: 'chords_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 4.2, elem: 'Imaginary' }] },
       { id: 'chords_holynight', name: 'Holy Night', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
     ],
@@ -829,13 +828,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // 400%; Vaneggiando applies Alien Dream (impair); Accelerando charges then releases Volteggiando
   // (absent → authored AoE Imaginary 400%). Deviation: the 4 Echoes of Faded Dreams summons and
   // their DMG redistribution + break-delay, the phase machine (Accrescendo/Tempestoso, Allargando
-  // shield, "Im Anfang war das Wort", the Embryo of Philosophy Sunday body) and Alien Dream's
-  // heal-on-tick are not modelled; Alien Dream is a marker debuff.
+  // shield, "Im Anfang war das Wort", the Embryo of Philosophy Sunday body) are not modelled.
   '"Harmonious Choir" The Great Septimus': {
     abilities: [
       { id: 'septimus_grazioso', name: 'Grazioso', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'septimus_maestoso', name: 'Maestoso', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
-      { id: 'septimus_vaneggiando', name: 'Vaneggiando', targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'alien_dream', name: 'Alien Dream', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: 2 } }] },
+      { id: 'septimus_vaneggiando', name: 'Vaneggiando', targetRule: 'single', effects: [{ op: 'alienDream', chance: 2.0, healPct: 0.05, vuln: 0.5 }] },
       { id: 'septimus_accelerando', name: 'Accelerando', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
     ],
     ai: new PatternAI(['septimus_accelerando', 'septimus_maestoso', 'septimus_grazioso', 'septimus_vaneggiando']),
@@ -1032,7 +1030,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
 
   // ── Batch 26 — bosses, part 2 ────────────────────────────────────────────────────────────────
   // Cacophonic Conductor (Boss, Imaginary): Grazioso single 300%; Maestoso AoE 400%; Vaneggiando
-  // applies Alien Dream (marker); Variation charges then releases Dancing in Dreams (absent →
+  // applies Alien Dream; Variation charges then releases Dancing in Dreams (absent →
   // authored AoE Imaginary 300%); Afflitto single 250% + 5% Action Delay; Phonation Unbound grants
   // a 9% Max-HP Shield and +20% DMG. Deviation: the 4 Echoes of Faded Dreams summons + DMG
   // redistribution, the phase machine (Resonant Projection / Im Anfang war das Wort / the body),
@@ -1041,7 +1039,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'caco_grazioso', name: 'Grazioso', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'caco_maestoso', name: 'Maestoso', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
-      { id: 'caco_vaneggiando', name: 'Vaneggiando', targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'alien_dream', name: 'Alien Dream', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: 2 } }] },
+      { id: 'caco_vaneggiando', name: 'Vaneggiando', targetRule: 'single', effects: [{ op: 'alienDream', chance: 2.0, healPct: 0.05, vuln: 0.5 }] },
       { id: 'caco_variation', name: 'Variation', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'caco_afflitto', name: 'Afflitto', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Imaginary' }, { op: 'delay', pct: 0.05 }] },
       { id: 'caco_phonation', name: 'Phonation Unbound', targetRule: 'self', effects: [{ op: 'shield', frac: 0.09 }, { op: 'buff', to: 'self', buff: { id: 'caco_one_with_light', name: 'One With the Light', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
@@ -1229,22 +1227,23 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'gepard_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Ice' }] },
       { id: 'gepard_siege', name: 'Siege Support', targetRule: 'single', effects: [{ op: 'lockon' }] },
       { id: 'gepard_retaliate', name: 'Tit for Tat', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'gepard_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Ice' }] } }] },
-      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'shield', frac: 0.10, to: 'allies' }] },
+      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'shield', frac: 0.10, to: 'allies' }, { op: 'barrier', to: 'allyRandom' }] },
     ],
     ai: new PatternAI(['gepard_smite', 'gepard_fist', 'gepard_siege', 'gepard_retaliate', 'gepard_garrison']),
   },
-  // Guide of Withering and Decay (Boss, Quantum): To Stay the Fallen single 400%; To Bury the
-  // Slumbered distributes 1200% (authored AoE 600%); To Mourn the Departing Atrophy DMG to 3 random
-  // targets (authored AoE); Bitterness Delivers Belated Evil News advances its allies. Inky Fog
-  // grants 90% DMG reduction on spawn (Fragrance of Death removes it). Deviation: the Desperate
-  // Bubble / Fragrance of Death state, the Pollux + The Long Arms of Sorrow partner entities, the
-  // unremovable Hastened Death DoT, the Overloadable / Death Rattle target debuff, Atrophy true-HP
-  // DMG, Corrosive Retaliation and Brilliance-Devouring Abyss weakness-sharing are not modelled.
+  // Guide of Withering and Decay (Boss, Quantum): To Stay the Fallen single 400% + 15% Max HP
+  // Atrophy in Fragrance of Death; To Bury the Slumbered distributes 1200% (authored AoE 600%) +
+  // 15% Max HP Atrophy each in Fragrance; To Mourn the Departing 30% Max HP Atrophy to 3 random
+  // targets; Bitterness Delivers Belated Evil News advances its allies. Inky Fog grants 90% DMG
+  // reduction on spawn (Fragrance of Death removes it). Deviation: the Desperate Bubble /
+  // Fragrance of Death state machine, the Pollux + The Long Arms of Sorrow partner entities, the
+  // unremovable Hastened Death DoT, the Overloadable / Death Rattle target debuff, Corrosive
+  // Retaliation and Brilliance-Devouring Abyss weakness-sharing are not modelled.
   'Guide of Withering and Decay': {
     abilities: [
-      { id: 'guide_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Quantum' }] },
-      { id: 'guide_bury', name: 'To Bury the Slumbered', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.0, elem: 'Quantum' }] },
-      { id: 'guide_mourn', name: 'To Mourn the Departing', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Quantum' }] },
+      { id: 'guide_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Quantum' }, { op: 'atrophy', fromMaxHp: 0.15, to: 'targets', elem: 'Quantum', ifBuff: 'fragrance_of_death' }] },
+      { id: 'guide_bury', name: 'To Bury the Slumbered', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.0, elem: 'Quantum' }, { op: 'atrophy', fromMaxHp: 0.15, to: 'all', elem: 'Quantum', ifBuff: 'fragrance_of_death' }] },
+      { id: 'guide_mourn', name: 'To Mourn the Departing', targetRule: 'random', effects: [{ op: 'atrophy', fromMaxHp: 0.30, hits: 3, to: 'random', elem: 'Quantum' }] },
       { id: 'guide_bitterness', name: 'Bitterness Delivers Belated Evil News', targetRule: 'self', effects: [{ op: 'advance', pct: 0.50, to: 'allies' }] },
     ],
     ai: new PatternAI(['guide_bury', 'guide_stay', 'guide_mourn', 'guide_bitterness']),
@@ -1482,16 +1481,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['phantylia_furor', 'phantylia_thunder', 'phantylia_sweep', 'phantylia_roots', 'phantylia_winds', 'phantylia_samsara', 'phantylia_mend']),
   },
-  // Pollux, Netherwing Husk, Ferry of Souls (Boss, Quantum): To Stay the Fallen single 300%; To
-  // Bury the Slumbered AoE 800%; To Mourn the Departing AoE (authored 300% Quantum); Bitterness
-  // Delivers Belated Evil News advances allies. Inky Fog (DMG taken -90%) is modelled as an onSpawn
-  // self-buff. Deviation: The Long Arms of Sorrow partner, Desperate Bubble, Fragrance of Death,
-  // Hastened Death DoT, Atrophy true-HP DMG, and Indulging Slumber are not modelled.
+  // Pollux, Netherwing Husk, Ferry of Souls (Boss, Quantum): To Stay the Fallen single 300% converts
+  // to Atrophy above 50% HP; To Bury the Slumbered AoE 800% converts to Atrophy above 50% HP; To
+  // Mourn the Departing 30% Max HP Atrophy to 3 random targets; Bitterness Delivers Belated Evil
+  // News advances allies. Inky Fog (DMG taken -90%) is modelled as an onSpawn self-buff. Deviation:
+  // The Long Arms of Sorrow partner, Desperate Bubble, Fragrance of Death, Hastened Death DoT,
+  // Indulging Slumber, the non-fatal Fragrance entry hit and the unquantified partner variants are
+  // not modelled.
   'Pollux, Netherwing Husk, Ferry of Souls': {
     abilities: [
-      { id: 'pollux_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Quantum' }] },
-      { id: 'pollux_bury', name: 'To Bury the Slumbered', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 8.0, elem: 'Quantum' }] },
-      { id: 'pollux_mourn', name: 'To Mourn the Departing', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Quantum' }] },
+      { id: 'pollux_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [{ op: 'atrophy', mult: 3.0, to: 'targets', elem: 'Quantum', hpAbove: 0.5, fallbackMult: 3.0 }] },
+      { id: 'pollux_bury', name: 'To Bury the Slumbered', targetRule: 'aoe', effects: [{ op: 'atrophy', mult: 8.0, to: 'all', elem: 'Quantum', hpAbove: 0.5, fallbackMult: 8.0 }] },
+      { id: 'pollux_mourn', name: 'To Mourn the Departing', targetRule: 'random', effects: [{ op: 'atrophy', fromMaxHp: 0.30, hits: 3, to: 'random', elem: 'Quantum' }] },
       { id: 'pollux_bitterness', name: 'Bitterness Delivers Belated Evil News', targetRule: 'self', effects: [{ op: 'advance', pct: 0.50, to: 'allies' }] },
     ],
     ai: new PatternAI(['pollux_bury', 'pollux_stay', 'pollux_mourn', 'pollux_bitterness']),
@@ -1710,7 +1711,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // The Past, Present, and Eternal Show (Boss, Physical/Imaginary): composite of the Harmonious
   // Choir trio — Cleansing Flagellation single Physical 320%; Admonishment of the Masses blast
-  // Physical 280%/200%; All Is Bright single Imaginary 280%; All Is Calm Alien-Dream vuln marker;
+  // Physical 280%/200%; All Is Bright single Imaginary 280%; All Is Calm applies Alien Dream;
   // Redeeming Grace single Imaginary 360%; A Cup Runneth Over For You charge (DoT); Holy Night charge
   // -> authored AoE Imaginary 300%. Deviation: Hearing Together As One, Appeal/Decree (element
   // switching + shared-state talents), and Shackle-Bearing Messenger are not modelled.
@@ -1719,7 +1720,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'show_flagellation', name: 'Cleansing Flagellation', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Physical' }] },
       { id: 'show_admonishment', name: 'Admonishment of the Masses', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.8, adjMult: 2.0, elem: 'Physical' }] },
       { id: 'show_bright', name: 'All Is Bright', targetRule: 'single', effects: [{ op: 'attack', mult: 2.8, elem: 'Imaginary' }] },
-      { id: 'show_calm', name: 'All Is Calm', targetRule: 'aoe', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'alien_dream', name: 'Alien Dream', mods: [{ stat: 'vulnAll', value: 0.30 }], turns: 2 } }] },
+      { id: 'show_calm', name: 'All Is Calm', targetRule: 'aoe', effects: [{ op: 'alienDream', chance: 1.2, healPct: 0.35, vuln: 0.5 }] },
       { id: 'show_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 3.6, elem: 'Imaginary' }] },
       { id: 'show_cup', name: 'A Cup Runneth Over For You', targetRule: 'aoe', cast: 1, effects: [{ op: 'dot', kind: 'WindShear', mult: 0.5, turns: 3, chance: 1.0 }] },
       { id: 'show_holy', name: 'Holy Night', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },

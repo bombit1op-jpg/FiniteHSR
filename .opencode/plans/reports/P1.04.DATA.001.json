@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.04.DATA.001",
+  "task": "P1.04 Alien Dream — проверить наложение/тик/снятие/источник.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Alien Dream; hsr-data/enemies.json#Vaneggiando/All Is Calm; src/core/enemy/profiles.ts#chords_calm/septimus_vaneggiando/caco_vaneggiando/show_calm",
+  "expected": "Alien Dream locks action for 2 turns, heals 35% Max HP (5% for Great Septimus / Complete variants), increases DMG taken by 50% (20% for Complete variants), dispels on attack, with 200% Vaneggiando and 120% All Is Calm base chance.",
+  "actual": "Focused probe tests/regression/alien-dream.ts::P1.04.DATA.001 passed: raw descriptions contain 2 Turns, 5%/35% Max HP, 50%/20%, and enemy specs contain healPct 0.35/0.05.",
+  "deviation": "Old profiles modelled Alien Dream as `vulnAll` marker with `chords_alien_dream` or 0.10/0.30 values and 1.0 chance; no action lock, regen, dispel, or author-correct vuln.",
+  "rootCause": "Enemy profiles predated the shared Alien Dream primitive and encoded only a static vulnerability marker.",
+  "fix": "DATA layer: replaced four marker effects with `op:'alienDream'`, chance 2.0 for Vaneggiando, 1.2 for All Is Calm, and author heal/vuln values.",
+  "verification": [
+    "P1.04.DATA.001",
+    "tests/regression/alien-dream.ts::P1.04.DATA.001",
+    "npm test -- alien-dream",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

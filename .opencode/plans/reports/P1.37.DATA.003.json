@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.DATA.003",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/data/relicsets.json#314/set_bonuses.2.desc",
+  "expected": "Planar set 314 is Izumo Gensei and Takama Divine Realm; its 2-piece bonus gates CRIT Rate on having a teammate on the wearer\\'s Path.",
+  "actual": "Raw set name 'Izumo Gensei and Takama Divine Realm'; 2-piece desc 'When entering battle, if at least one teammate follows the same Path as the wearer, then the wearer\\'s CRIT Rate increases by #2[i]%'; param_list [0.12,0.12].",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "DATA: pinned exact set id, name, and same-Path token; gear resolver already applies the gate.",
+  "verification": [
+    "focused check P1.37.DATA.003 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

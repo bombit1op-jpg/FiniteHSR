@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.LIFE.001",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "LIFE",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md; hsr-data/characters.json#Aventurine • Waveflair/bonus_abilities/Revel in Raging Tides",
+  "expected": "Aha SPD +25 lasts until Aha Instant ends; end hook clears runtime bonus and emits STAT_CHANGED.",
+  "actual": "after solo grant eff(Aha).spd=130.8; clearAhaSpdBonus(Aha) -> eff(Aha).spd=105.8; runtime(Aha) no longer has ahaSpdBonus or ahaSpdBonusSourceId; EVT13 STAT_CHANGED sourceId=a1 targetId=aha before=130.8 after=105.8 reason='Aha Instant end'.",
+  "deviation": "Before fix, Aha Instant end had no cleanup call, so SPD bonus lifetime was unbounded.",
+  "rootCause": "src/core/battle/TurnManager.ts ahaTurn previously ended Aha without calling clearAhaSpdBonus; Simulator had no clear API.",
+  "fix": "LIFE: added Simulator.clearAhaSpdBonus src/core/simulator.ts:895-906 and call before logger.turnEnd('Aha','aha_instant',a.id) at src/core/battle/TurnManager.ts:662; regression P1.37.LIFE.001 added.",
+  "verification": [
+    "focused check P1.37.LIFE.001 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

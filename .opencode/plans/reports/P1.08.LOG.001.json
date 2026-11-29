@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.08.LOG.001",
+  "task": "P1.08 Barrier — проверить屏障/redirect/interceptor semantics.",
+  "layer": "LOG",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Barrier/text; docs/combat_mechanics/Barrier.md",
+  "expected": "An HP-loss interceptor must return the absorbed amount and emit an inspectable HP_INTERCEPT carrying by='interceptor', amount, and remaining damage.",
+  "actual": "Probe registered interceptor min(40, dmg); sim.interceptLoss(ally,100,'attack') returned 40; HP_INTERCEPT payload.by='interceptor', payload.amount=40, payload.remaining=60.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.08.LOG.001 — rtk npm test -- barrier.ts: 15/15",
+    "rtk npm test: 3352 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

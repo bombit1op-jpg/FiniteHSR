@@ -166,21 +166,24 @@ function ultResolver(): Case[] {
   const halfUlt = half.logger.events.filter(e => e.type === 'ABILITY_USED' && e.payload?.action === 'ultimate').length
   const halfFull = half.logger.events.some(e => e.type === 'ENERGY_FULL')
 
-  // non-Energy kit (Acheron, Slashed Dream): the cast pays the gauge (ENERGY_LOSS ult_cost)
-  // but must NOT get the generic sp_base +5 refund — Energy.md: she does not use the Energy system
+  // non-Energy kit (Acheron, Slashed Dream): explicit energyStartFrac seeds rt.sd; Energy stays 0
   const ach = prepareBattle({
-    team: [{ kitId: 'acheron', name: 'Acheron' }],
+    team: [{ kitId: 'acheron', name: 'Acheron', energyStartFrac: 1 }],
     enemy: { name: 'Dummy', count: 1, hp: 6_000_000, spd: 100, level: 80, toughness: 300, weaknesses: ['Lightning'] },
     cycles: 3, seed: 9, log: { debug: 7 },
   })
   ach.start()
+  const achUnit = ach.roster.find(u => u.kitId === 'acheron')!
   const loss = ach.logger.events.some(e => e.type === 'ENERGY_LOSS' && e.payload?.reason === 'ult_cost')
   const refund = ach.logger.events.some(e => e.type === 'ENERGY_GAIN' && e.payload?.n === 5)
+  const ult = ach.logger.events.some(e => e.type === 'ABILITY_USED' && e.source === 'Acheron' && e.payload?.action === 'ultimate')
 
   return [
     t.ok('half-threshold kit ults without ever reaching full energy', halfUlt > 0 && !halfFull,
       `ults=${halfUlt} energyFull=${halfFull}`),
-    t.ok('non-Energy kit pays the gauge (ENERGY_LOSS ult_cost)', loss, String(loss)),
+    t.ok('non-Energy kit has no Energy gauge', achUnit.maxEnergy === 0, `${achUnit.energy}/${achUnit.maxEnergy}`),
+    t.ok('non-Energy kit casts via its custom gauge', ult, String(ult)),
+    t.ok('non-Energy kit pays no ENERGY_LOSS ult_cost', !loss, String(loss)),
     t.ok('non-Energy kit gets no generic +5 refund', !refund, `refund=${refund}`),
   ]
 }

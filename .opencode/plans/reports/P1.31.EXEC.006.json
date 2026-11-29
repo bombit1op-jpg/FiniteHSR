@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.31.EXEC.006",
+  "task": "P1.31 Healing — проверить formula, OHB, incoming heal, overheal, source attribution.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Outgoing Healing Boost.md:9,11; docs/combat_mechanics/Healing.md:11",
+  "expected": "When heal() is called without src, the current actor is the healer; Natasha A4 10% plus fallback_ohb 25% gives 1350 on 1000 healing.",
+  "actual": "Probe set currentActor=Natasha with fallback_ohb(outHeal=0.25) and called s.heal(h,1000). HEAL_CALCULATED ohb included 0.35, HEAL_APPLIED.amount=1350, HEAL_APPLIED.sourceId=Natasha.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.31.EXEC.006 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 12/12",
+    "rtk npm test: 3587 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

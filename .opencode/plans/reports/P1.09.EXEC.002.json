@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.09.EXEC.002",
+  "task": "P1.09 Break Effect — проверить BE источники, cap, break/superbreak/д的花? перевести: проверить вклад BE в Break DMG и Super Break.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Break Effect/text; docs/combat_mechanics/Toughness.md#Weakness Break",
+  "expected": "Quantum Weakness Break action delay = 20% x (1+BE); Imaginary Weakness Break action delay = 30% x (1+BE); universal 25% break delay remains separate.",
+  "actual": "ACTION_DELAY events from applyBreakDebuff: BE=1 Quantum payload.pct=0.4, Imaginary payload.pct=0.6; BE=0 baselines 0.2 and 0.3. Values match raw 20%/30% x (1+BE).",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.09.EXEC.002 — rtk npm test -- break-effect.ts: 17/17",
+    "rtk npm test: 3370 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

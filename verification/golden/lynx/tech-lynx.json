@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Lynx|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|-|Lynx|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Lynx|-|-|-",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"

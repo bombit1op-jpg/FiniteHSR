@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.25.DMG.003",
+  "task": "P1.25 Elation DMG — проверить отдельный damage pipeline и tags.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Elation DMG.md:9,17; hsr-data/data/combat_mechanics.json Punchline",
+  "expected": "Punchline Multiplier = 1 + P×5/(P+240). At Punchline 100 the expected multiplier is 1 + 500/340 = 2.470588; the shared team pool must reach elationHit.",
+  "actual": "Simulator probe: base=1752.000, pool=4329.000, ratio=2.470890; expected=2.470588; tolerance 0.01. Case passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.25.DMG.003 in tests/regression/elation-dmg.ts",
+    "rtk npm test -- elation-dmg.ts: 8/8",
+    "rtk npm test: 3517 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

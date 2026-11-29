@@ -64,6 +64,7 @@ export default () => {
 
   const pb = pieceBadge('passerby', 'head')
   const pieceImg = pb.querySelector('img')?.getAttribute('src') ?? ''
+  const pieceIconWidth = pb.querySelector('img')?.getAttribute('width') ?? ''
   const pieceHasIcon = pieceImg === slotUrl && pieceImg.startsWith('/icons/relicpieces/')
   updatePieceBadge(pb, '', 'head')
   const pieceEmptyFallback = pb.querySelector('img') === null && (pb.textContent ?? '').includes('?')
@@ -80,7 +81,7 @@ export default () => {
     raw('no invented / hotlinked URLs — every src is a local /icons path', noInvented, [imgSrc, gearBadgeImg].join(' ')),
     raw('piece art resolves for a set+slot, planar slot unknown on a cavern set', slotOk && planarUndefined, `${slotUrl}/${planarUrl}`),
     raw('unknown or empty set id yields no piece url, no throw', unknownSet && emptySet, `${unknownSet}/${emptySet}`),
-    raw('piece badge renders the resolved icon; empty set falls back to a chip', pieceHasIcon && pieceEmptyFallback, pieceImg),
+    raw('piece badge renders the resolved 48px icon; empty set falls back to a chip', pieceHasIcon && pieceEmptyFallback && pieceIconWidth === '48', `${pieceImg} width=${pieceIconWidth}`),
     raw('piece art never invents a URL — every src is a local /icons/relicpieces path', pieceNoInvented, pieceImg),
   ]
 }

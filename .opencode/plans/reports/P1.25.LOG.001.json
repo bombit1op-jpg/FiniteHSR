@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.25.LOG.001",
+  "task": "P1.25 Elation DMG — проверить отдельный damage pipeline и tags.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Elation DMG.md:5,9,27; src/core/battlelog.ts DmgTrace",
+  "expected": "Damage trace must keep kind='elation', type='elation', boost=0, noBoost=true, and expose vulnElation 0.2 + vulnAll 0.1 as combined vuln 0.3 without leaking boosted damage stages.",
+  "actual": "Direct trace probe: {\"who\":\"ally\",\"foe\":\"enemy\",\"kind\":\"elation\",\"elem\":\"Fire\",\"type\":\"elation\",\"whoId\":\"ally\",\"foeId\":\"enemy\",\"atkLvl\":80,\"foeLvl\":95,\"stat\":1,\"mult\":1000,\"flat\":0,\"vsBroken\":1,\"noBoost\":true,\"critRate\":1,\"critDmg\":1,\"critBonus\":0,\"crit\":true,\"boost\":0,\"weaken\":0,\"defPen\":0,\"res\":0,\"resAll\":0,\"resRed\":0,\"resPen\":0,\"resMult\":1,\"vuln\":0.30000000000000004,\"mit\":0,\"mitMult\":1,\"broken\":true,\"final\":0,\"dmg\":1209}. Case passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.25.LOG.001 in tests/regression/elation-dmg.ts",
+    "rtk npm test -- elation-dmg.ts: 8/8",
+    "rtk npm test: 3517 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

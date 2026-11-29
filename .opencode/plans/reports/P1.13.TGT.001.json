@@ -1,0 +1,19 @@
+{
+  "checkId": "P1.13.TGT.001",
+  "task": "P1.13 CRIT Rate — проверить caps, conditional rate, force crit, guarantee window.",
+  "layer": "TGT",
+  "rawRef": "hsr-data/data/lightcones.json#/23007/refinements (Incessant Rain); #/21003/refinements (Only Silence Remains); #/20016/refinements (Mutual Demise)",
+  "expected": "Incessant Rain grants CRIT Rate only against targets with at least 3 debuffs: 0 at 2 debuffs, 0.12 at S1 and 0.2 at S5. Only Silence Remains grants 0.12 with at most 2 enemies and 0 with 3. Mutual Demise grants 0.24 at S5 only while wearer HP fraction is below 0.8, and 0 at full HP.",
+  "actual": "hitMods probe: rain=0/0.12/0.2 silence=0.12/0 demise=0.24/0. Target debuff count, living-enemy count and wearer HP gate all matched raw refinement params.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.13.TGT.001 — rtk npm test -- crit-rate.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 47/47",
+    "rtk npm test: 3414 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

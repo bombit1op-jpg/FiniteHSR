@@ -158,31 +158,32 @@ function summonGm(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   return gmU
 }
 
+function jointE6Bonus(actor: Unit): number {
+  const spd = eff(actor).spd
+  return spd > 320 ? 0.6 : spd > 240 ? 0.3 : spd > 160 ? 0.1 : 0
+}
+
 /** Joint ATK "Slash by a Thousandfold Kiss" (enhanced Supreme Basic, Blast):
  *  Aglaea + Garmentmaker hit the target with their OWN stats. Cannot recover SP. */
 function jointAtk(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const rt = sim.rt(u)
-  let e6 = 0
-  if (eid >= 6 && rt.supreme === true) {
-    const spd = eff(u).spd
-    e6 = spd > 320 ? 0.6 : spd > 240 ? 0.3 : spd > 160 ? 0.1 : 0
-  }
-  const m = 1 + e6
+  const ownerMul = 1 + (eid >= 6 && rt.supreme === true ? jointE6Bonus(u) : 0)
   const gm = garmentmakerOf(sim, u)
   if (gm) stitch(sim, u, target, ctx) // designate the marked enemy BEFORE hits
   // 140208.notes: EACH actor reduces 10 Toughness on the main target and 5 on the
   // adjacent ones. toughDmg is applied once per attack by hitDigit, so the two
   // hitBlast calls sum to 20 main / 10 adjacent — not 40/20.
   sim.hitBlast(u, target,
-    { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en', lv.basic) * m, toughDmg: 10, label: 'Joint ATK (main)', split: [0.25, 0.25, 0.25, 0.25] },
-    { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a2', lv.basic) * m, toughDmg: 5, label: 'Joint ATK (adj)' })
+    { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en', lv.basic) * ownerMul, toughDmg: 10, label: 'Joint ATK (main)', split: [0.25, 0.25, 0.25, 0.25] },
+    { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a2', lv.basic) * ownerMul, toughDmg: 5, label: 'Joint ATK (adj)' })
   if (gm) {
     refreshGm(sim, u, gm, ctx)
+    const gmMul = 1 + (eid >= 6 && rt.supreme === true ? jointE6Bonus(gm) : 0)
     sim.hitBlast(gm, target,
-      { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a3', lv.basic) * m, toughDmg: 10, label: 'Joint ATK (main)' },
-      { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a4', lv.basic) * m, toughDmg: 5, label: 'Joint ATK (adj)' })
+      { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a3', lv.basic) * gmMul, toughDmg: 10, label: 'Joint ATK (main)' },
+      { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a4', lv.basic) * gmMul, toughDmg: 5, label: 'Joint ATK (adj)' })
     // Joint ATK is Aglaea AND Garmentmaker attacking together, so GM's own "attacked an
     // enemy afflicted with Seam Stitch" trigger fires too. The target was stitched at the
     // top of jointAtk, so the gate holds by construction. Separate from the Thorned Snare
@@ -243,7 +244,7 @@ export const aglaeaKit: KitDef = {
       // here would double-count (measured 5+5=10 against the reference sheet's 5).
       u.energy = 0
       const gm = summonGm(sim, u, ctx)
-      if (gm) sim.hpChange(gm, gm.maxHp - gm.hp, 'heal') // already on field → restore HP to max
+      if (gm && gm.hp < gm.maxHp) sim.heal(gm, gm.maxHp - gm.hp, u) // already on field → restore HP to max
       rt.supreme = true
       refreshSupSpd(sim, u, ctx)
       refreshMyopic(sim, u, ctx)
@@ -271,7 +272,7 @@ export const aglaeaKit: KitDef = {
       const gm = summonGm(sim, u, ctx)
       if (gm) {
         const heal = gm.maxHp * mult('aglaea', 'skill', lv.skill)
-        sim.heal(gm, heal)
+        sim.heal(gm, heal, u)
         sim.log(`${u.name} Skill: Garmentmaker regains ${heal.toFixed(0)} HP`)
         // "If absent, summons GM and makes this unit immediately take action"
         if (absent) { sim.grantExtraTurn(u); sim.log(`${u.name} Skill: GM summoned — immediate action`) }
@@ -588,9 +589,9 @@ function healAlliesExceptIca(sim: SimApi, u: Unit, healAll: number, healIca: num
   const snap = hpSnapshot(sim)
   for (const a of sim.allies('ally')) {
     if (isIca(sim, a, u.id)) {
-      if (healIca > 0) healOut(sim, a, healIca)
+      if (healIca > 0) healOut(sim, a, healIca, u)
     } else if (a.kind !== 'summon' && a.id !== `ica_${u.id}`) {
-      if (healAll > 0) healOut(sim, a, healAll)
+      if (healAll > 0) healOut(sim, a, healAll, u)
     }
   }
   tallyHeal(sim, u, sumRestored(sim, snap))
@@ -634,7 +635,7 @@ export const hyacineKit: KitDef = {
       const amount = Math.round(eff(u).hp * 0.3) + 600
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.dead) continue
-        sim.heal(a, amount)
+        sim.heal(a, amount, u)
         sim.addBuff(a, { id: 'hyacine_tech_hp', name: 'Day So Right, Life So Fine!', mods: [{ stat: 'hpPct', value: 0.20 }], turns: 2 })
       }
     },
@@ -736,7 +737,7 @@ export const hyacineKit: KitDef = {
     if ((sim.rt(u).afterRain as number) <= 0) return
     const heal = Math.round(eff(u).hp * 0.08)
     const before = attacker.hp
-    healOut(sim, attacker, heal)
+    healOut(sim, attacker, heal, u)
     tallyHeal(sim, u, hpRestored(new Map([[attacker.id, before]]), attacker))
   },
 }
@@ -768,9 +769,9 @@ const MAX_NEWBUD = 34000
 // down, and 0.1 as a raw percent would make the Territory pointless. Breath's 25%-per-launch cost
 // (1140702 #1) then walks the bar 34000 → 25500 → 17000 → 8500 before the payout press.
 const NW_MAX_HP = MAX_NEWBUD
-// Mooncocoon 1140703 #1: allies' "current HP can be reduced down to a minimum of 1, after which
-// Netherwing will bear the HP loss. But Netherwing consumes HP equal to #1% of the original value".
-const MOONCOCOCOON_PCT = 0.05
+// Mooncocoon 1140703 #1 = 5: allies' "current HP can be reduced down to a minimum of 1, after which
+// Netherwing will bear the HP loss." HP.md resolves the same talent as 500% of the original value.
+const MOONCOCOCOON_PCT = 5
 // Netherwing lifespan in turns (Ult 140703 #2 = 3 at every level) and the hard launch bound used by
 // onSummonTurn's final-turn loop (25% cost per launch off a MaxHP that fits 4 launches).
 const NW_LIFESPAN_TURNS = 3
@@ -922,7 +923,6 @@ function armMooncocoon(sim: SimApi, u: Unit, nw: Unit, ctx: KitRuntime): void {
     const cur = sim.find(nw.id)
     if (!cur || cur.dead) { sim.removeLossInterceptor(fn); return 0 }
     const bear = Math.max(0, dmg - (t.hp - 1))
-    if (bear <= 0) return 0
     if (bear <= 0) return 0
     const pay = Math.min(dmg * MOONCOCOCOON_PCT, cur.hp)
     if (pay > 0) sim.hpChange(cur, -pay, 'redirect', { floor: 0 })
@@ -1088,7 +1088,7 @@ export const castoriceKit: KitDef = {
   id: 'castorice',
   name: 'Castorice',
   elem: 'Quantum',
-  energyMax: 99999, // Newbud gate replaces Energy (ultimate costs full Newbud)
+  energyMax: 0, // canon: Castorice does not use Energy; Newbud lives in rt.newbud
   // canon (Energy.md): Castorice does not use the Energy system — Newbud gate mirrors decide;
   // no sp_base +5 after the cast
   ultActivation: { kind: 'ready', check: (sim, u) => {
@@ -1105,7 +1105,8 @@ export const castoriceKit: KitDef = {
       if (nw) nw.hp = Math.round(MAX_NEWBUD * 0.5) // #2: current HP = 50% of max Newbud
       for (const a of sim.allies('ally')) {
         if (a.kind === 'summon' || a.dead) continue
-        sim.hpChange(a, -Math.round(a.hp * 0.4), 'cost') // #1: consumes 40% of current HP
+        const lost = -sim.hpChange(a, -Math.round(a.hp * 0.4), 'cost') // #1: consumes 40% of current HP
+        if (lost > 0) sim.fireAllyHpLoss(a, lost)
       }
       sim.log(`${u.name} Technique: Wail, Death's Herald (Netherwing at ${Math.round(MAX_NEWBUD * 0.5)} HP, allies -40% HP)`)
     },
@@ -1229,6 +1230,7 @@ export const castoriceKit: KitDef = {
     if (action.kind === 'ult') {
       if (rt.newbud! < MAX_NEWBUD) return
       rt.newbud = 0
+      ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       sim.log('Castorice Ultimate (Newbud full): summon Netherwing + Lost Netherland')
       // Skill becomes "Boneclaw" via Netherwing presence; ult just (re)summons + advances
       const nw = netherwingOf(sim, u)
@@ -1253,10 +1255,10 @@ export const castoriceKit: KitDef = {
         drainAllies(sim, u, ctx, 0.40, true)
         for (const e of sim.livingEnemiesOf(u)) {
           const em = e1Mul(e, eid)
-          sim.hit(u, e, { type: 'skill', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'skill_a3', lv.skill)) * em, toughDmg: 15, label: 'Boneclaw (Castorice)' })
+          sim.hit(u, e, { type: 'skill', elem: 'Quantum', statValue: hpBase(sim, u, 1), scaleStat: 'hp', mult: mult('castorice', 'skill_a3', lv.skill) * em, toughDmg: 10, label: 'Boneclaw (Castorice)' })
           // E6: "During Netherwing's attacks, can reduce enemy Toughness regardless of Weakness Types" - the
           // wing's half only (Castоrice's own hit keeps its Quantum weakness typing).
-          sim.hit(nw, e, { type: 'fua', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'skill_a4', lv.skill)) * em, toughDmg: 15, label: 'Boneclaw (Netherwing)', ...(eid >= 6 ? { pierceRatio: 1 } : null) })
+          sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, u, 1), scaleStat: 'hp', mult: mult('castorice', 'skill_a4', lv.skill) * em, toughDmg: 10, label: 'Boneclaw (Netherwing)', ...(eid >= 6 ? { pierceRatio: 1 } : null) })
         }
         sim.log('Castorice Skill: Boneclaw Joint ATK (Netherwing) all enemies')
         // E2: "When using the next Enhanced Skill, Castorice gains 'Newbud' by 30% of max 'Newbud'." Boneclaw is
@@ -1346,7 +1348,7 @@ function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, p
     base: { level: 80, hp: 1, atk: 1, def: 0, spd: 1 },
     hp: 1, maxHp: 1, energy: 0, maxEnergy: 0, av: 0,
     buffs: [], dots: [], toughness: 0, maxToughness: 0, broken: false,
-    weaknesses: [], res: {}, kitId: u.kitId, aggro: Math.round(125 * mult('evernight', 'mem_talent_a2', 1)),
+    weaknesses: [], res: {}, kitId: u.kitId, aggro: 125 * (1 + mult('evernight', 'mem_talent_a2', 1)),
   }
   const rt = sim.rt(evU)
   rt.ownerId = u.id
@@ -1368,7 +1370,6 @@ function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, p
   if (immediate) {
     for (const b of preBuffs ?? []) sim.addBuff(evU, b)
     sim.grantExtraTurn(evU)
-    // grantExtraTurn leaves av=0 → would act again on the next loop pass;
     // real kit: after the immediate action Evey returns to her own SPD-160 turn.
     evU.av = sim.baseAv(evU)
   } else {
@@ -1417,7 +1418,6 @@ function gainMemoria(sim: SimApi, u: Unit, ctx: KitRuntime, base: number): void 
     rt.everImmediate = true
     sim.log(`${u.name}: Memoria full — Evey immediately takes action`)
     sim.grantExtraTurn(eve)
-    // grantExtraTurn leaves av=0 → would act again on the next loop pass
     eve.av = sim.baseAv(eve)
   }
 }
@@ -1491,10 +1491,10 @@ function applyE6(sim: SimApi, u: Unit): void {
 function a0Ability(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const cost = Math.max(0, Math.round(eff(u).hp * 0.05))
   if (cost > 0) {
-    sim.hpChange(u, -cost, 'cost')
-    sim.fireAllyHpLoss(u, cost)
+    const actual = -sim.hpChange(u, -cost, 'cost')
+    if (actual > 0) sim.fireAllyHpLoss(u, actual)
     onHpLoss(sim, u, ctx)
-    sim.log(`${u.name} A0: loses ${cost} HP (5% current)`)
+    sim.log(`${u.name} A0: loses ${actual} HP (5% current)`)
   }
   const eve = eveyOf(sim, u)
   const cd = 0.15
@@ -1536,10 +1536,10 @@ function doSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const cdBuff = (): Buff => ({ id: 'ev_skill_cd', name: 'Day Gently Slips', sourceId: u.id, tickOnSource: true, mods: [{ stat: 'critDmg', value: cdMul }], turns, maxStacks: 1 })
   if (!eve) {
     if (cost > 0) {
-      sim.hpChange(u, -cost, 'cost')
-      sim.fireAllyHpLoss(u, cost)
+      const actual = -sim.hpChange(u, -cost, 'cost')
+      if (actual > 0) sim.fireAllyHpLoss(u, actual)
       onHpLoss(sim, u, ctx)
-      sim.log(`${u.name} Skill: consumes ${cost} HP to summon Evey`)
+      sim.log(`${u.name} Skill: consumes ${actual} HP to summon Evey`)
     }
     const cnt = remembranceCount(sim)
     const cb = cnt >= 4 ? 0.65 : cnt === 3 ? 0.5 : cnt === 2 ? 0.15 : 0.05
@@ -1548,7 +1548,7 @@ function doSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   } else {
     // Evey already on field → restore it (heal 50% of its Max HP, Skill #4)
     const heal = eve.maxHp * mult('evernight', 'skill_a4', lv.skill)
-    sim.heal(eve, heal)
+    sim.heal(eve, heal, u)
     sim.log(`${u.name} Skill: Evey regains ${heal.toFixed(0)} HP`)
   }
   for (const s of allySummons(sim)) {
@@ -1670,7 +1670,7 @@ export const evernightKit: KitDef = {
     sim.rt(u).darkestRiddle = 0
     sim.rt(u).everImmediate = false
     const eve = summonEvey(sim, u, ctx, false)
-    if (eve) sim.heal(eve, eve.maxHp)
+    if (eve) sim.heal(eve, eve.maxHp, u)
     applyE2(sim, u)
     applyE4(sim, u)
     applyE6(sim, u)
@@ -1819,11 +1819,10 @@ function iceResPen(sim: SimApi, u: Unit): number {
   return Math.max(0, Math.min(60, eff(u).spd - 180)) * 0.02
 }
 
-/** Cyrene's "energy" IS the Recollection pool (energyMax 24). Clamp at max.
- *  pompay: canon overflow up to +27 (talent_a3) — inert in sim, Reunion only drains 12. */
-function gainRec(u: Unit, n: number): void {
-  const cap = u.maxEnergy > 0 ? u.maxEnergy : 24
-  u.energy = Math.min(cap, u.energy + n)
+/** Cyrene's Recollection lives in rt.cyRec; ULT_REQ is the cap. Canon overflow up to +27 is inert. */
+function gainRec(sim: SimApi, u: Unit, n: number): void {
+  const rt = sim.rt(u)
+  rt.cyRec = Math.min(ULT_REQ, ((rt.cyRec as number) ?? 0) + n)
 }
 
 function demiurgeOf(sim: SimApi, u: Unit): Unit | undefined {
@@ -1831,8 +1830,7 @@ function demiurgeOf(sim: SimApi, u: Unit): Unit | undefined {
 }
 
 /** Demiurge immediate action: grantExtraTurn acts inline; then park it off-timeline (SPD 0, no
- *  onSummonTurn → an av=0 timeline pass would only log "no summon turn"). baseAv reset avoids
- *  that zero-AV pass also firing cyrene onTurnStart hooks on the Demiurge. */
+ *  onSummonTurn). baseAv reset avoids a zero-AV pass firing Cyrene onTurnStart hooks on Demiurge. */
 function demiAct(sim: SimApi, demi: Unit): void {
   sim.grantExtraTurn(demi)
   if (!demi.dead) demi.av = sim.baseAv(demi)
@@ -1886,7 +1884,7 @@ function consumeFuture(sim: SimApi, actor: Unit, cy: Unit): void {
   if (actor === cy || actor.kind !== 'char' || actor.dead) return
   if (!sim.hasBuff(actor, 'cy_future')) return
   sim.removeBuff(actor, 'cy_future')
-  gainRec(cy, 1)
+  gainRec(sim, cy, 1)
   const rt = sim.rt(cy)
   const set = (rt.cyDistinct as Set<string>) ?? new Set<string>()
   rt.cyDistinct = set
@@ -1980,7 +1978,7 @@ function demiurgeTurn(sim: SimApi, demi: Unit): void {
   let bounces = ((rt.cyDistinct as Set<string>) ?? new Set<string>()).size
   let bm = mult('cyrene', 'mem_skill_en15', lv.skill)
   if (eid >= 4) bm += Math.min(E4_CAP, ((rt.cyOdeStacks as number) ?? 0)) * E4_STEP
-  if (eid >= 1) { bounces += 12; gainRec(owner, 6); sim.log(`Cyrene E1: Ode to Ego +6 Recollection`) }
+  if (eid >= 1) { bounces += 12; gainRec(sim, owner, 6); sim.log(`Cyrene E1: Ode to Ego +6 Recollection`) }
 
   sim.hitAoe(demi, {
     type: 'fua', elem: 'Ice', mult: mult('cyrene', 'mem_skill', lv.skill),
@@ -2037,7 +2035,7 @@ export const cyreneKit: KitDef = {
   id: 'cyrene',
   name: 'Cyrene',
   elem: 'Ice',
-  energyMax: 24,
+  energyMax: 0, // canon: Cyrene does not use Energy; Recollection lives in rt.cyRec
   // #141216 "Peace at West Wind's End" (Technique): deploys the Skill's Elysium Zone.
   technique: {
     name: "Peace at West Wind's End",
@@ -2052,34 +2050,37 @@ export const cyreneKit: KitDef = {
   // canon (Energy.md): Cyrene does not use the Energy system — Recollection gate mirrors decide
   // (Ripples state halves the cost to 12), no sp_base +5 after the cast
   ultActivation: { kind: 'ready', check: (sim, u) => {
-    const rt = sim.rt(u) as { cyRipples?: boolean }
-    return rt.cyRipples === true ? u.energy >= ULT_COST : u.energy >= ULT_REQ
+    const rt = sim.rt(u) as { cyRipples?: boolean; cyRec?: number }
+    const rec = (rt.cyRec as number) ?? 0
+    return rec >= (rt.cyRipples === true ? ULT_COST : ULT_REQ)
   } },
   ultConsumption: 'none',
   base: { ...PROG.cyrene.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Remembrance' },
   onStart(sim, u, ctx) {
     if (u.kind !== 'char') return
     u.aggro = 100
+    if (typeof ctx.energyStartFrac === 'number') sim.rt(u).cyRec = Math.min(ULT_REQ, Math.floor(ULT_REQ * ctx.energyStartFrac))
     const eid = (ctx.eidolon as number) ?? 0
-    if (eid >= 2) { gainRec(u, 12); sim.log(`Cyrene E2: battle-start +12 Recollection`) }
+    if (eid >= 2) { gainRec(sim, u, 12); sim.log(`Cyrene E2: battle-start +12 Recollection`) }
     // A2 "Ripples Across Time": +2/3/6 Rec by Chrysos Heir / Remembrance teammates (excl. Cyrene)
     const heirs = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== u.id &&
       (a.base.path === 'Remembrance' || CHRYSOS.has(a.kitId ?? ''))).length
-    if (heirs >= 3) { gainRec(u, 6); sim.log(`Cyrene A2: ${heirs} Chrysos/Remembrance ally(ies) → +6 Recollection`) }
-    else if (heirs === 2) { gainRec(u, 3); sim.log(`Cyrene A2: ${heirs} Chrysos/Remembrance ally(ies) → +3 Recollection`) }
-    else if (heirs === 1) { gainRec(u, 2); sim.log(`Cyrene A2: 1 Chrysos/Remembrance ally → +2 Recollection`) }
+    if (heirs >= 3) { gainRec(sim, u, 6); sim.log(`Cyrene A2: ${heirs} Chrysos/Remembrance ally(ies) → +6 Recollection`) }
+    else if (heirs === 2) { gainRec(sim, u, 3); sim.log(`Cyrene A2: ${heirs} Chrysos/Remembrance ally(ies) → +3 Recollection`) }
+    else if (heirs === 1) { gainRec(sim, u, 2); sim.log(`Cyrene A2: 1 Chrysos/Remembrance ally → +2 Recollection`) }
     applyAura(sim, u)
     a3Gate(sim, u)
     applyFuture(sim, u)
   },
   decide(sim, u, ctx) {
     if (u.kind === 'summon') return { kind: 'basic' }
-    const rt = sim.rt(u)
-    if (rt.cyRipples === true) return { kind: u.energy >= ULT_COST ? 'ult' : 'basic' } // Reunion at First Sight
+    const rt = sim.rt(u) as { cyRipples?: boolean; cyRec?: number }
+    const rec = (rt.cyRec as number) ?? 0
+    if (rt.cyRipples === true) return { kind: rec >= ULT_COST ? 'ult' : 'basic' } // Reunion at First Sight
     // Партнёрский буфф выдаёт УЛЬТА (Verse ◦ Vow ∞), не навык, поэтому буфф-first = дойти до ульты:
     // ульта стоит первым, а навык (3 Recollection, свой урон 0) и так предпочитается базовому
     // урону, пока SP есть. После Verse (Ripples) — только свой урон (Enhanced Basic).
-    if (u.energy >= ULT_REQ) return { kind: 'ult' }
+    if (rec >= ULT_REQ) return { kind: 'ult' }
     if (sim.sp() >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
   },
@@ -2092,10 +2093,12 @@ export const cyreneKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
+      const rec = ((rt.cyRec as number) ?? 0)
       if (rt.cyRipples === true) {
         // Reunion at First Sight — Ripples-state ult, drains 12, Demiurge extra turn + Story.
-        if (u.energy < ULT_COST) return
-        u.energy -= ULT_COST
+        if (rec < ULT_COST) return
+        rt.cyRec = rec - ULT_COST
+        ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
         const demi = demiurgeOf(sim, u)
         if (demi) demiAct(sim, demi)
         gainStory(sim, u)
@@ -2103,8 +2106,9 @@ export const cyreneKit: KitDef = {
         return
       }
       // Verse ◦ Vow ∞ — once per battle: summon Demiurge, Ripples state, permanent Zone.
-      if (u.energy < ULT_REQ) return
-      u.energy -= ULT_COST
+      if (rec < ULT_REQ) return
+      rt.cyRec = rec - ULT_COST
+      ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       rt.cyVerseUsed = true
       rt.cyRipples = true
       rt.cyZone = Infinity
@@ -2138,7 +2142,7 @@ export const cyreneKit: KitDef = {
 
     if (rt.cyRipples === true) {
       // Enhanced Basic "To Love and Tomorrow ♪" — only ability usable in Ripples, cannot recover SP.
-      gainRec(u, mult('cyrene', 'basic_en_a2', lv.basic))
+      gainRec(sim, u, mult('cyrene', 'basic_en_a2', lv.basic))
       const t = lowestHp_cyrene(sim, u)!
       sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic_en_a3', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'To Love and Tomorrow (single)' })
       sim.hitAoe(u, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic_en', lv.basic), scaleStat: 'hp', toughDmg: 5, label: 'To Love and Tomorrow (AoE)' })
@@ -2146,7 +2150,7 @@ export const cyreneKit: KitDef = {
     }
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
-      gainRec(u, mult('cyrene', 'skill_a3', lv.skill))
+      gainRec(sim, u, mult('cyrene', 'skill_a3', lv.skill))
       rt.cyZone = mult('cyrene', 'skill_a2', lv.skill)
       sim.log(`${u.name} Skill: deploys Elysium Zone (${rt.cyZone} turns, True DMG ${(mult('cyrene', 'skill', lv.skill) * 100).toFixed(0)}%)`)
       return
@@ -2154,7 +2158,7 @@ export const cyreneKit: KitDef = {
 
     // Basic "Lo, Hope Takes Flight!"
     sim.gainSp(1)
-    gainRec(u, mult('cyrene', 'basic_a2', lv.basic))
+    gainRec(sim, u, mult('cyrene', 'basic_a2', lv.basic))
     const t = lowestHp_cyrene(sim, u)!
     sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'Lo, Hope Takes Flight!' })
   },
@@ -2440,8 +2444,8 @@ export const trailblazerRemembranceKit: KitDef = {
       rt.tbRemEpic = epic - 1
       sim.gainEnergy(u, 20)
       for (const e of [...sim.livingEnemiesOf(u)]) {
-        sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult('trailblazer_remembrance', 'basic_en', lv.basic), toughDmg: 20, label: 'Script Tomorrow (TB)' })
-        sim.hit(mem, e, { type: 'basic', elem: 'Ice', mult: mult('trailblazer_remembrance', 'basic_en_a2', lv.basic), toughDmg: 10, label: 'Script Tomorrow (Mem)' })
+        sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult('trailblazer_remembrance', 'basic_en', lv.basic), toughDmg: 5, label: 'Script Tomorrow (TB)' })
+        sim.hit(mem, e, { type: 'basic', elem: 'Ice', mult: mult('trailblazer_remembrance', 'basic_en_a2', lv.basic), toughDmg: 5, label: 'Script Tomorrow (Mem)' })
       }
       addMemCharge(sim, u, mult('trailblazer_remembrance', 'basic_en_a3', 1) * 100, mem)
       return
@@ -2495,11 +2499,11 @@ export const trailblazerRemembranceKit: KitDef = {
   },
 
   // Mem Charge: every 10 energy all allies gain → +1% charge
-  onAllyEnergy(sim, _unit, base, _ctx) {
+  onAllyEnergy(sim, _unit, _amount, gained) {
     const owner = sim.allies('ally').find(a => a.kitId === 'trailblazer_remembrance' && !a.dead)
     if (!owner) return
     const rt = sim.rt(owner)
-    rt.tbRemEnergyTotal = ((rt.tbRemEnergyTotal as number) ?? 0) + base
+    rt.tbRemEnergyTotal = ((rt.tbRemEnergyTotal as number) ?? 0) + gained
     const prev = (rt.tbRemEnergySeen as number) ?? 0
     const crossings = Math.floor((rt.tbRemEnergyTotal as number) / 10) - prev
     if (crossings > 0) {

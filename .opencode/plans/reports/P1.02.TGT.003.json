@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.02.TGT.003",
+  "task": "P1.02 Aggro — проверить targeting weight, taunt/forced target, aggro buffs.",
+  "layer": "TGT",
+  "rawRef": "docs/combat_mechanics/Aggro.md#96; docs/combat_mechanics/Aggro.md#86; hsr-data/characters.json#Boothill/Skill: Sizzlin' Tango",
+  "expected": "Boothill Skill forces him and one enemy into Standoff; the Standoff enemy is Taunted until Standoff ends, then the forced target must be cleared.",
+  "actual": "Focused probe tests/regression/aggro.ts::P1.02.TGT.003: log contains `enters the Standoff (Taunt`; runtime `targetOverrides` entries with `sourceId=boothill.id` = 0 after Standoff end with weak-enemy fixture.",
+  "deviation": "Before fix: Standoff dealt extra DMG but created no forced-target override; adding only creation would leak it past Standoff end.",
+  "rootCause": "src/core/kits/hunt.ts:1192 (setStandoff) created no `addTargetOverride`; :1203-1209 (clearStandoff) had no source-aware cleanup.",
+  "fix": "TGT layer: added `sim.addTargetOverride(target, u, Infinity)` at src/core/kits/hunt.ts:1192 and `sim.removeTargetOverridesFrom(u.id)` at :1209, with Taunt in the existing log line.",
+  "verification": [
+    "P1.02.TGT.003",
+    "npm test -- aggro",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm test",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

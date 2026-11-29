@@ -14,6 +14,7 @@
   "DEBUFF_APPLIED|-|Mob #2|-|- [1,42,Infinity]",
   "BUFF_APPLIED|-|The Herta|-|- [1,Infinity]",
   "BUFF_APPLIED|-|Herta|-|- [1,Infinity]",
+  "BUFF_APPLIED|-|Herta|-|- [1,Infinity]",
   "DEBUFF_APPLIED|-|Mob #1|-|- [26,42,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]",

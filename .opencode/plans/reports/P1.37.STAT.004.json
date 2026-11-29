@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.STAT.004",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md; src/core/kits/elation.ts#rt_aventurine_waveflair",
+  "expected": "AW runtime must not hold the Aha SPD bonus; Aha owns the runtime bonus and AW has no spdFlat buff from BA1.",
+  "actual": "probe after manual Aha Instant and FUA: runtime(AW) has no ahaSpdBonus; AW buffs = traces + duran_merit only, no aw_a1_aha_spd; runtime(Aha) = {}; runtime(AW).merit=1; EVT10 ACTION_START / EVT11 ABILITY_USED confirm the FUA path.",
+  "deviation": "Before fix, the SPD bonus lived as a spdFlat buff on AW, which leaked the Aha-lifetime effect into AW's permanent stat sources.",
+  "rootCause": "src/core/kits/elation.ts previously attached aw_a1_aha_spd to AW instead of writing to runtime(Aha).",
+  "fix": "STAT: runtime bonus moved to Aha at src/core/kits/elation.ts:1286-1288 and read by ahaSync src/core/simulator.ts:920-922; regression P1.37.STAT.004 added.",
+  "verification": [
+    "focused check P1.37.STAT.004 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

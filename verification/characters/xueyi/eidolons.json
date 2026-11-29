@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Xueyi/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ranks. E1 Dvesha, Not Evanescent: FUA (Karmic Perpetuation) DMG +40%, hit mult 0.9->1.26. E2 Klesha, Severed From the Root: when the FUA's Weakness-reduction triggers Quantum Break, Xueyi heals 5% Max HP (HEAL_APPLIED amount 590). E3 Skill Lv.+2 / Basic Lv.+1: Iniquity Obliteration (main) 1.4->1.54, basic 0.4->0.44. E4 Karma, Severed: Ultimate grants +40% Break Effect 2 turns (xueyi_e4 be 0.4). E5 Ult Lv.+2 / Talent Lv.+2: Divine Castigation 4.0->4.4496, FUA 1.26->1.386. E6 Saṃsāra, the Endless Cycle: Karma max 8->6, so the FUA fires more often (count 9->12)."
+    "note": "Cumulative ranks. E1 Dvesha, Not Evanescent: FUA (Karmic Perpetuation) DMG +40%, hit mult 0.9->1.26. E2 Klesha, Severed From the Root: when the FUA's Weakness-reduction triggers Quantum Break, Xueyi heals 5% Max HP (HEAL_APPLIED amount 590). E3 Skill Lv.+2 / Basic Lv.+1: Iniquity Obliteration (main) 1.4->1.54, basic 0.4->0.44. E4 Karma, Severed: Ultimate grants +40% Break Effect 2 turns (xueyi_e4 be 0.4). E5 Ult Lv.+2 / Talent Lv.+2: Divine Castigation 4.0->4.4496, FUA 1.26->1.386. E6 Saṃsāra, the Endless Cycle: Karma max 8->6, so the FUA fires more often (count 21->33)."
   },
   "fixtures": [
     {
@@ -253,8 +253,8 @@
     { "id": "xueyi_e5_ult", "layer": "parameters", "claim": "E5 Ultimate Lv.+2: Divine Castigation 4.0 -> 4.4496.", "fixtures": ["e5", "e6"], "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Divine Castigation" }, "field": "mult", "value": 4.4496, "tol": 0.001, "pick": "first" } },
     { "id": "xueyi_e5_ult_locked", "layer": "parameters", "claim": "Below E5 Divine Castigation stays at 4.0.", "fixtures": ["e0", "e1", "e2", "e3", "e4"], "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Divine Castigation" }, "field": "mult", "value": 4.0, "tol": 0.001, "pick": "first" } },
     { "id": "xueyi_e5_fua", "layer": "parameters", "claim": "E5 Talent Lv.+2: the Karmic Perpetuation FUA rises 1.26 -> 1.386.", "fixtures": ["e5", "e6"], "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Karmic Perpetuation FUA" }, "field": "mult", "value": 1.386, "tol": 0.001, "pick": "first" } },
-    { "id": "xueyi_e6_fua_count", "layer": "interactions", "claim": "E6 Saṃsāra: Karma max 8 -> 6, so the FUA fires more often (12 hits vs 9). Present from E6.", "fixtures": ["e6"], "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "label": "Karmic Perpetuation FUA" }, "value": 12 } },
-    { "id": "xueyi_e6_locked", "layer": "interactions", "claim": "Cumulative unlock: below E6 the FUA fires only 9 times.", "fixtures": ["e0", "e1", "e2", "e3", "e4", "e5"], "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "label": "Karmic Perpetuation FUA" }, "value": 9 } }
+    { "id": "xueyi_e6_fua_count", "layer": "interactions", "claim": "E6 Saṃsāra: Karma max 8 -> 6, so the FUA fires more often (33 hits vs 21). Present from E6.", "fixtures": ["e6"], "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "label": "Karmic Perpetuation FUA" }, "value": 33 } },
+    { "id": "xueyi_e6_locked", "layer": "interactions", "claim": "Cumulative unlock: below E6 the FUA fires 21 times.", "fixtures": ["e0", "e1", "e2", "e3", "e4", "e5"], "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "label": "Karmic Perpetuation FUA" }, "value": 21 } }
   ],
   "golds": []
 }

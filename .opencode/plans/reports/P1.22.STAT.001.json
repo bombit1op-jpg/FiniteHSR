@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.22.STAT.001",
+  "task": "P1.22 Effect RES — проверить target RES и debuff RES раздельно.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Effect RES.md:5,9; docs/combat_mechanics/Debuff RES.md:5,9,382-389; hsr-data/characters.json#/name=Arlan/bonus_abilities/1; hsr-data/characters.json#/name=Huohuo/bonus_abilities/1",
+  "expected": "effectResOf(target) = static Effect RES + effRes buff mods only. debuffResMult(target, kind) multiplies the raw category column by separate buff-based Control RES and DoT Debuff RES sources: Freeze 0.8 × (1 − (0.25 + 0.35)) = 0.32; Burn 0.9 × (1 − 0.5) = 0.45; generic Control 1 − (0.25 + 0.35) = 0.4; uncategorized = 1.",
+  "actual": "Focused probe: effectRes=0.2, freeze=0.32, burn=0.45, control=0.4, uncategorized=1; effRes shred on a separate target resolved to 0. Case passed.",
+  "deviation": "Pre-fix resolver returned Freeze=0.6, Burn=0.9 and had no Control category; it ignored controlRes=0.35 and dotDebuffRes=0.5 buffs, so target-side CC/DoT RES passives never affected landing chance.",
+  "rootCause": "src/core/combat/StatResolver.ts:80-96: DebuffCategory lacked Control; CONTROL_DEBUFFS lacked Control; DOT_DEBUFFS did not exist; debuffResMult read only dr[column] and dr[7]. src/core/entities/Unit.ts:33 lacked controlRes and dotDebuffRes StatKeys.",
+  "fix": "Added Control category, DOT_DEBUFFS, buffSum(u.buffs, 'controlRes') for control debuffs, buffSum(u.buffs, 'dotDebuffRes') for DoT debuffs, and both StatKeys. Every landing roll now goes through this shared resolver.",
+  "verification": [
+    "focused check P1.22.STAT.001 in tests/regression/effect-res.ts",
+    "rtk npm test -- effect-res.ts: 20/20",
+    "rtk npm test: 3492 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: exit true; no failures surfaced",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

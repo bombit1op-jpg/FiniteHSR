@@ -1,11 +1,11 @@
 // Kits of the Elation path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import { levelsOf, manualTarget, decideByPattern, type KitDef, type KitRuntime, type SimApi } from '../kit'
-import type { Unit, Elem } from '../entities/Unit'
+import type { DmgType, Unit, Elem } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { eff } from '../combat/StatResolver'
-import { engageFarming, engagePoolsReset, greatEncore, gainPunchline, isElation, cbElationHit, elationHit, punchlineMult, type CBStack } from '../elation'
+import { engageFarming, engagePoolsReset, greatEncore, gainPunchline, isElation, elationHit, elationSkillHit, punchlineMult, bonusCbElationHit, bonusElationHit, bonusElationSkillHit } from '../elation'
 import { elationLevelMultiplier } from '../combat/LevelMultiplier'
 
 // ===== sparxie  (was sparxie.ts) =====
@@ -20,6 +20,7 @@ function spendSpWithThrill(sim: SimApi, rt: KitRuntime): boolean {
   const thrill = (rt.thrill as number) ?? 0
   if (thrill > 0) {
     rt.thrill = thrill - 1
+    sim.spendEquivalentSp(1, 'Thrill')
     return true
   }
   return sim.spendSp(1)
@@ -68,6 +69,11 @@ export const sparxieKit: KitDef = {
     rt.engageGrand = 3
     rt.engageMinor = 25
     rt.engagePity = 0
+    const atk = eff(u).atk
+    if (atk > 2000) {
+      const elat = Math.min(0.8, Math.floor((atk - 2000) / 100) * 0.05)
+      sim.addBuff(u, { id: 'sparxie_a0', name: 'Sweet! Punchline Signing', mods: [{ stat: 'elation', value: elat }], turns: Infinity })
+    }
     // E6 BuiltDifferent: All-Type RES PEN +20% (permanent)
     if (((ctx.eidolon as number) ?? 0) >= 6) {
       sim.addBuff(u, { id: 'sparxie_e6', name: '#BuiltDifferent #GoingExtinct', mods: [{ stat: 'resPenAll', value: 0.20 }], turns: Infinity })
@@ -85,6 +91,9 @@ export const sparxieKit: KitDef = {
    *  instant) afterwards — see simulator.ahaTurn. */
   onAhaInstant(sim, u, ctx) {
     greatEncore(sim, u, ctx)
+  },
+  onAhaEnd(sim, u, ctx) {
+    if (((ctx.eidolon as number) ?? 0) >= 1) sim.gainPunchline(5, u)
   },
   perform(sim, u, action, ctx) {
     const enemies = sim.livingEnemiesOf(u)
@@ -106,7 +115,7 @@ export const sparxieKit: KitDef = {
       const multUlt = mult('sparxie', 'ult', lv.ult) + mult('sparxie', 'ult_a2', lv.ult) * elation
       for (const e of enemies) sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: multUlt, toughDmg: 15, label: "Party's Wildin'" })
       // Sleight (ult): CB-produced Elation DMG — no CB → no damage
-      for (const e of enemies) cbElationHit(sim, u, e, mult('sparxie', 'talent_a2', lv.ult), 'Sleight (Ult)')
+      for (const e of enemies) bonusCbElationHit(sim, u, e, mult('sparxie', 'talent_a2', lv.ult), 'Sleight (Ult)')
       return
     }
 
@@ -130,8 +139,8 @@ export const sparxieKit: KitDef = {
         { type: 'basic', elem: 'Fire', mult: main, toughDmg: 20, label: 'Bloom (main)' },
         { type: 'basic', elem: 'Fire', mult: adj, toughDmg: 10, label: 'Bloom (adj)' })
       // Sleight (main/adj): CB-produced Elation DMG — no CB → no damage
-      cbElationHit(sim, u, t, mult('sparxie', 'talent_a3', lv.talent), 'Sleight (main)')
-      cbElationHit(sim, u, t, mult('sparxie', 'talent_a4', lv.talent), 'Sleight (adj)')
+      bonusCbElationHit(sim, u, t, mult('sparxie', 'talent_a3', lv.talent), 'Sleight (main)')
+      bonusCbElationHit(sim, u, t, mult('sparxie', 'talent_a4', lv.talent), 'Sleight (adj)')
       // Talent 150104: "for every 1 instance of Engagement Farming triggered, the Enhanced Basic
       // ATK deals 1 extra instance of #1[f1]% Fire Elation DMG to 1 random attacked enemy target".
       // The Skill itself triggers Engagement Farming once, so the k-th Bloom carries k instances
@@ -140,7 +149,7 @@ export const sparxieKit: KitDef = {
       for (let i = 0; i < stream; i++) {
         const live = sim.livingEnemiesOf(u)
         if (!live.length) break
-        cbElationHit(sim, u, sim.rngPick(live), mult('sparxie', 'talent', lv.talent), `Sleight (stream ${i + 1}/${stream})`, 'Fire', undefined, true)
+        bonusCbElationHit(sim, u, sim.rngPick(live), mult('sparxie', 'talent', lv.talent), `Sleight (stream ${i + 1}/${stream})`, 'Fire')
       }
       rt.engageLeft = (rt.engageLeft as number) - 1
       rt.engageCount = n + 1
@@ -188,12 +197,33 @@ function yaoSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.log(`${u.name} Skill: Decalight Unveils All (zone, Elation share)`)
 }
 
+function yaoElationSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const lv = levelsOf(ctx)
+  const enemies = sim.livingEnemiesOf(u)
+  const pool = sim.punchlinePool()
+  const boost = eid(ctx) >= 6 ? 2 : 1
+  sim.fireElationSkill(u, 'let_thy_fortune')
+  const woe = mult('yao_guang', 'el_skill_a3', lv.talent)
+  const turns = mult('yao_guang', 'el_skill_a4', lv.talent)
+  for (const e of enemies) sim.addBuff(e, { id: 'yg_woe', name: "Woe's Whisper DMG Taken+", mods: [{ stat: 'vulnAll', value: woe }], turns, debuff: true })
+  for (const e of [...sim.allies('enemy')]) {
+    if (!e.dead) elationSkillHit(sim, u, e, mult('yao_guang', 'el_skill_a2', lv.talent) * boost, 'Let Thy Fortune Burst', u.elem, true, pool)
+  }
+  for (let i = 0; i < mult('yao_guang', 'el_skill_a5', lv.talent); i++) {
+    const targets = sim.allies('enemy').filter(x => !x.dead)
+    if (!targets.length) break
+    elationSkillHit(sim, u, sim.rngPick(targets), mult('yao_guang', 'el_skill_a6', lv.talent) * boost, 'Let Thy Fortune (random)', u.elem, true, pool)
+  }
+  sim.gainSp(1)
+}
+
 export const yao_guangKit: KitDef = {
   id: 'yao_guang',
   name: 'Yao Guang',
   elem: 'Physical',
   energyMax: 180,
   base: { ...PROG.yao_guang.base, level: 80, critRate: 0.05, critDmg: 0.5 },
+  cbDurationBonus: 1,
   // 150201 "Untethered Glimmer Sails Far": auto-uses Skill 1× at battle start, no SP.
   technique: {
     name: 'Untethered Glimmer Sails Far',
@@ -205,11 +235,13 @@ export const yao_guangKit: KitDef = {
     if ((ctx.skillPriority as number) < 0) return { kind: 'basic' }
     return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
   },
+  onAhaInstant(sim, u, ctx) {
+    yaoElationSkill(sim, u, ctx)
+  },
   perform(sim, u, action, ctx) {
     const enemies = sim.allies('enemy').filter(e => !e.dead)
     if (!enemies.length) return
     const lv = levelsOf(ctx)
-    const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
@@ -218,39 +250,19 @@ export const yao_guangKit: KitDef = {
       for (const a of sim.allies('ally')) {
         if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_rpen', name: 'Hexagram of Feathered Fortune', mods: [{ stat: 'resPenAll', value: mult('yao_guang', 'ult_a2', lv.ult) }], turns: mult('yao_guang', 'ult_a3', lv.ult) })
       }
-      // Aha gains an extra turn with a fixed Punchline amount; does not consume the pool.
-      const aha: Unit | undefined = (sim as unknown as { aha?: Unit }).aha
+      const fixP = eid(ctx) >= 1 ? 40 : mult('yao_guang', 'ult_a4', lv.ult)
+      const ahaApi = sim as unknown as { aha?: Unit; ahaFixedP?: number }
+      const aha = ahaApi.aha
       if (aha) {
+        ahaApi.ahaFixedP = fixP
         aha.av = 0
-        sim.log(`${u.name}: Aha granted an extra turn`)
         if (eid(ctx) >= 4) {
           for (const a of sim.allies('ally')) {
-            if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_e4', name: 'Auspices Mirrored In Decalight', mods: [{ stat: 'dmgAll', value: 0.5 }], turns: 1 })
+            if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_e4', name: 'Auspices Mirrored In Decalight', mods: [{ stat: 'elSkillDmg', value: 0.5 }], turns: 1, sourceId: aha.id, tickOnSource: true })
           }
         }
+        sim.log(`${u.name}: Aha granted an extra turn (fixed Punchline ${fixP})`)
       }
-      // Elation Skill: Woe's Whisper + AoE Physical Elation DMG + random instances.
-      // Fixed Punchline taken into account (does NOT consume the shared pool).
-      const fixP = eid(ctx) >= 1 ? 40 : mult('yao_guang', 'ult_a4', lv.ult)
-      sim.fireElationSkill(u, 'let_thy_fortune')
-      const woe = mult('yao_guang', 'el_skill_a3', lv.talent)
-      const turns = mult('yao_guang', 'el_skill_a4', lv.talent)
-      for (const e of enemies) sim.addBuff(e, { id: 'yg_woe', name: "Woe's Whisper DMG Taken+", mods: [{ stat: 'vulnAll', value: woe }], turns, debuff: true })
-      const aoeBase = mult('yao_guang', 'el_skill_a2', lv.talent) * (eid(ctx) >= 6 ? 2 : 1)
-      for (const e of [...sim.allies('enemy')]) {
-        if (!e.dead) elationHit(sim, u, e, aoeBase, 'Let Thy Fortune Burst', u.elem, true, fixP)
-      }
-      for (let i = 0; i < mult('yao_guang', 'el_skill_a5', lv.talent); i++) {
-        const pool = sim.allies('enemy').filter(x => !x.dead)
-        if (!pool.length) break
-        elationHit(sim, u, sim.rngPick(pool), mult('yao_guang', 'el_skill_a6', lv.talent) * (eid(ctx) >= 6 ? 2 : 1), 'Let Thy Fortune (random)', u.elem, true, fixP)
-      }
-      // CB granted at the END of the instant — so this Ult's own Elation hits don't self-proc Boon.
-      sim.addCb(u, fixP)
-      const stacks = rt.cbStacks as { pts: number; turns: number }[] | undefined
-      if (stacks?.length) stacks[stacks.length - 1].turns = 3 // A2: CB lasts one more turn
-      sim.log(`${u.name}: Certified Banger ${stacks?.at(-1)?.pts} (${stacks?.at(-1)?.turns} turns)`)
-      sim.gainSp(1) // A1 Poised and Sated: Elation Skill recovers 1 SP
       return
     }
 
@@ -334,7 +346,7 @@ export const yao_guangKit: KitDef = {
     for (let i = 0; i < count; i++) {
       const pool = sim.allies('enemy').filter(x => !x.dead)
       if (!pool.length) break
-      cbElationHit(sim, attacker, sim.rngPick(pool), mult('yao_guang', 'talent', lv.talent), 'Great Boon', attacker.elem, src)
+      bonusCbElationHit(sim, attacker, sim.rngPick(pool), mult('yao_guang', 'talent', lv.talent), 'Great Boon', attacker.elem, src)
     }
     rt.ygBoonBusy = false
   },
@@ -354,7 +366,7 @@ function tbMaxCbHit(sim: SimApi, u: Unit, base: number, label: string): void {
   const merrymake = eff(u).merrymake
   const m = elationLevelMultiplier(u.base.level) * base * (1 + elation) * punchlineMult(hi) * (1 + merrymake)
   for (const e of [...sim.livingEnemiesOf(u)]) {
-    sim.hit(u, e, { type: 'elation', elem: 'Lightning', statValue: 1, mult: m, label })
+    sim.hit(u, e, { type: 'elation', elem: 'Lightning', statValue: 1, mult: m, label, noSeq: true, noAfterAttack: true })
   }
 }
 
@@ -375,8 +387,9 @@ function elationSkill(sim: SimApi, u: Unit, ctx: KitRuntime, pm?: number): void 
   if (enemies.length === 0) return
   const el = eff(u).elation
   const merry = eff(u).merrymake
+  const skill = eff(u).elSkillDmg
   const pmult = pm ?? punchlineMult(sim.punchlinePool())
-  const m = (base: number) => elationLevelMultiplier(u.base.level) * base * (1 + el) * pmult * (1 + merry)
+  const m = (base: number) => elationLevelMultiplier(u.base.level) * base * (1 + el) * pmult * (1 + merry) * (1 + skill)
   const n = mult(TID, 'el_skill', lv.skill) // 8 random-target instances
   for (let i = 0; i < n; i++) {
     const e = sim.rngPick(enemies)
@@ -407,6 +420,14 @@ export const trailblazerElationKit: KitDef = {
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'tb_el_tech', name: 'We Are So Back! (Elation)', mods: [{ stat: 'elation', value: v }], turns: 3 })
       sim.log(`${u.name} Technique: allies +${Math.round(v * 100)}% Elation (3t)`)
     },
+  },
+
+  onStart(sim, u, _ctx) {
+    const atk = eff(u).atk
+    if (atk > 1000) {
+      const elat = Math.min(0.6, Math.floor((atk - 1000) / 200) * 0.1)
+      sim.addBuff(u, { id: 'tb_el_a0', name: 'On Cloud Nine', mods: [{ stat: 'elation', value: elat }], turns: Infinity })
+    }
   },
 
   decide(sim, u, ctx) {
@@ -484,7 +505,7 @@ export const trailblazerElationKit: KitDef = {
     const rt = sim.rt(attacker)
     if (rt.tbElaAtkSeq === sim.attackNo()) return
     rt.tbElaAtkSeq = sim.attackNo()
-    sim.gainEnergy(attacker, mult(TID, 'talent', levelsOf(ctx).talent))
+    sim.gainEnergyFlat(attacker, mult(TID, 'talent', levelsOf(ctx).talent))
     gainPunchline(sim, mult(TID, 'talent_a2', levelsOf(ctx).talent))
   },
 
@@ -522,8 +543,9 @@ function rep(r: KitRuntime): number {
 }
 
 /** Elation DMG whose Elation/Punchline/Merrymake come from `src` while the hit is owned by `owner`. */
-function elationFrom(sim: SimApi, owner: Unit, src: Unit, t: Unit, base: number, elem: Elem, label: string): void {
-  const m = elationLevelMultiplier(owner.base.level) * base * (1 + eff(src).elation) * punchlineMult(sim.punchlinePool()) * (1 + eff(src).merrymake)
+function elationFrom(sim: SimApi, owner: Unit, src: Unit, t: Unit, base: number, elem: Elem, label: string, elSkill = false): void {
+  const skill = elSkill ? eff(src).elSkillDmg : 0
+  const m = elationLevelMultiplier(owner.base.level) * base * (1 + eff(src).elation) * punchlineMult(sim.punchlinePool()) * (1 + eff(src).merrymake) * (1 + skill)
   sim.hit(owner, t, { type: 'elation', elem, statValue: 1, mult: m, label })
 }
 
@@ -605,7 +627,9 @@ export const pearlKit: KitDef = {
       if (v > 0) for (const a of sim.allies('ally')) sim.addBuff(a, { id: 'pearl_e1', name: 'Nestle That Pearl in Uninked Tides', mods: [{ stat: 'elation', value: v }], turns: 999 })
     }
     // E2 Crop That Dappled Dawn: Merrymake all allies' Elation DMG +15%
-    if (eid >= 2) for (const a of sim.allies('ally')) sim.addBuff(a, { id: 'pearl_e2', name: 'Crop That Dappled Dawn', mods: [{ stat: 'merrymake', value: 0.15 }], turns: 999 })
+    if (eid >= 2) for (const a of sim.allies('ally')) {
+      if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'pearl_e2', name: 'Crop That Dappled Dawn', mods: [{ stat: 'merrymake', value: 0.15 }], turns: 999 })
+    }
 
     // Talent Grow Grace from Grit: CB-as-Repellency interceptor + ≤50%-HP DMG-taken −30%
     const pearlRef = u
@@ -686,9 +710,9 @@ export const pearlKit: KitDef = {
       const base = isEl ? mult(PID, 'basic_en', lv.basic) : mult(PID, 'basic_en2', lv.basic)
       for (const e of en) sim.hit(pearl, e, { type: 'basic', elem: 'Ice', scaleStat: 'def', mult: base, toughDmg: 30, label: isEl ? 'Brushstroke: Imagenate the Starry Night' : 'Brushstroke: Render the Great Wave' })
       const heal = sim.effDef(pearl) * mult(PID, 'basic_en_a2', lv.basic) + mult(PID, 'basic_en_a4', lv.basic)
-      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal)
+      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal, pearl)
       const low = sim.lowestHpAlly(pearl)
-      if (low) sim.heal(low, heal)
+      if (low) sim.heal(low, heal, pearl)
       // after attacking: +0.6% Ice Elation DMG using the Archetype's stats
       for (const e of en) elationFrom(sim, attacker, attacker, e, mult(PID, 'ult_a2', lv.ult), 'Ice', 'Deep Learning')
       // Elation-path Archetype: +0.2% Ice Elation DMG while Pearl holds CB
@@ -708,7 +732,7 @@ export const pearlKit: KitDef = {
     if (sim.hasBuff(attacker, 'pearl_el') && r.pearlElSeq !== sim.attackNo()) {
       r.pearlElSeq = sim.attackNo()
       const pct = (r.pearlElPct as number) ?? 0
-      for (const e of sim.livingEnemiesOf(pearl)) elationFrom(sim, attacker, attacker, e, pct, attacker.elem, 'Dissolve Reason into Elation')
+      for (const e of sim.livingEnemiesOf(pearl)) elationFrom(sim, attacker, attacker, e, pct, attacker.elem, 'Dissolve Reason into Elation', true)
       sim.removeBuff(attacker, 'pearl_el')
     }
     r.pearlBusy = false
@@ -777,9 +801,9 @@ export const pearlKit: KitDef = {
       sim.gainEnergy(u, 30)
       addRep(r, mult(PID, 'skill', lv.skill)) // +15 Certified Banger
       const heal = sim.effDef(u) * mult(PID, 'skill_a2', lv.skill) + mult(PID, 'skill_a3', lv.skill)
-      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal)
+      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal, u)
       const low = sim.lowestHpAlly(u)
-      if (low) sim.heal(low, heal)
+      if (low) sim.heal(low, heal, u)
       sim.log(`Pearl Skill: Relume Life's Light (+15 CB, heal ${Math.round(heal)})`)
       return
     }
@@ -830,7 +854,7 @@ function cbElationMin(sim: SimApi, u: Unit, t: Unit, base: number, label: string
   const cb = sim.cbOf(u)
   if (cb <= 0) return
   const m = elationLevelMultiplier(u.base.level) * base * (1 + eff(u).elation) * punchlineMult(Math.max(cb, cbMin)) * (1 + eff(u).merrymake)
-  sim.hit(u, t, { type: 'elation', elem: 'Physical', statValue: 1, mult: m, canCrit: true, label })
+  sim.hit(u, t, { type: 'elation', elem: 'Physical', statValue: 1, mult: m, canCrit: true, label, noSeq: true, noAfterAttack: true })
 }
 
 /** Elation Skill "Scarlet: Elation or Execution": Physical Elation DMG AoE + CB. */
@@ -841,7 +865,7 @@ function elSkill_evanescia(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   applyMerrymake(sim, u, ctx)
   sim.fireElationSkill(u, PID_evanescia)
   const pct = mult(PID_evanescia, 'el_skill_a2', lvl)
-  for (const e of sim.livingEnemiesOf(u)) elationHit(sim, u, e, pct, 'Scarlet: Elation or Execution', 'Physical')
+  for (const e of sim.livingEnemiesOf(u)) elationSkillHit(sim, u, e, pct, 'Scarlet: Elation or Execution', 'Physical')
   const cb = mult(PID_evanescia, 'el_skill', lvl) + (eid >= 1 ? 10 : 0)
   addCb(sim, u, cb, ctx)
   sim.log(`Evanescia Elation Skill: Scarlet: Elation or Execution (${Math.round(pct * 1000) / 10}% Elation AoE, +${cb} CB)`)
@@ -861,7 +885,7 @@ function elSkill_evanescia(sim: SimApi, u: Unit, ctx: KitRuntime): void {
       const base = mult(PID_evanescia, 'talent', lv.talent)
       for (const e of sim.livingEnemiesOf(u)) sim.hit(u, e, { type: 'fua', elem: 'Physical', mult: base, label: 'Master Fox' })
       if (sim.cbOf(u) > 0) {
-        for (const e of sim.livingEnemiesOf(u)) cbElationHit(sim, u, e, mult(PID_evanescia, 'talent_a2', lv.talent), 'Master Fox (CB)', 'Physical')
+        for (const e of sim.livingEnemiesOf(u)) bonusCbElationHit(sim, u, e, mult(PID_evanescia, 'talent_a2', lv.talent), 'Master Fox (CB)', 'Physical')
       }
       for (const e of sim.livingEnemiesOf(u)) {
         sim.applyDebuff(u, e, 1, () => sim.addBuff(e, { id: 'ev_a4_vuln', name: 'Weigh All Truths', mods: [{ stat: 'vulnAll', value: 0.12 }], turns: 3, debuff: true }), 'Weigh All Truths')
@@ -924,6 +948,7 @@ export const evanesciaKit: KitDef = {
     if (eid >= 1) sim.addBuff(u, { id: 'ev_e1', name: 'Home: A Prayer in Dance', mods: [{ stat: 'resPenAll', value: 0.2 }] })
     if (eid >= 2) sim.addBuff(u, { id: 'ev_e2_cd', name: 'Voyage: A Wish for Everbloom', mods: [{ stat: 'critDmg', value: 0.36 }] })
     if (eid >= 4) sim.addBuff(u, { id: 'ev_e4', name: 'Meadow: A Ruin by Vice', mods: [{ stat: 'defIgnore', value: 0.15 }] })
+    if (eid >= 6) applyMerrymake(sim, u, ctx)
     // A2 "Watch All Revels": CRIT Rate +30%
     sim.addBuff(u, { id: 'ev_a2_crit', name: 'Watch All Revels', mods: [{ stat: 'critRate', value: 0.3 }] })
     // Talent: Elation = #5 (20%) of CRIT DMG
@@ -932,18 +957,18 @@ export const evanesciaKit: KitDef = {
   },
 
   /** Talent: Energy <-> Certified Banger, and the 240-Energy "Master Fox" accumulation. */
-  onAllyEnergy(sim, unit, base) {
-  const ev = evanesciaOf(sim)
-    if (!ev || unit.id !== ev.id || base <= 0) return
+  onAllyEnergy(sim, unit, _amount, gained) {
+    const ev = evanesciaOf(sim)
+    if (!ev || unit.id !== ev.id || gained <= 0) return
     const ctx = rt_evanescia(sim, ev)
     const r = ctx
     const need = mult(PID_evanescia, 'talent_a3', levelsOf(ctx).talent)
     if (!r.evSwap) {
       r.evSwap = true
-      addCb(sim, ev, Math.min(base, 100), ctx) // <=100 pts per instance
+      addCb(sim, ev, Math.min(gained, 100), ctx) // <=100 pts per instance
       r.evSwap = false
     }
-    const acc = Math.min(need, (r.evAcc as number) + Math.min(base, need))
+    const acc = Math.min(need, (r.evAcc as number) + Math.min(gained, need))
     r.evAcc = acc
     if (acc >= need) {
       r.evAcc = 0
@@ -958,6 +983,7 @@ export const evanesciaKit: KitDef = {
     const ctx = rt_evanescia(sim, ev)
     const r = ctx
     if (gainer.id === ev.id) {
+      applyMerrymake(sim, ev, ctx)
       if (r.evSwap) return
       r.evSwap = true
       sim.gainEnergy(ev, Math.min(pts, 100))
@@ -970,14 +996,16 @@ export const evanesciaKit: KitDef = {
     const j = order.indexOf(ev.id)
     if (i < 0 || j < 0 || i >= j || !isElation(sim, gainer)) return
     addCb(sim, ev, convRate(ctx) * pts, ctx)
+    applyMerrymake(sim, ev, ctx)
   },
 
   /** A6 "Best All Blooms": a teammate's expired CB -> 50%/100% of it as own CB. Any teammate, no Elation gate. */
   onCbEnd(sim, holder, pts) {
     const ev = evanesciaOf(sim)
-    if (!ev || ev.dead || holder.id === ev.id || pts <= 0) return
+    if (!ev || ev.dead || pts <= 0) return
     const ctx = rt_evanescia(sim, ev)
-    addCb(sim, ev, convRate(ctx) * pts, ctx)
+    if (holder.id !== ev.id) addCb(sim, ev, convRate(ctx) * pts, ctx)
+    applyMerrymake(sim, ev, ctx)
   },
 
   /** Aha Instant: Evanescia uses her Elation Skill. */
@@ -1026,7 +1054,7 @@ export const evanesciaKit: KitDef = {
       // E6: 1st Ult of the battle, then 1 per 4 more (every 5th), regenerates 120 Energy
       r.evE6Ult = ((r.evE6Ult as number) ?? 0) + 1
       if (eid >= 6 && (r.evE6Ult as number) % 5 === 1) {
-        sim.gainEnergy(u, 120)
+        sim.gainEnergyFlat(u, 120)
         sim.log('Evanescia E6: Maiden: A Step into Dreams (+120 Energy)')
       }
       return
@@ -1048,7 +1076,7 @@ export const evanesciaKit: KitDef = {
       )
       if (sim.cbOf(u) > 0) {
         applyMerrymake(sim, u, ctx)
-        for (const e of sim.livingEnemiesOf(u)) cbElationHit(sim, u, e, mult(PID_evanescia, 'talent_a7', lv.talent), 'Discipline: Final Verdict (CB)', 'Physical')
+        for (const e of sim.livingEnemiesOf(u)) bonusCbElationHit(sim, u, e, mult(PID_evanescia, 'talent_a7', lv.talent), 'Discipline: Final Verdict (CB)', 'Physical')
       }
       return
     }
@@ -1098,6 +1126,9 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const lvl = lv.el_skill ?? lv.skill
+  const soloFua = r.awSoloA1 === true
+  const alsoTags: DmgType[] | undefined = soloFua ? ['fua'] : undefined
+  const afterAttackType: DmgType | undefined = soloFua ? 'fua' : undefined
   r.awElUses = ((r.awElUses as number) ?? 0) + 1
   // E6 "The Past in Fast Lane": after 2 uses every Elation Skill is enhanced
   const allIn = !forceCheers && ((inAha && r.awAllInNext) || (eid >= 6 && (r.awElUses as number) > 2))
@@ -1107,32 +1138,40 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
   // the Talent proc fires from inside onAfterAttack (mid-attack): keep the nested Elation hits
   // in the interrupted attack's sequence, else its later hits re-open a new one and Fervor leaks
   const noSeq = !inAha
-  sim.fireElationSkill(u, allIn ? 'all_in' : 'cheers')
-  for (const e of sim.livingEnemiesOf(u)) {
-    elationHit(sim, u, e, mult(PID_aventurine_waveflair, allIn ? 'el_skill' : 'el_skill2', lvl), label, 'Quantum', true, allIn ? undefined : fixedP, noSeq)
+  if (soloFua) {
+    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
+    sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: label, provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   }
-  let bonus = 0
-  if (allIn) {
-    bonus = (r.awFervor as number) ?? 0
-    // E6: outside an Aha Instant "All In!" no longer consumes Fervor
-    if (!(eid >= 6 && !inAha)) { r.awFervor = 0; r.awThresh = 0 }
+  try {
+    sim.fireElationSkill(u, allIn ? 'all_in' : 'cheers')
+    for (const e of sim.livingEnemiesOf(u)) {
+      elationSkillHit(sim, u, e, mult(PID_aventurine_waveflair, allIn ? 'el_skill' : 'el_skill2', lvl), label, 'Quantum', true, allIn ? undefined : fixedP, noSeq, false, alsoTags, afterAttackType)
+    }
+    let bonus = 0
+    if (allIn) {
+      bonus = (r.awFervor as number) ?? 0
+      // E6: outside an Aha Instant "All In!" no longer consumes Fervor
+      if (!(eid >= 6 && !inAha)) { r.awFervor = 0; r.awThresh = 0 }
+    }
+    const fixed = Math.round(mult(PID_aventurine_waveflair, allIn ? 'el_skill_a3' : 'el_skill2_a2', lvl))
+    const per = mult(PID_aventurine_waveflair, allIn ? 'el_skill_a4' : 'el_skill2_a3', lvl)
+    const perFervor = mult(PID_aventurine_waveflair, 'el_skill_a2', lvl)
+    for (let i = 0; i < fixed + bonus; i++) {
+      const pool = sim.livingEnemiesOf(u)
+      if (!pool.length) break
+      const e = sim.rngPick(pool)
+      if (e.dead || e.hp <= 0) continue
+      bonusElationSkillHit(sim, u, e, i < fixed ? per : perFervor, `${label} (instance)`, 'Quantum', alsoTags, afterAttackType)
+    }
+    // only the Aha path CONSUMES the arming: the Talent proc's own forced "Cheers!" fires on
+    // non-Aha and must leave `awAllInNext` set for the next Aha Instant (else "All In!" is unreachable)
+    if (inAha) r.awAllInNext = false
+    sim.log(`${u.name} Elation Skill: ${label} (${fixed} instance${fixed === 1 ? '' : 's'}${bonus ? ` + ${bonus} from Fervor` : ''})`)
+    // E2: +4 Fervor after using an Elation Skill
+    if (eid >= 2) addFervor(sim, u, ctx, 4)
+  } finally {
+    if (soloFua) sim.logger.endFollowUpAttack()
   }
-  const fixed = Math.round(mult(PID_aventurine_waveflair, allIn ? 'el_skill_a3' : 'el_skill2_a2', lvl))
-  const per = mult(PID_aventurine_waveflair, allIn ? 'el_skill_a4' : 'el_skill2_a3', lvl)
-  const perFervor = mult(PID_aventurine_waveflair, 'el_skill_a2', lvl)
-  for (let i = 0; i < fixed + bonus; i++) {
-    const pool = sim.livingEnemiesOf(u)
-    if (!pool.length) break
-    const e = sim.rngPick(pool)
-    if (e.dead || e.hp <= 0) continue
-    elationHit(sim, u, e, i < fixed ? per : perFervor, `${label} (instance)`, 'Quantum', true, undefined, noSeq)
-  }
-  // only the Aha path CONSUMES the arming: the Talent proc's own forced "Cheers!" fires on
-  // non-Aha and must leave `awAllInNext` set for the next Aha Instant (else "All In!" is unreachable)
-  if (inAha) r.awAllInNext = false
-  sim.log(`${u.name} Elation Skill: ${label} (${fixed} instance${fixed === 1 ? '' : 's'}${bonus ? ` + ${bonus} from Fervor` : ''})`)
-  // E2: +4 Fervor after using an Elation Skill
-  if (eid >= 2) addFervor(sim, u, ctx, 4)
 }
 
 /** Talent: EVERY newly crossed Fervor checkpoint fires its own "Cheers!" and arms the
@@ -1149,7 +1188,7 @@ function checkFervor(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   r.awAllInNext = true
   // the log line is unchanged (one per checkpoint) — checkers count the procs
   for (const _step of crossed) {
-    sim.log(`${u.name} reaches ${f} Fervor — Talent uses Cheers! To Summer's Blaze`)
+    sim.log(`${u.name} reaches ${_step} Fervor — Talent uses Cheers! To Summer's Blaze`)
     elSkill(sim, u, ctx, false, true)
   }
 }
@@ -1188,6 +1227,7 @@ energyMax: 130,
     critRate: 0.05,
     critDmg: 0.5,
   },
+  cbDurationBonus: 1,
   // #150207 "Make Waves in Still Waters" (Technique): AoE Quantum DMG = 100% ATK, +2 Fervor, +20 CB.
   technique: {
     name: 'Make Waves in Still Waters',
@@ -1207,6 +1247,18 @@ energyMax: 130,
     r.awAllInNext = false
     r.awElUses = 0
     r.awLastSeq = -1
+    r.awSoloA1 = !sim.allies('ally').some(a => a.kind === 'char' && a.id !== u.id && isElation(sim, a))
+    const spd = eff(u).spd
+    if (spd >= 140) {
+      const elat = 0.3 + Math.min(200, spd - 140) * 0.01
+      sim.addBuff(u, { id: 'aw_a0', name: 'Party in Perfect Paradise', mods: [{ stat: 'elation', value: elat }], turns: Infinity })
+    }
+    if (sim.allies('ally').some(a => a.kind === 'char' && a.id !== u.id && isElation(sim, a))) {
+      for (const a of sim.allies('ally')) {
+        if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'aw_a1_party', name: 'Revel in Raging Tides', mods: [{ stat: 'elation', value: 0.2 }], turns: Infinity })
+      }
+      sim.addBuff(u, { id: 'aw_a1_self', name: 'Revel in Raging Tides', mods: [{ stat: 'elation', value: 0.8 }], turns: Infinity })
+    }
     if (eid >= 1) sim.addBuff(u, { id: 'aw_e1', name: 'A Holiday on the Line', mods: [{ stat: 'resPenAll', value: 0.24 }] })
  // E6: Elation DMG merrymakes by 25%
     if (eid >= 6) sim.addBuff(u, { id: 'aw_e6', name: 'The Past in Fast Lane', mods: [{ stat: 'merrymake', value: 0.25 }] })
@@ -1215,14 +1267,6 @@ energyMax: 130,
   /** Aha Instant: uses the Elation Skill ("Cheers!", or the enhanced "All In!" when the Talent armed it). */
   onAhaInstant(sim, u, ctx) {
     elSkill(sim, u, ctx, true)
-  },
-
-  /** Talent: Certified Banger lasts one turn longer (the Aha Instant is the only CB source). */
-  onCbGain(sim, gainer) {
-    if (gainer.kitId !== PID_aventurine_waveflair) return
-    const arr = sim.rt(gainer).cbStacks as CBStack[] | undefined
-    const last = arr?.[arr.length - 1]
-    if (last && last.turns === 2) last.turns = 3
   },
 
   /** Talent: after a TEAMMATE's attack -> Fervor + Punchline (once per attack sequence). */
@@ -1236,7 +1280,20 @@ energyMax: 130,
     r.awLastSeq = seq
     const lv = levelsOf(r)
     addFervor(sim, aw, r, mult(PID_aventurine_waveflair, 'talent_a7', lv.talent))
-    sim.gainPunchline(mult(PID_aventurine_waveflair, 'talent_a6', lv.talent))
+    sim.gainPunchline(mult(PID_aventurine_waveflair, 'talent_a6', lv.talent), aw)
+    if (r.awSoloA1 === true) {
+      sim.addCb(aw, 2)
+      sim.gainPunchline(1, aw)
+      const aha = sim.units().find(x => x.kind === 'aha')
+      if (aha) {
+        const before = eff(aha).spd
+        sim.rt(aha).ahaSpdBonus = 25
+        sim.rt(aha).ahaSpdBonusSourceId = aw.id
+        sim.ahaSync(aha)
+        const after = eff(aha).spd
+        if (after !== before) sim.log(`${aha.name}: SPD +${after - before} until Aha Instant ends`, { type: 'STAT_CHANGED', source: aw.name, sourceId: aw.id, target: aha.name, targetId: aha.id, payload: { stat: 'spd', before, after, reason: 'Revel in Raging Tides' } })
+      }
+    }
   },
 
   decide(sim, u) {
@@ -1256,7 +1313,7 @@ energyMax: 130,
       addFervor(sim, u, ctx, mult(PID_aventurine_waveflair, 'ult_a3', lv.ult))
       sim.addBuff(u, { id: 'aw_ult_spd', name: 'Grand Slam: Crest That High Tide', mods: [{ stat: 'spdPct', value: mult(PID_aventurine_waveflair, 'ult_a4', lv.ult) }], turns: Math.round(mult(PID_aventurine_waveflair, 'ult_a5', lv.ult)) })
       if (sim.cbOf(u) > 0) {
-        for (const e of sim.livingEnemiesOf(u)) cbElationHit(sim, u, e, mult(PID_aventurine_waveflair, 'talent_a3', lv.talent), 'Grand Slam, Crest That High Tide (CB)', 'Quantum', undefined, true)
+        for (const e of sim.livingEnemiesOf(u)) bonusCbElationHit(sim, u, e, mult(PID_aventurine_waveflair, 'talent_a3', lv.talent), 'Grand Slam, Crest That High Tide (CB)', 'Quantum')
       }
       return
     }
@@ -1268,7 +1325,7 @@ energyMax: 130,
       sim.hitAoe(u, { type: 'skill', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'skill', lv.skill), toughDmg: 30, label: 'Kill Shot, the Sands Boil' })
       addFervor(sim, u, ctx, mult(PID_aventurine_waveflair, 'skill_a3', lv.skill))
       if (sim.cbOf(u) > 0) {
-        for (const e of sim.livingEnemiesOf(u)) cbElationHit(sim, u, e, mult(PID_aventurine_waveflair, 'talent_a2', lv.skill), 'Kill Shot, the Sands Boil (CB)', 'Quantum', undefined, true)
+        for (const e of sim.livingEnemiesOf(u)) bonusCbElationHit(sim, u, e, mult(PID_aventurine_waveflair, 'talent_a2', lv.skill), 'Kill Shot, the Sands Boil (CB)', 'Quantum')
       }
       // E4 "Sunlight Runs No Tab": allies ignore 18% DEF for 3 turns
       if (eid >= 4) {
@@ -1445,8 +1502,8 @@ function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean): bool
   let dealt = 0
   for (const e of enemies) {
     dealt += gated
-      ? cbElationHit(sim, u, e, base, 'Top Loot Box', 'Imaginary', undefined, true)
-      : elationHit(sim, u, e, base, 'Top Loot Box', 'Imaginary')
+      ? bonusCbElationHit(sim, u, e, base, 'Top Loot Box', 'Imaginary')
+      : bonusElationHit(sim, u, e, base, 'Top Loot Box', 'Imaginary')
   }
   sim.log(`${u.name} Top Loot Box (Imaginary Elation ${dealt.toFixed(0)} total, chance -> ${(r.swLoot as number).toFixed(2)})`)
 
@@ -1474,7 +1531,7 @@ function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean): bool
 /** Talent: Basic ATK / Skill deal talent_a3 Imaginary Elation DMG while holding CB. */
 function cbBonus(sim: SimApi, u: Unit, lv: ReturnType<typeof levelsOf>, targets: Unit[], label: string): void {
   if (sim.cbOf(u) <= 0) return
-  for (const t of targets) cbElationHit(sim, u, t, mult(PID_silver_wolf_lv999, 'talent_a3', lv.talent), `${label} (CB)`, 'Imaginary', undefined, true)
+  for (const t of targets) bonusCbElationHit(sim, u, t, mult(PID_silver_wolf_lv999, 'talent_a3', lv.talent), `${label} (CB)`, 'Imaginary')
 }
 
 /** spendSp hook: any ally's SP spent inside the ZoneWay trigger one Top Loot Box
@@ -1502,16 +1559,26 @@ function implantWeakness(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   }
 }
 
+function refreshFalseEnding(sim: SimApi, u: Unit): void {
+  const spd = eff(u).spd
+  if (spd <= 160) {
+    sim.removeBuff(u, 'sw_a1')
+    return
+  }
+  const value = 0.5 + 0.02 * Math.min(100, spd - 160)
+  sim.addBuff(u, { id: 'sw_a1', name: 'False Ending Speedrun', mods: [{ stat: 'elation', value }], turns: Infinity })
+}
+
 export const silverWolfLv999Kit: KitDef = {
   id: PID_silver_wolf_lv999,
   name: 'Silver Wolf LV.999',
   elem: 'Imaginary',
-  energyMax: 60,
-  // canon (Energy.md): SW LV.999 does not use the Energy system — ready = full Energy AND
-  // Hidden MMR ≥ talent AND outside Godmode (mirrors decide/perform/holdUlt), no +5 after cast
+  energyMax: 0,
+  // canon (Energy.md): SW LV.999 does not use the Energy system — ready = Hidden MMR ≥ talent
+  // AND outside Godmode (mirrors decide/perform/holdUlt), no +5 after cast
   ultActivation: { kind: 'ready', check: (sim, u, ctx) => {
     const r = rt_silver_wolf_lv999(sim, u)
-    return u.energy >= u.maxEnergy && !r.swGod && mmrOf(r) >= mult(PID_silver_wolf_lv999, 'talent', levelsOf(ctx).talent)
+    return !r.swGod && mmrOf(r) >= mult(PID_silver_wolf_lv999, 'talent', levelsOf(ctx).talent)
   } },
   ultConsumption: 'none',
   base: { ...PROG.silver_wolf_lv999.base, level: 80, critRate: 0.05, critDmg: 0.5 },
@@ -1535,6 +1602,7 @@ export const silverWolfLv999Kit: KitDef = {
     r.swLoot = 0
     r.swBuffExt = -1
     applyMmr(sim, u, r, lv)
+    refreshFalseEnding(sim, u)
   },
 
   /** E6 Absolute Weakness applies to enemies that enter combat (wave start). */
@@ -1554,7 +1622,7 @@ export const silverWolfLv999Kit: KitDef = {
   decide(sim, u, ctx) {
     const r = rt_silver_wolf_lv999(sim, u)
     // only pick the Ult when perform will actually accept it (60 Hidden MMR, not in Godmode)
-    if (u.energy >= u.maxEnergy && !r.swGod && mmrOf(r) >= mult(PID_silver_wolf_lv999, 'talent', levelsOf(ctx).talent)) return { kind: 'ult' }
+    if (!r.swGod && mmrOf(r) >= mult(PID_silver_wolf_lv999, 'talent', levelsOf(ctx).talent)) return { kind: 'ult' }
     if (r.swGod && ((r.swEb as number) ?? 0) > 0) return { kind: 'basic' }
     return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
   },
@@ -1566,10 +1634,9 @@ export const silverWolfLv999Kit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
       // talent gate: locked below 60 Hidden MMR, and forbidden inside Godmode
       if (r.swGod || mmrOf(r) < mult(PID_silver_wolf_lv999, 'talent', lv.talent)) return
-      u.energy = 0
+      ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       r.swLoot = 1
       sim.advance(u, 1)
       enterGodmode(sim, u, ctx)
@@ -1578,7 +1645,6 @@ export const silverWolfLv999Kit: KitDef = {
 
     if (action.kind === 'skill') {
       if (!sim.spendSp(1)) return
-      sim.gainEnergy(u, 30)
       const p = mult(PID_silver_wolf_lv999, 'skill_a2', lv.skill)
       sim.gainPunchline(p)
       addMmr(sim, u, ctx, p)
@@ -1620,7 +1686,6 @@ export const silverWolfLv999Kit: KitDef = {
     }
 
     sim.gainSp(1)
-    sim.gainEnergy(u, 2)
     if (!enemies.length) return
     const t = manualTarget(sim, action, enemies[0])
     if (!t) return
@@ -1644,7 +1709,7 @@ export const silverWolfLv999Kit: KitDef = {
       for (let i = 0; i < instances; i++) {
         const pool2 = sim.livingEnemiesOf(u)
         if (!pool2.length) break
-        elationHit(sim, u, sim.rngPick(pool2), base, 'Honkai-DMG Demo', 'Imaginary')
+        elationSkillHit(sim, u, sim.rngPick(pool2), base, 'Honkai-DMG Demo', 'Imaginary')
       }
       r.swLoot = 1
       sim.log(`${u.name} Honkai-DMG Demo (${instances} instances, Top Loot Box chance reset)`)
@@ -1656,13 +1721,8 @@ export const silverWolfLv999Kit: KitDef = {
     else if (pool >= 20) addMmr(sim, u, ctx, 20)
   },
 
-  /** A1 "False Ending Speedrun": SPD >= 160 -> +50% Elation, +2% per excess point
-   *  (max 100 excess). Re-evaluated each turn so in-battle SPD buffs count. */
   onTurnStart(sim, u) {
-    const spd = eff(u).spd
-    if (spd <= 160) { sim.removeBuff(u, 'sw_a1'); return }
-    const value = 0.5 + 0.02 * Math.min(100, spd - 160)
-    sim.addBuff(u, { id: 'sw_a1', name: 'False Ending Speedrun', mods: [{ stat: 'elation', value }], turns: Infinity })
+    refreshFalseEnding(sim, u)
   },
 
   onUnitDeath(sim, u) {

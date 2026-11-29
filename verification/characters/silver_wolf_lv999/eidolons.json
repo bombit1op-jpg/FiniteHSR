@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Silver Wolf LV.999/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 enemies in the Zone take +20% DMG and 20% Hidden MMR is retained on exit (extends the Elation loop - aWolf casts 6 -> 7); E2 buffs +1 turn per 120 Hidden MMR and +1 Enhanced Basic; E3 Skill Lv.+2/Basic Lv.+1/Elation Skill Lv.+1 (Trigger Happy 1.6 -> 1.76); E4 Honkai-DMG Demo Elation DMG x5 Punchline; E5 Ultimate Lv.+2/Talent Lv.+2/Elation Skill Lv.+1 (Top Loot Box 16818 -> 18500); E6 Enhanced Basic merrymake +50% and Absolute Weakness implant (sw_e6, All-Type Weakness). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent. E2 is unobservable in this fixture (recorded as a deviation)."
+    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 enemies in the Zone take +20% DMG and 20% Hidden MMR is retained on exit (extends the Elation loop - aWolf casts 6 -> 7); E2 buffs +1 turn per 120 Hidden MMR and +1 Enhanced Basic; E3 Skill Lv.+2/Basic Lv.+1/Elation Skill Lv.+1 (Trigger Happy 1.6 -> 1.76); E4 Honkai-DMG Demo Elation DMG x5 Punchline; E5 Ultimate Lv.+2/Talent Lv.+2/Elation Skill Lv.+1 (Top Loot Box 17859.5158 -> 19645.4674); E6 Enhanced Basic merrymake +50% and Absolute Weakness implant (sw_e6, All-Type Weakness). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent. E2 is unobservable in this fixture (recorded as a deviation)."
   },
   "fixtures": [
     {
@@ -350,7 +350,7 @@
     {
       "id": "swlv_e4_locked",
       "layer": "parameters",
-      "claim": "Below E4 Honkai-DMG Demo keeps the base multiplier ~16818.",
+      "claim": "Below E4 Honkai-DMG Demo keeps the base multiplier ~18930.6583 (battle-start 20 CB adds +3 Punchline via cbBonus).",
       "fixtures": [
         "e0",
         "e1",
@@ -363,7 +363,7 @@
           "label": "Honkai-DMG Demo"
         },
         "field": "mult",
-        "value": 17496.5175252,
+        "value": 18930.6583059541,
         "tol": 0.5,
         "pick": "first"
       }
@@ -371,7 +371,7 @@
     {
       "id": "swlv_e5_present",
       "layer": "parameters",
-      "claim": "E5: Ultimate Lv.+2/Talent Lv.+2/Elation Skill Lv.+1 raise Top Loot Box 16818 -> 18500.",
+      "claim": "E5: Ultimate Lv.+2/Talent Lv.+2/Elation Skill Lv.+1 raise Top Loot Box 17859.5158 -> 19645.4674.",
       "fixtures": [
         "e5",
         "e6"
@@ -383,13 +383,13 @@
           "label": "Top Loot Box"
         },
         "field": "mult",
-        "value": 18500.19372432
+        "value": 19645.46739551502
       }
     },
     {
       "id": "swlv_e5_locked",
       "layer": "parameters",
-      "claim": "Below E5 Top Loot Box stays at ~16818.",
+      "claim": "Below E5 Top Loot Box stays at ~17859.5158.",
       "fixtures": [
         "e0",
         "e1",
@@ -404,7 +404,7 @@
           "label": "Top Loot Box"
         },
         "field": "mult",
-        "value": 17496.5175252,
+        "value": 17859.515814104565,
         "tol": 0.5,
         "pick": "first"
       }

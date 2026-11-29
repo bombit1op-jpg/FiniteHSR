@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.14.LOG.001",
+  "task": "P1.14 Damage — проверить полную формулу и stage order на реальных кейсах.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Damage.md#DMG formula stage inputs; src/core/battlelog.ts#attachDamageTrace and damageBreakdown payload contract",
+  "expected": "DAMAGE_CALCULATED must expose the stage inputs and a trace index that resolves to the DAMAGE_DEALT breakdown; resolved mitigation must be inspectable without changing the numeric payload fingerprint used by golden trace matching.",
+  "actual": "Full probe #12 DAMAGE_CALCULATED contained dmg, crit, stat, mult, critRate, boost, defPen, res, resPen, vuln, mit, weaken, broken, noBoost and trace=1. logger.damage[trace-1] was the same DmgTrace as #5 DAMAGE_DEALT.breakdown; breakdown.mitMult=0.8 matched trace.mitMult. mitMult was deliberately kept out of the numeric DAMAGE_CALCULATED payload because src/verification/TraceMatcher.ts:amountOf fingerprints every numeric payload field.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.14.LOG.001 — rtk npm test -- damage.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 48/48",
+    "rtk npm test: 3423 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

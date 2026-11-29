@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.28.EXEC.005",
+  "task": "P1.28 Extra Turn — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Extra Turn.md:5; reference/total_guide.txt:1152-1161",
+  "expected": "A dead unit cannot receive or perform an Extra Turn. The grant is replaced by a cancelled action with stable identity, and Skill Points are unchanged.",
+  "actual": "EXEC probe: cancelled=true, granted=false, sp unchanged for dead Seele after grantExtraTurn.",
+  "deviation": "Before fix, grantExtraTurn could emit a grant for a dead recipient and attempt to perform its ability.",
+  "rootCause": "src/core/simulator.ts grantExtraTurn lacked a dead-recipient guard and there was no shared extra-turn cancellation event.",
+  "fix": "src/core/simulator.ts:587-590 calls cancelExtraTurn for dead recipients; :631-647 emits ACTION_CANCELLED with extraTurn actionCategory, parentActionId, provenance, and reason=unit_dead.",
+  "verification": [
+    "focused check P1.28.EXEC.005 in tests/regression/extra-turn.ts",
+    "rtk npm test -- extra-turn.ts: 10/10",
+    "rtk npm test: 3546 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

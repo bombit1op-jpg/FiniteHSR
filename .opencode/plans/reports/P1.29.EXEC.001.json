@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.29.EXEC.001",
+  "task": "P1.29 Final DMG Boost — проверить final stage и источники.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Final DMG Boost.md:5; reference/total_guide.txt:778-780",
+  "expected": "Final DMG Boost applies after the additive DMG Boost pool. DMG Boost +50% with Final +30% must be ×1.5×1.3=×1.95, not ×1.8.",
+  "actual": "Normal-hit probe: base=46511, DMG Boost only=69767, DMG Boost + Final=90697; additive +80% control=83720. Final/boosted ratio=1.301, base-with-final/base=1.950.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.29.EXEC.001 in tests/regression/final-dmg-boost.ts",
+    "rtk npm test -- final-dmg-boost.ts: 14/14",
+    "rtk npm test: 3561 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

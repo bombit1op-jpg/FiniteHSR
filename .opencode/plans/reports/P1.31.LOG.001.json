@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.31.LOG.001",
+  "task": "P1.31 Healing — проверить formula, OHB, incoming heal, overheal, source attribution.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Healing.md:9,11; hsr-data/data/combat_mechanics.json#/Healing",
+  "expected": "Calculated healing stage is observable before HP mutation: HEAL_CALCULATED precedes HEAL_APPLIED and carries base, requested, mult, ohb, ihb. Probe expects requested=1400, ohb≈0.30, ihb≈0.10.",
+  "actual": "Probe added calc_ohb=0.20 and calc_ihb=0.10 with Natasha A4 base 0.10, healed 1000, and observed HEAL_CALCULATED index before HEAL_APPLIED with requested=1400, ohb≈0.30000000000000004, ihb=0.1.",
+  "deviation": "Before fix: no HEAL_CALCULATED event existed; only post-mutation HEAL_APPLIED was emitted.",
+  "rootCause": "src/core/combat/HealingPipeline.ts:43 emitted only HEAL_APPLIED after HP mutation; src/core/battlelog.ts:40,72,107,124,886 lacked the HEAL_CALCULATED type, debug level, section, group, and formatter.",
+  "fix": "Emit HEAL_CALCULATED before HP mutation with base/requested/mult/ohb/ihb payload; register it in EventType, MIN_DEBUG, SECTION, EVENT_GROUPS.heal, and formatter; refresh verification goldens.",
+  "verification": [
+    "focused check P1.31.LOG.001 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 12/12",
+    "rtk npm test: 3587 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

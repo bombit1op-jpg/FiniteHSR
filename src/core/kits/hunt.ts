@@ -64,7 +64,7 @@ export const seeleKit: KitDef = {
     sim.rt(u).bfSeq = -1
   },
   onTurnStart(_sim, u) {
-    u.aggro = u.hp / u.maxHp <= 0.5 ? 50 : 75
+    u.aggro = u.hp / u.maxHp <= 0.5 ? 37.5 : 75
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -251,10 +251,10 @@ decide(sim, u, ctx) {
 
   onAllyHit(sim, _attacker, target, _dmg, _ctx) {
     if (target.kind !== 'char') return
-    // A2 Succubus: below 50% HP → reduced aggro
+    // A2 Succubus: below 50% HP → −50% aggro modifier
     const low = target.hp < target.maxHp * 0.5
     if (low && !sim.hasBuff(target, 'danheng_a2'))
-      sim.addBuff(target, { id: 'danheng_a2', name: 'Hidden Dragon', mods: [{ stat: 'aggro', value: -150 }] })
+      sim.addBuff(target, { id: 'danheng_a2', name: 'Hidden Dragon', mods: [{ stat: 'aggro', value: -0.5 }] })
     else if (!low && sim.hasBuff(target, 'danheng_a2')) sim.removeBuff(target, 'danheng_a2')
   },
 
@@ -391,7 +391,7 @@ export const topazKit: KitDef = {
     const fwBasic = target.weaknesses.includes('Fire')
     if (fwBasic) sim.addBuff(u, { id: 'topaz_a4', name: 'Financial Turmoil', mods: [{ stat: 'dmgAll', value: 0.15 }], turns: 99 })
     // A2 Overdraft: Basic ATK counts as a Follow-up ATK
-    sim.hit(u, target, { type: 'basic', mult: mult('topaz', 'basic', lv.basic), toughDmg: 10, label: 'Deficit...' })
+    sim.hit(u, target, { type: 'basic', also: ['fua'], mult: mult('topaz', 'basic', lv.basic), toughDmg: 10, label: 'Deficit...' })
     if (fwBasic) sim.removeBuff(u, 'topaz_a4')
   },
 
@@ -446,7 +446,7 @@ export const topazKit: KitDef = {
     if (eid >= 1 && isFua && rt.e1Seq !== seq) {
       rt.e1Seq = seq
       sim.addBuff(target, {
-        id: 'topaz_debtor', name: 'Difficulty Paying? FUA Crit Taken+',
+        id: 'topaz_debtor', name: 'Difficulty Paying? FUA Crit Taken+', sourceId: u.id,
         mods: [{ stat: 'critDmgTaken:fua', value: 0.25 }],
         turns: Infinity, maxStacks: 2, // tracks PoD: removed on pod transfer, not turn-ticked
       })
@@ -501,7 +501,7 @@ function applySoulsteel(sim: SimApi, u: Unit, ctx: KitRuntime, turns: number): v
   ]
   if (eid(ctx) >= 2) mods.push({ stat: 'err', value: 0.1 })
   sim.addBuff(u, { id: SOULSTEEL, name: 'Soulsteel Sync', mods, turns })
-  u.aggro = 50
+  u.aggro = 30
   sim.log(`${u.name}: Soulsteel Sync`)
 }
 
@@ -542,7 +542,7 @@ export const yanqingKit: KitDef = {
     ctx.yqProc = false
   },
   onTurnStart(sim, u, ctx) {
-    u.aggro = sim.hasBuff(u, SOULSTEEL) ? 50 : 75
+    u.aggro = sim.hasBuff(u, SOULSTEEL) ? 30 : 75
     if (eid(ctx) < 4) return
     if (u.hp / Math.max(1, u.maxHp) >= 0.8) {
       sim.addBuff(u, { id: E4, name: 'Searing Sting', mods: [{ stat: 'resPen:Ice', value: 0.12 }], turns: 1 })
@@ -637,7 +637,7 @@ export const yanqingKit: KitDef = {
   onFrozenTurn(sim, u, _ctx) {
     const frozen = u.dots.find(d => d.kind === 'Freeze') as DoTWithSource | undefined
     if (!frozen?.sourceUnit || frozen.sourceUnit.kitId !== 'yanqing' || !(frozen.baseDmg > 0)) return
-    sim.hit(frozen.sourceUnit, u, { type: 'dot', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
+    sim.hit(frozen.sourceUnit, u, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
   },
 }
 
@@ -646,11 +646,15 @@ export const yanqingKit: KitDef = {
 interface FxRt extends KitRuntime {
   fuaThisTurn?: boolean
   fuaLastTurn?: boolean
+  aureus?: number
   allyAttackCount?: number
   e2AureusCount?: number
   fxAttackSeq?: number
   e2Seq?: number
 }
+
+const AUREUS_MAX = 12
+const AUREUS_ULT_COST = 6
 
 // Talent Thunderhunt: after an ally attacks → Feixiao FUA against the primary target, once per turn.
 function thunderhuntFua(sim: SimApi, feixiao: Unit, ctx: KitRuntime, target?: Unit, force = false): void {
@@ -677,8 +681,11 @@ function thunderhuntFua(sim: SimApi, feixiao: Unit, ctx: KitRuntime, target?: Un
 }
 
 function flyingAureus(sim: SimApi, feixiao: Unit, n: number): void {
-  feixiao.energy = Math.min(feixiao.maxEnergy, feixiao.energy + n)
-  sim.log(`${feixiao.name} Flying Aureus +${n} (${feixiao.energy}/${feixiao.maxEnergy})`)
+  const rt = sim.rt(feixiao) as FxRt
+  const before = (rt.aureus as number) ?? 0
+  const after = Math.min(AUREUS_MAX, before + n)
+  rt.aureus = after
+  sim.log(`${feixiao.name} Flying Aureus +${n} (${after}/${AUREUS_MAX})`)
 }
 
 // every 2 ally attacks → +1 Flying Aureus
@@ -695,10 +702,10 @@ export const feixiaoKit: KitDef = {
   id: 'feixiao',
   name: 'Feixiao',
   elem: 'Wind',
-  energyMax: 12,
-  // canon (Energy.md): Feixiao does not use the Energy system — ready at 6 Flying Aureus
-  // (decide/perform `energy >= 6`), no sp_base +5 after the cast
-  ultActivation: { kind: 'energy', at: 6 },
+  energyMax: 0,
+  // canon (Energy.md): Feixiao does not use the Energy system; Flying Aureus lives in rt.aureus.
+  ultActivation: { kind: 'ready', check: (sim, u) =>
+    ((sim.rt(u) as FxRt).aureus ?? 0) >= AUREUS_ULT_COST && sim.livingEnemiesOf(u).length > 0 },
   ultConsumption: 'none',
   base: { ...PROG.feixiao.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Hunt' },
   // 122007 "Stormborn": after entering battle, +1 Flying Aureus and AoE 200% ATK Wind DMG at the
@@ -713,6 +720,7 @@ export const feixiaoKit: KitDef = {
     },
   },
   onStart(sim, u, ctx) {
+    if (typeof ctx.energyStartFrac === 'number') (sim.rt(u) as FxRt).aureus = Math.min(AUREUS_MAX, Math.floor(AUREUS_MAX * ctx.energyStartFrac))
     if ((ctx.skillPriority as number) >= 0) {
       // A1 Heavenpath: +3 Flying Aureus at battle start
       flyingAureus(sim, u, 3)
@@ -726,7 +734,7 @@ export const feixiaoKit: KitDef = {
     rt.e2AureusCount = 0
   },
   decide(sim, u, _ctx) {
-    if (u.energy >= 6) return { kind: 'ult' }
+    if (((sim.rt(u) as FxRt).aureus ?? 0) >= AUREUS_ULT_COST) return { kind: 'ult' }
     if (sim.sp() >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
   },
@@ -737,8 +745,10 @@ export const feixiaoKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < 6) return
-      u.energy -= 6
+      const rt = sim.rt(u) as FxRt
+      if ((rt.aureus ?? 0) < AUREUS_ULT_COST) return
+      rt.aureus = (rt.aureus ?? 0) - AUREUS_ULT_COST
+      ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       const target = enemies[0]
       // E1: launching Blitz/Skyward → Ult DMG +10% (stack up to 5, until end of Ult)
       let stacks = 0
@@ -807,7 +817,7 @@ export const feixiaoKit: KitDef = {
       }
     }
     // Talent FUA triggered by teammate attacks (not Feixiao's own hits), vs the attacked primary target
-    if (attacker !== feixiao && attacker.side === 'ally' && attacker.kind === 'char') {
+    if (attacker !== feixiao && attacker.side === 'ally' && attacker.kind === 'char' && !rt.fuaThisTurn) {
       const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
       sim.logger.startFollowUpAttack(parentCombatActionId, { source: feixiao.name, sourceId: feixiao.id, abilityName: 'Thunderhunt' })
       try {
@@ -1189,6 +1199,7 @@ function setStandoff(sim: SimApi, u: Unit, ctx: KitRuntime, target: Unit): void 
   const rt = sim.rt(u)
   rt.standoffId = target.id
   rt.standoffTurns = 2
+  sim.addTargetOverride(target, u, Infinity)
   const vuln = mult('boothill', 'skill', lv.skill) + (eid >= 4 ? 0.12 : 0)
   sim.addBuff(target, { id: 'bh_standoff', name: `Sizzlin' Tango DMG+${Math.round(vuln * 100)}%`, mods: [{ stat: 'vulnAll', value: vuln }], turns: Infinity, debuff: true })
   // Boothill takes +15% from the standoff enemy; E4 offsets 12% → net −3%.
@@ -1196,7 +1207,7 @@ function setStandoff(sim: SimApi, u: Unit, ctx: KitRuntime, target: Unit): void 
   // (enemies have no per-target AI), so the stance stack totals: −0.15 +0.12(E4) +0.30 = +0.27 mitigation → ~0.73x taken.
   const stance = -0.15 + (eid >= 4 ? 0.12 : 0) + 0.30
   sim.addBuff(u, { id: 'bh_stance', name: 'Sizzlin\' Tango', mods: [{ stat: 'mitigation', value: stance }], turns: Infinity })
-  sim.log(`${u.name} vs ${target.name}: enters the Standoff (DMG+${Math.round(vuln * 100)}%)`)
+  sim.log(`${u.name} vs ${target.name}: enters the Standoff (Taunt; DMG+${Math.round(vuln * 100)}%)`)
 }
 
 function clearStandoff(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -1205,6 +1216,7 @@ function clearStandoff(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const t = sim.find(rt.standoffId as string)
   if (t) sim.removeBuff(t, 'bh_standoff')
   sim.removeBuff(u, 'bh_stance')
+  sim.removeTargetOverridesFrom(u.id)
   rt.standoffId = undefined
   rt.standoffTurns = 0
   sim.log('Standoff over')
@@ -1461,7 +1473,7 @@ export const archerKit: KitDef = {
       // current turn does not end while CC active (up to #5 active uses)
       const maxUses = mult('archer', 'skill_a5', lv.skill)
       if (ctx.inCC && (ctx.ccUses as number) < maxUses) {
-        sim.grantExtraTurn(u)
+        sim.grantExtraTurn(u, true)
         sim.log(`${u.name} CC Chain (${ctx.ccUses}/${maxUses}, stack ${ctx.ccStacks})`)
       } else {
         ctx.inCC = false
@@ -1696,7 +1708,7 @@ export const ashveilKit: KitDef = {
     const rt = sim.rt(ash)
     if (sim.attackNo() === (rt.ashLastSeq as number)) return
     rt.ashLastSeq = sim.attackNo()
-    sim.gainEnergy(ash, mult('ashveil', 'talent_a7', levelsOf(ctx).talent))
+    sim.gainEnergyFlat(ash, mult('ashveil', 'talent_a7', levelsOf(ctx).talent))
     talentFua(sim, ash, ctx, target, false)
   },
 }
@@ -1716,13 +1728,13 @@ function pickTarget_sushang(sim: SimApi, u: Unit): Unit | undefined {
 
 /** A1 Guileless: at HP ≤ 50% Sushang is less likely to be attacked by enemies. The data carries no
  *  numeric value, so reuse the identical aspect's constant — Dan Heng A2 «Hidden Dragon»
- *  (`danheng.ts:96`, aggro −150 → weight 100 → −50, i.e. effectively untargetable in a 3-5 enemy pack).
+ *  (`danheng.ts:96`, aggro −50% → weight 100 → 50).
  *  Re-evaluated when she is hit and at her own turn start, so a healer's heal above 50% clears it
  *  (danheng's A2 has no re-check at all and can stick for the rest of the battle). */
 function applyGuileless(sim: SimApi, u: Unit): void {
   const low = u.hp <= u.maxHp * 0.5
   if (low && !sim.hasBuff(u, 'sushang_a1'))
-    sim.addBuff(u, { id: 'sushang_a1', name: 'Guileless', mods: [{ stat: 'aggro', value: -150 }], turns: Infinity })
+    sim.addBuff(u, { id: 'sushang_a1', name: 'Guileless', mods: [{ stat: 'aggro', value: -0.5 }], turns: Infinity })
   else if (!low && sim.hasBuff(u, 'sushang_a1')) sim.removeBuff(u, 'sushang_a1')
 }
 

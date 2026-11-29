@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.23.DATA.001",
+  "task": "P1.23 Eidolon — проверить levels +2/+1 и все eidolon gates для союзников.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/characters.json#/name=Gallagher/ranks/3,5; hsr-data/characters.json#/ranks/3,5 (all 93 mapped kits)",
+  "expected": "Every mapped kit's E3/E5 level ladder must be re-derived from raw `ranks.3`/`ranks.5` descriptions and equal `EIDOLON_LV`. Gallagher E3 = Skill +2 and Basic ATK +1; E5 = Ultimate +2 and Talent +2. Memosprite Skill/Talent bumps are skipped because they are handled inside the kit, not `EIDOLON_LV`.",
+  "actual": "Re-derived all 93 mapped kits from `hsr-data/characters.json` using the kit-map/Trailblazer-path matching rules: kits=93, missing=0, drift=0. Gallagher E3={\"skill\":2,\"basic\":1}, E5={\"ult\":2,\"talent\":2}.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.23.DATA.001 in tests/regression/eidolon.ts",
+    "rtk npm test -- eidolon.ts: 7/7",
+    "rtk npm test: 3500 cases, 0 failed",
+    "rtk npm run probe-eidolon: drift: none; EIDOLON LADDER: OK",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

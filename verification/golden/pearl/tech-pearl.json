@@ -11,6 +11,7 @@
   "BUFF_APPLIED|-|Aha|-|- [1,Infinity]",
   "BATTLE_START|-|-|-|- [1,1,7]",
   "BUFF_APPLIED|-|Pearl|-|- [1,999]",
+  "RESOURCE_CHANGED|Pearl|Pearl|-|- [1,2,20,20]",
   "TECHNIQUE_APPLIED|Pearl|-|-|-",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"

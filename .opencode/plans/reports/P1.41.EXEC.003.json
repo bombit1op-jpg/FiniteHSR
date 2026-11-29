@@ -1,0 +1,16 @@
+{
+  "checkId": "P1.41.EXEC.003",
+  "task": "P1.41 Skill Point — проверить gain/spend caps, hooks, turn counters.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json (Sparkle talent: one Figment stack per ally SP consumed)",
+  "expected": "Sparkle gains three Figment stacks for a three-point spend; threshold effects remain once per event.",
+  "actual": "Probe sparkle: EVT2 SP_LOSS {n:3,total:2}; EVT4 BUFF_APPLIED figment stacks=1, EVT5 BUFF_STACKED stacks=2, EVT6 BUFF_STACKED stacks=3; buffLog final stacks=3.",
+  "deviation": "Pre-fix a 3-SP spend produced only one Figment stack.",
+  "rootCause": "src/core/combat/ResourceSystem.ts spend() omitted n from SP hooks; src/core/kits/sparkle.ts redHerringOnSpSpend had no per-point loop.",
+  "fix": "redHerringOnSpSpend(sim, n) loops Figment/Cipher/E2 per point; A4/A2 thresholds stay once per event.",
+  "verification": [
+    "focused check P1.41.EXEC.003 in tests/regression/skill-point.ts",
+    "rtk npm test -- skill-point.ts: 7/7"
+  ],
+  "status": "verified"
+}

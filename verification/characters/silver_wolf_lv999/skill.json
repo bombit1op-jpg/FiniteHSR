@@ -146,12 +146,12 @@
     {
       "id": "ult_consumption",
       "layer": "parameters",
-      "claim": "The Ultimate zeroes her Energy (castUlt ENERGY_LOSS reason 'ult_cost'); no sp_base refund because ultConsumption 'none' (she does not use the Energy system).",
+      "claim": "The Ultimate drains Hidden MMR (a non-Energy gauge): Energy stays 0 and castUlt emits no ENERGY_LOSS ult_cost or +5 refund (ultConsumption 'none').",
       "fixtures": [
         "base-solo"
       ],
       "assertion": {
-        "assert": "present",
+        "assert": "absent",
         "of": {
           "type": "ENERGY_LOSS",
           "source": "Silver Wolf LV.999",
@@ -159,7 +159,15 @@
             "reason": "ult_cost"
           }
         }
-      }
+      },
+      "after": [
+        {
+          "kitId": "silver_wolf_lv999",
+          "stat": "energy",
+          "op": "eq",
+          "value": 0
+        }
+      ]
     },
     {
       "id": "zone_vuln",

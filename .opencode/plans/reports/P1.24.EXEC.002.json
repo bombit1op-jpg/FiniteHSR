@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.24.EXEC.002",
+  "task": "P1.24 Elation (Stat) — проверить генерацию/indow/expiration, cap.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Elation (Stat).md; hsr-data/characters.json#/name=Trailblazer (Elation)/skills/800907",
+  "expected": "Trailblazer Elation Technique must apply a 3-turn Elation window from the low/high chance outcome and must expire after the third turn.",
+  "actual": "Technique probe: 7:BUFF_APPLIED tb_el_tech value=0.2 turns=3; event 132:BUFF_EXPIRED tb_el_tech after three explicit expirations. Case passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.24.EXEC.002 in tests/regression/elation-stat.ts",
+    "rtk npm test -- elation-stat.ts: 7/7",
+    "rtk npm test: 3508 cases, 0 failed",
+    "rtk npm run verify: trailblazer_elation technique PASS 1 FAIL 0 DIVERGED 0 DEVIATIONS 0",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,16 @@
+{
+  "checkId": "P1.42.EXEC.005",
+  "task": "P1.42 Speed — проверить SPD buffs, action advance/delay, AV rounding, timeline order.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Speed.md (stacked SPD buffs modify SPD; each in-battle SPD change prorates AV)",
+  "expected": "Each spdFlat +10 stack prorates AV from the current speed: 50 -> 50×100/110 -> 50×100/120.",
+  "actual": "Probe EXEC005: stack 1 AV=45.45454545454545, stack 2 AV=41.666666666666664; both equal expected values.",
+  "deviation": "Pre-fix stacking changed speed but not current AV after the first application.",
+  "rootCause": "src/core/effects/BuffSystem.ts stack path reused the fresh-buff path without SPD rescale.",
+  "fix": "BuffSystem.add captures pre-stack eff.spd and rescales after stack/refresh mutations.",
+  "verification": [
+    "focused check P1.42.EXEC.005 in tests/regression/speed.ts",
+    "rtk npm test -- speed.ts: 7/7"
+  ],
+  "status": "verified"
+}

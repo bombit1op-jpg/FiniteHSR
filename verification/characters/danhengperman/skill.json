@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/141401+141402+141403+141404+141407 + bonus_abilities (Empyreanity, Sylvanity, Sublimity)",
     "confidence": "verified",
-    "note": "Basic Aegis Vitae (141401): 2-hit Wind attack (0.3/0.7). Skill (141402) shields non-summon allies (dh_shield_a1, 3 turns) and deals no damage. Ultimate A Dragon's Zenith (141403): 3-hit (3.0 total) + Bondmate's DMG 1.0 x 12 + Sublimity DMG 1.0 x 4, advancing and empowering the Souldragon (Souldragon FUA 0.2 x 48). Summon Souldragon (141407) has its own AV turns (6 in the fixture). A2: battle start, Dan Heng advances on the Souldragon and himself. Ultimate cost: 135-Energy ladder (engine spends 117 at cast)."
+    "note": "Basic Aegis Vitae (141401): 2-hit Wind attack (0.3/0.7). Skill (141402) shields non-summon allies (dh_shield_a1, 3 turns) and deals no damage. Ultimate A Dragon's Zenith (141403): 3-hit (3.0 total) + Bondmate's DMG 1.0 x 12 + Sublimity DMG 1.0 x 4, advancing and empowering the Souldragon. P1.01: Sublimity's own Additional DMG is not an attack, so it does not trigger Sylvanity in the fixture; Bondmate's DMG 9 + Sublimity 3 and Souldragon FUA 0.2 x 36. Summon Souldragon (141407) has its own AV turns (6 in the fixture). A2: battle start, Dan Heng advances on the Souldragon and himself. Ultimate cost: 135-Energy ladder (engine spends 117 at cast)."
   },
   "fixtures": [
     {
@@ -129,14 +129,14 @@
     {
       "id": "dh_skill_no_hits",
       "layer": "structure",
-      "claim": "The Skill deals no attack hits: all 26 of Dan Heng's hits come from Basic (4) + Zenith (6) + Bondmate (12) + Sublimity (4).",
+      "claim": "The Skill deals no attack hits: all 22 of Dan Heng's hits come from Basic (4) + Zenith (6) + Bondmate (9) + Sublimity (3).",
       "assertion": {
         "assert": "count",
         "of": {
           "type": "HIT_START",
           "source": "Dan Heng • Permansor Terrae"
         },
-        "value": 26
+        "value": 22
       },
       "fixtures": [
         "solo-3c"
@@ -217,7 +217,7 @@
     {
       "id": "dh_ult_bond",
       "layer": "structure",
-      "claim": "The Ultimate's Bondmate's DMG fires 12 times (1.0 each).",
+      "claim": "The Ultimate's Bondmate's DMG fires 9 times (1.0 each).",
       "assertion": {
         "assert": "count",
         "of": {
@@ -225,7 +225,7 @@
           "source": "Dan Heng • Permansor Terrae",
           "label": "Bondmate's DMG"
         },
-        "value": 12
+        "value": 9
       },
       "fixtures": [
         "solo-3c"
@@ -234,7 +234,7 @@
     {
       "id": "dh_ult_sublime",
       "layer": "structure",
-      "claim": "The Ultimate's Sublimity DMG fires 4 times (1.0 each).",
+      "claim": "The Ultimate's Sublimity DMG fires 3 times (1.0 each).",
       "assertion": {
         "assert": "count",
         "of": {
@@ -242,7 +242,7 @@
           "source": "Dan Heng • Permansor Terrae",
           "label": "Sublimity DMG"
         },
-        "value": 4
+        "value": 3
       },
       "fixtures": [
         "solo-3c"
@@ -287,7 +287,7 @@
       "id": "dh_dragon_fua",
       "ability": "talent",
       "layer": "interactions",
-      "claim": "The Souldragon's enhanced FUA fires 48 hits of 0.2.",
+      "claim": "The Souldragon's enhanced FUA fires 36 hits of 0.2.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -295,7 +295,7 @@
           "source": "Souldragon",
           "label": "Souldragon FUA"
         },
-        "value": 48
+        "value": 36
       },
       "fixtures": [
         "solo-3c"
@@ -379,7 +379,7 @@
     {
       "id": "dh_ult_energy",
       "layer": "parameters",
-      "claim": "The Ultimate spends 117 Energy at each of its 2 uses and regenerates exactly 338 Energy total.",
+      "claim": "The Ultimate spends 117 Energy at each of its 2 uses and regenerates exactly 282 Energy total.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -395,12 +395,12 @@
     {
       "id": "dh_energy_sum",
       "layer": "parameters",
-      "claim": "Total Dan Heng Energy: 338 across the fixture.",
+      "claim": "Total Dan Heng Energy: 282 across the fixture.",
       "assertion": {
         "assert": "energy",
         "who": "Dan Heng • Permansor Terrae",
-        "atLeast": 338,
-        "atMost": 338
+        "atLeast": 282,
+        "atMost": 282
       },
       "fixtures": [
         "solo-3c"
@@ -425,7 +425,7 @@
     {
       "id": "dh_after_state",
       "layer": "interactions",
-      "claim": "Fixture end state: 10000/10000 HP (no damage taken), 135/135 Energy, 1 SP, 3 active buffs.",
+      "claim": "Fixture end state: 10000/10000 HP (no damage taken), 79/135 Energy, 1 SP, 3 active buffs.",
       "assertion": {
         "assert": "unitState",
         "who": "Dan Heng • Permansor Terrae",
@@ -443,7 +443,7 @@
           "unit": "Dan Heng • Permansor Terrae",
           "stat": "energy",
           "op": "eq",
-          "value": 135
+          "value": 79
         },
         {
           "unit": "Dan Heng • Permansor Terrae",

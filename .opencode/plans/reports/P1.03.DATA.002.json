@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.03.DATA.002",
+  "task": "P1.03 Aha Instant — проверить инициацию, выбор получателя, один раз за событие, interaction с Elation.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md#9; hsr-data/data/combat_mechanics.json#.Aha Instant.text",
+  "expected": "Explicit setup opt-out `aha:false` suppresses dynamic Aha registration for non-Aha scenarios.",
+  "actual": "Focused probe tests/regression/aha-instant.ts::P1.03.DATA.002: `new Simulator({cycles:1,seed:1,aha:false})` + `gainPunchline(1)` keeps `sim.aha` absent; `setupSim()` forwards `aha: setup.aha` at src/core/battle.ts:374.",
+  "deviation": "Before fix: no config gate existed; every Punchline gain tried to add Aha.",
+  "rootCause": "Simulator config and BattleSetup had no `aha` flag, so declarative battle setup could not disable the event entity.",
+  "fix": "DATA layer: added `SimConfig.aha`/`BattleSetup.aha` and forwarded the flag through `setupSim()` (src/core/battle.ts:374).",
+  "verification": [
+    "P1.03.DATA.002",
+    "tests/regression/aha-instant.ts::P1.03.DATA.002",
+    "npm test -- aha-instant",
+    "npm test",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

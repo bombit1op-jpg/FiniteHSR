@@ -10,6 +10,7 @@
   "BUFF_APPLIED|-|Trailblazer (Elation)|-|- [1]",
   "BUFF_APPLIED|-|Aha|-|- [1,Infinity]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "RESOURCE_CHANGED|Trailblazer (Elation)|Trailblazer (Elation)|-|- [1,2,20,20]",
   "TECHNIQUE_APPLIED|Trailblazer (Elation)|-|-|-",
   "BUFF_APPLIED|-|Trailblazer (Elation)|-|- [1,3]",
   "WAVE_START|-|-|-|- [1,1]",

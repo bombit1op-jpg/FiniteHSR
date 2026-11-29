@@ -24,20 +24,46 @@ export class ResourceSystem {
   sp(): number { return this.pool }
 
   gain(n: number): void {
+    if (!Number.isFinite(n) || n <= 0) return
     const before = this.pool
     this.pool = Math.max(0, Math.min(this.s.maxSp, this.pool + n))
-    if (this.s.logger.on && this.pool > before) this.s.logger.emit({ type: 'SP_GAIN', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n: this.pool - before, total: this.pool } })
-    if (this.s.logger.on && this.pool < before) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n: before - this.pool, total: this.pool } })
-    // Archer A3 Guardian: allies gained SP → if pool ≤ 4, Archer CRIT DMG +120% 1t
+    const gained = this.pool - before
+    if (gained <= 0) return
+    if (this.s.logger.on) this.s.logger.emit({ type: 'SP_GAIN', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n: gained, total: this.pool } })
+    // Archer A3 Guardian: allies gained SP → if pool ≥ 4, Archer CRIT DMG +120% 1t
     archerOnSpChange(this.s)
-    // Rin talent: SP recovered → ally CRIT DMG + CD buff 2t, Rin +7 Energy
-    rinOnSpChange(this.s, true)
+    // Rin talent: SP recovered → ally CRIT DMG + CD buff 2t, Rin +7 Energy per point
+    rinOnSpChange(this.s, true, gained)
   }
 
   spend(n: number): boolean {
-    if (this.pool < n) return false
+    if (!Number.isFinite(n) || n <= 0 || this.pool < n) return false
     this.pool -= n
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool } })
+    this.onSpSpent(n)
+    return true
+  }
+
+  /** enemy drain: clamp to available SP and emit SP_LOSS without ally-spend hooks */
+  drain(n: number): void {
+    if (!Number.isFinite(n) || n <= 0) return
+    const amount = Math.min(this.pool, n)
+    if (amount <= 0) return
+    this.pool -= amount
+    if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n: amount, total: this.pool } })
+  }
+
+  /** Alternative-resource spend (Sparxie Thrill / DHIL Squama): observable as SP consumption
+   *  without touching the shared pool. Payload keeps only a string marker so the numeric
+   *  fingerprint used by verification goldens stays intact. */
+  spendEquivalentSp(n: number, resource: string): boolean {
+    if (!Number.isFinite(n) || n <= 0) return false
+    if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool, equivalent: resource } })
+    this.onSpSpent(n)
+    return true
+  }
+
+  private onSpSpent(n: number): void {
     this.spThisTurn += n
     if (this.s.currentActor?.side === 'ally' && this.s.currentActor.kind === 'char') {
       const g = this.s.gearMap.get(this.s.currentActor.id)
@@ -53,44 +79,53 @@ export class ResourceSystem {
         }
       }
     }
-    // Sparkle talent: any ally consuming SP buffs the team
-    redHerringOnSpSpend(this.s)
-    // Misha talent: any ally consuming SP → +1 hit + energy
-    mishaOnSpSpend(this.s)
-    // Rin talent: SP consumed → ally CRIT DMG + CD buff 2t, Rin +7 Energy
-    rinOnSpChange(this.s, false)
+    // Sparkle talent: each SP spent grants a Figment stack; A4 threshold still checks once
+    redHerringOnSpSpend(this.s, n)
+    // Misha talent: every SP spent adds a hit and Energy
+    mishaOnSpSpend(this.s, n)
+    // Rin talent: SP consumed → ally CRIT DMG + CD buff 2t, Rin +1 Gem per point
+    rinOnSpChange(this.s, false, n)
     // Silver Wolf LV.999: SP spent inside her Zone may trigger Top Loot Box, 1 roll per point
     swOnSpSpend(this.s, n)
-    return true
   }
 
   /** ERR from buffs multiplies flat regen */
   gainEnergy(u: Unit, base: number, reason?: string): void {
+    if (u.maxEnergy <= 0) return
     const err = buffVal(u, 'err')
+    const amount = base * (1 + err)
     const wasFull = u.energy >= u.maxEnergy
     const before = u.energy
-    u.energy = Math.min(u.maxEnergy, u.energy + base * (1 + err))
+    u.energy = Math.min(u.maxEnergy, u.energy + amount)
+    const gained = u.energy - before
     if (this.s.logger.on && u.energy > before) {
-      const gained = u.energy - before
       this.s.logger.emit({ type: 'ENERGY_GAIN', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id, payload: { n: gained, total: u.energy, max: u.maxEnergy, err, ...(reason ? { reason } : {}) } })
       if (!wasFull && u.energy >= u.maxEnergy) this.s.logger.emit({ type: 'ENERGY_FULL', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id })
     }
     if (!wasFull && u.energy >= u.maxEnergy && this.s.turns.departedUlt(u)) this.s.immediateTurn(u)
     if (u.side === 'ally' && u.kind === 'char') {
       for (const [kid, kit] of this.s.kits) {
-        kit.onAllyEnergy?.(this.s, u, base, this.s.runtimes.get(kid) ?? {})
+        kit.onAllyEnergy?.(this.s, u, amount, gained, this.s.runtimes.get(kid) ?? {})
       }
     }
   }
 
   /** flat energy regen — NOT multiplied by ERR (light cones / sets / wave-start / techniques) */
   gainEnergyFlat(u: Unit, base: number): void {
+    if (u.maxEnergy <= 0) return
+    const amount = base
+    const wasFull = u.energy >= u.maxEnergy
     const before = u.energy
-    u.energy = Math.min(u.maxEnergy, u.energy + base)
-    if (this.s.logger.on && u.energy > before) this.s.logger.emit({ type: 'ENERGY_GAIN', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id, payload: { n: u.energy - before, total: u.energy, max: u.maxEnergy, err: 0, flat: true } })
+    u.energy = Math.min(u.maxEnergy, u.energy + amount)
+    const gained = u.energy - before
+    if (this.s.logger.on && u.energy > before) {
+      this.s.logger.emit({ type: 'ENERGY_GAIN', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id, payload: { n: gained, total: u.energy, max: u.maxEnergy, err: 0, flat: true } })
+      if (!wasFull && u.energy >= u.maxEnergy) this.s.logger.emit({ type: 'ENERGY_FULL', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id })
+    }
+    if (!wasFull && u.energy >= u.maxEnergy && this.s.turns.departedUlt(u)) this.s.immediateTurn(u)
     if (u.side === 'ally' && u.kind === 'char') {
       for (const [kid, kit] of this.s.kits) {
-        kit.onAllyEnergy?.(this.s, u, base, this.s.runtimes.get(kid) ?? {})
+        kit.onAllyEnergy?.(this.s, u, amount, gained, this.s.runtimes.get(kid) ?? {})
       }
     }
   }
@@ -99,6 +134,7 @@ export class ResourceSystem {
    *  canon Mr. Domescreen "Startling Broadcast" −20%). Emits ENERGY_LOSS when any is removed;
    *  no ERR / onAllyEnergy hook (this is a loss, not a regen). */
   loseEnergy(u: Unit, base: number): void {
+    if (u.maxEnergy <= 0) return
     const amount = Math.min(base, u.energy)
     if (amount <= 0) return
     u.energy -= amount

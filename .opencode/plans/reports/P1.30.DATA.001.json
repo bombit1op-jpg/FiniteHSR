@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.30.DATA.001",
+  "task": "P1.30 Follow-Up Attack — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/Follow-Up Attack.md:5; hsr-data/characters.json#/8/skills/101304; hsr-data/characters.json#/4/skills/1100504; hsr-data/characters.json#/40/skills/122004; hsr-data/characters.json#/43/skills/122303; hsr-data/characters.json#/22/skills/111201; hsr-data/characters.json#/36/skills/121404",
+  "expected": "Follow-up attacks trigger automatically, ignore turn order, and are distinct activations/events. Raw sources give Herta HP<=50% AoE FUA, Kafka primary-target FUA up to 2 uses, Feixiao once-per-turn primary-target FUA, Moze random living fallback, Topaz Basic counted as FUA, Xueyi 1 Karma per 10 own Toughness Reduction.",
+  "actual": "DATA probe read the doc and raw JSON: all phrases present; Herta 101304, Kafka 1100504, Feixiao 122004, Moze 122303, Topaz 111201 and Xueyi 121404 fragments all matched.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.30.DATA.001 in tests/regression/follow-up-attack.ts",
+    "rtk npm test -- follow-up-attack.ts: 12/12",
+    "rtk npm test: 3574 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

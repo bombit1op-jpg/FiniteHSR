@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.02.STAT.001",
+  "task": "P1.02 Aggro — проверить targeting weight, taunt/forced target, aggro buffs.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Aggro.md#9; docs/combat_mechanics/Aggro.md#11",
+  "expected": "Aggro = Base Aggro × (1 + Aggro Modifier); target probability = own aggro / team aggro sum. Modifier +500% means ×6, not +5 additive; negative results floor at zero.",
+  "actual": "Focused probe tests/regression/aggro.ts::P1.02.STAT.001: aggroWeight(base 100, modifier 5)=600, aggroWeight(base 75, modifier -0.5)=37.5, aggroWeight(base 100, modifier -2)=0.",
+  "deviation": "Before fix: weighted enemy targeting used a linear base-plus-buff path, so `+500%` acted as an additive +5 instead of ×6; no shared floor existed.",
+  "rootCause": "src/core/battle/TurnManager.ts:546 previously built weights outside a shared formula; src/core/simulator.ts had no aggroWeight resolver.",
+  "fix": "STAT layer: added `aggroWeight` at src/core/simulator.ts:845-848 returning `Math.max(0, base * (1 + modifier))`; TurnManager imports it at :9 and uses it at :546.",
+  "verification": [
+    "P1.02.STAT.001",
+    "npm test -- aggro",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm test",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.03.EXEC.004",
+  "task": "P1.03 Aha Instant — проверить инициацию, выбор получателя, один раз за событие, interaction с Elation.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md#9; docs/combat_mechanics/Punchline.md#9",
+  "expected": "Natural Aha turn consumes all shared Punchline then regenerates one Punchline per living Elation character.",
+  "actual": "Focused probe tests/regression/aha-instant.ts::P1.03.EXEC.004: logs `Aha consumes all Punchline` and `Aha regenerates 1 Punchline`; final `pool=1` for solo Sparxie.",
+  "deviation": "Before fix: Punchline pool was not consumed/regenerated on Aha turn.",
+  "rootCause": "No natural-turn branch existed in Aha activation.",
+  "fix": "EXEC layer: natural-turn drain/regeneration in `TurnManager.ahaTurn()` (src/core/battle/TurnManager.ts:635-645).",
+  "verification": [
+    "P1.03.EXEC.004",
+    "tests/regression/aha-instant.ts::P1.03.EXEC.004",
+    "npm test -- aha-instant",
+    "npm test",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

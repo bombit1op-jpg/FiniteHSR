@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.34.STAT.004",
+  "task": "P1.34 Memosprite — проверить owner, stats source, crit source, timeline, action identity, lifecycle.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#Castorice/skills/140703/levels/10/params[0]; docs/combat_mechanics/Memosprite.md#Castorice",
+  "expected": "Netherwing SPD = 165 from raw ultimate; Max HP equals 100% of max Newbud = 34000; runtime ownerId = owner id.",
+  "actual": "hp=34000/34000, spd=165/165, ownerId=a1; SUMMON_CREATED event 7 sourceId=a1 payload.ownerId=a1 hp=34000 spd=165.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.34.STAT.004 in tests/regression/memosprite.ts",
+    "rtk npm test -- memosprite.ts: 50/50",
+    "rtk npm test: 3665 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

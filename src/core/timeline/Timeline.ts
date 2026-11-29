@@ -44,3 +44,10 @@ export function rescaleAv(u: Unit, spdNew: number): void {
   u.base.spd = spdNew
   u.av = u.av * (oldEff / Math.max(1, spdNew + (oldEff - oldBase)))
 }
+
+/** AV proration for a buff-driven SPD change: current AV × old SPD / new SPD. */
+export function rescaleAvBySpeed(u: Unit, spdBefore: number, spdAfter: number): void {
+  if (!Number.isFinite(spdBefore) || !Number.isFinite(spdAfter) || spdBefore <= 0 || spdAfter <= 0) return
+  if (!Number.isFinite(u.av) || u.av <= 0 || Math.abs(spdAfter - spdBefore) < 1e-12) return
+  u.av = u.av * (spdBefore / spdAfter)
+}

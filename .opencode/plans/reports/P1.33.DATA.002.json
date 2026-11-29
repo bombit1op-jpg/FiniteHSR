@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.33.DATA.002",
+  "task": "P1.33 Joint ATK — проверить multi-source ownership/damage credit/timeline.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/characters.json#Aglaea/skills/140208; Castorice/skills/140709; Trailblazer Remembrance/skills/800708; Gilgamesh/skills/150905",
+  "expected": "Raw notes must fix joint-attacker order and Toughness Reduction: Aglaea 10 + 5 and Garmentmaker 10 + 5; Castorice 10 and Netherwing 10; Trailblazer 5 and Mem 5; Saber attacks before Gilgamesh.",
+  "actual": "All raw note regexes matched; no parser fallback was needed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.33.DATA.002 in tests/regression/joint-atk.ts",
+    "rtk npm test -- joint-atk.ts: 10/10",
+    "rtk npm test: 3614 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

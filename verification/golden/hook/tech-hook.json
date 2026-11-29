@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Hook|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|-|Hook|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Hook|-|-|-",
   "HIT_START|Hook|Ice Edge|Ack! Look at This Mess!|basic [1,10,30,5000000,789.76]",
   "DAMAGE_CALCULATED|Hook|Ice Edge|-|basic [0,0,0,0,0,0,0,0.05,0.5,1,177,790]",

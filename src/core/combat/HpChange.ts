@@ -9,7 +9,7 @@ import type { Unit } from '../entities/Unit'
  *  and the clamp policy lives in one place.
  *
  *  Kinds (§8 "Не смешивать"):
- *    damage / break / dot / true  incoming damage applied by a pipeline (no default floor)
+ *    damage / break / dot / true / atrophy incoming damage applied by a pipeline (no default floor)
  *    cost        own HP paid for an ability / summon cost (default floor 1)
  *    drain       HP removed from others into a pool or resource (default floor 1)
  *    redirect    HP moved from one ally onto another entity (default floor 0)
@@ -18,7 +18,7 @@ import type { Unit } from '../entities/Unit'
  *    spawn/init  entity creation / battle-setup bookkeeping — allowed to write `unit.hp` directly
  */
 export type HpChangeKind =
-  | 'damage' | 'break' | 'dot' | 'true'
+  | 'damage' | 'break' | 'dot' | 'true' | 'atrophy'
   | 'cost' | 'drain' | 'redirect'
   | 'heal' | 'revive' | 'set'
   | 'spawn' | 'init'

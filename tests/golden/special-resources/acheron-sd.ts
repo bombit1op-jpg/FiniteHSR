@@ -1,26 +1,24 @@
 import { chk, run, raw, all } from '../../_helpers/battle'
 
 /**
- * Acheron's Ultimate is gated on Slashed Dream, a non-Energy resource stored in `energy`
- * (cap 9, `ultConsumption: 'none'`). The family rule: the pool is drained with an
- * ENERGY_LOSS the engine labels `ult_cost`, but the resource is NEVER refilled through
- * ENERGY_GAIN — it only grows via the kit's own gainSD path. A kit that silently used the
- * standard Energy system would fail the second check.
+ * Acheron's Ultimate is gated on Slashed Dream, a non-Energy resource in `rt.sd`
+ * (cap 9, `ultConsumption: 'none'`). The family rule: Energy stays 0, the gauge never
+ * emits ENERGY_LOSS/ENERGY_GAIN, and the only refill path is the kit's own gainSD from
+ * debuffs. A kit that silently used the Energy system would fail the zero-cap / no-refund
+ * checks.
  */
 export default () => {
-  // seed the Slashed Dream pool full — canonically it progresses only from debuffs
-  // (or ally applications), never from being attacked, so a 0-start solo brawl would cast 0 Ults.
   const c = run({ team: [{ kitId: 'acheron', energyStartFrac: 1 }] })
   const losses = all(c, 'ENERGY_LOSS').filter(n => n.source === 'Acheron')
   const gains = all(c, 'ENERGY_GAIN').filter(n => n.source === 'Acheron')
   const ults = all(c, 'ABILITY_USED').filter(n => n.source === 'Acheron' && n.payload.action === 'ultimate')
   const a = c.sim.roster.find(u => u.kitId === 'acheron')!
+  const sd = (c.sim.rt(a).sd as number) ?? 0
   return [
-    chk('Slashed Dream cap is the pool size', c, { assert: 'unitState', kitId: 'acheron', field: 'maxEnergy', value: 9 }),
-    raw('ult cost is a resource loss labelled ult_cost', losses.length > 0 && losses.every(n => n.payload.reason === 'ult_cost'),
-      losses.map(n => String(n.payload.reason)).join(',')),
-    raw('resource never refills through the Energy system', gains.length === 0, `gains=${gains.length}`),
-    raw('SD refills and the Ultimate fires', ults.length >= 1, `ults=${ults.length}`),
-    raw('resource stays within [0, cap]', a.energy >= 0 && a.energy <= a.maxEnergy, `${a.energy}/${a.maxEnergy}`),
+    chk('Acheron has no Energy gauge', c, { assert: 'unitState', kitId: 'acheron', field: 'maxEnergy', value: 0 }),
+    raw('custom gauge is never paid through ENERGY_LOSS', losses.length === 0, `losses=${losses.length}`),
+    raw('custom gauge never refills through ENERGY_GAIN', gains.length === 0, `gains=${gains.length}`),
+    raw('full custom gauge casts the Ultimate', ults.length >= 1, `ults=${ults.length}`),
+    raw('custom gauge stays within [0, cap]', sd >= 0 && sd <= 9, `sd=${sd}`),
   ]
 }

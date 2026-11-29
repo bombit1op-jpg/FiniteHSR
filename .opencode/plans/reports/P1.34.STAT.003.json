@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.34.STAT.003",
+  "task": "P1.34 Memosprite — проверить owner, stats source, crit source, timeline, action identity, lifecycle.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#Evernight/skills/141304/levels/10/params[3,4]; docs/combat_mechanics/Memosprite.md#Evernight",
+  "expected": "Evey Max HP = round(owner Max HP × 0.5) = 15000; SPD = 160 from raw hp_skill; ATK mirrors owner 2500; live CRIT Rate mirrors owner 0.39999999999999997; runtime ownerId = owner id.",
+  "actual": "hp=15000/15000, spd=160/160, atk=2500/2500, critRate=0.39999999999999997/0.39999999999999997 ±1e-9, ownerId=a1; SUMMON_CREATED event 3 sourceId=a1 payload.ownerId=a1 hp=15000 spd=160.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.34.STAT.003 in tests/regression/memosprite.ts",
+    "rtk npm test -- memosprite.ts: 50/50",
+    "rtk npm test: 3665 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

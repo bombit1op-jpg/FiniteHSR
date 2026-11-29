@@ -332,7 +332,8 @@ export const himekoKit: KitDef = {
   // Fully Charged → Follow-Up ATK after any ally attack
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (attacker.side !== 'ally' || attacker.kind !== 'char') return
-    if (dmgType === 'fua' || dmgType === 'add') return
+    if (dmgType === 'add') return
+    if (attacker.kitId === 'himeko' && dmgType === 'fua') return
     if (((ctx.charge as number) ?? 0) < MAX_CHARGE) return
     const himeko = sim.allies('ally').find(u => u.kitId === 'himeko' && !u.dead)
     if (!himeko) return
@@ -389,6 +390,9 @@ export const hertaKit: KitDef = {
       sim.addBuff(u, { id: 'herta_tech', name: 'It Can Still Be Optimized ATK↑', mods: [{ stat: 'atkPct', value: 0.4 }], turns: 3 })
     },
   },
+  onStart(sim, u) {
+    sim.addBuff(u, { id: 'herta_a4', name: 'Puppet', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
+  },
   decide(sim, _u, ctx) {
     if ((ctx.skillPriority as number) < 0) return { kind: 'basic' }
     return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
@@ -432,7 +436,7 @@ export const hertaKit: KitDef = {
   },
 
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
-    if (target.side !== 'enemy' || target.dead) return
+    if (target.side !== 'enemy') return
     if (attacker.side !== 'ally') return
     // Talent 101304 fires ONE Follow-Up per qualifying attack: the FUA's own hits (dmgType 'fua')
     // must not re-arm the Talent. The `herta_firing` boolean cannot survive the deferred trigger
@@ -633,7 +637,7 @@ function drawOne(sim: SimApi, u: Unit, ctx: KitRuntime, eid: number, src: 'Celes
 function selfSuccFua(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime, m: number): void {
   if (!ctx.selfSufficer) return
   ctx.selfSufficer = false
-  sim.hit(u, target, { type: 'add', mult: m, toughDmg: 0, label: 'E4 Self-Sufficer (FUA)' })
+  sim.hit(u, target, { type: 'add', mult: m, toughDmg: 0, noSeq: true, label: 'E4 Self-Sufficer (FUA)' })
   sim.log(`${u.name} E4 Self-Sufficer FUA`)
 }
 
@@ -1084,7 +1088,9 @@ export const jadeKit: KitDef = {
       sim.hit(jade, en, { type: 'add', noSeq: true, elem: 'Quantum', mult: addMult, toughDmg: 0, label: 'Acquisition Surety (Additional)' })
     }
     if (collector.kind === 'char') {
-      sim.fireAllyHpLoss(collector, Math.min(0.02 * collector.maxHp, Math.max(0, collector.hp - 1)))
+      const amount = Math.min(Math.round(0.02 * collector.maxHp), Math.max(0, collector.hp - 1))
+      const actual = -sim.hpChange(collector, -amount, 'cost')
+      sim.fireAllyHpLoss(collector, actual)
     }
 
     checkFua(sim, jade, ctx)
@@ -2037,8 +2043,8 @@ export const rinKit: KitDef = {
     const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
     sim.logger.startFollowUpAttack(parentCombatActionId, { source: rin.name, sourceId: rin.id, abilityName: 'Freeform' })
     try {
-      for (const x of enemies) sim.hit(attacker, x, { type: 'fua', mult: mult('rin', 'talent2_a4', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Archer)' })
-      for (const x of [...sim.livingEnemiesOf(rin)]) sim.hit(rin, x, { type: 'fua', mult: mult('rin', 'talent2', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Rin)' })
+      for (const x of enemies) sim.hit(attacker, x, { type: 'fua', mult: mult('rin', 'talent2_a4', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Archer)', split: [0.25, 0.25, 0.25, 0.25] })
+      for (const x of [...sim.livingEnemiesOf(rin)]) sim.hit(rin, x, { type: 'fua', mult: mult('rin', 'talent2', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Rin)', split: [0.2, 0.2, 0.2, 0.2, 0.2] })
       sim.gainSp(Math.round(mult('rin', 'talent2_a2', lv.talent)))
       sim.log(`${rin.name} & Archer Freeform Tohsaka Style Joint FUA (+${Math.round(mult('rin', 'talent2_a2', lv.talent))} SP)`)
     } finally {
@@ -2048,7 +2054,7 @@ export const rinKit: KitDef = {
 }
 
 // Talent Gem Magecraft: ally consumes OR recovers SP → that ally CRIT DMG +70% for 2t; Rin +1 Gem per SP
-export function rinOnSpChange(sim: SimApi, gained: boolean): void {
+export function rinOnSpChange(sim: SimApi, gained: boolean, n = 1): void {
   const rin = findRin(sim)
   if (!rin) return
   const ctx = sim.rt(rin)
@@ -2066,7 +2072,7 @@ export function rinOnSpChange(sim: SimApi, gained: boolean): void {
     })
   }
   // every 1 SP consumed/recovered → +1 Gem Energy
-  ctx.gem = ((ctx.gem as number) ?? 0) + 1
+  ctx.gem = ((ctx.gem as number) ?? 0) + n
 }
 
 // ===== himeko_nova  (was himeko_nova.ts) =====
@@ -2396,7 +2402,7 @@ export const himekoNovaKit: KitDef = {
     launchStarblazer(sim, u, ctx, `Trailblaze, By Your Side (${actor.name})`, false)
     sim.gainEnergyFlat(actor, mult(ID, 'talent_a3', 15)) // Talent #3: +4 Energy to the user
     const eid = (ctx.eidolon as number) ?? 0
-    if (isCompanion(actor.kitId ?? '') || eid >= 2) sim.grantExtraTurn(actor) // Hark! trace
+    if (isCompanion(actor.kitId ?? '') || eid >= 2) sim.grantExtraTurn(actor, true) // Hark! trace
   },
 }
 

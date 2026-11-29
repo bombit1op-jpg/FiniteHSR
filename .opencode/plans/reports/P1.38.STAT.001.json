@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.38.STAT.001",
+  "task": "P1.38 Punchline — проверить gain/spend/cap/source.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Punchline.md",
+  "expected": "No explicit Punchline cap; pool and peak track the full gained amount and multiplier uses 1 + P*5/(P+240).",
+  "actual": "Direct pool probe: punchline=1000, punchlinePeak()=1000, punchlineMult(1000)=5.032258064516129 = 1 + 5000/1240; no clamp observed at 1000.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.38.STAT.001 in tests/regression/punchline.ts",
+    "rtk npm test -- punchline.ts: 11/11",
+    "rtk npm test -- cone-hooks.ts: 177/177",
+    "rtk npm test: 3751 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: ALL SPECS PASSED; GEAR FIXTURES 229 specs, 0 failing requirements after golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

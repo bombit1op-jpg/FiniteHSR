@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.14.DMG.001",
+  "task": "P1.14 Damage — проверить полную формулу и stage order на реальных кейсах.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Damage.md#DMG= formula; hsr-data/data/combat_mechanics.json#Damage.text",
+  "expected": "A real stacked hit must re-derive the full raw chain: Base × Original × CRIT × Boost × Weaken × DEF × RES × Vulnerability × Mitigation × Broken, with engine-only finalDmgBoost as an explicit extra stage.",
+  "actual": "Full probe emitted #11 HIT_START, #12 DAMAGE_CALCULATED, #13 DAMAGE_DEALT, #14 HIT_END. Trace: stat=1000, mult=2, flat=250, crit=true, critDmg=0.5, critBonus=0.25, boost=0.6, weaken=0.15, defPen=0.4, res=0.2, resPen=0.2, vuln=0.4, mitMult=0.8, broken=true, final=0.2. #12 dmg=4258 equals rawChain(trace)=4258 exactly.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.14.DMG.001 — rtk npm test -- damage.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 48/48",
+    "rtk npm test: 3423 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

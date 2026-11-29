@@ -15,7 +15,6 @@
   "DAMAGE_DEALT|Phainon|Ice Edge|Beginning of the End|basic [2,4999477,5000000,523,582]",
   "TOUGHNESS_DAMAGE|Phainon|Ice Edge|-|- [1,10,20,30]",
   "HIT_END|Phainon|Ice Edge|-|basic [4999477,523]",
-  "ENERGY_GAIN|Phainon|Phainon|-|- [0,120,25,85]",
   "SP_GAIN|-|-|-|- [1,4]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"

@@ -1,12 +1,12 @@
 import { isFieldUnit, type Unit } from '../entities/Unit'
-import type { Mod } from '../effects/Buff'
+import type { Buff, Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
-import { defMultiplier, dmgBoostMult, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
+import { defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
-import { elationHit, type CBStack } from '../../core/elation'
+import { elationHit, isElation, type CBStack } from '../../core/elation'
 import { autoDecide } from '../../core/autoai'
 import type { Action, KitDef, KitRuntime } from '../../core/kit'
-import { buffVal, type DoTWithSource, type EnemyExt, type Simulator } from '../../core/simulator'
+import { aggroWeight, type DoTWithSource, type EnemyExt, type Simulator } from '../../core/simulator'
 import { tickOverride } from '../combat/TargetOverride'
 import { resolveTargets, type TargetSelection } from '../combat/TargetResolver'
 import { absorbWithShields } from '../combat/ShieldResolver'
@@ -14,6 +14,7 @@ import { chooseEnemyAction, type EnemyBehavior } from '../enemy/ai'
 import { executeEnemyAbility, type EnemyTargetRule } from '../enemy/ability'
 import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
 import { enemyBehavior } from '../enemy/behaviors'
+import { dispelAlienDreamOnHit, tickAlienDream } from '../effects/AlienDream'
 
 /** Turn execution: who acts, what they do, and how the turn unwinds. Owns every method that
  *  consumes or mutates the action order (takeTurn/takeTurnI, ult resolution, DoT ticks, end-of-turn
@@ -107,6 +108,11 @@ const p = this.turnPrologue(u)
     if (u.dots.length) this.tickDots(u)
     this.tickEntanglement(u)
     if (u.dead) return 'done'
+
+    if (tickAlienDream(this.s, u)) {
+      u.av = this.s.baseAv(u) * 0.5
+      return 'frozen'
+    }
 
     const frozenAll = u.dots.filter(d => d.kind === 'Freeze')
     if (frozenAll.length) {
@@ -217,7 +223,9 @@ const p = this.turnPrologue(u)
       this.s.rt(u).cbStacks = keep
       // hooks after the swap, so a listener's own addCb on another unit can't be overwritten
       for (const pts of spent) {
-        this.s.log(`${u.name}'s Certified Banger state expires (${pts} pts)`)
+        const raw = `${u.name}'s Certified Banger state expires (${pts} pts)`
+        this.s.log(raw)
+        this.s.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'expire', amount: pts, total: this.s.cbOf(u), turns: 0, stacks: (this.s.rt(u).cbStacks as CBStack[]).length }, raw })
         if (u.side !== 'ally' || u.kind !== 'char') continue
         for (const [kid, kit] of this.s.kits) {
           kit.onCbEnd?.(this.s, u, pts, this.s.runtimes.get(kid) ?? {})
@@ -235,7 +243,7 @@ const p = this.turnPrologue(u)
       ...all.filter(d => d.kind === 'Arcana'), // Arcana last (canon)
     ]
     for (const d of ticks) {
-      const attacker = (d as DoTWithSource).sourceUnit ?? u
+      const attacker = (d as DoTWithSource).sourceUnit ?? this.s.find(d.sourceId ?? '') ?? u
       const lvlM = levelMultiplier(attacker.base.level)
       const maxToughM = 0.5 + u.maxToughness / 40
       let base: number
@@ -248,17 +256,19 @@ const p = this.turnPrologue(u)
         case 'WindShear': base = lvlM; break
         default: base = d.baseDmg || lvlM
       }
-	const dmg = computeDotDamage(attacker, u, { ...d, baseDmg: base })
+	const dmg = computeDotDamage(attacker, u, { ...d, baseDmg: base * (d.sourceBe !== undefined ? 1 + d.sourceBe : 1) })
       let real = dmg
 	if (u.side === 'ally') {
-        real = absorbWithShields(this.s, u, dmg)
-        real = Math.max(0, real - this.s.interceptLoss(u, real, 'add'))
+        real = Math.max(0, real - this.s.interceptPreShieldLoss(u, real, 'add', attacker))
+        real = absorbWithShields(this.s, u, real)
+        real = Math.max(0, real - this.s.interceptLoss(u, real, 'add', attacker))
       }
+      const hpBefore = u.hp
       u.hp -= real
       this.s.account(attacker, `DoT ${d.kind}`, real, 'dot', d.elem)
       this.s.log(`${u.name} takes ${real} [DoT ${d.kind}]`)
-      this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: u.hp, intercepted: dmg - real } })
-      this.s.fireAllyHpLoss(u, real)
+      this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: u.hp, intercepted: dmg - real }, provenance: d.provenance })
+      this.s.fireAllyHpLoss(u, Math.min(real, hpBefore))
       if (u.side === 'enemy')
         for (const a of this.s.roster) {
           if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
@@ -290,10 +300,10 @@ const p = this.turnPrologue(u)
     // it is a Quantum Additional DMG instance at the target's turn start). So it must NOT pick up
     // Break-DMG boosts (boost:break — NFF cone, Firefly) or Break-taken debuffs (vulnType:break —
     // Gallagher, Lingsha, Rappa A6) and must NOT be mitigated by DoT-taken debuffs (dotVuln):
-    // Additional DMG uses only Elem/All boost => dmgBoostMult(..., 'add') keeps dmg:<elem> + dmgAll
-    // and drops boost:<type>. Break Effect itself IS part of the 20% delay, not the damage.
-    const boostM = dmgBoostMult(attacker.buffs, ent.elem, 'add')
-    const defM = defMultiplier(attacker.base.level, u.base.level, u)
+    // Frozen/Entanglement Additional DMG from Weakness Break cannot CRIT and ignores DMG Boost:
+    // no dmg:<elem>, dmgAll or boost:<type>. Break Effect itself IS part of the 20% delay.
+    const boostM = 1
+    const defM = defMultiplier(attacker.base.level, u.base.level, u, 0, attacker.buffs)
     const resM = resFactor(u, attacker.buffs, ent.elem)
     const vulnM = vulnMult(u, ent.elem, 'add')
     const mitM = mitigationMult(u)
@@ -301,13 +311,15 @@ const p = this.turnPrologue(u)
     const dmg = Math.floor(baseDmg * (1 + be) * boostM * defM * resM * vulnM * mitM * brokenM)
     let real = dmg
 if (u.side === 'ally') {
-      real = absorbWithShields(this.s, u, dmg)
-      real = Math.max(0, real - this.s.interceptLoss(u, real, 'dot'))
+      real = Math.max(0, real - this.s.interceptPreShieldLoss(u, real, 'dot', attacker))
+      real = absorbWithShields(this.s, u, real)
+      real = Math.max(0, real - this.s.interceptLoss(u, real, 'dot', attacker))
     }
+    const hpBefore = u.hp
     u.hp -= real
     this.s.account(attacker, 'Additional DMG Entanglement', real, 'add', ent.elem)
     this.s.log(`${u.name} takes ${real} [Entanglement ×${stacks}]`)
-    this.s.fireAllyHpLoss(u, real)
+    this.s.fireAllyHpLoss(u, Math.min(real, hpBefore))
     u.dots = u.dots.filter(d => d.kind !== 'Entanglement')
     this.s.logger.emit({ type: 'DOT_EXPIRED', source: ent.sourceId ? this.s.find(ent.sourceId)?.name : undefined, target: u.name, sourceId: ent.sourceId, targetId: u.id, payload: { id: ent.kind, name: ent.kind, kind: ent.kind, stacks, sourceId: ent.sourceId, reason: 'tick_resolved' }, provenance: ent.provenance })
     if (u.hp <= 0) this.s.kill(attacker, u)
@@ -394,6 +406,7 @@ if (u.side === 'ally') {
   /** resolve one Ultimate; fires gear hooks with the out-of-turn marker (gates advance-forward effects) */
   private castUlt(kit: KitDef, u: Unit, ctx: KitRuntime, outOfTurn: boolean): void {
     const before = u.energy
+    const seqBefore = (ctx.ultCastSeq as number) ?? 0
     this.s.lastUltOutOfTurn = outOfTurn
     this.s.lastAbilityTarget = undefined
 
@@ -426,13 +439,13 @@ if (u.side === 'ally') {
       }
     }
 
-    // fired = kit paid Energy, OR a non-Energy kit flipped its own readiness gate (Newbud /
-    // Coreflame / Slashed Dream → 0). ENERGY_LOSS + the sp_base +5 refund follow Energy payment
-    // only (`ultConsumption: 'none'` = no refund, canon: the 6 non-Energy kits per Energy.md);
-    // onAfterUlt/onAllyUlt fire whenever the cast actually happened.
+    // fired = Energy payment, an explicit non-Energy cast marker, or readiness flipping false.
+    // ENERGY_LOSS + the sp_base +5 refund follow Energy payment only (`ultConsumption: 'none'`
+    // = no refund, canon: the 6 non-Energy kits per Energy.md); hooks fire whenever the cast happened.
     const paid = u.energy < before
-    if (!paid && this.canUltimate(kit, u)) return
-    if (paid) this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number((before - u.energy).toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
+    const fired = paid || ((ctx.ultCastSeq as number) ?? 0) > seqBefore
+    if (!fired && this.canUltimate(kit, u)) return
+    if (paid && kit.ultConsumption !== 'none') this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number((before - u.energy).toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
     if (paid && kit.ultConsumption !== 'none') this.s.gainEnergy(u, 5)
     this.s.fireGear('onAfterUlt', u, undefined, outOfTurn)
     if (u.side === 'ally' && u.kind === 'char') this.s.fireAllyUlt(u)
@@ -543,7 +556,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self'): TargetSelection {
     if (rule === 'single') {
       const forced = this.forcedTargetFor(e, pool)
-      const weights = pool.map(t => (t.aggro ?? 100) + buffVal(t, 'aggro'))
+      const weights = pool.map(t => aggroWeight(t))
       return resolveTargets({ actorId: e.id, rule, candidates: pool, weights, forcedTarget: forced, rng: () => this.s.rng() })
     }
     return resolveTargets({ actorId: e.id, rule, candidates: pool, rng: () => this.s.rng() })
@@ -591,53 +604,82 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   }
 
   private enemyHit(src: Unit, target: Unit, baseDmg: number): void {
-    const defM = defMultiplier(src.base.level, target.base.level, target)
+    const defM = defMultiplier(src.base.level, target.base.level, target, 0, src.buffs)
     const resM = resFactor(target, src.buffs, src.elem)
+    const vulnM = vulnMult(target, src.elem, 'skill')
     const mitM = mitigationMult(target)
-    let dmg = Math.floor(baseDmg * defM * resM * mitM)
-    // shield absorbs damage first (shared character-shield hull — March 7th Skill et al.)
+    let dmg = Math.floor(baseDmg * defM * resM * vulnM * mitM)
+    if (target.side === 'ally') dmg = Math.max(0, dmg - this.s.interceptPreShieldLoss(target, dmg, 'attack', src))
     dmg = absorbWithShields(this.s, target, dmg, baseDmg)
-    // Castorice Mooncocoon / Mydei A1: redirect damage before it lands
-    if (target.side === 'ally') dmg = Math.max(0, dmg - this.s.interceptLoss(target, dmg, 'attack'))
+    if (target.side === 'ally') dmg = Math.max(0, dmg - this.s.interceptLoss(target, dmg, 'attack', src))
+    const hpBefore = target.hp
     target.hp -= dmg
     this.s.account(`ENEMY ${src.name}`, 'Attack', dmg, undefined, src.elem)
     this.s.log(`${src.name} hits ${target.name}: ${dmg}`)
+    dispelAlienDreamOnHit(this.s, src, target)
     // non-Energy Ultimate resources (ultConsumption 'none': Aureus/Severed/Newbud/Coreflame/…) gain
     // nothing from being hit — only standard-Energy characters get energy on enemy attacks
     if (this.s.kits.get(target.kitId!)?.ultConsumption !== 'none') this.s.gainEnergy(target, 10)
 // fire before the death check so kits can intercept a killing blow (Huohuo E2 revive)
     this.s.fireAllyHit(src, target, dmg)
-    this.s.fireAllyHpLoss(target, dmg)
+    this.s.fireAllyHpLoss(target, Math.min(dmg, hpBefore))
     if (target.hp <= 0) this.s.kill(src, target)
   }
 
-  /** Aha's turn: an Aha Instant. Every unit capable of an Elation Skill uses it 1
-   *  time (roster = participant-ID order); each then gains Certified Banger for the
-   *  Punchline taken into the instant (2 turns). With NO Elation-Skill units Aha
-   *  uses "Let There Be Laughter" instead. After his action all Punchline is consumed. */
+  /** Aha's turn: dispel Elation CC, then every Elation-Skill unit acts once in roster
+   *  (participant-ID) order. Natural instants grant CB from the final pool, drain it,
+   *  then regenerate 1 Punchline per living Elation char. Fixed-pool extra turns skip
+   *  the drain/regeneration. With no Elation Skill, Aha uses Let There Be Laughter. */
   private ahaTurn(): void {
     const a = this.s.aha!
     this.s.ahaSync(a)
     const users = this.s.roster.filter(u =>
       u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId && this.s.kits.get(u.kitId)?.onAhaInstant)
+    const fixed = this.s.ahaFixedP
+    const pool = fixed ?? this.s.punchline
     this.s.log(`>>> Aha [AHA INSTANT] SPD:${Math.round(eff(a).spd * 10) / 10}${this.stateSuffix(a)}`)
-    this.s.logger.turnStart('Aha', 'aha_instant', { punchline: this.s.punchline, users: users.map(u => u.name), userIds: users.map(u => u.id) }, a.id)
-    // Aha-tied cone buffs (Sneering) go up before any Elation Skill, and expire at Aha's endTick
+    this.s.logger.turnStart('Aha', 'aha_instant', { punchline: pool, fixed: fixed ?? null, users: users.map(u => u.name), userIds: users.map(u => u.id) }, a.id)
+    for (const u of users) this.ahaDispel(a, u)
     this.s.fireAhaInstant()
     if (users.length) {
-      const pool = this.s.punchline
-      for (const u of users) {
-        this.s.kits.get(u.kitId!)!.onAhaInstant!(this.s, u, this.s.rt(u))
-        this.s.addCb(u, pool)
-      }
+      for (const u of users) this.s.kits.get(u.kitId!)!.onAhaInstant!(this.s, u, this.s.rt(u))
+      for (const u of users) this.s.addCb(u, pool)
     } else {
       this.letThereBeLaughter(a)
     }
-    if (this.s.punchline > 0) {
-      this.s.log(`Aha consumes all Punchline (${this.s.punchline})`)
-      this.s.punchline = 0
+    if (fixed === undefined) {
+      if (this.s.punchline > 0) {
+        this.s.log(`Aha consumes all Punchline (${this.s.punchline})`)
+        this.s.gainPunchline(-this.s.punchline, a)
+      }
+      const elationCount = this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)).length
+      if (elationCount > 0) {
+        this.s.gainPunchline(elationCount, a)
+        this.s.log(`Aha regenerates ${elationCount} Punchline`)
+      }
     }
+    for (const u of users) this.s.kits.get(u.kitId!)?.onAhaEnd?.(this.s, u, this.s.rt(u))
+    this.s.ahaFixedP = undefined
+    this.s.clearAhaSpdBonus(a)
     this.s.logger.turnEnd('Aha', 'aha_instant', a.id)
+  }
+
+  private ahaDispel(a: Unit, u: Unit): void {
+    const names = ['Freeze', 'Entanglement', 'Imprisonment', 'Dominance', 'Outrage', 'Strong Reverberation', 'Alien Dream', 'Snarelock', 'Terrified', 'Action Lock', 'Happiness Puppet', 'Grudge Ablaze']
+    const norm = (v: string): string => v.toLowerCase().replace(/[\s_-]+/g, ' ')
+    const cc = (b: Buff): boolean => isDebuff(b) && names.some(n => norm(b.id).includes(n.toLowerCase()) || norm(b.name).includes(n.toLowerCase()))
+    const buffs = u.buffs.filter(cc)
+    u.buffs = u.buffs.filter(b => !cc(b))
+    for (const b of buffs) {
+      this.s.logger.emit({ type: 'DISPELLED', source: a.name, target: u.name, sourceId: b.sourceId ?? a.id, targetId: u.id, payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id }, provenance: b.provenance })
+      this.s.log(`${u.name}: Aha dispelled ${b.name}`)
+    }
+    const dots = u.dots.filter(d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')
+    u.dots = u.dots.filter(d => d.kind !== 'Freeze' && d.kind !== 'Entanglement' && d.kind !== 'Imprisonment')
+    for (const d of dots) {
+      this.s.logger.emit({ type: 'DISPELLED', source: a.name, target: u.name, sourceId: d.sourceId ?? a.id, targetId: u.id, payload: { id: d.kind.toLowerCase(), name: d.kind, turns: d.turns, stacks: d.stacks ?? 1, targetId: u.id }, provenance: d.provenance })
+      this.s.log(`${u.name}: Aha dispelled ${d.kind}`)
+    }
   }
 
   /** Aha's Elation Skill when no unit can use one: up to 10 Quantum Elation bounce
@@ -652,12 +694,14 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       if (t.side === 'enemy') {
         elationHit(this.s, a, t, 3.0, 'Let There Be Laughter', 'Quantum', false)
       } else {
-        let one = absorbWithShields(this.s, t, 1)
-        one = Math.max(0, one - this.s.interceptLoss(t, one, 'attack'))
+        let one = Math.max(0, 1 - this.s.interceptPreShieldLoss(t, 1, 'attack', a))
+        one = absorbWithShields(this.s, t, one)
+        one = Math.max(0, one - this.s.interceptLoss(t, one, 'attack', a))
+        const hpBefore = t.hp
         t.hp -= one
         this.s.account('Aha', 'Let There Be Laughter', one, 'aha', 'Quantum')
         this.s.log(`Aha → ${t.name}: 1 [Let There Be Laughter]`)
-        this.s.fireAllyHpLoss(t, one)
+        this.s.fireAllyHpLoss(t, Math.min(one, hpBefore))
         this.s.gainEnergy(t, 2)
         if (t.hp <= 0) this.s.kill(a, t)
       }

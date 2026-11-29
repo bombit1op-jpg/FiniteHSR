@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.18.LOG.001",
+  "task": "P1.18 DMG Boost — проверить type/elem/all boosts, `also` tags, conditional boosts.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/DMG Boost.md:5; docs/combat_mechanics/Damage.md:9,17",
+  "expected": "Resolved boost must be inspectable in DmgTrace and DAMAGE_DEALT.breakdown and rendered in the log as DMG Boost = 1.750. DAMAGE_CALCULATED payload must keep its existing numeric fingerprint keys only; no new resolved numeric field may be added.",
+  "actual": "Event ids 2=HIT_START, 3=DAMAGE_CALCULATED, 4=DAMAGE_DEALT, 5=HIT_END. Trace boost=0.75; payload.boost=0.75; payload.noBoost=false; keys=boost,broken,crit,critRate,defPen,dmg,mit,mult,noBoost,res,resPen,sourceId,stat,targetId,trace,vuln,weaken; breakdown.boost=0.75; log line present; payload.trace pointed to the same DmgTrace. Case P1.18.LOG.001 passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.18.LOG.001 in tests/regression/damage-boost.ts",
+    "rtk npm test -- damage-boost.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 51/51",
+    "rtk npm test: 3457 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

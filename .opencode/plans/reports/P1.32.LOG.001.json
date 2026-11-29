@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.32.LOG.001",
+  "task": "P1.32 HP — проверить HP loss/consume/drain/restore/revive/redirect раздельно.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/HP.md#/Overview",
+  "expected": "HP_INTERCEPT events carry source and sourceId at top level and payload {amount, remaining, incoming, kind, by, phase?} so logs distinguish cost, drain, loss and pre-shield redirection.",
+  "actual": "Focused probe intercepted 1000 on an Arlan ally with kind='cost', by='skill', phase='preShield': event 1 had type HP_INTERCEPT, source='Arlan', sourceId='ally-0', amount=1000, remaining=400, incoming=1000, kind='cost', by='skill', phase='preShield'.",
+  "deviation": "Before fix: HP_INTERCEPT had no source/sourceId and its payload had no kind/by/phase, so damage traces could not distinguish self-cost, drain, and Fu Xuan redirection.",
+  "rootCause": "src/core/battle/Lifecycle.ts:82-87 emitted generic HP_INTERCEPT with amount and remaining only; interceptor APIs did not pass source metadata.",
+  "fix": "Interceptor APIs now accept kind/by, Lifecycle emits top-level source/sourceId plus the full payload metadata, and pre-shield redirection adds phase='preShield'.",
+  "verification": [
+    "focused check P1.32.LOG.001 in tests/regression/hp-semantics.ts",
+    "rtk npm test -- hp-semantics.ts: 15/15",
+    "rtk npm test: 3603 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

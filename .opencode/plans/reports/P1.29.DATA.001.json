@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.29.DATA.001",
+  "task": "P1.29 Final DMG Boost — проверить final stage и источники.",
+  "layer": "DATA",
+  "rawRef": "docs/combat_mechanics/Final DMG Boost.md:5; hsr-data/characters.json#Anaxa/ranks[6]; hsr-data/characters.json#Himeko • Nova/ranks[2]; hsr-data/endgame.json#Tears Behind Smiles",
+  "expected": "Final DMG Boost is a character-only outgoing-DMG percentage stat separate from DMG Boost. Raw sources used by this engine are Anaxa E6 ×1.30, Himeko Nova E2 Ultimate/Assist ×1.30, and the stage source Behind Smiles +30% final DMG with no CRIT hits.",
+  "actual": "DATA probe read the doc, guide and raw JSON: doc phrases present; Anaxa rank6 param_list=[1.3]; Himeko Nova rank2 param_list=[1.3]; endgame contains 'more final DMG' and 'cannot take CRIT hits'.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.29.DATA.001 in tests/regression/final-dmg-boost.ts",
+    "rtk npm test -- final-dmg-boost.ts: 14/14",
+    "rtk npm test: 3561 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.31.EXEC.002",
+  "task": "P1.31 Healing — проверить formula, OHB, incoming heal, overheal, source attribution.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/70/bonus_abilities/0; docs/combat_mechanics/Outgoing Healing Boost.md:9",
+  "expected": "A memosprite healing source with its own outHeal buff uses that buff: OHB 0.25 on 1000 healing restores 1250.",
+  "actual": "Probe registered memo source with ownerId=natasha, added memo_ohb(outHeal=0.25), then healed Natasha. HEAL_CALCULATED payload ohb=0.25 and HEAL_APPLIED.amount=1250; HEAL_APPLIED.sourceId is the memosprite id.",
+  "deviation": "Before fix: 1000 applied, because OHB was restricted to healer.kind === 'char'.",
+  "rootCause": "src/core/combat/HealingPipeline.ts:39 — pre-fix OHB gate required healer.kind === 'char', excluding summons/memosprites.",
+  "fix": "Accept any ally healer whose kind is not 'timer' in the shared OHB gate.",
+  "verification": [
+    "focused check P1.31.EXEC.002 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 12/12",
+    "rtk npm test: 3587 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -81,7 +81,7 @@ export const fireflyKit: KitDef = {
       sim.gainSp(1)
       if (basicEn) {
         // Enhanced Basic: restores 20% max HP (flat per hsr-data #2), deals #1 ATK fire DMG
-        sim.heal(u, u.maxHp * 0.20)
+        sim.heal(u, u.maxHp * 0.20, u)
         ccAttack(sim, u, t, { type: 'basic', mult: mult('firefly', 'basic_en', lv.basic), toughDmg: 15, label: 'Pyrogenic Decimation', split: [0.15, 0.15, 0.15, 0.15, 0.4] }, undefined, ctx)
         // enhanced basic generates no energy
       } else {
@@ -97,7 +97,7 @@ export const fireflyKit: KitDef = {
       // E1: enhanced skill costs no SP, refunds it
       if (eid >= 1) sim.gainSp(1)
       // Enhanced Skill: restores 25% max HP (flat)
-      sim.heal(u, u.maxHp * 0.25)
+      sim.heal(u, u.maxHp * 0.25, u)
       const be = Math.min(3.6, sim.effBe(u))
       // 1131009: "Adds Fire Weakness to one designated enemy AND ITS ADJACENT TARGETS, lasting for 2 turns"
       // (sim: enemy weaknesses are permanent — same convention as anaxa/silverwolf/phainon; Blast = all other living)
@@ -280,7 +280,7 @@ function triggerFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   try {
     sim.hitAoe(u, { type: 'fua', scaleStat: 'hp', mult: m, toughDmg: 20, label: "Shuhu's Gift (FUA)", split: [0.33, 0.33, 0.34] })
     // restores 25% Max HP (canon talent #3); A2 converts 25% of healed into the tally via onAllyHeal
-    sim.heal(u, Math.round(u.maxHp * 0.25))
+    sim.heal(u, Math.round(u.maxHp * 0.25), u)
     sim.gainEnergy(u, 25)
     sim.log(`${u.name} Talent FUA + self-heal (energy +25)`)
   } finally {
@@ -362,7 +362,7 @@ export const bladeKit: KitDef = {
       }
       if (sim.spendSp(1)) {
         selfHpCost(sim, u, Math.round(u.maxHp * 0.3), ctx)
-        const mods: Mod[] = [{ stat: 'dmgAll', value: mult('blade', 'skill', lv.skill) }, { stat: 'aggro', value: 500 }]
+        const mods: Mod[] = [{ stat: 'dmgAll', value: mult('blade', 'skill', lv.skill) }, { stat: 'aggro', value: 10 }]
         if (eid >= 2) mods.push({ stat: 'critRate', value: 0.15 }) // E2
         sim.addBuff(u, {
           id: 'hellscape', name: `Hellscape DMG+${Math.round(mult('blade', 'skill', lv.skill) * 100)}%`,
@@ -437,8 +437,8 @@ export const danhengilKit: KitDef = {
     // A2 Star Veil: +15 Energy at battle start
     sim.gainEnergy(u, 15)
     sim.log('Dan Heng IL A2: +15 Energy')
-    // A4: CC resist +35% (Effect RES)
-    sim.addBuff(u, { id: 'dhl_a4', name: 'A4 Effect RES', mods: [{ stat: 'effRes', value: 0.35 }], turns: Infinity })
+    // A4 Aqua Reign: CC RES +35%
+    sim.addBuff(u, { id: 'dhl_a4', name: 'Aqua Reign', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
     // A6 Jolt Anew: +24% CRIT DMG vs Imaginary-weak enemies (always-on in sim)
     sim.addBuff(u, { id: 'dhl_a6', name: 'Jolt Anew', mods: [{ stat: 'critDmg', value: 0.24 }] })
   },
@@ -498,6 +498,7 @@ export const danhengilKit: KitDef = {
       const cost = stage
       const use = Math.min(squama, cost)
       ctx.squama = squama - use
+      if (use > 0) sim.spendEquivalentSp(use, 'Squama Sacrosancta')
       if (cost - use > 0) sim.spendSp(cost - use)
     }
     const st = STAGES[stage]
@@ -595,8 +596,8 @@ export const arlanKit: KitDef = {
     // E4 Turn the Tables: armed for 2 turns, then expires unused
     ctx.e4Turns = 2
     ctx.e4Used = false
-    // A4 Endurance: 50% DoT RES (permanent major trace)
-    sim.addBuff(u, { id: 'arlan_endurance', name: 'Endurance', mods: [{ stat: 'dotRes', value: 0.5 }], turns: Infinity })
+    // A4 Endurance: 50% DoT Debuff RES (permanent major trace)
+    sim.addBuff(u, { id: 'arlan_endurance', name: 'Endurance', mods: [{ stat: 'dotDebuffRes', value: 0.5 }], turns: Infinity })
     // A6 Repel: canon "upon entering battle, if HP ≤ 50%, nullify all DMG received except DoTs
     // until attacked". A one-shot loss interceptor armed at battle start, disarmed by the first
     // non-DoT hit that reaches Arlan.
@@ -686,7 +687,7 @@ export const arlanKit: KitDef = {
     // A2 Revival: HP ≤30% when defeating an enemy → heal 20% Max HP (no once-per-battle gate in canon)
     if (u.hp / Math.max(1, u.maxHp) <= 0.3) {
       const heal = Math.round(u.maxHp * 0.2)
-      sim.heal(u, heal)
+      sim.heal(u, heal, u)
       refreshPain(sim, u, ctx)
       sim.log(`${u.name} A2 Revival: heals ${heal}`)
     }
@@ -906,7 +907,7 @@ export const jingliuKit: KitDef = {
     if (!d) return
     const jl = sim.allies('ally').find(a => a.kitId === 'jingliu' && !a.dead)
     if (!jl) return
-    sim.hit(jl, u, { type: 'add', elem: 'Ice', scaleStat: 'hp', mult: 0.8, canCrit: false, noSeq: true, label: 'Frozen Additional DMG' })
+    sim.hit(jl, u, { type: 'add', elem: 'Ice', scaleStat: 'hp', mult: 0.8, canCrit: false, noDmgBoost: true, noSeq: true, label: 'Frozen Additional DMG' })
   },
 }
 
@@ -1073,7 +1074,7 @@ function finalHit(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
 }
 
 function khaslanaHeal(sim: SimApi, kh: Unit): void {
-  sim.heal(kh, kh.maxHp * 0.20)
+  sim.heal(kh, kh.maxHp * 0.20, kh)
 }
 
 /** 140804 "Pyric Corpus": Phainon targeted by an ability from another target → +1 Coreflame;
@@ -1095,7 +1096,7 @@ export const phainonKit: KitDef = {
   id: 'phainon',
   name: 'Phainon',
   elem: 'Physical',
-  energyMax: 120,
+  energyMax: 0,
   // canon (Energy.md): Phainon does not use the Energy system — Coreflame gate mirrors decide;
   // no sp_base +5 after the cast
   ultActivation: { kind: 'ready', check: (sim, u) => {
@@ -1198,8 +1199,8 @@ export const phainonKit: KitDef = {
       // returned when the transformation ends (gainCoreflame caps it at +3, E6 opens the cap)
       rt.overflow = Math.max(0, rt.coreflame! - COREFLAME_CAP)
       rt.coreflame = Math.max(0, rt.coreflame! - COREFLAME_CAP)
+      ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       // Transform into Khaslana: Territory + summon Khaslana with 8 extra turns
-      u.energy = 0
       // Transformation state lives on the OWNER runtime (onSummonTurn/bloodthorn/soulscorch/verdict all
       // read sim.rt(owner)), so a re-transformation must reset it here — `extraLeft` left at 0 from the
       // previous one made the new Khaslana fire its Final Ult and despawn on its first turn.
@@ -1287,12 +1288,13 @@ export const claraKit: KitDef = {
     name: 'A Small Price for Victory',
     kind: 'buff',
     apply(sim, u) {
-      sim.addBuff(u, { id: 'clara_tech_aggro', name: 'A Small Price for Victory', mods: [{ stat: 'aggro', value: 150 }], turns: 2 })
+      sim.addBuff(u, { id: 'clara_tech_aggro', name: 'A Small Price for Victory', mods: [{ stat: 'aggro', value: 5 }], turns: 2 })
     },
   },
   onStart(sim, u, ctx) {
     // Talent "Because We're Family" #3: DMG taken -10% permanently; self-aggro flatten
     sim.addBuff(u, { id: 'clara_protect', name: "Because We're Family", mods: [{ stat: 'mitigation', value: 0.1 }], turns: Infinity })
+    sim.addBuff(u, { id: 'clara_a4', name: 'Under Protection', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
     u.aggro = 150
     disarmWindow(ctx, 'clara_counter')
   },
@@ -1341,7 +1343,7 @@ export const claraKit: KitDef = {
       const dr = [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3]
       const drVal = dr[Math.min(lv.ult - 1, dr.length - 1)]
       if (sim.hasBuff(u, 'clara_ult')) sim.removeBuff(u, 'clara_ult')
-      sim.addBuff(u, { id: 'clara_ult', name: 'Promise, Not Command', mods: [{ stat: 'mitigation', value: drVal }, { stat: 'aggro', value: 500 }], turns: 2 })
+      sim.addBuff(u, { id: 'clara_ult', name: 'Promise, Not Command', mods: [{ stat: 'mitigation', value: drVal }, { stat: 'aggro', value: 5 }], turns: 2 })
       armWindow(rt, 'clara_counter', eid >= 6 ? 3 : 2)
       sim.log(`${u.name} Ult: Promise, Not Command (${windowCharges(rt, 'clara_counter')} enhanced counters) (energy +5)`)
       // E2 A Tight Embrace: ATK +30% for 2 turns after ult
@@ -1416,15 +1418,18 @@ export const hookKit: KitDef = {
       sim.hit(u, sim.rngPick(enemies), { type: 'basic', mult: 0.5, elem: 'Fire', toughDmg: 10, label: 'Ack! Look at This Mess!' })
       for (const e of enemies) {
         if (e.dead) continue
-        sim.applyDebuff(u, e, 1.0, () => sim.applyDot(e, {
-          kind: 'Burn', elem: 'Fire', turns: 3, stacks: 1,
-          baseDmg: sim.effAtk(u) * 0.5, sourceUnit: u,
-        }), 'Burn', 'Burn')
+        sim.applyDebuff(u, e, 1.0, () => {
+          sim.applyDot(e, {
+            kind: 'Burn', elem: 'Fire', turns: 3, stacks: 1,
+            baseDmg: sim.effAtk(u) * 0.5, sourceUnit: u,
+          })
+        }, 'Burn', 'Burn')
       }
     },
   },
   onStart(sim, u, ctx) {
     ctx.hookEnhanced = false
+    sim.addBuff(u, { id: 'hook_a4', name: 'Naivete', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
   },
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -1493,7 +1498,7 @@ export const hookKit: KitDef = {
     if (m > 0) sim.hit(hook, target, { type: 'add', mult: m, label: 'Oil to the Flames', noSeq: true })
     sim.gainEnergy(hook, 5)
     // A2 Innocence: Talent trigger → heal 5% MaxHP
-    sim.heal(hook, Math.round(hook.maxHp * 0.05))
+    sim.heal(hook, Math.round(hook.maxHp * 0.05), hook)
     // E4 "It's Okay to Not Know": Talent trigger → 100% base chance to Burn adjacent enemies
     if (e >= 4) for (const en of sim.livingEnemiesOf(hook)) if (en !== target) applyBurn(sim, hook, en, lv, e)
   },
@@ -1505,8 +1510,8 @@ export const hookKit: KitDef = {
 const ULT_TOUGH = 120
 /** DMG boost saturates at 40 toughness reduced (per 10 = 25% of max, 4 steps) */
 const ULT_BOOST_CAP = 40
-/** Karma: 1 stack per 30 toughness Xueyi reduces herself (Honey: 120-toughness Ult = 4 stacks) */
-const KARMA_PER_TOUGH = 30
+/** Karma: 1 stack per 10 toughness Xueyi reduces herself; teammate attacks grant 1 stack */
+const KARMA_PER_TOUGH = 10
 /** Talent FUA: toughness per bounce, energy per bounce (talent sp_base = 2) */
 const FUA_TOUGH = 15
 const FUA_HITS = 3
@@ -1533,7 +1538,7 @@ function fireFua(sim: SimApi, xueyi: Unit, ctx: KitRuntime): void {
   try {
     sim.hitRandom(xueyi, FUA_HITS, { type: 'fua', mult: m, elem: 'Quantum', toughDmg: FUA_TOUGH, pierceRatio: eid >= 2 ? 1 : undefined, label: 'Karmic Perpetuation FUA' })
     sim.gainEnergy(xueyi, FUA_HITS * FUA_ENERGY)
-    if (eid >= 2) sim.heal(xueyi, Math.floor(xueyi.maxHp * 0.05)) // E2: heal 5% MaxHP
+    if (eid >= 2) sim.heal(xueyi, Math.floor(xueyi.maxHp * 0.05), xueyi) // E2: heal 5% MaxHP
     sim.log('Xueyi Karma full → Follow-Up ATK (3 bounces)')
   } finally {
     sim.logger.endFollowUpAttack()
@@ -1621,7 +1626,7 @@ export const xueyiKit: KitDef = {
     sim.addBuff(u, { id: 'xueyi_a1', name: 'Clairvoyant Loom', mods: [{ stat: 'dmgAll', value: Math.min(2.4, sim.effBe(u)) }] })
   },
 
-  /** Karmic Perpetuation: Karma from toughness reduced — 1 per 30 own, 1 per ally attack */
+  /** Karmic Perpetuation: Karma from toughness reduced — 1 per 10 own, 1 per ally attack */
   onAfterAttack(sim, attacker, _target, _dmgType, _ctx) {
     if (attacker.side !== 'ally') return
     const xueyi = sim.allies('ally').find(a => a.kitId === 'xueyi' && !a.dead)
@@ -1645,13 +1650,13 @@ interface DoTWithSource_misha extends NonNullable<Unit['dots'][number]> {
 }
 
 /** Talent Horological Escapement: fires from Simulator.spendSp — each ally SP → +1 hit + energy */
-export function mishaOnSpSpend(sim: SimApi): void {
+export function mishaOnSpSpend(sim: SimApi, n = 1): void {
   const misha = sim.allies('ally').find(u => u.kitId === 'misha' && !u.dead)
   if (!misha) return
   const ctx = sim.rt(misha)
   const lv = levelsOf(ctx)
-  ctx.ultHits = ((ctx.ultHits as number) ?? 0) + mult('misha', 'talent_a2', lv.talent)
-  sim.gainEnergy(misha, mult('misha', 'talent', lv.talent))
+  ctx.ultHits = ((ctx.ultHits as number) ?? 0) + mult('misha', 'talent_a2', lv.talent) * n
+  sim.gainEnergy(misha, mult('misha', 'talent', lv.talent) * n)
 }
 
 /** apply Freeze to a target with this Ult's chance + Misha source (for Frozen Additional DMG) */
@@ -1774,7 +1779,7 @@ export const mishaKit: KitDef = {
     const frozen = u.dots.find(d => d.kind === 'Freeze') as DoTWithSource_misha | undefined
     if (!frozen?.sourceUnit || frozen.sourceUnit.kitId !== 'misha') return
     if (!(frozen.baseDmg > 0)) return
-    sim.hit(frozen.sourceUnit, u, { type: 'dot', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
+    sim.hit(frozen.sourceUnit, u, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
   },
 }
 
@@ -1793,6 +1798,7 @@ function launchCounter(sim: SimApi, yunli: Unit, target: Unit, ctx: KitRuntime, 
   const eid = (ctx.eidolon as number) ?? 0
   const rt = sim.rt(yunli)
   const parry = windowArmed(rt, 'yunli_parry')
+  sim.removeTargetOverridesFrom(yunli.id)
   // A3 True Sunder: using a Counter → ATK +30% 1t
   sim.addBuff(yunli, { id: 'yunli_sunder', name: 'True Sunder', mods: [{ stat: 'atkPct', value: 0.3 }], turns: 1 })
   // E2: counters ignore 20% DEF (target buff, consumed this counter)
@@ -1885,6 +1891,8 @@ export const yunliKit: KitDef = {
       if (u.energy < ULT_COST) return
       u.energy -= ULT_COST
       armWindow(rt, 'yunli_parry', 1)
+      for (const e of enemies) sim.addTargetOverride(e, u, Infinity)
+      sim.log(`${u.name} Ult: Taunt all enemies until Parry ends`)
       // A2 Demon Quell: while Parry active, DMG taken −20%. The Parry lasts until the END of the
       // next ally's/enemy's turn (canon 122103), so the mitigation is NOT on Yunli's own turn
       // clock (her faster AV would tick it off before the next enemy turn). It lives until the
@@ -1900,7 +1908,7 @@ export const yunliKit: KitDef = {
       sim.hitBlast(u, primary,
         { type: 'skill', mult: mult('yunli', 'skill', lv.skill), elem: 'Physical', toughDmg: 20, label: 'Bladeborne Quake' },
         { type: 'skill', mult: mult('yunli', 'skill_a2', lv.skill), elem: 'Physical', toughDmg: 10, label: 'Bladeborne Quake (adj)' })
-      sim.heal(u, Math.floor(sim.effAtk(u) * mult('yunli', 'skill_a3', lv.skill) + mult('yunli', 'skill_a4', lv.skill)))
+      sim.heal(u, Math.floor(sim.effAtk(u) * mult('yunli', 'skill_a3', lv.skill) + mult('yunli', 'skill_a4', lv.skill)), u)
       sim.log(`${u.name} Skill: Bladeborne Quake + heal`)
       return
     }
@@ -1989,7 +1997,7 @@ function enterVendetta(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   rt.mydeiVendetta = true
   rt.mydeiCharge = Math.max(0, (rt.mydeiCharge as number) - 100)
   const heal = Math.round(u.maxHp * mult('mydei', 'talent', lv.talent))
-  sim.heal(u, heal)
+  sim.heal(u, heal, u)
   sim.advance(u, 1.0)
   const mods: Array<{ stat: string; value: number }> = [
     { stat: 'hpPct', value: mult('mydei', 'talent_a5', lv.talent) },
@@ -2091,16 +2099,15 @@ function doUlt(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (!enemies.length) return
   u.energy = 0
   const heal = Math.round(u.maxHp * mult('mydei', 'ult_a3', lv.ult))
-  sim.heal(u, heal)
+  sim.heal(u, heal, u)
   const primary = lowestHpEnemy(sim, u) ?? enemies[0]
   sim.hitBlast(u, primary,
     { type: 'ult', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'ult', lv.ult), toughDmg: 30, label: 'Throne of Bones (main)' },
     { type: 'ult', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'ult_a2', lv.ult), toughDmg: 15, label: 'Throne of Bones (adj)' })
   gainCharge_mydei(sim, u, ctx, mult('mydei', 'ult_a5', lv.ult))
-  // Taunts every living enemy (blast hit them all) for raw #4 turns — their single-target
-  // attacks are forced onto Mydei until the mark expires (TargetOverride, §25).
   const tauntTurns = Math.round(mult('mydei', 'ult_a4', lv.ult))
-  const taunted = sim.livingEnemiesOf(u)
+  const primaryIndex = enemies.indexOf(primary)
+  const taunted = primaryIndex < 0 ? [primary] : enemies.filter((_, i) => Math.abs(i - primaryIndex) <= 1)
   for (const e of taunted) sim.addTargetOverride(e, u, tauntTurns)
   sim.log(`Mydei: THRONE OF BONES (heal ${heal}, +${mult('mydei', 'ult_a5', lv.ult)} Charge; Taunt ${tauntTurns} turn(s) on ${taunted.length} enemy/enemies)`)
 }
@@ -2154,21 +2161,20 @@ export const mydeiKit: KitDef = {
     // A1 Earth and Water: in Vendetta, a killing blow instead survives, exits Vendetta,
     // clears Charge and restores HP by 50% Max HP — 3× per battle.
     // Registered as a chained loss interceptor (coexists with Castorice Mooncocoon).
-    sim.addLossInterceptor((t, dmg) => {
+    sim.addLossInterceptor((t, dmg, _kind, source) => {
       if (!mydeiSelf(sim, t)) return 0
       if (!rt.mydeiVendetta) return 0
       if (t.hp - dmg > 0 || (rt.mydeiRevives as number) <= 0) return 0
-      const absorb = Math.max(0, t.hp - 1)
       rt.mydeiRevives = (rt.mydeiRevives as number) - 1
       rt.mydeiCharge = 0
       rt.mydeiVendetta = false
       rt.godslaying = false
       sim.removeBuff(t, 'mydei_vend')
       for (const e of sim.livingEnemiesOf(t)) sim.removeBuff(e, 'mydei_e2_def')
-      const heal = Math.round(t.maxHp * 0.5) // talent #4 = 0.5 Max HP, constant
-      sim.heal(t, heal)
-      sim.log(`Mydei (A1 Earth and Water): survives killing blow — Vendetta ends, Charge cleared, heals ${heal} (revives left ${rt.mydeiRevives})`)
-      return absorb
+      const restore = Math.round(t.maxHp * 0.5)
+      sim.revive(t, restore, source ?? t)
+      sim.log(`Mydei (A1 Earth and Water): survives killing blow — Vendetta ends, Charge cleared, HP restored to ${restore} (revives left ${rt.mydeiRevives})`)
+      return dmg
     })
   },
   decide(sim, u, ctx) {
@@ -2190,7 +2196,7 @@ export const mydeiKit: KitDef = {
     // E4: in Vendetta, heal 10% Max HP after receiving an enemy attack
     if (((ctx.eidolon as number) ?? 0) >= 4 && rt.mydeiVendetta) {
       const heal = Math.round(target.maxHp * 0.10) // E4: heal 10% Max HP after being attacked
-      sim.heal(target, heal)
+      sim.heal(target, heal, target)
       sim.log(`Mydei (E4): heals ${heal} after being attacked`)
     }
   },
@@ -2322,7 +2328,7 @@ export const saberKit: KitDef = {
         const seq = ((ctx.ultSeq as number) ?? 0) + 1
         ctx.ultSeq = seq
         if ((seq - 1) % 3 === 0) {
-          sim.gainEnergy(u, 300)
+          sim.gainEnergyFlat(u, 300)
           sim.log(`${u.name} E6: +300 Energy (Ult #${seq})`)
         }
       }
@@ -2420,7 +2426,7 @@ export const saberKit: KitDef = {
     if (!u) return
     const lv = levelsOf(ctx)
     setCr(sim, u, ctx, crOf(ctx) + mult('saber', 'talent', lv.talent))
-    sim.gainEnergy(u, mult('saber', 'talent_a2', lv.talent))
+    sim.gainEnergyFlat(u, mult('saber', 'talent_a2', lv.talent))
     sim.addBuff(u, { id: 'saber_talent', name: 'Dragon Reactor Core', mods: [{ stat: 'dmgAll', value: mult('saber', 'talent_a3', lv.talent) }], turns: mult('saber', 'talent_a4', lv.talent) })
     sim.log(`${u.name} gains Core Resonance +3, +25 energy (ally Ult)`)
   },
@@ -2506,7 +2512,8 @@ export const gilgameshKit: KitDef = {
     }
 
     if (action.kind === 'skill') {
-      sim.gainEnergy(u, 30 + (eid >= 1 ? 40 : 0)) // sp_base 30; E1 He Who Saw the Deep: +40 Energy
+      sim.gainEnergy(u, 30) // sp_base 30
+      if (eid >= 1) sim.gainEnergyFlat(u, 40) // E1 He Who Saw the Deep: +40 Energy
       // King's Acknowledgement: DEF-ignore (E1 also raises ATK +60% and shares to allies)
       const defIgn = mult('gilgamesh', 'skill_a5', lv.skill)
       const turns = Math.round(mult('gilgamesh', 'skill_a6', lv.skill))
@@ -2567,7 +2574,7 @@ export const gilgameshKit: KitDef = {
     const lv = levelsOf(ctx)
     sim.addBuff(u, { id: 'gil_burden', name: 'King\'s Burden', mods: [{ stat: 'boost:ult', value: mult('gilgamesh', 'talent_a3', lv.talent) }], turns: Math.round(mult('gilgamesh', 'talent', lv.talent)) })
     setInterest(sim, u, ctx, ((ctx.interest as number) ?? 0) + 2)
-    sim.gainEnergy(u, 0.3 * ally.maxEnergy)
+    sim.gainEnergyFlat(u, 0.3 * ally.maxEnergy)
     // E6: +1 Golden Rule (max 3)
     if (((ctx.eidolon as number) ?? 0) >= 6) ctx.golden = Math.min(3, ((ctx.golden as number) ?? 0) + 1)
     sim.log(`${u.name} King's Burden +2 Interest + energy on ally Ult`)
@@ -2608,7 +2615,7 @@ export const gilgameshKit: KitDef = {
       }
       setInterest(sim, u, ctx, ((ctx.interest as number) ?? 0) + mult('gilgamesh', 'talent2_a3', lv.talent))
       if (saber) {
-        sim.gainEnergy(saber, mult('gilgamesh', 'talent2_a4', lv.talent))
+        sim.gainEnergyFlat(saber, mult('gilgamesh', 'talent2_a4', lv.talent))
         // Saber next Ult DMG ×2 (talent2_a6) — set flag on saber's runtime
         const saberRt = sim.rt(saber)
         saberRt.gilNextUltMul = mult('gilgamesh', 'talent2_a6', lv.talent)
@@ -2639,7 +2646,7 @@ const TID = 'trailblazer_destruction'
     apply(sim, u) {
       for (const a of sim.allies(u.side)) {
         if (a.kind !== 'char' || a.dead) continue
-        sim.heal(a, Math.floor(a.maxHp * 0.15))
+        sim.heal(a, Math.floor(a.maxHp * 0.15), u)
       }
     },
   },

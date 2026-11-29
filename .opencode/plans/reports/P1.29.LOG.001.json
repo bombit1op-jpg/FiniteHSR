@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.29.LOG.001",
+  "task": "P1.29 Final DMG Boost — проверить final stage и источники.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Final DMG Boost.md:5; reference/total_guide.txt:778-780",
+  "expected": "Damage trace exposes the resolved final contribution without duplicating numeric fields into DAMAGE_CALCULATED payload; SUPERBREAK reports the same HP loss with stable source/target ids.",
+  "actual": "Raw SUPERBREAK event id=6, sourceId=a1, targetId=e2, payload amount=13668 equals HP loss 13668. Damage trace: final=0.3, boost=0.5, dmg=90697 equals DmgResult.dmg; whoId=a1 and foeId=e2.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.29.LOG.001 in tests/regression/final-dmg-boost.ts",
+    "rtk npm test -- final-dmg-boost.ts: 14/14",
+    "rtk npm test: 3561 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

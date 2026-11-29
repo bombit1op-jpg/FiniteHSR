@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.18.EXEC.001",
+  "task": "P1.18 DMG Boost — проверить type/elem/all boosts, `also` tags, conditional boosts.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/DMG Boost.md:5; docs/combat_mechanics/Damage.md:9,17",
+  "expected": "A real Wind Skill carrying skill +20%, Wind +30%, all +10%, and opt-in also:fua +15% must resolve boost=0.75, enter the damage chain, and emit ordered events HIT_START, DAMAGE_CALCULATED, DAMAGE_DEALT, HIT_END with matching source/target ids and equal DAMAGE_CALCULATED.dmg, DAMAGE_DEALT.amount, and raw-chain damage.",
+  "actual": "Probe emitted event ids 2=HIT_START, 3=DAMAGE_CALCULATED, 4=DAMAGE_DEALT, 5=HIT_END. DmgTrace.boost=0.75; dmg=813; rawChain=813; payload.dmg and payload.amount both matched the trace. Case P1.18.EXEC.001 passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.18.EXEC.001 in tests/regression/damage-boost.ts",
+    "rtk npm test -- damage-boost.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 51/51",
+    "rtk npm test: 3457 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

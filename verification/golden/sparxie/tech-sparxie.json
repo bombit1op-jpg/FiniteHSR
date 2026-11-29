@@ -10,6 +10,7 @@
   "BUFF_APPLIED|-|Sparxie|-|- [1]",
   "BUFF_APPLIED|-|Aha|-|- [1,Infinity]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "RESOURCE_CHANGED|Sparxie|Sparxie|-|- [1,2,20,20]",
   "TECHNIQUE_APPLIED|Sparxie|-|-|-",
   "HIT_START|Sparxie|Ice Edge|Content Monetization|basic [1,10,30,5000000,640]",
   "DAMAGE_CALCULATED|Sparxie|Ice Edge|-|basic [0,0,0,0,0,0,0,0.17,0.5,1,144,640]",

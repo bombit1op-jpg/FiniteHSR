@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.12.EXEC.001",
+  "task": "P1.12 CRIT DMG — проверить тип-зависимые бонусы (`critDmg:fua` и др.), source, cap, snapshot.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Bronya ultimate percentage-scaling note; hsr-data/characters.json#Sparkle skill percentage-scaling note",
+  "expected": "Bronya and Sparkle stat-scaled CRIT DMG buffs snapshot only CRIT DMG that is not itself a percentage-scaling CRIT DMG buff. A flagged foreign +1000% CD buff must leave both snapshots unchanged; an unflagged ordinary CD buff must still feed them.",
+  "actual": "Probe after fix: bronya flagged=0.3184, baseline=0.3184, unflagged=1.9184; sparkle flagged=0.6276, baseline=0.6275999999999999, unflagged=3.0276. Golden corpus 325/325 after refreshing affected fixtures.",
+  "deviation": "Before fix, flagged probe produced bronya=1.9184 and sparkle=3.0276 instead of baseline 0.3184 and 0.6276, i.e. one stat-scaled CD buff fed another.",
+  "rootCause": "src/core/kits/harmony.ts:86,224,243-244 previously read sim.effCritDmg(u) or eff(u).critDmg; src/core/effects/Buff.ts:9 had no metadata to mark a CD buff as excluded from scaling snapshots.",
+  "fix": "Added Mod.noScalingFeed, effCritDmgSource in src/core/combat/StatResolver.ts:16,22, SimApi delegation in src/core/kit.ts:168 and src/core/simulator.ts:443; tagged belobog_cd and dreamdiver CD mods; refreshed Bronya/Sparkle golden traces.",
+  "verification": [
+    "P1.12.EXEC.001 — rtk npm test -- crit-dmg.ts: 7/7",
+    "rtk npm test -- corpus.ts: 325/325",
+    "rtk npm test -- regression-manifest.ts: 46/46",
+    "rtk npm test: 3405 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

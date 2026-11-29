@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Luocha|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|-|Luocha|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Luocha|-|-|-",
   "BUFF_APPLIED|-|Luocha|-|- [1,2]",
   "WAVE_START|-|-|-|- [1,1]",

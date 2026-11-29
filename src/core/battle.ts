@@ -256,6 +256,7 @@ export interface EnemySpec {
   /** base DEF; if omitted, engine falls back to 200 + 10 * level */
   def?: number
   effectRes?: number
+  effectHitRate?: number
   /** Debuff RES profile (raw 8-col order); usually engine-filled from raw enemy data */
   debuffRes?: number[]
   /** difficulty tier (Himeko elite+ charge); derived from `name` if omitted */
@@ -371,7 +372,7 @@ function setupSim(setup: BattleSetup): Simulator {
   const cycles = resolved?.cycles ?? setup.cycles
   const manualMods = resolved?.manualMods ? [...resolved.manualMods, ...(setup.manualMods ?? [])] : setup.manualMods
 
-  const sim = new Simulator({ cycles, seed: setup.seed, techniques: setup.techniques, log: setup.log })
+  const sim = new Simulator({ cycles, seed: setup.seed, techniques: setup.techniques, log: setup.log, aha: setup.aha })
   for (const k of KITS) sim.kits.set(k.id, k)
 
   for (const spec of setup.team) {
@@ -431,6 +432,7 @@ function setupSim(setup: BattleSetup): Simulator {
     ctx.skillPriority = t.skillPriority ?? 0
     ctx.skillPattern = t.skillPattern ?? 'auto'
     ctx.skillRotation = t.skillRotation ?? ''
+    if (t.energyStartFrac !== undefined) ctx.energyStartFrac = t.energyStartFrac
     ctx.strategy = t.strategy ?? {}
     // minor traces as a permanent buff (flat SPD becomes a flat buff, not base mutation)
     // `traces` = all (default) | none | per-trace flags in the raw order of `PROG[kitId].traces`
@@ -487,7 +489,7 @@ function setupSim(setup: BattleSetup): Simulator {
         const spawned = sim.addEnemy({
           name: e.count > 1 ? `${e.name} #${i + 1}` : e.name,
           hp: e.hp, spd: e.spd, level: e.level, toughness: e.toughness,
-          weaknesses: e.weaknesses, res: e.res, atk: e.atk, effectRes: e.effectRes, debuffRes: e.debuffRes,
+          weaknesses: e.weaknesses, res: e.res, atk: e.atk, effectRes: e.effectRes, effectHitRate: e.effectHitRate, debuffRes: e.debuffRes,
           rank: e.rank, wave, toughnessBars: e.toughnessBars,
           def: e.def,
         })

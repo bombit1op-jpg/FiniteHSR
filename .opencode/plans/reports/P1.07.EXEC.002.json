@@ -1,0 +1,17 @@
+{
+  "checkId": "P1.07.EXEC.002",
+  "task": "P1.07 Auto-Battle — проверить выбор abilities без ручного UI, приоритеты и ult gate.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Auto-Battle/text",
+  "expected": "Team-level ability preference must reach auto decisions without manual UI: positive skillPriority selects Skill, zero priority with fixed skillRotation selects the configured Basic, and rotation remains effective when priority is disabled.",
+  "actual": "runBattle probes emit ACTION_START(actionKind='skill') for seele with skillPriority=2, skillPattern='rotation', skillRotation='B'; ACTION_START(actionKind='basic') for seele with skillPriority=0; ACTION_START(actionKind='basic') for sparkle with skillPriority=0 and rotation='B'. Runtime probe used fixed seed=7, energyStartFrac=0, debug log level 5.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.07.EXEC.002 — rtk npm test -- auto-battle.ts: 6/6",
+    "rtk npm test: 3336 cases, 0 failed",
+    "rtk node --import tsx src/verification/index.ts --golden: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

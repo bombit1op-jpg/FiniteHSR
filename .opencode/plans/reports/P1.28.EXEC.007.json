@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.28.EXEC.007",
+  "task": "P1.28 Extra Turn — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json Evernight A1; docs/combat_mechanics/Memosprite.md:5,21; docs/combat_mechanics/Extra Turn.md:5",
+  "expected": "When Evey acts, the ally-memosprite-act hook credits the acting summon as ENERGY_GAIN source for Evernight's A1 +5 Energy, then restores the prior currentActor.",
+  "actual": "EXEC probe after fireAllyMemospriteAct(srcEvey): ENERGY_GAIN source=Evey and currentActor restored to Evernight.id.",
+  "deviation": "Before fix, listeners saw currentActor=owner, so ResourceSystem attributed the memosprite-triggered A1 Energy gain to Evernight instead of Evey and left actor state dependent on caller context.",
+  "rootCause": "src/core/battle/EventBus.ts fireAllyMemospriteAct invoked onAllyMemospriteAct listeners without setting currentActor to the acting summon; ResourceSystem.ts:77 derives ENERGY_GAIN source from currentActor.",
+  "fix": "src/core/battle/EventBus.ts:265-277 snapshots currentActor, sets it to summon before listener fan-out, and restores it in finally. This covers grantExtraTurn, releaseAsExtraTurn, and TurnManager.summonTurn.",
+  "verification": [
+    "focused check P1.28.EXEC.007 in tests/regression/extra-turn.ts",
+    "rtk npm test -- extra-turn.ts: 10/10",
+    "rtk npm test: 3546 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

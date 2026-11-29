@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.28.EXEC.003",
+  "task": "P1.28 Extra Turn — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Extra Turn.md:5,12",
+  "expected": "An ordinary Extra Turn cannot use Ultimate. A full-energy recipient keeps full Energy when the grant does not carry the explicit Hark-style opt-in.",
+  "actual": "EXEC probe: seele.energy remained 120/120 after grantExtraTurn(seele) with default allowUlt=false.",
+  "deviation": "Before fix, grantExtraTurn unconditionally tried activateAllyUlt, so a full-energy Seele spent Ultimate during an ordinary Extra Turn.",
+  "rootCause": "src/core/simulator.ts grantExtraTurn prioritized turns.activateAllyUlt(u) without distinguishing ordinary grants from explicit Ultimate-insertion grants.",
+  "fix": "src/core/simulator.ts:616-622 decides the kit action first; if it is ult and allowUlt=false, performs basic instead; activateAllyUlt is attempted only when allowUlt=true and no decided ult was performed.",
+  "verification": [
+    "focused check P1.28.EXEC.003 in tests/regression/extra-turn.ts",
+    "rtk npm test -- extra-turn.ts: 10/10",
+    "rtk npm test: 3546 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

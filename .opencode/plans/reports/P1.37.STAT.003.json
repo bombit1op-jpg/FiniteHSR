@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.STAT.003",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#Aventurine • Waveflair/bonus_abilities/Revel in Raging Tides; docs/combat_mechanics/Aha Instant.md",
+  "expected": "With another Elation char present, AW's BA1 solo branch must not grant Aha SPD.",
+  "actual": "multi team [AW, Yao Guang, Gepard]: eff(Aha).spd 114.2 -> 114.2 after Gepard's attack; runtime(Aha) has no ahaSpdBonus; 0 STAT_CHANGED events with reason='Revel in Raging Tides'.",
+  "deviation": "none; multi-Elation branch was already correctly gated and is pinned against solo-branch leakage.",
+  "rootCause": "none",
+  "fix": "STAT: no source change for this branch; regression P1.37.STAT.003 asserts runtime and event absence alongside the new solo branch.",
+  "verification": [
+    "focused check P1.37.STAT.003 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

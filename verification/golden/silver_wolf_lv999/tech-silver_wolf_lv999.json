@@ -11,7 +11,9 @@
   "BUFF_APPLIED|-|Aha|-|- [1,Infinity]",
   "BATTLE_START|-|-|-|- [1,1,7]",
   "BUFF_APPLIED|-|Silver Wolf LV.999|-|- [1,Infinity]",
+  "RESOURCE_CHANGED|Silver Wolf LV.999|Silver Wolf LV.999|-|- [1,2,20,20]",
   "TECHNIQUE_APPLIED|Silver Wolf LV.999|-|-|-",
+  "RESOURCE_CHANGED|Silver Wolf LV.999|Silver Wolf LV.999|-|- [119,2,2,99]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"
  ]

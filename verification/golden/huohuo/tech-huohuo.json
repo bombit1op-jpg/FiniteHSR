@@ -11,7 +11,7 @@
   "BATTLE_START|-|-|-|- [1,1,7]",
   "ENERGY_GAIN|Huohuo|Huohuo|-|- [0,100,140,30]",
   "BUFF_APPLIED|-|Huohuo|-|- [1,Infinity]",
-  "BUFF_APPLIED|-|Huohuo|-|- [1]",
+  "BUFF_APPLIED|-|Huohuo|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Huohuo|-|-|-",
   "DEBUFF_APPLIED|-|Ice Edge|-|- [1,2]",
   "WAVE_START|-|-|-|- [1,1]",

@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.33.HIT.001",
+  "task": "P1.33 Joint ATK — проверить multi-source ownership/damage credit/timeline.",
+  "layer": "HIT",
+  "rawRef": "hsr-data/characters.json#Aglaea/skills/140208; docs/combat_mechanics/Joint ATK.md",
+  "expected": "Aglaea joint basic emits 4 main hits and adjacency, then Garmentmaker emits 1 main hit and adjacency; Aglaea hits precede Garmentmaker; each actor contributes 10 main + 5 adjacency Toughness Reduction (15 total) against two enemies.",
+  "actual": "Event labels: A:Joint ATK (main) x4, A:Joint ATK (adj), G:Joint ATK (main), G:Joint ATK (adj); castT=15, gmT=15.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.33.HIT.001 in tests/regression/joint-atk.ts",
+    "rtk npm test -- joint-atk.ts: 10/10",
+    "rtk npm test: 3614 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

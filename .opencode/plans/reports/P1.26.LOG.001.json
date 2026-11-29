@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.26.LOG.001",
+  "task": "P1.26 Energy — проверить start energy, gain sources, cap, consumption, special resources vs fake energy.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Energy.md:5; docs/combat_mechanics/Energy Regeneration Rate.md:5",
+  "expected": "Non-Energy gauge consumption emits no ENERGY_GAIN or ENERGY_LOSS and grants no Energy refund. A custom-gauge Ultimate is still observable as an Ultimate activation and increments an explicit cast marker even when its gauge remains ready after partial spend.",
+  "actual": "LOG probe: gains=[], losses=[]. ABILITY_USED ultimate events: #18 Feixiao, #84 Cyrene, #395 Cyrene, #610 Feixiao, #774 Cyrene. Final snapshots: Acheron energy=0 maxEnergy=0 ultCastSeq=1; Feixiao 0/0 ultCastSeq=3; Cyrene 0/0 ultCastSeq=3. Focused log check passed.",
+  "deviation": "Before fix, castUlt treated custom-gauge consumption as Energy payment and emitted ENERGY_LOSS plus the +5 Energy refund; partial custom-gauge spend could leave readiness true without a cast marker. After fix no Energy events appear and all three gauges have positive ultCastSeq markers.",
+  "rootCause": "src/core/battle/TurnManager.ts:441-445 based fired only on Energy drop and emitted ENERGY_LOSS for any paid cast; custom kits consumed gauges without incrementing ctx.ultCastSeq.",
+  "fix": "src/core/battle/TurnManager.ts:405,442 capture seqBefore and count ctx.ultCastSeq as fired; :444-445 emit ENERGY_LOSS/refund only when paid && kit.ultConsumption !== 'none'. Explicit markers added at src/core/kits/nihility.ts:2006, hunt.ts:751, remembrance.ts:1232,2103,2113, destruction.ts:1201 and elation.ts:1604.",
+  "verification": [
+    "focused check P1.26.LOG.001 in tests/regression/energy.ts",
+    "rtk npm test -- energy.ts: 6/6",
+    "rtk npm test: 3528 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

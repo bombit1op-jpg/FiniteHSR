@@ -1,0 +1,19 @@
+{
+  "checkId": "P1.27.EXEC.003",
+  "task": "P1.27 Energy Regeneration Rate — проверить ERR на flat/multiplicative gain, не применять к special resource.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Energy Regeneration Rate.md:5; hsr-data/characters.json Mortenax Blade Ascension Ability",
+  "expected": "Mortenax Blade overflow is the ERR-scaled pre-cap amount minus actual Energy gained; at maxEnergy-10 with ERR +50% and base 20, overflow is 20.",
+  "actual": "EXEC probe: mb.energy 150 -> 160, rt.mbOf=20. ENERGY_GAIN event #3 payload n=10 total=160 max=160 err=0.5 reason=p127_probe.",
+  "deviation": "Before fix the hook only saw one scalar, so overflow could be computed from capped gain or base and undercount the ERR-scaled post-cap waste.",
+  "rootCause": "src/core/kits/nihility.ts:2731-2738 used the single `base` hook argument for overflow; ResourceSystem had no amount/gained split.",
+  "fix": "src/core/kits/nihility.ts:2731-2738 now uses pre-cap `amount` for overflow; ResourceSystem.ts:83,103 passes amount plus gained. Regression P1.27.EXEC.003 pins mbOf=20.",
+  "verification": [
+    "focused check P1.27.EXEC.003 in tests/regression/energy-regeneration-rate.ts",
+    "rtk npm test -- energy-regeneration-rate.ts: 6/6",
+    "rtk npm test: 3535 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npx --no-install tsx src/verification/index.ts gilgamesh --golden refreshed all 9 Gilgamesh traces; 6 Eidolon fixtures diverged before refresh"
+  ],
+  "status": "verified"
+}

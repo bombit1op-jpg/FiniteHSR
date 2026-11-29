@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.02.TGT.002",
+  "task": "P1.02 Aggro — проверить targeting weight, taunt/forced target, aggro buffs.",
+  "layer": "TGT",
+  "rawRef": "docs/combat_mechanics/Aggro.md#94; docs/combat_mechanics/Aggro.md#86; hsr-data/characters.json#Yunli/Ultimate: Earthbind, Etherbreak",
+  "expected": "Yunli Ultimate Taunts all enemies until the end of the next ally's or enemy's turn, then removes the forced-target window when Parry closes.",
+  "actual": "Focused probe tests/regression/aggro.ts::P1.02.TGT.002: log contains `Yunli Ult: Taunt all enemies until Parry ends`; final `sim.targetOverrides` entries with `sourceId=yunli.id` = 0 after Parry closes.",
+  "deviation": "Before fix: the all-enemy override was applied at ult but never cleared when Parry closed, leaking Taunt beyond its lifetime.",
+  "rootCause": "src/core/kits/destruction.ts:1889 applied overrides for all enemies; :1796 (launchCounter/Parry close) had no cleanup.",
+  "fix": "TGT layer: added source-aware cleanup `removeTargetOverridesFrom(u.id)` at src/core/kits/destruction.ts:1796 via new `SimApi` method src/core/kit.ts:89 and implementation src/core/simulator.ts:371-375.",
+  "verification": [
+    "P1.02.TGT.002",
+    "npm test -- aggro",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm test",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

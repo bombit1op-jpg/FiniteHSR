@@ -9,7 +9,7 @@ export { enemyCounterOf, enterEnemyCounter, resetEnemyCounter, counterFiredSeq, 
 export { chooseEnemyAction, enemyRuntimeOf, resetEnemyRuntime, SimpleAI, PatternAI, type EnemyAction, type EnemyActionPhase, type EnemyAI, type EnemyAIRuntime, type EnemyBehavior } from './ai'
 export { evaluateEnemyPhase, filterPhaseAbilities, enemyPhaseRuntimeOf, resetEnemyPhase, type EnemyPhaseCondition, type EnemyPhaseDefinition, type EnemyPhaseRuntime } from './phase'
 export { registerEnemyBehavior, enemyBehavior, unregisterEnemyBehavior } from './behaviors'
-export { registerEnemyDefense, unregisterEnemyDefense, enemyDefenseOf, resetEnemyDefense, enemyInvulnerable, enemyToughnessImmune, enemyDelayImmune, enemyControlImmune, routeEnemyDamage, type EnemyDefenseState, type EnemyLinkDef, type EnemyDefenseRuntime, type EnemyRelationship } from './defense'
+export { registerEnemyDefense, unregisterEnemyDefense, enemyDefenseOf, resetEnemyDefense, consumeEnemyBarrier, enemyInvulnerable, enemyToughnessImmune, enemyDelayImmune, enemyControlImmune, routeEnemyDamage, ENEMY_BARRIER_BUFF_ID, type EnemyDefenseState, type EnemyLinkDef, type EnemyDefenseRuntime, type EnemyRelationship } from './defense'
 
 /** §51 — all definitions, grouped by `baseName` (the parsed raw `enemies.json`). */
 export const DEFINITIONS: EnemyDefinition[] = buildCatalog()

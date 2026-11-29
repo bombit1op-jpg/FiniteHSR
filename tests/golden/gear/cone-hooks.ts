@@ -1158,7 +1158,7 @@ export default (): Case[] => {
     // sleep_like_dead: non-crit hit → CRIT Rate buff
     const sld = LT('sleep_like_dead')
     const sldS = recSim()
-    sld.onNonCrit!(sldS.sim, mkUnit(), mkUnit(), 1)
+    sld.onNonCrit!(sldS.sim, mkUnit(), mkUnit(), 1, 'basic')
     cases.push(t.ok('sleep_like_dead: onNonCrit replaces its CRIT Rate buff',
       sldS.argsOf('removeBuff').some(a => a[1] === 'sld_cr') && buffOf(sldS, 'sld_cr')?.mods[0]?.value === 0.36))
 
@@ -1546,12 +1546,14 @@ export default (): Case[] => {
     cases.push(t.ok('finale_of_a_lie: onStart Umbra Devourer; every 4th wearer FUA re-applies (non-FUA ignored)',
       buffOf(folS, 'umbra_dev')?.mods[0]?.value === 0.40 && folS2.argsOf('addBuff').length === before4 + 2))
 
-    // welcome_cosmic_city: hitMods Elation DEF-ignore; onAfterUlt Punchline
+    // welcome_cosmic_city: hitMods Elation DEF-ignore; self-target Ult grants Punchline once
     const wcc = LT('welcome_cosmic_city')
-    const wccS = recSim()
-    wcc.onAfterUlt!(wccS.sim, mkUnit(), 1, {})
+    const wccU = mkUnit()
+    const wccS = recSim({ lastAbilityTarget: wccU })
+    wcc.onAfterUlt!(wccS.sim, wccU, 1, {})
+    wcc.onAfterUlt!(wccS.sim, wccU, 1, {})
     cases.push(t.ok('welcome_cosmic_city: hitMods DEF-ignore only on Elation; onAfterUlt adds Punchline',
-      hm(wcc, recSim(), mkUnit(), mkUnit(), 'elation', 1)[0]?.value === 0.20 && hm(wcc, recSim(), mkUnit(), mkUnit(), 'basic', 1).length === 0 && wccS.argsOf('gainPunchline')[0]?.[0] === 20))
+      hm(wcc, recSim(), mkUnit(), mkUnit(), 'elation', 1)[0]?.value === 0.20 && hm(wcc, recSim(), mkUnit(), mkUnit(), 'basic', 1).length === 0 && wccS.argsOf('gainPunchline').length === 1 && wccS.argsOf('gainPunchline')[0]?.[0] === 20))
 
     // until_flowers: mods CD + energyMax-scaled ERR; onElationSkill enemy vulnAll
     const uf = LT('until_flowers')

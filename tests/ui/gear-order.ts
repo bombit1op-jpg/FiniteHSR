@@ -1,10 +1,11 @@
 import { Window } from 'happy-dom'
 import { raw } from '../_helpers/battle'
-import { coneOptions, relicOptions, planarOptions, signatureCone } from '../../src/core/gearOrder'
+import { coneOptions, relicOptions, planarOptions, signatureCone, starterGear } from '../../src/core/gearOrder'
 import { GEAR_PREFS } from '../../src/core/gearPrefs'
 import { LIGHT_CONES } from '../../src/core/gear'
-import { KIT_PATH } from '../../src/core/kits'
+import { KITS, KIT_PATH } from '../../src/core/kits'
 import { Dropdown } from '../../src/ui/dropdown'
+import { openCharacterPicker, SetPicker } from '../../src/ui/pickers'
 
 /**
  * Gear select ordering + the signature-cone highlight contract:
@@ -55,6 +56,41 @@ export default () => {
   g.document = doc
   g.HTMLElement = (win as unknown as { HTMLElement: unknown }).HTMLElement
   g.Event = (win as unknown as { Event: unknown }).Event
+  g.innerWidth = 1280
+  g.innerHeight = 900
+
+  const pickerPromise = openCharacterPicker()
+  const pickerTitles = [...doc.querySelectorAll<HTMLElement>('.pickerCharIcon')].map(b => b.title)
+  const sortedTitles = [...KITS].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(k => k.name)
+  const alphabeticalPicker = pickerTitles.length === sortedTitles.length
+    && pickerTitles.every((title, i) => title === sortedTitles[i])
+  doc.querySelector<HTMLButtonElement>('.pickerClose')?.click()
+  void pickerPromise
+
+  const blankSet = new SetPicker('relic')
+  blankSet.setEntries([['', '-None-'], ['musketeer', 'Musketeer of Wild Wheat']])
+  const blankBtn = blankSet.root.querySelector<HTMLElement>('.setPickerBtn')!
+  const centeredNone = blankBtn.classList.contains('ddNone')
+    && blankBtn.querySelector('.ddOptIcon') === null
+    && blankBtn.querySelector('.ddOptLabel')?.textContent === '-None-'
+
+  const kStarter = starterGear('kafka')
+  const noStarter = starterGear('no_such_kit')
+  const starterOk = kStarter.coneId === 'patience' && kStarter.si === 1
+    && kStarter.relic1 === 'prisoner' && kStarter.relic2 === 'prisoner'
+    && kStarter.planar === 'revelry'
+    && noStarter.coneId === '' && noStarter.si === 1
+    && noStarter.relic1 === '' && noStarter.relic2 === '' && noStarter.planar === ''
+
+  const b1First: Record<string, [string, string]> = {
+    blackswan: ['prisoner', 'revelry'], blade: ['longevous', 'bone'],
+    firefly: ['iron_cavalry', 'kalpagni'], huohuo: ['warrior_goddess', 'giant_tree'],
+    jingliu: ['scholar', 'bone'], kafka: ['prisoner', 'revelry'],
+    seele: ['scholar', 'rutilant'], sparkle: ['sacerdos', 'broken_keel'],
+    welt: ['pioneer', 'rutilant'],
+  }
+  const b1Fallback = Object.entries(b1First).every(([slug, [relic, planar]]) =>
+    GEAR_PREFS[slug]?.relics[0] === relic && GEAR_PREFS[slug]?.ornaments[0] === planar)
 
   const dd = new Dropdown()
   dd.setEntries(coneOptions('seele', KIT_PATH['seele'] ?? ''), { sig })
@@ -78,5 +114,9 @@ export default () => {
     raw('selected signature value paints the button highlight', btnSig, String(btnSig)),
     raw('dropdown value round-trips and onchange is assignable', valueRoundtrip && fired === 0, `fired=${fired}`),
     raw('cone options keep the blank placeholder first', coneOptions('seele', seelePath)[0][0] === '', coneOptions('seele', seelePath)[0][1]),
+    raw('character picker lists kits alphabetically', alphabeticalPicker, `${pickerTitles.slice(0, 4).join(',')}`),
+    raw('blank set picker uses a centered None state without an icon', centeredNone, blankBtn.textContent ?? ''),
+    raw('starter gear uses signature cone S1 plus recommended sets only', starterOk, `${kStarter.coneId} S${kStarter.si} ${kStarter.relic1}/${kStarter.relic2}/${kStarter.planar}`),
+    raw('legacy B1 fallbacks fill empty set preferences', b1Fallback, Object.entries(b1First).map(([slug, [r]]) => `${slug}:${r}`).join(',')),
   ]
 }

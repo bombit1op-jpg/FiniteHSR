@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.17.EXEC.001",
+  "task": "P1.17 DEF — проверить DEF ignore/reduce/source-side vs target-side, caps/floor.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/DEF.md:9,17; hsr-data/data/combat_mechanics.json#DEF",
+  "expected": "A real hit with only source-side defIgnore=0.5 must emit ordered HIT_START→DAMAGE_CALCULATED→DAMAGE_DEALT→HIT_END, attribute all events to the source/target, and resolve DEF Pen 0.5 with damage matching the raw DEF formula.",
+  "actual": "Observed event ids 2,3,4,5; source/target IDs matched on #2/#3/#4; #3 payload.defPen=0.5 matched DmgTrace.defPen=0.5; #3 dmg=634 equaled trace and raw chain; #4 payload.amount=634.",
+  "deviation": "none after fix; pre-fix source-only ignore produced DEF Pen 0 and unlowered DEF",
+  "rootCause": "src/core/combat/DamageCalculator.ts:120 pre-fix called defMultiplier without attacker.buffs, so source-owner ignore never reached the shared DEF stage.",
+  "fix": "src/core/combat/DamageCalculator.ts:120 now passes attacker.buffs; src/core/combat/StatResolver.ts:122/:131 resolve source, target and hit-local ignore together.",
+  "verification": [
+    "focused check P1.17.EXEC.001 in tests/regression/def.ts",
+    "rtk npm test -- def.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 50/50",
+    "rtk npm test: 3448 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

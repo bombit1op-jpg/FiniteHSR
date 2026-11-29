@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.36.EXEC.002",
+  "task": "P1.36 Outgoing Healing Boost — проверить везде, где heal.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Outgoing Healing Boost.md:9,11; docs/combat_mechanics/Healing.md:9,11; src/core/combat/DamagePipeline.ts:231",
+  "expected": "Gallagher's Besotted heal uses Gallagher as heal source even when the attacker taking the heal is another unit. With Gallagher OHB 0.5, 1000 base heal restores 1500 and HEAL_APPLIED.ohb=0.5.",
+  "actual": "After fix, attacker with Gallagher-owned besot payload: HEAL_APPLIED.sourceId=gallagher, ohb=0.5, multiplier=1.5; HEAL_CALCULATED base=1000, requested=1500.",
+  "deviation": "Before fix, the heal call omitted src, so OHB came from currentActor/attacker instead of Gallagher.",
+  "rootCause": "src/core/combat/DamagePipeline.ts:231 called this.s.heal(attacker, besot.payload) without src; src/core/simulator.ts:432 fell back to currentActor.",
+  "fix": "EXEC: src/core/combat/DamagePipeline.ts:231 now calls this.s.heal(attacker, besot.payload, src); focused regression P1.36.EXEC.002 added to tests/regression/healing.ts.",
+  "verification": [
+    "focused check P1.36.EXEC.002 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 17/17",
+    "rtk npm test: 3708 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

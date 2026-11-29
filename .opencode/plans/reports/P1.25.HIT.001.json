@@ -1,0 +1,23 @@
+{
+  "checkId": "P1.25.HIT.001",
+  "task": "P1.25 Elation DMG — проверить отдельный damage pipeline и tags.",
+  "layer": "HIT",
+  "rawRef": "hsr-data/characters.json#/name=Yao Guang/talent Behold Wherever Light Unfolds; hsr-data/characters.json#/name=Silver Wolf LV.999/skill Top Loot Box; docs/combat_mechanics/Additional DMG.md:5",
+  "expected": "Bonus Elation instances explicitly marked as not an attack use must emit hit events but must not fire onAfterAttack hooks. Great Boon and Top Loot Box fall under this rule.",
+  "actual": "Probe afterHits=0 across two bonus instances. Event ids: #1:NOTE, #2:RESOURCE_CHANGED, #3:HIT_START, #4:DAMAGE_CALCULATED, #5:DAMAGE_DEALT, #6:HIT_END, #7:NOTE, #8:HIT_START, #9:DAMAGE_CALCULATED, #10:DAMAGE_DEALT, #11:HIT_END, #12:NOTE. Case passed.",
+  "deviation": "Pre-fix: two bonus Elation hits fired onAfterAttack twice; probe afterHits=2. Yao Guang golden first divergence at event #282 had e0/e1 energy 90->135 instead of 90->90, and Trailblazer golden first divergence at event #136 was an extra ENERGY_GAIN before ACTION_END.",
+  "rootCause": "src/core/combat/DamagePipeline.ts:225 treated every non-'add' hit as attack-like; src/core/elation.ts emitted Great Boon, Top Loot Box, and other bonus Elation hits with type 'elation' but no non-attack marker, so resolveAfterAttack and afterAttackWindow hooks fanned out on bonus hits.",
+  "fix": "Added HitOpts.noAfterAttack at src/core/kit.ts:365, gated attackLike with !o.noAfterAttack at src/core/combat/DamagePipeline.ts:225, propagated bonus at src/core/elation.ts:57,88, added bonus wrappers, and routed confirmed raw non-attack call sites in src/core/kits/elation.ts:114,138,139,148,345,365,851,882,1069,1146,1281,1293,1470,1471,1499.",
+  "verification": [
+    "focused check P1.25.HIT.001 in tests/regression/elation-dmg.ts",
+    "rtk npm test -- elation-dmg.ts: 8/8",
+    "rtk npm test: 3517 cases, 0 failed",
+    "rtk npx --no-install tsx src/verification/index.ts yao_guang --golden: recorded intended divergences; first at #282",
+    "rtk npx --no-install tsx src/verification/index.ts trailblazer_elation --golden: recorded intended divergences; first at #136",
+    "rtk npm run verify: ALL SPECS PASSED after golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

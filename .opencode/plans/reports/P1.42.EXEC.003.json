@@ -1,0 +1,17 @@
+{
+  "checkId": "P1.42.EXEC.003",
+  "task": "P1.42 Speed — проверить SPD buffs, action advance/delay, AV rounding, timeline order.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Speed.md (SPD buff change prorates remaining AV in battle)",
+  "expected": "Applying spdPct +0.2 in battle changes eff.spd 100 -> 120 and prorates AV 50 -> 50/1.2.",
+  "actual": "Probe EXEC003: after BuffSystem.add(spdPct 0.2) eff.spd=120, unit AV=41.66666666666667, equal to 50/1.2.",
+  "deviation": "Pre-fix SPD buff application changed effective speed but left current AV unchanged.",
+  "rootCause": "src/core/effects/BuffSystem.ts add() had no SPD-aware pre/post snapshot.",
+  "fix": "BuffSystem.add captures eff.spd before stack/refresh/new-buff mutation and calls rescaleAvBySpeed after the SPD change.",
+  "verification": [
+    "focused check P1.42.EXEC.003 in tests/regression/speed.ts",
+    "rtk npm test -- speed.ts: 7/7",
+    "rtk npm test -- extra-turn.ts: 10/10 after isolating grantExtraTurn probe from Seele's own Basic advance"
+  ],
+  "status": "verified"
+}

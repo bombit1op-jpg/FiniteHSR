@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.12.LOG.001",
+  "task": "P1.12 CRIT DMG — проверить тип-зависимые бонусы (`critDmg:fua` и др.), source, cap, snapshot.",
+  "layer": "LOG",
+  "rawRef": "hsr-data/characters.json#Bronya/Sparkle percentage-scaling CD buffs; hsr-data/characters.json#Topaz E1 Debtor",
+  "expected": "BUFF_APPLIED for source-owned CRIT buffs must carry the applying unit as source/sourceId; payload mods must expose noScalingFeed on stat-scaled CD mods so the snapshot rule is inspectable.",
+  "actual": "Probe found BUFF_APPLIED for belobog_cd with source=a1, target=Bronya, sourceId=a1, payload.mods=[{\"stat\":\"critDmg\",\"value\":0.3184,\"noScalingFeed\":true}]. Refreshed golden traces for bailu, bronya, clara, danheng, natasha, sparkle and topaz; corpus 325/325.",
+  "deviation": "Before fix, BUFF_APPLIED source was '-' and payload had no noScalingFeed metadata, hiding source and snapshot-exclusion semantics.",
+  "rootCause": "src/core/kits/harmony.ts:97,227,247 and src/core/kits/hunt.ts:449 omitted sourceId on the sourced CD/debuff records.",
+  "fix": "Added sourceId:u.id to belobog_cd, both dreamdiver applications and topaz_debtor; tagged CD mods with noScalingFeed; refreshed affected golden traces.",
+  "verification": [
+    "P1.12.LOG.001 — rtk npm test -- crit-dmg.ts: 7/7",
+    "rtk npm test -- corpus.ts: 325/325",
+    "rtk npm test -- regression-manifest.ts: 46/46",
+    "rtk npm test: 3405 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

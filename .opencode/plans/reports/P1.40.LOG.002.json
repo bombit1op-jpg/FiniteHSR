@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.40.LOG.002",
+  "task": "P1.40 Shield — проверить apply/absorb/break/expire/source/order.",
+  "layer": "LOG",
+  "rawRef": "docs/combat_mechanics/Shield.md:5; reference/hsr_log_format.txt (SHIELD_APPLIED event vocabulary)",
+  "expected": "Every fresh or refreshed shield application emits one SHIELD_APPLIED event with id, sourceId, appliedById, amount, and targetId.",
+  "actual": "Probe EXEC003 emitted four SHIELD_APPLIED events for gepard_shield: EVT8, EVT10, EVT13, EVT15; each amount=1106, sourceId=a2, appliedById=a2, targetId=a1 or a2; two BUFF_REFRESHED events EVT12 and EVT14 preceded the later applications.",
+  "deviation": "Pre-fix BUFF_REFRESHED paths emitted no SHIELD_APPLIED, so refreshed shields were absent from the shield event stream.",
+  "rootCause": "src/core/effects/BuffSystem.ts:70-76,87-100 (pre-fix) had no emitShieldApplied helper and did not call it on the refresh branch.",
+  "fix": "src/core/effects/BuffSystem.ts adds emitShieldApplied(stored) and calls it on both fresh-add and refresh branches using stored buff values.",
+  "verification": [
+    "focused checks P1.40.EXEC.003 and P1.40.LOG.002 in tests/regression/shield.ts",
+    "rtk npm test -- shield.ts hull.ts: shield 17/17; hull 21/21",
+    "rtk npm run verify -- gepard|luocha|trailblazer_preservation|yanqing: all focused specs PASS, DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

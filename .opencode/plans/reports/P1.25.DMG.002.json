@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.25.DMG.002",
+  "task": "P1.25 Elation DMG — проверить отдельный damage pipeline и tags.",
+  "layer": "DMG",
+  "rawRef": "docs/combat_mechanics/Elation DMG.md:9,11,13; hsr-data/characters.json#/name=Yao Guang/skills/el_skill",
+  "expected": "Ability Multiplier = Base Ability Multiplier + Elation DMG Multiplier Increase. The elationSkillHit helper must fold elSkillDmg into the multiplier before the Elation formula, so a +0.30 Elation Skill increase makes the same base hit 1.30x.",
+  "actual": "Simulator probe: plain=1752.000, skill=2278.000, ratio=1.300228; tolerance 0.01. Case passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.25.DMG.002 in tests/regression/elation-dmg.ts",
+    "rtk npm test -- elation-dmg.ts: 8/8",
+    "rtk npm test: 3517 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

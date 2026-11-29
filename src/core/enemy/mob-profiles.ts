@@ -35,9 +35,8 @@ import type { Simulator } from '../simulator'
  *      Effect RES term. Covered by
  *      `tests/regression/debuff-res.ts` + `tests/scenarios/interactions/debuff-res.ts`. Wiki source:
  *      `honkai-star-rail.fandom.com/wiki/Debuff_RES`.
- *    - Silvermane Cannoneer "Covering Support" (friendly follow-up on this unit's attack) and
- *      Automaton Beetle "Barrier" (nullify all non-DoT DMG on a friendly) need an on-attack reaction
- *      / a non-shield immunity state — not modelled.
+ *    - Silvermane Cannoneer "Covering Support" (friendly follow-up on this unit's attack) is not
+ *      modelled. Automaton Beetle "Barrier" uses the shared non-DoT attack-nullifying buff.
  *    - Grunt "Performance Boost", Voidranger: Eliminator "Detonated"/Overloaded, Voidranger:
  *      Distorter "Lock On", Imaginary Weaver "Defensive Position" charge and the War Armor buffs'
  *      conditional branches are not modelled.
@@ -184,7 +183,7 @@ import type { Simulator } from '../simulator'
  *      Auxiliary Robot Arm Unit (Restrain ≈ `control` Imprisonment + Physical 50% + a 50% hit + a
  *      charge telegraph; the %Target-Max-HP DMG is authored as ATK 50%, and the Overload→Controlled
  *      Blasting and Restrain-cleanse are not modelled), "The Shield" (self Shield 15% Max HP + a Barrier
- *      marker on one ally; the killing-blow Barrier and Soulfreed branch are not modelled),
+ *      on one ally; the killing-blow Barrier and Soulfreed branch are not modelled),
  *      Long-Shattered Vessel (Blast 50%/25% + AoE 50%, CC-resist via onSpawn `controlImmune`; the
  *      Corrosion / Flame-Reaver summon interactions are not modelled), Twig of Lavish Fruits (Crude /
  *      Mellow Fruits charge → a stackable marker; the Energy feed to the Ebon Deer is not modelled),
@@ -1043,6 +1042,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         id: 'beetle_forcefield', name: 'Unstable Forcefield', targetRule: 'single', effects: [
           { op: 'attack', mult: 3.0, elem: 'Physical' },
           { op: 'shield', frac: 1.0, to: 'allies' },
+          { op: 'barrier', to: 'allyRandom' },
         ],
       },
     ],
@@ -1370,13 +1370,14 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     })(),
   },
   // ---- Batch 16: two-ability rotation, charge death-rattle, spawn/adjacent marker, elite Safeguard
-  // "The Living Shan't Flee" single Quantum 150% and "The Dead Shan't Avoid" Blast Quantum 100%/100%.
-  // Deviation: the "Overdue Obituary" state that upgrades Living → Dead is not modelled (both rotate),
-  // and the Atrophy-DMG conversion (target HP > 50%) is not modelled.
+  // "The Living Shan't Flee" single Quantum 150% and (Apocalyptic Shadow) "The Dead Shan't Avoid"
+  // Blast Quantum 300%/300% + 8% Max HP Atrophy to each target. Deviation: the "Overdue Obituary"
+  // state that upgrades Living → Dead is not modelled (both rotate), and the 100% Blast conversion
+  // variant (target HP > 50%) is not modelled.
   'The Long Arms of Sorrow': {
     abilities: [
       { id: 'sorrow_living', name: "The Living Shan't Flee", targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Quantum' }] },
-      { id: 'sorrow_dead', name: "The Dead Shan't Avoid", targetRule: 'blast', effects: [{ op: 'blast', mult: 1.0, adjMult: 1.0, elem: 'Quantum' }] },
+      { id: 'sorrow_dead', name: "The Dead Shan't Avoid", targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 3.0, elem: 'Quantum' }, { op: 'atrophy', fromMaxHp: 0.08, to: 'all', elem: 'Quantum' }] },
     ],
     ai: new PatternAI(['sorrow_living', 'sorrow_dead']),
   },
@@ -1594,13 +1595,13 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['arm_embrace', 'arm_field', 'arm_overload']),
   },
-  // Diadem of the Stale [Defense] (self Shield 15% Max HP + a Barrier marker on one ally — the canon
+  // Diadem of the Stale [Defense] (self Shield 15% Max HP + a Barrier on one ally — the canon
   // Barrier target is the enemy "Argenti", approximated as a random ally). "Imitation of Alacritous
   // Desire" (killing-blow Barrier) and the Soulfreed branch are not modelled.
   '"The Shield"': {
     abilities: [{ id: 'shield_diadem', name: 'Diadem of the Stale', targetRule: 'self', effects: [
       { op: 'shield', frac: 0.15, to: 'self' },
-      { op: 'buff', to: 'allyRandom', buff: { id: 'shield_barrier', name: 'Barrier', mods: [], turns: Infinity } },
+      { op: 'barrier', to: 'allyRandom' },
     ] }],
     ai: new PatternAI(['shield_diadem']),
   },

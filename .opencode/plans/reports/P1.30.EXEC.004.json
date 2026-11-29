@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.30.EXEC.004",
+  "task": "P1.30 Follow-Up Attack — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/22/skills/111201; docs/combat_mechanics/Follow-Up Attack.md:19",
+  "expected": "Topaz Basic is additionally considered a follow-up attack, so Proof of Debt vulnerability to FUA applies to it.",
+  "actual": "With identical stats and seed, Basic damage with Proof of Debt exceeded Basic damage without it by more than 5%.",
+  "deviation": "Before fix: PoD did not apply because Basic carried no FUA tag.",
+  "rootCause": "src/core/kits/hunt.ts:394 — Basic hit options lacked the FUA tag.",
+  "fix": "Added also: ['fua'] to the Topaz Basic hit.",
+  "verification": [
+    "focused check P1.30.EXEC.004 in tests/regression/follow-up-attack.ts",
+    "rtk npm test -- follow-up-attack.ts: 12/12",
+    "rtk npm test: 3574 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,17 @@
+{
+  "checkId": "P1.42.STAT.001",
+  "task": "P1.42 Speed — проверить SPD buffs, action advance/delay, AV rounding, timeline order.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Speed.md; hsr-data/data/combat_mechanics.json#/Speed/text",
+  "expected": "Base Action Value = 10000 / SPD, so SPD 100 yields AV 100 before modifiers.",
+  "actual": "Probe STAT001: sim.baseAv(unit with base.spd=100) = 100; eff(unit).spd = 100.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.42.STAT.001 in tests/regression/speed.ts",
+    "rtk npm test -- speed.ts: 7/7",
+    "rtk npm run lab: timeline checks PASS"
+  ],
+  "status": "verified"
+}

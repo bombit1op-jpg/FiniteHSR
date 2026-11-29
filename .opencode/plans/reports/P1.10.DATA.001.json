@@ -1,0 +1,18 @@
+{
+  "checkId": "P1.10.DATA.001",
+  "task": "P1.10 Certified Banger — проверить генерацию, cap,消耗, damage conversion, события.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Certified Banger; docs/combat_mechanics/Certified Banger.md#punchline; docs/combat_mechanics/Elation DMG.md",
+  "expected": "Raw: Aha participants gain the state, default duration 2 turns, multiple CB states have independent durations but summed points, all Elation characters gain 20 CB on entering battle; multiplier = 1 + CB×5/(CB+240), no hard cap.",
+  "actual": "Regression read Certified Banger tables [6,5,3,3,13,4] and all four exact rule sentences; docs formula substring found; punchlineMult(240)=3.5 and punchlineMult(100000)>punchlineMult(1000).",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.10.DATA.001 — rtk npm test -- certified-banger.ts: 19/19",
+    "rtk npm test: 3390 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

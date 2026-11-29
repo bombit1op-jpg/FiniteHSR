@@ -116,7 +116,8 @@ export default () => {
   const acLt = all(ac, 'DAMAGE_DEALT').filter(n => n.source === 'Acheron' && n.element === 'Lightning').length
   const ph = run({ team: [{ kitId: 'phainon' }, { kitId: 'danheng' }], enemy: mob({ count: 2 }), techniques: ['phainon'], cycles: 1 })
   const phPhys = all(ph, 'DAMAGE_DEALT').filter(n => n.source === 'Phainon' && n.element === 'Physical').length
-  const phEn = all(ph, 'ENERGY_GAIN').filter(n => Math.round(Number(n.payload.n)) >= 25).length
+  const phUnit = ph.sim.roster.find(u => u.kitId === 'phainon')!
+  const phEn = all(ph, 'ENERGY_GAIN').filter(n => n.target === 'Dan Heng' && Math.round(Number(n.payload.n)) >= 25).length
   const phSp = all(ph, 'SP_GAIN').length
 
   const blTech = run({ team: [{ kitId: 'blade' }, { kitId: 'danheng' }], enemy: mob({ count: 2 }), techniques: ['blade'], cycles: 1 })
@@ -284,7 +285,7 @@ export default () => {
     chk('Serval Technique: AoE Lightning (attack kind)', sv, { assert: 'present', of: { type: 'DAMAGE_DEALT', source: 'Serval', element: 'Lightning' } }),
     raw('Serval Technique: Shocks all enemies', svShock >= 2, `shocks=${svShock}`),
     chk('Clara Technique: self aggro buff (2 turns)', cl, { assert: 'buff', id: 'clara_tech_aggro', turns: 2 }),
-    raw('Clara Technique: aggro +150', clAggro.some(b => (b.mods ?? []).some(m => m.stat === 'aggro' && m.value === 150)), `n=${clAggro.length}`),
+    raw('Clara Technique: aggro +500%', clAggro.some(b => (b.mods ?? []).some(m => m.stat === 'aggro' && m.value === 5)), `n=${clAggro.length}`),
     chk('Yanqing Technique: self DMG +30%', yq, { assert: 'buffStat', id: 'yanqing_tech', stat: 'dmgAll', value: 0.30 }),
     raw('Hyacine Technique: allies Max HP +20% (2 turns)', hyHp.length === 2 && hyHp.every(b => (b.turns ?? 0) === 2 && (b.mods ?? []).some(m => m.stat === 'hpPct' && Math.abs(m.value - 0.2) < 1e-9)), `n=${hyHp.length}`),
 
@@ -315,7 +316,7 @@ export default () => {
     raw('Yukong Technique: Roaring Bowstrings on allies (2 stacks)', ykBow.length >= 2 && ykBow.every(b => b.stacks === 2), `n=${ykBow.length} st=${ykBow.map(b => b.stacks).join('/')}`),
     raw('Acheron Technique: AoE Lightning across 2 enemies', acLt >= 2, `hits=${acLt}`),
     raw('Phainon Technique: AoE Physical across 2 enemies', phPhys >= 2, `hits=${phPhys}`),
-    raw('Phainon Technique: +25 Energy for allies', phEn >= 2, `gains=${phEn}`),
+    raw('Phainon Technique: +25 Energy for allies, not self', phEn === 1 && phUnit.energy === 0 && phUnit.maxEnergy === 0, `gains=${phEn} self=${phUnit.energy}/${phUnit.maxEnergy}`),
     raw('Phainon Technique: recovers a Skill Point', phSp >= 1, `sp=${phSp}`),
 
     raw('Blade Technique: AoE Wind across 2 enemies', blWind >= 2, `hits=${blWind}`),

@@ -21,6 +21,8 @@ import { enemyAtLevel } from '../endgame'
  *      Rejuvenate, Golden Hound's Rebound Roar). Killer is the unit whose hit emptied HP.
  *    - `onBreak`   once when the unit's Weakness breaks, from `BreakResolver.fullBreak` — the
  *      "on receiving Weakness Break" window (Safeguard's intact→broken transition).
+ *    - `onRecover` once when the unit recovers from Weakness Break, from `BreakResolver.refillToughness`
+ *      (Safeguard's broken→intact restoration).
  */
 export interface EnemyPassive {
   onSpawn?(sim: SimApi, self: Unit): void
@@ -32,6 +34,9 @@ export interface EnemyPassive {
    *  "on receiving Weakness Break" window (Safeguard's intact→broken transition). `elem` is the
    *  breaking element. Not fired for damage-only intermediate bars. */
   onBreak?(sim: SimApi, self: Unit, elem: Elem): void
+  /** once when this unit leaves Weakness Break, from `BreakResolver.refillToughness` — the
+   *  "on recovering" window (Safeguard's broken→intact restoration). */
+  onRecover?(sim: SimApi, self: Unit): void
 }
 
 /** The living units immediately next to `self` on its own side — the death-rattle "adjacent units"
@@ -169,7 +174,8 @@ export function warArmor(opt: WarArmorOpts = {}): EnemyPassive {
  *
  *  Authored decisions (see TODO.md): the raw text of the Wind trio omits the numbers, and Memory
  *  Zone Meme "Heartbreaker" states 60%/75%/50% — those are the defaults. The transition is
- *  once-per-battle (guarded by the runtime flag) so a re-Break on an exo bar does not re-apply it. */
+ *  once-per-Broken-state (guarded by the runtime flag) so a re-Break on an exo bar does not re-apply
+ *  it; recovery clears the flag and restores the intact state for the next Break. */
 export interface SafeguardOpts {
   reduction?: number
   delayPct?: number
@@ -195,6 +201,13 @@ export function safeguard(opt: SafeguardOpts = {}): EnemyPassive {
       sim.addBuff(self, { id: SAFEGUARD_BROKEN, name: `Safeguard broken (DMG taken +${Math.round(vuln * 100)}%)`, mods: [{ stat: 'vulnAll', value: vuln }], turns: Infinity, sourceId: self.id })
       sim.delay(self, delayPct)
       sim.log(`${self.name} Safeguard shatters — delayed ${Math.round(delayPct * 100)}%, now takes +${Math.round(vuln * 100)}% DMG`)
+    },
+    onRecover(sim, self) {
+      if (!sim.rt(self).safeguardBroken) return
+      sim.rt(self).safeguardBroken = false
+      sim.removeBuff(self, SAFEGUARD_BROKEN)
+      sim.addBuff(self, { id: SAFEGUARD_MIT, name: `Safeguard (DMG taken -${Math.round(reduction * 100)}%)`, mods: [{ stat: 'mitigation', value: reduction }], turns: Infinity, sourceId: self.id })
+      sim.log(`${self.name} recovers from Weakness Break — Safeguard restored`)
     },
   }
 }

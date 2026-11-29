@@ -1,0 +1,17 @@
+{
+  "checkId": "P1.16.LIFE.001",
+  "task": "P1.16 Debuff RES — проверить chance formula, category columns, control debuffs",
+  "layer": "LIFE",
+  "rawRef": "docs/combat_mechanics/Debuff RES.md#5; src/core/simulator.ts#rngf",
+  "expected": "applyDebuff consumes exactly one rngf per call whether kind is supplied or omitted; two calls consume two draws",
+  "actual": "Probe with fixed rngf: two applyDebuff calls (kind='Burn' and no kind) produced draw count=2; P1.16.LIFE.001 case passed.",
+  "deviation": "none after fix; pre-fix category handling existed in resolver but not in application gate, so adding category solutions risked extra draws",
+  "rootCause": "shared applyDebuff API needed one deterministic draw before any category or callback branching",
+  "fix": "src/core/simulator.ts#applyDebuff calls rngf once, stores roll, then passes (roll, chance) into callback; Hys uses rngPick only for effect selection inside the callback",
+  "verification": [
+    "focused check P1.16.LIFE.001 in tests/regression/debuff-res.ts",
+    "rtk npm test -- debuff-res.ts",
+    "rtk npm run verify"
+  ],
+  "status": "verified"
+}

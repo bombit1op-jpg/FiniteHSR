@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.28.EXEC.002",
+  "task": "P1.28 Extra Turn — проверить grantExtraTurn/releaseAsExtraTurn/id/order/cancel.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Extra Turn.md:5",
+  "expected": "Granting an Extra Turn leaves AV and action-bar position untouched, does not tick buff durations, and restores the previous currentActor after the inline action.",
+  "actual": "EXEC probe: seele.av unchanged, currentActor restored to asta.id, p128_extra buff turns remained 2.",
+  "deviation": "Before fix, the inline extra action ran through normal-turn bookkeeping, which could tick status durations and leave currentActor pointing at the extra-action recipient.",
+  "rootCause": "src/core/simulator.ts grantExtraTurn performed the action as an ordinary turn and did not restore actor/status state in a finally block.",
+  "fix": "src/core/simulator.ts:592-597 snapshots currentActor and ctx.inExtraTurn then sets the extra-turn scope; :624-628 pops context and restores both values. No AV mutation or endTick call is performed.",
+  "verification": [
+    "focused check P1.28.EXEC.002 in tests/regression/extra-turn.ts",
+    "rtk npm test -- extra-turn.ts: 10/10",
+    "rtk npm test: 3546 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

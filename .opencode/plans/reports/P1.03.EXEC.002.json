@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.03.EXEC.002",
+  "task": "P1.03 Aha Instant — проверить инициацию, выбор получателя, один раз за событие, interaction с Elation.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Aha Instant.md#9; hsr-data/data/combat_mechanics.json#.Aha Instant.text",
+  "expected": "Each Aha activation fires once; participants are unique within one activation.",
+  "actual": "Focused probe tests/regression/aha-instant.ts::P1.03.EXEC.002: `starts=3`, participant set has no duplicates.",
+  "deviation": "Before fix: repeated Punchline gains could create repeated Aha entities/activations.",
+  "rootCause": "Aha entity creation was not idempotent and start dispatch had no single activation owner.",
+  "fix": "EXEC layer: `addAha()` early-returns for a living Aha; `ahaTurn()` is the single activation fanout (src/core/battle/TurnManager.ts:618-648).",
+  "verification": [
+    "P1.03.EXEC.002",
+    "tests/regression/aha-instant.ts::P1.03.EXEC.002",
+    "npm test -- aha-instant",
+    "npm test",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

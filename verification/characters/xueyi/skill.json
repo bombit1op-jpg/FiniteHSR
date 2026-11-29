@@ -64,8 +64,8 @@
     {
       "id": "x_fua_hits",
       "layer": "structure",
-      "claim": "Karmic Perpetuation fires 3 bounce hits per trigger (9 hits over the fixture's 3 triggers).",
-      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Xueyi", "label": "Karmic Perpetuation FUA" }, "value": 9 }
+      "claim": "Karmic Perpetuation fires 3 bounce hits per trigger (21 hits over the fixture's 7 triggers).",
+      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Xueyi", "label": "Karmic Perpetuation FUA" }, "value": 21 }
     },
     {
       "id": "x_ult_action",

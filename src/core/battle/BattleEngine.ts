@@ -4,6 +4,7 @@ import type { BattleIO } from '../../core/battle'
 import type { Simulator } from '../../core/simulator'
 import { resolvePreCombat, type PreCombatInput } from './PreCombat'
 import { resetEnemyDefense } from '../enemy/defense'
+import { isElation } from '../elation'
 
 /** Battle flow: the battle-start phase (AV seeding, full-HP sync, kit/cone/relic onStart, Techniques,
  *  wave-1 hooks) and the run loop that picks the next actor off the ActionQueue until the fight ends.
@@ -26,6 +27,9 @@ export class BattleEngine {
       g?.cone?.onStart?.(this.s, u, g.coneSi)
       g?.planar?.onStart?.(this.s, u)
       g?.relicSets?.forEach(s => s.onStart?.(this.s, u))
+    }
+    for (const u of this.s.roster) {
+      if (u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)) this.s.addCb(u, 20)
     }
     this.applyTechniques()
     // wave 1 starts at battle start: fire wave-start hooks (wave energy, Great Fortune 3t, Summer wave-SP)

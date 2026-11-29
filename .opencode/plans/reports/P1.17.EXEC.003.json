@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.17.EXEC.003",
+  "task": "P1.17 DEF — проверить DEF ignore/reduce/source-side vs target-side, caps/floor.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/DEF.md:13,17; hsr-data/data/combat_mechanics.json#DEF",
+  "expected": "Target-side DEF Ignore belongs to the defender and applies equally to every attacker; equal attacks must produce equal DEF Pen and damage.",
+  "actual": "Two-hit probe with enemy defIgnore=0.4 produced DAMAGE_CALCULATED ids 3 and 8; both traces had defPen=0.4 and equal damage.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.17.EXEC.003 in tests/regression/def.ts",
+    "rtk npm test -- def.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 50/50",
+    "rtk npm test: 3448 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

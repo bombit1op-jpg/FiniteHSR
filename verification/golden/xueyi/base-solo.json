@@ -2,7 +2,7 @@
  "input": {
   "kit": "xueyi",
   "slot": "skill",
-  "env": "Xueyi E0 solo vs a Quantum-weak Boss, 3 cycles - Iniquity Obliteration skill (Blast 140% main / 70% adj rank 10, 60/30 Toughness) builds Karma (1 per 30 reduced own Toughness), at full Karma the Karmic Perpetuation follow-up fires (3 bounces x 90% rank 10, 15 Toughness, +2 Energy per bounce), Divine Castigation ult (250% rank 10, type-ignoring 120 Toughness), Clairvoyant Loom A1 DMG = 100% of Break Effect at battle start",
+  "env": "Xueyi E0 solo vs a Quantum-weak Boss, 3 cycles - Iniquity Obliteration skill (Blast 140% main / 70% adj rank 10, 60/30 Toughness) builds Karma (1 per 10 reduced own Toughness), at full Karma the Karmic Perpetuation follow-up fires (3 bounces x 90% rank 10, 15 Toughness, +2 Energy per bounce), Divine Castigation ult (250% rank 10, type-ignoring 120 Toughness), Clairvoyant Loom A1 DMG = 100% of Break Effect at battle start",
   "seed": 7,
   "cycles": 3
  },

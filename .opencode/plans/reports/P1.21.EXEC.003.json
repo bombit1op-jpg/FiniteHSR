@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.21.EXEC.003",
+  "task": "P1.21 Effect Hit Rate — проверить всех дебафферов и формулу шанса.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Effect Hit Rate.md:5,9; docs/combat_mechanics/Toughness.md#Weakness Break",
+  "expected": "Weakness Break debuffs use 150% base chance against attacker EHR, target Effect RES and matching Debuff RES. A resolved chance >= 1 applies deterministically with no RNG consumption; a chance below 1 enters the shared applyDebuff roll.",
+  "actual": "Focused probe P1.21.EXEC.003: Fire-break source with 50% EHR vs Burn-immune target produced 0 Burn DoTs after one resisted roll; vs open target chance=2.25 applied Burn with no extra roll; total RNG draws=1. Case passed. Gear onAfterBreak hooks remain outside the debuff gate.",
+  "deviation": "Before fix, BreakResolver.applyBreakDebuff installed the element debuff unconditionally on every Weakness Break, ignoring the 150% base chance, EHR, Effect RES and Debuff RES.",
+  "rootCause": "src/core/combat/BreakResolver.ts:110-147 (pre-fix) called applyDot directly for every element with no landing roll.",
+  "fix": "EXEC layer: compute chance=1.5×(1+effectHitRateOf(source))×(1−effectResOf(target))×debuffResMult(target,kind); apply directly only at chance>=1, otherwise call applyDebuff(source,target,1.5,()=>apply(),name,kind); keep cone/relic onAfterBreak hooks outside the gate.",
+  "verification": [
+    "focused check P1.21.EXEC.003 in tests/regression/effect-hit-rate.ts",
+    "rtk npm test -- effect-hit-rate.ts: 9/9",
+    "rtk npm test: 3485 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: Damage/Timeline/Break sections passed; no failures surfaced",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

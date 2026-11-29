@@ -5,7 +5,7 @@ import type { Unit, AbilityLevels, Elem, StatKey } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { type DoTWithSource } from '../simulator'
-import { buffSum, eff, isDebuff } from '../combat/StatResolver'
+import { buffSum, debuffResMult, eff, isDebuff } from '../combat/StatResolver'
 
 // ===== pela  (was pela.ts) =====
 
@@ -554,9 +554,8 @@ export const kafkaKit: KitDef = {
         detonateDots(sim, u, e, mult('kafka', 'ult_a2', lv.ult))
         sim.applyDebuff(u, e, 1.0, () => shockDots(sim, u, e, mult('kafka', 'ult_a3', lv.ult)), 'Shock (Twilight Trill)', 'Shock')
       }
-      // A6 Thorns: restore 1 Talent FUA count; FUA can detonate DoTs at 80%
+      // A6 Thorns: FUA can detonate DoTs at 80%
       ctx.thorns = true
-      ctx.fuUses = Math.max(0, ((ctx.fuUses as number) ?? 0) - 1)
       return
     }
 
@@ -1812,10 +1811,15 @@ const SD_MAX = 9
 const CK_MAX = 9
 
 /** gain Slashed Dream (capped at SD_MAX). */
+function sdOf(sim: SimApi, u: Unit): number {
+  return (sim.rt(u).sd as number) ?? 0
+}
+
 function gainSD(sim: SimApi, u: Unit, n: number): void {
-  const before = u.energy
-  u.energy = Math.min(SD_MAX, u.energy + n)
-  if (u.energy !== before) sim.log(`Acheron: Slashed Dream ${before} → ${u.energy}/${SD_MAX}`)
+  const before = sdOf(sim, u)
+  const after = Math.min(SD_MAX, before + n)
+  sim.rt(u).sd = after
+  if (after !== before) sim.log(`Acheron: Slashed Dream ${before} → ${after}/${SD_MAX}`)
 }
 
 /** Get current CK stacks on an enemy. */
@@ -1924,8 +1928,9 @@ export const acheronKit: KitDef = {
   id: 'acheron',
   name: 'Acheron',
   elem: 'Lightning',
-  energyMax: SD_MAX, // Slashed Dream stored as energy
-  // canon (Energy.md): Acheron does not use the Energy system — no sp_base +5 after the cast
+  energyMax: 0,
+  // canon (Energy.md): Acheron does not use the Energy system; Slashed Dream is rt.sd.
+  ultActivation: { kind: 'ready', check: (sim, u) => sdOf(sim, u) >= SD_MAX && sim.livingEnemiesOf(u).length > 0 },
   ultConsumption: 'none',
   base: { ...PROG.acheron.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Nihility' },
   // 130807 "Quadrivalent Ascendance": at the start of each wave, deals Lightning DMG equal to 200%
@@ -1940,6 +1945,7 @@ export const acheronKit: KitDef = {
   },
 
   onStart(sim, u, ctx) {
+    if (typeof ctx.energyStartFrac === 'number') sim.rt(u).sd = Math.min(SD_MAX, Math.floor(SD_MAX * ctx.energyStartFrac))
     const eid = (ctx.eidolon as number) ?? 0
     // Red Oni: battle start +5 SD +5 CK on random enemy
     gainSD(sim, u, 5)
@@ -1964,7 +1970,7 @@ export const acheronKit: KitDef = {
     if (((ctx.eidolon as number) ?? 0) >= 4) {
       for (const e of sim.livingEnemiesOf(u)) sim.addBuff(e, { id: 'ach_e4', name: 'Shrined Fire for Mirrored Soul Ult Taken+', mods: [{ stat: 'vulnType:ult', value: 0.08 }], turns: Infinity, debuff: true })
     }
-    // wave energy reset → Slashed Dream persists (нет reset)
+    // wave Energy reset does not touch Slashed Dream (rt.sd persists)
   },
 
   onTurnStart(sim, u, ctx) {
@@ -1982,7 +1988,7 @@ export const acheronKit: KitDef = {
   },
 
   decide(sim, u, _ctx) {
-    if (u.energy >= u.maxEnergy && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
+    if (sdOf(sim, u) >= SD_MAX && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
     if (sim.sp() >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
   },
@@ -1994,8 +2000,9 @@ export const acheronKit: KitDef = {
     const abyss = (ctx.abyssMult as number) ?? 1
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (sdOf(sim, u) < SD_MAX) return
+      sim.rt(u).sd = 0
+      ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       performUlt(sim, u, ctx)
       return
     }
@@ -2032,28 +2039,33 @@ export const acheronKit: KitDef = {
 }
 
 // ===== hysilens  (was hysilens.ts) =====
-const HYS_DOTS: Array<{ kind: DoT['kind']; elem: Elem; stat: 'talent_a2' | 'talent_a4' }> = [
+type HysDotKind = 'WindShear' | 'Burn' | 'Shock' | 'Bleed'
+const HYS_DOTS: Array<{ kind: HysDotKind; elem: Elem; stat: 'talent_a2' | 'talent_a4' }> = [
   { kind: 'WindShear', elem: 'Wind', stat: 'talent_a2' },
   { kind: 'Burn', elem: 'Fire', stat: 'talent_a2' },
   { kind: 'Shock', elem: 'Lightning', stat: 'talent_a2' },
   { kind: 'Bleed', elem: 'Physical', stat: 'talent_a4' },
 ]
 
+type HysDot = (typeof HYS_DOTS)[number]
+
+function pickHysDot(sim: SimApi, target: Unit, extraPresent: ReadonlySet<DoT['kind']> = new Set()): HysDot {
+  const present = new Set<DoT['kind']>([...target.dots.map(d => d.kind), ...extraPresent])
+  const missing = HYS_DOTS.filter(o => !present.has(o.kind))
+  return sim.rngPick(missing.length ? missing : HYS_DOTS)
+}
+
 const ZONE_BUFFS = ['hys_zone', 'hys_zone_def', 'hys_zone_atk', 'hys_e4']
 
 /** Sirenic Serenade: apply ONE of WindShear/Bleed/Burn/Shock, preferring a state the target lacks.
  *  Bleed = min(#3(0.2)×target MaxHP, #4×ATK); others = #2×ATK for 2 turns.
  *  E1: a second "equivalent" instance coexists unconditionally. */
-function applyTalentDot(sim: SimApi, hys: Unit, target: Unit, lv: { talent: number }, mults: {
+function applyTalentDot(sim: SimApi, hys: Unit, target: Unit, choice: HysDot, lv: { talent: number }, mults: {
   a2: number
   a4: number
 }, turns: number, ctx: KitRuntime): void {
   if (target.dead) return
   const eid = (ctx.eidolon as number) ?? 0
-  const present = new Set(target.dots.map(d => d.kind))
-  const missing = HYS_DOTS.filter(o => !present.has(o.kind))
-  const pool = missing.length ? missing : HYS_DOTS
-  const choice = sim.rngPick(pool)
   const dotMult = choice.stat === 'talent_a2' ? mults.a2 : mults.a4
   let dmg = sim.effAtk(hys) * dotMult
   // canon: Bleed is 20% of target MaxHP, capped at #4×ATK
@@ -2175,9 +2187,16 @@ export const hysilensKit: KitDef = {
       const mults = { a2: mult('hysilens', 'talent_a2', lv.talent), a4: mult('hysilens', 'talent_a4', lv.talent) }
       const turns = Math.round(mult('hysilens', 'talent_a5', lv.talent))
       for (const e of [...sim.livingEnemiesOf(u)])
-        sim.applyDebuff(u, e, 1.0, () => {
-          applyTalentDot(sim, u, e, lv, mults, turns, ctx)
-          applyTalentDot(sim, u, e, lv, mults, turns, ctx)
+        sim.applyDebuff(u, e, 1.0, (roll, chance) => {
+          let landed = false
+          for (let i = 0; i < 2; i++) {
+            const choice = pickHysDot(sim, e)
+            const gated = Math.min(1, Math.max(0, chance * debuffResMult(e, choice.kind)))
+            if (roll >= gated) continue
+            applyTalentDot(sim, u, e, choice, lv, mults, turns, ctx)
+            landed = true
+          }
+          return landed ? undefined : { landed: false, chance }
         }, "At Ocean's Abode")
     },
   },
@@ -2259,8 +2278,11 @@ export const hysilensKit: KitDef = {
     const hys = sim.allies('ally').find(u => u.kitId === 'hysilens' && !u.dead)
     if (!hys) return
     const lv = levelsOf(ctx)
-    sim.applyDebuff(hys, target, mult('hysilens', 'talent', lv.talent), () => {
-      applyTalentDot(sim, hys, target, lv, {
+    sim.applyDebuff(hys, target, mult('hysilens', 'talent', lv.talent), (roll, chance) => {
+      const choice = pickHysDot(sim, target)
+      const gated = Math.min(1, Math.max(0, chance * debuffResMult(target, choice.kind)))
+      if (roll >= gated) return { landed: false, chance: gated }
+      applyTalentDot(sim, hys, target, choice, lv, {
         a2: mult('hysilens', 'talent_a2', lv.talent),
         a4: mult('hysilens', 'talent_a4', lv.talent),
       }, Math.round(mult('hysilens', 'talent_a5', lv.talent)), ctx)
@@ -2335,7 +2357,7 @@ export const the_dahliaKit: KitDef = {
       const a2 = (rt.dahlA2En as number) ?? 0
       if (a2 < 65) {
         rt.dahlA2En = Math.min(65, a2 + 13)
-        sim.gainEnergy(u, 13)
+        sim.gainEnergyFlat(u, 13)
       }
       return
     }
@@ -2525,8 +2547,9 @@ function selfHpCost(sim: SimApi, m: Unit, pct: number): number {
   if (m.hp <= 1) return 0
   const cost = Math.min(m.hp - 1, Math.round(m.maxHp * pct))
   if (cost <= 0) return 0
-  sim.fireAllyHpLoss(m, cost)
-  return cost
+  const actual = -sim.hpChange(m, -cost, 'cost')
+  sim.fireAllyHpLoss(m, actual)
+  return actual
 }
 
 /** E6: HP consumption grants 1 Charge, rearming after any turn boundary. */
@@ -2604,11 +2627,11 @@ function zoneOn(sim: SimApi, m: Unit, ctx: KitRuntime): void {
     ],
     turns: 99,
   })
-  // A1 Soul, Tempered ad Mortem: "increases the chance of being attacked" = aggro-buff on the
-  // weighted enemy targeting (`pickTargetByAggro`, simulator.ts:1380), pattern danheng.ts:96
+  // A1 Soul, Tempered ad Mortem: "increases the chance of being attacked" = +1000% aggro modifier
+  // on weighted enemy targeting (`aggroWeight`, simulator.ts)
   sim.addBuff(m, {
     id: 'mb_a1', name: 'Soul, Tempered ad Mortem', sourceId: m.id,
-    mods: [{ stat: 'aggro', value: 150 }, { stat: 'mitigation', value: 0.5 }, { stat: 'inHeal', value: 0.5 }],
+    mods: [{ stat: 'aggro', value: 10 }, { stat: 'mitigation', value: 0.5 }, { stat: 'inHeal', value: 0.5 }],
     turns: 99,
   })
   // A2 Heart, Refined ad Infinitum (E4 adds another +50% to allies) + E2 ally FUA DMG
@@ -2705,14 +2728,14 @@ export const mortenaxBladeKit: KitDef = {
     if (timer) sim.unregisterUnit(timer.id)
   },
 
-  onAllyEnergy(sim, unit, base) {
+  onAllyEnergy(sim, unit, amount) {
     if (unit.kitId !== MB || unit.dead) return
     const rt = sim.rt(unit)
     // A0: Energy past the cap accumulates as overflow (max OF_CAP)
     const prev = (rt.mbEnergy as number) ?? unit.energy
     const delta = Math.max(0, unit.energy - prev)
     rt.mbEnergy = unit.energy
-    const over = Math.min(OF_CAP - ((rt.mbOf as number) ?? 0), Math.max(0, base - delta))
+    const over = Math.min(OF_CAP - ((rt.mbOf as number) ?? 0), Math.max(0, amount - delta))
     if (over > 0) {
       rt.mbOf = ((rt.mbOf as number) ?? 0) + over
       sim.log(`${unit.name} stores ${Math.round(over)} overflow Energy (${rt.mbOf}/${OF_CAP})`)
@@ -2821,18 +2844,20 @@ export const mortenaxBladeKit: KitDef = {
       return
     }
 
-    // Basic: outside the Zone 1 hit, inside it the enhanced 5-hit blade
+    const target = enemies[0]
     if (zone) {
-      sim.hit(u, enemies[0], {
+      sim.hit(u, target, {
         type: 'basic', elem: 'Fire', scaleStat: 'hp', mult: mult(MB, 'basic_en', lv.basic),
         toughDmg: 6, split: [0.2, 0.2, 0.2, 0.2, 0.2], label: 'A Tempered Blade Severs Souls',
       })
     } else {
-      sim.hit(u, enemies[0], {
+      sim.hit(u, target, {
         type: 'basic', elem: 'Fire', scaleStat: 'hp', mult: mult(MB, 'basic', lv.basic),
         toughDmg: 10, label: 'A Broken Blade Still Slays',
       })
     }
+    sim.addTargetOverride(target, u, 1)
+    sim.log(`${u.name} Basic: Taunt ${target.name} (1 turn)`)
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
   },

@@ -44,7 +44,7 @@
     },
     {
       "id": "e6-revels",
-      "env": "Evanescia E6 solo vs the same Elite, 8 cycles. Same rotation but E6 Maiden: A Step into Dreams adds the permanent ev_e6_merry Merrymake buff when she uses an Elation Skill / Master Fox.",
+      "env": "Evanescia E6 solo vs the same Elite, 8 cycles. Same rotation; E6 Maiden: A Step into Dreams keeps ev_e6_merry active from battle start and refreshes it with Certified Banger changes.",
       "battle": {
         "team": [
           {
@@ -247,7 +247,7 @@
     {
       "id": "e6_merrymake",
       "layer": "interactions",
-      "claim": "E6 Maiden: A Step into Dreams grants the ev_e6_merry Merrymake buff (+15% base, +2% per 100 CB held) whenever an Elation Skill / Master Fox resolves.",
+      "claim": "E6 Maiden: A Step into Dreams keeps ev_e6_merry Merrymake active from battle start (+15% base, +2% per 100 CB held) and refreshes it with Certified Banger changes.",
       "fixtures": [
         "e6-revels"
       ],

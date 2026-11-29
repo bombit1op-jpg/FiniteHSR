@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Herta|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|-|Herta|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Herta|-|-|-",
   "BUFF_APPLIED|-|Herta|-|- [1,3]",
   "WAVE_START|-|-|-|- [1,1]",

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "hsr-data/characters.json#/Dan Heng • Permansor Terrae/ranks",
     "confidence": "verified",
-    "note": "Cumulative E1..E6. E1: Souldragon's attack applies resPenAll 0.18 (dh_respen) and Aegis Vitae hits are halved. E2: Souldragon FUA count 48->60 (Bondmate's DMG 12->15). E3 (Skill+2/Basic+1): A Dragon's Zenith 3.0->3.3 and Souldragon FUA 0.2->0.22. E4: dh_e4 mitigation 0.20. E6: dh_e6_def defIgnore 0.12, dh_e6_vuln vulnAll 0.20 on enemies, and a bonus 'E6 Bondmate DMG' hit (+energy 338->379). E5 (Skill+2/Talent+2) is an internal shield-value bump not visible in the fixture; covered as custom. Fixtures battle one run per rank e0..e6."
+    "note": "Cumulative E1..E6. E1: Souldragon's attack applies resPenAll 0.18 (dh_respen) and Aegis Vitae hits are halved. E2: Souldragon FUA count 36->60 (Bondmate's DMG 9->15). E3 (Skill+2/Basic+1): A Dragon's Zenith 3.0->3.3 and Souldragon FUA 0.2->0.22. E4: dh_e4 mitigation 0.20. E6: dh_e6_def defIgnore 0.12, dh_e6_vuln vulnAll 0.20 on enemies, and a bonus 'E6 Bondmate DMG' add hit. E5 (Skill+2/Talent+2) is an internal shield-value bump not visible in the fixture; covered as custom. Fixtures battle one run per rank e0..e6."
   },
   "fixtures": [
     {
@@ -265,9 +265,9 @@
     {
       "id": "danhengperman_e2_fua_locked",
       "layer": "parameters",
-      "claim": "Below E2 Souldragon FUA hits 48 times.",
+      "claim": "Below E2 Souldragon FUA hits 36 times.",
       "fixtures": ["e0", "e1"],
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "label": "Souldragon FUA" }, "value": 48 }
+      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "label": "Souldragon FUA" }, "value": 36 }
     },
     {
       "id": "danhengperman_e3_ult",

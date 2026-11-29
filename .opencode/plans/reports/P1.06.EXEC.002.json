@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.06.EXEC.002",
+  "task": "P1.06 Atrophy DMG** — проверить отдельный damage path и его источники.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/enemies.json#Guide of Withering and Decay/To Stay the Fallen#15% Target Max HP under Fragrance of Death; docs/combat_mechanics/Atrophy DMG.md",
+  "expected": "To Stay the Fallen adds 15% Target Max HP Atrophy DMG only while Fragrance of Death is active; ungated it resolves only the ordinary 400% Quantum hit.",
+  "actual": "Focused probe tests/regression/atrophy-dmg.ts::P1.06.EXEC.002 passed: `ungated=0 gated=1 amount=3000`; gated probe also emitted `HIT_START(element=Quantum)`, proving the normal hit remains alongside the Atrophy event.",
+  "deviation": "Before fix, `guide_stay` had no conditional source and no Atrophy event under any state.",
+  "rootCause": "src/core/enemy/profiles.ts:1244 was `op:'attack', mult:4.0` only; src/core/enemy/ability.ts had no `ifBuff` state gate.",
+  "fix": "EXEC layer: added `{op:'atrophy', fromMaxHp:0.15, to:'targets', elem:'Quantum', ifBuff:'fragrance_of_death'}` after the ordinary attack.",
+  "verification": [
+    "P1.06.EXEC.002",
+    "tests/regression/atrophy-dmg.ts::P1.06.EXEC.002",
+    "npm test -- atrophy-dmg.ts",
+    "npm test",
+    "npm run verify",
+    "node --import tsx src/verification/index.ts --golden",
+    "npx tsc --noEmit (pre-existing sharp TS2307 only)",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

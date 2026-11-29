@@ -28,8 +28,9 @@ export type StatKey =
   | 'toughPierce' // weakness-ignore fraction for Toughness DMG on non-weak enemies (Fugue Foxian Prayer #6)
   | 'elation'   // Elation (Sparxie) — scales her Elation DMG multiplier directly
   | 'merrymake' // Merrymake — extra Elation DMG multiplier
+  | 'elSkillDmg'
   | 'vulnElation' // Elation DMG taken (target-side)
-  | 'ehr' | 'err' | 'effRes'
+  | 'ehr' | 'err' | 'effRes' | 'controlRes' | 'dotDebuffRes'
   | 'outHeal'   // outgoing healing boost (healer-side)
   | 'inHeal'    // incoming healing boost (target-side); Anti-Heal / Incoming Healing Reduction rides this as a negative value (HealingPipeline `1+OHB+IHB−IHR`)
   | 'dmgAll' | `dmg:${Elem}` | `boost:${DmgType}`
@@ -43,8 +44,8 @@ export type StatKey =
   | `resRed:${Elem}` // target-side element RES reduction (opposite of attacker `resPen:${Elem}`); lowers the target's own `res[elem]`
   | 'resAll' // target-side All-Type RES modifier (signed): positive raises the target's All-Type RES (Day One), negative lowers it (All-Type RES shred — Silver Wolf Skill, Welt E4, Acheron Ult, Mortenax E1, ...)
   | 'defRed' | 'defBonus' | 'spdDown' | 'mitigation'
-  | 'dotRes' // DoT damage taken reduction (Arlan A4 Endurance), fraction
-  | 'aggro' // additive aggro weight for enemy targeting (TargetResolver)
+  | 'dotRes' // generic DoT damage taken reduction, fraction (Arlan A4 uses dotDebuffRes)
+  | 'aggro' // fractional aggro modifier for enemy targeting (`+500%` → `5`)
 
 /** Out-of-combat final stats (base + light cone + relics). */
 export interface BaseStats {
@@ -111,7 +112,7 @@ export interface Unit {
   wave?: number
   /** enemy difficulty tier (Himeko charge +3 vs elite+) — derived from enemy name if unset */
   rank?: 'mob' | 'elite' | 'boss'
-  /** aggro value for enemy targeting (100 = normal, 150 = Preservation, modified by buffs) */
+  /** base aggro value for weighted enemy targeting; buffs use fractional aggro modifiers (`+500%` → `5`) */
   aggro?: number
   /** cannot be targeted by anything (Cyrene Demiurge): only team/zone buffs (no turn duration) reach it */
   untargetable?: boolean

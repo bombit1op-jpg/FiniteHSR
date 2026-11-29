@@ -1,10 +1,10 @@
 import type { AbilityType, BaseStats, DmgType, Elem, GearConfig, Unit } from './entities/Unit'
 import { isFieldUnit, isMemosprite } from './entities/Unit'
 import type { Buff, DoT } from './effects/Buff'
-import { eff, effectResOf, isDebuff, debuffResMult, type DebuffCategory } from './combat/StatResolver'
+import { eff, effCritDmgSource, effectHitRateOf, effectResOf, isDebuff, debuffResMult, type DebuffCategory } from './combat/StatResolver'
 import { isElation, type CBStack } from './elation'
 import { applyOverride, type TargetOverride } from './combat/TargetOverride'
-import { type Action, type HitOpts, type KitDef, type KitRuntime, type LossKind, type SimApi } from './kit'
+import { type Action, type HitOpts, type KitDef, type KitRuntime, type LossInterceptor, type LossKind, type SimApi } from './kit'
 import { baseAv as timelineBaseAv, advance as timelineAdvance, delay as timelineDelay, rescaleAv as timelineRescaleAv } from './timeline/Timeline'
 import { ActionQueue } from './timeline/ActionQueue'
 import { TurnManager } from './battle/TurnManager'
@@ -16,6 +16,7 @@ import { TriggerQueue } from './battle/TriggerQueue'
 import { Lifecycle } from './battle/Lifecycle'
 import { BuffSystem } from './effects/BuffSystem'
 import { DotSystem } from './effects/DotSystem'
+import { CorrosionSystem } from './effects/Corrosion'
 import { BreakResolver } from './combat/BreakResolver'
 import type { ToughnessBarSpec } from './combat/ToughnessBars'
 import { HealingPipeline } from './combat/HealingPipeline'
@@ -38,6 +39,7 @@ export interface SimConfig {
   techniques?: string[]
   /** full battle log: level, filters and sink paths (§31-§42). Unset or level 0 = off. */
   log?: LogConfig
+  aha?: boolean
 }
 
 export interface DamageAccount { total: number; bySkill: Record<string, number> }
@@ -158,6 +160,7 @@ cfg: SimConfig
   readonly buffs = new BuffSystem(this)
   /** DoT ownership — the single apply path (DOT_APPLIED choke point) */
   readonly dots = new DotSystem(this)
+  readonly corrosion = new CorrosionSystem(this)
   /** toughness + break state machine - break DMG resolves while the enemy is still intact */
   readonly breaks = new BreakResolver(this, this.dmg)
   /** healing — the one application path, OHB/IHB and MaxHP cap live there */
@@ -275,15 +278,29 @@ cfg: SimConfig
   activeTechniques(): readonly string[] { return this.cfg.techniques ?? [] }
   sp(): number { return this.res.sp() }
   maxSp = 5
-  /** gain shared Punchline (team resource) */
-  gainPunchline(n: number): void { this.punchline += n; if (this.punchline > this._punchlinePeak) this._punchlinePeak = this.punchline }
+  /** gain/spend shared Punchline (team resource) */
+  gainPunchline(n: number, source?: Unit | string): void {
+    this.punchline += n
+    if (this.punchline > this._punchlinePeak) this._punchlinePeak = this.punchline
+    if (this.logger.on && n !== 0) {
+      const from = source ?? this.currentActor
+      this.logger.emit({
+        type: 'RESOURCE_CHANGED',
+        source: typeof from === 'string' ? from : from?.name,
+        sourceId: typeof from === 'string' ? undefined : from?.id,
+        payload: { resource: 'Punchline', action: n > 0 ? 'gain' : 'spend', amount: Math.abs(n), total: this.punchline },
+      })
+    }
+    if (n > 0 && !this.aha && this.cfg.aha !== false) this.addAha()
+  }
   /** current shared Punchline pool */
-  punchlinePool(): number { return this.punchline }
+  punchlinePool(): number { return this.ahaFixedP ?? this.punchline }
   /** highest the shared pool reached this battle */
   punchlinePeak(): number { return this._punchlinePeak }
 
   /** the Aha battle-event unit (added when the team has an Elation char, or setup.aha) */
   aha?: Unit
+  ahaFixedP?: number
 
   /** Certified Banger total = sum of the character's cached-Punchline states */
   cbOf(u: Unit): number {
@@ -294,10 +311,14 @@ cfg: SimConfig
   /** grant one Certified Banger state (2 turns by default, tracked independently; summed with others) */
   addCb(u: Unit, pts: number, turns = 2): void {
     if (pts <= 0) return
+    const grantedTurns = turns + (this.kits.get(u.kitId ?? '')?.cbDurationBonus ?? 0)
     const arr = (this.rt(u).cbStacks as CBStack[] | undefined) ?? []
-    arr.push({ pts, turns })
+    arr.push({ pts, turns: grantedTurns })
     this.rt(u).cbStacks = arr
-    this.log(`${u.name} gains Certified Banger (${pts} pts, ${turns} turns) — total ${this.cbOf(u)}`)
+    const total = this.cbOf(u)
+    const raw = `${u.name} gains Certified Banger (${pts} pts, ${grantedTurns} turns) — total ${total}`
+    this.log(raw)
+    this.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'gain', amount: pts, total, turns: grantedTurns, stacks: arr.length }, raw })
     if (u.side === 'ally' && u.kind === 'char') {
       for (const [kid, kit] of this.kits) {
         kit.onCbGain?.(this, u, pts, this.runtimes.get(kid) ?? {})
@@ -306,6 +327,8 @@ cfg: SimConfig
   }
   gainSp(n: number): void { this.res.gain(n) }
   spendSp(n: number): boolean { return this.res.spend(n) }
+  drainSp(n: number): void { this.res.drain(n) }
+  spendEquivalentSp(n: number, resource: string): boolean { return this.res.spendEquivalentSp(n, resource) }
 
   // see Lifecycle: account/interceptLoss/revive/kill are delegates kept for the SimApi; buff and DoT apply/expire delegate to BuffSystem/DotSystem
   // surface all 93 kits code against.
@@ -368,6 +391,11 @@ cfg: SimConfig
   removeTargetOverride(attacker: Unit): void {
     this.targetOverrides.delete(attacker.id)
   }
+  removeTargetOverridesFrom(sourceId: string): void {
+    for (const [attackerId, override] of this.targetOverrides) {
+      if (override.sourceId === sourceId) this.targetOverrides.delete(attackerId)
+    }
+  }
 
   /** remove the first debuff on u (Arlan E2, Sunday A6); emits DISPELLED + debug line.
    *  Debug identity: debuffs are Buffs tagged by isDebuff() (§12), so no separate removal queue. */
@@ -386,6 +414,7 @@ cfg: SimConfig
       provenance: b.provenance,
     })
     this.log(`${u.name} dispelled ${b.name}`)
+    this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
     return true
   }
 
@@ -412,6 +441,8 @@ cfg: SimConfig
   loseEnergy(u: Unit, base: number): void { this.res.loseEnergy(u, base) }
 
   heal(u: Unit, amount: number, src?: Unit): void { this.heal_.apply(u, amount, src) }
+  applyCorrosion(source: Unit, target: Unit, amount: number, abilityId?: string, abilityName?: string): void { this.corrosion.apply(source, target, amount, abilityId, abilityName) }
+  restoreCorrosion(target: Unit, amount: number, src?: Unit): number { return this.corrosion.restore(target, amount, src) }
 
   /** §8 typed HP mutation for kit/gear cost/drain/redirect/set/restore semantics (pure: no hook/kill) */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number {
@@ -420,6 +451,7 @@ cfg: SimConfig
 
   effBe(u: Unit): number { return eff(u).be }
   effCritDmg(u: Unit): number { return eff(u).critDmg }
+  effCritDmgSource(u: Unit): number { return effCritDmgSource(u) }
   effAtk(u: Unit): number { return eff(u).atk }
   effDef(u: Unit): number { return eff(u).def }
   /** lowest HP-ratio living ally char (pearl heal target); undefined if none living */
@@ -456,35 +488,43 @@ immediateTurn(t: Unit): void {
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void { this.breaks.applyToughness(attacker, target, elem, toughDmg, wbeBonus, pierceRatio) }
   applyBreakDebuff(source: Unit, target: Unit, elem: Elem): void { this.breaks.applyBreakDebuff(source, target, elem) }
 
-applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: () => void, name: string, kind?: DebuffCategory): void {
+applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void {
     if (target.dead) return
-    const ehrTotal = (source.base.ehr ?? 0) + buffVal(source, 'ehr')
+    const ehrTotal = effectHitRateOf(source)
     const res = effectResOf(target)
     const chance = baseChance * (1 + ehrTotal) * (1 - res) * debuffResMult(target, kind)
-    if (this.rngf() < Math.min(1, Math.max(0, chance))) {
-      const hadDef = target.buffs.some(b => b.mods.some(m => m.stat === 'defRed'))
-      applyFn()
-      this.log(`в—€ ${name} lands on ${target.name}`)
-      // wearer inflicted a NEW DEF-reduction -> smith Comburent re-trigger
-      if (!hadDef && target.buffs.some(b => b.mods.some(m => m.stat === 'defRed')))
-        this.gearMap.get(source.id)?.relicSets?.forEach(s => s.onDefRedInflict?.(this, source))
-      // wearer landed any debuff -> pioneer keystone double / etc.
-      if (source.side === 'ally' && source.kind === 'char') {
-        const sg = this.gearMap.get(source.id)
-        sg?.relicSets?.forEach(s => s.onDebuffInflict?.(this, source))
-        sg?.cone?.onDebuffInflict?.(this, source, target, sg.coneSi)
-      }
-      // kit hook: ANY ally debuff lands -> Acheron talent (Slashed Dream +1, Crimson Knot +1)
-      // battle-start debuffs are NOT ability-enclosed actions (#18) → no Acheron feed
-      // enemy-inflicted debuffs (EnemyEffect 'debuff') are not "ally lands a debuff" → no feed
-      if (source.side === 'ally')
-        for (const u of this.roster) {
-          if (this.inBattleStart || u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-          this.kits.get(u.kitId)?.onDebuffInflict?.(this, source, target, this.rt(u))
-        }
-    } else {
+    const capped = Math.min(1, Math.max(0, chance))
+    const roll = this.rngf()
+    if (roll >= capped) {
       this.log(`вњ• ${target.name} RESISTS ${name} (${Math.round(chance * 100)}% chance)`)
+      return
     }
+    const hadDef = target.buffs.some(b => b.mods.some(m => m.stat === 'defRed'))
+    const result = applyFn(roll, chance)
+    const gate = typeof result === 'object' && result !== null ? result : undefined
+    if (result === false || gate?.landed === false) {
+      const reported = typeof gate?.chance === 'number' ? gate.chance : chance
+      this.log(`вњ• ${target.name} RESISTS ${name} (${Math.round(reported * 100)}% chance)`)
+      return
+    }
+    this.log(`в—€ ${name} lands on ${target.name}`)
+    // wearer inflicted a NEW DEF-reduction -> smith Comburent re-trigger
+    if (!hadDef && target.buffs.some(b => b.mods.some(m => m.stat === 'defRed')))
+      this.gearMap.get(source.id)?.relicSets?.forEach(s => s.onDefRedInflict?.(this, source))
+    // wearer landed any debuff -> pioneer keystone double / etc.
+    if (source.side === 'ally' && source.kind === 'char') {
+      const sg = this.gearMap.get(source.id)
+      sg?.relicSets?.forEach(s => s.onDebuffInflict?.(this, source))
+      sg?.cone?.onDebuffInflict?.(this, source, target, sg.coneSi)
+    }
+    // kit hook: ANY ally debuff lands -> Acheron talent (Slashed Dream +1, Crimson Knot +1)
+    // battle-start debuffs are NOT ability-enclosed actions (#18) → no Acheron feed
+    // enemy-inflicted debuffs (EnemyEffect 'debuff') are not "ally lands a debuff" → no feed
+    if (source.side === 'ally')
+      for (const u of this.roster) {
+        if (this.inBattleStart || u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+        this.kits.get(u.kitId)?.onDebuffInflict?.(this, source, target, this.rt(u))
+      }
   }
 
 applyWeakness(source: Unit, target: Unit, elem: Elem): void {
@@ -529,6 +569,7 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
   // dispatch lives in EventBus; these one-liners keep the SimApi surface kits/gear/probes code against
   fireGear(kind: 'onAfterSkill' | 'onAfterUlt' | 'onKill', u: Unit, extra?: Unit, outOfTurn = false): void { this.events.fireGear(kind, u, extra, outOfTurn) }
   fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean): void { this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill) }
+  fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number): void { this.events.fireAdditionalDamage(attacker, target, dmg) }
   fireElationSkill(u: Unit, identity?: string): void { this.events.fireElationSkill(u, identity) }
   fireAhaInstant(): void { this.events.fireAhaInstant() }
   fireAllyTurnStart(ally: Unit): void { this.events.fireAllyTurnStart(ally) }
@@ -553,15 +594,18 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
   }
 
   /** immediate extra action without consuming timeline slot */
-  grantExtraTurn(u: Unit): void {
+  grantExtraTurn(u: Unit, allowUlt = false): void {
+    if (u.dead) {
+      this.cancelExtraTurn(u, 'unit_dead')
+      return
+    }
     const ctx = this.rt(u)
-    ctx.inExtraTurn = true
+    const prevActor = this.currentActor
+    const prevInExtra = ctx.inExtraTurn === true
     let pushed = false
     try {
       this.currentActor = u
-      u.av = 0
-      this.log(`>> ${u.name} gains an Extra Turn!`, { type: 'EXTRA_TURN', target: u.name })
-
+      ctx.inExtraTurn = true
       const parentActionId = this.logger.getActionContext()?.combatActionId
       const ids = this.logger.nextActionIds('extraTurn', parentActionId)
       const actionId = this.logger.beginAction()
@@ -577,17 +621,40 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
         abilityName: 'Extra Turn',
       })
       pushed = true
+      this.log(`>> ${u.name} gains an Extra Turn!`)
+      this.logger.emit({ type: 'EXTRA_TURN', target: u.name, targetId: u.id, sourceId: u.id, payload: { extra: true, ability: 'Extra Turn' } })
 
       const kit = this.kits.get(u.kitId!)!
       const action = kit.decide(this, u, ctx)
-      this.performAbility(kit, u, action, ctx)
+      if (action.kind === 'ult') {
+        this.performAbility(kit, u, allowUlt ? action : { kind: 'basic' }, ctx)
+      } else if (!allowUlt || !this.turns.activateAllyUlt(u)) {
+        this.performAbility(kit, u, action, ctx)
+      }
+      if (!u.dead) this.fireAllyMemospriteAct(u)
     } finally {
       if (pushed) this.logger.popActionContext()
-      ctx.inExtraTurn = false
+      this.currentActor = prevActor
+      ctx.inExtraTurn = prevInExtra
     }
+  }
 
-    // memosprites acting inline (Demiurge, Garmentmaker, Evey) never reach endTick — fire here too
-    this.fireAllyMemospriteAct(u)
+  private cancelExtraTurn(u: Unit, reason: string): void {
+    const parentActionId = this.logger.getActionContext()?.combatActionId
+    const ids = this.logger.nextActionIds('extraTurn', parentActionId)
+    this.logger.emit({
+      type: 'ACTION_CANCELLED',
+      target: u.name,
+      targetId: u.id,
+      sourceId: u.id,
+      combatActionId: ids.combatActionId,
+      attackId: ids.attackId,
+      parentActionId: ids.parentActionId,
+      actionCategory: 'extraTurn',
+      provenance: { sourceKind: 'ability', abilityName: 'Extra Turn', triggeredByUnitId: u.id, triggeredByUnitName: u.name },
+      payload: { action: 'Extra Turn', actionKind: 'extraTurn', reason },
+    })
+    this.log(`>> ${u.name}'s Extra Turn cancelled (${reason})`)
   }
 
 /** §P5 re-issue an already-decided action as an Extra Turn, at the current timeline point.
@@ -595,11 +662,16 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
  *  semantics of `inExtraTurn` are deliberately NOT inherited — the re-issued action pays its own
  *  SP/energy. Callers must pass the action they intercepted. */
   releaseAsExtraTurn(u: Unit, action: Action): void {
+    if (u.dead) {
+      this.cancelExtraTurn(u, 'unit_dead')
+      return
+    }
     const ctx = this.rt(u)
     const kit = this.kits.get(u.kitId!)!
-    ctx.extraRelease = true
+    const prevExtraRelease = ctx.extraRelease === true
     let pushed = false
     try {
+      ctx.extraRelease = true
       const parentActionId = this.logger.getActionContext()?.combatActionId
       const ids = this.logger.nextActionIds('extraTurn', parentActionId)
       const actionId = this.logger.beginAction()
@@ -615,13 +687,14 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
         abilityName: 'Re-issued Action',
       })
       pushed = true
+      this.logger.emit({ type: 'EXTRA_TURN', target: u.name, targetId: u.id, sourceId: u.id, payload: { extra: true, ability: 'Re-issued Action' } })
 
       this.performAbility(kit, u, action, ctx)
     } finally {
       if (pushed) this.logger.popActionContext()
-      ctx.extraRelease = false
+      ctx.extraRelease = prevExtraRelease
     }
-    this.fireAllyMemospriteAct(u)
+    if (!u.dead) this.fireAllyMemospriteAct(u)
   }
 
   shieldMultOf(unitId: string): number {
@@ -667,7 +740,7 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
     const u: Unit = {
       id: `a${++this.uid}`, name: name ?? kit.name, side: 'ally', kind: 'char', elem: kit.elem,
       base, hp: Math.max(1, Math.round(base.hp * hpFrac)), maxHp: base.hp, startHp: hpFrac,
-      energy: Math.floor(kit.energyMax * energyStartFrac),
+      energy: kit.ultConsumption === 'none' ? 0 : Math.floor(kit.energyMax * energyStartFrac),
       maxEnergy: kit.energyMax, av: 0, buffs: [], dots: [],
       toughness: 0, maxToughness: 0, broken: false, weaknesses: [], res: {}, kitId,
     }
@@ -678,13 +751,13 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
   addEnemy(o: {
     name: string, hp: number, spd: number, level: number, toughness: number,
     weaknesses: Elem[], res?: Partial<Record<Elem, number>>, atk?: number,
-    effectRes?: number, debuffRes?: number[], wave?: number, rank?: 'mob' | 'elite' | 'boss',
+    effectRes?: number, effectHitRate?: number, debuffRes?: number[], wave?: number, rank?: 'mob' | 'elite' | 'boss',
     toughnessBars?: number[],
     def?: number,
   }): Unit {
     const u: Unit = {
       id: `e${++this.uid}`, name: o.name, side: 'enemy', kind: 'enemy', elem: 'Physical',
-      base: { level: o.level, hp: o.hp, atk: o.atk ?? 800, def: o.def ?? (200 + 10 * o.level), spd: o.spd },
+      base: { level: o.level, hp: o.hp, atk: o.atk ?? 800, def: o.def ?? (200 + 10 * o.level), spd: o.spd, ehr: o.effectHitRate },
       hp: o.hp, maxHp: o.hp, energy: 0, maxEnergy: 0, av: 0, buffs: [], dots: [],
       toughness: o.toughness, maxToughness: o.toughness, broken: false,
       toughnessBars: o.toughnessBars, toughBarIndex: o.toughnessBars?.length ? 0 : undefined,
@@ -703,6 +776,7 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
    *  Base SPD 80; with Elation teammates its SPD adds 20%/10%/5%/2.5% of the
    *  fastest→slowest Elation char's speed (ahaSync recomputes each loop pass). */
   addAha(): Unit {
+    if (this.aha && !this.aha.dead) return this.aha
     const a: Unit = {
       id: 'aha', name: 'Aha', side: 'neutral', kind: 'aha', elem: 'Quantum',
       base: { level: 80, hp: 1e9, atk: 0, def: 0, spd: 80 }, // unkillable battle event
@@ -745,19 +819,26 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
   outOfTurnUlts(alive: Unit[], next: Unit): Promise<void> { return this.turns.outOfTurnUlts(alive, next) }
   takeTurn(u: Unit): void { this.turns.takeTurn(u) }
 
-  /** ally-damage redirectors (Castorice Mooncocoon, Mydei A1, Arlan A6): run in order vs the hit's remaining damage */
-  hpLossInterceptors: Array<(u: Unit, dmg: number, kind: LossKind) => number> = []
-  /** 'redirect' = the damage MOVES somewhere (Mooncocoon → Netherwing), 'intercept' (default) = it is
-   *  absorbed. Only changes which event Lifecycle logs; both consume the same return value. */
-  hpLossRedirectors = new WeakSet<(u: Unit, dmg: number, kind: LossKind) => number>()
-  addLossInterceptor(fn: (u: Unit, dmg: number, kind: LossKind) => number, kind: 'intercept' | 'redirect' = 'intercept'): void {
+  hpLossInterceptors: LossInterceptor[] = []
+  hpLossRedirectors = new WeakSet<LossInterceptor>()
+  preShieldLossInterceptors: LossInterceptor[] = []
+  preShieldLossRedirectors = new WeakSet<LossInterceptor>()
+  addLossInterceptor(fn: LossInterceptor, kind: 'intercept' | 'redirect' = 'intercept'): void {
     this.hpLossInterceptors.push(fn)
     if (kind === 'redirect') this.hpLossRedirectors.add(fn)
   }
-  removeLossInterceptor(fn: (u: Unit, dmg: number, kind: LossKind) => number): void {
+  removeLossInterceptor(fn: LossInterceptor): void {
     this.hpLossInterceptors = this.hpLossInterceptors.filter(f => f !== fn)
   }
-  interceptLoss(u: Unit, dmg: number, kind: LossKind = 'attack'): number { return this.life.interceptLoss(u, dmg, kind) }
+  interceptLoss(u: Unit, dmg: number, kind: LossKind = 'attack', source?: Unit): number { return this.life.interceptLoss(u, dmg, kind, source) }
+  addPreShieldLossInterceptor(fn: LossInterceptor, kind: 'intercept' | 'redirect' = 'intercept'): void {
+    this.preShieldLossInterceptors.push(fn)
+    if (kind === 'redirect') this.preShieldLossRedirectors.add(fn)
+  }
+  removePreShieldLossInterceptor(fn: LossInterceptor): void {
+    this.preShieldLossInterceptors = this.preShieldLossInterceptors.filter(f => f !== fn)
+  }
+  interceptPreShieldLoss(u: Unit, dmg: number, kind: LossKind = 'attack', source?: Unit): number { return this.life.interceptPreShieldLoss(u, dmg, kind, source) }
 
   /** deal fixed True DMG that ignores DEF/RES/mitigation/vuln (Tribbie E1, Cyrene zone, Robin E1, ...).
    *  Emits a structured DAMAGE_DEALT (attackType 'true') so the instance is trace/golden-observable,
@@ -773,6 +854,24 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
     })
     this.account(attacker, 'True DMG', amount, 'true', attacker.elem)
     this.log(`${attacker.name} → ${target.name}: ${Math.round(amount)} [True DMG]`)
+    if (target.hp <= 0) this.kill(attacker, target)
+  }
+
+  atrophyDamage(attacker: Unit, target: Unit, amount: number, opts: { elem?: Elem; label?: string } = {}): void {
+    const value = Math.floor(amount)
+    if (!target || target.dead || value <= 0) return
+    const applied = -this.hpChange(target, -value, 'atrophy')
+    if (applied <= 0) return
+    const elem = opts.elem ?? attacker.elem
+    const label = opts.label ?? 'Atrophy DMG'
+    this.logger.beginDamage()
+    this.logger.emit({
+      type: 'DAMAGE_DEALT', trace: 'DMG', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id,
+      attackType: 'atrophy', element: elem,
+      payload: { label, amount: applied, hpAfter: target.hp, maxHp: target.maxHp, first: true, last: true, ignoresShields: true, distributable: false },
+    })
+    this.account(attacker, label, applied, 'atrophy', elem)
+    this.log(`${attacker.name} → ${target.name}: ${Math.round(applied)} [${label}]`)
     if (target.hp <= 0) this.kill(attacker, target)
   }
 
@@ -804,6 +903,20 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
 
   enemyTurn(e: Unit, tc: number): void { this.turns.enemyTurn(e, tc) }
 
+  clearAhaSpdBonus(a: Unit): void {
+    const bonus = Number(this.rt(a).ahaSpdBonus ?? 0) || 0
+    if (!bonus) return
+    const before = eff(a).spd
+    const sourceId = String(this.rt(a).ahaSpdBonusSourceId ?? '')
+    const src = sourceId ? this.find(sourceId) : undefined
+    delete this.rt(a).ahaSpdBonus
+    delete this.rt(a).ahaSpdBonusSourceId
+    this.ahaSync(a)
+    const after = eff(a).spd
+    const raw = `${a.name}: SPD +${bonus} from Revel in Raging Tides ends`
+    this.log(raw, { type: 'STAT_CHANGED', source: src?.name ?? 'Revel in Raging Tides', sourceId: src?.id, target: a.name, targetId: a.id, payload: { stat: 'spd', before, after, reason: 'Aha Instant end' } })
+  }
+
   /** recompute Aha's SPD (80 base + 20/10/5/2.5% of fastest→slowest Elation char
    *  speeds) and level (no-Elation case inherits the enemy level), rescaling AV
    *  proportionally so mid-combat SPD changes affect Aha like other units */
@@ -815,7 +928,8 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
       .filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this, u))
       .sort((x, y) => eff(y).spd - eff(x).spd)
     const ratios = [0.20, 0.10, 0.05, 0.025]
-    let spd = 80
+    const bonus = Number(this.rt(a).ahaSpdBonus ?? 0) || 0
+    let spd = 80 + bonus
     elationChars.forEach((u, i) => { if (i < ratios.length) spd += eff(u).spd * ratios[i] })
     const old = eff(a).spd
     if (old <= 0) { a.base.spd = spd; return }
@@ -834,6 +948,11 @@ export function buffVal(u: Unit, key: string): number {
   return u.buffs.flatMap(b => b.mods)
     .filter(m => (m.stat as string) === key)
     .reduce((a, m) => a + m.value, 0)
+}
+
+export function aggroWeight(u: Unit): number {
+  const base = u.aggro ?? 100
+  return Math.max(0, base * (1 + buffVal(u, 'aggro')))
 }
 
 export { isMemosprite }

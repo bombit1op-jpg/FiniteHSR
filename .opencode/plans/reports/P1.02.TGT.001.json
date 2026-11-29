@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.02.TGT.001",
+  "task": "P1.02 Aggro — проверить targeting weight, taunt/forced target, aggro buffs.",
+  "layer": "TGT",
+  "rawRef": "docs/combat_mechanics/Aggro.md#97; docs/combat_mechanics/Aggro.md#86; hsr-data/characters.json#Mydei/Ultimate: Throne of Bones",
+  "expected": "Mydei Ultimate Taunts the designated target and targets adjacent to it for 2 turns. Taunt ignores Aggro and forces single-target enemy picks; it must not cover all enemies.",
+  "actual": "Focused probe tests/regression/aggro.ts::P1.02.TGT.001: log `THRONE OF BONES ... Taunt 2 turn(s) on N enemy/enemies` with N in 2..3 for a 4-enemy fixture; runtime targetOverrides were created only for the selected enemy and its neighbors.",
+  "deviation": "Before fix: the ult applied `addTargetOverride` to every living enemy.",
+  "rootCause": "src/core/kits/destruction.ts:2105 built the taunt set from the whole enemy list instead of the primary index neighborhood.",
+  "fix": "TGT layer: at src/core/kits/destruction.ts:2105 select `enemies.filter((_, i) => Math.abs(i - primaryIndex) <= 1)` and apply source-aware overrides at :2106.",
+  "verification": [
+    "P1.02.TGT.001",
+    "npm test -- aggro",
+    "node --import tsx src/verification/index.ts --golden",
+    "npm test",
+    "npm run verify",
+    "npx tsc --noEmit",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

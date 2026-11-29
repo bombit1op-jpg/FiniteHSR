@@ -83,7 +83,7 @@ export const bronyaKit: KitDef = {
       u.energy = 0
       sim.log('The Belobog March (energy +5)') // +5 from castUlt
       sim.markAlliedTarget('team')
-      const ownCd = sim.effCritDmg(u)
+      const ownCd = sim.effCritDmgSource(u)
       // ult attr1: ATK%; attr2/3: CRIT DMG = flat + fraction of Bronya's own CRIT DMG
       const cdBuff = ownCd * mult('bronya', 'ult_a2', lv.ult) + mult('bronya', 'ult_a3', lv.ult)
       for (const a of sim.allies('ally')) {
@@ -94,7 +94,7 @@ export const bronyaKit: KitDef = {
         })
         sim.addBuff(a, {
           id: 'belobog_cd', name: `Belobog CD+${Math.round(cdBuff * 100)}%`,
-          mods: [{ stat: 'critDmg', value: cdBuff }], turns: 2,
+          sourceId: u.id, mods: [{ stat: 'critDmg', value: cdBuff, noScalingFeed: true }], turns: 2,
         })
       }
       sim.log(`${u.name} casts The Belobog March`)
@@ -221,10 +221,10 @@ export const sparkleKit: KitDef = {
       if (eid >= 6) {
         const holder = sim.allies(u.side).find(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'dreamdiver'))
         if (holder) {
-          let cdBuff = eff(u).critDmg * mult('sparkle', 'skill', lv.skill) + mult('sparkle', 'skill_a2', lv.skill) + eff(u).critDmg * 0.30
+          let cdBuff = sim.effCritDmgSource(u) * mult('sparkle', 'skill', lv.skill) + mult('sparkle', 'skill_a2', lv.skill) + sim.effCritDmgSource(u) * 0.30
           for (const a of sim.allies(u.side))
             if (a.kind === 'char' && !a.dead && a.id !== holder.id && sim.hasBuff(a, 'cipher_dmg'))
-              sim.addBuff(a, { id: 'dreamdiver', name: `Dreamdiver CD+${Math.round(cdBuff * 100)}%`, mods: [{ stat: 'critDmg', value: cdBuff }, { stat: 'resPenAll', value: 0.10 }], turns: 2 })
+              sim.addBuff(a, { id: 'dreamdiver', name: `Dreamdiver CD+${Math.round(cdBuff * 100)}%`, sourceId: u.id, mods: [{ stat: 'critDmg', value: cdBuff, noScalingFeed: true }, { stat: 'resPenAll', value: 0.10 }], turns: 2 })
         }
       }
       sim.log('The Hero with a Thousand Faces: +SP, Cipher on allies')
@@ -240,11 +240,11 @@ export const sparkleKit: KitDef = {
       const chars = sim.allies(u.side).filter(a => a.kind === 'char' && !a.dead)
       const target = manualTarget(sim, action, mainDpsOf(sim, ctx) ?? chars.reduce((m, a) => (a.base.atk > m.base.atk ? a : m), chars[0] ?? u))
       // Dreamdiver: #1[f1]% of Sparkle's CD + #2[f1]%, lasting #3[i] turns, advance #4[i]%
-      let cdBuff = eff(u).critDmg * mult('sparkle', 'skill', lv.skill) + mult('sparkle', 'skill_a2', lv.skill)
-      if (eid >= 6) cdBuff += eff(u).critDmg * 0.30
+      let cdBuff = sim.effCritDmgSource(u) * mult('sparkle', 'skill', lv.skill) + mult('sparkle', 'skill_a2', lv.skill)
+      if (eid >= 6) cdBuff += sim.effCritDmgSource(u) * 0.30
       const applyCd = (t: typeof target): void => {
         // A6 Nocturne: allies holding the Skill's CD boost gain +10% All-Type RES PEN
-        sim.addBuff(t, { id: 'dreamdiver', name: `Dreamdiver CD+${Math.round(cdBuff * 100)}%`, mods: [{ stat: 'critDmg', value: cdBuff }, { stat: 'resPenAll', value: 0.10 }], turns: 2 })
+        sim.addBuff(t, { id: 'dreamdiver', name: `Dreamdiver CD+${Math.round(cdBuff * 100)}%`, sourceId: u.id, mods: [{ stat: 'critDmg', value: cdBuff, noScalingFeed: true }, { stat: 'resPenAll', value: 0.10 }], turns: 2 })
       }
       applyCd(target)
       if (target.id !== u.id) {
@@ -312,7 +312,7 @@ export const sparkleKit: KitDef = {
 }
 
 /** Talent Red Herring hook — called by Simulator.spendSp. Each SP spend grants "Figment" stacks. */
-export function redHerringOnSpSpend(sim: SimApi): void {
+export function redHerringOnSpSpend(sim: SimApi, n = 1): void {
   const sparkle = sim.allies('ally').find(x => x.kitId === 'sparkle')
   if (!sparkle || sparkle.dead) return
   const ctx = sim.rt(sparkle)
@@ -325,26 +325,28 @@ export function redHerringOnSpSpend(sim: SimApi): void {
   // A2 Almanac: an ally holding the CD boost consuming SP → Sparkle +1 Energy
   if (sim.allies('ally').some(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'dreamdiver')))
     sim.gainEnergy(sparkle, 1)
-  for (const a of sim.allies(sparkle.side)) {
-    if (a.kind !== 'char' || a.dead) continue
-    // Figment: each stack increases DMG taken by all enemies by #2[f1]%, lasts #1[i] turns, max #4[i] stacks
-    sim.addBuff(a, {
-      id: 'figment', name: 'Figment',
-      mods: [{ stat: 'dmgAll', value: mult('sparkle', 'talent', ((ctx.levels as AbilityLevels)?.talent ?? 10)) }],
-      turns: 2, maxStacks: 3,
-    })
-    // Cipher amplifies every Figment stack while active
-    if (sim.hasBuff(a, 'cipher_dmg'))
+  for (let i = 0; i < n; i++) {
+    for (const a of sim.allies(sparkle.side)) {
+      if (a.kind !== 'char' || a.dead) continue
+      // Figment: each stack increases DMG taken by all enemies by #2[f1]%, lasts #1[i] turns, max #4[i] stacks
       sim.addBuff(a, {
-        id: 'cipher_dmg', name: 'Purely Fictitious',
-        mods: [{ stat: 'dmgAll', value: mult('sparkle', 'ult', ((ctx.levels as AbilityLevels)?.ult ?? 10)) }],
-        turns: 3, maxStacks: 3,
+        id: 'figment', name: 'Figment',
+        mods: [{ stat: 'dmgAll', value: mult('sparkle', 'talent', ((ctx.levels as AbilityLevels)?.talent ?? 10)) }],
+        turns: 2, maxStacks: 3,
       })
+      // Cipher amplifies every Figment stack while active
+      if (sim.hasBuff(a, 'cipher_dmg'))
+        sim.addBuff(a, {
+          id: 'cipher_dmg', name: 'Purely Fictitious',
+          mods: [{ stat: 'dmgAll', value: mult('sparkle', 'ult', ((ctx.levels as AbilityLevels)?.ult ?? 10)) }],
+          turns: 3, maxStacks: 3,
+        })
+    }
+    // E2 Purely Fictitious: each Figment stack ignores 10% of target's DEF
+    if (eid >= 2)
+      for (const e of sim.livingEnemiesOf(sparkle))
+        sim.addBuff(e, { id: 'sparkle_e2', name: 'Purely Fictitious', mods: [{ stat: 'defRed', value: 0.10 }], turns: 2, maxStacks: 3 })
   }
-  // E2 Purely Fictitious: each Figment stack ignores 10% of target's DEF
-  if (eid >= 2)
-    for (const e of sim.livingEnemiesOf(sparkle))
-      sim.addBuff(e, { id: 'sparkle_e2', name: 'Purely Fictitious', mods: [{ stat: 'defRed', value: 0.10 }], turns: 2, maxStacks: 3 })
 }
 
 
@@ -695,7 +697,7 @@ export const tingyunKit: KitDef = {
     kind: 'buff',
     maxUses: 2,
     apply(sim, u) {
-      sim.gainEnergy(u, 50)
+      sim.gainEnergyFlat(u, 50)
     },
   },
   onTurnStart(sim, u, ctx) {
@@ -722,7 +724,7 @@ export const tingyunKit: KitDef = {
       if (target) {
         sim.markAlliedTarget(target)
         // regen 50 Energy (+10 at E6), DMG+ for 2 turns, E1 SPD+20% for 1 turn
-        sim.gainEnergy(target, eid >= 6 ? 60 : 50)
+        sim.gainEnergyFlat(target, eid >= 6 ? 60 : 50)
         sim.addBuff(target, {
           id: 'tingyun_ult', name: 'Violet Sparknado',
           mods: [{ stat: 'dmgAll', value: mult('tingyun', 'ult', lv.ult) }], turns: 2,
@@ -942,10 +944,7 @@ export const tribbieKit: KitDef = {
         sim.trueDamage(attacker, t, d * 0.24)
     }
 
-    // Tribbie's OWN zone additional: canon E1 converts it (it IS "a target that has been dealt
-    // Additional DMG by the Zone"), and it must not re-trigger the Zone.
-    if (dmgType === 'add' && attacker === u) { if (dmg) trueDmg(target!, dmg); return }
-    if (dmgType === 'add') return // external Additional DMG (Robin/MoZe/Cipher) — not an attack
+    if (dmgType === 'add') return
 
     if (rt.zoneBy !== attacker.id) { rt.zoneBy = attacker.id; rt.zoneTgt = []; rt.zoneAddTgt = '' }
     const hitIds = (rt.zoneTgt as string[]) ?? []
@@ -972,6 +971,14 @@ export const tribbieKit: KitDef = {
     }
     // E1 (while Zone lasts): True DMG = 24% of the hit, only to targets the Zone hit.
     if (dmg && (rt.zoneAddTgt as string) === target?.id) trueDmg(target!, dmg)
+  },
+
+  onAdditionalDamage(sim, attacker, target, ctx, dmg) {
+    const u = sim.allies('ally').find(a => a.kitId === 'tribbie' && !a.dead)
+    if (!u || attacker !== u || !dmg || target.side !== 'enemy' || target.dead) return
+    const rt = sim.rt(u)
+    if ((rt.zone as number) <= 0 || ((ctx.eidolon as number) ?? 0) < 1) return
+    if (attacker.buffs?.some(b => b.id === 'tri_respen')) sim.trueDamage(attacker, target, dmg * 0.24)
   },
 
   // A new turn of an ally = a new attack: drop the per-attack target set (extra turns too).

@@ -1,0 +1,19 @@
+{
+  "checkId": "P1.12.LIFE.001",
+  "task": "P1.12 CRIT DMG — проверить тип-зависимые бонусы (`critDmg:fua` и др.), source, cap, snapshot.",
+  "layer": "LIFE",
+  "rawRef": "hsr-data/characters.json#Topaz E1 stacking up to 2 time(s); src/core/combat/StatResolver.ts#critOwner live lookup",
+  "expected": "Memosprite CRIT follows the live owner's current CRIT DMG; adding owner CD after summon must change the memo value. Topaz Debtor stacks cap at 2 even after three applications.",
+  "actual": "Runtime probe: memo CD 0.5 -> 1.2 after owner gains +0.7 CD; topaz_debtor stacks=2 after three adds. Buff snapshot is topaz_debtorx2@Infinity in refreshed golden traces.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "P1.12.LIFE.001 — rtk npm test -- crit-dmg.ts: 7/7",
+    "rtk npm test -- corpus.ts: 325/325",
+    "rtk npm test -- regression-manifest.ts: 46/46",
+    "rtk npm test: 3405 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

@@ -16,7 +16,7 @@ import { resolveLevels, EIDOLON_LV, LEVEL_CAPS } from '../core/battle'
 import type { AbilityLevels } from '../core/entities/Unit'
 import { EIDOLON_ICONS } from './iconManifest'
 import { el, fillSelect, STAT_LABELS } from './dom'
-import { relicOptions, planarOptions, signatureCone } from '../core/gearOrder'
+import { relicOptions, planarOptions, signatureCone, starterGear } from '../core/gearOrder'
 import { LIGHT_CONES } from '../core/gear'
 import type { TeamRowState } from './store'
 import {
@@ -281,7 +281,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       const chosen = await openCharacterPicker({ exclude: filteredExclude, current: row.kitId || undefined })
       if (chosen === null) return
       if (chosen === '') { clearSlot(row.id); render(); return }
-      patch({ kitId: chosen, eidolon: Math.min(liveRow().eidolon ?? 0, 6), ex: false, coneId: '', relic1: '', relic2: '', planar: '', pieces: [], techniqueUses: 0 })
+      patch({ kitId: chosen, eidolon: Math.min(liveRow().eidolon ?? 0, 6), ex: false, ...starterGear(chosen), pieces: [], techniqueUses: 0 })
       render()
     }
     portrait.onclick = pickChar
@@ -569,7 +569,13 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     view.pieces = pieces
     for (const p of pieces) {
       const saved = row.pieces?.find(s => s.slot === p.slot)
-      if (saved) p.restore(saved)
+      if (saved) {
+        p.restore(saved)
+      } else if (row.kitId) {
+        const planar = p.slot === 'sphere' || p.slot === 'rope'
+        const setId = planar ? row.planar : (p.slot === 'head' || p.slot === 'hands' ? row.relic1 : row.relic2)
+        if (setId) p.restore({ slot: p.slot, setId, main: '', subs: [] })
+      }
     }
     const relicSection = section('РЕЛИКВИИ', '6 слотов')
     relicSection.classList.add('pcBody-relics')
@@ -640,21 +646,28 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     planRow.append(row1, row2, planarBlock)
     syncPlanMode()
     {
-      const rel = pieces.filter(p => p.slot !== 'sphere' && p.slot !== 'rope')
-      const ids = [...new Set(rel.map(p => p.setDrop.value).filter(Boolean))]
-      const top = rel.find(p => p.slot === 'head')?.setDrop.value ?? ''
-      const bottom = rel.find(p => p.slot === 'body')?.setDrop.value ?? ''
-      if (ids.length === 1) {
-        planSel.value = '4'
-        setA.value = ids[0]
-      } else if (ids.length === 2 && top && top !== bottom) {
-        planSel.value = '2+2'
-        setA.value = top
-        setB.value = bottom
+      if (row.relic1 || row.relic2 || row.planar) {
+        setA.value = row.relic1
+        setB.value = row.relic2
+        planarSet.value = row.planar
+        planSel.value = row.relic1 && row.relic1 === row.relic2 ? '4' : '2+2'
+      } else {
+        const rel = pieces.filter(p => p.slot !== 'sphere' && p.slot !== 'rope')
+        const ids = [...new Set(rel.map(p => p.setDrop.value).filter(Boolean))]
+        const top = rel.find(p => p.slot === 'head')?.setDrop.value ?? ''
+        const bottom = rel.find(p => p.slot === 'body')?.setDrop.value ?? ''
+        if (ids.length === 1) {
+          planSel.value = '4'
+          setA.value = ids[0]
+        } else if (ids.length === 2 && top && top !== bottom) {
+          planSel.value = '2+2'
+          setA.value = top
+          setB.value = bottom
+        }
+        const ord = pieces.find(p => p.slot === 'sphere')?.setDrop.value ?? pieces.find(p => p.slot === 'rope')?.setDrop.value ?? ''
+        if (ord) planarSet.value = ord
       }
       syncPlanMode()
-      const ord = pieces.find(p => p.slot === 'sphere')?.setDrop.value ?? pieces.find(p => p.slot === 'rope')?.setDrop.value ?? ''
-      if (ord) planarSet.value = ord
     }
 
     const relicRoot = el('div', 'relicGrid')
@@ -718,7 +731,13 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         fillTechnique(kitId)
         fillPlan(kitId)
         techniqueSel.value = '0'
-        resetPieces(view)
+        const next = liveRow()
+        setA.value = next.relic1
+        setB.value = next.relic2
+        planarSet.value = next.planar
+        planSel.value = next.relic1 && next.relic1 === next.relic2 ? '4' : '2+2'
+        syncPlanMode()
+        resetPieces(view, next)
       }
       const kit = KITS.find(k => k.id === kitId)
       updateCharPortrait(portrait, kitId)
@@ -946,9 +965,15 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
     }
   }
 
-  /** a character change drops the old build — clear the piece editors (sets + substats) */
-  function resetPieces(view: CardView): void {
-    for (const p of view.pieces) p.reset()
+  /** a character change drops old substats but keeps the row's recommended set plan */
+  function resetPieces(view: CardView, row?: TeamRowState): void {
+    for (const p of view.pieces) {
+      p.reset()
+      if (!row) continue
+      const planar = p.slot === 'sphere' || p.slot === 'rope'
+      const setId = planar ? row.planar : (p.slot === 'head' || p.slot === 'hands' ? row.relic1 : row.relic2)
+      if (setId) p.restore({ slot: p.slot, setId, main: '', subs: [] })
+    }
   }
 
   function paintStats(view: CardView, row: TeamRowState, kitId: string): void {

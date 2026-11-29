@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.19.EXEC.002",
+  "task": "P1.19 DMG Mitigation — проверить мытигацию/уменьшение входящего, порядок до HP.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/DMG Mitigation.md:5,9; docs/combat_mechanics/Shield.md:5",
+  "expected": "A built-in enemy attack resolves mitigation before shields and HP. With separate target mitigation 0.30 and 0.20 the multiplier is 0.56; a 30000 shield absorbs the post-mitigation amount first, and only overflow reaches HP.",
+  "actual": "SHIELD_ABSORBED event id 10 (plain) absorbed 30000 and left hpLoss=23488; SHIELD_ABSORBED event id 11 (mitigated) with buff snapshot p19_enemy_mit [0.3,0.2] resolved mult=0.5599999999999999, absorbed 29953 (expected floor 29953), left 47 shield and hpLoss=0. Case P1.19.EXEC.002 passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.19.EXEC.002 in tests/regression/damage-mitigation.ts",
+    "rtk npm test -- damage-mitigation.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 52/52",
+    "rtk npm test: 3466 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -355,7 +355,7 @@
     {
       "id": "lo_after_state",
       "layer": "interactions",
-      "claim": "Fixture end state: 10402/15000 HP, 5/100 Energy, 0 SP, 2 active buffs.",
+      "claim": "Fixture end state: 10402/15000 HP, 5/100 Energy, 0 SP, 3 active buffs.",
       "assertion": {
         "assert": "unitState",
         "who": "Luocha",
@@ -385,7 +385,7 @@
           "unit": "Luocha",
           "stat": "buffs",
           "op": "eq",
-          "value": 2
+          "value": 3
         }
       ],
       "fixtures": [

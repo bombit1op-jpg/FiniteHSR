@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.05.LOG.001",
+  "task": "P1.05 ATK** — проверить base/percent/flat/source-dependent ATK, order и snapshot в уроне.",
+  "layer": "LOG",
+  "rawRef": "hsr-data/characters.json#/14/bonus_abilities/2.desc; src/core/effects/BuffSystem.ts#add; src/core/kits/preservation.ts#onTurnStart",
+  "expected": "Gepard A2 ATK = floor(current DEF × 35%) refreshes at each turn start and emits BUFF_REFRESHED with the recomputed atkFlat mod.",
+  "actual": "Focused probe tests/regression/atk.ts::P1.05.LOG.001 passed: 4 BUFF_REFRESHED gepard_a2 events; last atkFlat matched floor(current DEF × 0.35).",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "none",
+  "verification": [
+    "P1.05.LOG.001",
+    "tests/regression/atk.ts::P1.05.LOG.001",
+    "npm test -- atk.ts",
+    "npm test",
+    "npm run verify",
+    "git diff --check"
+  ],
+  "status": "verified"
+}

@@ -1,7 +1,7 @@
 import type { DmgType, Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
 import { isMemosprite } from '../simulator'
-import type { LossKind } from '../kit'
+import type { LossInterceptor, LossKind } from '../kit'
 import { enemyBehavior } from '../enemy/behaviors'
 
 /** Unit lifecycle: the state mutations that are neither a hit nor a turn - damage bookkeeping,
@@ -62,26 +62,41 @@ export class Lifecycle {
     }
   }
 
-  /** run the ally-damage redirectors (Castorice Mooncocoon, Mydei A1, Arlan A6 Repel) in order against
-   *  the hit's remaining damage; returns how much they absorbed in total */
-  interceptLoss(u: Unit, dmg: number, kind: LossKind = 'attack'): number {
-    if (u.side !== 'ally' || !this.s.hpLossInterceptors.length) return 0
+  private runLossInterceptors(
+    list: readonly LossInterceptor[],
+    redirectors: WeakSet<LossInterceptor>,
+    u: Unit,
+    dmg: number,
+    kind: LossKind,
+    source: Unit | undefined,
+    phase?: 'preShield',
+  ): number {
+    if (u.side !== 'ally' || !list.length) return 0
     let remaining = dmg
     let absorbed = 0
-    for (const fn of [...this.s.hpLossInterceptors]) {
-      const a = fn(u, remaining, kind)
+    for (const fn of [...list]) {
+      const a = fn(u, remaining, kind, source)
       if (a > 0) {
         absorbed += a; remaining = Math.max(0, remaining - a)
-        const redirect = this.s.hpLossRedirectors.has(fn)
+        const redirect = redirectors.has(fn)
         this.s.logger.emit({
           type: redirect ? 'HP_REDIRECT' : 'HP_INTERCEPT',
+          source: source?.name, sourceId: source?.id,
           target: u.name, targetId: u.id,
-          payload: { amount: a, remaining, incoming: dmg, kind, by: redirect ? 'redirector' : 'interceptor' },
+          payload: { amount: a, remaining, incoming: dmg, kind, by: redirect ? 'redirector' : 'interceptor', ...(phase ? { phase } : {}) },
         })
       }
       if (remaining <= 0) break
     }
     return absorbed
+  }
+
+  interceptLoss(u: Unit, dmg: number, kind: LossKind = 'attack', source?: Unit): number {
+    return this.runLossInterceptors(this.s.hpLossInterceptors, this.s.hpLossRedirectors, u, dmg, kind, source)
+  }
+
+  interceptPreShieldLoss(u: Unit, dmg: number, kind: LossKind = 'attack', source?: Unit): number {
+    return this.runLossInterceptors(this.s.preShieldLossInterceptors, this.s.preShieldLossRedirectors, u, dmg, kind, source, 'preShield')
   }
 
   /** Knockdown cancelled by a revive kit: restore HP and emit the single REVIVAL event. */

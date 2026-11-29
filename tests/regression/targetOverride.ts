@@ -2,7 +2,7 @@
  * §25 forced-target / Taunt (TargetOverride).
  *
  * Pins the mark contract (apply refresh, per-turn tick, expiring window at 0) and the end-to-end
- * engine behavior: Mydei's Throne of Bones Taunts every living enemy (raw ult param #4 = 2 turns),
+ * engine behavior: Mydei's Throne of Bones Taunts the primary target and adjacent enemies (raw ult param #4 = 2 turns),
  * which forces the enemy's SINGLE-target picks onto Mydei (TARGET_SELECTED mode 'forced') and stops
  * after the 2-turn window — AoE picks stay unredirected. Also pins Trailblazer (Preservation) Skill
  * "Ever-Burning Amber" (100% base chance, 1 turn): every enemy single-target pick is forced onto the caster.

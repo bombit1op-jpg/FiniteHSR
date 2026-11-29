@@ -23,7 +23,7 @@ export default () => {
   const cases = [
     t.eq('inventory: enemies == 250', s.enemies, 250),
     t.eq('inventory: abilities == 631', s.abilities, 631),
-    t.eq('inventory: enumerated requirements == 3224', s.requirements, 3224),
+    t.eq('inventory: enumerated requirements == 3242', s.requirements, 3242),
     t.eq('inventory: rank ability split', s.byRank, { mob: 179, elite: 164, boss: 288 }),
     t.eq('inventory: telegraphed abilities == 68', s.telegraphed, 68),
     t.eq('inventory: state-gated abilities == 43', s.withRequire, 43),

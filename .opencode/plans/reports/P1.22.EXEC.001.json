@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.22.EXEC.001",
+  "task": "P1.22 Effect RES — проверить target RES и debuff RES раздельно.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Effect RES.md:5,9; docs/combat_mechanics/Debuff RES.md:5,9,382-389",
+  "expected": "applyDebuff(base=1, EHR=0.25, Effect RES=0.2, dr[7]=0.25, controlRes=0.35, kind=Freeze) must report chance=1 × 1.25 × 0.8 × (1 − 0.25) × (1 − 0.35) = 0.4. After removing controlRes the chance must be 0.75. Deterministic rolls 0.3 and 0.7 must both land.",
+  "actual": "Focused probe: chances=[0.4,0.75], landed=2, rng draws=2; NOTE events 1 and 2 both report 'P1.22 Control lands on p122_exec_tgt'. Case passed.",
+  "deviation": "Initial assertion expected landed=1, but raw-derived chances 0.4 and 0.75 make both deterministic rolls land; assertion corrected to 2. Pre-fix resolver also reported 0.75 for the first chance because it ignored controlRes.",
+  "rootCause": "src/core/combat/StatResolver.ts:90-96 ignored buff-based controlRes in debuffResMult; tests/regression/effect-res.ts assertion used landed=1 instead of the raw-derived 2.",
+  "fix": "Shared debuffResMult now multiplies controlRes; regression assertion now requires landed=2 and chances [0.4,0.75].",
+  "verification": [
+    "focused check P1.22.EXEC.001 in tests/regression/effect-res.ts",
+    "rtk npm test -- effect-res.ts: 20/20",
+    "rtk npm test: 3492 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: exit true; no failures surfaced",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.17.STAT.002",
+  "task": "P1.17 DEF — проверить DEF ignore/reduce/source-side vs target-side, caps/floor.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/DEF.md:13,17; hsr-data/data/combat_mechanics.json#DEF",
+  "expected": "Source-side %DEF Bonus is not DEF Ignore; it must not enter the defender DEF modifier. With no target/hit ignore, DEF Pen stays 0 and DEF Multiplier stays expectedDefMult(1).",
+  "actual": "Probe with source buff defBonus=0.5 produced #3 DAMAGE_CALCULATED with payload.defPen=0 and DmgTrace.defPen=0; defMultiplier(80,95,e,0,a.buffs)=expectedDefMult(1); trace dmg matched raw chain.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.17.STAT.002 in tests/regression/def.ts",
+    "rtk npm test -- def.ts: 8/8",
+    "rtk npm test -- regression-manifest.ts: 50/50",
+    "rtk npm test: 3448 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

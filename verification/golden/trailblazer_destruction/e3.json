@@ -111,6 +111,7 @@
   "DAMAGE_DEALT|TBD|Elite|Farewell Hit|basic [1,1236,2816,482113,500000]",
   "TOUGHNESS_DAMAGE|TBD|Elite|-|- [1,10,60,70]",
   "HIT_END|TBD|Elite|-|basic [1236,482113]",
+  "HEAL_CALCULATED|TBD|TBD|-|- [0,0,1,141,141]",
   "HEAL_APPLIED|TBD|TBD|-|- [0,0,141,5427,5900]",
   "ACTION_END|TBD|-|-|-",
   "CYCLE_END|-|-|-|- [2,250]",
@@ -233,6 +234,7 @@
   "DOT_APPLIED|TBD|Elite|-|- [0,1,2]",
   "BUFF_APPLIED|-|TBD|-|- [1,2,Infinity]",
   "HIT_END|TBD|Elite|-|basic [1236,448508]",
+  "HEAL_CALCULATED|TBD|TBD|-|- [0,0,1,165,165]",
   "HEAL_APPLIED|TBD|TBD|-|- [0,0,165,4779,5900]",
   "ACTION_END|TBD|-|-|-",
   "BATTLE_END|-|-|-|- [0,1,1,16,30,4,461.5385,51492]"

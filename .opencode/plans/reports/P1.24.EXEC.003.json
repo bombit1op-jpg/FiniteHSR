@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.24.EXEC.003",
+  "task": "P1.24 Elation (Stat) — проверить генерацию/indow/expiration, cap.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/name=Yao Guang/skills/150202,ranks/2; docs/combat_mechanics/Zone.md; docs/combat_mechanics/Elation (Stat).md",
+  "expected": "Yao Guang Zone must share 10%-22% of Yao Guang Elation with allies, last 3 turns, decrease by 1 at the start of Yao Guang's turn, and E2 must add 16% Elation plus 12% SPD while the Zone is active.",
+  "actual": "E2 probe: 11:BUFF_APPLIED yg_zone with elation=[0.18,0.16] and spdPct=0.12; runtime ygZone started within (0,3]; after forcing onTurnStart with ygZone=1 the log contained 'Decalight Zone ends' and yg_zone was absent from buffs. Case passed.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.24.EXEC.003 in tests/regression/elation-stat.ts",
+    "rtk npm test -- elation-stat.ts: 7/7",
+    "rtk npm test: 3508 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

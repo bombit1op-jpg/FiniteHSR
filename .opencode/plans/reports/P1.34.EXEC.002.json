@@ -1,0 +1,20 @@
+{
+  "checkId": "P1.34.EXEC.002",
+  "task": "P1.34 Memosprite — проверить owner, stats source, crit source, timeline, action identity, lifecycle.",
+  "layer": "EXEC",
+  "rawRef": "docs/combat_mechanics/Memosprite.md#Hyacine; docs/combat_mechanics/Memosprite.md#Cyrene",
+  "expected": "Off-timeline memosprites (Little Ica, Demiurge, SPD 0) must not generate a normal summon-turn ACTION_START when summonTurn is invoked.",
+  "actual": "SUMMON_CREATED event 9 targetId=ica_a1 ownerId=a1 and event 8 targetId=demi_a1 ownerId=a1; post-mark ACTION_START count for ica_a1 = 0 and for demi_a1 = 0; demi.base.spd=0.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.34.EXEC.002 in tests/regression/memosprite.ts",
+    "rtk npm test -- memosprite.ts: 50/50",
+    "rtk npm test: 3665 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

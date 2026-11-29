@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.30.EXEC.006",
+  "task": "P1.30 Follow-Up Attack — проверить trigger fanout, once-per-turn/attack/activation gates, target selection, owner attribution.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/36/skills/121404",
+  "expected": "Xueyi gains 1 Karma per 10 Toughness Reduction she deals herself; 80 own Toughness Reduction reaches max Karma and fires Karmic Perpetuation.",
+  "actual": "One 80-Toughness skill hit produced 1 Xueyi ACTION_START/followUpAttack with HIT_START records for the FUA bounces.",
+  "deviation": "Before fix: 0 FUA activations because the constant was 30 Toughness per stack.",
+  "rootCause": "src/core/kits/destruction.ts:1513 and 1636 — KARMA_PER_TOUGH was 30.",
+  "fix": "Set KARMA_PER_TOUGH to 10 and updated Xueyi verification specs and goldens.",
+  "verification": [
+    "focused check P1.30.EXEC.006 in tests/regression/follow-up-attack.ts",
+    "rtk npm test -- follow-up-attack.ts: 12/12",
+    "rtk npm test: 3574 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

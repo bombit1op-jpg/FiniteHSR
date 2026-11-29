@@ -597,21 +597,22 @@ export default () => {
     rows.push(raw('54 mob: Safeguard intact state reduces damage taken by 60% through the shared pipeline',
       Math.abs(ratio - 0.4) < 0.02, `intact=${intact} nomit=${nomit} ratio=${ratio.toFixed(3)}`))
 
-    // Weakness Break transitions the state: mitigation removed, +50% DMG taken, action delayed
-    const ce = enemyOf(claws)
-    const broken = ce.buffs.find(x => x.id === 'safeguardBroken')
+    // Weakness Break transitions the state: mitigation removed, +50% DMG taken, action delayed,
+    // then recovery restores the intact state for the next Break window.
+    const broken = claws.buffLog.find(e => e.id === 'safeguardBroken')
+    const mitLogs = claws.buffLog.filter(e => e.id === 'safeguardMit').length
     rows.push(raw('54 mob: Safeguard shatters on Weakness Break — mitigation gone, +50% DMG taken, delayed',
-      claws.buffLog.some(e => e.id === 'safeguardMit') && !ce.buffs.some(x => x.id === 'safeguardMit') &&
-      broken?.mods?.some(m => m.stat === 'vulnAll' && Math.abs(m.value - 0.5) < 1e-9) === true &&
+      mitLogs >= 2 && broken?.mods?.some(m => m.stat === 'vulnAll' && Math.abs(m.value - 0.5) < 1e-9) === true &&
       all(claws, 'ACTION_DELAY').length > 0,
-      `mit-removed=${!ce.buffs.some(x => x.id === 'safeguardMit')} vuln=${broken?.mods?.[0]?.value} delay=${all(claws, 'ACTION_DELAY').length}`))
+      `mit-logs=${mitLogs} vuln=${broken?.mods?.[0]?.value} delay=${all(claws, 'ACTION_DELAY').length}`))
 
     // Heartbreaker uses the same canonical 60/75/50 (its raw text states the numbers)
-    const hb = enemyOf(heartbreaker)
+    const hbMit = heartbreaker.buffLog.filter(e => e.id === 'safeguardMit').length
+    const hbBroken = heartbreaker.buffLog.find(e => e.id === 'safeguardBroken')
     rows.push(raw('54 mob: Memory Zone Meme "Heartbreaker" carries the canonical Safeguard 60/75/50',
-      hb.buffs.some(x => x.id === 'safeguardBroken' && x.mods?.some(m => m.stat === 'vulnAll' && Math.abs(m.value - 0.5) < 1e-9)) &&
-      heartbreaker.buffLog.some(e => e.id === 'safeguardMit'),
-      `broken=${hb.buffs.some(x => x.id === 'safeguardBroken')}`))
+      hbMit >= 2 && hbBroken?.mods?.some(m => m.stat === 'vulnAll' && Math.abs(m.value - 0.5) < 1e-9) === true &&
+      heartbreaker.logLines.some(l => l.includes('delayed 75%')),
+      `mit-logs=${hbMit} vuln=${hbBroken?.mods?.[0]?.value}`))
     return rows
   }))(),
 

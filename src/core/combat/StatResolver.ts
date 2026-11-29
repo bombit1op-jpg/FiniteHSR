@@ -9,6 +9,24 @@ export function buffSum(buffs: Buff[], key: StatKey): number {
   return v
 }
 
+export function effectHitRateOf(u: Unit): number {
+  return (u.base.ehr ?? 0) + buffSum(u.buffs, 'ehr')
+}
+
+function critDmgScalingFeed(u: Unit): number {
+  let v = 0
+  for (const b of u.buffs) {
+    const st = b.stacks ?? 1
+    for (const m of b.mods) if (m.stat === 'critDmg' && m.noScalingFeed) v += m.value * st
+  }
+  const co = u.critOwner && u.critOwner.kind === 'char' && u.critOwner !== u ? u.critOwner : undefined
+  return v + (co ? critDmgScalingFeed(co) : 0)
+}
+
+export function effCritDmgSource(u: Unit): number {
+  return eff(u).critDmg - critDmgScalingFeed(u)
+}
+
 /** Combat stats of a unit including active buffs. */
 export interface EffStats {
   atk: number
@@ -20,6 +38,7 @@ export interface EffStats {
   be: number
   elation: number
   merrymake: number
+  elSkillDmg: number
 }
 export function eff(u: Unit): EffStats {
   const b = u.buffs
@@ -45,6 +64,7 @@ export function eff(u: Unit): EffStats {
     be: buffSum(b, 'be'),
     elation: buffSum(b, 'elation'),
     merrymake: buffSum(b, 'merrymake'),
+    elSkillDmg: buffSum(b, 'elSkillDmg'),
   }
 }
 
@@ -57,24 +77,23 @@ export function effectResOf(u: Unit): number {
 }
 
 /** Debuff RES categories the engine can gate a debuff-landing roll on. */
-export type DebuffCategory = 'Bleed' | 'Burn' | 'Shock' | 'WindShear' | 'Freeze' | 'Entanglement' | 'Imprisonment'
+export type DebuffCategory = 'Bleed' | 'Burn' | 'Shock' | 'WindShear' | 'Freeze' | 'Entanglement' | 'Imprisonment' | 'Control'
 /** category → raw column index in the target's `Unit.debuffRes` table. */
 const DEBUFF_RES_COL: Record<DebuffCategory, number> = {
-  Bleed: 0, Burn: 1, Freeze: 2, Shock: 3, WindShear: 4, Entanglement: 5, Imprisonment: 6,
+  Bleed: 0, Burn: 1, Freeze: 2, Shock: 3, WindShear: 4, Entanglement: 5, Imprisonment: 6, Control: 7,
 }
-/** Action-preventing debuffs additionally check the Control Effects RES column (col 7); per canon an
- *  overlap with the type column multiplies (docs/combat_mechanics/Debuff RES.md). */
-const CONTROL_DEBUFFS: ReadonlySet<DebuffCategory> = new Set(['Freeze', 'Entanglement', 'Imprisonment'])
+const CONTROL_DEBUFFS: ReadonlySet<DebuffCategory> = new Set(['Freeze', 'Entanglement', 'Imprisonment', 'Control'])
+const DOT_DEBUFFS: ReadonlySet<DebuffCategory> = new Set(['Bleed', 'Burn', 'Shock', 'WindShear'])
 
-/** Debuff RES landing multiplier (§16) for a debuff `kind`: 1 = unaffected. Product of the
- *  type-specific column and — for control debuffs — the Control Effects RES column. Most enemies
- *  carry no profile and allies never do, so this returns 1 for them and for unlisted debuffs. */
+/** Debuff RES landing multiplier (§16) for a debuff `kind`: 1 = unaffected. Category columns and
+ *  buff-based Control/DoT Debuff RES are separate sources; overlaps multiply (docs/combat_mechanics/Debuff RES.md). */
 export function debuffResMult(u: Unit, kind?: DebuffCategory): number {
+  if (!kind) return 1
   const dr = u.debuffRes
-  if (!dr || !kind) return 1
-  const spec = dr[DEBUFF_RES_COL[kind]] ?? 0
-  const ctrl = CONTROL_DEBUFFS.has(kind) ? (dr[7] ?? 0) : 0
-  return (1 - spec) * (1 - ctrl)
+  const spec = kind === 'Control' || !dr ? 0 : (dr[DEBUFF_RES_COL[kind]] ?? 0)
+  const ctrl = CONTROL_DEBUFFS.has(kind) ? ((dr?.[7] ?? 0) + buffSum(u.buffs, 'controlRes')) : 0
+  const dot = DOT_DEBUFFS.has(kind) ? buffSum(u.buffs, 'dotDebuffRes') : 0
+  return (1 - spec) * (1 - ctrl) * (1 - dot)
 }
 
 /** `also`: extra damage tags on a dual-typed hit (e.g. a Skill that also counts as a Follow-Up
@@ -103,9 +122,17 @@ export function rawDefMult(attackerLevel: number, defenderLevel: number, mod = 1
   return a / ((200 + 10 * defenderLevel) * Math.max(0, mod) + a)
 }
 
-export function defMultiplier(attackerLevel: number, defenderLevel: number, defender: Unit, extraDefIgnore = 0): number {
-  const mod = Math.max(0, 1 + buffSum(defender.buffs, 'defBonus') - buffSum(defender.buffs, 'defRed') - buffSum(defender.buffs, 'defIgnore') - extraDefIgnore)
-  return rawDefMult(attackerLevel, defenderLevel, mod)
+export function resolvedDefMod(attackerBuffs: Buff[], defender: Unit, extraDefIgnore = 0): number {
+  return Math.max(0, 1
+    + buffSum(defender.buffs, 'defBonus')
+    - buffSum(defender.buffs, 'defRed')
+    - buffSum(defender.buffs, 'defIgnore')
+    - buffSum(attackerBuffs, 'defIgnore')
+    - extraDefIgnore)
+}
+
+export function defMultiplier(attackerLevel: number, defenderLevel: number, defender: Unit, extraDefIgnore = 0, attackerBuffs: Buff[] = []): number {
+  return rawDefMult(attackerLevel, defenderLevel, resolvedDefMod(attackerBuffs, defender, extraDefIgnore))
 }
 
 export function vulnMult(target: Unit, elem: Elem, type: DmgType, also?: DmgType[]): number {
@@ -117,12 +144,17 @@ export function vulnMult(target: Unit, elem: Elem, type: DmgType, also?: DmgType
 }
 
 export function mitigationMult(target: Unit): number {
-  return Math.max(0, 1 - buffSum(target.buffs, 'mitigation'))
+  let mult = 1
+  for (const b of target.buffs) {
+    const stacks = b.stacks ?? 1
+    for (const m of b.mods) if (m.stat === 'mitigation') mult *= Math.max(0, 1 - m.value * stacks)
+  }
+  return mult
 }
 
 /** combined DEF × RES × vulnerability × mitigation multiplier (Simulator.stdMultipliers). */
 export function stdMultipliers(attacker: Unit, target: Unit, elem: Elem, type: DmgType, also?: DmgType[]): number {
-  return defMultiplier(attacker.base.level, target.base.level, target)
+  return defMultiplier(attacker.base.level, target.base.level, target, 0, attacker.buffs)
     * resFactor(target, attacker.buffs, elem)
     * vulnMult(target, elem, type, also)
     * mitigationMult(target)
@@ -133,7 +165,7 @@ export function isDebuff(b: Buff): boolean {
 }
 
 // kit runtime bag: stacks/counters/timers that change through battle
-const RT_SKIP = new Set(['levels', 'eidolon', 'skillPriority', 'skillPattern', 'skillRotation', 'strategy', 'inExtraTurn', 'turnIndex'])
+const RT_SKIP = new Set(['levels', 'eidolon', 'skillPriority', 'skillPattern', 'skillRotation', 'strategy', 'inExtraTurn', 'turnIndex', 'energyStartFrac'])
 export function runtimeString(rt: Record<string, unknown>): string {
   return Object.entries(rt)
     .filter(([k, v]) => !RT_SKIP.has(k) && v !== undefined && v !== null && typeof v !== 'function')

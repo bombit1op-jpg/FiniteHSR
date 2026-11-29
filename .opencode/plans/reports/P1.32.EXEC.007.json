@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.32.EXEC.007",
+  "task": "P1.32 HP — проверить HP loss/consume/drain/restore/revive/redirect раздельно.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/Castorice/skills/140703; docs/combat_mechanics/HP.md#/Castorice/Mooncocoon Shrouds the Form",
+  "expected": "When Netherwing has only 40 HP, a 2000 loss against an ally at 1 HP pays min(500% × 2000, 40) = 40, absorbs the full 2000, and despawns the wing.",
+  "actual": "Focused probe set wing HP=40 and mate HP=1: interceptLoss returned absorbed=2000, wing HP became 1, and s.find(wing.id) was false.",
+  "deviation": "Before fix: a stale early-return guard could suppress the final Mooncocoon payout after the ally was already at the 1-HP floor.",
+  "rootCause": "src/core/kits/remembrance.ts armMooncocoon duplicated the bear<=0 early return inside the chained redirector.",
+  "fix": "Removed the duplicate guard so the wing pays the clamped 500% cost and despawns when depleted.",
+  "verification": [
+    "focused check P1.32.EXEC.007 in tests/regression/hp-semantics.ts",
+    "rtk npm test -- hp-semantics.ts: 15/15",
+    "rtk npm test: 3603 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

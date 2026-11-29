@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.EXEC.004",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/relicsets.json#315; hsr-data/characters.json#Aventurine • Waveflair/bonus_abilities/Revel in Raging Tides",
+  "expected": "Solo AW Elation Skill is a real Follow-Up ATK, so Duran same-path FUA gear hook earns Merit.",
+  "actual": "team [AW with planarId=duran, Gepard]: runtime(AW).merit 0 -> 1; Duran buff id=duran_merit mods boost:fua=0.05 sourceId=gear; FUA wrapper EVT10 ACTION_START / EVT11 ABILITY_USED / EVT70 ACTION_END; 11 DAMAGE_DEALT FUA hits EVT14,21,26,31,36,41,46,51,56,61,66.",
+  "deviation": "Before fix, gear hooks saw primary attack type elation, so Duran Merit stayed at 0.",
+  "rootCause": "src/core/combat/DamagePipeline.ts:159,243 used o.type for gearHitMods/fireAfterAttack; elation hits had no secondary FUA identity.",
+  "fix": "EXEC: HitOpts.afterAttackType added in src/core/kit.ts:335, consumed by DamagePipeline.ts:159,243, passed by src/core/elation.ts:57,61,69 from src/core/kits/elation.ts:1127; regression P1.37.EXEC.004 added.",
+  "verification": [
+    "focused check P1.37.EXEC.004 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

@@ -121,6 +121,18 @@ function extractSets(src: string, field: string): string[] {
 }
 
 type Abs = { id: string; name: string; path: string; signature?: string; relics: string[]; ornaments: string[] }
+type PrefSets = Pick<Abs, 'relics' | 'ornaments'>
+
+const b1Sets = new Map<string, PrefSets>()
+for (const fp of walk(CHAR_DIR)) {
+  const src = fs.readFileSync(fp, 'utf8')
+  const idm = src.match(/\bid:\s*'(\d+)b1'/)
+  if (!idm) continue
+  b1Sets.set(idm[1], {
+    relics: extractSets(src, 'relicSets'),
+    ornaments: extractSets(src, 'ornamentSets'),
+  })
+}
 
 const abstracts: Abs[] = []
 for (const fp of walk(CHAR_DIR)) {
@@ -134,12 +146,15 @@ for (const fp of walk(CHAR_DIR)) {
   const sigAlias = src.match(/defaultLightCone:\s*(\w+)\.id/)
   const sigName = sigAlias ? aliasToName[sigAlias[1]] : undefined
   const signature = sigName ? refConeToOurs.get(norm(sigName)) : undefined
+  const fallback = b1Sets.get(id)
+  const relics = extractSets(src, 'relicSets')
+  const ornaments = extractSets(src, 'ornamentSets')
 
   abstracts.push({
     id, name: meta.name, path: meta.path ?? '',
     signature,
-    relics: extractSets(src, 'relicSets'),
-    ornaments: extractSets(src, 'ornamentSets'),
+    relics: relics.length ? relics : fallback?.relics ?? [],
+    ornaments: ornaments.length ? ornaments : fallback?.ornaments ?? [],
   })
 }
 

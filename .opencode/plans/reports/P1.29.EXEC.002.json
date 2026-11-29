@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.29.EXEC.002",
+  "task": "P1.29 Final DMG Boost — проверить final stage и источники.",
+  "layer": "EXEC",
+  "rawRef": "reference/total_guide.txt:728-780; docs/combat_mechanics/Final DMG Boost.md:5",
+  "expected": "The final modifier is the last damage stage on every path: normal, Elation, DoT and Break must all multiply by 1+0.30 when finalDmgBoost is present.",
+  "actual": "Path probe: normal 46511→60465, Elation 46511→60465, DoT 46511→60465, Break 1314→1708; every ratio is ≈1.30.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.29.EXEC.002 in tests/regression/final-dmg-boost.ts",
+    "rtk npm test -- final-dmg-boost.ts: 14/14",
+    "rtk npm test: 3561 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

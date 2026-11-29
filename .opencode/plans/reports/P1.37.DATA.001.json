@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.37.DATA.001",
+  "task": "P1.37 Path — проверить path-gated effects для всех союзников.",
+  "layer": "DATA",
+  "rawRef": "hsr-data/characters.json#Aventurine • Waveflair/bonus_abilities/Revel in Raging Tides; docs/combat_mechanics/Path.md",
+  "expected": "Aventurine • Waveflair is Elation; BA1 has a solo-Elation branch (Elation Skill counts as Follow-Up ATK, ally attack grants 2 Certified Banger + 1 Punchline, Aha SPD +25 until Aha Instant ends) and a multi-Elation branch (allies Elation +20%, AW Elation +80%).",
+  "actual": "Raw char has base_type Elation; normalized BA desc is 672 chars and contains 'only Elation character', 'Elation Skill ... Follow-Up ATK', 'Aha\\'s SPD by 25', and 'allies\\' Elation by 20%'. Both branches confirmed verbatim.",
+  "deviation": "Engine before fix implemented only the multi-Elation branch; solo branch produced no Certified Banger, Punchline, Aha SPD boost, or Follow-Up attribution.",
+  "rootCause": "src/core/kits/elation.ts:1246-1290 derived only the multi-Elation buffs; before fix no awSoloA1 gate existed, and Aha SPD used a persistent spdFlat buff instead of an Aha-lifetime runtime source.",
+  "fix": "DATA: pinned exact raw entry and normalized description tokens; runtime implementation fixed under P1.37.EXEC.001, P1.37.EXEC.002, P1.37.STAT.001, P1.37.TRG.001, and P1.37.LIFE.001.",
+  "verification": [
+    "focused check P1.37.DATA.001 in tests/regression/path.ts",
+    "rtk npm test -- path.ts: 30/30",
+    "rtk npm test: 3739 cases, 0 failed with NODE_OPTIONS=--max-old-space-size=8192; default heap OOM in this environment",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED after AW golden refresh",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

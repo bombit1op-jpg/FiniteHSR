@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.35.LIFE.001",
+  "task": "P1.35 Merrymake — проверить стек/logic/expiration.",
+  "layer": "LIFE",
+  "rawRef": "hsr-data/characters.json#Evanescia/ranks/150506; docs/combat_mechanics/Merrymake.md#5,9,10",
+  "expected": "CB-scaled Merrymake must be recomputed when CB is lost; after all CB expires the buff returns to the 0.15 base and remains active for E6, emitting BUFF_REFRESHED.",
+  "actual": "mExp=0.15; expRefresh BUFF_REFRESHED 23 target=a1 id=ev_e6_merry mods=[{stat:'merrymake',value:0.15}]; no ev_e6_merry stack accumulated after expiry.",
+  "deviation": "Before fix: CB expiry left the old boosted ev_e6_merry value active and emitted no refresh event.",
+  "rootCause": "src/core/kits/elation.ts:999-1005 previously returned for holder.id === ev.id, so own CB end never called applyMerrymake.",
+  "fix": "LIFE layer: own CB end now skips conversion but still calls applyMerrymake at src/core/kits/elation.ts:1003-1004.",
+  "verification": [
+    "focused check P1.35.LIFE.001 in tests/regression/merrymake.ts",
+    "rtk npm test -- merrymake.ts: 37/37",
+    "rtk npm run verify -- evanescia --golden: re-recorded E6 traces after source fix",
+    "rtk npm test: 3703 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

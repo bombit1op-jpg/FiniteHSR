@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.31.STAT.001",
+  "task": "P1.31 Healing — проверить formula, OHB, incoming heal, overheal, source attribution.",
+  "layer": "STAT",
+  "rawRef": "docs/combat_mechanics/Healing.md:9,11; docs/combat_mechanics/Outgoing Healing Boost.md:9,11",
+  "expected": "OHB 0.12 and IHB 0.20 produce multiplier 1 + 0.12 + 0.20 = 1.32, not 1.12 × 1.20 = 1.344; a self-heal of 1000 restores 1320 before MaxHP cap.",
+  "actual": "Probe added buffs ohb(outHeal=0.12) and ihb(inHeal=0.20), then called s.heal(h,1000,h). HEAL_APPLIED.amount = 1320; matching HEAL_CALCULATED payload had ohb=0.12, ihb=0.20, mult=1.32.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "focused check P1.31.STAT.001 in tests/regression/healing.ts",
+    "rtk npm test -- healing.ts: 12/12",
+    "rtk npm test: 3587 cases, 0 failed",
+    "rtk npm run verify: 6365 rows, 6365 passed, 0 failed; ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk git diff --check: clean",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors"
+  ],
+  "status": "verified"
+}

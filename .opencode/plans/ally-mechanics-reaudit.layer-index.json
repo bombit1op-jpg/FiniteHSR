@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "checkIdFormat": "<task>.<layer>.<nnn>",
+  "layers": [
+    {
+      "id": "DATA",
+      "name": "data parsing",
+      "modules": ["hsr-data/characters.json", "hsr-data/data/*.json", "src/core/kits/index.ts", "src/core/presets.ts", "src/core/build.ts"],
+      "checks": ["ability ids", "skill/rank/bonus/memosprite structure", "hit notes and split arrays", "gear ids and SI"]
+    },
+    {
+      "id": "STAT",
+      "name": "stat application",
+      "modules": ["src/core/charStats.ts", "src/core/combat/StatResolver.ts", "src/core/effects/Buff.ts", "src/core/build.ts"],
+      "checks": ["base/percent/flat order", "conditional mods", "source-dependent stats", "caps"]
+    },
+    {
+      "id": "TGT",
+      "name": "targeting",
+      "modules": ["src/core/combat/TargetResolver.ts", "src/core/combat/TargetOverride.ts", "src/core/kits/*.ts"],
+      "checks": ["primary/adjacent/aoe", "forced/manual target", "fallback", "aggro"]
+    },
+    {
+      "id": "EXEC",
+      "name": "execution",
+      "modules": ["src/core/kit.ts", "src/core/simulator.ts", "src/core/battle/TurnManager.ts", "src/core/timeline/*.ts"],
+      "checks": ["availability", "state machines", "ability replacement", "extra/immediate actions"]
+    },
+    {
+      "id": "HIT",
+      "name": "hit shape",
+      "modules": ["src/core/combat/DamagePipeline.ts", "hsr-data/characters.json", "hsr-data/data/skill_hits.json"],
+      "checks": ["HIT_START count", "payload.frac", "multi-hit totals", "blast/aoe/random shape"]
+    },
+    {
+      "id": "DMG",
+      "name": "damage pipeline",
+      "modules": ["src/core/combat/DamageCalculator.ts", "src/core/combat/BreakResolver.ts", "src/core/combat/DamagePipeline.ts", "src/core/elation.ts"],
+      "checks": ["crit", "boost", "DEF", "RES", "vulnerability", "break/superbreak", "true/additional/elation paths"]
+    },
+    {
+      "id": "TRG",
+      "name": "trigger fanout",
+      "modules": ["src/core/battle/EventBus.ts", "src/core/battle/TriggerQueue.ts", "src/core/kits/*.ts", "src/core/gear.ts"],
+      "checks": ["hook audience", "once-per gate", "nested FUA", "simultaneous order"]
+    },
+    {
+      "id": "LIFE",
+      "name": "state lifetime",
+      "modules": ["src/core/effects/BuffSystem.ts", "src/core/effects/Buff.ts", "src/core/effects/DotSystem.ts", "src/core/battle/TurnManager.ts"],
+      "checks": ["expire/refresh/replace", "owner clock", "wave/cycle scope", "runtime resource lifetime"]
+    },
+    {
+      "id": "LOG",
+      "name": "events/log",
+      "modules": ["src/core/battlelog.ts", "src/verification/TraceMatcher.ts", "src/verification/EventMatcher.ts", "tests/_helpers/allyProbe.ts"],
+      "checks": ["event stream completeness", "trace identity", "snapshot before/after hit", "log dump determinism"]
+    }
+  ]
+}
