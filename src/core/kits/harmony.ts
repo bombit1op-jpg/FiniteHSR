@@ -868,6 +868,9 @@ export const tribbieKit: KitDef = {
     // A6: battle start +30 Energy
     sim.gainEnergy(u, 30)
   },
+  onWaveStart(sim, u, ctx) {
+    if (sim.wave > 1 && ((sim.rt(u).zone as number) ?? 0) > 0) applyZoneVuln(sim, u, ctx)
+  },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
     if (sim.sp() >= 1) return { kind: 'skill' }
@@ -1576,6 +1579,19 @@ function applyOvertone(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   }
 }
 
+function applyZoneBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const lv = levelsOf(ctx)
+  const eid = (ctx.eidolon as number) ?? 0
+  const resPen = mult(ID, 'ult', lv.ult)
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a.dead) continue
+    sim.addBuff(a, { id: 'rm_field', name: 'Petals to Stream, Repose in Dream', mods: [{ stat: 'resPenAll', value: resPen }], turns: ctx.zoneTurns as number, provenance: { sourceKind: 'ability', abilityId: '130303', abilityName: 'Petals to Stream, Repose in Dream', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+  }
+  if (eid >= 1)
+    for (const e of sim.livingEnemiesOf(u))
+      sim.addBuff(e, { id: 'rm_e1', name: 'Neuronic Embroidery DEF↓', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: ctx.zoneTurns as number, provenance: { sourceKind: 'passive', abilityId: 'rm_e1', abilityName: 'Neuronic Embroidery', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+}
+
 export const ruanmeiKit: KitDef = {
   id: ID,
   name: 'Ruan Mei',
@@ -1604,6 +1620,10 @@ export const ruanmeiKit: KitDef = {
     applyOvertone(sim, u, ctx)
   },
 
+  onWaveStart(sim, u, ctx) {
+    if (sim.wave > 1 && ctx.fieldActive) applyZoneBuffs(sim, u, ctx)
+  },
+
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
     // keep Overtone up; conserve SP otherwise
@@ -1621,14 +1641,7 @@ export const ruanmeiKit: KitDef = {
       u.energy = 0
       ctx.fieldActive = true
       ctx.zoneTurns = eid >= 6 ? 3 : 2 // E6 Sash Cascade: Zone +1 turn
-      const resPen = mult(ID, 'ult', lv.ult)
-      // Zone: all allies' All-Type RES PEN +#1% (resPenAll is read from the attacker)
-      for (const a of sim.allies('ally')) {
-        if (a.kind !== 'char' || a.dead) continue
-        sim.addBuff(a, { id: 'rm_field', name: 'Petals to Stream, Repose in Dream', mods: [{ stat: 'resPenAll', value: resPen }], turns: ctx.zoneTurns as number })
-      }
-      // E1 Neuronic Embroidery: while the Zone is deployed, allies ignore 20% of enemy DEF
-      if (eid >= 1) for (const e of enemies) sim.addBuff(e, { id: 'rm_e1', name: 'Neuronic Embroidery DEF↓', mods: [{ stat: 'defIgnore', value: 0.20 }], turns: ctx.zoneTurns as number })
+      applyZoneBuffs(sim, u, ctx)
       sim.log(`${u.name} Ult: Petals to Stream, Repose in Dream (Zone ${ctx.zoneTurns}t)`)
       return
     }

@@ -140,6 +140,7 @@
   "SP_GAIN|Aha|-|-|- [1,2]",
   "RESOURCE_CHANGED|Yao Guang|Yao Guang|-|- [2,3,40,46]",
   "ACTION_END|Aha|-|-|-",
+  "BUFF_EXPIRED|Aha|Yao Guang|-|- [1]",
   "ACTION_SCHEDULED|-|Yao Guang|-|- [0,219.5207,42.918]",
   "ACTION_START|Yao Guang|-|-|- [10000,180,2,5,8982]",
   "ABILITY_USED|Yao Guang|-|-|-",

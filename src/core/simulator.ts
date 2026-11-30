@@ -4,7 +4,7 @@ import type { Buff, DoT } from './effects/Buff'
 import { eff, effCritDmgSource, effectHitRateOf, effectResOf, isDebuff, debuffResMult, type DebuffCategory } from './combat/StatResolver'
 import { isElation, type CBStack } from './elation'
 import { applyOverride, type TargetOverride } from './combat/TargetOverride'
-import { type Action, type HitOpts, type KitDef, type KitRuntime, type LossInterceptor, type LossKind, type SimApi } from './kit'
+import { type Action, type ActiveTerritory, type HitOpts, type KitDef, type KitRuntime, type LossInterceptor, type LossKind, type SimApi, type TerritorySpec } from './kit'
 import { baseAv as timelineBaseAv, advance as timelineAdvance, delay as timelineDelay, rescaleAv as timelineRescaleAv } from './timeline/Timeline'
 import { ActionQueue } from './timeline/ActionQueue'
 import { TurnManager } from './battle/TurnManager'
@@ -63,6 +63,7 @@ export class Simulator implements SimApi {
   roster: Unit[] = []
   kits = new Map<string, KitDef>()
   runtimes = new Map<string, KitRuntime>()
+  activeTerritory?: ActiveTerritory
   /** battle state — av/wave/cycle, attack identity, actor/target, damage accounting (L87);
    *  all fields below are exposed through thin get/set accessors (see "BattleState accessors") */
   readonly state = new BattleState()
@@ -245,6 +246,7 @@ cfg: SimConfig
   // ---------- SimApi ----------
   units(): Unit[] { return this.roster }
   allies(side: 'ally' | 'enemy' | 'neutral'): Unit[] { return this.roster.filter(u => u.side === side && !u.dead) }
+  kitListeners(): Unit[] { return this.allies('ally').filter(u => u.kind === 'char' && !!u.kitId) }
   livingEnemiesOf(u: Unit): Unit[] {
     const pool = this.allies(u.side === 'ally' ? 'enemy' : 'ally')
     return pool.filter(a => isFieldUnit(a))
@@ -320,8 +322,9 @@ cfg: SimConfig
     this.log(raw)
     this.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'gain', amount: pts, total, turns: grantedTurns, stacks: arr.length }, raw })
     if (u.side === 'ally' && u.kind === 'char') {
-      for (const [kid, kit] of this.kits) {
-        kit.onCbGain?.(this, u, pts, this.runtimes.get(kid) ?? {})
+      for (const listener of this.kitListeners()) {
+        const kit = this.kits.get(listener.kitId!)
+        kit?.onCbGain?.(this, u, pts, this.rt(listener))
       }
     }
   }
@@ -362,6 +365,23 @@ cfg: SimConfig
     this.roster = this.roster.filter(u => u.id !== id)
   }
 
+  deployTerritory(u: Unit, spec: TerritorySpec): boolean {
+    const active = this.activeTerritory
+    if (active && active.id !== spec.id) {
+      this.log(`${u.name}: ${spec.name} blocked — ${active.name} Territory is active`)
+      return false
+    }
+    this.activeTerritory = { id: spec.id, name: spec.name, ownerId: u.id }
+    this.log(`${u.name} deploys Territory "${spec.name}"`)
+    spec.apply()
+    return true
+  }
+  clearTerritory(id?: string): void {
+    const active = this.activeTerritory
+    if (!active || (id !== undefined && id !== active.id)) return
+    this.activeTerritory = undefined
+    this.log(`${active.name} Territory ends`)
+  }
   addBuff(u: Unit, b: Buff): void { this.buffs.add(u, b) }
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED); kits must not push into
    *  `unit.dots` directly or the events go missing. */
@@ -484,7 +504,7 @@ immediateTurn(t: Unit): void {
   hit(attacker: Unit, target: Unit, o: HitOpts, scope?: 'single' | 'blast' | 'aoe' | 'random'): number { return this.dmg.hit(attacker, target, o, scope) }
   hitAoe(attacker: Unit, o: HitOpts): void { this.dmg.hitAoe(attacker, o) }
   hitBlast(attacker: Unit, primary: Unit, main: HitOpts, adj: HitOpts): void { this.dmg.hitBlast(attacker, primary, main, adj) }
-  hitRandom(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): void { this.dmg.hitRandom(attacker, n, o, adjacentRatio) }
+  hitRandom(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): number { return this.dmg.hitRandom(attacker, n, o, adjacentRatio) }
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void { this.breaks.applyToughness(attacker, target, elem, toughDmg, wbeBonus, pierceRatio) }
   applyBreakDebuff(source: Unit, target: Unit, elem: Elem): void { this.breaks.applyBreakDebuff(source, target, elem) }
 

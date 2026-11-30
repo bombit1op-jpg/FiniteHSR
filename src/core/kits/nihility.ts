@@ -1299,18 +1299,13 @@ export const cipherKit: KitDef = {
       const tally = (rt.cipherTally as number) ?? 0
       // Quantum DMG main + True DMG = % of tally
       sim.hit(u, main, { type: 'ult', elem: 'Quantum', mult: mult('cipher', 'ult', lv.ult), toughDmg: 10, label: "Yours Truly" })
-      if (tally > 0) sim.hit(u, main, { type: 'add', noSeq: true, flat: Math.round(tally * mult('cipher', 'ult_a2', lv.ult)), canCrit: false, label: 'True DMG (main)' })
-      // adj: Quantum + True (distributed)
+      if (tally > 0) sim.trueDamage(u, main, Math.round(tally * mult('cipher', 'ult_a2', lv.ult)))
+      // adj: Quantum to designated + adjacent; True DMG distributed to all Skill targets.
       const adjQ = mult('cipher', 'ult_a4', lv.ult)
-      const adjT = tally * mult('cipher', 'ult_a3', lv.ult)
-      const adjTargets = enemies.filter(e => e.id !== main.id)
-      if (adjTargets.length) {
-        const perT = adjT / (adjTargets.length + 1)
-        for (const e of enemies) {
-          sim.hit(u, e, { type: 'ult', elem: 'Quantum', mult: adjQ, toughDmg: 20, label: 'Yours Truly (adj)' })
-          if (perT > 0) sim.hit(u, e, { type: 'add', noSeq: true, flat: Math.round(perT), canCrit: false, label: 'True DMG (adj)' })
-        }
-      }
+      for (const e of enemies)
+        sim.hit(u, e, { type: 'ult', elem: 'Quantum', mult: adjQ, toughDmg: 20, label: 'Yours Truly (adj)' })
+      const perT = tally * mult('cipher', 'ult_a3', lv.ult) / enemies.length
+      if (perT > 0) for (const e of enemies) sim.trueDamage(u, e, Math.round(perT))
       const eidU = (ctx.eidolon as number) ?? 0
       rt.cipherTally = eidU >= 6 ? Math.round(((rt.cipherTally as number) ?? 0) * 0.2) : 0
       sim.log(`${u.name} Ult: True DMG from tally ${Math.round(tally)}${eidU >= 6 ? ` (E6 return ${rt.cipherTally})` : ''}`)
@@ -1321,11 +1316,11 @@ export const cipherKit: KitDef = {
       sim.gainEnergy(u, 30)
       const main = enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0])
       ensurePatron(sim, u, rt, main.id)
-      // Weaken main + adj (base chance 120%) — sim has no enemy-DMG-down stat, applied as tag
+      // Weaken main + adj (base chance 120%) — enemies deal 10% less DMG for 2 turns
       for (const e of enemies) {
         const isMain = e.id === main.id
         // applyDebuff(sim, attacker, target, baseChance, onHit, label)
-        sim.applyDebuff(u, e, 1.2, () => sim.addBuff(e, { id: 'cipher_weaken', name: 'Hey, Jackpot for the Taking', mods: [], turns: mult('cipher', 'skill_a5', lv.skill) } as never), 'Weaken')
+        sim.applyDebuff(u, e, 1.2, () => sim.addBuff(e, { id: 'cipher_weaken', name: 'Hey, Jackpot for the Taking', mods: [{ stat: 'weaken', value: mult('cipher', 'skill_a3', lv.skill) }], turns: mult('cipher', 'skill_a5', lv.skill), provenance: { sourceKind: 'ability', abilityId: '140602', abilityName: 'Hey, Jackpot for the Taking', abilitySlot: 'skill', triggeredByUnitId: u.id, triggeredByUnitName: u.name } } as never), 'Weaken')
         // Quantum DMG main / adj
         sim.hit(u, e, { type: 'skill', elem: 'Quantum', mult: isMain ? mult('cipher', 'skill', lv.skill) : mult('cipher', 'skill_a2', lv.skill), toughDmg: isMain ? 10 : 5, label: isMain ? 'Jackpot (main)' : 'Jackpot (adj)', ...(isMain ? { split: [0.1, 0.1, 0.1, 0.1, 0.1, 0.5] } : {}) })
       }
@@ -1698,6 +1693,15 @@ function applyRoast(sim: SimApi, jq: Unit, target: Unit, n: number, ctx: KitRunt
   sim.log(`${jq.name} Ashen Roast ${next}/${cap} on ${target.name}`)
 }
 
+function applyZoneBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const lv = levelsOf(ctx)
+  for (const e of sim.livingEnemiesOf(u)) {
+    sim.addBuff(e, { id: 'jq_zone_vuln', name: 'Pyrograph Arcanum Ult Taken+', mods: [{ stat: 'vulnType:ult', value: mult('jiaoqiu', 'ult_a3', lv.ult) }], turns: Infinity, debuff: true, provenance: { sourceKind: 'ability', abilityId: '121803', abilityName: 'Pyrograph Arcanum', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+    if (((ctx.eidolon as number) ?? 0) >= 4)
+      sim.addBuff(e, { id: 'jq_e4_atk', name: 'Leisure In, Luster Out ATK↓', mods: [{ stat: 'atkPct', value: -0.15 }], turns: Infinity, debuff: true, provenance: { sourceKind: 'passive', abilityId: 'jq_e4', abilityName: 'Leisure In, Luster Out', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+  }
+}
+
 export const jiaoqiuKit: KitDef = {
   id: 'jiaoqiu',
   name: 'Jiaoqiu',
@@ -1749,13 +1753,7 @@ export const jiaoqiuKit: KitDef = {
       ctx.zone = true
       ctx.zoneTurns = 3
       ctx.zoneRoast = 0 // reset Zone action-roast cap (ult #5 = 6 triggers per Zone)
-      // Zone: enemies take +Ult DMG #3
-      for (const e of enemies)
-        sim.addBuff(e, { id: 'jq_zone_vuln', name: 'Pyrograph Arcanum Ult Taken+', mods: [{ stat: 'vulnType:ult', value: mult('jiaoqiu', 'ult_a3', lv.ult) }], turns: 3, debuff: true })
-      // E4: Zone → enemies ATK −15%
-      if ((ctx.eidolon as number) >= 4)
-        for (const e of enemies)
-          sim.addBuff(e, { id: 'jq_e4_atk', name: 'Leisure In, Luster Out ATK↓', mods: [{ stat: 'atkPct', value: -0.15 }], turns: 3, debuff: true })
+      applyZoneBuffs(sim, u, ctx)
       sim.log(`${u.name} Ult: Pyrograph Arcanum + Zone (3t)`) // +5 energy from castUlt
       return
     }
@@ -1797,8 +1795,22 @@ export const jiaoqiuKit: KitDef = {
     ctx.zoneTurns = (ctx.zoneTurns as number) - 1
     if ((ctx.zoneTurns as number) <= 0) {
       ctx.zone = false
-      for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'jq_zone_vuln')
+      for (const e of sim.allies('enemy')) {
+        sim.removeBuff(e, 'jq_zone_vuln')
+        sim.removeBuff(e, 'jq_e4_atk')
+      }
       sim.log(`${u.name} Zone ends`)
+    }
+  },
+  onWaveStart(sim, u, ctx) {
+    if (sim.wave > 1 && ctx.zone) applyZoneBuffs(sim, u, ctx)
+  },
+  onUnitDeath(sim, _u, ctx) {
+    ctx.zone = false
+    ctx.zoneTurns = 0
+    for (const e of sim.allies('enemy')) {
+      sim.removeBuff(e, 'jq_zone_vuln')
+      sim.removeBuff(e, 'jq_e4_atk')
     }
   },
 }
@@ -2114,8 +2126,7 @@ function fiddleDmg(sim: SimApi, hys: Unit): number {
   return Math.min(0.9, Math.max(0, Math.floor((ehr - 0.6) / 0.1)) * 0.15)
 }
 
-/** deploy Zone (Maelstrom Rhapsody): DEF↓/ATK↓(flatten)/zone mark (+E4 ALL-RES), 3 turns of Hysilens, +1 SP (A0). */
-function deployZone(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: number }): void {
+function applyZoneMarks(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: number }): void {
   const eid = (ctx.eidolon as number) ?? 0
   for (const e of [...sim.livingEnemiesOf(hys)]) {
     for (const id of ZONE_BUFFS) if (sim.hasBuff(e, id)) sim.removeBuff(e, id)
@@ -2127,6 +2138,11 @@ function deployZone(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: number }
     if (eid >= 4)
       sim.addBuff(e, { id: 'hys_e4', name: 'Lo, How Time Flows By All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
   }
+}
+
+/** deploy Zone (Maelstrom Rhapsody): DEF↓/ATK↓(flatten)/zone mark (+E4 ALL-RES), 3 turns of Hysilens, +1 SP (A0). */
+function deployZone(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: number }): void {
+  applyZoneMarks(sim, hys, ctx, lv)
   ctx.zoneActive = true
   ctx.zoneTurns = Math.round(mult('hysilens', 'ult_a2', lv.ult))
   // A0 The Gladius of Conquest: every zone deploy recovers 1 Skill Point
@@ -2149,8 +2165,6 @@ function deployZone(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: number }
 function removeZone(sim: SimApi, ctx: KitRuntime): void {
   ctx.zoneActive = false
   ctx.zoneTurns = 0
-  const hys = sim.allies('ally').find(u => u.kitId === 'hysilens')
-  if (!hys) return
   for (const e of sim.allies('enemy')) {
     for (const id of ZONE_BUFFS) if (sim.hasBuff(e, id)) sim.removeBuff(e, id)
   }
@@ -2228,6 +2242,12 @@ export const hysilensKit: KitDef = {
       if (t <= 0) removeZone(sim, ctx)
       else ctx.zoneTurns = t
     }
+  },
+  onWaveStart(sim, u, ctx) {
+    if (sim.wave > 1 && ctx.zoneActive) applyZoneMarks(sim, u, ctx, { ult: levelsOf(ctx).ult })
+  },
+  onUnitDeath(sim, _u, ctx) {
+    if (ctx.zoneActive) removeZone(sim, ctx)
   },
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -2650,7 +2670,7 @@ function zoneOn(sim: SimApi, m: Unit, ctx: KitRuntime): void {
   // E1 Ere My Death: enemy All-Type RES down
   if (eid >= 1) {
     for (const e of sim.livingEnemiesOf(m)) {
-      sim.addBuff(e, { id: 'mb_e1', name: 'Ere My Death', sourceId: m.id, mods: [{ stat: 'resAll', value: -0.2 }], turns: 99, debuff: true })
+      sim.addBuff(e, { id: 'mb_e1', name: 'Ere My Death', sourceId: m.id, mods: [{ stat: 'resAll', value: -0.2 }], turns: 99, debuff: true, provenance: { sourceKind: 'passive', abilityId: 'mb_e1', abilityName: 'Ere My Death, I Stood Unmade', abilitySlot: 'ult', triggeredByUnitId: m.id, triggeredByUnitName: m.name } })
     }
   }
   // countdown unit: fixed SPD (ult_a5), dispels the Zone when its turn starts
@@ -2715,6 +2735,14 @@ export const mortenaxBladeKit: KitDef = {
     zoneOff(sim, u, 'countdown ended')
   },
 
+  onWaveStart(sim, u, ctx) {
+    if (sim.wave <= 1 || !inZone(sim, u)) return
+    for (const e of sim.livingEnemiesOf(u)) bind(sim, u, e, ctx)
+    if (((ctx.eidolon as number) ?? 0) >= 1)
+      for (const e of sim.livingEnemiesOf(u))
+        sim.addBuff(e, { id: 'mb_e1', name: 'Ere My Death', sourceId: u.id, mods: [{ stat: 'resAll', value: -0.2 }], turns: 99, debuff: true, provenance: { sourceKind: 'passive', abilityId: 'mb_e1', abilityName: 'Ere My Death, I Stood Unmade', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+  },
+
   onAllyTurnStart(sim, u) {
     sim.rt(u).mbE6 = false // E6 re-arms on any turn boundary
   },
@@ -2724,8 +2752,7 @@ export const mortenaxBladeKit: KitDef = {
   },
 
   onUnitDeath(sim, u) {
-    const timer = sim.find(`${TIMER_ID}${u.id}`)
-    if (timer) sim.unregisterUnit(timer.id)
+    zoneOff(sim, u, 'owner death')
   },
 
   onAllyEnergy(sim, unit, amount) {

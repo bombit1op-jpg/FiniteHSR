@@ -71,6 +71,17 @@ export default (): Case[] => {
     cases.push(case_('summon: A3 registered summon is findable and rosters live',
       s.find(sm.id) === sm && s.roster.filter(u => u.id === sm.id).length === 1, `roster=${s.roster.filter(u => u.id === sm.id).length}`))
   }
+  {
+    const { s, owner } = base()
+    const sm = probe('probe_a_spd', 'Fast Probe', owner, 'summon', { base: { level: 80, hp: 1, atk: 100, def: 0, spd: 200 } })
+    own(s, owner, sm)
+    const created = c(s, 'SUMMON_CREATED').at(-1)!
+    const next = s.queue.next([owner, sm])
+    cases.push(case_('summon: A4 own fixed SPD drives AV and event payload',
+      sm.av === s.baseAv(sm) && sm.av < owner.av && next === sm &&
+      created.payload.spd === 200 && created.payload.av === sm.av,
+      `av=${sm.av} ownerAv=${owner.av} spd=${created.payload.spd} next=${next?.id}`))
+  }
   // B — SUMMON_DESPAWNED + roster removal
   {
     const { s, owner } = base()

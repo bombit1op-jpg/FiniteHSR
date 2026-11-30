@@ -30,6 +30,15 @@ const mk = (be = 0): { sim: Simulator; ally: Unit; enemy: Unit } => {
   return { sim, ally, enemy }
 }
 
+const wbeProbe = (wbe: number): { reduction: number; eventWbe: number } => {
+  const { sim, ally, enemy } = mk(0)
+  enemy.maxToughness = 1000
+  enemy.toughness = 1000
+  sim.breaks.applyToughness(ally, enemy, ally.elem, 60, wbe)
+  const event = all(nodesOf(sim), 'TOUGHNESS_DAMAGE')[0]
+  return { reduction: 1000 - enemy.toughness, eventWbe: Number(event?.payload?.wbe ?? -1) }
+}
+
 const breakProbe = (be: number) => {
   const { sim, ally, enemy } = mk(be)
   const expected = computeBreakDamage({ attacker: ally, target: enemy, elem: ally.elem, kind: 'break' })
@@ -71,6 +80,7 @@ export default function (): Case[] {
   const cases: Case[] = []
 
   const mechanics = JSON.parse(readFileSync(join(REPO_ROOT, 'hsr-data/data/combat_mechanics.json'), 'utf8'))['Break Effect'] as { text: string; tables: unknown[][] }
+  const toughnessRaw = JSON.parse(readFileSync(join(REPO_ROOT, 'hsr-data/data/combat_mechanics.json'), 'utf8'))['Toughness'] as { text: string }
   const toughness = readFileSync(join(REPO_ROOT, 'docs/combat_mechanics/Toughness.md'), 'utf8')
   const intro = mechanics.text.slice(0, mechanics.text.indexOf('Contents'))
   const tableBlob = JSON.stringify(mechanics.tables)
@@ -85,6 +95,16 @@ export default function (): Case[] {
     toughness.includes('(1+Break Effect)') &&
     toughness.includes('Broken Multiplier= cases0.9 if enemy has Toughness'),
     `tables=${mechanics.tables.length} sources=${sourceOk}`))
+
+  cases.push(raw('P1.46.DATA.001 — raw Weakness Break Efficiency cap is 300%',
+    /Weakness Break Efficiency\s+has a cap of\s+300%/i.test(toughnessRaw.text),
+    'combat_mechanics.json#Toughness'))
+
+  const wbe2 = wbeProbe(2)
+  const wbe4 = wbeProbe(4)
+  cases.push(t.eq('P1.46.EXEC.001 — WBE 200% gives ×3 Toughness Reduction', wbe2.reduction, 180))
+  cases.push(t.eq('P1.46.EXEC.001 — WBE above cap stays ×3 Toughness Reduction', wbe4.reduction, 180))
+  cases.push(t.eq('P1.46.LOG.001 — TOUGHNESS_DAMAGE reports capped WBE', wbe4.eventWbe, 3))
 
   const { sim: statSim, ally: statAlly } = mk(0)
   statSim.addBuff(statAlly, { id: 'probe_be_a', name: 'Probe BE A', turns: 99, mods: [{ stat: 'be', value: 0.3 }] })

@@ -1,0 +1,24 @@
+{
+  "checkId": "P1.51.EXEC.001",
+  "task": "P1.51 Untargetable — проверить target eligibility/fallback.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Untargetable; docs/combat_mechanics/Untargetable.md",
+  "expected": "Raw Untargetable is a status effect on eight boss enemies. Untargetable enemies cannot be directly selected or attacked. The state may be temporary with a removal condition (Doomsday Beast) or last the entire battle (Cirrus). Targeting must exclude them, and forced selection must fall back when the pinned target is untargetable.",
+  "actual": "Probe confirmed canonical raw text and eight raw boss rows. isFieldUnit excluded untargetable plus dead, fled, departed, timer and true-summon units while keeping memosprites eligible. resolveTargets excluded untargetable for single, aggro, weighted_aggro, lowest_hp, highest_hp, random and aoe; self targeted nobody; untargetable forcedTarget, markedTarget and lockedTarget fell back; an all-untargetable pool returned no target. Runtime enemy single/AoE attacks skipped an untargetable ally even with aggro=1e6, a taunt/forced override on that ally was dropped, and ally target pools excluded an untargetable enemy.",
+  "deviation": "Generic target eligibility is correct, but raw boss-specific Untargetable states are not modeled: no enemy profile sets Unit.untargetable. src/core/enemy/profiles.ts explicitly records Cirrus Soulsplit target immunity and Doomsday Beast Leviathan's Vestige Valor untargetable window as unmodeled. The other six raw Untargetable boss rows likewise have no runtime gate. These remain known content deviations, not an engine resolver bug.",
+  "rootCause": "Untargetable is implemented as a reusable Unit flag consumed by isFieldUnit, Simulator.livingEnemiesOf and resolveTargets. Enemy profile data has no state machine that sets/clears this flag for boss mechanics.",
+  "fix": "No production change. Added tests/regression/untargetable.ts with 17 focused cases covering raw rows, eligibility, all resolver rules, override fallback and runtime ally/enemy targeting.",
+  "verification": [
+    "rtk npm test -- untargetable: 17 cases, 0 failed",
+    "rtk npm test -- targeting: 25 cases, 0 failed",
+    "rtk npm test -- targetOverride: 13 cases, 0 failed",
+    "rtk npm test -- summon-lifecycle: 20 cases, 0 failed",
+    "rtk npm test -- aggro: 10 cases, 0 failed",
+    "rtk npm test -- alien-dream: 8 cases, 0 failed",
+    "rtk npm test: 3883 cases, 2 failed — same missing untracked reference/total_guide.txt baseline in regression/final-dmg-boost.ts and regression/follow-up-attack.ts; no P1.51 failures",
+    "rtk npm run verify: ALL SPECS PASSED; 6365 rows, 6365 passed, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

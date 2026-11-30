@@ -104,8 +104,9 @@ export class ResourceSystem {
     }
     if (!wasFull && u.energy >= u.maxEnergy && this.s.turns.departedUlt(u)) this.s.immediateTurn(u)
     if (u.side === 'ally' && u.kind === 'char') {
-      for (const [kid, kit] of this.s.kits) {
-        kit.onAllyEnergy?.(this.s, u, amount, gained, this.s.runtimes.get(kid) ?? {})
+      for (const listener of this.s.kitListeners()) {
+        const kit = this.s.kits.get(listener.kitId!)
+        kit?.onAllyEnergy?.(this.s, u, amount, gained, this.s.rt(listener))
       }
     }
   }
@@ -124,8 +125,9 @@ export class ResourceSystem {
     }
     if (!wasFull && u.energy >= u.maxEnergy && this.s.turns.departedUlt(u)) this.s.immediateTurn(u)
     if (u.side === 'ally' && u.kind === 'char') {
-      for (const [kid, kit] of this.s.kits) {
-        kit.onAllyEnergy?.(this.s, u, amount, gained, this.s.runtimes.get(kid) ?? {})
+      for (const listener of this.s.kitListeners()) {
+        const kit = this.s.kits.get(listener.kitId!)
+        kit?.onAllyEnergy?.(this.s, u, amount, gained, this.s.rt(listener))
       }
     }
   }

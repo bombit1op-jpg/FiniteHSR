@@ -172,6 +172,7 @@
   "SP_GAIN|Sunday|-|-|- [1,1]",
   "EXTRA_TURN|-|Sushang|-|- [0]",
   "ACTION_END|Sunday|-|-|-",
+  "BUFF_EXPIRED|Sunday|Sushang|-|- [1]",
   "ACTION_SCHEDULED|-|Sushang|-|- [0,0,270.2703]",
   "ACTION_START|Sushang|-|-|- [1,10158,10620,120,75]",
   "ABILITY_USED|Sushang|-|-|-",

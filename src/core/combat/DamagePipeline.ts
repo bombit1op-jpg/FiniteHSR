@@ -269,17 +269,19 @@ if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 
     } finally { this.s.triggers.exitAttack() }
   }
 
-  hitRandom(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): void {
+  hitRandom(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): number {
     this.s.triggers.enterAttack()
-    try { this.hitRandomInner(attacker, n, o, adjacentRatio) } finally { this.s.triggers.exitAttack() }
+    try { return this.hitRandomInner(attacker, n, o, adjacentRatio) } finally { this.s.triggers.exitAttack() }
   }
 
-  private hitRandomInner(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): void {
+  private hitRandomInner(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): number {
+    let total = 0
     for (let i = 0; i < n; i++) {
       const pool = [...this.s.livingEnemiesOf(attacker)]
-      if (!pool.length) return
+      if (!pool.length) return total
       const primary = this.s.rngPick(pool)
       const dmg = this.hit(attacker, primary, { ...o }, 'random')
+      total += dmg
       if (!adjacentRatio || dmg <= 0) continue
       const after = this.s.livingEnemiesOf(attacker)
       const idx = after.indexOf(primary)
@@ -289,11 +291,13 @@ if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 
         const subRaw = Math.floor(dmg * adjacentRatio)
         const sub = e.side === 'enemy' ? routeEnemyDamage(this.s, e, subRaw) : subRaw
         e.hp -= sub
+        total += sub
         this.s.account(attacker, (o.label ?? o.type) + ' (adj)', sub, dmgBucket(attacker, o.type), o.elem ?? attacker.elem)
         this.s.log(`${attacker.name} → ${e.name}: ${sub} [adjacent]`)
         this.s.logger.emit({ type: 'DAMAGE_DEALT', source: attacker.name, target: e.name, sourceId: attacker.id, targetId: e.id, attackType: o.type ?? 'skill', element: o.elem ?? attacker.elem, payload: { label: o.label, amount: sub, adjacent: true, adjacentRatio, mainTarget: primary.name, mainTargetId: primary.id, hpAfter: e.hp } })
         if (e.hp <= 0) this.s.kill(attacker, e, o.type)
       }
     }
+    return total
   }
 }

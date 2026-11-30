@@ -1,0 +1,24 @@
+{
+  "checkId": "P1.46.EXEC.001",
+  "task": "P1.46 Toughness — проверить toughness damage, WBE, pierce, break timing, multi-bar.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Toughness; docs/combat_mechanics/Toughness.md:5,9; .opencode/plans/ally-mechanics-reaudit.category-index.md:230-233",
+  "expected": "Toughness Reduction uses the raw formula: (base + additive) × (1 + Toughness Reduction Increase) × (1 + WBE + Toughness Vulnerability) × ability multiplier. Raw data caps Weakness Break Efficiency at 300%. Pierce and exo bars use the same efficiency multiplier. Main-bar Break resolves while the target is still intact; recovery clears Broken and refills all layers on the enemy's next turn.",
+  "actual": "BreakResolver.applyToughness now computes one capped WBE multiplier before both intact and Broken paths, applies it to main-bar reduction, pierce reduction, exo-bar drain and TOUGHNESS_DAMAGE payload. Existing tests pin multi-layer bars, exo bars, break order and Break Effect scaling. No data source grants Toughness Vulnerability or Toughness Reduction Increase, so no new stat was added.",
+  "deviation": "Production deviation found: WBE was uncapped. Probe with wbeBonus=4 produced 300 Toughness Reduction from 60 base and logged wbe=5 instead of the raw cap of 180 and wbe=3.",
+  "rootCause": "WBE multiplier was built independently as 1 + wbeBonus in every toughness path inside BreakResolver.applyToughness, so stacked WBE sources could exceed the raw 300% cap on both main and exo toughness damage.",
+  "fix": "Centralized the multiplier as Math.min(3, 1 + wbeBonus) at the top of BreakResolver.applyToughness and reused it for weak hits, pierce hits, Broken-state attackToughRed and exo-bar drain. Added four P1.46 cases to tests/regression/break-effect.ts covering the raw cap text, 200% WBE, over-cap WBE and capped event payload.",
+  "verification": [
+    "rtk npm test -- break-effect before fix: 21 cases, 2 failed — over-cap reduction 300 vs 180, logged wbe 5 vs 3",
+    "rtk npm test -- break-effect: 21 cases, 0 failed",
+    "rtk npm test -- eidolon: 21 cases, 0 failed",
+    "rtk npm test -- toughness-bars: 19 cases, 0 failed",
+    "rtk npm test -- break-order: 7 cases, 0 failed",
+    "rtk npm test -- regression-manifest: 75 cases, 0 failed",
+    "rtk npm test: 3792 cases, 2 failed — regression/final-dmg-boost.ts and regression/follow-up-attack.ts throw ENOENT for missing untracked reference/total_guide.txt; no P1.46 failures",
+    "rtk npm run verify: ALL SPECS PASSED; 6365 rows, 6365 passed, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

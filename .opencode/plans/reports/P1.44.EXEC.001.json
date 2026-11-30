@@ -1,0 +1,22 @@
+{
+  "checkId": "P1.44.EXEC.001",
+  "task": "P1.44 Summon — проверить spawn/action/despawn/owner attribution.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Summon; docs/combat_mechanics/Summon.md:5; tests/regression/summon-lifecycle.ts:1-19",
+  "expected": "Summons are separate roster units owned by a summoner. They enter the action order at their own fixed SPD-derived AV, act through the owner's onSummonTurn hook with summon source identity and owner attribution, despawn on unregister/death/timeout with owner attribution, and fold damage to the owner. True summons and timers are off-field; memosprites stay ally-targetable.",
+  "actual": "Spawn/despawn identity, ownerId/sourceId/targetId payloads, duplicate-id retirement, owner damage fold, live owner buffs, live memosprite CRIT, death despawn, dead-owner tolerance, field eligibility and timer exclusion are observable and passing. Memosprite ACTION_START with ownerId/kind is pinned in tests/regression/memosprite.ts:154-160. Added a generic engine-level check that a summon's own fixed SPD drives its AV, queue precedence and SUMMON_CREATED payload.",
+  "deviation": "No production deviation found. Coverage gap only: the generic summon lifecycle suite did not pin own-SPD AV/queue precedence.",
+  "rootCause": "Existing engine paths already implement the contract centrally in Simulator.registerUnit/unregisterUnit, TurnManager.summonTurn/timerTurn, Lifecycle.account/kill, EventBus and Unit field predicates. The missing case was test coverage, not engine behavior.",
+  "fix": "Extended tests/regression/summon-lifecycle.ts with P1.44 A4: a SPD 200 summon gets AV 10000/200, precedes the SPD 100 owner in ActionQueue, and reports the same SPD/AV in SUMMON_CREATED.",
+  "verification": [
+    "focused check P1.44 A4 in tests/regression/summon-lifecycle.ts: 20 cases, 0 failed",
+    "rtk npm test -- summon-lifecycle: 20 cases, 0 failed",
+    "rtk npm test -- memosprite: 50 cases, 0 failed",
+    "rtk npm test -- regression-manifest: 74 cases, 0 failed",
+    "rtk npm test: 3783 cases, 2 failed — regression/final-dmg-boost.ts and regression/follow-up-attack.ts throw ENOENT for missing untracked reference/total_guide.txt; no P1.44 failures",
+    "rtk npm run verify: ALL SPECS PASSED; 6365 rows, 6365 passed, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

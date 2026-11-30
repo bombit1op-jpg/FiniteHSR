@@ -22,18 +22,18 @@ export class BreakResolver {
     this.bars = new ToughnessBars(this.s, this)
   }
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void {
+    const wbe = Math.min(3, 1 + wbeBonus)
     if (target.broken) {
       // already Broken: no main-bar toughness left, but the attack still inflicts toughness damage
       // (Dahlia Super Break conversion reads it); must not touch toughRed (Xueyi Karma = real removal only)
       const weak = target.weaknesses.includes(elem)
-      const red = weak ? toughDmg * (1 + wbeBonus) : pierceRatio !== undefined ? toughDmg * (1 + wbeBonus) * pierceRatio : 0
+      const red = weak ? toughDmg * wbe : pierceRatio !== undefined ? toughDmg * wbe * pierceRatio : 0
       if (red > 0) this.s.attackToughRed += red
       // exo bars ignore Weakness Type: any attack drains them by the hit's toughness-equivalent
-      if (toughDmg > 0) this.bars.consume(attacker, target, elem, toughDmg * (1 + wbeBonus))
+      if (toughDmg > 0) this.bars.consume(attacker, target, elem, toughDmg * wbe)
       return
     }
     const weak = target.weaknesses.includes(elem)
-    const wbe = 1 + wbeBonus
     let red: number
     if (weak) red = toughDmg * wbe
     else if (pierceRatio !== undefined) red = toughDmg * wbe * pierceRatio

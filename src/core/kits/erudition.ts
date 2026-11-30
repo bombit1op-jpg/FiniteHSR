@@ -1792,7 +1792,7 @@ export const anaxaKit: KitDef = {
 
   onBuffExpire(sim, u, b, _ctx) {
     if (b.id === 'axa_weak' && b.payload !== undefined && u.side === 'enemy') {
-      const stillHas = u.buffs.some(ob => ob.id === 'axa_weak' && ob.payload === b.payload)
+      const stillHas = u.buffs.some(ob => ob !== b && ob.id === 'axa_weak' && ob.payload === b.payload)
       if (!stillHas) removeAnaxaWeakness(sim, u, b.payload as unknown as Elem)
     }
   },
@@ -2262,21 +2262,27 @@ export const himekoNovaKit: KitDef = {
     ctx.protocol = undefined
     // Talent: Territory "Starblazer Visioscape" + Starblazer on the field. The Starblazer
     // only ever attacks inside the Ultimate or an Assist launch, so it needs no AV slot.
-    ctx.starblazer = true
-    ctx.assist = assistCap(eid) // Talent grants all allies 1 Assist Skill use (E1: 2)
-    sim.log(`${u.name}: Territory "Starblazer Visioscape" deployed`)
-    // Talent "Of Fire and Far Faring": #1% CRIT DMG, #2% All-Type RES PEN
-    // (E4: the RES PEN boost also applies to all allies, and hers gains +10%)
-    const respen = mult(ID, 'talent_a2', lv.talent)
-    sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen + (eid >= 4 ? 0.1 : 0) }], turns: Infinity })
-    sim.addBuff(u, { id: 'hn_cd', name: 'Of Fire and Far Faring (CRIT DMG)', mods: [{ stat: 'critDmg', value: mult(ID, 'talent', lv.talent) }], turns: Infinity })
-    if (eid >= 4) {
-      for (const a of sim.allies('ally')) {
-        if (a.kind !== 'char' || a.dead) continue
-        sim.addBuff(a, { id: 'hn_e4_respen', name: 'Let No Skyward Hand Stay Unheld', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity })
-      }
-    }
-    if (eid >= 6) sim.addBuff(u, { id: 'hn_e6_fire', name: 'Ours Is the Oath to Sail Starward', mods: [{ stat: 'resPen:Fire', value: 0.2 }], turns: Infinity })
+    sim.deployTerritory(u, {
+      id: `hn_territory:${u.id}`,
+      name: 'Starblazer Visioscape',
+      apply: () => {
+        ctx.starblazer = true
+        ctx.assist = assistCap(eid) // Talent grants all allies 1 Assist Skill use (E1: 2)
+        sim.log(`${u.name}: Territory "Starblazer Visioscape" deployed`)
+        // Talent "Of Fire and Far Faring": #1% CRIT DMG, #2% All-Type RES PEN
+        // (E4: the RES PEN boost also applies to all allies, and hers gains +10%)
+        const respen = mult(ID, 'talent_a2', lv.talent)
+        sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen + (eid >= 4 ? 0.1 : 0) }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+        sim.addBuff(u, { id: 'hn_cd', name: 'Of Fire and Far Faring (CRIT DMG)', mods: [{ stat: 'critDmg', value: mult(ID, 'talent', lv.talent) }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+        if (eid >= 4) {
+          for (const a of sim.allies('ally')) {
+            if (a.kind !== 'char' || a.dead) continue
+            sim.addBuff(a, { id: 'hn_e4_respen', name: 'Let No Skyward Hand Stay Unheld', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e4', abilityName: 'Let No Skyward Hand Stay Unheld', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+          }
+        }
+        if (eid >= 6) sim.addBuff(u, { id: 'hn_e6_fire', name: 'Ours Is the Oath to Sail Starward', mods: [{ stat: 'resPen:Fire', value: 0.2 }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e6', abilityName: 'Ours Is the Oath to Sail Starward', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+      },
+    })
     // Companion Protocol (Verdict / Decimation) is NOT granted at field: canon enters it only when a
     // listed ally uses the Assist Skill (setProtocol from `runAssist`).
   },
@@ -2403,6 +2409,15 @@ export const himekoNovaKit: KitDef = {
     sim.gainEnergyFlat(actor, mult(ID, 'talent_a3', 15)) // Talent #3: +4 Energy to the user
     const eid = (ctx.eidolon as number) ?? 0
     if (isCompanion(actor.kitId ?? '') || eid >= 2) sim.grantExtraTurn(actor, true) // Hark! trace
+  },
+  onUnitDeath(sim, u, ctx) {
+    ctx.starblazer = false
+    sim.clearTerritory(`hn_territory:${u.id}`)
+    sim.removeBuff(u, 'hn_respen')
+    sim.removeBuff(u, 'hn_cd')
+    sim.removeBuff(u, 'hn_e6_fire')
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'hn_e4_respen')
+    sim.log(`${u.name} leaves the field — Starblazer Visioscape dispelled`)
   },
 }
 

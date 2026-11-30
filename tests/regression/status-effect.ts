@@ -112,9 +112,9 @@ export default function (): Case[] {
       [1, 1]))
     sim.expireBuffs(target)
     sim.turns.endTick(srcA)
-    cases.push(t.eq('P1.43.EXEC.007 owner-clock expiry leaves no buff and emits expire event',
+    cases.push(t.eq('P1.43.EXEC.007 owner-clock expiry leaves no buff and emits expire events',
       [target.buffs.length, sim.logger.events.filter(x => x.type === 'DEBUFF_EXPIRED').length],
-      [0, 1]))
+      [0, 2]))
   }
 
   return cases

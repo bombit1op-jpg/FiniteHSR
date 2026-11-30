@@ -1,0 +1,23 @@
+{
+  "checkId": "P1.54.EXEC.001",
+  "task": "P1.54 Weaken — проверить outgoing damage weakening source-side.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Weaken; docs/combat_mechanics/Weaken.md; hsr-data/characters.json#/skills/140602 + bonus_abilities + eidolons",
+  "expected": "Weaken is a hidden source-side debuff: incoming outgoing DMG is multiplied by (1 - Weaken), stacks additively and clamp at zero, applies to regular hits and DoT, and does not affect Weakness Break-related DMG or Elation DMG. Cipher Skill applies 10% for 2 turns, Natasha Technique 30% for 1 turn, Luocha E4 12%, and Sampo A4 reduces enemy Wind Shear damage dealt to Sampo by 15%.",
+  "actual": "Generic damage path already applied attacker Weaken. computeDotDamage and TurnManager.enemyHit omitted it; Cipher A3 was recorded as a tag-only modifier. After fixes, direct hits, DoT and enemy attacks scale by 1 - weaken, additive stacking clamps at zero and Break/Elation stay exempt. Raw carriers matched: 2 abilities, 1 bonus ability, 1 eidolon, 7 enemy rows. Cipher/Natasha/Luocha application paths now match raw values and durations. Sampo A4 still uses equivalent target-side mitigation on Sampo only.",
+  "deviation": "Sampo A4 remains a documented modeling deviation: raw text is enemy Weaken against Sampo, engine uses Sampo-only damage mitigation. Numerically equivalent for damage to Sampo, but not observable as an enemy weaken buff. what-if invariants lack a separate Weaken stage; engine scales by the same multiplier. No other scoped deviation found.",
+  "rootCause": "Two damage paths bypassed the shared source-side weaken multiplier: computeDotDamage in DamageCalculator and enemyHit in TurnManager. Cipher A3 progression data was correct but the kit wrote only a compliance tag instead of a weaken modifier. No generic damage or buff lifecycle bypass was needed.",
+  "fix": "Added weakenM = max(0, 1 - weaken sum) to computeDotDamage and enemyHit damage products; used import buffSum in TurnManager and local sumMods in DamageCalculator. Cipher cipher_weaken now applies { stat: 'weaken', value: mult('cipher','skill_a3', lv.skill) }; progression comment updated to remove stale tag-only wording. Added tests/regression/weaken.ts with 16 focused cases. Refreshed verification/characters/cipher/skill.json end-state HP 5806 -> 6220 and regenerated affected cipher/luocha golden traces.",
+  "verification": [
+    "rtk npm test -- weaken: 16 cases, 0 failed",
+    "rtk npm test -- damage-chain: 38 cases, 0 failed",
+    "rtk npm test -- dot: 25 cases, 0 failed",
+    "rtk npm test -- elation: 15 cases, 0 failed",
+    "rtk npm test -- enemy: 10 cases, 0 failed",
+    "rtk npm test: 3923 cases, 2 failed — same missing untracked reference/total_guide.txt baseline in regression/final-dmg-boost.ts and regression/follow-up-attack.ts; verification/corpus.ts 325/325; no P1.54 failures",
+    "rtk npm run verify: ALL SPECS PASSED; 321 specs, 321 with requirements, 0 empty; GEAR FIXTURES 229 specs, 0 failing requirement(s); REQUIREMENT COVERAGE 6365 rows, 6365 passed, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

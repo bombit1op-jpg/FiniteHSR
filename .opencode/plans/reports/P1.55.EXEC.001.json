@@ -1,0 +1,21 @@
+{
+  "checkId": "P1.55.EXEC.001",
+  "task": "P1.55 Zone — проверить zone как state object, precedence, wave persistence.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Zone; docs/combat_mechanics/Zone.md; docs/combat_mechanics/Zone.md:17; hsr-data/characters.json",
+  "expected": "Zones are effects activated by characters only. Zone effects can affect ally and enemy targets. Multiple Zones can exist at the same time. Raw table lists 13 abilities and 1 bonus ability across Cyrene, Luocha, Yao Guang, Mortenax Blade, Silver Wolf, Tribbie, The Dahlia, Hysilens, Ruan Mei and Jiaoqiu. Owner-side Zone state must survive wave transitions, enemy-side markers must be reapplied to new-wave enemies while the Zone is active, and owner death must dispel the Zone.",
+  "actual": "Raw Zone table and mirror docs match. PreCombat zone exclusivity is broader than raw: any Technique with zone:true cancels other Techniques. Multiple Zones coexist in engine when created after pre-combat: Luocha + Yao Guang + Cyrene coexist with distinct owner state. Generic BuffSystem ticks holder-side buffs on holder turn end; Infinity never expires. Owner-side markers survive wave transition. Enemy-side markers were not reapplied for Hysilens, Jiaoqiu, Luocha E4, Mortenax Blade, Tribbie and Ruan Mei; that is now fixed with sim.wave > 1 gates. Jiaoqiu enemy vulnerability had holder-side 3-turn clock while owner Zone lasted 4 turns; now Infinity and follows owner expiry. Owner death now dispels Luocha, Hysilens, Jiaoqiu and Mortenax Blade Zones. Silver Wolf wave reapply is gated by swGod. Cyrene Technique special-dimension freeze from Zone.md:17 is not modelled.",
+  "deviation": "Zone state remains per-kit runtime fields and sourced buffs, not a generic ZoneSystem object. This is accepted as a documented project deviation: no shared Zone registry, owner clock, target set or event stream was introduced. zone:true pre-combat exclusivity remains broader than raw Dimension-only wording. Ruan Mei markers still use finite holder-side zoneTurns, so its marker clock is not purely owner-side. Silver Wolf zoneBuff is applied without an E1 gate. Cyrene Technique does not model Special Dimension or Freeze from Zone.md:17. No deviation blocks raw numeric values or verified fixture outcomes.",
+  "rootCause": "Enemy-side Zone markers were applied only at deployment. New-wave enemies therefore never received them. Hysilens removeZone skipped cleanup when the owner was already dead because it resolved a living owner first. Jiaoqiu marker duration used the generic 3-turn skill debuff value instead of the Zone owner's 4-turn countdown, and its E4 ATK buff used another finite clock. Luocha E4 weaken survived Zone expiry for a turn, and several kits had no onUnitDeath dispel. New sim.wave accesses also exposed that SimApi did not declare the wave field even though Simulator implements it.",
+  "fix": "Added gated onWaveStart reapplication in Jiaoqiu, Hysilens, Luocha E4, Mortenax Blade, Tribbie, Ruan Mei and Silver Wolf. Added applyZoneBuffs helper for Jiaoqiu and Ruan Mei, and applyZoneMarks helper for Hysilens. Changed Jiaoqiu jq_zone_vuln and jq_e4_atk to Infinity and removed them on owner-side expiry or death. Added onUnitDeath dispel for Luocha, Hysilens, Jiaoqiu and Mortenax Blade. Removed Hysilens removeZone living-owner lookup. Added Luocha onTurnStart cleanup for luocha_e4 when the Zone is gone. Added readonly wave: number to SimApi. Added tests/regression/zone.ts with 14 cases. Regenerated affected Jiaoqiu skill/eidolon and Luocha eidolon goldens.",
+  "verification": [
+    "rtk npm test -- zone: 14 cases, 0 failed",
+    "rtk npm test -- weaken: 16 cases, 0 failed",
+    "rtk npm test -- corpus: 325 cases, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk npm test: 3938 cases, 2 failed — same missing untracked reference/total_guide.txt baseline in regression/final-dmg-boost.ts and regression/follow-up-attack.ts; verification/corpus.ts 325/325; regression/zone.ts 14/14; no P1.55 failures",
+    "rtk npm run verify: ALL SPECS PASSED; 321 specs, 321 with requirements, 0 empty; GEAR FIXTURES 229 specs, 0 failing requirement(s); REQUIREMENT COVERAGE 6365 rows, 6365 passed, 0 failed",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

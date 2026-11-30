@@ -1,0 +1,19 @@
+{
+  "checkId": "P2.03.EXEC.001",
+  "task": "P2.03 Buff apply lifecycle — fresh/stack/refresh/replace/expire/remove, events.",
+  "layer": "EXEC",
+  "rawRef": "src/core/effects/BuffSystem.ts:101,110,124; src/core/kits/erudition.ts:1638,1794-1795; tests/regression/buff-lifecycle.ts; hsr-data/characters.json (Anaxa Talent); verification/golden/anaxa",
+  "expected": "Fresh apply must copy mods so later spec mutation cannot change stored buffs. Stack and refresh must copy incoming mods instead of sharing the spec array. Same-id reapply must replace provenance. Expire and dispel must emit hooks and remove the buff. Anaxa axa_weak must expire after its configured 3 turns and onBuffExpire must ignore the buff currently expiring.",
+  "actual": "Pre-fix focused suite failed 5/7. Fresh apply stored a shared mods array that changed to 0.99 after spec mutation. Anaxa onBuffExpire matched the expiring buff itself, so weakness was never removed; before/after both true. Stack and refresh also shared incoming mods arrays. After fixes, buff-lifecycle is 7/7. Anaxa goldens diverged because they encoded the old permanent-weakness bug; raw data says the implant lasts 3 turns, so 2 skill and 7 eidolon traces were re-recorded. Anaxa skill and eidolons now report DIVERGED 0.",
+  "deviation": "No engine deviation remains. Old Anaxa golden traces encoded pre-fix behaviour where axa_weak never expired; those traces were updated deliberately from raw character data.",
+  "rootCause": "BuffSystem reused caller-owned mods arrays on fresh apply, stack and refresh. Anaxa onBuffExpire treated the expiring buff itself as proof that another axa_weak of the same type still existed.",
+  "fix": "Deep-copy mods on fresh apply and on stack/refresh assignment in src/core/effects/BuffSystem.ts. Exclude the expiring buff in Anaxa onBuffExpire in src/core/kits/erudition.ts. Add 7 lifecycle cases in tests/regression/buff-lifecycle.ts. Refresh verification/golden/anaxa skill and eidolon traces.",
+  "verification": [
+    "rtk npm test -- buff-lifecycle: 7 cases, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk npm test: 3954 cases, 2 failed — same missing untracked reference/total_guide.txt baseline in regression/final-dmg-boost.ts and regression/follow-up-attack.ts; regression/buff-lifecycle.ts 7/7; verification/corpus.ts 325/325; no P2.03 failures",
+    "rtk npm run verify: ALL SPECS PASSED; anaxa / skill PASS 14 FAIL 0 DIVERGED 0; anaxa / eidolons PASS 32 FAIL 0 DIVERGED 0",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

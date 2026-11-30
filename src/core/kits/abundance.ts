@@ -380,12 +380,23 @@ export const luochaKit: KitDef = {
       sim.addBuff(u, { id: 'luocha_zone', name: 'Prayer of Abyss Flower', mods: [], turns: 2 })
       if (((ctx.eidolon as number) ?? 0) >= 4)
         for (const e of sim.livingEnemiesOf(u))
-          sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2 })
+          sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2, provenance: { sourceKind: 'technique', abilityId: '120307', abilityName: 'Mercy of a Fool', abilitySlot: 'technique', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
       sim.log('Luocha Technique: Prayer of Abyss Flower (Talent) triggered')
     },
   },
   onStart(sim, u) {
     sim.addBuff(u, { id: 'luocha_a6', name: 'Through the Valley', mods: [{ stat: 'controlRes', value: 0.7 }], turns: Infinity })
+  },
+  onWaveStart(sim, u, ctx) {
+    if (sim.wave <= 1 || ((ctx.eidolon as number) ?? 0) < 4 || !sim.hasBuff(u, 'luocha_zone')) return
+    for (const e of sim.livingEnemiesOf(u))
+      sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'luocha_e4', abilityName: 'Heavy Lies the Crown', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+  },
+  onUnitDeath(sim, u) {
+    if (u.kitId !== 'luocha') return
+    sim.removeBuff(u, 'luocha_zone')
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'luocha_e1')
+    for (const e of sim.allies('enemy')) sim.removeBuff(e, 'luocha_e4')
   },
   // E1: Zone active → all allies +20% ATK (refreshed on each ally's turn)
   onAllyTurnStart(sim, ally, ctx) {
@@ -432,8 +443,9 @@ export const luochaKit: KitDef = {
     sim.log(`Abyss Flower auto-heals ${target.name}+${amt} (energy +30)`)
     addFlower(sim, lc, ctx, levelsOf(ctx))
   },
-  onTurnStart(sim, _u, ctx) {
+  onTurnStart(sim, u, ctx) {
     ctx.autoHealCd = Math.max(0, ((ctx.autoHealCd as number) ?? 0) - 1)
+    if (!sim.hasBuff(u, 'luocha_zone')) for (const e of sim.allies('enemy')) sim.removeBuff(e, 'luocha_e4')
   },
   decide(sim, u, ctx) {
     const needsHeal = sim.allies('ally').some(a => a.kind === 'char' && !a.dead && a.hp / a.maxHp < 0.6)
@@ -500,7 +512,7 @@ function addFlower(sim: SimApi, u: Unit, ctx: KitRuntime, lv: AbilityLevels): vo
     // E4: enemies in the Zone are Weakened (deal 12% less)
     if (((ctx.eidolon as number) ?? 0) >= 4) {
       for (const e of sim.livingEnemiesOf(u)) {
-        sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2 })
+        sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2, provenance: { sourceKind: 'passive', abilityId: 'luocha_e4', abilityName: 'Heavy Lies the Crown', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
       }
     }
   } else {

@@ -48,5 +48,34 @@ export default (): Case[] => {
   try { q4.drain('hit') } catch (e) { threw = e instanceof Error ? e.message : String(e) }
   cases.push(case_('runaway chain throws instead of hanging', /reaction chain exceeded/.test(threw), threw.slice(0, 64)))
 
+  const id5 = { attackNo: 7, attackAct: 'outer' }
+  const q5 = new TriggerQueue({
+    read: () => ({ ...id5 }),
+    write: a => { id5.attackNo = a.attackNo; id5.attackAct = a.attackAct },
+  })
+  const seen5: string[] = []
+  q5.push(() => seen5.push(id5.attackAct), 'hit')
+  id5.attackNo = 8
+  id5.attackAct = 'after-push'
+  q5.drain('hit')
+  cases.push(case_('deferred reaction sees queued attack identity and caller identity is restored',
+    seen5.join(',') === 'outer' && id5.attackAct === 'after-push',
+    JSON.stringify({ seen5, restored: id5.attackAct })))
+
+  const id6 = { attackNo: 1, attackAct: 'outer' }
+  const q6 = new TriggerQueue({
+    read: () => ({ ...id6 }),
+    write: a => { id6.attackNo = a.attackNo; id6.attackAct = a.attackAct },
+  })
+  const seen6: string[] = []
+  q6.push(() => {
+    seen6.push(id6.attackAct)
+    id6.attackAct = 'nested'
+    q6.push(() => seen6.push(id6.attackAct), 'hit')
+  }, 'hit')
+  q6.drain('hit')
+  cases.push(case_('nested hit reaction captures its own identity in the same drain',
+    seen6.join(',') === 'outer,nested', seen6.join(',')))
+
   return cases
 }

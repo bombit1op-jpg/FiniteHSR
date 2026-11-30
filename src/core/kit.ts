@@ -20,7 +20,28 @@ export { BASE_AV } from './timeline/Timeline'
 /** default ability levels = max without eidolons */
 export const DEFAULT_LEVELS: AbilityLevels = { basic: 6, skill: 10, ult: 10, talent: 10 }
 
+const TRAILBLAZE_COMPANIONS = new Set([
+  'danheng', 'danhengil', 'danhengperman', 'evernight', 'himeko_nova',
+  'march7th', 'march7th_the_hunt', 'trailblazer_destruction',
+  'trailblazer_elation', 'trailblazer_harmony', 'trailblazer_preservation',
+  'trailblazer_remembrance', 'sunday', 'welt',
+])
+
+export const isTrailblazeCompanion = (kitId: string | undefined): boolean => kitId !== undefined && TRAILBLAZE_COMPANIONS.has(kitId)
+
 export type Action = { kind: 'basic' } | { kind: 'skill'; targetId?: string } | { kind: 'ult' } | { kind: 'enhance' } | { kind: 'assist' }
+
+export interface TerritorySpec {
+  id: string
+  name: string
+  apply: () => void
+}
+
+export interface ActiveTerritory {
+  id: string
+  name: string
+  ownerId: string
+}
 
 /** damage category reaching an ally through a loss interceptor (Arlan A6 Repel ignores DoTs).
  *  'dot' = DoT tick, 'add' = Additional DMG (Entanglement), 'attack' = direct hit / bounce. */
@@ -59,13 +80,14 @@ export interface SimApi {
   hit(attacker: Unit, target: Unit, opts: HitOpts, scope?: 'single' | 'blast' | 'aoe' | 'random'): number
   hitAoe(attacker: Unit, opts: HitOpts): void
   hitBlast(attacker: Unit, primary: Unit, optsMain: HitOpts, optsAdjacent: HitOpts): void
-  hitRandom(attacker: Unit, n: number, opts: HitOpts, adjacentRatio?: number): void
+  hitRandom(attacker: Unit, n: number, opts: HitOpts, adjacentRatio?: number): number
   /** current action targets ally/allies (sets gear ally-ult/target gates, fires target's gear onAllyAbility) */
   markAlliedTarget(t: Unit | 'team'): void
   /** ally (or 'team') targeted by the current action, reset per ultimate */
   lastAbilityTarget?: Unit | 'team'
   /** unit currently mid-turn (drives own-turn-only gate hooks, e.g. Death Flower HP-loss trigger) */
   currentActor?: Unit
+  readonly wave: number
   /** toughness actually reduced by the current/most recent hit (reset per hit, read in onAfterAttack) */
   toughRed: number
   /** toughness damage the current attack inflicts, including already-Broken targets (reset per attack) */
@@ -88,6 +110,9 @@ export interface SimApi {
   /** clear any forced-target mark on `attacker` before it expires */
   removeTargetOverride(attacker: Unit): void
   removeTargetOverridesFrom(sourceId: string): void
+  activeTerritory?: ActiveTerritory
+  deployTerritory(u: Unit, spec: TerritorySpec): boolean
+  clearTerritory(id?: string): void
   addBuff(u: Unit, b: Buff): void
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED). Kits MUST NOT push into
    *  `unit.dots` directly — that leaves the events unemitted and the log blind until first tick. */

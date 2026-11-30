@@ -221,6 +221,7 @@
   "DAMAGE_DEALT|Khaslana|Elite|Stardeath Verdict (AoE)|ult [2316.36,4.95,5956406,6000000,8053]",
   "TOUGHNESS_DAMAGE|Khaslana|Elite|-|- [1,210,240,30]",
   "HIT_END|Khaslana|Elite|-|ult [5956406,8053]",
+  "DAMAGE_DEALT|Khaslana|Elite|True DMG|true [5776,5950630,6000000]",
   "HEAL_CALCULATED|Khaslana|Khaslana|-|- [0,0,0,0,1]",
   "HEAL_APPLIED|Khaslana|Khaslana|-|- [0,0,0,1,1]",
   "ACTION_END|Khaslana|-|-|-",
@@ -229,6 +230,6 @@
   "CYCLE_START|-|-|-|- [350,4]",
   "ACTION_SCHEDULED|-|Yukong|-|- [0,16.667,350]",
   "ACTION_SKIPPED|-|Yukong|-|-",
-  "BATTLE_END|-|-|-|- [0,0,1,12,3,350,43594,46]"
+  "BATTLE_END|-|-|-|- [0,0,1,12,3,350,46,49370]"
  ]
 }

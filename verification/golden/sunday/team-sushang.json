@@ -167,6 +167,7 @@
   "DAMAGE_DEALT|Sunday|Elite #1|Gleaming Admonition|basic [1,1600,3978175,4000000,669]",
   "HIT_END|Sunday|Elite #1|-|basic [3978175,669]",
   "ACTION_END|Sunday|-|-|-",
+  "BUFF_EXPIRED|Sunday|Sushang|-|- [1]",
   "ACTION_SCHEDULED|-|Sushang|-|- [0,274.7748,4.505]",
   "ACTION_START|Sushang|-|-|- [1,10194,10620,120,75]",
   "ABILITY_USED|Sushang|-|-|-",

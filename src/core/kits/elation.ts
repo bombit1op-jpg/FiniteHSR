@@ -1610,6 +1610,7 @@ export const silverWolfLv999Kit: KitDef = {
     // Technique: Funky Munch Bean triggers a Top Loot Box worth 99 CB at the start of each wave.
     if (ctx.swTechBox) sim.addCb(u, 99)
     implantWeakness(sim, u, ctx)
+    if (sim.wave > 1 && rt_silver_wolf_lv999(sim, u).swGod) zoneBuff(sim, u, true)
   },
 
   /** Ult is locked until Hidden MMR reaches `talent` (60), and cannot be used inside Godmode. */

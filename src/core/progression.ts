@@ -1245,7 +1245,7 @@ const CIPHER: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // Quantum DMG %ATK
     skill: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5], // main Quantum %
     skill_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25], // adj Quantum %
-    skill_a3: Array(15).fill(0.1), // Weaken -DMG (tag only)
+    skill_a3: Array(15).fill(0.1), // Weaken -DMG
     skill_a4: Array(15).fill(0.3), // Cipher ATK+ %
     skill_a5: Array(15).fill(2), // Weaken duration (turns)
     ult: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5], // main Quantum %

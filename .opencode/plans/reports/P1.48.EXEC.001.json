@@ -1,0 +1,23 @@
+{
+  "checkId": "P1.48.EXEC.001",
+  "task": "P1.48 Trailblaze Companions — проверить все companion variants.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Trailblaze%20Companions; hsr-data/characters.json#151025-151026; .opencode/plans/ally-mechanics-reaudit.category-index.md:240-243",
+  "expected": "Raw companion list has 14 variants and is the membership source for Fallen Star Anchorage. Himeko Nova protocol notes allow Verdict from Trailblazer variants, Dan Heng variants and Sunday; Decimation from March 7th, Evernight, Welt and Himeko. March 7th (The Hunt) and Himeko Nova are companions but not protocol givers. Fallen Star grants +32% CRIT DMG only when wearer and another ally are both raw companions.",
+  "actual": "protocolOf already matched 151025/151026 and Assist Skill offers passed for all givers. Fallen Star Anchorage onStart used a hardcoded four-kit list that omitted 11 raw variants and wrongly included base Himeko instead of Himeko Nova. After fix all 14 raw companions receive +32% CRIT DMG with a companion teammate; base Himeko and Kafka do not. Non-giver cases remain excluded from protocol offers.",
+  "deviation": "Production deviation found in Fallen Star Anchorage companion gating. No deviation found in Himeko Nova protocol gating.",
+  "rootCause": "src/core/gear.ts Fallen Star Anchorage onStart used tbc = ['march7th', 'danheng', 'himeko', 'welt'] and had no shared predicate for the raw Trailblaze Companions category.",
+  "fix": "Added isTrailblazeCompanion in src/core/kit.ts with the 14 raw companion kit ids and used it in src/core/gear.ts Fallen Star Anchorage onStart. Added tests/regression/trailblaze-companions.ts covering raw list parity, Fallen Star membership, all protocol givers, non-givers and base Himeko exclusion.",
+  "verification": [
+    "rtk npm test -- trailblaze-companions: 32 cases, 0 failed",
+    "rtk npm test -- regression-manifest: 77 cases, 0 failed",
+    "rtk npm test -- assist-skill: 26 cases, 0 failed",
+    "rtk npm test -- set-hooks: 58 cases, 0 failed",
+    "rtk npm test -- gear: 358 cases, 0 failed",
+    "rtk npm test: 3830 cases, 2 failed — regression/final-dmg-boost.ts and regression/follow-up-attack.ts throw ENOENT for missing untracked reference/total_guide.txt; no P1.48 failures",
+    "rtk npm run verify: ALL SPECS PASSED; 6365 rows, 6365 passed, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

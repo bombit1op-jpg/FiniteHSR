@@ -133,6 +133,7 @@
   "ACTION_START|Robin|-|-|- [0,11587,11800,160,9]",
   "ABILITY_USED|Robin|-|-|-",
   "ACTION_END|Robin|-|-|-",
+  "BUFF_EXPIRED|Robin|Sushang|-|- [1]",
   "ACTION_SCHEDULED|-|Sushang|-|- [0,189.7019,6.775]",
   "ACTION_START|Sushang|-|-|- [0,10194,10620,120,35]",
   "ABILITY_USED|Sushang|-|-|-",

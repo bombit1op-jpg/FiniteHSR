@@ -1,0 +1,24 @@
+{
+  "checkId": "P1.47.EXEC.001",
+  "task": "P1.47 Trace — проверить minor traces, stat bonuses, eidolon level boosts.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#Trace; docs/combat_mechanics/Trace.md:5; hsr-data/characters.json; .opencode/plans/ally-mechanics-reaudit.category-index.md:235-238",
+  "expected": "Traces upgrade Basic ATK, Skill, Ultimate and Talent, unlock three Bonus Abilities at Ascension 2/4/6, and grant ten stat boosts across three character-specific stats. Raw stat_bonus must reach charFinalStats through traceMods. Eidolon rank level boosts must reach resolveLevels and increase matching skill multipliers.",
+  "actual": "All 93 PROG trace arrays match raw stat_bonus after mapping. battle.ts applies them as a permanent traces buff with all/none/per-trace selection and sums flat SPD. StatResolver consumes the trace keys. probe-eidolon-ladder reports no drift and cumulative E0..E6 level ladders for all 93 kits with no gaps or leaks. Gallagher E3/E5 produce resolved levels basic 7 and skill/ult/talent 12.",
+  "deviation": "No production deviation found. Raw minor traces and eidolon rank level boosts already match the runtime path.",
+  "rootCause": "None. Initial probe failures came from wrong expectations in the new test: rounded HP ratio, JSON key order and default Basic ATK level 7 instead of 6.",
+  "fix": "No production fix. Added tests/regression/trace.ts with four cases pinning the raw Trace definition, 93-kit stat_bonus parity, live per-trace stat selection and E3/E5 rank level boosts.",
+  "verification": [
+    "rtk npm test -- trace: 11 cases, 0 failed — regression/trace-matcher.ts 7/7, regression/trace.ts 4/4",
+    "rtk npm test -- eidolon: 21 cases, 0 failed",
+    "rtk npm test -- atk: 21 cases, 0 failed",
+    "rtk npm test -- regression-manifest: 76 cases, 0 failed",
+    "rtk npm test -- stack-refresh: 5 cases, 0 failed",
+    "rtk npm run probe-eidolon: drift none; ladder all 93 kits cumulative E0..E6, no gaps, no leaks; EIDOLON LADDER: OK",
+    "rtk npm test: 3797 cases, 2 failed — regression/final-dmg-boost.ts and regression/follow-up-attack.ts throw ENOENT for missing untracked reference/total_guide.txt; no P1.47 failures",
+    "rtk npm run verify: ALL SPECS PASSED; 6365 rows, 6365 passed, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

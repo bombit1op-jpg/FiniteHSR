@@ -98,7 +98,7 @@ export class BuffSystem {
     if (ex && b.maxStacks) {
       ex.stacks = Math.min(b.maxStacks, (ex.stacks ?? 1) + 1)
       ex.turns = b.turns
-      if (b.mods.length) ex.mods = b.mods
+      if (b.mods.length) ex.mods = b.mods.map(m => ({ ...m }))
       carry(ex)
       this.rescaleSpeed(u, spdBefore)
       rec(ex.stacks, ex.turns, ex)
@@ -107,7 +107,7 @@ export class BuffSystem {
     }
     if (ex) {
       ex.turns = b.turns ?? ex.turns
-      if (b.mods.length) ex.mods = b.mods
+      if (b.mods.length) ex.mods = b.mods.map(m => ({ ...m }))
       carry(ex)
       if (b.shield !== undefined) {
         amplifyShield()
@@ -121,7 +121,7 @@ export class BuffSystem {
       return
     }
     amplifyShield()
-    u.buffs.push({ ...b })
+    u.buffs.push({ ...b, mods: b.mods.map(m => ({ ...m })) })
     this.rescaleSpeed(u, spdBefore)
     if (b.shield !== undefined) this.s.events.fireAllyShield(u, b.shield, b.sourceId ? this.s.find(b.sourceId) : undefined)
     rec(b.stacks ?? 1)
@@ -139,22 +139,39 @@ export class BuffSystem {
       // tickOnSource buffs run on the SOURCE's clock — endTick's source pass owns them, so
       // ticking them here too would count every holder's turn as well (half the stated duration)
       if (b.tickOnSource) continue
-      const spdBefore = this.speedRelevant(b) ? eff(u).spd : undefined
-      b.turns -= by
-      ticked++
-      if (b.turns > 0) continue
-      if (spdBefore !== undefined) {
-        const live = u.buffs
-        u.buffs = live.filter(x => x !== b)
-        this.rescaleSpeed(u, spdBefore)
-        u.buffs = live
-      }
-      this.s.events.fireBuffExpire(u, b)
-      const src = b.sourceId ? this.s.find(b.sourceId)?.name : undefined
-      this.s.logger.emit({ type: `${isDebuff(b) ? 'DEBUFF_EXPIRED' : 'BUFF_EXPIRED'}` as EventType, source: src, target: u.name, sourceId: b.sourceId, targetId: u.id, payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id }, provenance: b.provenance })
-      const i = u.buffs.indexOf(b)
-      if (i >= 0) u.buffs.splice(i, 1)
+      ticked += this.expireOne(u, b, by)
     }
     return ticked
+  }
+
+  expireOnSource(source: Unit, by = 1): number {
+    let ticked = 0
+    for (const holder of [...this.s.roster]) {
+      if (holder.dead || holder === source) continue
+      for (const b of [...holder.buffs]) {
+        if (!b.tickOnSource || b.sourceId !== source.id) continue
+        if (b.turns === undefined || b.turns === Infinity) continue
+        ticked += this.expireOne(holder, b, by)
+      }
+    }
+    return ticked
+  }
+
+  private expireOne(u: Unit, b: Buff, by: number): number {
+    const spdBefore = this.speedRelevant(b) ? eff(u).spd : undefined
+    b.turns! -= by
+    if (b.turns! > 0) return 1
+    if (spdBefore !== undefined) {
+      const live = u.buffs
+      u.buffs = live.filter(x => x !== b)
+      this.rescaleSpeed(u, spdBefore)
+      u.buffs = live
+    }
+    this.s.events.fireBuffExpire(u, b)
+    const src = b.sourceId ? this.s.find(b.sourceId)?.name : undefined
+    this.s.logger.emit({ type: `${isDebuff(b) ? 'DEBUFF_EXPIRED' : 'BUFF_EXPIRED'}` as EventType, source: src, target: u.name, sourceId: b.sourceId, targetId: u.id, payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id }, provenance: b.provenance })
+    const i = u.buffs.indexOf(b)
+    if (i >= 0) u.buffs.splice(i, 1)
+    return 1
   }
 }

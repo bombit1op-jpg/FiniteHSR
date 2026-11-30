@@ -966,16 +966,24 @@ function gainCoreflame(sim: SimApi, u: Unit, n: number, ctx: KitRuntime): void {
 }
 
 /** Deploy Territory "Ruinous Irontomb": marker + all enemies gain Physical weakness. */
-function deployTerritory(sim: SimApi, u: Unit): void {
+function deployTerritory(sim: SimApi, u: Unit): boolean {
   const rt = gains(sim, u)
-  rt.territory = true
-  for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Physical')
-  sim.log('Phainon deploys Ruinous Irontomb (enemies get Physical weakness)')
+  const ok = sim.deployTerritory(u, {
+    id: `ph_territory:${u.id}`,
+    name: 'Ruinous Irontomb',
+    apply: () => {
+      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Physical')
+      sim.log('Phainon deploys Ruinous Irontomb (enemies get Physical weakness)')
+    },
+  })
+  rt.territory = ok
+  return ok
 }
 
 function clearTerritory(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const rt = gains(sim, u)
   rt.territory = false
+  sim.clearTerritory(`ph_territory:${u.id}`)
   rt.ssActive = false
   rt.ssAwaited = 0
   // 140804: transformation ends → regain Coreflame from the stored overflow (+3 cap in gainCoreflame)
@@ -1052,13 +1060,18 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   rt.scourge = 0
   const per = mult('phainon', 'mem_verdict_a2', lv.talent)
   const instances = sc * mult('phainon', 'mem_verdict_a3', lv.talent)
-  sim.hitRandom(kh, instances, { type: 'ult', elem: 'Physical', mult: per, label: 'Stardeath Verdict (hits)' })
+  let total = sim.hitRandom(kh, instances, { type: 'ult', elem: 'Physical', mult: per, label: 'Stardeath Verdict (hits)' })
   if (sc >= mult('phainon', 'mem_verdict_a4', lv.talent)) {
     const em = mult('phainon', 'mem_verdict', lv.talent)
     for (const e of sim.livingEnemiesOf(owner))
-      sim.hit(kh, e, { type: 'ult', elem: 'Physical', mult: em, toughDmg: 30, label: 'Stardeath Verdict (AoE)' })
+      total += sim.hit(kh, e, { type: 'ult', elem: 'Physical', mult: em, toughDmg: 30, label: 'Stardeath Verdict (AoE)' })
     // E2: consuming 4+ Scourge grants an extra turn (awarded as extra Khaslana action)
     if (eid >= 2) sim.log('Khaslana E2: Verdict consumed 4+ Scourge')
+  }
+  const targets = sim.livingEnemiesOf(owner)
+  if (eid >= 6 && total > 0 && targets.length) {
+    const highest = targets.reduce((m, e) => e.hp > m.hp ? e : m)
+    sim.trueDamage(kh, highest, Math.round(total * 0.36))
   }
   sim.log(`Khaslana: Stardeath Verdict (${sc} Scourge → ${instances} hits)`)
 }
@@ -1195,6 +1208,7 @@ export const phainonKit: KitDef = {
     if (action.kind === 'ult') {
       const rt = gains(sim, u)
       if (rt.coreflame! < COREFLAME_CAP) return
+      if (!deployTerritory(sim, u)) return
       // 140804: the transformation consumes 12 Coreflame; excess is kept as overflow and
       // returned when the transformation ends (gainCoreflame caps it at +3, E6 opens the cap)
       rt.overflow = Math.max(0, rt.coreflame! - COREFLAME_CAP)
@@ -1208,7 +1222,6 @@ export const phainonKit: KitDef = {
       rt.scourge = 4 // Scourge on transformation (140805 #1)
       rt.ssActive = false
       rt.ssAwaited = 0
-      deployTerritory(sim, u)
       atkSurge(sim, u) // A3: entering combat -> +50% ATK
       // ATK+/MaxHP+ transform buffs on Phainon (Khaslana mirrors his boosted ATK)
       sim.removeBuff(u, 'ph_tatk')

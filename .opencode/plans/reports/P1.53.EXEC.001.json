@@ -1,0 +1,33 @@
+{
+  "checkId": "P1.53.EXEC.001",
+  "task": "P1.53 War Armor — проверить enemy state только как внешний триггер союзников.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/data/combat_mechanics.json#War Armor; docs/combat_mechanics/War Armor.md",
+  "expected": "War Armor is an unremovable enemy-only status. It decreases DMG taken by 10%, loses 1 stack per attack-target, deals massive Imaginary self-DMG plus action delay at 0 stacks, regenerates Energy for the ally that destroyed it, adds minor Imaginary DMG when attacked after destruction, and restores to maximum stacks at the end of the enemy's turn.",
+  "actual": "Probe confirmed raw definition, 10 raw enemy rows and 3 achievements. Generic warArmor passive reduced incoming damage by 10%; lost exactly one stack per attack-target, including split hits; destroyed at 0 stacks; paid 10% max HP self-DMG, 25% action delay and 6% attacker max Energy with custom options; removed mitigation and set the destroyed state; added 2% max HP Imaginary damage on later attacks; restored stacks and mitigation at the enemy's own turn end. Enemy-only trigger semantics held: no ally-side status was applied and Energy went to the attacking ally.",
+  "deviation": "No engine deviation found in scoped generic behavior. Profile coverage remains incomplete: raw carriers Furiae Praetor (Bug), Greatsword Guardian: Vanguard Wallbreaker and The Ravaged Unconquerable have no matching War Armor passive in core profiles; The Conquered has warArmor() outside the raw carrier list. Achievement effects are not modeled.",
+  "rootCause": "Behavior is centralized in the reusable EnemyPassive warArmor implementation, with onHitTaken from DamagePipeline.hitPost handling stack loss/shatter/post-shatter damage and onTurnEnd from enemyTurn handling restoration. No shared damage or target path needed a bypass.",
+  "fix": "No production change. Added tests/regression/war-armor.ts with 7 focused cases covering raw data, mitigation, stack loss, split hits, shatter payout, post-shatter damage and restoration.",
+  "verification": [
+    "rtk npm test -- war-armor: 7 cases, 0 failed",
+    "rtk npm test -- additional-dmg: 15 cases, 0 failed",
+    "rtk npm test -- safeguard: 11 cases, 0 failed",
+    "rtk npm test -- damage-mitigation: 8 cases, 0 failed",
+    "rtk npm test -- enemy-counter: 8 cases, 0 failed",
+    "rtk npm test -- hp-semantics: 15 cases, 0 failed",
+    "rtk npm test -- hp-change: 16 cases, 0 failed",
+    "rtk npm test -- energy: 17 cases, 0 failed",
+    "rtk npm test -- trigger-window: 5 cases, 0 failed",
+    "rtk npm test -- status-effect: 7 cases, 0 failed",
+    "rtk npm test -- profile-elites: 284 cases, 0 failed",
+    "rtk npm test -- profile-savage-god: 40 cases, 0 failed",
+    "rtk npm test -- boss-profile: 13 cases, 0 failed",
+    "rtk npm test -- mob-profiles: 167 cases, 0 failed",
+    "rtk npm test -- defense: 27 cases, 0 failed",
+    "rtk npm test: 3906 cases, 2 failed — same missing untracked reference/total_guide.txt baseline in regression/final-dmg-boost.ts and regression/follow-up-attack.ts; no P1.53 failures",
+    "rtk npm run verify: ALL SPECS PASSED; GEAR FIXTURES 229 specs, 0 failing requirement(s); REQUIREMENT COVERAGE 6365 rows, 6365 passed, 0 failed",
+    "rtk npx tsc --noEmit: TypeScript: No errors found",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

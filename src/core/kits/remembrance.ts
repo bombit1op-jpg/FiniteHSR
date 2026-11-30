@@ -877,12 +877,19 @@ function drainAllies(sim: SimApi, u: Unit, ctx: KitRuntime, pct: number, _exclud
 function applyTerritory(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const v = mult('castorice', 'ult', lv.ult)
-  for (const e of sim.livingEnemiesOf(u))
-    sim.addBuff(e, { id: 'cast_terr', name: 'Doomshriek, Dawn\'s Chime All-RES↓', mods: [{ stat: 'resAll', value: -v }], debuff: true })
-  sim.log(`Castorice deploys Lost Netherland: enemies DMG taken +${Math.round(v * 100)}%`)
+  sim.deployTerritory(u, {
+    id: `cast_terr:${u.id}`,
+    name: 'Lost Netherland',
+    apply: () => {
+      for (const e of sim.livingEnemiesOf(u))
+        sim.addBuff(e, { id: 'cast_terr', name: 'Doomshriek, Dawn\'s Chime All-RES↓', mods: [{ stat: 'resAll', value: -v }], debuff: true, provenance: { sourceKind: 'ability', abilityId: '140703', abilityName: 'Doomshriek, Dawn\'s Chime', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+      sim.log(`Castorice deploys Lost Netherland: enemies DMG taken +${Math.round(v * 100)}%`)
+    },
+  })
 }
 
 function removeTerritory(sim: SimApi, u: Unit): void {
+  sim.clearTerritory(`cast_terr:${u.id}`)
   for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'cast_terr')
 }
 

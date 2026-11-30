@@ -1,7 +1,7 @@
 import { isFieldUnit, type Unit } from '../entities/Unit'
 import type { Buff, Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
-import { defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
+import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
 import { elationHit, isElation, type CBStack } from '../../core/elation'
 import { autoDecide } from '../../core/autoai'
@@ -190,19 +190,7 @@ const p = this.turnPrologue(u)
   endTick(u: Unit): void {
     // tickOnSource buffs: duration counts down on the SOURCE's turn end, not the holder's
     // (Robin Pinion's Aria "decreases by 1 at the start of Robin's every turn")
-    if (!u.dead) {
-      for (const v of this.s.roster) {
-        if (v.dead || v === u) continue
-        const expiring = v.buffs.filter(b => b.tickOnSource && b.sourceId === u.id && b.turns !== undefined && b.turns !== Infinity)
-        for (const b of expiring) {
-          b.turns!--
-          if (b.turns! <= 0) {
-            v.buffs = v.buffs.filter(x => x !== b)
-            this.s.fireBuffExpire(v, b)
-          }
-        }
-      }
-    }
+    if (!u.dead) this.s.buffs.expireOnSource(u)
     // end-of-turn hooks: the unit's own kit + gear (Venture Forth Luminflux removal, DH Permanent, Hyacine After Rain)
     if (!u.dead) {
       this.s.kits.get(u.kitId ?? '')?.onTurnEnd?.(this.s, u, this.s.rt(u))
@@ -227,8 +215,9 @@ const p = this.turnPrologue(u)
         this.s.log(raw)
         this.s.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'expire', amount: pts, total: this.s.cbOf(u), turns: 0, stacks: (this.s.rt(u).cbStacks as CBStack[]).length }, raw })
         if (u.side !== 'ally' || u.kind !== 'char') continue
-        for (const [kid, kit] of this.s.kits) {
-          kit.onCbEnd?.(this.s, u, pts, this.s.runtimes.get(kid) ?? {})
+        for (const listener of this.s.kitListeners()) {
+          const kit = this.s.kits.get(listener.kitId!)
+          kit?.onCbEnd?.(this.s, u, pts, this.s.rt(listener))
         }
       }
     }
@@ -604,11 +593,12 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   }
 
   private enemyHit(src: Unit, target: Unit, baseDmg: number): void {
+    const weakenM = Math.max(0, 1 - buffSum(src.buffs, 'weaken'))
     const defM = defMultiplier(src.base.level, target.base.level, target, 0, src.buffs)
     const resM = resFactor(target, src.buffs, src.elem)
     const vulnM = vulnMult(target, src.elem, 'skill')
     const mitM = mitigationMult(target)
-    let dmg = Math.floor(baseDmg * defM * resM * vulnM * mitM)
+    let dmg = Math.floor(baseDmg * weakenM * defM * resM * vulnM * mitM)
     if (target.side === 'ally') dmg = Math.max(0, dmg - this.s.interceptPreShieldLoss(target, dmg, 'attack', src))
     dmg = absorbWithShields(this.s, target, dmg, baseDmg)
     if (target.side === 'ally') dmg = Math.max(0, dmg - this.s.interceptLoss(target, dmg, 'attack', src))

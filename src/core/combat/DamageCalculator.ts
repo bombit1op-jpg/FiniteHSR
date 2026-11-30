@@ -233,6 +233,7 @@ export function dealElationDamage(ctx: DmgContext, rng: () => number): DmgResult
 export function computeDotDamage(attacker: Unit, target: Unit, dot: DoT): number {
   const baseDmg = dot.baseDmg * (dot.stacks ?? 1)
   const boostM = dot.noDmgBoost ? 1 : dmgBoostMult(attacker.buffs, dot.elem, 'dot')
+  const weakenM = Math.max(0, 1 - sumMods(attacker.buffs, 'weaken'))
   const defM = defMultiplier(attacker.base.level, target.base.level, target, dot.defIgnore ?? 0, attacker.buffs)
   const resM = resFactor(target, attacker.buffs, dot.elem)
   const vulnM = vulnMult(target, dot.elem, 'dot')
@@ -240,7 +241,7 @@ export function computeDotDamage(attacker: Unit, target: Unit, dot: DoT): number
   const dotResM = Math.max(0, 1 - buffSum(target.buffs, 'dotRes'))
   const brokenM = target.maxToughness > 0 ? (target.broken ? 1.0 : 0.9) : 1.0
   const finalM = finalMult(attacker.buffs)
-  return Math.floor(baseDmg * boostM * defM * resM * vulnM * mitM * dotResM * brokenM * finalM)
+  return Math.floor(baseDmg * boostM * weakenM * defM * resM * vulnM * mitM * dotResM * brokenM * finalM)
 }
 
 /** Deterministic LCG rng. */

@@ -1,6 +1,6 @@
 import type { AbilityType, BaseStats, DmgType, GearConfig, RelicPiece, StatKey, Unit } from './entities/Unit'
 import type { Buff, DoT, Mod } from './effects/Buff'
-import type { SimApi } from './kit'
+import { isTrailblazeCompanion, type SimApi } from './kit'
 import { buffSum, eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
 import { coneLevelFactor } from './levelStats'
 
@@ -2589,9 +2589,8 @@ export const PLANAR_SETS: PlanarSet[] = [
     mods: [{ stat: 'critRate', value: 0.08 }],
     // entering combat: wearer + another teammate both Trailblaze Companions -> CRIT DMG +32%
     onStart: (sim, u) => {
-      const tbc = ['march7th', 'danheng', 'himeko', 'welt']
-      if (!tbc.includes(u.kitId!)) return
-      const mate = sim.units().some(x => x.side === 'ally' && x.kind === 'char' && x !== u && !x.dead && tbc.includes(x.kitId!))
+      if (!isTrailblazeCompanion(u.kitId)) return
+      const mate = sim.units().some(x => x.side === 'ally' && x.kind === 'char' && x !== u && !x.dead && isTrailblazeCompanion(x.kitId))
       if (mate) sim.addBuff(u, gearBuff('fallen', 'Fallen Star CRIT DMG', [{ stat: 'critDmg', value: 0.32 }], Infinity))
     },
   },

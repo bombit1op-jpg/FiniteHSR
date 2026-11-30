@@ -66,27 +66,27 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [x] **P1.41 Skill Point** — проверить gain/spend caps, hooks, turn counters.
 - [x] **P1.42 Speed** — проверить SPD buffs, action advance/delay, AV rounding, timeline order.
 - [x] **P1.43 Status Effect** — проверить все статусы из wiki, dispel/duration/source.
-- [ ] **P1.44 Summon** — проверить spawn/action/despawn/owner attribution.
-- [ ] **P1.45 Territory** — проверить zone/field lifetime, refresh/replace, enter/exit.
-- [ ] **P1.46 Toughness** — проверить toughness damage, WBE, pierce, break timing, multi-bar.
-- [ ] **P1.47 Trace** — проверить minor traces, stat bonuses, eidolon level boosts.
-- [ ] **P1.48 Trailblaze Companions** — проверить所有 companion variants.
-- [ ] **P1.49 True DMG** — проверить bypass и источники.
-- [ ] **P1.50 Type** — проверить elem weakness, type-specific buffs/debuffs, type tags.
-- [ ] **P1.51 Untargetable** — проверить target eligibility/fallback.
-- [ ] **P1.52 Vulnerability** — проверить cap, source/target side, elem/all/type vulnerability.
-- [ ] **P1.53 War Armor** — проверить enemy state только как внешний триггер союзников.
-- [ ] **P1.54 Weaken** — проверить outgoing damage weakening source-side.
-- [ ] **P1.55 Zone** — проверить zone как state object, precedence, wave persistence.
+- [x] **P1.44 Summon** — проверить spawn/action/despawn/owner attribution.
+- [x] **P1.45 Territory** — проверить zone/field lifetime, refresh/replace, enter/exit.
+- [x] **P1.46 Toughness** — проверить toughness damage, WBE, pierce, break timing, multi-bar.
+- [x] **P1.47 Trace** — проверить minor traces, stat bonuses, eidolon level boosts.
+- [x] **P1.48 Trailblaze Companions** — проверить所有 companion variants.
+- [x] **P1.49 True DMG** — проверить bypass и источники.
+- [x] **P1.50 Type** — проверить elem weakness, type-specific buffs/debuffs, type tags.
+- [x] **P1.51 Untargetable** — проверить target eligibility/fallback.
+- [x] **P1.52 Vulnerability** — проверить cap, source/target side, elem/all/type vulnerability.
+- [x] **P1.53 War Armor** — проверить enemy state только как внешний триггер союзников.
+- [x] **P1.54 Weaken** — проверить outgoing damage weakening source-side.
+- [x] **P1.55 Zone** — проверить zone как state object, precedence, wave persistence.
 
 ## P2. Engine trigger/buff architecture
 
-- [ ] **P2.01 EventBus fanout** — проверить все хуки и фильтры: who hears, attacker vs owner vs summon vs memosprite.
-- [ ] **P2.02 TriggerQueue windows** — проверить hit/attack/turn ordering и вложенные FUA.
-- [ ] **P2.03 Buff apply lifecycle** — fresh/stack/refresh/replace/expire/remove, events.
-- [ ] **P2.04 Buff provenance** — заполнять sourceKind/abilityId/abilitySlot/triggeredBy для всех новых баффов.
-- [ ] **P2.05 Buff lifetime** — owner/source clock, `tickOnSource`, Infinity, wave/cycle/battle scopes.
-- [ ] **P2.06 Conditional mods** — `whenAbility`, type/elem/state conditions, snapshot time.
+- [x] **P2.01 EventBus fanout** — проверить все хуки и фильтры: who hears, attacker vs owner vs summon vs memosprite.
+- [x] **P2.02 TriggerQueue windows** — проверить hit/attack/turn ordering и вложенные FUA.
+- [x] **P2.03 Buff apply lifecycle** — fresh/stack/refresh/replace/expire/remove, events.
+- [x] **P2.04 Buff provenance** — заполнять sourceKind/abilityId/abilitySlot/triggeredBy для всех новых баффов.
+- [x] **P2.05 Buff lifetime** — owner/source clock, `tickOnSource`, Infinity, wave/cycle/battle scopes.
+- [x] **P2.06 Conditional mods** — `whenAbility`, type/elem/state conditions, snapshot time.
 - [ ] **P2.07 Buff order in damage** — баффы, наложенные во время атаки, должны/не должны влиять на текущий хит по канону.
 - [ ] **P2.08 Debuff classification** — `isDebuff`, dispel categories, positive buff с плохим значением.
 - [ ] **P2.09 DoT provenance** — sourceId/sourceBe/defIgnore и наследование источника.
