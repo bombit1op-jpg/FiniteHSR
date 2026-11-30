@@ -68,6 +68,16 @@ export class BuffSystem {
       // trigger queue (spec §27) is the real fix and is not built yet.
       this.s.events.fireBuffApplied(u, cur ?? b, src)
     }
+    const carry = (ex: Buff): void => {
+      if (b.appliedById !== undefined) ex.appliedById = b.appliedById
+      if (b.sourceId !== undefined) ex.sourceId = b.sourceId
+      if (b.provenance !== undefined) ex.provenance = b.provenance
+      if (b.debuff !== undefined) ex.debuff = b.debuff
+      if (b.tickOnSource !== undefined) ex.tickOnSource = b.tickOnSource
+      if (b.unremovable !== undefined) ex.unremovable = b.unremovable
+      if (b.barrier !== undefined) ex.barrier = b.barrier
+      if (b.maxStacks !== undefined) ex.maxStacks = b.maxStacks
+    }
     const amplifyShield = (): void => {
       if (b.shield === undefined || !b.sourceId) return
       const provider = this.s.gearMap.get(b.sourceId)
@@ -89,8 +99,7 @@ export class BuffSystem {
       ex.stacks = Math.min(b.maxStacks, (ex.stacks ?? 1) + 1)
       ex.turns = b.turns
       if (b.mods.length) ex.mods = b.mods
-      if (b.appliedById !== undefined) ex.appliedById = b.appliedById
-      if (b.sourceId !== undefined) ex.sourceId = b.sourceId
+      carry(ex)
       this.rescaleSpeed(u, spdBefore)
       rec(ex.stacks, ex.turns, ex)
       emit('STACKED')
@@ -99,8 +108,7 @@ export class BuffSystem {
     if (ex) {
       ex.turns = b.turns ?? ex.turns
       if (b.mods.length) ex.mods = b.mods
-      if (b.appliedById !== undefined) ex.appliedById = b.appliedById
-      if (b.sourceId !== undefined) ex.sourceId = b.sourceId
+      carry(ex)
       if (b.shield !== undefined) {
         amplifyShield()
         ex.shield = b.shield

@@ -28,6 +28,7 @@ export interface Buff {
   maxStacks?: number
   /** when true, removed when source's turn ends instead of owner's (exempt from expireBuffs) */
   tickOnSource?: boolean
+  unremovable?: boolean
   sourceId?: string
   appliedById?: string
   /** true for enemy-side debuffs (Slow, Imprison, Weaken...) — dispel targets */

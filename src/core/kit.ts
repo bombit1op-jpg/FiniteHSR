@@ -210,8 +210,8 @@ export interface SimApi {
   removePreShieldLossInterceptor(fn: LossInterceptor): void
   interceptPreShieldLoss(u: Unit, dmg: number, kind?: LossKind, source?: Unit): number
 
-  /** remove the first debuff on u; emits DISPELLED + log; returns true if one was removed (Arlan E2, Sunday A6) */
-  dispel(u: Unit): boolean
+  /** remove the first removable debuff on u; emits DISPELLED + log; returns true if one was removed (Arlan E2, Sunday A6) */
+  dispel(u: Unit, by?: Unit): boolean
 
   /** deal fixed **True DMG** that ignores DEF/RES/mitigation/vuln (Tribbie E1 etc.).
    *  Applies hp directly, logs, runs kill check; does NOT fire onAfterAttack (no recursion). */

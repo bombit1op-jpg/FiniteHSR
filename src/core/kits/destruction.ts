@@ -649,7 +649,7 @@ export const arlanKit: KitDef = {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       // E2: Ult removes 1 debuff from Arlan
-      if (eid >= 2) sim.dispel(u)
+      if (eid >= 2) sim.dispel(u, u)
       const primary = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0]))
       // E6: HP ≤50% → Ult +20% and adjacent raised to main multiplier
       const six = eid >= 6 && lowHp(u)
@@ -668,7 +668,7 @@ export const arlanKit: KitDef = {
       hpCost(sim, u, u.maxHp * 0.15)
       refreshPain(sim, u, ctx)
       // E2: Skill removes 1 debuff from Arlan
-      if (eid >= 2) sim.dispel(u)
+      if (eid >= 2) sim.dispel(u, u)
       // E1: HP ≤50% → Skill DMG +10%
       const s = mult('arlan', 'skill', lv.skill) * (eid >= 1 && lowHp(u) ? 1.1 : 1)
       const t = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0]))

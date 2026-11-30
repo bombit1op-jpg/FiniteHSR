@@ -65,7 +65,7 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [x] **P1.40 Shield** — проверить apply/absorb/break/expire/source/order.
 - [x] **P1.41 Skill Point** — проверить gain/spend caps, hooks, turn counters.
 - [x] **P1.42 Speed** — проверить SPD buffs, action advance/delay, AV rounding, timeline order.
-- [ ] **P1.43 Status Effect** — проверить все статусы из wiki, dispel/duration/source.
+- [x] **P1.43 Status Effect** — проверить все статусы из wiki, dispel/duration/source.
 - [ ] **P1.44 Summon** — проверить spawn/action/despawn/owner attribution.
 - [ ] **P1.45 Territory** — проверить zone/field lifetime, refresh/replace, enter/exit.
 - [ ] **P1.46 Toughness** — проверить toughness damage, WBE, pierce, break timing, multi-bar.

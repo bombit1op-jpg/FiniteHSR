@@ -1133,7 +1133,7 @@ export const sundayKit: KitDef = {
       }
       // A6 "Haven in Palm": dispel 1 debuff from the target. EnemySpec.debuff (opening ally debuff)
       // + sim.dispel provide the observable primitive; dispel is a no-op when no debuff is present.
-      sim.dispel(t)
+      sim.dispel(t, u)
       // canon: Skill on The Beatified recovers 1 SP
       if (t.buffs.some(b => b.id === 'beatified')) { sim.gainSp(1); sim.log('Sunday: +1 SP (Skill on The Beatified)') }
       // canon: Harmony-path target cannot trigger the immediate action

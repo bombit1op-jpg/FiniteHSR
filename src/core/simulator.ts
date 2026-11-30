@@ -397,18 +397,18 @@ cfg: SimConfig
     }
   }
 
-  /** remove the first debuff on u (Arlan E2, Sunday A6); emits DISPELLED + debug line.
+  /** remove the first removable debuff on u (Arlan E2, Sunday A6); emits DISPELLED + debug line.
    *  Debug identity: debuffs are Buffs tagged by isDebuff() (§12), so no separate removal queue. */
-  dispel(u: Unit): boolean {
-    const i = u.buffs.findIndex(isDebuff)
+  dispel(u: Unit, by?: Unit): boolean {
+    const i = u.buffs.findIndex(b => isDebuff(b) && !b.unremovable)
     if (i < 0) { this.log(`${u.name}: no debuff to dispel`); return false }
     const b = u.buffs[i]
     u.buffs.splice(i, 1)
     this.logger.emit({
       type: 'DISPELLED',
-      source: b.sourceId ? this.find(b.sourceId)?.name : undefined,
+      source: by?.name ?? (b.sourceId ? this.find(b.sourceId)?.name : undefined),
       target: u.name,
-      sourceId: b.sourceId,
+      sourceId: by?.id ?? b.sourceId,
       targetId: u.id,
       payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id },
       provenance: b.provenance,
