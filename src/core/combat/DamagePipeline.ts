@@ -46,6 +46,7 @@ interface AttackContext {
   /** pressed ability this hit belongs to — captured at the attack boundary so a nested attack's
    *  context swap mid-chain cannot leak into the outer attack's `onAfterAttack` window (§13) */
   ability: AbilityType
+  hitIndex: number
 }
 
 /** Damage orchestration: turns one ability declaration into resolved hits.
@@ -100,7 +101,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     const ability = o.abilityType ?? this.s.pressedAbility(attacker.id) ?? deriveAbility(o.type)
     const frac = o.split
     if (frac && frac.length > 1) return this.hitSplit(attacker, target, o, frac, scope, ability)
-    const ctx: AttackContext = { attacker, target, o, frac: 1, first: true, last: true, multi: false, scope, ability }
+    const ctx: AttackContext = { attacker, target, o, frac: 1, first: true, last: true, multi: false, scope, ability, hitIndex: 1 }
     const part = this.hitDigit(ctx)
     this.hitPost(ctx, part.dmg, part.crit)
     return part.dmg
@@ -111,11 +112,11 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     let crit = false
     for (let i = 0; i < frac.length; i++) {
       if (target.dead) break
-      const part = this.hitDigit({ attacker, target, o, frac: frac[i], first: i === 0, last: i === frac.length - 1, multi: true, scope, ability })
+      const part = this.hitDigit({ attacker, target, o, frac: frac[i], first: i === 0, last: i === frac.length - 1, multi: true, scope, ability, hitIndex: i + 1 })
       dmg += part.dmg
       crit = crit || part.crit
     }
-    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability }, dmg, crit)
+    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability, hitIndex: 1 }, dmg, crit)
     return dmg
   }
 
@@ -149,12 +150,13 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
   }
 
   private hitDigitInner(ctx: AttackContext): { dmg: number; crit: boolean } {
-    const { attacker, target, o, frac, first, last, multi } = ctx
+    const { attacker, target, o, frac, first, last, multi, hitIndex } = ctx
     const elem = o.elem ?? attacker.elem
     const scaleStat = o.scaleStat ?? 'atk'
-    const statValue = o.statValue ?? (scaleStat === 'atk' ? eff(attacker).atk : scaleStat === 'hp' ? attacker.maxHp : eff(attacker).def)
     const L = this.s.logger
     if (L.on) L.beginHit()
+    o.onBeforeHit?.(target, hitIndex)
+    const statValue = o.statValue ?? (scaleStat === 'atk' ? eff(attacker).atk : scaleStat === 'hp' ? attacker.maxHp : eff(attacker).def)
     L.emit({ type: 'HIT_START', trace: 'HIT', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, attackType: o.type ?? 'skill', element: elem, payload: { label: o.label ?? o.type, frac, statValue, hpBefore: target.hp, maxToughness: target.maxToughness, toughDmg: o.toughDmg ?? 0 } })
     const hm = this.gearHitMods(attacker, target, o.afterAttackType ?? o.type ?? 'skill')
     if (hm.att.length) this.s.addBuff(attacker, { id: '_gearhm', name: 'Gear hit mods', mods: hm.att, turns: Infinity })
@@ -212,6 +214,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
       this.s.breaks.applyToughness(attacker, target, elem, o.toughDmg, (o.wbeBonus ?? 0) + wbe, pierce)
     }
     L.emit({ type: 'HIT_END', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, attackType: o.type ?? 'skill', element: elem, payload: { amount: r.dmg, hpAfter: target.hp, dead: target.hp <= 0 } })
+    o.onAfterHit?.(target, hitIndex)
     return { dmg: r.dmg, crit: r.crit }
   }
 

@@ -1,0 +1,22 @@
+{
+  "checkId": "P2.07.HIT.001",
+  "task": "P2.07 Buff order in damage — баффы, наложенные во время атаки, должны/не должны влиять на текущий хит по канону.",
+  "layer": "HIT",
+  "rawRef": "hsr-data/characters.json#Dan Heng • Imbibitor Lunae/skills/121304.desc; hsr-data/characters.json#Dan Heng • Imbibitor Lunae/ranks/1.desc; hsr-data/characters.json#Dan Heng • Imbibitor Lunae/skills/121301.notes; hsr-data/characters.json#Dan Heng • Imbibitor Lunae/skills/121303.notes",
+  "expected": "Righteous Heart is gained after each hit dealt during an attack: HIT_END before buff, then the buff affects later hits only. L10 gives +10% DMG per stack, cap 6; E1 raises cap by 4 and grants one extra stack per hit, so each hit grants two stacks.",
+  "actual": "Probe with L10 talent, eidolon 0/1, ATK 1000, crit disabled: trace.boost [0,0.1,0.2] for the 2-hit Basic; event order HIT_END → BUFF_APPLIED/BUFF_STACKED id=dhl_heart → next HIT_START, with 3 HIT_START, 3 HIT_END and 3 dhl_heart events. E1 trace.boost [0,0.2,0.4].",
+  "deviation": "Before fix: trace.boost [0,0,0] for eidolon 0 and E1, no dhl_heart event between hits; all Righteous Heart stacks were granted after the whole attack, so no hit inside the attack saw the buff.",
+  "rootCause": "src/core/combat/DamagePipeline.ts:150-214 had no per-digit before/after hook, so kits could not place a buff at HIT_END; src/core/kit.ts:359-391 HitOpts exposed no such hook; src/core/kits/destruction.ts pre-fix basic/ult paths added one bulk dhl_heart buff after all hits.",
+  "fix": "Added HitOpts.onBeforeHit/onAfterHit and AttackContext.hitIndex; DamagePipeline now invokes onAfterHit immediately after HIT_END and onBeforeHit before HIT_START/stat snapshot. DHIL grants Righteous Heart per main hit via onAfterHit, with two addBuff calls at E1 and cap 6+4.",
+  "verification": [
+    "P2.07.HIT.001 — rtk npm test -- buff-order: 6/6 (three Righteous Heart cases)",
+    "rtk npm test -- regression-manifest: 90/90",
+    "rtk npm test -- damage-boost: 8/8",
+    "rtk npm test: 4000 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

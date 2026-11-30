@@ -87,7 +87,7 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [x] **P2.04 Buff provenance** — заполнять sourceKind/abilityId/abilitySlot/triggeredBy для всех новых баффов.
 - [x] **P2.05 Buff lifetime** — owner/source clock, `tickOnSource`, Infinity, wave/cycle/battle scopes.
 - [x] **P2.06 Conditional mods** — `whenAbility`, type/elem/state conditions, snapshot time.
-- [ ] **P2.07 Buff order in damage** — баффы, наложенные во время атаки, должны/не должны влиять на текущий хит по канону.
+- [x] **P2.07 Buff order in damage** — баффы, наложенные во время атаки, должны/не должны влиять на текущий хит по канону.
 - [ ] **P2.08 Debuff classification** — `isDebuff`, dispel categories, positive buff с плохим значением.
 - [ ] **P2.09 DoT provenance** — sourceId/sourceBe/defIgnore и наследование источника.
 - [ ] **P2.10 Attack identity** — `attackNo` vs `attackAct`, noSeq, retyped hits, multi-hit.

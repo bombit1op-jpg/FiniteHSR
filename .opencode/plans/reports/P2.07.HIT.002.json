@@ -1,0 +1,23 @@
+{
+  "checkId": "P2.07.HIT.002",
+  "task": "P2.07 Buff order in damage — баффы, наложенные во время атаки, должны/не должны влиять на текущий хит по канону.",
+  "layer": "HIT",
+  "rawRef": "hsr-data/characters.json#Dan Heng • Imbibitor Lunae/skills/121302.desc; hsr-data/characters.json#Dan Heng • Imbibitor Lunae/skills/121302.levels.10.params; hsr-data/characters.json#Dan Heng • Imbibitor Lunae/skills/121310.notes; hsr-data/characters.json#Dan Heng • Imbibitor Lunae/skills/121312.notes; hsr-data/characters.json#Dan Heng • Imbibitor Lunae/ranks/4.desc",
+  "expected": "Divine Spear/Fulgurant Leap gain one Outroar stack before every hit starting from the fourth hit, so the stack affects the current hit. L10 gives +12% CRIT DMG per stack, max 4, until end of turn; E4 extends the buff through next turn. Primary hit counts are 5 and 7.",
+  "actual": "Probe with L10 skill, eidolon 0, base CRIT DMG 0.5, crit disabled: 7-hit Fulgurant Leap trace.critDmg delta [0,0,0,0.12,0.24,0.36,0.48]; event order HIT_END[2] → BUFF_APPLIED/BUFF_STACKED id=dhl_outroar → HIT_START[3], then HIT_END[3] → buff → HIT_START[4], with 7 HIT_START, 7 HIT_END and 4 dhl_outroar events.",
+  "deviation": "Before fix: trace.critDmg delta [0,0,0,0,0,0,0]; all Outroar stacks were added after the whole Basic, so no fourth-or-later hit saw the CRIT DMG. Divine Spear was also authored as one unsplit engine hit despite raw 20%×5.",
+  "rootCause": "src/core/combat/DamagePipeline.ts:150-214 had no pre-hit hook, so a per-hit buff could not be resolved before HIT_START and stat snapshot; src/core/kit.ts:359-391 HitOpts exposed no such hook; src/core/kits/destruction.ts pre-fix added bulk dhl_outroar after all hits and used split: null for Divine Spear.",
+  "fix": "Added HitOpts.onBeforeHit with hitIndex; DamagePipeline invokes it after beginHit but before statValue/HIT_START/DAMAGE_CALCULATED. DHIL grants Outroar from hitIndex >= 4 via onBeforeHit, uses generic critDmg mods from raw skill value, and Divine Spear now uses split [0.2,0.2,0.2,0.2,0.2].",
+  "verification": [
+    "P2.07.HIT.002 — rtk npm test -- buff-order: 6/6 (three Outroar cases)",
+    "rtk npm run verify -- danhengil --golden then rtk npm run verify -- danhengil: 57/57 requirements, DIVERGED 0",
+    "rtk npm test -- regression-manifest: 90/90",
+    "rtk npm test -- damage-boost: 8/8",
+    "rtk npm test: 4000 cases, 0 failed",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk npx --no-install tsc --noEmit: only 4 pre-existing sharp TS2307 errors; no new TS errors",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

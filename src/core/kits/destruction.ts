@@ -406,14 +406,33 @@ function levelsOf_danhengil(ctx: { levels?: AbilityLevels }): AbilityLevels {
   return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
 }
 
-interface StageInfo { slot: string; hits: number; label: string; split: number[] | null }
+interface StageInfo { slot: string; label: string; split: number[] | null }
 
 const STAGES: StageInfo[] = [
-  { slot: 'basic', hits: 2, label: 'Beneficent Lotus', split: [0.3, 0.7] },
-  { slot: 'basic_en', hits: 3, label: 'Transcendence', split: [0.33, 0.33, 0.34] },
-  { slot: 'basic_en_a2', hits: 5, label: 'Divine Spear', split: null },
-  { slot: 'basic_en_a3', hits: 7, label: 'Fulgurant Leap', split: [0.142, 0.142, 0.142, 0.142, 0.142, 0.142, 0.148] },
+  { slot: 'basic', label: 'Beneficent Lotus', split: [0.3, 0.7] },
+  { slot: 'basic_en', label: 'Transcendence', split: [0.33, 0.33, 0.34] },
+  { slot: 'basic_en_a2', label: 'Divine Spear', split: [0.2, 0.2, 0.2, 0.2, 0.2] },
+  { slot: 'basic_en_a3', label: 'Fulgurant Leap', split: [0.142, 0.142, 0.142, 0.142, 0.142, 0.142, 0.148] },
 ]
+
+function gainDhlHeart(sim: SimApi, u: Unit, lv: AbilityLevels, eid: number): void {
+  const cap = 6 + (eid >= 1 ? 4 : 0)
+  const add = (): void => {
+    sim.addBuff(u, {
+      id: 'dhl_heart', name: 'Righteous Heart', mods: [{ stat: 'dmgAll', value: mult('danhengil', 'talent', lv.talent) }],
+      turns: 1, stacks: 1, maxStacks: cap,
+    })
+  }
+  add()
+  if (eid >= 1) add()
+}
+
+function gainDhlOutroar(sim: SimApi, u: Unit, lv: AbilityLevels, eid: number): void {
+  sim.addBuff(u, {
+    id: 'dhl_outroar', name: 'Dracore Libre', mods: [{ stat: 'critDmg', value: mult('danhengil', 'skill', lv.skill) }],
+    turns: eid >= 4 ? 2 : 1, stacks: 1, maxStacks: 4,
+  })
+}
 
 export const danhengilKit: KitDef = {
   id: 'danhengil',
@@ -458,19 +477,12 @@ export const danhengilKit: KitDef = {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       const primary = enemies[0]
-      sim.hitBlast(u, primary,
-        { type: 'ult', mult: mult('danhengil', 'ult', lv.ult), toughDmg: 20, label: "Azure's Aqua Ablutes All", split: [0.3, 0.3, 0.4] },
+      const main: HitOpts = { type: 'ult', mult: mult('danhengil', 'ult', lv.ult), toughDmg: 20, label: "Azure's Aqua Ablutes All", split: [0.3, 0.3, 0.4], onAfterHit: () => gainDhlHeart(sim, u, lv, eid) }
+      sim.hitBlast(u, primary, main,
         { type: 'ult', mult: mult('danhengil', 'ult_a2', lv.ult), toughDmg: 10, label: "Azure's Aqua (adj)", split: [0.3, 0.3, 0.4] },
       )
       // gain 2 Squama (E2: +1), cap 3
       ctx.squama = Math.min(3, squama + 2 + (eid >= 2 ? 1 : 0))
-      // Righteous Heart: 3 ult hits = 3 stacks (E1: +1/hit, cap 10); DMG+ per stack (canon talent per hit)
-      const uCap = 6 + (eid >= 1 ? 4 : 0)
-      const uStacks = Math.min(uCap, 3 * (eid >= 1 ? 2 : 1))
-      sim.addBuff(u, {
-        id: 'dhl_heart', name: 'Righteous Heart', mods: [{ stat: 'dmgAll', value: mult('danhengil', 'talent', lv.talent) }],
-        turns: 1, stacks: uStacks, maxStacks: uCap,
-      })
       // +5 energy from castUlt
       // E2 (post-ult 100% action advance): real sim.advance. In auto mode DHIL ults at his own
       // turn start (charTurn) — his AV is already 0, so the advance is inert and endTick re-arms
@@ -502,8 +514,9 @@ export const danhengilKit: KitDef = {
       if (cost - use > 0) sim.spendSp(cost - use)
     }
     const st = STAGES[stage]
-    const main: { type: 'basic'; mult: number; toughDmg: number; label: string; split?: number[] } = { type: 'basic', mult: mult('danhengil', st.slot, lv.basic), toughDmg: 15, label: st.label }
+    const main: HitOpts = { type: 'basic', mult: mult('danhengil', st.slot, lv.basic), toughDmg: 15, label: st.label, onAfterHit: () => gainDhlHeart(sim, u, lv, eid) }
     if (st.split) main.split = st.split
+    if (stage >= 2) main.onBeforeHit = (_target, hitIndex) => { if (hitIndex >= 4) gainDhlOutroar(sim, u, lv, eid) }
     if (stage >= 2) {
       const adjSlot = stage === 2 ? 'basic_en_a2_adj' : 'basic_en_a3_adj'
       const adj: { type: 'basic'; mult: number; toughDmg: number; label: string; split?: number[] } = { type: 'basic', mult: mult('danhengil', adjSlot, lv.basic), toughDmg: 7.5, label: `${st.label} (adj)` }
@@ -515,23 +528,7 @@ export const danhengilKit: KitDef = {
     sim.gainEnergy(u, [20, 30, 35, 40][stage])
     if (stage === 0) sim.gainSp(1) // beneficent Lotus restores 1 SP (canon bp_add 1)
 
-    // Righteous Heart: 1 stack per hit, DMG+ per stack, until end of turn (E1: +1/hit, cap 10)
-    const heartCap = 6 + (eid >= 1 ? 4 : 0)
-    const heartStacks = Math.min(heartCap, st.hits * (eid >= 1 ? 2 : 1))
-    if (heartStacks > 0)
-      sim.addBuff(u, {
-        id: 'dhl_heart', name: 'Righteous Heart', mods: [{ stat: 'dmgAll', value: mult('danhengil', 'talent', lv.talent) }],
-        turns: 1, stacks: heartStacks, maxStacks: heartCap,
-      })
-    // Outroar: from 4th hit of Spear(5h)/Leap(7h), CRIT DMG per stack (E4: lasts through next turn)
-    if (stage >= 2) {
-      const outroarStacks = stage === 2 ? 2 : 4
-      sim.addBuff(u, {
-        id: 'dhl_outroar', name: 'Dracore Libre', mods: [{ stat: 'critDmg', value: mult('danhengil', 'skill', lv.skill) }],
-        turns: eid >= 4 ? 2 : 1, stacks: outroarStacks, maxStacks: 4,
-      })
-      if (stage === 3) sim.removeBuff(u, 'dhl_e6') // E6 consumed by Fulgurant Leap
-    }
+    if (stage === 3) sim.removeBuff(u, 'dhl_e6') // E6 consumed by Fulgurant Leap
     ctx.stage = 0
   },
   onAllyUlt(sim, _ally, ctx) {

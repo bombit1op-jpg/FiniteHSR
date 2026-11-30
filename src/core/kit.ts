@@ -387,6 +387,8 @@ export interface HitOpts {  type: DmgType
   label?: string
   /** fires when the hit lands a critical strike (Dan Heng skill Slow) */
   onCrit?: (target: Unit) => void
+  onBeforeHit?: (target: Unit, hitIndex: number) => void
+  onAfterHit?: (target: Unit, hitIndex: number) => void
   /** damage distribution across the attack's visible digits (sums to 1); each digit
    *  rolls its own crit. digit i deals `mult × split[i]` (flat goes to the last digit).
    *  Toughness is applied once on the first digit; `onAfterAttack` and other
