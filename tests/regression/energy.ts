@@ -87,6 +87,25 @@ export default (): Case[] => {
     { before, after: la.energy, max: la.maxEnergy },
     { before: 0, after: 0, max: 0 }))
 
+  // §7 special-resource ult consumption: below the cap the ult is a no-op; at the cap it resets
+  // the gauge to 0 and marks the cast (ultCastSeq) — the custom gauge never touches Energy.
+  const ultConsume = prepareBattle({ team: [{ kitId: 'acheron', energyStartFrac: 1 }], enemy, cycles: 1, seed: 7 })
+  ultConsume.initBattle()
+  const uc = ultConsume.roster.find(u => u.kitId === 'acheron')!
+  const ucCtx = ultConsume.rt(uc)
+  const ucKit = ultConsume.kits.get('acheron')!
+  const energyBefore = uc.energy
+  ucCtx.sd = 4
+  ucKit.perform(ultConsume, uc, { kind: 'ult' }, ucCtx)
+  const belowCap = ucCtx.sd as number
+  ucCtx.sd = 9
+  ucKit.perform(ultConsume, uc, { kind: 'ult' }, ucCtx)
+  const afterUlt = ucCtx.sd as number
+  const castSeq = (ucCtx.ultCastSeq as number) ?? 0
+  cases.push(t.eq('P2.13.EXEC.001 special-gauge ult consumes at cap, no-ops below, never touches Energy',
+    { belowCap, afterUlt, castSeq, energyBefore, energyAfter: uc.energy },
+    { belowCap: 4, afterUlt: 0, castSeq: 1, energyBefore: 0, energyAfter: 0 }))
+
   const c = run({
     team: [
       { kitId: 'acheron', energyStartFrac: 1 },

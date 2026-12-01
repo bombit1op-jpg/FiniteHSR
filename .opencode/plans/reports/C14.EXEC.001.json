@@ -1,0 +1,18 @@
+{
+  "checkId": "C14.EXEC.001",
+  "task": "C14 kafka — full reaudit: DoT detonation, Shock, FUA, Thorns, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Kafka: 1100501 Basic (2 hits 50/50), 1100502 Skill (primary 3 hits 20/30/50 + adj; detonate DoTs #2 primary/#4 adj), 1100503 Ult (AoE +100% Shock + detonate #5), 1100504 Talent (ally attack → FUA 6 hits 15×5+25% + Shock; ≤#5 2 uses, +1 regained at Kafka turn end), 1100507 Technique; traces Torture/Plunder/Thorns (Ult restores 1 FUA count + FUA detonates DoTs 80%); ranks E1-E6; src/core/kits/nihility.ts#455-642; tests/regression/kafka.ts",
+  "expected": "Everything matches raw, including A6 Thorns: 'After using Ultimate, restores the triggerable count of the Talent's Follow-Up ATK by 1' (in addition to enabling 80% DoT detonation on the FUA).",
+  "actual": "Added the missing Thorns clause: the Ultimate now restores 1 triggerable Follow-Up count (ctx.fuUses = max(0, fuUses - 1)) in addition to setting the 80% FUA detonation flag. Added tests/regression/kafka.ts. No golden divergence (happy-path traces unaffected).",
+  "deviation": "Before: A6 Thorns only enabled the 80% DoT detonation on the FUA; the '+1 triggerable Follow-Up count after Ult' was missing.",
+  "rootCause": "The Ult branch set ctx.thorns but did not restore a consumed FUA trigger count.",
+  "fix": "src/core/kits/nihility.ts kafka Ult: `ctx.fuUses = Math.max(0, (ctx.fuUses ?? 0) - 1)` alongside `ctx.thorns = true`. tests/regression/kafka.ts added.",
+  "verification": [
+    "C14.EXEC.001 — rtk npm test -- kafka: 1/1 pass (Ult restores 1 FUA count)",
+    "rtk npm run verify -- kafka: 3 specs, 67/67 requirements, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4088 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

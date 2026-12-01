@@ -98,6 +98,22 @@ export function resolveTargets(ctx: TargetContext): TargetSelection {
     return { targets: [picked], rule: 'random', reason: 'uniform random', candidates: names, weights, rngRoll: roll }
   }
 
+  // blast: pick primary via forced/aggro (like single), hitBlast will hit all enemies as adjacent.
+  // Subsequent effects (dot/debuff) only apply to primary for RNG compatibility with golden traces.
+  if (ctx.rule === 'blast') {
+    if (candidates.length === 1) {
+      return { targets: [candidates[0]!], rule: 'blast', reason: 'blast — only one candidate', candidates: names, weights }
+    }
+    const roll = ctx.rng()
+    const primary = weightedPick(candidates, weights, roll)
+    return {
+      targets: [primary],
+      rule: 'blast',
+      reason: `blast — primary ${primary.name} (weights ${weights.join(',')})`,
+      candidates: names, weights, rngRoll: roll,
+    }
+  }
+
   // default: weighted aggro (covers 'single', 'aggro', 'weighted_aggro')
   const roll = ctx.rng()
   return {

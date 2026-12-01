@@ -255,10 +255,10 @@
       "assertion": {
         "assert": "count",
         "of": {
-          "type": "BUFF_APPLIED",
-          "payload": {
-            "id": "besotted"
-          }
+            "type": "DEBUFF_APPLIED",
+            "payload": {
+              "id": "besotted"
+            }
         },
         "value": 3
       },
@@ -273,8 +273,9 @@
       "assertion": {
         "assert": "count",
         "of": {
-          "type": "BUFF_REFRESHED",
-          "source": "Gallagher"
+            "type": "DEBUFF_REFRESHED",
+            "source": "Gallagher",
+            "payload": { "id": "besotted" }
         },
         "value": 3
       },

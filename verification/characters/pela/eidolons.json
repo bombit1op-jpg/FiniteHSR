@@ -369,11 +369,11 @@
       "fixtures": [
         "e4"
       ],
-      "claim": "The E4 debuff carries vuln:Ice 0.12 (canon ranks/4).",
+      "claim": "The E4 debuff lowers the enemy's Ice RES by 12% (resRed:Ice) — canon ranks/4 'reduce the target enemy's Ice RES by 12%'.",
       "assertion": {
         "assert": "buffStat",
         "id": "pela_e4",
-        "stat": "vuln:Ice",
+        "stat": "resRed:Ice",
         "value": 0.12
       }
     },

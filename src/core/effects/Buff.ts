@@ -29,6 +29,9 @@ export interface Buff {
   /** when true, removed when source's turn ends instead of owner's (exempt from expireBuffs) */
   tickOnSource?: boolean
   unremovable?: boolean
+  /** E2-style one-shot debuff block: while > 0, the next debuff application on the owner is resisted
+   *  and this is decremented (Lynx E2 "Survival Response" resists debuff application 1 time). */
+  debuffResist?: number
   sourceId?: string
   appliedById?: string
   /** true for enemy-side debuffs (Slow, Imprison, Weaken...) — dispel targets */

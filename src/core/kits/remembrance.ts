@@ -5,6 +5,7 @@ import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { buffSum, eff } from '../combat/StatResolver'
+import { enemyDefenseOf } from '../enemy/defense'
 
 // ===== aglaea  (was aglaea.ts) =====
 function lowestHp(sim: SimApi, u: Unit): Unit | undefined {
@@ -143,6 +144,8 @@ function summonGm(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   }
   const grt = sim.rt(gmU)
   grt.ownerId = u.id
+  // Ult: "Garmentmaker is immune to Crowd Control debuffs" — block debuff application on the summon.
+  enemyDefenseOf(gmU).defense.controlImmune = true
   refreshGm(sim, u, gmU, ctx)
   // Memosprite Talent "The Speeding Summer": summoned → GM action advances 100%
   sim.registerUnit(gmU)
@@ -563,6 +566,8 @@ function summonIca(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   const crt = sim.rt(icaU)
   crt.ownerId = u.id
   icaU.critOwner = u
+  // Memosprite Talent: Little Ica is immune to debuffs.
+  enemyDefenseOf(icaU).defense.controlImmune = true
   refreshIca(sim, u, icaU, ctx)
   sim.registerUnit(icaU)
   sim.fireMemospriteSummon(u)
@@ -642,7 +647,7 @@ export const hyacineKit: KitDef = {
   },
   onStart(sim, u, ctx) {
     sim.addBuff(u, { id: 'hy_cr', name: 'Gloomy Grin', mods: [{ stat: 'critRate', value: 1.0 }], turns: Infinity } as never)
-    // A2 Stormy Caress: +50% Effect RES (unconditional part; the dispel half is a no-op — allies carry no debuffs).
+    // A2 Stormy Caress: +50% Effect RES (the "dispel 1 debuff from all allies" half fires in perform's Skill/Ult).
     sim.addBuff(u, { id: 'hy_a2', name: 'Stormy Caress', mods: [{ stat: 'effRes', value: 0.5 }], turns: Infinity } as never)
     refreshTempestuous(sim, u, undefined, ctx)
   },
@@ -664,6 +669,8 @@ export const hyacineKit: KitDef = {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       const ica = summonIca(sim, u, ctx)
+      // A2 Stormy Caress: Skill/Ultimate dispel 1 debuff from ALL ally targets.
+      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
       healAlliesExceptIca(sim, u, Math.round(eff(u).hp * mult('hyacine', 'ult', lv.ult)) + Math.round(mult('hyacine', 'ult_flat', lv.ult)), ica ? Math.round(eff(u).hp * mult('hyacine', 'ult_a2', lv.ult)) + Math.round(mult('hyacine', 'ult_a2_flat', lv.ult)) : 0, ctx)
       rt.afterRain = mult('hyacine', 'ult_turns', lv.ult)
       applyAfterRainHp(sim, u, ctx, eid)
@@ -677,6 +684,8 @@ export const hyacineKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const ica = summonIca(sim, u, ctx)
+      // A2 Stormy Caress: Skill/Ultimate dispel 1 debuff from ALL ally targets.
+      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
       healAlliesExceptIca(sim, u, Math.round(eff(u).hp * mult('hyacine', 'skill', lv.skill)) + Math.round(mult('hyacine', 'skill_flat', lv.skill)), ica ? Math.round(eff(u).hp * mult('hyacine', 'skill_a2', lv.skill)) + Math.round(mult('hyacine', 'skill_a2_flat', lv.skill)) : 0, ctx)
       sim.log(`${u.name} Skill: heals all`)
       // <automatically casts "Rainclouds, Time to Go!" immediately after Hyacine uses an ability> — After Rain only.

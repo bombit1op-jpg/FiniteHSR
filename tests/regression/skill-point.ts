@@ -62,6 +62,8 @@ export default function (): Case[] {
   const rinGem = Number(rin.sim.rt(rin.u).gem ?? 0)
 
   const sparkle = mk('sparkle')
+  // Figment is an enemy-side DMG-taken debuff — needs a living enemy to land on
+  sparkle.sim.addEnemy({ name: 'Foe', hp: 1_000_000, spd: 90, level: 80, toughness: 60, weaknesses: [] })
   sparkle.sim.maxSp = 5
   sparkle.sim.gainSp(2)
   sparkle.sim.spendSp(3)

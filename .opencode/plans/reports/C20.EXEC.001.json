@@ -1,0 +1,18 @@
+{
+  "checkId": "C20.EXEC.001",
+  "task": "C20 danhengil — full reaudit: Squama, enhanced basics (stages), Righteous Heart, Outroar, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Dan Heng • Imbibitor Lunae: 121301 Beneficent Lotus (2 hits 30/70), 121308 Transcendence (3 hits), 121310 Divine Spear (5 hits + adj from 4th), 121312 Fulgurant Leap (7 hits + adj from 4th), 121302 Dracore Libre (enhance 1/2/3 SP), 121303 Ult (3 hits 30/30/40 + Squama), 121304 Talent (Righteous Heart per hit, max 6), 121307 Technique; traces Star Veil/Aqua Reign/Jolt Anew; ranks E1 (+4 cap, extra stack) / E2 (+1 Squama, advance) / E4 (Outroar 2t) / E6 (ally ult → Fulgurant Leap RES PEN); src/core/kits/destruction.ts#445-586; tests/regression/danhengil.ts",
+  "expected": "Stage 0/1/2/3 basics are 2/3/5/7 hits; enhanced stages cost 1/2/3 SP, offset by Squama (equivalent SP); Outroar from the 4th hit; Righteous Heart per hit (E1 +4 cap & extra stack); Ult 3 hits + Squama (+E2 +1 & advance); E6 Fulgurant Leap RES PEN from ally Ults.",
+  "actual": "Full reaudit: implementation matches (stages, SP/Squama offset, Outroar per hit, Righteous Heart per hit + E1, Ult Squama + E2 advance, E6 resPen consumed on Fulgurant Leap). Added tests/regression/danhengil.ts. No production change; no golden divergence.",
+  "deviation": "None.",
+  "rootCause": "Not a defect.",
+  "fix": "No production code change. Added tests/regression/danhengil.ts (3 cases: Fulgurant Leap 7 hits; Squama offsets 1 SP; 2 SP paid).",
+  "verification": [
+    "C20.EXEC.001 — rtk npm test -- danhengil: 3/3 pass",
+    "rtk npm run verify -- danhengil: 3 specs, 57/57 requirements, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4110 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

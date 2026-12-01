@@ -1,0 +1,18 @@
+{
+  "checkId": "P2.15.EXEC.001",
+  "task": "P2.15 Event stream completeness — every trigger must be visible in log/events.",
+  "layer": "EXEC",
+  "rawRef": "reference guide §13 event bus / §35-36 audit; src/core/battle/Invariants.ts (verifyInvariants: roster bounds, action pairing, dead-actor, monotonic ids); src/core/battlelog.ts (EventType incl. RESOURCE_CHANGED, EXTRA_TURN); src/core/simulator.ts#498,645 (EXTRA_TURN), #272-277 (log→NOTE); src/core/effects/DotSystem.ts (DOT_APPLIED); tests/regression/event-stream.ts",
+  "expected": "A representative battle surfaces every core trigger as a structured event, not only as free-text log: BATTLE_START/END, ACTION_START/END, ABILITY_USED, HIT_START, DAMAGE_DEALT, ENERGY_GAIN, SP_GAIN/SP_LOSS, TOUGHNESS_DAMAGE, BUFF_APPLIED. Event ids are strictly monotonic; the §27/§35 invariants hold (ACTION_START paired with ACTION_END per source, no dead-actor ACTION_START, roster HP/Energy/Toughness/AV in range). Special resources that only log (Slashed Dream/Newbud/Coreflame/Flying Aureus) remain log/NOTE-visible, consistent with the P2.13 deviation.",
+  "actual": "Confirmed the structured stream covers all core categories and the invariant system enforces stream integrity. Added tests/regression/event-stream.ts: a Seele+Bronya vs a Quantum-weak enemy battle asserts every core category is present, event ids strictly monotonic, logger.verify() clean (action pairing / dead-actor / roster bounds), and per-slot ability usage observable in ABILITY_USED. No production change needed — the log/event coverage already holds.",
+  "deviation": "No correctness deviation. Structured RESOURCE_CHANGED is emitted for Certified Banger and Corrosion only; character gauges are log/NOTE-visible (deliberate, mirrored in the P2.13 report and pinned by P1.26.LOG.001's no-ENERGY-event assertion). Expanding RESOURCE_CHANGED would shift the golden event skeleton for the six special-resource kits and is a separate observability enhancement, not a completeness defect (the trigger is still visible in the log).",
+  "rootCause": "Not a defect. The audit confirms every core trigger emits a structured event and the integrity invariants are enforced by BattleLogger.verify().",
+  "fix": "No production code change. Added tests/regression/event-stream.ts as a category-level completeness + integrity guard (4 cases).",
+  "verification": [
+    "P2.15.EXEC.001 — rtk npm test -- event-stream: 4/4 pass",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 3993 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

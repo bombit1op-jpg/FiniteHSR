@@ -1,5 +1,6 @@
 import type { AbilityType, BaseStats, DmgType, GearConfig, RelicPiece, StatKey, Unit } from './entities/Unit'
 import type { Buff, DoT, Mod } from './effects/Buff'
+import { adoptDotSource } from './effects/DotSystem'
 import { isTrailblazeCompanion, type SimApi } from './kit'
 import { buffSum, eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
 import { coneLevelFactor } from './levelStats'
@@ -530,7 +531,7 @@ export const LIGHT_CONES: LightCone[] = [
     id: 'in_the_name', name: 'In the Name of the World', rarity: 5, path: 'Nihility',
     hp: 1058, atk: 582, def: 463,
     hitMods: (_s, _u, target, _type, si) =>
-      (target.dots.length > 0 || target.buffs.some(b => b.mods.some(m => /down|Red$|vuln|Taken/i.test(m.stat))))
+      (target.dots.length > 0 || target.buffs.some(isDebuff))
         ? [{ stat: 'dmgAll', value: 0.24 + 0.04 * (si - 1) }] : [],
     onSpSpend: (sim, u, _sp, si) => sim.addBuff(u, gearBuff('itnw_ehr', 'World EHR', [{ stat: 'ehr', value: 0.18 + 0.04 * (si - 1) }], Infinity)),
     onAfterSkill: (sim, u, _t, si) => {
@@ -1377,7 +1378,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
       const rt = sim.rt(u)
       if (rt.rdDispelAtk === sim.attackNo()) return
       rt.rdDispelAtk = sim.attackNo()
-      const hostile = target.buffs.find(b => !b.debuff)
+      const hostile = target.buffs.find(b => !isDebuff(b))
       if (hostile) { sim.removeBuff(target, hostile.id); sim.log(`${u.name} Return to Darkness: dispelled ${hostile.name}`) }
     },
   },
@@ -1592,7 +1593,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
       const dmg = Math.floor(eff(u).def * (0.4 + 0.1 * (si - 1)))
       sim.applyDebuff(u, attacker, 1.0, () => {
         const ex = attacker.dots.find(d => d.kind === 'Burn')
-        if (ex) { ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg); ex.sourceId = u.id; (ex as DoT & { sourceUnit?: Unit }).sourceUnit = u }
+        if (ex) { ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg); adoptDotSource(ex, u) }
         else sim.applyDot(attacker, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg, sourceId: u.id, sourceUnit: u } as DoT & { sourceUnit?: Unit })
       }, 'Trend Burn', 'Burn')
     },
@@ -1694,7 +1695,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
     mods: si => [{ stat: 'critDmg', value: 0.20 + 0.03 * (si - 1) }],
     hitMods: (sim, u, target, type, si) => {
       const per = 0.08 + 0.01 * (si - 1)
-      const out: Mod[] = [{ stat: 'critDmg', value: Math.min(3, target.buffs.filter(b => b.debuff).length) * per }]
+      const out: Mod[] = [{ stat: 'critDmg', value: Math.min(3, target.buffs.filter(isDebuff).length) * per }]
       if (type === 'fua' && sim.hasBuff(u, 'disputation')) out.push({ stat: 'defIgnore', value: 0.24 + 0.04 * (si - 1) })
       return out
     },

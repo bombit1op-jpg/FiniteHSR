@@ -4,6 +4,7 @@ import { decideByPattern, levelsOf, manualTarget, type KitDef, type KitRuntime, 
 import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { lowestHpEnemy } from './hunt'
+import { adoptDotSource } from '../effects/DotSystem'
 import { eff } from '../combat/StatResolver'
 import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
@@ -103,10 +104,12 @@ export const bronyaKit: KitDef = {
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
-      const f = mainDps(sim, u, ctx)
-      if (!f) return
+      // 110102: target = chosen ally, default the main DPS; with no other ally Bronya targets herself
+      // (she then simply cannot take the immediate action again).
+      const f = mainDps(sim, u, ctx) ?? u
       const t = manualTarget(sim, action, f)
       sim.markAlliedTarget(t)
+      sim.dispel(t, u) // 110102: "Dispels a debuff from a single ally"
       // E6: DMG boost lasts 1 extra turn
       sim.addBuff(t, { id: 'bronya_dmg', name: 'Combat Redeployment', mods: [{ stat: 'dmgAll', value: mult('bronya', 'skill', lv.skill) }], turns: eid >= 6 ? 2 : 1 })
       // E1: 50% fixed chance to recover the SP (1-turn cooldown)
@@ -203,27 +206,25 @@ export const sparkleKit: KitDef = {
       // overflow → Mask (recorded SP, up to #5=10), drained on each ally turn start
       const overflow = spRec - gained
       if (overflow > 0) ctx.mask = Math.min(10, ((ctx.mask as number) ?? 0) + overflow)
-      // #4: Cipher lasts 3 turns
+      // #4: Cipher lasts 3 turns. Cipher is an ALLY marker: while held it amplifies the Talent's
+      // Figment (enemy DMG-taken) by #3 f2% per stack — the actual vuln lives on the enemies.
       const cipherTurns = 3
       for (const a of sim.allies(u.side)) {
         if (a.kind !== 'char' || a.dead) continue
         // E1: Cipher also grants ATK+40%
         if (eid >= 1)
           sim.addBuff(a, { id: 'cipher_atk', name: 'The Hero with a Thousand Faces', mods: [{ stat: 'atkPct', value: 0.40 }], turns: cipherTurns })
-        // Cipher: each Figment stack's DMG boost additionally increases by #3[f2]% (#3=ult multiplier)
-        sim.addBuff(a, {
-          id: 'cipher_dmg', name: 'Purely Fictitious',
-          mods: [{ stat: 'dmgAll', value: mult('sparkle', 'ult', lv.ult) }],
-          turns: cipherTurns, maxStacks: 3,
-        })
+        sim.addBuff(a, { id: 'sparkle_cipher', name: 'Cipher', mods: [], turns: cipherTurns })
       }
+      // existing Figment debuffs now carry the Cipher-amplified value
+      refreshFigment(sim, u, lv, eid)
       // E6: ally holding Skill CD boost spreads it to Cipher teammates
       if (eid >= 6) {
         const holder = sim.allies(u.side).find(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'dreamdiver'))
         if (holder) {
-          let cdBuff = sim.effCritDmgSource(u) * mult('sparkle', 'skill', lv.skill) + mult('sparkle', 'skill_a2', lv.skill) + sim.effCritDmgSource(u) * 0.30
+          const cdBuff = sim.effCritDmgSource(u) * mult('sparkle', 'skill', lv.skill) + mult('sparkle', 'skill_a2', lv.skill) + sim.effCritDmgSource(u) * 0.30
           for (const a of sim.allies(u.side))
-            if (a.kind === 'char' && !a.dead && a.id !== holder.id && sim.hasBuff(a, 'cipher_dmg'))
+            if (a.kind === 'char' && !a.dead && a.id !== holder.id && sim.hasBuff(a, 'sparkle_cipher'))
               sim.addBuff(a, { id: 'dreamdiver', name: `Dreamdiver CD+${Math.round(cdBuff * 100)}%`, sourceId: u.id, mods: [{ stat: 'critDmg', value: cdBuff, noScalingFeed: true }, { stat: 'resPenAll', value: 0.10 }], turns: 2 })
         }
       }
@@ -311,12 +312,38 @@ export const sparkleKit: KitDef = {
   },
 }
 
-/** Talent Red Herring hook — called by Simulator.spendSp. Each SP spend grants "Figment" stacks. */
+/** 1130604 Talent Figment: one enemy debuff (vulnAll) shared by all enemies; per-stack value is
+ *  #2, plus the Ult #3 f2% while a Cipher ally is present. E2 adds a per-stack DEF reduction.
+ *  `stacks` is capped at #4 (3). Duration #1 = 2 turns (refreshed on each application). */
+function applyFigmentDebuff(sim: SimApi, sparkle: Unit, enemy: Unit, lv: AbilityLevels, eid: number, stacks: number): void {
+  const cipherBonus = sim.allies('ally').some(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'sparkle_cipher'))
+    ? mult('sparkle', 'ult', lv.ult) : 0
+  const per = mult('sparkle', 'talent', lv.talent) + cipherBonus
+  sim.removeBuff(enemy, 'figment')
+  sim.addBuff(enemy, { id: 'figment', name: 'Figment DMG Taken+', mods: [{ stat: 'vulnAll', value: per }], turns: 2, stacks, maxStacks: 3, debuff: true })
+  if (eid >= 2) {
+    sim.removeBuff(enemy, 'sparkle_e2')
+    sim.addBuff(enemy, { id: 'sparkle_e2', name: 'Purely Fictitious DEF↓', mods: [{ stat: 'defRed', value: 0.10 }], turns: 2, stacks, maxStacks: 3, debuff: true })
+  }
+}
+
+/** Re-value the existing Figment debuffs (e.g. after Cipher is granted/refreshed). */
+function refreshFigment(sim: SimApi, sparkle: Unit, lv: AbilityLevels, eid: number): void {
+  for (const e of sim.allies('enemy')) {
+    if (e.dead) continue
+    const cur = e.buffs.find(b => b.id === 'figment')?.stacks ?? 0
+    if (cur > 0) applyFigmentDebuff(sim, sparkle, e, lv, eid, cur)
+  }
+}
+
+/** Talent Red Herring hook — called by Simulator.spendSp. Each SP spend grants a Figment stack,
+ *  i.e. raises the enemy-side DMG-taken debuff on all enemies. */
 export function redHerringOnSpSpend(sim: SimApi, n = 1): void {
   const sparkle = sim.allies('ally').find(x => x.kitId === 'sparkle')
   if (!sparkle || sparkle.dead) return
   const ctx = sim.rt(sparkle)
   const eid = (ctx.eidolon as number) ?? 0
+  const lv = levelsOf(ctx)
   // A4 Artificial Flower: 3+ SP consumed in a single turn → next Skill is free
   if (!ctx.a4Free && (sim as unknown as { res: { spThisTurn: number } }).res.spThisTurn >= 3) {
     ctx.a4Free = true
@@ -326,26 +353,11 @@ export function redHerringOnSpSpend(sim: SimApi, n = 1): void {
   if (sim.allies('ally').some(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'dreamdiver')))
     sim.gainEnergy(sparkle, 1)
   for (let i = 0; i < n; i++) {
-    for (const a of sim.allies(sparkle.side)) {
-      if (a.kind !== 'char' || a.dead) continue
-      // Figment: each stack increases DMG taken by all enemies by #2[f1]%, lasts #1[i] turns, max #4[i] stacks
-      sim.addBuff(a, {
-        id: 'figment', name: 'Figment',
-        mods: [{ stat: 'dmgAll', value: mult('sparkle', 'talent', ((ctx.levels as AbilityLevels)?.talent ?? 10)) }],
-        turns: 2, maxStacks: 3,
-      })
-      // Cipher amplifies every Figment stack while active
-      if (sim.hasBuff(a, 'cipher_dmg'))
-        sim.addBuff(a, {
-          id: 'cipher_dmg', name: 'Purely Fictitious',
-          mods: [{ stat: 'dmgAll', value: mult('sparkle', 'ult', ((ctx.levels as AbilityLevels)?.ult ?? 10)) }],
-          turns: 3, maxStacks: 3,
-        })
+    for (const e of sim.allies('enemy')) {
+      if (e.dead) continue
+      const cur = e.buffs.find(b => b.id === 'figment')?.stacks ?? 0
+      applyFigmentDebuff(sim, sparkle, e, lv, eid, Math.min(3, cur + 1))
     }
-    // E2 Purely Fictitious: each Figment stack ignores 10% of target's DEF
-    if (eid >= 2)
-      for (const e of sim.livingEnemiesOf(sparkle))
-        sim.addBuff(e, { id: 'sparkle_e2', name: 'Purely Fictitious', mods: [{ stat: 'defRed', value: 0.10 }], turns: 2, maxStacks: 3 })
   }
 }
 
@@ -468,9 +480,11 @@ export const yukongKit: KitDef = {
     sim.gainEnergy(u, 20)
     if (!enemies.length) return
     const t = enemies[0]
-    sim.hit(u, t, { type: 'basic', mult: mult('yukong', 'basic', lv.basic), toughDmg: 10, label: 'Arrowslinger', split: [0.2, 0.2, 0.6] })
-    // Talent: extra Imaginary hit on Basic ATK (2-turn cadence: fire, skip, fire)
-    if (((ctx.talentCd as number) ?? 0) === 0) {
+    // 120701: the BASE Basic is a single hit; only when enhanced by Talent Seven Layers, One Arrow
+    // (this turn's talent proc) is it dealt in 3 hits 20/20/60, plus the extra #1 hit.
+    const talentFires = ((ctx.talentCd as number) ?? 0) === 0
+    sim.hit(u, t, { type: 'basic', mult: mult('yukong', 'basic', lv.basic), toughDmg: 10, label: 'Arrowslinger', ...(talentFires ? { split: [0.2, 0.2, 0.6] } : {}) })
+    if (talentFires) {
       ctx.talentCd = 2
       sim.hit(u, t, { type: 'basic', mult: mult('yukong', 'talent', lv.talent), toughDmg: 10, label: 'Seven Layers, One Arrow' })
     }
@@ -641,7 +655,7 @@ function applyBurn(sim: SimApi, asta: Unit, target: Unit, basicDmg: number): voi
   sim.applyDebuff(asta, target, 0.80, () => {
     const baseDmg = Math.floor(basicDmg * 0.5)
     const ex = target.dots.find(d => d.kind === 'Burn')
-    if (ex) { ex.baseDmg = Math.max(ex.baseDmg ?? 0, baseDmg); ex.turns = Math.max(ex.turns, 3); (ex as { sourceUnit?: Unit }).sourceUnit = asta }
+    if (ex) { ex.baseDmg = Math.max(ex.baseDmg ?? 0, baseDmg); ex.turns = Math.max(ex.turns, 3); adoptDotSource(ex, asta) }
     else sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 3, baseDmg, sourceUnit: asta } as never)
   }, 'Burn', 'Burn')
 }
@@ -760,11 +774,18 @@ export const tingyunKit: KitDef = {
     if (!ben) return
     const lv = levelsOf(ctx)
 
+    // Both add-ons fire "1 time" per attack, so dedup across multi-hit attacks by attackNo.
+    const rt = ctx as unknown as Record<string, unknown>
+    const seq = sim.attackNo()
     if (attacker === ting) {
       // Talent Violet Sparknado: Tingyun hits an enemy → Benediction ally adds Lightning DMG
+      if (rt.tingTalentSeq === seq) return
+      rt.tingTalentSeq = seq
       sim.hit(ben, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: mult('tingyun', 'talent', lv.talent), label: 'Violet Sparknado' })
     } else if (attacker === ben) {
       // Skill: the Benediction ally attacking deals Lightning Additional DMG (1 time per attack)
+      if (rt.tingSkillSeq === seq) return
+      rt.tingSkillSeq = seq
       const multv = mult('tingyun', 'skill', lv.skill) * (((ctx.eidolon as number) ?? 0) >= 4 ? 1.2 : 1)
       sim.hit(ben, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: multv, label: 'Soothing Melody' })
     }
@@ -888,6 +909,7 @@ export const tribbieKit: KitDef = {
       u.energy = 0
       sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult('tribbie', 'ult', lv.ult), scaleStat: 'hp', toughDmg: 15, label: 'Guess Who Lives Here' })
       rt.zone = mult('tribbie', 'ult_turns', lv.ult)
+      rt.triFuaUsed = new Set<string>() // Talent: Ult resets the per-character FUA trigger count
       applyZoneVuln(sim, u, ctx)
       // A2: while Zone, Tribbie MaxHP +9% of sum of all allies' MaxHP
       const sum = sim.allies('ally').filter(a => a.kind === 'char').reduce((s, a) => s + a.maxHp, 0)
@@ -913,10 +935,14 @@ export const tribbieKit: KitDef = {
       { type: 'basic', elem: 'Quantum', mult: mult('tribbie', 'basic_en', lv.basic), scaleStat: 'hp', toughDmg: 5, label: 'Hundred Rockets (adj)' })
   },
 
-  // Talent: after OTHER ally ultimates → FUA. (onAllyUlt fires for all non-caster kits.)
+  // Talent: after OTHER ally ultimates → FUA, up to 1 time per character (reset by Tribbie's own Ult).
   onAllyUlt(sim, ally, ctx) {
     const u = sim.allies('ally').find(a => a.kitId === 'tribbie' && !a.dead)
     if (!u || ally === u) return
+    const rt = sim.rt(u)
+    const used = ((rt.triFuaUsed as Set<string>) ?? (rt.triFuaUsed = new Set<string>())) as Set<string>
+    if (used.has(ally.id)) return
+    used.add(ally.id)
     talentFua(sim, u, ctx)
     sim.log(`${u.name} Talent: FUA on ${ally.name}'s Ult`)
   },
@@ -1072,6 +1098,11 @@ export const sundayKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     if (eid >= 4) { sim.gainEnergy(u, 8); sim.log('Sunday E4: +8 Energy') }
   },
+  onUnitDeath(sim, u) {
+    // canon: when Sunday is knocked down, "The Beatified" is dispelled from all allies
+    if (u.kitId !== 'sunday') return
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'beatified')
+  },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy && sim.allies(u.side).some(a => a.kind === 'char' && !a.dead && a.id !== u.id)) return { kind: 'ult' }
     if (sim.sp() >= 1 && pickTarget(sim, u, ctx)) return { kind: 'skill' }
@@ -1089,6 +1120,11 @@ export const sundayKit: KitDef = {
       if (!t) return
       sim.markAlliedTarget(t)
       techniqueMysteries(sim, u, t, rt)
+      // The Beatified only takes effect on the most recent Ultimate target: clear it from others.
+      for (const a of sim.allies('ally')) {
+        const keep = a === t || sim.rt(a).ownerId === t.id
+        if (!keep) sim.removeBuff(a, 'beatified')
+      }
       // Ult: regen energy (min 40 per Rest Day's Longing) + turn target & summon into "The Beatified" (CRIT DMG = frac of Sunday's CD);
       // duration drops at the start of Sunday's every turn (tickOnSource), 3 turns
       const en = Math.max(40, mult('sunday', 'ult', lv.ult) * t.maxEnergy)

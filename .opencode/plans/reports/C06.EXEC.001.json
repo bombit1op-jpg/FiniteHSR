@@ -1,0 +1,18 @@
+{
+  "checkId": "C06.EXEC.001",
+  "task": "C06 guinaifen — full reaudit: Burn, Firekiss, E1-E6, DoT vulnerability.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Guinaifen: 121001 Basic, 121002 Skill (Fire blasts + Burn #4/%/turn #5 2t, #3 base chance), 121003 Ult (AoE + detonate Burn #2/% of original), 121004 Talent (Firekiss +#4/%/#5 3t/#6 3 stacks after a Burn tick; E6 +1 stack), 121007 Technique (4× 50% ATK + Firekiss); traces High Poles (Basic 80% burn) / Bladed Hoop (battle-start +25% advance) / Walking on Knives (+20% vs Burned); ranks E1 (Skill → Eff RES -10%) / E2 (Burn mult +40% if already burning) / E4 (own Burn tick +2 EN) / E6 (+1 Firekiss stack); progression.ts GUINAIFEN; src/core/kits/nihility.ts#153-289; tests/regression/guinaifen.ts",
+  "expected": "Match the description: Skill burns main+adjacent (Burn DoT #4 of ATK for 2t); Basic (A2) also burns at 80% base chance; Ult detonates an existing Burn for #2 of its original DMG; Talent applies Firekiss (vuln #4/stack, cap 3, E6 4) on every Burn tick; E4 regens 2 Energy only for a Burn SHE inflicted; A6 +20% vs Burned; E1 Skill Eff-RES down; E2 +40% Burn mult while already burning.",
+  "actual": "Full reaudit: the implementation already matches the raw description (PROG param mapping verified: skill_a3=#4 Burn, ult_a2=#2 detonation, talent=#4 Firekiss). Added tests/regression/guinaifen.ts (Skill Burn; Ult Burn Detonation; Firekiss on Burn tick; E4 source-gated Energy). No production change. One documented simplification: A6 «Walking on Knives» (+20% vs Burned) on the Skill blast is decided by the PRIMARY target's burn state and applied to the whole blast; since Guinaifen burns every target together this is equivalent in practice (a mixed pre-existing burn state is the only edge, and reworking hitBlast into a per-target loop would reorder attack-window triggers).",
+  "deviation": "None functional. Minor documented simplification: A6 Skill-blast burn gate is primary-based rather than per-blast-target (practically equivalent — she burns all targets together).",
+  "rootCause": "Not a defect. Re-audit confirms Triat the Burn/Firekiss/E4/Ult behaviour is correct; coverage was added.",
+  "fix": "No production code change. Added tests/regression/guinaifen.ts (4 cases).",
+  "verification": [
+    "C06.EXEC.001 — rtk npm test -- guinaifen: 4/4 pass",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify: ALL SPECS PASSED (no engine change)",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4060 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

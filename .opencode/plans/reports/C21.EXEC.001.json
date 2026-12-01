@@ -1,0 +1,18 @@
+{
+  "checkId": "C21.EXEC.001",
+  "task": "C21 fuxuan — full reaudit: damage redistribution, Matrix, E1-E6, knowledge, death cleanup.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Fu Xuan: 120801 Basic (%MaxHP), 120802 Skill (Matrix: 65% pre-shield DMG redirect to Fu Xuan 3t; Knowledge MaxHP+#4 of Fu Xuan MaxHP / CRIT rate; dispelled on Fu Xuan death), 120803 Ult (AoE +1 talent charge), 120804 Talent (Misfortune Avoidance team -10% DMG; HP Restore ≤50% missing-HP %, max 2 charges, no killing blow), 120807 Technique; traces Taiyi/Dunjia/Liuren; ranks E1/E2/E4/E6; src/core/kits/preservation.ts#174-340; tests/regression/fuxuan.ts",
+  "expected": "Matrix + Knowledge end when Fu Xuan is knocked down (120802 'When Fu Xuan is knocked down, the Matrix will be dispelled'), and Misfortune Avoidance applies only 'while Fu Xuan is active'. Everything else (redirect, knowledge MaxHP/CRIT, ult charges, talent restore, E1/E2/E4/E6, technique) matches.",
+  "actual": "Added onUnitDeath cleanup: on Fu Xuan death, remove fx_matrix, and fx_knowledge + fx_ma from all allies (previously they persisted on the corpse/allies). Added tests/regression/fuxuan.ts. Known limitation: the Liuren trace (resist all CC from an enemy for one action while Matrix active, once) is not modelled. No golden divergence (death path not exercised by goldens).",
+  "deviation": "Before: Matrix/Knowledge/Misfortune Avoidance leaked after Fu Xuan's death.",
+  "rootCause": "No onUnitDeath hook to tear down the Matrix-derived team state.",
+  "fix": "src/core/kits/preservation.ts fuxuan: onUnitDeath removes fx_matrix + fx_knowledge/fx_ma from allies. tests/regression/fuxuan.ts added.",
+  "verification": [
+    "C21.EXEC.001 — rtk npm test -- fuxuan: 4/4 pass (Skill Matrix/Knowledge/Misfortune; death removes them)",
+    "rtk npm run verify -- fuxuan: 3 specs, 48/48 requirements, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4122 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

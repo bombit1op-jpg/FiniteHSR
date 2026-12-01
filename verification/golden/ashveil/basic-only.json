@@ -9,6 +9,8 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Ashveil|-|- [1]",
   "BATTLE_START|-|-|-|- [1,2,7]",
+  "BUFF_APPLIED|-|Ashveil|-|- [1,Infinity]",
+  "BUFF_APPLIED|-|Ashveil|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]",
   "ACTION_SCHEDULED|-|Ashveil|-|- [0,50,50]",
@@ -56,13 +58,13 @@
   "ABILITY_USED|Ashveil|-|-|-",
   "ENERGY_GAIN|Ashveil|Ashveil|-|- [0,150,20,90]",
   "HIT_START|Ashveil|Elite|Talons: Inculcate Decorum|basic [1,10,2200,300,5997171]",
-  "DAMAGE_CALCULATED|Ashveil|Elite|-|basic [0,0,0,0,0,0,0.05,0.144,1,1767,2200,4]",
-  "DAMAGE_DEALT|Ashveil|Elite|Talons: Inculcate Decorum|basic [1,1767,2200,5995404,6000000]",
+  "DAMAGE_CALCULATED|Ashveil|Elite|-|basic [0,0,0,0,0,0,0.05,0.144,1,2145,2200,4]",
+  "DAMAGE_DEALT|Ashveil|Elite|Talons: Inculcate Decorum|basic [1,2145,2200,5995026,6000000]",
   "TOUGHNESS_DAMAGE|Ashveil|Elite|-|- [1,10,260,270]",
-  "HIT_END|Ashveil|Elite|-|basic [1767,5995404]",
+  "HIT_END|Ashveil|Elite|-|basic [2145,5995026]",
   "ACTION_END|Ashveil|-|-|-",
   "ACTION_SCHEDULED|-|Elite|-|- [0,22.222,222.2222]",
-  "ACTION_START|Elite|-|-|- [2,260,300,5995404,6000000]",
+  "ACTION_START|Elite|-|-|- [2,260,300,5995026,6000000]",
   "ABILITY_USED|Elite|-|-|-",
   "TARGET_SELECTED|Elite|Ashveil|-|-",
   "ENERGY_GAIN|Elite|Ashveil|-|- [0,10,100,150]",
@@ -73,12 +75,12 @@
   "ACTION_START|Ashveil|-|-|- [100,10000,150,5,9068]",
   "ABILITY_USED|Ashveil|-|-|-",
   "ENERGY_GAIN|Ashveil|Ashveil|-|- [0,120,150,20]",
-  "HIT_START|Ashveil|Elite|Talons: Inculcate Decorum|basic [1,10,2200,300,5995404]",
+  "HIT_START|Ashveil|Elite|Talons: Inculcate Decorum|basic [1,10,2200,300,5995026]",
   "DAMAGE_CALCULATED|Ashveil|Elite|-|basic [0,0,0,0,0,0,0.05,0.144,1,2200,5,943]",
-  "DAMAGE_DEALT|Ashveil|Elite|Talons: Inculcate Decorum|basic [1,2200,5994461,6000000,943]",
+  "DAMAGE_DEALT|Ashveil|Elite|Talons: Inculcate Decorum|basic [1,2200,5994083,6000000,943]",
   "TOUGHNESS_DAMAGE|Ashveil|Elite|-|- [1,10,250,260]",
-  "HIT_END|Ashveil|Elite|-|basic [5994461,943]",
+  "HIT_END|Ashveil|Elite|-|basic [5994083,943]",
   "ACTION_END|Ashveil|-|-|-",
-  "BATTLE_END|-|-|-|- [0,1,2,250,5,5539,7,7]"
+  "BATTLE_END|-|-|-|- [0,1,2,250,5,5917,7,7]"
  ]
 }

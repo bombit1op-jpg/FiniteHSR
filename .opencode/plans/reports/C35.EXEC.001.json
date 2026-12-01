@@ -1,0 +1,20 @@
+{
+  "checkId": "C35.EXEC.001",
+  "task": "C35 aglaea — full reaudit: Basic/Skill/Ult (Supreme Stance, countdown), Talent (Seam Stitch, GM SPD/HP), Joint ATK, memosprite Thorned Snare/SPD stacks, Technique, traces (Myopic/Last Thread/Speeding Sol), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Aglaea: 140201 Basic (#1 50%, 3 hits 20/20/60), 140202 Skill (#1 25% GM HP heal, summon+immediate), 140203 Ult (Supreme, GM summoned, countdown SPD #4 100, GM CC-immune), 140204 Talent (#1 12% Seam Stitch add, GM SPD #4 35% HP #5 44%+#6 180), 140207 Technique, 140208 Joint ATK (#1 100%/#2 45% A, #3 100%/#4 45% GM), memosprite 1140201/1140203/1140205/1140206; A2/A3/A4; E1-E6; src/core/kits/remembrance.ts#aglaeaKit; tests/regression/aglaea.ts",
+  "expected": "Basic 3-hit; Skill heal/summon; Ult → Supreme, countdown SPD 100, Garmentmaker CC-immune; Joint ATK with own stats; Seam Stitch +12% add (E1 +15% taken, +20 energy); Myopic ATK; SPD stacks; E1/E2/E4/E6.",
+  "actual": "All matched except Garmentmaker's canon 'immune to Crowd Control debuffs' was not set. Added a controlImmune flag on the summon via the shared enemy-defense runtime (BuffSystem's debuff gate reads it). Everything else (Seam Stitch/E1/E2/E4/E6, Joint ATK split, countdown/self-destruct, retain stack) verified correct. No golden divergence.",
+  "deviation": "Garmentmaker was not Crowd Control immune.",
+  "rootCause": "No debuff-immunity flag applied to the summoned memosprite unit.",
+  "fix": "src/core/kits/remembrance.ts: import enemyDefenseOf; set enemyDefenseOf(gmU).defense.controlImmune = true in summonGm. Added tests/regression/aglaea.ts (3 cases).",
+  "verification": [
+    "C35.EXEC.001 — rtk npm test -- aglaea: 3/3 pass",
+    "rtk npm run verify -- aglaea: 4 specs, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4172 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

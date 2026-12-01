@@ -468,14 +468,14 @@
     {
       "id": "fxa_e6_stat",
       "layer": "parameters",
-      "claim": "feixiao_e6_respen carries resPen:Wind 0.2 (canon rank 6).",
+      "claim": "feixiao_e6_respen carries All-Type RES PEN 0.2 on the attacker during the Ult (canon rank 6: \"Ultimate DMG applies 20% All-Type RES PEN\").",
       "fixtures": [
         "e6"
       ],
       "assertion": {
         "assert": "buffStat",
         "id": "feixiao_e6_respen",
-        "stat": "resPen:Wind",
+        "stat": "resPenAll",
         "value": 0.2
       }
     },

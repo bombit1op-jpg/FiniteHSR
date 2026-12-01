@@ -37,10 +37,10 @@ function findUnit(r: ProbeResult, kitId: string) {
   return r.sim.roster.find(u => u.kitId === kitId)
 }
 function allBuffEvents(r: ProbeResult, id: string) {
-  return r.events.filter(e => ['BUFF_APPLIED', 'BUFF_STACKED', 'BUFF_REFRESHED'].includes(e.type) && payload(e).id === id)
+  return r.events.filter(e => ['BUFF_APPLIED', 'BUFF_STACKED', 'BUFF_REFRESHED', 'DEBUFF_APPLIED', 'DEBUFF_STACKED', 'DEBUFF_REFRESHED'].includes(e.type) && payload(e).id === id)
 }
 function buffEvent(r: ProbeResult, id: string) {
-  return r.events.find(e => e.type === 'BUFF_APPLIED' && payload(e).id === id)
+  return r.events.find(e => (e.type === 'BUFF_APPLIED' || e.type === 'DEBUFF_APPLIED') && payload(e).id === id)
 }
 function modsOf(e?: { payload?: unknown }): Array<{ stat: string; value: number }> {
   const mods = payload(e).mods
@@ -196,9 +196,9 @@ export default (): Case[] => {
   const luckOk = near(buffMod(gearLuck, 'tgl_elation'), 0.12) && luckStack.includes(1) && luckStack.includes(2)
     && allBuffEvents(gearLuck, 'tgl_elation').every(e => payload(e).maxStacks === 2)
   const gearMushy = probe([{ kitId: 'sparxie', traces: false, gear: { coneId: 'mushy_shroomy', si: 1 } }])
-  const mushyExpiry = gearMushy.events.find(e => e.type === 'BUFF_EXPIRED' && payload(e).id === 'shroomy_vuln')
+  const mushyExpiry = gearMushy.events.find(e => e.type === 'DEBUFF_EXPIRED' && payload(e).id === 'shroomy_vuln')
   const gearDiviner = probe([{ kitId: 'sparxie', traces: false, gear: { relicSets: ['diviner'] } }])
-  const divinerApplied = allBuffEvents(gearDiviner, 'diviner_e').filter(e => e.type === 'BUFF_APPLIED')
+  const divinerApplied = allBuffEvents(gearDiviner, 'diviner_e').filter(e => e.type.endsWith('_APPLIED'))
   const logMixed = mixed.snapshots.find(s => {
     const st = unitState(s, findUnit(mixed, 'aventurine_waveflair')?.id ?? 'a1')
     return !!st?.buffs.some(b => b.id === 'aw_a1_self' && near(b.mods.find(m => m.stat === 'elation')?.value, 0.8))

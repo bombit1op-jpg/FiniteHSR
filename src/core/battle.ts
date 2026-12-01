@@ -456,7 +456,7 @@ function setupSim(setup: BattleSetup): Simulator {
       u.base.def += agg.baseAdd.def
       u.hp = u.maxHp = Math.round(u.base.hp)
       if (agg.mods.length) {
-        sim.addBuff(u, { id: 'gear', name: 'Gear', mods: agg.mods, sourceId: 'gear' })
+        sim.addBuff(u, { id: 'gear', name: 'Gear', mods: agg.mods, sourceId: 'gear', debuff: false })
       }
     }
     if (be !== undefined) sim.addBuff(u, { id: 'gear_be', name: 'Break Effect', mods: [{ stat: 'be', value: be }] })

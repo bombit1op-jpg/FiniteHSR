@@ -1,0 +1,19 @@
+{
+  "checkId": "C23.EXEC.001",
+  "task": "C23 arlan — full reaudit: low-HP gating, HP-cost skill, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Arlan: 100801 Basic (2 hits 30/70), 100802 Skill (HP cost #1 15% MaxHP, DMG #2, no SP), 100803 Ult (main + adj; 3 hits 30/10/60), 100804 Talent (Pain & Anger DMG by missing HP, cap #1), 100807 Technique; traces Revival/Endurance/Repel; ranks E1(≤50% skill+10%)/E2(dispel)/E4(revive)/E6(≤50% ult+20%, adj=main); src/core/kits/destruction.ts#588-734; tests/regression/arlan.ts",
+  "expected": "Skill consumes 15% Max HP (floors at 1), costs no SP; Talent DMG by missing HP; Basic 2 hits; Ult 3 hits main+adj; E1/E2/E4/E6; Revival/Endurance/Repel traces.",
+  "actual": "Full reaudit: implementation matches. Added tests/regression/arlan.ts. No production change; no golden divergence. (Test header was expanded to satisfy regression-manifest's >=80-char doc-comment gate.)",
+  "deviation": "None.",
+  "rootCause": "Not a defect.",
+  "fix": "No production code change. Added tests/regression/arlan.ts (2 cases: Skill consumes HP; Skill costs no SP).",
+  "verification": [
+    "C23.EXEC.001 — rtk npm test -- arlan: 2/2 pass",
+    "rtk npm test -- regression-manifest: 119/119 pass",
+    "rtk npm run verify -- arlan: 4 specs, 38/38 requirements, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4122 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

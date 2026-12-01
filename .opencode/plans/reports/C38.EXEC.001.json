@@ -1,0 +1,20 @@
+{
+  "checkId": "C38.EXEC.001",
+  "task": "C38 sunday — full reaudit: Basic, Skill (immediate action + DMG buff + summon + dispel + E1 DEF-ignore), Ult (The Beatified CRIT DMG, energy, most-recent only, death dispel, E2/E6), Talent (CRIT Rate), Technique, traces (Rest Day's Longing/Exalted Sweep/Haven in Palm), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Sunday: 131301 Basic (#1 50%), 131302 Skill (#2 15% +#4 25% w/ summon, #3 2t, immediate action, +1 SP on Beatified, A6 dispel, E1 DEF-ignore 16%/summon 40%), 131303 Ult (#1 20% MaxEnergy (min 40), #2 12% CD +#4 8%, #3 3t, most-recent only, death dispel; E2 first-ult +2 SP & +30% Beatified; E6 apply Talent), 131304 Talent (#1 10% CR #2 3t; E6 stack3 +1t, CR overflow→CD), 131307 Technique; A2/A3/A6; E1-E6; src/core/kits/harmony.ts#sundayKit; tests/regression/sunday.ts",
+  "expected": "The Beatified only affects the most recent Ultimate target (cleared from prior targets on recast) and is dispelled when Sunday is knocked down; Skill summons/immediate action/dispel/E1; Ult energy floor 40; E2/E6.",
+  "actual": "Two deviations: (1) on Ult recast, the previous target kept 'The Beatified' (no most-recent cleanup); (2) Sunday's death did not dispel 'The Beatified'. Added a most-recent cleanup in the Ult (removes Beatified from all but the target+its summons) and an onUnitDeath handler. Everything else verified. No golden divergence.",
+  "deviation": "Beatified not limited to most-recent target; not dispelled on Sunday death.",
+  "rootCause": "Ult re-applied the buff without clearing others; no death handler.",
+  "fix": "src/core/kits/harmony.ts: Ult clears 'beatified' from non-target allies; added onUnitDeath(sim,u) that removes 'beatified' from all allies. Added tests/regression/sunday.ts (2 cases).",
+  "verification": [
+    "C38.EXEC.001 — rtk npm test -- sunday: 2/2 pass",
+    "rtk npm run verify -- sunday: 4 specs, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4172 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

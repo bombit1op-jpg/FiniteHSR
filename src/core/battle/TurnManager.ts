@@ -9,6 +9,7 @@ import type { Action, KitDef, KitRuntime } from '../../core/kit'
 import { aggroWeight, type DoTWithSource, type EnemyExt, type Simulator } from '../../core/simulator'
 import { tickOverride } from '../combat/TargetOverride'
 import { resolveTargets, type TargetSelection } from '../combat/TargetResolver'
+import { abilityAvailable } from '../combat/Availability'
 import { absorbWithShields } from '../combat/ShieldResolver'
 import { chooseEnemyAction, type EnemyBehavior } from '../enemy/ai'
 import { executeEnemyAbility, type EnemyTargetRule } from '../enemy/ability'
@@ -38,6 +39,10 @@ export class TurnManager {
    *  resources (Castorice Newbud, Phainon Coreflame, Cyrene Recollection, SW LV.999, Acheron
    *  Slashed Dream) declare `KitDef.ultActivation`. */
   canUltimate(kit: KitDef, u: Unit): boolean {
+    // §19: an Ultimate suppressed by the unit's current availability mode (e.g. Firefly's Ult
+    // during Complete Combustion) is not castable, even at full energy — otherwise the generic
+    // ult path would burn the turn on a kit-level no-op.
+    if (!abilityAvailable(this.s.availableAbilities(u), 'ult')) return false
     const act = kit.ultActivation
     if (!act) return u.maxEnergy > 0 && u.energy >= u.maxEnergy
     if (act.kind === 'energy') {
@@ -535,15 +540,21 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       this.emitTargetSelected(e, this.enemyTarget(e, pool, 'aoe'), 'aoe')
       return [...pool]
     }
+    if (rule === 'blast') {
+      const sel = this.enemyTarget(e, pool, 'blast')
+      this.emitTargetSelected(e, sel, 'blast')
+      return sel.targets
+    }
     const sel = this.enemyTarget(e, pool, 'single')
     this.emitTargetSelected(e, sel, sel.rule === 'forced' ? 'forced' : 'single')
     return sel.targets
   }
 
   /** §62 — run the targeting pipeline for one enemy action. `aoe`/`self` ignore Taunt; single-target
-   *  rules consult the forced-target mark first (which ticks on use), then fall to the weighted draw. */
-  private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self'): TargetSelection {
-    if (rule === 'single') {
+   *  rules consult the forced-target mark first (which ticks on use), then fall to the weighted draw.
+   *  `blast` selects a primary via forced/aggro and returns all other candidates as adjacent targets. */
+  private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast'): TargetSelection {
+    if (rule === 'single' || rule === 'blast') {
       const forced = this.forcedTargetFor(e, pool)
       const weights = pool.map(t => aggroWeight(t))
       return resolveTargets({ actorId: e.id, rule, candidates: pool, weights, forcedTarget: forced, rng: () => this.s.rng() })

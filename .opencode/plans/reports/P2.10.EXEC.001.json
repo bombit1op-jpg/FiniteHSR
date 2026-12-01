@@ -1,0 +1,22 @@
+{
+  "checkId": "P2.10.EXEC.001",
+  "task": "P2.10 Attack identity — attackNo vs attackAct, noSeq, retyped hits, multi-hit.",
+  "layer": "EXEC",
+  "rawRef": "src/core/simulator.ts#71-80 (attackNo/attackAct/newAttack); src/core/combat/DamagePipeline.ts#91-108 (hitInner identity logic); src/core/combat/DamagePipeline.ts#110-121 (hitSplit multi-hit); tests/regression/engine-invariants.ts#19-102 (activationIdentity/riderDoesNotSplitAttack)",
+  "expected": "attackNo() increments per (attacker, dmgType, AV) combo; newAttack() forces a new attackNo. attackAct() is stable per (attacker, AV) across retyped hits within one activation. noSeq hits (Additional DMG riders) must NOT change attackNo or attackAct — they share the parent attack's identity, even when the rider comes from a different attacker. Multi-hit attacks (hitSplit) share one attackNo.",
+  "actual": "Found a bug: noSeq hits incorrectly overwrote attackAct() even when fired by a different attacker (e.g., Tribbie's Zone Additional DMG during an ally's attack). Fixed by gating atkAct assignment with !o.noSeq in DamagePipeline.hitInner, matching the existing logic for atkKey/attackSeq.",
+  "deviation": "Before fix: a noSeq Additional DMG from attacker B during attacker A's attack would set attackAct to B|AV. Any subsequent hooks reading attackAct() would see the wrong activation identity. attackNo was correctly unchanged.",
+  "rootCause": "DamagePipeline.hitInner unconditionally assigned this.s.atkAct = actKey on every hit, including noSeq riders. The atkKey/attackSeq logic already correctly guarded with !o.noSeq, but atkAct did not.",
+  "fix": "Changed src/core/combat/DamagePipeline.ts line 97 from `this.s.atkAct = actKey` to `if (!o.noSeq) this.s.atkAct = actKey`. Added regression `noSeq rider from another attacker keeps the activation` in tests/regression/engine-invariants.ts: it was proven to fail without the fix (`a1|0 vs a2|0`).",
+  "verification": [
+    "P2.10.EXEC.001 — rtk npm test -- engine-invariants: 22/22 pass (invariants/engine-invariants 1/1 + regression/engine-invariants 21/21), including the new different-attacker attackAct case",
+    "Regression proof: temporarily reverting the fix makes `noSeq rider from another attacker keeps the activation` fail (`a1|0 vs a2|0`); restored fix passes",
+    "rtk npm test -- enemy-attack-seq: 2/2 pass",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run lab: ALL LABS PASSED",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 3984 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

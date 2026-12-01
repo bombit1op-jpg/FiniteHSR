@@ -16,11 +16,18 @@ function pick(sim: SimApi, u: Unit): Unit | undefined {
 }
 
 /** Thrill offsets Sparxie's Skill Point consumption (consuming Thrill counts as consuming SP). */
-function spendSpWithThrill(sim: SimApi, rt: KitRuntime): boolean {
+function spendSpWithThrill(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
   const thrill = (rt.thrill as number) ?? 0
   if (thrill > 0) {
     rt.thrill = thrill - 1
     sim.spendEquivalentSp(1, 'Thrill')
+    // E2 #AudienceKnows: each Thrill consumed → CRIT DMG +10% for 2 turns, up to 4 stacks
+    if (((rt.eidolon as number) ?? 0) >= 2) {
+      const st = Math.min(4, ((rt.sparxieE2 as number) ?? 0) + 1)
+      rt.sparxieE2 = st
+      sim.removeBuff(u, 'sparxie_e2')
+      sim.addBuff(u, { id: 'sparxie_e2', name: '#AudienceKnows', mods: [{ stat: 'critDmg', value: 0.10 * st }], turns: 2 })
+    }
     return true
   }
   return sim.spendSp(1)
@@ -40,6 +47,23 @@ function a4Dazzling(sim: SimApi, u: Unit, rt: KitRuntime): void {
   gainPunchline(sim, punchlineGain)
   rt.thrill = ((rt.thrill as number) ?? 0) + thrillGain
   sim.log(`${u.name} A4 Dazzling! (+${punchlineGain} Punchline, +${thrillGain} Thrill, ${elationCount} Elation ally)`)
+}
+
+/** A2 Frenzy! Palette of Truth and Lies: all allies +8% CRIT DMG per current Punchline (cap +80%).
+ *  E1 #GoingViral #WhoIsShe: all allies +1.5% All-Type RES PEN per Punchline (cap +15%).
+ *  Both ride the shared Punchline pool, so they are re-derived whenever it changes. */
+function refreshSparxiePunchlineBuffs(sim: SimApi, u: Unit): void {
+  const pool = sim.punchlinePool()
+  const eid = (sim.rt(u).eidolon as number) ?? 0
+  const cd = Math.min(0.8, pool * 0.08)
+  const pen = eid >= 1 ? Math.min(0.15, pool * 0.015) : 0
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a.dead) continue
+    sim.removeBuff(a, 'sparxie_a2')
+    if (cd > 0) sim.addBuff(a, { id: 'sparxie_a2', name: 'Frenzy! Palette of Truth and Lies', mods: [{ stat: 'critDmg', value: cd }], turns: Infinity })
+    sim.removeBuff(a, 'sparxie_e1')
+    if (pen > 0) sim.addBuff(a, { id: 'sparxie_e1', name: '#GoingViral #WhoIsShe RES PEN', mods: [{ stat: 'resPenAll', value: pen }], turns: Infinity })
+  }
 }
 
 export const sparxieKit: KitDef = {
@@ -78,6 +102,15 @@ export const sparxieKit: KitDef = {
     if (((ctx.eidolon as number) ?? 0) >= 6) {
       sim.addBuff(u, { id: 'sparxie_e6', name: '#BuiltDifferent #GoingExtinct', mods: [{ stat: 'resPenAll', value: 0.20 }], turns: Infinity })
     }
+    rt.sparxieE2 = 0
+    refreshSparxiePunchlineBuffs(sim, u)
+  },
+  onTurnStart(sim, u) {
+    refreshSparxiePunchlineBuffs(sim, u)
+  },
+  onAllyTurnStart(sim, _ally) {
+    const u = sim.allies('ally').find(a => a.kitId === 'sparxie' && !a.dead)
+    if (u) refreshSparxiePunchlineBuffs(sim, u)
   },
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -93,7 +126,16 @@ export const sparxieKit: KitDef = {
     greatEncore(sim, u, ctx)
   },
   onAhaEnd(sim, u, ctx) {
-    if (((ctx.eidolon as number) ?? 0) >= 1) sim.gainPunchline(5, u)
+    const eid = (ctx.eidolon as number) ?? 0
+    const rt = sim.rt(u)
+    // E1 #GoingViral: at the end of Aha Instant, gain 5 Punchline.
+    if (eid >= 1) sim.gainPunchline(5, u)
+    // E2 #AudienceKnows: at the end of Aha Instant, gain 1 extra turn and 2 Thrill.
+    if (eid >= 2) {
+      rt.thrill = ((rt.thrill as number) ?? 0) + 2
+      sim.grantExtraTurn(u)
+    }
+    refreshSparxiePunchlineBuffs(sim, u)
   },
   perform(sim, u, action, ctx) {
     const enemies = sim.livingEnemiesOf(u)
@@ -111,6 +153,7 @@ export const sparxieKit: KitDef = {
         sim.addBuff(u, { id: 'sparxie_e4', name: '#LockedIn #FaceCard', mods: [{ stat: 'elation', value: 0.36 }], turns: 3 })
       }
       a4Dazzling(sim, u, rt)
+      refreshSparxiePunchlineBuffs(sim, u)
       const elation = eff(u).elation
       const multUlt = mult('sparxie', 'ult', lv.ult) + mult('sparxie', 'ult_a2', lv.ult) * elation
       for (const e of enemies) sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: multUlt, toughDmg: 15, label: "Party's Wildin'" })
@@ -119,18 +162,20 @@ export const sparxieKit: KitDef = {
       return
     }
 
-    if (action.kind === 'skill' && spendSpWithThrill(sim, rt)) {
+    if (action.kind === 'skill' && spendSpWithThrill(sim, u, rt)) {
       sim.gainEnergy(u, 30)
       rt.livestream = true
       rt.engageCount = 0
       rt.engageLeft = mult('sparxie', 'skill', lv.skill)
       engageFarming(sim, u)
+      refreshSparxiePunchlineBuffs(sim, u)
       sim.log(`${u.name} Boom! livestream up (Engagement Farming ${rt.engageLeft}×)`)
       return
     }
 
     // basic
     if (rt.livestream === true && (rt.engageLeft as number) > 0) {
+      refreshSparxiePunchlineBuffs(sim, u)
       const t = manualTarget(sim, action, pick(sim, u)!)
       const n = (rt.engageCount as number) ?? 0
       const main = mult('sparxie', 'basic_en', lv.basic) + n * mult('sparxie', 'engage', lv.skill)
@@ -154,6 +199,7 @@ export const sparxieKit: KitDef = {
       rt.engageLeft = (rt.engageLeft as number) - 1
       rt.engageCount = n + 1
       engageFarming(sim, u)
+      refreshSparxiePunchlineBuffs(sim, u)
       // the stream cap is 20 Engagement Farming triggers = 20 Enhanced Basics, but a
       // 2-5 cycle fight only gives Sparxie 2-6 turns, so the engage scaling, the per-instance
       // Elation of Talent 150104 (max ~5 instances) and the stream payoff are all unreachable.
@@ -333,12 +379,15 @@ export const yao_guangKit: KitDef = {
     // Boon sources the Elation/CB from the ally with the HIGHER Elation (attacker if it
     // beats Yao Guang's, else Yao Guang), while the hit is owned by the attacker (kills
     // -> attacker energy). Aha instant: only Elation Skill damage procs it.
-    // Boon's own trigger "is not considered as using 1 instance of attack", so its Elation
-    // DMG must not re-proc the talent — otherwise the deferred reaction loops (GB -> Elation
-    // DMG -> GB). Elation-typed hits that reach here are bonus damage, not an attack use.
+    // "After an ally target USES AN ATTACK" → one Great Boon per attack (+1 more if the attack
+    // spends Skill Points), regardless of how many hits/targets the attack has. Dedup by attackNo.
+    // Boon's own Elation DMG must not re-proc the talent (dmgType 'elation' return) or it loops.
     if (dmgType === 'elation') return
     if (rt.ygBoonBusy) return
     if (sim.cbOf(u) <= 0) return
+    const boonSeq = sim.attackNo()
+    if (rt.ygBoonSeq === boonSeq) return
+    rt.ygBoonSeq = boonSeq
     rt.ygBoonBusy = true
     const lv = levelsOf(ctx)
     const count = 1 + (dmgType === 'skill' ? 1 : 0) // SP-consuming attacks Boon twice

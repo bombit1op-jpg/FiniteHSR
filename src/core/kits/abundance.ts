@@ -114,11 +114,14 @@ export const gallagherKit: KitDef = {
     if (ctx.nectarReady) {
       ctx.nectarReady = false
       const target = t
-      // Nectar Blitz: Fire DMG ignoring Weakness Type (pierce), tough 30
+      // Nectar Blitz: 3 hits (25/15/60), tough 30 (no weakness-ignore — raw 130108 has no pierce clause)
       sim.hit(u, target, {
         type: 'basic', mult: mult('gallagher', 'basic_en', lv.basic),
-        toughDmg: 30, pierceRatio: 1, label: 'Nectar Blitz', wbeBonus: e6wbe, split: [0.25, 0.15, 0.6],
+        toughDmg: 30, label: 'Nectar Blitz', wbeBonus: e6wbe, split: [0.25, 0.15, 0.6],
       })
+      // 130108: reduces the target's ATK by #2% for #3 = 2 turns
+      if (!target.dead)
+        sim.addBuff(target, { id: 'gallagher_nectar_atk', name: 'Nectar Blitz ATK↓', mods: [{ stat: 'atkPct', value: -mult('gallagher', 'basic_en_a2', lv.basic) }], turns: 2, sourceId: u.id, debuff: true })
       // A6 Bottoms Up: when Nectar Blitz hits Besotted enemy, talent heal also applies to teammates
       if (eid >= 6 && target.buffs.some(b => b.id === 'besotted')) {
         const bonus = Math.min(0.75, 0.5 * sim.effBe(u))
@@ -224,7 +227,7 @@ function divineProc(sim: SimApi, hh: Unit, ally: Unit): void {
     if (a.hp <= a.maxHp * 0.5) healWithE6(sim, hh, a, talentHeal(sim, hh, lv, a, eid), eid)
   }
   // dispel 1 debuff from the healed ally
-  const debuff = ally.buffs.find(b => b.debuff === true)
+  const debuff = ally.buffs.find(isDebuff)
   if (debuff) sim.removeBuff(ally, debuff.id)
   sim.log(`Huohuo Talent: heals ${ally.name} +${amount} (Divine Provision)`)
 }
@@ -296,6 +299,8 @@ export const huohuoKit: KitDef = {
       const allies = sim.allies(u.side).filter(a => a.kind === 'char' && !a.dead)
       const target = allies.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), allies[0])
       sim.markAlliedTarget(target)
+      // 1121702: dispels #5 = 1 debuff from the designated ally
+      sim.dispel(target, u)
       const eid2 = (ctx.eidolon as number) ?? 0
       // Skill heal: #1% MaxHP + #2 (target), #3% MaxHP + #4 (adjacent); E4 scales by missing HP
       const skillHealTarget = Math.round((eff(u).hp * mult('huohuo', 'skill', lv.skill) + [160,256,328,400,448,496,532,568,604,640][Math.min(lv.skill - 1, 9)]) * e4Mul(target, eid2))
@@ -312,7 +317,8 @@ export const huohuoKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', elem: 'Wind', flat: eff(u).hp * mult('huohuo', 'basic', lv.basic), toughDmg: 10, label: 'Hwaa!', split: [0.2, 0.2, 0.2, 0.4] })
+    // 1121701: DMG scales off Huohuo's Max HP (not ATK), 4 hits 20/20/20/40
+    sim.hit(u, enemies[0], { type: 'basic', elem: 'Wind', scaleStat: 'hp', statValue: eff(u).hp, mult: mult('huohuo', 'basic', lv.basic), toughDmg: 10, label: 'Hwaa!', split: [0.2, 0.2, 0.2, 0.4] })
   },
 
   // Talent: Divine Provision heals ally at start of their turn
@@ -462,7 +468,7 @@ export const luochaKit: KitDef = {
       sim.log('Death Wish (energy +5)') // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
         // dispels 1 buff from each enemy
-        const dispellable = e.buffs.filter(b => b.sourceId !== 'gear')
+        const dispellable = e.buffs.filter(b => b.sourceId !== 'gear' && !isDebuff(b))
         if (dispellable.length) {
           sim.removeBuff(e, dispellable[0].id)
           sim.log(`Death Wish dispels ${dispellable[0].name} from ${e.name}`)
@@ -610,6 +616,7 @@ export const natashaKit: KitDef = {
       const healFlat = mult('natasha', 'skill_a3', lv.skill)
       const weakest = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead).reduce((w, a) => a.hp / a.maxHp < w.hp / w.maxHp ? a : w)
       sim.heal(weakest, Math.floor(u.maxHp * healPct + healFlat), u)
+      sim.dispel(weakest, u) // Soothe trace: Skill dispels 1 debuff from the healed ally
       const hotPct = mult('natasha', 'skill_a2', lv.skill)
       const hotFlat = mult('natasha', 'skill_a4', lv.skill)
       // A6 Recuperation: Regeneration +1 turn
@@ -770,6 +777,8 @@ export const lynxKit: KitDef = {
       sim.addBuff(target, {
         id: 'lynx_sr', name: 'Survival Response', mods,
         turns: 2,
+        // E2 Noon of Portable Furnace: the SR holder resists debuff application 1 time
+        ...(eid >= 2 ? { debuffResist: 1 } : {}),
       })
       eff(target) // recompute maxHp so hpFlat SR applies immediately
       // E4 Dusk of Warm Campfire: SR gained → target ATK +3% of Lynx's Max HP for 1 turn

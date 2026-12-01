@@ -69,7 +69,7 @@ export type EnemyEffect =
   /** inflict a stat debuff through the shared applyDebuff path: one Effect-RES roll per target,
    *  success adds the buff (`isDebuff` grouping ⇒ DEBUFF_APPLIED). Enemy sources never feed the
    *  ally `onDebuffInflict` kit hooks. */
-  | { op: 'debuff'; buff: { id: string; name: string; mods: Mod[]; turns?: number; stacks?: number; maxStacks?: number }; chance?: number }
+  | { op: 'debuff'; buff: { id: string; name: string; mods: Mod[]; turns?: number; stacks?: number; maxStacks?: number; unremovable?: boolean }; chance?: number }
   | { op: 'alienDream'; healPct: number; vuln: number; turns?: number; chance?: number }
   /** change the shared Skill Point pool by `delta` (clamped to 0..max) — enemy SP drain/restore
    *  (canon: Abundance Lotus "Samsara" −1). Targets are ignored; the pool is team-wide. */

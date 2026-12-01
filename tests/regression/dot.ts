@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { prepareBattle } from '../../src/core/battle'
 import { computeDotDamage } from '../../src/core/combat/DamageCalculator'
+import { adoptDotSource } from '../../src/core/effects/DotSystem'
 import { levelMultiplier } from '../../src/core/combat/LevelMultiplier'
 import { registerEnemyDefense, unregisterEnemyDefense } from '../../src/core/enemy/defense'
 import type { BuffProvenance, DoT, Mod } from '../../src/core/effects/Buff'
@@ -234,6 +235,21 @@ export default function (): Case[] {
   const logIds = [logApplied?.eventId ?? -1, logTick.eventId, logExpired.eventId]
   const logProvJson = JSON.stringify(logProv)
 
+  const adopt = mk('P20 Adopt', { allies: 2 })
+  const oldProv = prov('p20_adopt_old')
+  const newProv = prov('p20_adopt_new')
+  const adopted = dot('Burn', 'Fire', 1000, {
+    sourceUnit: adopt.a, sourceId: adopt.a.id, sourceBe: 0.4, noDmgBoost: true, defIgnore: 0.2, provenance: oldProv,
+  })
+  adoptDotSource(adopted, adopt.b)
+  const adoptCleared = adopted.sourceUnit === adopt.b && adopted.sourceId === adopt.b.id
+    && adopted.sourceBe === undefined && adopted.noDmgBoost === undefined && adopted.defIgnore === undefined
+    && JSON.stringify(adopted.provenance) === JSON.stringify(oldProv)
+  adoptDotSource(adopted, adopt.a, { sourceBe: 0.25, noDmgBoost: true, defIgnore: 0.1, provenance: newProv })
+  const adoptReplaced = adopted.sourceUnit === adopt.a && adopted.sourceId === adopt.a.id
+    && near(adopted.sourceBe ?? NaN, 0.25) && adopted.noDmgBoost === true && near(adopted.defIgnore ?? NaN, 0.1)
+    && JSON.stringify(adopted.provenance) === JSON.stringify(newProv)
+
   return [
     t.ok('P1.20.DATA.001 raw docs pin turn-start no-CRIT DoT and BE-scaled break DoT without DMG Boost',
       dataFlags.every(Boolean),
@@ -292,5 +308,8 @@ export default function (): Case[] {
       && near(snapDots[0]?.sourceBe ?? -1, 0.4) && near(snapDots[0]?.defIgnore ?? -1, 0.25)
       && JSON.stringify(snapDots[0]?.provenance) === logProvJson,
       `ids=${logIds.join(',')} snapshot=${JSON.stringify(snapDots[0])}`),
+    t.ok('P2.09.EXEC.001 re-owning a DoT replaces source id and clears stale break-only fields',
+      adoptCleared && adoptReplaced,
+      `unit=${adopted.sourceUnit?.name} id=${adopted.sourceId} be=${adopted.sourceBe} noBoost=${adopted.noDmgBoost} defIgnore=${adopted.defIgnore} prov=${adopted.provenance?.abilityId}`),
   ]
 }

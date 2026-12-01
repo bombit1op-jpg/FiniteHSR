@@ -1,0 +1,19 @@
+{
+  "checkId": "C08.EXEC.001",
+  "task": "C08 gallagher — full reaudit: Besotted, heal-on-hit, E1-E6, Enhanced Basic (Nectar Blitz).",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Gallagher: 130101 Basic (2 hits 50/50), 130102 Skill (flat heal #1; Novel Concoction +50% BE OHB≤75%; E2 dispel+EffRES), 130103 Ult (Besotted #2 2t + AoE Fire #1; enhance next Basic→Nectar Blitz; A4 Organic Yeast 100% advance; E4 +1 turn), 130104 Talent (Besotted: +Break DMG #1; ally attack heals attacker #2), 130107 Technique, 130108 Nectar Blitz (3 hits 25/15/60; #2 ATK -10% #3 2t); traces Novel Concoction/Organic Yeast/Bottoms Up; ranks E1-E6; progression.ts GALLAGHER; src/core/kits/abundance.ts#11-153; verification/characters/gallagher/skill.json; tests/regression/gallagher.ts",
+  "expected": "Nectar Blitz (130108) reduces the target's ATK by #2% (basic_en_a2) for #3 = 2 turns, and its description has NO weakness-ignore clause (so it must not pierce Toughness). Besotted on Ult; A4 Organic Yeast advance; Talent heal-on-hit; E1-E6 as described.",
+  "actual": "Added the missing Nectar Blitz ATK-down debuff (gallagher_nectar_atk, atkPct -basic_en_a2, 2 turns). Removed the non-canonical `pierceRatio: 1` from Nectar Blitz (raw 130108 has no weakness-ignore). Narrowed the verification gl_besotted_refresh assertion to the besotted debuff (it counted all Gallagher DEBUFF_REFRESHED, so the new ATK-down refresh inflated it). Added tests/regression/gallagher.ts. Regenerated gallagher goldens.",
+  "deviation": "Before: Nectar Blitz did not reduce the target's ATK; and it illegally ignored Weakness Type (pierce), letting Gallagher break non-Fire-weak enemies.",
+  "rootCause": "The Nectar Blitz branch applied damage + A6 heal but omitted the ATK-reduction debuff, and carried a pierce flag not present in the raw description.",
+  "fix": "src/core/kits/abundance.ts gallagher Nectar Blitz: drop pierceRatio:1; add gallagher_nectar_atk (atkPct -basic_en_a2, 2t, debuff) on a live target. verification/characters/gallagher/skill.json#gl_besotted_refresh filtered to payload id besotted. tests/regression/gallagher.ts added. Goldens regenerated.",
+  "verification": [
+    "C08.EXEC.001 — rtk npm test -- gallagher: 3/3 pass (Ult Besotted; Nectar Blitz ATK-down <0; 2 turns)",
+    "rtk npm run verify -- gallagher: 3 specs, 74/74 requirements, ALL SPECS PASSED (after golden regen)",
+    "rtk npm run verify (full): ALL SPECS PASSED",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4069 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

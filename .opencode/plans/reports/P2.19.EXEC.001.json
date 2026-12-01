@@ -1,0 +1,19 @@
+{
+  "checkId": "P2.19.EXEC.001",
+  "task": "P2.19 Out-of-turn ult window — must not break attack identity and order.",
+  "layer": "EXEC",
+  "rawRef": "reference guide §6 turn/ult, §13 event ordering; AGENTS §6.2 (Ultimate availability/activation/consumption); src/core/battle/TurnManager.ts#26-34 (outOfTurnUlts), #36-72 (canUltimate/departedUlt), #452-467 (activateAllyUlt), castUlt#396-441; src/core/combat/DamagePipeline.ts hit identity; tests/golden/gear/set-hooks.ts (eagle out-of-turn advance), src/core/check.ts (eagle one-action), tests/regression/out-of-turn-ult.ts",
+  "expected": "An Ultimate resolved outside the unit's own turn (interactive out-of-turn window, ally-activated Ult, departed Ult) must: resolve the ability and spend its gauge, mint a fresh attack identity for its hits (no reuse of a stale attackNo), and NOT consume that unit's turn/AV — the timeline order of the pending actor must remain intact. Readiness routes through one gate (canUltimate, which since P2.12 also honours availability).",
+  "actual": "Verified the out-of-turn paths resolve through castUlt(..., outOfTurn=true)/performAbility with normal hit sequencing (fresh attackNo per attacker|type|AV) and do not touch the ally's AV. Readiness is centralised in canUltimate (now availability-aware). Existing coverage: set-hooks eagle ('advances on out-of-turn ult, not in-turn'), check.ts one-action ult replacement. Added tests/regression/out-of-turn-ult.ts: activateAllyUlt(Seele) resolves, spends energy, leaves AV unchanged, mints a new attackNo, and deals damage.",
+  "deviation": "No correctness deviation. Out-of-turn Ult identity follows the same DamagePipeline rules as an in-turn Ult; ordering is untouched because the path does not advance/consume the actor's AV.",
+  "rootCause": "Not a defect. The out-of-turn window already routes through the shared castUlt/hit pipeline and the single canUltimate readiness gate.",
+  "fix": "No production code change. Added tests/regression/out-of-turn-ult.ts (5 cases) pinning gauge spend, AV/turn non-consumption, fresh attack identity, and damage resolution for an ally-activated out-of-turn Ult.",
+  "verification": [
+    "P2.19.EXEC.001 — rtk npm test -- out-of-turn-ult: 5/5 pass",
+    "Existing coverage unchanged: golden/gear/set-hooks (eagle out-of-turn advance), engine-invariants one-action ult, check.ts eagle/one-action",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4011 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

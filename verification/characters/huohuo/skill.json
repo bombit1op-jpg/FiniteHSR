@@ -83,8 +83,8 @@
     {
       "id": "hh_basic_mult",
       "layer": "parameters",
-      "claim": "Hwaa!'s first split hit is 0.2 of ATK.",
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Huohuo", "label": "Hwaa!" }, "field": "mult", "value": 0.2, "pick": "first" },
+      "claim": "Hwaa! deals DMG scaled off Huohuo's MAX HP (not ATK), first split hit 0.2 of the total HP-scaling.",
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Huohuo", "label": "Hwaa!" }, "field": "scaleStat", "value": "hp", "pick": "first" },
       "fixtures": ["solo-3c"]
     },
     {

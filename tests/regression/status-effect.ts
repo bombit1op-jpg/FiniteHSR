@@ -6,6 +6,7 @@
 import { Simulator } from '../../src/core/simulator'
 import type { Unit } from '../../src/core/entities/Unit'
 import type { Buff, BuffProvenance } from '../../src/core/effects/Buff'
+import { isDebuff } from '../../src/core/combat/StatResolver'
 import { t, type Case } from '../suites'
 
 const mkUnit = (id: string): Unit => ({
@@ -115,6 +116,27 @@ export default function (): Case[] {
     cases.push(t.eq('P1.43.EXEC.007 owner-clock expiry leaves no buff and emits expire events',
       [target.buffs.length, sim.logger.events.filter(x => x.type === 'DEBUFF_EXPIRED').length],
       [0, 2]))
+  }
+
+  {
+    const mk = (id: string, mods: Buff['mods'], debuff?: boolean): Buff => ({ id, name: id, mods, turns: 1, debuff })
+    cases.push(t.eq('P2.08.EXEC.001 isDebuff follows explicit polarity and harmful modifiers',
+      [
+        isDebuff(mk('neg', [{ stat: 'critRate', value: -0.1 }])),
+        isDebuff(mk('vuln', [{ stat: 'vulnAll', value: 0.2 }])),
+        isDebuff(mk('poet', [{ stat: 'spdPct', value: -0.08 }], false)),
+        isDebuff(mk('aggro', [{ stat: 'aggro', value: -0.5 }])),
+      ],
+      [true, true, false, false]))
+  }
+
+  {
+    const { sim, srcB, target } = setup()
+    sim.addBuff(target, { id: 'poet', name: 'Poet Drawback', mods: [{ stat: 'spdPct', value: -0.08 }], turns: Infinity, debuff: false })
+    sim.addBuff(target, { id: 'vuln', name: 'Vulnerable', mods: [{ stat: 'vulnAll', value: 0.2 }], turns: 2 })
+    const removed = sim.dispel(target, srcB)
+    cases.push(t.eq('P2.08.EXEC.002 dispel skips beneficial negative stats and removes harmful positive stats',
+      [removed, target.buffs.map(b => b.id)], [true, ['poet']]))
   }
 
   return cases

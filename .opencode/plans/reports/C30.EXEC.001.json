@@ -1,0 +1,20 @@
+{
+  "checkId": "C30.EXEC.001",
+  "task": "C30 jingliu — full reaudit: Syzygy → Spectral Transmigration (enhanced state, CRIT Rate, action advance, HP-drain of allies, Moonlight), Basic/Skill/Enhanced Skill/Ult, Technique, traces (Deathrealm/Sword Champion/Frost Wraith), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Jingliu: 1121201 Basic (#1 25% MaxHP, 2 hits 30/70), 1121202 Skill (#1 75% MaxHP, #2 +1 Syzygy), 1121203 Ult (#1 90% +#3 45% adj, #2 +1 Syzygy), 1121204 Talent (enter at #5 2 stacks +1, advance #6 100%, CRIT Rate #7 40%, ally HP-drain #2 5%, Moonlight +CRIT DMG #3 22% cap #4 5, Syzygy cap 4, tally #8 20), enhanced 1121209 Moon On Glacial River (5 hits 10/10/10/20/50, no SP), 1121207 Technique (Freeze 80% MaxHP); A2 Deathrealm/A4 Sword Champion/A6 Frost Wraith; E1/E2/E4/E6; src/core/kits/destruction.ts#jingliuKit; PROG mapping; tests/regression/jingliu.ts",
+  "expected": "2 Syzygy → Spectral (3 stacks, +CRE 40%, advance 100%), enhanced Skill no SP consuming 1 Syzygy, ally 5% HP drain, Moonlight stack → per-stack CRIT DMG 22% (cap 5, E4 +20%), exit at 0 stacks, tally 20 → +1 Syzygy, A6 Frost Wraith DEF-ignore at cap; E1 (+36% CRIT DMG +80% MaxHP add)/E2 (+80% next enhanced)/E4/E6.",
+  "actual": "Full reaudit against raw: description-level implementation matches; PROG.jingliu mapping verified (talent=#3 0.22 CRIT DMG, talent_a2=#7 0.40 CRIT Rate, talent_a3=#8 20 tally, skill_en 0.75/adj 0.375, ult 0.90/adj 0.45). Added tests/regression/jingliu.ts. No production change; no golden divergence. Note-level nuances left as documented approximations: exit-at-0 happens immediately after the enhanced Skill instead of at end of turn, and the in-state Ultimate extra-Syzygy/state-extension is not modeled.",
+  "deviation": "None at description level; two 'notes'-level timing nuances approximated.",
+  "rootCause": "Not a defect (documented notes-level approximation).",
+  "fix": "No production code change. Added tests/regression/jingliu.ts (3 cases: enters Spectral at 2 Syzygy; enhanced Skill consumes a stack; enhanced Skill costs no SP).",
+  "verification": [
+    "C30.EXEC.001 — rtk npm test -- jingliu: 3/3 pass",
+    "rtk npm run verify -- jingliu: ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4155 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

@@ -966,7 +966,7 @@ export default (): Case[] => {
     // in_the_name: hitMods vs DoT/debuffed target; SP spend → EHR buff; skill consumes EHR buff for ATK%
     const itn = LT('in_the_name')
     const hmDot = itn.hitMods!(recSim().sim, mkUnit(), mkUnit({ dots: [{ kind: 'Burn' }] }), 'basic', 1)
-    const hmDeb = itn.hitMods!(recSim().sim, mkUnit(), mkUnit({ buffs: [{ mods: [{ stat: 'defRed', value: -0.1 }] }] }), 'basic', 1)
+    const hmDeb = itn.hitMods!(recSim().sim, mkUnit(), mkUnit({ buffs: [{ mods: [{ stat: 'defRed', value: 0.1 }] }] }), 'basic', 1)
     const hmNo = itn.hitMods!(recSim().sim, mkUnit(), mkUnit({ buffs: [{ mods: [{ stat: 'atkPct', value: 0.1 }] }] }), 'basic', 1)
     const itnS = recSim(), itnK = recSim()
     itn.onSpSpend!(itnS.sim, mkUnit(), 1, 1)

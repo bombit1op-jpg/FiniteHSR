@@ -9,7 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Cipher|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
-  "BUFF_APPLIED|-|Ice Edge|-|- [1,Infinity]",
+  "DEBUFF_APPLIED|-|Ice Edge|-|- [1,Infinity]",
   "BUFF_APPLIED|-|Cipher|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Cipher|-|-|-",
   "HIT_START|Cipher|Ice Edge|Puss in Boots|basic [1,10,30,5000000,640]",

@@ -58,7 +58,7 @@ function rec(opts: { allies?: any[]; units?: any[]; enemies?: any[]; lastAbility
 
 const mod = (b: any, stat: string): number | undefined => b?.mods?.find((m: any) => m.stat === stat)?.value
 const near = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) < 1e-9
-const debuff = (stat = 'spdDown'): any => ({ id: 'd', mods: [{ stat, value: -0.1 }] })
+const debuff = (stat = 'spdDown'): any => ({ id: 'd', mods: [{ stat, value: 0.1 }] })
 /** a unit whose base path is Remembrance + an owned memosprite on the field */
 const memoField = (extraAllies: any[] = []) => {
   const u = unit({ base: { ...BASE, path: 'Remembrance' } })
@@ -146,7 +146,7 @@ export default (): Case[] => {
     const hm = hook(R('wastelander'), 'hitMods')
     const deb = unit({ buffs: [debuff()] })
     const clean = unit()
-    const imp = unit({ buffs: [{ id: 'welt_imprison', mods: [{ stat: 'spdDown', value: -0.1 }] }] })
+      const imp = unit({ buffs: [{ id: 'welt_imprison', mods: [{ stat: 'spdDown', value: 0.1 }] }] })
     const m1 = hm(rec().sim, unit(), deb); const m2 = hm(rec().sim, unit(), clean); const m3 = hm(rec().sim, unit(), imp)
     c.push(t.ok('wastelander hitMods: +10% CRIT Rate vs debuffed, +20% CRIT DMG vs Imprisoned',
       near(m1[0]?.value, 0.10) && m2.length === 0 && near(m3.find((x: any) => x.stat === 'critDmg')?.value, 0.20),

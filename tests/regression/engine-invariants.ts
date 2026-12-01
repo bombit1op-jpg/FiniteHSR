@@ -19,12 +19,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 /** activation identity: `attackNo()` splits per dmg type, `attackAct()` is the activation (26-09-2026) */
 function activationIdentity(): Case[] {
   const sim = prepareBattle({
-    team: [{ kitId: 'seele', name: 'Seele' }],
+    team: [{ kitId: 'seele', name: 'Seele' }, { kitId: 'pela', name: 'Pela' }],
     enemy: { name: 'Dummy', count: 1, hp: 500_000, spd: 100, level: 80, toughness: 60, weaknesses: ['Quantum'] },
     cycles: 1, seed: 7, log: { debug: 7 },
   })
   sim.initBattle()
-  const a = sim.roster.find(u => u.side === 'ally')!
+  const a = sim.roster.find(u => u.kitId === 'seele')!
+  const b = sim.roster.find(u => u.kitId === 'pela')!
   const e = sim.roster.find(u => u.side === 'enemy')!
 
   sim.newAttack()
@@ -39,12 +40,17 @@ function activationIdentity(): Case[] {
   // `noSeq` must not open a new attack either
   sim.hit(a, e, { mult: 1, type: 'fua', noSeq: true })
   const seqNoSeq = sim.attackNo()
+  // P2.10: a noSeq rider from a DIFFERENT attacker must not steal the activation identity
+  const actBeforeRider = sim.attackAct()
+  sim.hit(b, e, { mult: 1, type: 'add', noSeq: true })
+  const actAfterRider = sim.attackAct()
 
   return [
     t.ok('skill hit opens an attack', seqSkill === seq0 + 1, `${seq0} -> ${seqSkill}`),
     t.ok('mid-chain dmg-type switch keeps the activation', actFua === actSkill, `${actSkill} vs ${actFua}`),
     t.ok('mid-chain dmg-type switch opens a new attackNo', seqFua === seqSkill + 1, `${seqSkill} -> ${seqFua}`),
     t.ok('noSeq hit does not open a new attack', seqNoSeq === seqFua, `${seqFua} -> ${seqNoSeq}`),
+    t.ok('noSeq rider from another attacker keeps the activation', actAfterRider === actBeforeRider, `${actBeforeRider} vs ${actAfterRider}`),
   ]
 }
 

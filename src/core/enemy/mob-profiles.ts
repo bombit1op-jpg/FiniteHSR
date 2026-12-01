@@ -926,7 +926,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // the mark, then removes it.
   'Disciples of Sanctus Medicus: Internal Alchemist': {
     abilities: [
-      { id: 'alchemist_seed', name: 'Seeding Core', targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'spur_thunderwoe', name: 'Spur of Thunderwoe', mods: [], turns: Infinity } }] },
+      // mark is a special enemy mechanic (gates Core Rupture) — unremovable so a cleanse cannot disable it
+      { id: 'alchemist_seed', name: 'Seeding Core', targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'spur_thunderwoe', name: 'Spur of Thunderwoe', mods: [], turns: Infinity, unremovable: true } }] },
       { id: 'alchemist_reign', name: 'Thundering Reign', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Lightning' }] },
     ],
     ai: new PatternAI(['alchemist_seed', 'alchemist_reign']),

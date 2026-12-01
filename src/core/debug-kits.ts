@@ -812,6 +812,8 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
   kit.perform(s, gui, { kind: 'skill' }, s.rt(gui))
   const reowned = target.dots.find(d => d.kind === 'Burn')
   chk(s, 'gui-dot-owner', 're-applying Burn over a break-Burn passes ownership to her', src(reowned) === 'guinaifen')
+  chk(s, 'gui-dot-owner', 're-owned Burn carries her sourceId and drops break-only BE/boost fields',
+    reowned?.sourceId === gui.id && reowned?.sourceBe === undefined && reowned?.noDmgBoost === undefined && reowned?.defIgnore === undefined)
   const e1 = gui.energy
   // tick it the way tickDots does — attacker = the DoT's own sourceUnit, not a hardcoded her
   const reAtk = (reowned as DoTWithSource | undefined)?.sourceUnit
@@ -911,7 +913,7 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
     'Базовая': [() => sk('Monodrama'), true],
     'Навык': () => sim.buffLog.some(e => e.id === 'dreamdiver') || (seeleB != null && seeleB.buffs.some(b => b.id === 'dreamdiver')),
     'Ульт': () => sim.logLines.some(l => l.includes('Thousand Faces')),
-    'Талант': () => seeleB != null && seeleB.buffs.some(b => b.id === 'figment'),
+    'Талант': () => sim.buffLog.some(e => e.id === 'figment'), // Figment is now an enemy-side debuff
     'A2 (Almanac +10EN)': () => a2Mini,
     'A4 (Artificial Flower)': () => (() => {
       const sm = runBattle({

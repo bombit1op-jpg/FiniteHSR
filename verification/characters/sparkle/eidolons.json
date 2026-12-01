@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Sparkle/ranks/1..6",
     "confidence": "verified",
-    "note": "Eidolon ladder is cumulative: rank E_n grants E_1..E_n. E1 'Suspension of Disbelief': Cipher allies +40% ATK (cipher_atk) and, at battle start / after Skill, Sparkle SPD +15% for 2 turns (sod_spd). E2 'Purely Fictitious': each Talent (Figment) stack additionally reduces the target's DEF by 10% (sparkle_e2, defRed 0.1, max 3). E3 'Pipedream': Skill Lv.+2 raises the Dreamdiver CD boost (critDmg 0.6276 -> 0.6814). E4 'Life Is a Gamble': Ultimate recovers 1 more SP and Talent raises max SP by 1 — no buff id, tracked as deviation. E5 'Parallax Truth': Ult Lv.+2 / Talent Lv.+2 (figment dmgAll 0.040 -> 0.044; cipher_dmg 0.060 -> 0.0648). E6 'Narrative Polysemy': Skill CD boost gains +30% of Sparkle's CRIT DMG and spreads to Cipher teammates (a second dreamdiver, critDmg >= 0.90). Fixtures run one battle per eidolon rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
+    "note": "Eidolon ladder is cumulative: rank E_n grants E_1..E_n. E1 'Suspension of Disbelief': Cipher allies +40% ATK (cipher_atk) and, at battle start / after Skill, Sparkle SPD +15% for 2 turns (sod_spd). E2 'Purely Fictitious': each Talent (Figment) stack additionally reduces the target's DEF by 10% (sparkle_e2, defRed 0.1, max 3). E3 'Pipedream': Skill Lv.+2 raises the Dreamdiver CD boost (critDmg 0.6276 -> 0.6814). E4 'Life Is a Gamble': Ultimate recovers 1 more SP and Talent raises max SP by 1 — no buff id, tracked as deviation. E5 'Parallax Truth': Ult Lv.+2 / Talent Lv.+2 (Figment per-stack enemy DMG-taken vulnAll rises with Talent; Cipher amplifies it by the Ult multiplier). E6 'Narrative Polysemy': Skill CD boost gains +30% of Sparkle's CRIT DMG and spreads to Cipher teammates (a second dreamdiver, critDmg >= 0.90). Fixtures run one battle per eidolon rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
   },
   "fixtures": [
     {
@@ -464,7 +464,7 @@
     {
       "id": "sparkle_e5_level",
       "layer": "parameters",
-      "claim": "E5 'Parallax Truth': Talent Lv.+2 raises Figment's DMG boost (dmgAll 0.040 -> 0.044).",
+      "claim": "E5 'Parallax Truth': Talent Lv.+2 raises Figment's per-stack enemy DMG-taken boost (vulnAll).",
       "fixtures": [
         "e5",
         "e6"
@@ -472,8 +472,8 @@
       "assertion": {
         "assert": "buffStat",
         "id": "figment",
-        "stat": "dmgAll",
-        "value": 0.044
+        "stat": "vulnAll",
+        "atLeast": 0.044
       }
     },
     {

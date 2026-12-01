@@ -1,0 +1,18 @@
+{
+  "checkId": "C15.EXEC.001",
+  "task": "C15 silverwolf — full reaudit: debuffs, weakness implant, E1-E6, technique.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Silver Wolf: 1100601 Basic (3 hits 25/25/50), 1100602 Skill (implant party-type weakness + RES-#4, All-RES-#6; DMG #1), 1100603 Ult (All DEF-#3 3t + AoE DMG), 1100604 Talent (3 Bug types; SW attack 60% → random Bug; weakness transfer on defeat elite-priority), 1100607 Technique; traces Generate/Inject/Side Note; ranks E1-E6; src/core/kits/nihility.ts#644-849; tests/regression/silverwolf.ts",
+  "expected": "Basic 3 hits; Skill implants a non-native party weakness (one per enemy, reducing that RES) + All-RES down; Ult All DEF-down + AoE; Talent Bug on attack, transfer on defeat; traces/E1-E6 as described.",
+  "actual": "Full reaudit: implementation matches. Added tests/regression/silverwolf.ts (Basic 3-hit; Skill All-RES down). Documented convention limit: the sim treats enemy weaknesses as PERMANENT, so 'most recent implanted weakness retained / re-implant replaces old' cannot be fully modelled (the impl keeps the first implant). The RES-reduction and All-RES paths work; a true re-implant swap would need an un-implant primitive. No golden divergence.",
+  "deviation": "Minor convention limit only (permanent-weakness model): repeated re-implant onto an already-implanted enemy does not replace the weakness/RES type; functionally the first implant persists.",
+  "rootCause": "Not a defect beyond the sim's permanent-weakness convention.",
+  "fix": "No production code change. Added tests/regression/silverwolf.ts (2 cases).",
+  "verification": [
+    "C15.EXEC.001 — rtk npm test -- silverwolf: 2/2 pass",
+    "rtk npm run verify -- silverwolf: 4 specs, 71/71 requirements, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4099 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

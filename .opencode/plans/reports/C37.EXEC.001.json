@@ -1,0 +1,20 @@
+{
+  "checkId": "C37.EXEC.001",
+  "task": "C37 tribbie — full reaudit: Basic (Blast MaxHP), Skill (Numinosity RES PEN), Ult (Zone vuln + Additional DMG), Talent (FUA after ally Ultimate, 1/char, reset on her Ult), Technique, traces (Lamb Outside the Wall/Glass Ball with Wings/Pebble at Crossroads), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Tribbie: 140301 Basic (#1 15%/#2 7.5% MaxHP), 140302 Skill (#1 12% RES PEN, #2 3t), 140303 Ult (#1 15% MaxHP AoE, #2 15% vuln, #3 6% Additional per hit, #4 2t; E1 true 24%, E2 120%+1, E6), 140304 Talent (#1 9% MaxHP FUA; 1 time per character; reset on Tribbie Ult; +729% E6), 140307 Technique; A0/A1/A3; E1-E6; src/core/kits/harmony.ts#tribbieKit; tests/regression/tribbie.ts",
+  "expected": "Talent FUA fires after another ally's Ultimate at most once per character, the trigger count resetting when Tribbie uses her own Ultimate; Zone Additional DMG per distinct target hit; Numinosity RES PEN; E1 True DMG; E2 double; E6.",
+  "actual": "Deviation: onAllyUlt fired the Talent FUA on every ally Ultimate with no per-character gate, so an ally could re-trigger it without a Tribbie Ult reset. Added a per-character used-set (reset in Tribbie's Ult). Zone/Numinosity/Additional/E1/E2/E6 verified correct. No golden divergence.",
+  "deviation": "Talent FUA was not limited to once per character.",
+  "rootCause": "onAllyUlt lacked the per-character trigger-count gate and the Ult reset.",
+  "fix": "src/core/kits/harmony.ts: rt.triFuaUsed Set gates onAllyUlt (reset in perform's Ult branch). Added tests/regression/tribbie.ts (2 cases).",
+  "verification": [
+    "C37.EXEC.001 — rtk npm test -- tribbie: 2/2 pass",
+    "rtk npm run verify -- tribbie: 4 specs, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4172 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

@@ -1,0 +1,20 @@
+{
+  "checkId": "C31.EXEC.001",
+  "task": "C31 tingyun — full reaudit: Basic (2 hits 30/70), Skill (Benediction ATK buff + Lightning add-on), Ult (energy + DMG buff), Talent (Violet Sparknado), Technique, traces (Nourished Joviality/Knell Subdual/Jubilant Passage), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Tingyun: 120201 Basic (#1 50%, 2 hits 30/70), 120202 Skill (#1 20% ally-ATK Lightning add, #2 25% ATK buff up to #4 15% Tingyun ATK, #3 3t; 1 time per attack), 120203 Ult (#1 50 Energy, #3 20% DMG, #2 2t; E6 +10 Energy), 120204 Talent (Tingyun attack → ally add #1 30% ATK, same enemy), 120207 Technique (+50 Energy); A2 SPD/A4 Basic +40%/A6 +5 Energy; E1/E2/E4/E6; src/core/kits/harmony.ts#tingyunKit; tests/regression/tingyun.ts",
+  "expected": "Benediction ATK% capped at 15% of Tingyun's ATK; Benediction ally's on-attack Lightning add-on and Tingyun's Talent add-on each fire exactly once per attack ('1 time'); Ult energy/DMG; A4 basic +40%; E1/E2/E4/E6.",
+  "actual": "One deviation: the Benediction on-attack add-on and the Talent Violet Sparknado add-on fired on every hit (onAfterAttack is per-hit), so multi-hit attacks over-triggered the '1 time per attack' clause. Added per-attack dedup by attackNo for both. No golden divergence (fixtures unaffected).",
+  "deviation": "Benediction/Talent add-ons fired per hit instead of once per attack.",
+  "rootCause": "onAfterAttack resolves per hit; no attackNo dedup on the '1 time' clauses.",
+  "fix": "src/core/kits/harmony.ts: dedup both add-ons by sim.attackNo() stored on Tingyun's runtime. Added tests/regression/tingyun.ts (2 cases).",
+  "verification": [
+    "C31.EXEC.001 — rtk npm test -- tingyun: 2/2 pass",
+    "rtk npm run verify -- tingyun: ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4155 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

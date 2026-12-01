@@ -298,11 +298,7 @@
   "DAMAGE_DEALT|Yao Guang|Elite #2|Whistlebolt (adjacent)|basic [0.3,2000,295,5917447,6000000]",
   "TOUGHNESS_DAMAGE|Yao Guang|Elite #2|-|- [1,15,285,300]",
   "HIT_END|Yao Guang|Elite #2|-|basic [295,5917447]",
-  "HIT_START|Yao Guang|Elite #1|Great Boon|elation [0,1,1,300,5872011]",
-  "DAMAGE_CALCULATED|Yao Guang|Elite #1|-|elation [0,0,0,0,0,0.16,0.2,0.237,1,32,4645.5195,4804]",
-  "DAMAGE_DEALT|Yao Guang|Elite #1|Great Boon|elation [1,4645.5195,4804,5867207,6000000]",
-  "HIT_END|Yao Guang|Elite #1|-|elation [4804,5867207]",
   "ACTION_END|Yao Guang|-|-|-",
-  "BATTLE_END|-|-|-|- [0,1,19,215346,3,391.1945,60,7]"
+  "BATTLE_END|-|-|-|- [0,1,19,210542,3,391.1945,58,7]"
  ]
 }

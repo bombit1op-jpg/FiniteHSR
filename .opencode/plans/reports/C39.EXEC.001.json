@@ -1,0 +1,20 @@
+{
+  "checkId": "C39.EXEC.001",
+  "task": "C39 danhengperman — full reaudit: Basic (2 hits 30/70), Skill (Bondmate + team Shield, stack cap 300%), Ult (AoE + team Shield + enhanced Souldragon), Talent (Souldragon SPD 165, dispel + Shield, disappear on DH/Bondmate death), Technique, traces (Empyreanity/Sylvanity/Sublimity), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Dan Heng • Permansor Terrae: 141401 Basic (#1 50%, 2 hits 30/70), 141402 Skill (#1 14% ATK +#2 100, #3 3t, stack cap #4 300%), 141403 Ult (#1 150%, shield #4/#5/#6, enhanced Souldragon #2 40% + Bondmate #8 40%, #3 2 actions; E2 +2 actions), 141404 Talent (Souldragon SPD #5 165, dispel #6 1, shield #1 7%+#2 50 #3 3t), 141407 Technique; A0 Empyreanity/A2 Sylvanity/A6 Sublimity; E1-E6; src/core/kits/preservation.ts#danhengpermanKit; tests/regression/danhengperman.ts",
+  "expected": "Skill Bondmate (most recent) + team stacking Shield (cap 300%) + Souldragon; Souldragon action dispels 1 debuff from all allies + Shield + (enhanced) FUA/Bondmate AD; A0 ATK 15%; Sylvanity start advance 40% + Bondmate-attack +6 Energy & dragon advance 15%; E1/E2/E4/E6.",
+  "actual": "Full reaudit: implementation matches (grantShield cap 300%, designateBondmate most-recent with A0/E4/E6 riders, dragonAct dispel+shield+Sublimity+enhanced FUA/Bondmate AD/E2×2, ult enhanced actions 2(+2 E2), Sylvanity hook, death despawn). Added tests/regression/danhengperman.ts. No production change; no golden divergence.",
+  "deviation": "None.",
+  "rootCause": "Not a defect.",
+  "fix": "No production code change. Added tests/regression/danhengperman.ts (3 cases: Bondmate ATK buff; Bondmate shield; Souldragon summoned).",
+  "verification": [
+    "C39.EXEC.001 — rtk npm test -- danhengperman: 3/3 pass",
+    "rtk npm run verify -- danhengperman: 3 specs, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4172 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

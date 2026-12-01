@@ -96,7 +96,7 @@
       "id": "tri_zone_vuln",
       "layer": "interactions",
       "claim": "After the Ultimate, each enemy gains the zone vulnerability debuff tri_zone_vuln with 0.30 Vulnerability (6 total: 2 ults x 3 enemies).",
-      "assertion": { "assert": "count", "of": { "type": "BUFF_APPLIED", "payload": { "id": "tri_zone_vuln" } }, "value": 6 }
+      "assertion": { "assert": "count", "of": { "type": "DEBUFF_APPLIED", "payload": { "id": "tri_zone_vuln" } }, "value": 6 }
     },
     {
       "id": "tri_zone_vuln_value",

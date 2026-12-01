@@ -94,7 +94,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     const atkKey = `${attacker.id}|${o.type ?? 'skill'}|${this.s.avElapsed}`
     const actKey = `${attacker.id}|${this.s.avElapsed}`
     if (!o.noSeq && atkKey !== this.s.atkKey) { this.s.atkKey = atkKey; this.s.attackSeq++; if (this.s.logger.on) this.s.logger.beginAttack() }
-    this.s.atkAct = actKey
+    if (!o.noSeq) this.s.atkAct = actKey
     this.s.corrosion.prepareAttack(attacker)
     if (atkKey !== this.s.toughKey) { this.s.toughKey = atkKey; this.s.attackToughRed = 0 }
     this.s.lastHitTarget = target
@@ -190,11 +190,18 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     target.hp -= applied
     if (L.on) {
       L.beginDamage()
+      // §15/§16 damage-trace attribution: `attackType` is the damage TYPE; the pressed ABILITY
+      // (basic/skill/ult/talent/fua/add/other) and — for a summon/memosprite — the owning unit
+      // must ride along so a hit can be traced to its source. String-only fields: the golden
+      // amount fingerprint (numeric payload values only) is unaffected.
+      const ownerId = this.s.rt(attacker).ownerId as string | undefined
       L.emit({
         type: 'DAMAGE_DEALT', trace: 'DMG', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, attackType: o.type ?? 'skill', element: elem,
         payload: {
           label: o.label, amount: applied, crit: r.crit, mult: frac * (o.mult ?? 1),
           statValue, scaleStat, hpAfter: target.hp, maxHp: target.maxHp, first, last,
+          abilityType: ctx.ability,
+          ...(ownerId ? { ownerId } : {}),
           ...(o.also ? { tags: [o.type ?? 'skill', ...o.also] } : {}),
           breakdown: L.lastDamage,
         },

@@ -1,0 +1,19 @@
+{
+  "checkId": "C01.EXEC.001",
+  "task": "C01 seele — full reaudit: Basic/Skill/Ult/Talent, Resurgence, E1-E6, traces, hit splits, energy, auto-skill.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Seele: 1110201 Basic (2 hits 30/70), 1110202 Skill (4 hits 20/10/10/60; SPD+25% 3t; ≤50% HP ally-attack auto Skill, free, 1/turn reset at Seele turn, lowest-HP fallback), 1110203 Ult (Amplification + 360% ATK), 1110204 Talent Resurgence (kill → Amplification + Extra Turn; +40%? L10 +80% DMG 3t), 1110207 Technique; bonus_abilities Nightshade/Lacerate/Rippling Waves; ranks E1-E6; progression.ts seele; src/core/kits/hunt.ts#10-152; verification/characters/seele/skill.json; tests/regression/seele.ts",
+  "expected": "Strictly per raw data (user directive: option 1 always on raw-vs-fixture conflicts). Skill passive: after an ALLY attacks a target whose current HP ≤50%, Seele auto-casts her Skill on it once per turn (resets at Seele's turn start, free: no SP / no Energy); a dead attacked target redirects onto the lowest-HP% enemy; Seele's own attacks do not trigger it. Talent Resurgence extra turn is a NORMAL turn — the Skill still costs 1 SP and regens Energy (only the ≤50% Skill passive is free). Basic 2 hits + 20% advance (Rippling Waves); Skill 4 hits + SPD 25% 3t; Amplification +DMG + Quantum RES PEN 25% (Lacerate); kill → +50% DMG 3t (Nightshade); E1 ≤80% HP → +15% CRIT & 20% DEF-ignore; E2 SPD stacks 2; E4 +15 Energy on kill; E6 Butterfly Flurry true-DMG.",
+  "actual": "Implemented the ≤50%-HP ally-attack auto Skill (castSheathedBlade under 'Sheathed Blade (Auto)', once-per-turn gate seeleAutoDone reset in onStart/onTurnStart, lowest-HP redirect on a dead target, free — no SP/Energy). Removed the old free-skill bypass on Resurgence extra turns so a Skill there now spends 1 SP and regens Energy (normal turn). Rewrote verification/characters/seele/skill.json: updated canon note, replaced the Auto-from-Resurgence requirements with se_auto_absent_solo (solo fixture has no ally → no auto Skill) and corrected se_energy_k (245→265, extra turn now Basic +20). Added tests/regression/seele.ts. Regenerated seele goldens.",
+  "deviation": "Before: the Skill's ≤50%-HP ally-triggered auto Skill was missing entirely; the project had conflated it with the Resurgence extra-turn free Skill (fixture note se_auto_timing_dev). The extra-turn Skill was wrongly free (no SP/Energy). Both now match the raw description; the fixture that encoded the old reading was rewritten per the user's strict-raw directive.",
+  "rootCause": "The kit only implemented the Resurgence free-cast path (ctx.inExtraTurn) and never wired the Skill's actual passive (ally attack on ≤50% HP). The verification fixture mis-derived the 'does not consume SP/Energy' clause onto the Resurgence extra turn instead of the ≤50% auto cast.",
+  "fix": "src/core/kits/hunt.ts seele: added castSheathedBlade helper + auto-skill block in onAfterAttack (ally, ≤50% HP, once/turn, lowest-HP fallback) + seeleAutoDone reset; perform Skill now always spends SP/regens Energy (removed the extra-turn free bypass). verification/characters/seele/skill.json rewritten (canon note, se_auto_absent_solo, se_energy_k 265, claims). tests/regression/seele.ts added (5 cases). Goldens regenerated.",
+  "verification": [
+    "C01.EXEC.001 — rtk npm test -- seele: 5/5 pass (auto Skill 4 hits on ally ≤50%, free SP, once/turn, self-attack not triggering, extra-turn Skill costs 1 SP)",
+    "rtk npm run verify -- seele: 4 specs, 75/75 requirements, ALL SPECS PASSED (after golden regen)",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify (full): ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4036 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

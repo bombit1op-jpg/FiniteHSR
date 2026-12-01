@@ -38,6 +38,13 @@ export default (): Case[] => {
     cases.push(t.eq('CC: basic -> enhanced', abilityVariant(av, 'basic'), 'enhanced'))
     cases.push(t.eq('CC: skill -> enhanced', abilityVariant(av, 'skill'), 'enhanced'))
     cases.push(t.eq('CC: ult suppressed', abilityAvailable(av, 'ult'), false))
+    // §19: the generic ult path must honour availability — a suppressed ult is not castable even
+    // at full energy, or the turn would burn on a kit-level no-op.
+    const ffKit = c.sim.kits.get('firefly')!
+    ff.energy = ff.maxEnergy
+    cases.push(t.eq('CC: canUltimate false at full energy (Ult suppressed)', c.sim.turns.canUltimate(ffKit, ff), false))
+    c.sim.removeBuff(ff, 'cc_state')
+    cases.push(t.eq('out of CC: canUltimate true at full energy', c.sim.turns.canUltimate(ffKit, ff), true))
   }
 
   // ---- kits without a hook fall back to the all-normal default ----

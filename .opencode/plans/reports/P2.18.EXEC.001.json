@@ -1,0 +1,21 @@
+{
+  "checkId": "P2.18.EXEC.001",
+  "task": "P2.18 Turn end — DoT, buff tick, source-clock buffs, one-per-turn gates.",
+  "layer": "EXEC",
+  "rawRef": "reference guide §13/§17 turn lifecycle; AGENTS §18 (DoT ticks at target turn start; break order); src/core/battle/TurnManager.ts#95-150 (turnPrologue: onTurnStart → tickDots → tickEntanglement → AlienDream → Freeze), #195-231 (endTick: expireOnSource → onTurnEnd hooks → fireAllyActionEnd → expireBuffs → CB stacks → baseAv), #233-277 (tickDots); tests/regression/buff-lifetime.ts (tickOnSource/Infinity/wave); tests/regression/turn-end.ts",
+  "expected": "On a unit's own turn: DoT (and Entanglement) ticks at the START, before it acts; onTurnStart hooks fire first so a freshly applied DoT-vuln buff affects the tick. At turn END the unit's timed buffs decrement once, tickOnSource buffs count down on the SOURCE's turn end (not the holder's), CB stacks tick per-holder, and AV re-arms to base when spent. Per-turn latches reset each turn; source-clock/Infinity scopes are separate (P2.05).",
+  "actual": "Verified the ordering is correct: turnPrologue runs onTurnStart (kit/gear/ally-turn hooks) then tickDots/tickEntanglement, then control/break recovery; endTick runs expireOnSource, onTurnEnd hooks, fireAllyActionEnd, expireBuffs, Certified-Banger tick, then baseAv re-arm. buffer lifetime/tickOnSource/Infinity/wave are covered by buff-lifetime (5/5). Added tests/regression/turn-end.ts: white-box takeTurn on a foe with a Burn DoT + 2-turn buff — HP drops at start (tick before acting), DoT turns and owner buff turns each decrement by one at turn end, DOT_TICK emitted.",
+  "deviation": "No correctness deviation. Ordering matches the guide: start-of-turn DoT, end-of-turn buff decrement, source-clock on the source's end.",
+  "rootCause": "Not a defect. The turn lifecycle ordering was already correct; the start-tick / end-decrement split on a single turn was not explicitly pinned by a regression.",
+  "fix": "No production code change. Added tests/regression/turn-end.ts (4 cases) pinning DoT-at-start, DoT and owner-buff decrement at turn end, and the DOT_TICK emission.",
+  "verification": [
+    "P2.18.EXEC.001 — rtk npm test -- turn-end: 4/4 pass",
+    "rtk npm test -- buff-lifetime: 5/5 pass (tickOnSource/Infinity/wave scopes)",
+    "rtk npm test -- status-effect: 9/9 pass",
+    "rtk npm run lab:buffs: ALL PASSED",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4005 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

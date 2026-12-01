@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/1130601-1130607",
     "confidence": "interpreted",
-    "note": "Sparkle (Quantum, Harmony). Basic 1130601 Monodrama. Skill 1130602 Dreamdiver: target ally +CRIT DMG, +All-Type RES PEN (trace), and 50% action advance. Ultimate 1130603 The Hero with a Thousand Faces: recovers SP and grants Cipher (DMG taken down? engine models dmgAll on allies) to all allies. Talent Red Herring: raises max SP by 2 and grants Figment stacks on SP spend. A6 Nocturne: +45% ATK to all allies. Energy 110."
+    "note": "Sparkle (Quantum, Harmony). Basic 1130601 Monodrama. Skill 1130602 Dreamdiver: target ally +CRIT DMG, +All-Type RES PEN (trace), and 50% action advance. Ultimate 1130603 The Hero with a Thousand Faces: recovers SP and grants Cipher (an ally marker, sparkle_cipher) to all allies. Talent Red Herring: raises max SP by 2; each SP spend raises Figment, an enemy DMG-taken debuff (vulnAll) on all enemies; while a Cipher ally is present, each Figment stack is amplified by the Ult multiplier. A6 Nocturne: +45% ATK to all allies. Energy 110."
   },
   "fixtures": [
     {
@@ -135,16 +135,16 @@
       "fixtures": ["team-sushang","e1-cipher"],
       "ability": "ultimate",
       "layer": "interactions",
-      "claim": "Ultimate grants Cipher (Purely Fictitious) to all allies (harmony.ts:185-189, cipher_dmg).",
-      "assertion": { "assert": "present", "of": { "type": "BUFF_APPLIED", "payload": { "id": "cipher_dmg" } } }
+      "claim": "Ultimate grants Cipher (an ally marker, sparkle_cipher) to all allies; Cipher amplifies the enemy-side Figment (DMG taken).",
+      "assertion": { "assert": "present", "of": { "type": "BUFF_APPLIED", "payload": { "id": "sparkle_cipher" } } }
     },
     {
       "id": "s_figment",
       "fixtures": ["team-sushang","e1-cipher"],
       "ability": "talent",
       "layer": "interactions",
-      "claim": "Talent Red Herring grants Figment stacks whenever SP is spent (harmony.ts:286-314).",
-      "assertion": { "assert": "present", "of": { "type": "BUFF_APPLIED", "payload": { "id": "figment" } } }
+      "claim": "Talent Red Herring applies Figment (an enemy DMG-taken / vulnAll debuff) whenever SP is spent.",
+      "assertion": { "assert": "present", "of": { "type": "DEBUFF_APPLIED", "payload": { "id": "figment" } } }
     },
     {
       "id": "s_a6_atk",

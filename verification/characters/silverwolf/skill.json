@@ -165,7 +165,7 @@
       "claim": "Implant hits the primary target only: exactly 1 sw_weak_Quantum application across 3 enemies",
       "assertion": {
         "assert": "count",
-        "of": { "type": "BUFF_APPLIED", "payload": { "id": "sw_weak_Quantum" } },
+          "of": { "type": "DEBUFF_APPLIED", "payload": { "id": "sw_weak_Quantum" } },
         "value": 1
       },
       "fixtures": ["trio-3e"]

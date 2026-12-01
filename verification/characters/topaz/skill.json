@@ -200,7 +200,7 @@
       "claim": "Proof of Debt is applied by the first Skill cast before that cast's damage resolves.",
       "assertion": {
         "assert": "ordering",
-        "before": [{ "type": "BUFF_APPLIED", "payload": { "id": "topaz_pod" } }],
+          "before": [{ "type": "DEBUFF_APPLIED", "payload": { "id": "topaz_pod" } }],
         "after": [{ "type": "DAMAGE_DEALT", "source": "Topaz & Numby", "label": "Difficulty Paying?" }]
       }
     }

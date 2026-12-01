@@ -1,0 +1,20 @@
+{
+  "checkId": "P2.17.EXEC.001",
+  "task": "P2.17 Wave transition — buff/technique/state persistence between waves.",
+  "layer": "EXEC",
+  "rawRef": "src/core/battle/BattleEngine.ts#45-117 (applyTechniques once at initBattle; advanceWave: WAVE_END → fireWaveEnd → ENEMY_DESPAWN → wave++ → AV reset → revive new-wave enemies clean → ENEMY_SPAWN/BOSS_RESET → fireWaveStart → WAVE_START → CYCLE_START); src/core/battle/BattleRules.ts; tests/scenarios/endgame/transitions.ts (event ordering); tests/regression/buff-lifetime.ts (wave preserves ally buff duration); src/core/check.ts#718-728 (multiwave); tests/regression/wave-persistence.ts",
+  "expected": "Entering a new wave must NOT reset carried ally state — HP and Energy persist (canon), as do buff durations (P2.05). Only the incoming enemy spawn is refreshed: full HP, cleared buffs/dots/broken, toughness refilled, defense reset. The transition emits WAVE_END → ENEMY_DESPAWN → wave++ → ENEMY_SPAWN (→BOSS_RESET) → WAVE_START, fires wave-start/cycle hooks, and resets AV/cycle per the project MoC rule.",
+  "actual": "Verified ally persistence is correct: advanceWave touches only AV (reset) for living units and revives/cleans the new wave's dead enemies; it never mutates ally HP or Energy. Buff duration survival across a wave is already pinned by buff-lifetime (P2.05). Event ordering is pinned by scenarios/endgame/transitions, and multiwave by check.ts. Added tests/regression/wave-persistence.ts: white-box engine.advanceWave() with a wounded partial-energy ally keeps HP and Energy, wave advances to 2, and the incoming enemy spawns at full HP.",
+  "deviation": "No correctness deviation. Design note (content, not engine): attack techniques apply once at battle start (applyTechniques in initBattle); a technique whose canon text says 'at the start of each wave' (Acheron Quadrivalent Ascendance) is not re-fired automatically on later waves unless the kit re-deals it in onWaveStart. This is a per-kit content decision tracked with the character, not a wave-transition engine defect.",
+  "rootCause": "Not a defect. advanceWave already preserves ally HP/Energy and refreshes only the incoming enemy; the carried-state guarantee was simply not explicitly asserted by a regression.",
+  "fix": "No production code change. Added tests/regression/wave-persistence.ts (4 cases) pinning ally HP/Energy persistence, wave==2, and full-HP incoming spawn.",
+  "verification": [
+    "P2.17.EXEC.001 — rtk npm test -- wave-persistence: 4/4 pass",
+    "Regression proof: injecting an ally Energy reset into advanceWave makes `ally Energy persists across the wave transition` fail (`0 vs 42`); reverted passes",
+    "Existing coverage unchanged: scenarios/endgame/transitions (ordering), regression/buff-lifetime (wave preserves buff duration), check.ts multiwave",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4000 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

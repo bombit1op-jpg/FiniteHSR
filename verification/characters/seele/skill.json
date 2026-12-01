@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/1110201+1110202+1110203+1110204 + bonus_abilities + ranks",
     "confidence": "verified",
-    "note": "Basic Thwack (1110201) Quantum DMG L6 100% -> L10 140% of ATK, 2 hits 50/50. Skill Sheathed Blade (1110202) Quantum DMG #1 L6 270% -> L10 360% of ATK; Notes: the auto Skill granted after defeating an enemy with Seele 'does not consume Skill Points or regenerate Energy'. Ultimate Butterfly Flurry (1110203) enters Amplification and deals #1 L10 720% of ATK. Talent Resurgence (1110204) #1 L10 = 80% DMG bonus for #4 = 3 turns on kill; Notes: the Extra Turn is queued alongside other Ultimates and Extra Turns at the end of the queue. Bonuses: Amplification grants Quantum RES PEN 25% (A2), Seele SPD +25% for 3 turns after Skill (A4 Whistle), Basic ATK advances Seele 20% (A4 Whistle), enemy defeated by Seele grants DMG +50% for 3 turns (A1 Lingering Shrike)."
+    "note": "Basic Thwack (1110201) Quantum DMG L6 100% -> L10 140% of ATK, 2 hits 50/50. Skill Sheathed Blade (1110202) Quantum DMG #1 L6 270% -> L10 360% of ATK, 4 hits 20/10/10/60, +25% SPD for 3 turns. Skill passive: after an ALLY attacks a target whose current HP is <=50%, Seele auto-casts her Skill on it once per turn (resets at Seele's turn start); this auto cast 'does not consume Skill Points or regenerate Energy'; if the attacked target is dead she redirects onto the lowest-HP% enemy. Ultimate Butterfly Flurry (1110203) enters Amplification and deals #1 L10 720% of ATK. Talent Resurgence (1110204) #1 L10 = 80% DMG bonus for 3 turns on kill + an Extra Turn; the Extra Turn is a NORMAL turn (Skill still costs 1 SP and regens Energy) — only the <=50% Skill passive is free, and the Extra Turn is queued alongside other Ultimates/Extra Turns. Bonuses: Amplification grants Quantum RES PEN 25% (Lacerate), Basic ATK advances Seele 20% (Rippling Waves), enemy defeated by Seele grants DMG +50% for 3 turns (Nightshade)."
   },
   "fixtures": [
     {
@@ -137,29 +137,15 @@
     {
       "id": "se_sheathed_count_k",
       "layer": "structure",
-      "claim": "In seele-kill 5 Sheathed Blade casts resolve under the normal label (20 damage events of 4 hits each); the Resurgence free cast uses the (Auto) label.",
+      "claim": "In seele-kill the 5 paid Sheathed Blade casts resolve under the normal label (20 damage events); Resurgence extra turns act normally (not a free auto Skill).",
       "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Seele", "label": "Sheathed Blade" }, "value": 20 },
       "fixtures": ["seele-kill"]
     },
     {
-      "id": "se_auto_present",
+      "id": "se_auto_absent_solo",
       "layer": "structure",
-      "claim": "The Resurgence-class automatic Skill resolves under a distinct 'Sheathed Blade (Auto)' label in seele-kill (4 damage events, full 4-hit cast).",
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Seele", "label": "Sheathed Blade (Auto)" }, "value": 4 },
-      "fixtures": ["seele-kill"]
-    },
-    {
-      "id": "se_auto_split",
-      "layer": "parameters",
-      "claim": "The automatic Skill uses the same Sheathed Blade ladder: 360% total at L10 with a 20% opening hit (0.72).",
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Seele", "label": "Sheathed Blade (Auto)" }, "field": "mult", "value": 0.72, "pick": "first" },
-      "fixtures": ["seele-kill"]
-    },
-    {
-      "id": "se_auto_timing_dev",
-      "layer": "structure",
-      "claim": "Resurgence (1110204): the automatic Skill resolves strictly after an enemy is defeated by Seele, as a free extra-turn action.",
-      "assertion": { "assert": "present", "of": { "type": "DAMAGE_DEALT", "source": "Seele", "label": "Sheathed Blade (Auto)" } },
+      "claim": "The Skill's <=50%-HP auto cast is triggered by an ALLY's attack; in the solo seele-kill fixture there is no ally, so 'Sheathed Blade (Auto)' never resolves (the Resurgence extra turn is a normal turn, not an auto Skill).",
+      "assertion": { "assert": "absent", "of": { "type": "DAMAGE_DEALT", "source": "Seele", "label": "Sheathed Blade (Auto)" } },
       "fixtures": ["seele-kill"]
     },
     {
@@ -215,8 +201,8 @@
     {
       "id": "se_energy_k",
       "layer": "parameters",
-      "claim": "In seele-kill she regenerates exactly 245 Energy (the Resurgence free auto Skill gains no energy, 1110202 Notes).",
-      "assertion": { "assert": "energy", "who": "Seele", "atLeast": 245, "atMost": 245 },
+      "claim": "In seele-kill she regenerates exactly 265 Energy: the Resurgence extra turn now performs a normal action (Basic +20 Energy), not the old free no-Energy auto Skill.",
+      "assertion": { "assert": "energy", "who": "Seele", "atLeast": 265, "atMost": 265 },
       "fixtures": ["seele-kill"]
     },
     {
@@ -283,7 +269,7 @@
       "id": "se_extra_turn_silent",
       "ability": "talent",
       "layer": "structure",
-      "claim": "Resurgence (1110204) grants Seele an Extra Turn after defeating an enemy: an EXTRA_TURN event is emitted and the follow-up executes as the free (Auto) Skill (canon 1110202: no SP, no Energy).",
+      "claim": "Resurgence (1110204) grants Seele an Extra Turn after defeating an enemy: an EXTRA_TURN event is emitted. The extra turn is a NORMAL turn (Skill costs SP / Basic regens Energy), not the free (Auto) Skill.",
       "assertion": { "assert": "present", "of": { "type": "EXTRA_TURN", "target": "Seele" } },
       "fixtures": ["seele-kill"]
     }

@@ -330,6 +330,16 @@ export const fuxuanKit: KitDef = {
     // Talent HP Restore triggers the moment Fu Xuan's HP falls to ≤50% (not only on her turn)
     if (target === u && matrix && u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
   },
+  // 120802: when Fu Xuan is knocked down the Matrix is dispelled, which also ends Knowledge; the
+  // Talent's Misfortune Avoidance only applies "while Fu Xuan is active". Remove all three.
+  onUnitDeath(sim, u) {
+    if (u.kitId !== 'fuxuan') return
+    sim.removeBuff(u, 'fx_matrix')
+    for (const a of sim.allies('ally')) {
+      sim.removeBuff(a, 'fx_knowledge')
+      sim.removeBuff(a, 'fx_ma')
+    }
+  },
   // Knowledge's Max HP is carried by its hpFlat mod; drop the current-HP grant and clamp when it ends
   onBuffExpire(sim, target, b, _ctx) {
     if (b.id !== 'fx_knowledge') return
@@ -556,7 +566,7 @@ function dragonAct(sim: SimApi, d: Unit, u: Unit, ctx: KitRuntime): void {
   }
   // dispel 1 debuff from all allies (canon Talent #6)
   for (const a of sim.allies('ally')) {
-    const deb = a.buffs.find(b => b.sourceId !== 'gear' && b.id !== 'traces' && (b.mods ?? []).some(m => m.stat === 'defRed' || m.stat === 'vulnAll'))
+    const deb = a.buffs.find(isDebuff)
     if (deb) sim.removeBuff(a, deb.id)
   }
   const enhanced = (rt.dhEnh as number) > 0

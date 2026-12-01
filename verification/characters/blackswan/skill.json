@@ -134,7 +134,7 @@
       "assertion": {
         "assert": "ordering",
         "before": [
-          { "type": "BUFF_APPLIED", "payload": { "id": "bs_epiphany" } }
+          { "type": "DEBUFF_APPLIED", "payload": { "id": "bs_epiphany" } }
         ],
         "after": [
           { "type": "DAMAGE_DEALT", "source": "Black Swan", "label": "Bliss of Otherworld's Embrace" }

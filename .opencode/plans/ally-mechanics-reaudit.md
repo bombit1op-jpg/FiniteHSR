@@ -88,61 +88,61 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [x] **P2.05 Buff lifetime** — owner/source clock, `tickOnSource`, Infinity, wave/cycle/battle scopes.
 - [x] **P2.06 Conditional mods** — `whenAbility`, type/elem/state conditions, snapshot time.
 - [x] **P2.07 Buff order in damage** — баффы, наложенные во время атаки, должны/не должны влиять на текущий хит по канону.
-- [ ] **P2.08 Debuff classification** — `isDebuff`, dispel categories, positive buff с плохим значением.
-- [ ] **P2.09 DoT provenance** — sourceId/sourceBe/defIgnore и наследование источника.
-- [ ] **P2.10 Attack identity** — `attackNo` vs `attackAct`, noSeq, retyped hits, multi-hit.
-- [ ] **P2.11 TargetResolver** — single/blast/aoe/random/manual/fallback, primary target rule.
-- [ ] **P2.12 Availability state** — disabled/replaced abilities, transformed states, off-turn entities.
-- [ ] **P2.13 Resource API** — special resources не должны проходить через ERR/energy events.
-- [ ] **P2.14 State machine / transformation** — enter/exit, available abilities, buff source, lifetime.
-- [ ] **P2.15 Event stream completeness** — каждый триггер должен быть виден в логе/events.
-- [ ] **P2.16 Damage trace attribution** — source/owner/attacker/abilityId везде.
-- [ ] **P2.17 Wave transition** — buff/technique/state persistence между волнами.
-- [ ] **P2.18 Turn end** — DoT, buff tick, source-clock buffs, one-per-turn gates.
-- [ ] **P2.19 Out-of-turn ult window** — не должно ломать identity и order.
-- [ ] **P2.20 Memosprite/summon ownership** — damage credit, crit/stat source, trigger source.
+- [x] **P2.08 Debuff classification** — `isDebuff`, dispel categories, positive buff с плохим значением.
+- [x] **P2.09 DoT provenance** — sourceId/sourceBe/defIgnore и наследование источника.
+- [x] **P2.10 Attack identity** — `attackNo` vs `attackAct`, noSeq, retyped hits, multi-hit.
+- [x] **P2.11 TargetResolver** — single/blast/aoe/random/manual/fallback, primary target rule.
+- [x] **P2.12 Availability state** — disabled/replaced abilities, transformed states, off-turn entities.
+- [x] **P2.13 Resource API** — special resources не должны проходить через ERR/energy events.
+- [x] **P2.14 State machine / transformation** — enter/exit, available abilities, buff source, lifetime.
+- [x] **P2.15 Event stream completeness** — каждый триггер должен быть виден в логе/events.
+- [x] **P2.16 Damage trace attribution** — source/owner/attacker/abilityId везде.
+- [x] **P2.17 Wave transition** — buff/technique/state persistence между волнами.
+- [x] **P2.18 Turn end** — DoT, buff tick, source-clock buffs, one-per-turn gates.
+- [x] **P2.19 Out-of-turn ult window** — не должно ломать identity и order.
+- [x] **P2.20 Memosprite/summon ownership** — damage credit, crit/stat source, trigger source.
 
 ## P3. Per-character full reaudit (from scratch)
 
-- [ ] **C01 seele** — Basic/Skill/Ult/Talent, Resurgence, E1-E6, traces, hit splits, energy, FUA.
-- [ ] **C02 jingyuan** — Lightning Lord, summon turns, stacks, E1-E6, FUA attribution, AV.
-- [ ] **C03 firefly** — Complete Combustion state, Super Break, Enhanced Basic/Skill, E1-E6.
-- [ ] **C04 bronya** — Action Advance, ATK buff, Skill window, E1-E6, SP.
-- [ ] **C05 pela** — DEF debuff, team debuff, E1-E6, hit shape.
-- [ ] **C06 guinaifen** — Burn, Firekiss, E1-E6, DoT vulnerability.
-- [ ] **C07 sparkle** — Crit DMG buff, ATK, action advance, E1-E6.
-- [ ] **C08 gallagher** — Besotted, heal-on-hit, E1-E6, Enhanced Basic.
-- [ ] **C09 huohuo** — heal, energy, debuff RES, E1-E6.
-- [ ] **C10 march7th** — Shield, counter/FUA, freeze, E1-E6.
-- [ ] **C11 danheng** — pierce buff, E1-E6, skill shape.
-- [ ] **C12 himeko** — burn/trigger FUA, E1-E6.
-- [ ] **C13 welt** — Slow, Imprisonment, E1-E6.
-- [ ] **C14 kafka** — DoT detonation, Shock, E1-E6, follow-up.
-- [ ] **C15 silverwolf** — debuffs, weakness implant, E1-E6.
-- [ ] **C16 luocha** — Auto-heal field, heal, E1-E6.
-- [ ] **C17 yukong** — bowstrings/rousing, buff timing, E1-E6.
-- [ ] **C18 blade** — HP loss/consume, enhanced basic, E1-E6.
-- [ ] **C19 luka** — Bleed, enhanced basic, E1-E6.
-- [ ] **C20 danhengil** — squama, enhanced basics, E1-E6.
-- [ ] **C21 fuxuan** — damage redistribution, matrix, E1-E6.
-- [ ] **C22 asta** — SPD buff charge, E1-E6.
-- [ ] **C23 arlan** — low HP gating, E1-E6.
-- [ ] **C24 herta** — AoE/FUA, E1-E6.
-- [ ] **C25 serval** — Shock, area, E1-E6.
-- [ ] **C26 gepard** — shield, freeze, E1-E6.
-- [ ] **C27 natasha** — heal, E1-E6.
-- [ ] **C28 lynx** — heal, taunt/cleanse, E1-E6.
-- [ ] **C29 topaz** — Numby, FUA, mark, E1-E6.
-- [ ] **C30 jingliu** — Syzygy, HP consumption, enhanced state, E1-E6.
-- [ ] **C31 tingyun** — energy gift, attack buff, E1-E6.
-- [ ] **C32 blackswan** — Arcana,Epiphany, DoT, E1-E6.
-- [ ] **C33 sparxie** — Elation, Punchline/CB, E1-E6.
-- [ ] **C34 yao_guang** — Elation, Aha, E1-E6.
-- [ ] **C35 aglaea** — Garmentmaker, Supreme Stance, memosprite, E1-E6.
-- [ ] **C36 hyacine** — memosprite, heal, sky dome, E1-E6.
-- [ ] **C37 tribbie** — zone, True DMG, follow-up, E1-E6.
-- [ ] **C38 sunday** — action advance, summon buff, E1-E6.
-- [ ] **C39 danhengperman** — Bondmate, summon, E1-E6.
+- [x] **C01 seele** — Basic/Skill/Ult/Talent, Resurgence, E1-E6, traces, hit splits, energy, FUA.
+- [x] **C02 jingyuan** — Lightning Lord, summon turns, stacks, E1-E6, FUA attribution, AV.
+- [x] **C03 firefly** — Complete Combustion state, Super Break, Enhanced Basic/Skill, E1-E6.
+- [x] **C04 bronya** — Action Advance, ATK buff, Skill window, E1-E6, SP.
+- [x] **C05 pela** — DEF debuff, team debuff, E1-E6, hit shape.
+- [x] **C06 guinaifen** — Burn, Firekiss, E1-E6, DoT vulnerability.
+- [x] **C07 sparkle** — Crit DMG buff, ATK, action advance, E1-E6.
+- [x] **C08 gallagher** — Besotted, heal-on-hit, E1-E6, Enhanced Basic.
+- [x] **C09 huohuo** — heal, energy, debuff RES, E1-E6.
+- [x] **C10 march7th** — Shield, counter/FUA, freeze, E1-E6.
+- [x] **C11 danheng** — pierce buff, E1-E6, skill shape.
+- [x] **C12 himeko** — burn/trigger FUA, E1-E6.
+- [x] **C13 welt** — Slow, Imprisonment, E1-E6.
+- [x] **C14 kafka** — DoT detonation, Shock, E1-E6, follow-up.
+- [x] **C15 silverwolf** — debuffs, weakness implant, E1-E6.
+- [x] **C16 luocha** — Auto-heal field, heal, E1-E6.
+- [x] **C17 yukong** — bowstrings/rousing, buff timing, E1-E6.
+- [x] **C18 blade** — HP loss/consume, enhanced basic, E1-E6.
+- [x] **C19 luka** — Bleed, enhanced basic, E1-E6.
+- [x] **C20 danhengil** — squama, enhanced basics, E1-E6.
+- [x] **C21 fuxuan** — damage redistribution, matrix, E1-E6.
+- [x] **C22 asta** — SPD buff charge, E1-E6.
+- [x] **C23 arlan** — low HP gating, E1-E6.
+- [x] **C24 herta** — AoE/FUA, E1-E6. Fixed: Icing trace (Ult +20% vs Frozen).
+- [x] **C25 serval** — Shock, area, E1-E6.
+- [x] **C26 gepard** — shield, freeze, E1-E6.
+- [x] **C27 natasha** — heal, E1-E6. Fixed: Soothe trace (Skill dispel); alchemist mark unremovable.
+- [x] **C28 lynx** — heal, taunt/cleanse, E1-E6. Fixed: E2 (SR resists 1 debuff) via generic debuffResist charge.
+- [x] **C29 topaz** — Numby, FUA, mark, E1-E6. Fixed: Numby advance gated to FUA / Windfall B-S-U.
+- [x] **C30 jingliu** — Syzygy, HP consumption, enhanced state, E1-E6. Correct (notes-level approximations documented).
+- [x] **C31 tingyun** — energy gift, attack buff, E1-E6. Fixed: Benediction/Talent add-ons once per attack.
+- [x] **C32 blackswan** — Arcana,Epiphany, DoT, E1-E6. Correct.
+- [x] **C33 sparxie** — Elation, Punchline/CB, E1-E6. Fixed: A2/E1-PEN/E2 implemented (+golden regen).
+- [x] **C34 yao_guang** — Elation, Aha, E1-E6. Fixed: Great Boon once per attack (+golden regen).
+- [x] **C35 aglaea** — Garmentmaker, Supreme Stance, memosprite, E1-E6. Fixed: Garmentmaker CC-immune.
+- [x] **C36 hyacine** — memosprite, heal, sky dome, E1-E6. Fixed: Stormy Caress dispel; Ica debuff-immune.
+- [x] **C37 tribbie** — zone, True DMG, follow-up, E1-E6. Fixed: Talent FUA once-per-character gate.
+- [x] **C38 sunday** — action advance, summon buff, E1-E6. Fixed: Beatified most-recent-only + death dispel.
+- [x] **C39 danhengperman** — Bondmate, summon, E1-E6. Correct.
 - [ ] **C40 cipher** — mark, damage record, E1-E6.
 - [ ] **C41 cerydra** — Coup de Main, extra action hijack, E1-E6.
 - [ ] **C42 castorice** — Newbud, memosprite, Death's Veil, E1-E6.
@@ -159,7 +159,7 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [ ] **C53 hanya** — Burden, SP/ATK, E1-E6.
 - [ ] **C54 misha** — SP-consuming extra hit, E1-E6.
 - [ ] **C55 jiaoqiu** — Ashen Roast, Vulnerability, E1-E6.
-- [ ] **C56 feixiao** — Flying Aureus, Thunderhunt FUA, Terrasplit, Boltcatch, E1-E6.
+- [x] **C56 feixiao** — Flying Aureus, Thunderhunt FUA, Terrasplit, Boltcatch, E1-E6.
 - [ ] **C57 yunli** — Parry, Intuit counters, E1-E6.
 - [ ] **C58 lingsha** — fumoise, break, heal, E1-E6.
 - [ ] **C59 argenti** — half-energy ult, AoE, E1-E6.
@@ -187,7 +187,7 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [ ] **C81 trailblazerDestruction** — trailblazer destruction, E1-E6.
 - [ ] **C82 trailblazerElation** — trailblazer elation, E1-E6.
 - [ ] **C83 pearl** — Elation, Archetype, Deep Learning, E1-E6.
-- [ ] **C84 ashveil** — Bait/Charge/Gluttony/Flog/Rancor/Enmity Reprisal/Banquet, bonus attacks, E1-E6.
+- [x] **C84 ashveil** — Bait/Charge/Gluttony/Flog/Rancor/Enmity Reprisal/Banquet, bonus attacks, E1-E6.
 - [ ] **C85 the_dahlia** — Zone/Wilt/Dance Partner/Super Break, E1-E6.
 - [ ] **C86 sushang** — Sword Stance/Dawn Herald, E1-E6.
 - [ ] **C87 evanescia** — CB/Energy exchange, E1-E6.
@@ -219,6 +219,9 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [ ] **V08 Проверять manual target fallback.**
 - [ ] **V09 Проверять trigger order при одновременных FUA/counter/Add.**
 - [ ] **V10 Полный прогон после каждого character block.**
+
+## Decision log
+- **Raw-vs-fixture conflicts: option 1 ALWAYS** (user directive). When `hsr-data/characters.json` text contradicts an existing verification fixture / project interpretation, implement strictly per raw data, rewrite the outdated fixture(s) and their goldens, and re-verify. No "keep as-is" / "hybrid".
 
 ## Start order
 1. P0 inventory done from raw data.

@@ -1,4 +1,4 @@
-import type { Buff, DmgType, Elem, StatKey, Unit } from '../entities/Unit'
+import type { Buff, DmgType, Elem, Mod, StatKey, Unit } from '../entities/Unit'
 
 export function buffSum(buffs: Buff[], key: StatKey): number {
   let v = 0
@@ -160,8 +160,17 @@ export function stdMultipliers(attacker: Unit, target: Unit, elem: Elem, type: D
     * mitigationMult(target)
 }
 
+function harmfulMod(m: Mod): boolean {
+  const s = m.stat
+  if (s === 'aggro') return false
+  if (s === 'defRed' || s === 'spdDown' || s === 'weaken' || s === 'dotVuln' || s === 'vulnAll' || s === 'vulnElation') return m.value > 0
+  if (s.startsWith('vuln:') || s.startsWith('vulnType:') || s.startsWith('resRed:') || s.startsWith('critDmgTaken:')) return m.value > 0
+  return m.value < 0
+}
+
 export function isDebuff(b: Buff): boolean {
-  return b.debuff === true || b.mods.some(m => m.value < 0 || m.stat === 'defRed' || m.stat === 'spdDown')
+  if (b.debuff !== undefined) return b.debuff
+  return b.mods.some(harmfulMod)
 }
 
 // kit runtime bag: stacks/counters/timers that change through battle

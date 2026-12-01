@@ -39,6 +39,11 @@ export default () => {
   const one = rngOf(0)
   const weighted = resolveTargets({ actorId: 'e', rule: 'single', candidates: pool, weights: [100, 100, 300], rng: one.rng })
 
+  const blastOne = sel('blast', [a])
+  const blastMany = sel('blast', pool)
+  const blastForced = sel('blast', pool, { forcedTarget: b })
+  const blastWeighted = resolveTargets({ actorId: 'e', rule: 'blast', candidates: [a, b], weights: [0, 100], rng: rngOf(0.5).rng })
+
   const battle = run({ team: [{ kitId: 'hook' }, { kitId: 'pela' }], enemy: mob({ count: 3 }) })
   const picks = all(battle, 'TARGET_SELECTED')
   const singles = picks.filter(n => n.payload.mode === 'single')
@@ -59,6 +64,10 @@ export default () => {
       && resolveTargets({ actorId: 'e', rule: 'single', candidates: [a, b], rng: rngOf(0.51).rng }).targets[0] === b, ''),
     raw('weighted: explicit weights [0,100] force the second at roll 0.5', resolveTargets({ actorId: 'e', rule: 'single', candidates: [a, b], weights: [0, 100], rng: rngOf(0.5).rng }).targets[0] === b, ''),
     raw('weighted: absent aggro defaults to base 100', JSON.stringify(sel('aggro', [a, u('Z', 100, undefined as unknown as number)]).s.weights) === JSON.stringify([100, 100]), ''),
+    raw('blast single candidate: 0 rolls, that candidate', blastOne.s.targets[0] === a && blastOne.s.rule === 'blast' && blastOne.calls === 0, `rule=${blastOne.s.rule} rolls=${blastOne.calls}`),
+    raw('blast multi candidate: 1 roll, single primary', blastMany.s.targets.length === 1 && blastMany.s.rule === 'blast' && blastMany.calls === 1 && pool.includes(blastMany.s.targets[0]!), `n=${blastMany.s.targets.length} rule=${blastMany.s.rule} rolls=${blastMany.calls}`),
+    raw('blast honours weights (roll 0.5, [0,100] → second)', blastWeighted.targets[0] === b, blastWeighted.targets[0]?.name),
+    raw('blast respects forced target (rule forced, 0 rolls)', blastForced.s.targets[0] === b && blastForced.s.rule === 'forced' && blastForced.calls === 0, `rule=${blastForced.s.rule} rolls=${blastForced.calls}`),
     raw('override: 2-turn mark survives one tick, 1-turn expires', (() => { const m = applyOverride(2, 'src', 'tgt'); const t1 = tickOverride(m); return t1?.turns === 1 && tickOverride(applyOverride(1, 'src', 'tgt')) === undefined })(), ''),
     raw('empty pool → no targets', empty.s.targets.length === 0 && empty.s.weights.length === 0, empty.s.reason),
     raw('reason + candidates recorded', forced.s.candidates.length === 3 && forced.s.reason.length > 0, forced.s.reason),

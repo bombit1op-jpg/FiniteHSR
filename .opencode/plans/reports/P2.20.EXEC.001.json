@@ -1,0 +1,20 @@
+{
+  "checkId": "P2.20.EXEC.001",
+  "task": "P2.20 Memosprite/summon ownership — damage credit, crit/stat source, trigger source.",
+  "layer": "EXEC",
+  "rawRef": "reference guide §11 summon/memosprite contract; AGENTS §11 (owner/ownerId, stat source, crit source, timeline, damage attribution); src/core/combat/DamagePipeline.ts#145-149 (sharesOwnerBuffs live fusion), hitPost afterAttack attribution; src/core/combat/Lifecycle.ts account (ownerDamage/ownerSkill/ownerAxis fold); src/core/entities/Unit.ts isFieldUnit/isMemosprite; tests/regression/summon-lifecycle.ts (A–K); debug/lab/summons.ts; tests/golden/summons/create.ts; debug/lab/fua.ts (summon owner attribution)",
+  "expected": "Summons/memosprites carry explicit ownership: SUMMON_CREATED/DESPAWNED name the owner; damage credit folds a summon's hits onto the owner id (ownerDamage/ownerSkill/ownerAxis) and survives despawn; sharesOwnerBuffs summons fuse the owner's whole buff list LIVE per hit (restored, no leak); memosprites inherit CRIT live from critOwner but NOT ATK/buffs; a summon-owned critOwner is not recursively followed; true summons are off-field (untargetable, no shield/heal) while memosprites stay field-targetable; trigger hooks (after-attack/FUA) attribute to the summon with the correct owner id.",
+  "actual": "Verified ownership is fully implemented and well-covered. damage fallback: turn/DoT attacker resolves sourceUnit then sourceId; the owner-damage fold keys by owner id. No gap found. The existing regression suite already pins every ownership axis (creation/despawn, damage fold + despawn survival, live buff fusion with no leak, memosprite CRIT-only mirror, recursion stop, dead-owner tolerance, off-field vs targetable field semantics, timer exclusion from shields/heals/AoE).",
+  "deviation": "None. Ownership semantics match AGENTS §11 (owner/stat source/crit source/timeline/attribution).",
+  "rootCause": "Not a defect. Re-audit confirms the summon/memosprite ownership contract is complete.",
+  "fix": "No production code change; no new test (coverage already exhaustive in summon-lifecycle A–K and lab:summons/golden:summons/lab:fua). Marked verified against the existing suites.",
+  "verification": [
+    "P2.20.EXEC.001 — rtk npm test -- summon-lifecycle: 20/20 pass (creation/despawn ownership, owner damage fold + despawn survival, live buff fusion no leak, memosprite CRIT-only, recursion stop, dead owner, field eligibility, timer exclusion)",
+    "rtk npm test -- summons (golden/summons/create): 5/5 pass",
+    "rtk npm run lab:summons: ALL PASSED (memo crit mirrors owner live, own-crit counted once, true summon keeps own base crit, summon-owned critOwner not followed)",
+    "lab:fua: 'fua attributed to a summon owner id' passes (trigger-source attribution)",
+    "rtk npm run verify: ALL SPECS PASSED (unchanged since P2.19 run)",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4011 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

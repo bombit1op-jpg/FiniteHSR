@@ -127,6 +127,11 @@ export const jingyuanKit: KitDef = {
   onSummonTurn(sim, s, owner, ctx) {
     const lrt = sim.rt(s)
     const ownerCtx = sim.rt(owner)
+    // 120404: while Jing Yuan is under Crowd Control, the Lightning-Lord cannot take action.
+    if (owner.dots.some(d => d.kind === 'Freeze' || d.kind === 'Imprisonment') || owner.buffs.some(b => b.id === 'alien_dream')) {
+      sim.log(`${s.name} cannot act — ${owner.name} is Crowd Controlled`)
+      return
+    }
     const hpa = jyEffectiveHpa(ownerCtx, lrt)
     lrt.techHits = 0
     const eid = (ownerCtx.eidolon as number) ?? 0
@@ -155,6 +160,11 @@ export const jingyuanKit: KitDef = {
     if (u.kind !== 'char') return
     const ll = sim.find(`ll_${u.id}`)
     if (ll) jyTickExHpa(sim, u, ll)
+  },
+  onUnitDeath(sim, u) {
+    // 120404: "When Jing Yuan is knocked down, the Lightning-Lord will disappear."
+    const ll = sim.find(`ll_${u.id}`)
+    if (ll) sim.unregisterUnit(ll.id)
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -215,6 +225,22 @@ function applyBurn(sim: SimApi, u: Unit, t: Unit): void {
       baseDmg: sim.effAtk(u) * 0.30, sourceUnit: u,
     } as unknown as DoTWithSource)
   }, 'Burn (Starfire)', 'Burn')
+}
+
+/** Talent Victory Rush: AoE Fire Follow-Up (4 hits 20/20/20/40), consumes all Charge, E1 SPD buff. */
+function victoryRush(sim: SimApi, himeko: Unit, ctx: KitRuntime): void {
+  const eid = (ctx.eidolon as number) ?? 0
+  if (eid >= 1) sim.addBuff(himeko, { id: 'himeko_e1', name: 'Childhood', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 2 })
+  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
+  sim.logger.startFollowUpAttack(parentCombatActionId, { source: himeko.name, sourceId: himeko.id, abilityName: 'Victory Rush' })
+  try {
+    for (const e of [...sim.livingEnemiesOf(himeko)]) {
+      uiWrap(sim, himeko, e, eid, () => sim.hit(himeko, e, { type: 'fua', mult: mult('himeko', 'talent', levelsOf(ctx).talent), toughDmg: 15, label: 'Victory Rush', split: [0.2, 0.2, 0.2, 0.4] }))
+      applyBurn(sim, himeko, e)
+    }
+  } finally {
+    sim.logger.endFollowUpAttack()
+  }
 }
 
 export const himekoKit: KitDef = {
@@ -321,12 +347,20 @@ export const himekoKit: KitDef = {
     applyBurn(sim, u, enemies[0])
   },
 
-  // Talent Victory Rush: Weakness Break → +1 Charge (Elite/Boss → +3)
+  // Talent Victory Rush: Weakness Break → +1 Charge (Elite/Boss → +3 AND an immediate Follow-Up)
   onBreak(sim, _breaker, victim, ctx) {
     if (victim.side !== 'enemy') return
-    const gain = victim.rank === 'elite' || victim.rank === 'boss' ? 3 : 1
+    const elite = victim.rank === 'elite' || victim.rank === 'boss'
+    const gain = elite ? 3 : 1
     ctx.charge = Math.min(MAX_CHARGE, ((ctx.charge as number) ?? 0) + gain)
-    if (gain > 1) sim.log(`Himeko: Elite/Boss break → +3 Charge`)
+    if (!elite) return
+    sim.log('Himeko: Elite/Boss break → +3 Charge + immediate Victory Rush')
+    // "Upon Weakness Breaking an Elite Enemy or higher, immediately gain 3 Charge and perform the FUA"
+    const himeko = sim.allies('ally').find(u => u.kitId === 'himeko' && !u.dead)
+    if (himeko && ((ctx.charge as number) ?? 0) >= MAX_CHARGE) {
+      ctx.charge = 0
+      victoryRush(sim, himeko, ctx)
+    }
   },
 
   // Fully Charged → Follow-Up ATK after any ally attack
@@ -338,18 +372,7 @@ export const himekoKit: KitDef = {
     const himeko = sim.allies('ally').find(u => u.kitId === 'himeko' && !u.dead)
     if (!himeko) return
     ctx.charge = 0
-    const eid = (ctx.eidolon as number) ?? 0
-    if (eid >= 1) sim.addBuff(himeko, { id: 'himeko_e1', name: 'Childhood', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 2 })
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: himeko.name, sourceId: himeko.id, abilityName: 'Victory Rush' })
-    try {
-      for (const e of [...sim.livingEnemiesOf(himeko)]) {
-        uiWrap(sim, himeko, e, eid, () => sim.hit(himeko, e, { type: 'fua', mult: mult('himeko', 'talent', levelsOf(ctx).talent), toughDmg: 15, label: 'Victory Rush', split: [0.2, 0.2, 0.2, 0.4] }))
-        applyBurn(sim, himeko, e)
-      }
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    victoryRush(sim, himeko, ctx)
     void target
   },
 }
@@ -405,7 +428,13 @@ export const hertaKit: KitDef = {
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
-      sim.hitAoe(u, { type: 'ult', mult: mult('herta', 'ult', lv.ult), elem: 'Ice', toughDmg: 20, label: "It's Magic, I Added Some Magic" })
+      // Icing trace: Ultimate deals +20% DMG to Frozen enemies. Apply per-target via hit hooks so the
+      // AoE grouping/trigger ordering of hitAoe is preserved.
+      sim.hitAoe(u, {
+        type: 'ult', mult: mult('herta', 'ult', lv.ult), elem: 'Ice', toughDmg: 20, label: "It's Magic, I Added Some Magic",
+        onBeforeHit: (t) => { if (t.dots.some(d => d.kind === 'Freeze')) sim.addBuff(u, { id: 'herta_icing', name: 'Icing', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 }) },
+        onAfterHit: () => sim.removeBuff(u, 'herta_icing'),
+      })
       if (eid(ctx) >= 6) {
         sim.addBuff(u, { id: 'herta_e6', name: 'Cuss Big or Cuss Nothing', mods: [{ stat: 'atkPct', value: 0.25 }], turns: 1 })
       }

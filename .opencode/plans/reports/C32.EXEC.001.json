@@ -1,0 +1,20 @@
+{
+  "checkId": "C32.EXEC.001",
+  "task": "C32 blackswan — full reaudit: Basic/Skill (DEF↓)/Ult (Epiphany, Arcana), Talent (Arcana Wind DoT = simultaneous WindShear/Bleed/Burn/Shock, halve/Epiphany, DEF ignore, splash), Technique, traces (Viscera/Goblet/Candleflame), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Black Swan: 1130701 Basic (#1 50%), 1130702 Skill (#1 45% Blast, #3 100% DEF↓ #4 14.8% #2 3t), 1130703 Ult (#1 72%, Epiphany #2 2t +#3 15%; per-Arcana #4 50% +1; Arcana not halved), 1130704 Talent (Arcana #1 96% + #3 4.8%/stack, cap #8 50, DEF ignore #7 20%, adjacent #5 72%, DoT→#2 50% +1), 1130707 Technique; A2 Viscera (65%×5)/A4 Goblet (entry 65%/100% DEF↓)/A6 Candleflame (60% EHR cap 72%); E1 (RES↓ per DoT)/E2 (30 Arcana entry)/E4 (Epiphany +20% & +8 Energy)/E6 (cap+30, ally attack 65% Arcana, ×2); src/core/kits/nihility.ts#blackswanKit; helpers stacksOf/addStacks/setStacks/defRed/refreshE1; tests/regression/blackswan.ts",
+  "expected": "Skill Blast + DEF↓ 14.8%; Arcana DoT base = ATK×(96%+4.8%·stacks), cap 50 (E6 80), DEF ignore 20%, adjacent splash, halve each turn unless Epiphany; addStacks E6 ×2 and Epiphany 50% +1; E1 25% RES↓ per matching DoT (Arcana counts as all 4); E2 30 Arcana entry; E4 +20% taken & +8 Energy.",
+  "actual": "Full reaudit: implementation matches. Verified helpers: setStacks mult 0.96+0.048·s with defIgnore 0.2; cap 50 + E6 30; addStacks E6 ×2 and Epiphany 50%+1; defRed 14.8%; refreshE1 treats Arcana as all four DoTs. Added tests/regression/blackswan.ts. No production change; no golden divergence.",
+  "deviation": "None.",
+  "rootCause": "Not a defect.",
+  "fix": "No production code change. Added tests/regression/blackswan.ts (2 cases: E2 entry Arcana DoT with positive base; A4 entry DEF-down).",
+  "verification": [
+    "C32.EXEC.001 — rtk npm test -- blackswan: 2/2 pass",
+    "rtk npm run verify -- blackswan: ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4155 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

@@ -5,13 +5,29 @@ import type { AbilityLevels, DmgType, Unit } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { lowestHpEnemy } from './hunt'
 import { mult, PROG } from '../progression'
-import { eff } from '../combat/StatResolver'
+import { eff, isDebuff } from '../combat/StatResolver'
 import { accAdd, accGet } from '../combat/Accumulator'
 import { DEFAULT_AVAILABILITY, abilityVariant, abilityAvailable } from '../combat/Availability'
 import { armWindow, windowArmed, windowCharges, consumeWindow, disarmWindow } from '../combat/Reaction'
 import { type DoTWithSource } from '../simulator'
 
 // ===== firefly  (was firefly.ts) =====
+function ffInCc(sim: SimApi, u: Unit): boolean {
+  return sim.hasBuff(u, 'cc_state')
+}
+
+/** 1131004 Chrysalid Pyronexus: DMG taken drops as HP is lost (max reduction #1 at HP ≤20%).
+ *  Pinned to MAX while in Complete Combustion (cc_state carries that mitigation instead). The
+ *  between-anchors curve is not spelled out by the dataset; a linear ramp anchored at 20% HP is used. */
+function refreshFfMit(sim: SimApi, u: Unit): void {
+  sim.removeBuff(u, 'ff_mit')
+  if (u.dead || ffInCc(sim, u)) return
+  const max = mult('firefly', 'talent', levelsOf(sim.rt(u)).talent)
+  const k = Math.min(1, Math.max(0, (1 - u.hp / u.maxHp) / 0.8))
+  const mit = max * k
+  if (mit > 0) sim.addBuff(u, { id: 'ff_mit', name: 'Chrysalid Pyronexus', mods: [{ stat: 'mitigation', value: mit }] })
+}
+
 export const fireflyKit: KitDef = {
   id: 'firefly',
   name: 'Firefly',
@@ -41,6 +57,23 @@ export const fireflyKit: KitDef = {
       sim.addBuff(u, { id: 'module_gamma', name: 'Module γ: Core Overload' + Math.round(beBonus * 100) + '%', mods: [{ stat: 'be', value: beBonus }] })
       sim.log(`${u.name} Module γ: +${Math.round(beBonus * 100)}% BE from ATK`)
     }
+    refreshFfMit(sim, u)
+  },
+  onAllyHit(sim, _attacker, target) {
+    // HP-scaled DMG reduction must follow the HP that just changed from the hit
+    if (target.kind === 'char' && target.kitId === 'firefly') refreshFfMit(sim, target)
+  },
+  onAllyHeal(sim, target) {
+    if (target.kind === 'char' && target.kitId === 'firefly') refreshFfMit(sim, target)
+  },
+  onAllyEnergy(sim, unit, _amount, _gained, ctx) {
+    // 1131004: "Once Energy is regenerated to its maximum, dispels all debuffs on this unit."
+    if (unit.kitId !== 'firefly' || unit.dead || unit.energy < unit.maxEnergy) return
+    for (const b of unit.buffs.filter(isDebuff)) sim.removeBuff(unit, b.id)
+    void ctx
+  },
+  onTurnStart(sim, u) {
+    sim.rt(u).ffE2Used = false // E2: at most one extra turn per SAM turn
   },
   availability(sim, u) {
     // Complete Combustion: Basic/Skill become their enhanced variants, the Ult is suppressed
@@ -71,7 +104,10 @@ export const fireflyKit: KitDef = {
       return
     }
 
-    const wantSkill = action.kind === 'skill' && sim.spendSp(1)
+    const eid = (ctx.eidolon as number) ?? 0
+    // E1: the Enhanced Skill costs no SP, so do not gate it behind the shared pool
+    const freeEnSkill = skillEn && eid >= 1
+    const wantSkill = action.kind === 'skill' && (freeEnSkill || sim.spendSp(1))
     const fb = lowestHpEnemy(sim, u)
     if (!fb) return
     const t = action.kind === 'skill' ? manualTarget(sim, action, fb) : fb
@@ -93,9 +129,7 @@ export const fireflyKit: KitDef = {
 
     // skill branch
     if (skillEn) {
-      const eid = (ctx.eidolon as number) ?? 0
-      // E1: enhanced skill costs no SP, refunds it
-      if (eid >= 1) sim.gainSp(1)
+      // E1: the Enhanced Skill was not charged SP above (freeEnSkill) — nothing to refund
       // Enhanced Skill: restores 25% max HP (flat)
       sim.heal(u, u.maxHp * 0.25, u)
       const be = Math.min(3.6, sim.effBe(u))
@@ -122,6 +156,7 @@ export const fireflyKit: KitDef = {
     } else {
       // Skill: consumes #2=40% HP, regens #3=65% of max energy (#1=250% ATK DMG)
       sim.hpChange(u, -u.maxHp * 0.40, 'cost')
+      refreshFfMit(sim, u)
       u.energy = Math.min(u.maxEnergy, u.energy + u.maxEnergy * mult('firefly', 'skill', lv.skill))
       // self-advance 25% fires mid-own-turn → lost per rule (own AV already 0); kept only for manual/out-of-turn shape
       sim.advance(u, 0.25)
@@ -137,7 +172,10 @@ export const fireflyKit: KitDef = {
     if (((ctx.eidolon as number) ?? 0) < 2) return
     if (sim.availableAbilities(u).mode !== 'complete_combustion') return
     const rt = sim.rt(u)
-    if (rt.inExtraTurn) return
+    // E2: at most ONE extra turn per SAM turn (resets at her turn start; a nested extra turn
+    // never fires onTurnStart, so this flag also blocks chaining within the extra turn)
+    if (rt.ffE2Used || rt.inExtraTurn) return
+    rt.ffE2Used = true
     sim.grantExtraTurn(u)
     sim.log('E2 extra turn on kill in Complete Combustion')
   },
@@ -146,7 +184,8 @@ export const fireflyKit: KitDef = {
     if (((ctx.eidolon as number) ?? 0) < 2) return
     if (sim.availableAbilities(breaker).mode !== 'complete_combustion') return
     const rt = sim.rt(breaker)
-    if (rt.inExtraTurn) return
+    if (rt.ffE2Used || rt.inExtraTurn) return
+    rt.ffE2Used = true
     sim.grantExtraTurn(breaker)
     sim.log('E2 extra turn on break in Complete Combustion')
   },
@@ -169,6 +208,7 @@ function enterCc(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv: Ability
   // E6: +20% Fire RES PEN while in Complete Combustion
   if (eid >= 6) mods.push({ stat: 'resPen:Fire', value: 0.20 })
   sim.addBuff(u, { id: 'cc_state', name: 'Complete Combustion', mods })
+  sim.removeBuff(u, 'ff_mit') // cc_state pins mitigation to max, so drop the HP-scaled copy
   ctx.prevSpd = u.base.spd
   sim.setSpeedDynamic(u, u.base.spd + ccSpd)
   // ult action advance 100%: own-turn cast in auto → lost per rule (own AV already 0);
@@ -183,6 +223,7 @@ function exitCc(sim: SimApi, u: Unit): void {
   sim.removeBuff(u, 'cc_state')
   const prev = sim.rt(u).prevSpd as number | undefined
   if (prev) sim.setSpeedDynamic(u, prev)
+  refreshFfMit(sim, u) // restore HP-scaled DMG reduction now that CC no longer pins it
   sim.log(`${u.name} exits Complete Combustion`)
 }
 
@@ -397,7 +438,8 @@ function doBasic(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   } else {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', scaleStat: 'hp', mult: mult('blade', 'basic', lv.basic), toughDmg: 10, label: 'Shard Sword' })
+    // 1120501 Shard Sword: 2 hits 50/50
+    sim.hit(u, enemies[0], { type: 'basic', scaleStat: 'hp', mult: mult('blade', 'basic', lv.basic), toughDmg: 10, label: 'Shard Sword', split: [0.5, 0.5] })
   }
 }
 

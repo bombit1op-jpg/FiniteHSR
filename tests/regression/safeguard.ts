@@ -74,7 +74,7 @@ export default function (): Case[] {
     const { sim, ally, enemy } = mk()
     hit(sim, ally, enemy, 8, 100)
     const broken = enemy.buffs.find(b => b.id === 'safeguardBroken')
-    const applied = evIds(sim, e => e.type === 'BUFF_APPLIED' && e.payload?.id === 'safeguardBroken')
+      const applied = evIds(sim, e => e.type === 'DEBUFF_APPLIED' && e.payload?.id === 'safeguardBroken')
     const delayed = evIds(sim, e => e.type === 'ACTION_DELAY' && e.targetId === enemy.id)
     const shatter = sim.logLines.filter(l => l.includes('Safeguard shatters')).length
     return [
@@ -83,7 +83,7 @@ export default function (): Case[] {
         `mit=${has(sim, enemy, 'safeguardMit')} vuln=${broken?.mods?.[0]?.value ?? 'none'}`),
       raw('P1.39.LIFE.001 — break transition events are observable',
         applied.length > 0 && delayed.length > 0 && shatter > 0,
-        `BUFF_APPLIED=${applied.join('|')} ACTION_DELAY=${delayed.join('|')} shatter=${shatter}`),
+          `DEBUFF_APPLIED=${applied.join('|')} ACTION_DELAY=${delayed.join('|')} shatter=${shatter}`),
     ]
   })())
 

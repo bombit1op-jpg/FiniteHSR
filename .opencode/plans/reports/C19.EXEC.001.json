@@ -1,0 +1,18 @@
+{
+  "checkId": "C19.EXEC.001",
+  "task": "C19 luka — full reaudit: Bleed, Sky-Shatter Fist, Fighting Will, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Luka: 111101 Basic (→ Sky-Shatter at ≥2 Fighting Will), 111102 Skill (Bleed #3 24% MaxHP cap #4, Kinetic Overload dispel), 111103 Ult (+2 Fighting, DMG-taken vuln), 111104 Talent (Fighting Will; Rising Uppercut bursts Bleed #2 68%), 111107 Technique, 111108 Sky-Shatter Fist (Direct Punch ×3 + Rising Uppercut, Crush Fighting Will extra hits); traces Kinetic Overload/Cycle Braking/Crush Fighting Will; ranks E1/E2/E4/E6; src/core/kits/nihility.ts#851-1005; tests/regression/luka.ts",
+  "expected": "Everything per raw: Sky-Shatter at ≥2 Fighting Will (Direct Punch ×3 + Rising Uppercut, 50% extra-hit chance), Rising Uppercut bursts a Bleed (#2, E6 +8%/hit), Skill Kinematic Overload dispels 1 buff + Bleed, Ult +2 Fighting + vuln, Cycle Braking +3 EN/stack, E1/E2/E4/E6.",
+  "actual": "Full reaudit: implementation matches. Added tests/regression/luka.ts. No production change; no golden divergence.",
+  "deviation": "None.",
+  "rootCause": "Not a defect.",
+  "fix": "No production code change. Added tests/regression/luka.ts (3 cases: Sky-Shatter at ≥2, Rising Uppercut, Bleed Burst).",
+  "verification": [
+    "C19.EXEC.001 — rtk npm test -- luka: 3/3 pass",
+    "rtk npm run verify -- luka: 3 specs, 80/80 requirements, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4110 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

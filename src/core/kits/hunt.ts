@@ -32,6 +32,15 @@ function e1Clean(sim: SimApi, u: Unit, t: Unit): void {
   sim.removeBuff(t, 'seele_e1_def')
 }
 
+/** One Sheathed Blade cast: SPD +25% (3t, E2 stacks to 2) + 4-hit Quantum DMG (20/10/10/60). The
+ *  `label` distinguishes a paid cast, the extra-turn cast, and the free ≤50%-HP auto cast. */
+function castSheathedBlade(sim: SimApi, u: Unit, t: Unit, lv: AbilityLevels, eid: number, label: string): void {
+  sim.addBuff(u, { id: 'seele_spd', name: 'Resurgence', mods: [{ stat: 'spdPct', value: 0.25 }], turns: 3, maxStacks: eid >= 2 ? 2 : 1 })
+  e1Apply(sim, u, t, eid)
+  sim.hit(u, t, { type: 'skill', mult: mult('seele', 'skill', lv.skill), toughDmg: 20, label, split: [0.2, 0.1, 0.1, 0.6] })
+  e1Clean(sim, u, t)
+}
+
 export function lowestHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
   const list = sim.livingEnemiesOf(u)
   if (!list.length) return undefined
@@ -62,9 +71,11 @@ export const seeleKit: KitDef = {
   onStart(sim, u) {
     u.aggro = 75
     sim.rt(u).bfSeq = -1
+    sim.rt(u).seeleAutoDone = false
   },
   onTurnStart(_sim, u) {
     u.aggro = u.hp / u.maxHp <= 0.5 ? 37.5 : 75
+    _sim.rt(u).seeleAutoDone = false
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -96,15 +107,12 @@ export const seeleKit: KitDef = {
       return
     }
     if (action.kind === 'skill') {
-      const free = !!ctx.inExtraTurn // Resurgence auto Skill: no SP, no energy (1110202)
-      if (!free && !sim.spendSp(1)) return
-      if (!free) sim.gainEnergy(u, 30)
-      sim.addBuff(u, { id: 'seele_spd', name: 'Resurgence', mods: [{ stat: 'spdPct', value: 0.25 }], turns: 3, maxStacks: eid >= 2 ? 2 : 1 })
+      // A Resurgence extra turn is a normal turn — the Skill still costs 1 SP and regens Energy.
+      // Only the Skill's ≤50%-HP ally-triggered auto cast is free (1110202).
+      if (!sim.spendSp(1)) return
+      sim.gainEnergy(u, 30)
       const t = manualTarget(sim, action, pickTarget(sim, u)!)
-      e1Apply(sim, u, t, eid)
-      sim.hit(u, t, { type: 'skill', mult: mult('seele', 'skill', lv.skill), toughDmg: 20, label: free ? 'Sheathed Blade (Auto)' : 'Sheathed Blade', split: [0.2, 0.1, 0.1, 0.6] })
-      e1Clean(sim, u, t)
-      if (free) sim.log(`${u.name} Resurgence auto Skill → ${t.name}`)
+      castSheathedBlade(sim, u, t, lv, eid, 'Sheathed Blade')
       return
     }
     sim.gainSp(1)
@@ -117,6 +125,21 @@ export const seeleKit: KitDef = {
   },
 
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
+    // Skill passive (1110202): after an ALLY attacks a target whose current HP is ≤50%, Seele
+    // automatically casts her Skill on it once per turn (free: no SP / no Energy). If the attacked
+    // target is dead, she redirects onto the lowest-HP% enemy.
+    const seele = findSeele(sim)
+    if (seele && !seele.dead && attacker !== seele && attacker.side === 'ally' && target.side === 'enemy' && target.hp <= target.maxHp * 0.5) {
+      const srt = sim.rt(seele)
+      if (!srt.seeleAutoDone) {
+        const tgt = !target.dead ? target : lowestHpEnemy(sim, seele)
+        if (tgt) {
+          srt.seeleAutoDone = true
+          castSheathedBlade(sim, seele, tgt, levelsOf(srt), (srt.eidolon as number) ?? 0, 'Sheathed Blade (Auto)')
+          sim.log(`${seele.name} auto Skill → ${tgt.name} (HP ≤ 50%)`)
+        }
+      }
+    }
     if (target.dead) return
     // --- E6 Butterfly Flurry: 1 true-DMG instance = 30% of ult damage dealt, per attack ---
     const bf = target.buffs.find(b => b.id === 'seele_e6')
@@ -185,8 +208,8 @@ export const danhengKit: KitDef = {
     u.aggro = 75
   },
 decide(sim, u, ctx) {
-    // Resurgence extra turn: free automatic Skill (no SP, no energy)
-    if (ctx.inExtraTurn) return { kind: 'skill' }
+    // Dan Heng has no free-auto-skill clause: an E4 extra turn decides normally (Skill only with SP,
+    // otherwise Basic) — forcing Skill here wasted the turn when the pool was empty.
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
     return decideByPattern(sim, u, ctx, true)
   },
@@ -254,7 +277,7 @@ decide(sim, u, ctx) {
     // A2 Succubus: below 50% HP → −50% aggro modifier
     const low = target.hp < target.maxHp * 0.5
     if (low && !sim.hasBuff(target, 'danheng_a2'))
-      sim.addBuff(target, { id: 'danheng_a2', name: 'Hidden Dragon', mods: [{ stat: 'aggro', value: -0.5 }] })
+      sim.addBuff(target, { id: 'danheng_a2', name: 'Hidden Dragon', mods: [{ stat: 'aggro', value: -0.5 }], debuff: false })
     else if (!low && sim.hasBuff(target, 'danheng_a2')) sim.removeBuff(target, 'danheng_a2')
   },
 
@@ -458,6 +481,11 @@ export const topazKit: KitDef = {
     const nb = numbyOf(sim, u)
     if (!nb || attacker === nb || attacker.kind !== 'char') return
     if (rt.advSeq === seq) return
+    // Talent #3: an ally FOLLOW-UP on a PoD enemy advances Numby 50%. Ult #3 (Windfall Bonanza!)
+    // additionally lets an ally's Basic/Skill/Ultimate on a PoD enemy advance Numby.
+    const windfall = !!(sim.rt(nb) as { numby?: unknown }).numby
+    const advances = isFua || (windfall && (dmgType === 'basic' || dmgType === 'skill' || dmgType === 'ult'))
+    if (!advances) return
     rt.advSeq = seq
     sim.advance(nb, 0.5)
     sim.log(`${u.name}: Numby advance 50% (${attacker.name} ${dmgType} on PoD)`)
@@ -750,22 +778,25 @@ export const feixiaoKit: KitDef = {
       rt.aureus = (rt.aureus ?? 0) - AUREUS_ULT_COST
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       const target = enemies[0]
-      // E1: launching Blitz/Skyward → Ult DMG +10% (stack up to 5, until end of Ult)
+      // E6 Homeward: Ultimate DMG applies 20% All-Type RES PEN. resFactor reads PEN from the
+      // ATTACKER, so it must sit on Feixiao (not the target) and only for the Ult's hits.
+      if (eid >= 6) sim.addBuff(u, { id: 'feixiao_e6_respen', name: 'Homeward I Near (Ult RES PEN)', mods: [{ stat: 'resPenAll', value: 0.2 }], turns: Infinity })
+      // E1: each Blitz/Skyward adds one stack (+10% of the original) "used at the end" of the Ult.
       let stacks = 0
       for (let i = 0; i < 6; i++) {
-        // Blitz (+DMG vs broken) / Skyward (+DMG vs not broken): same value, always applies.
-        // Ult ignores Weakness Type (pierce) and, while target intact, WBE +100%.
+        // Canon 122003: the mid-ult strike switches by target state — Waraxe Skyward (122009, single
+        // hit) while intact, Boltsunder Blitz (122008, 2 hits 10%+90%) while Broken. Both carry the
+        // same base 36% ATK and the +15% conditional (applies either way), so the mult is fixed.
         const blitzMult = mult('feixiao', 'blitz', lv.ult) + mult('feixiao', 'blitz_a2', lv.ult)
-        // Canon 122003: the mid-ult strike switches by target state — Waraxe Skyward (122009) while
-        // intact, Boltsunder Blitz (122008) while Broken. Ladders are symmetric, so the mult is fixed.
-        const strike = target.broken ? 'Boltsunder Blitz' : 'Waraxe Skyward'
-        sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: blitzMult * (1 + Math.min(stacks, 5) * 0.1), toughDmg: 5, pierceRatio: 1, wbeBonus: 1, label: strike })
-        if (eid >= 1) stacks = Math.min(5, stacks + 1)
+        const broken = target.broken
+        const strike = broken ? 'Boltsunder Blitz' : 'Waraxe Skyward'
+        sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: blitzMult, toughDmg: 5, pierceRatio: 1, wbeBonus: 1, label: strike, ...(broken ? { split: [0.1, 0.9] } : {}) })
+        stacks = Math.min(5, stacks + 1)
       }
-      // E6: Ult All-Type RES PEN +20%
-      if (eid >= 6) sim.addBuff(target, { id: 'feixiao_e6_respen', name: 'Homeward I Near Wind RES↓', mods: [{ stat: 'resPen:Wind', value: 0.2 }], turns: 1 })
+      // E1 bonus is applied to the FINAL Ultimate DMG only (not stacked onto each strike).
       const e1Terrasplit = eid >= 1 ? 1 + stacks * 0.1 : 1
       sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: mult('feixiao', 'ult', lv.ult) * e1Terrasplit, toughDmg: 10, pierceRatio: 1, wbeBonus: 1, label: 'Terrasplit' })
+      if (eid >= 6) sim.removeBuff(u, 'feixiao_e6_respen')
       sim.log(`${u.name} Ult: Terrasplit (+6 Blitz, E1 stacks ${stacks})`)
       return
     }
@@ -1560,6 +1591,17 @@ function eid_ashveil(ctx: KitRuntime): number {
 
 const gluttonyMax = (ctx: KitRuntime): number => (eid_ashveil(ctx) >= 2 ? 18 : 12)
 
+// Raw hit distributions (hsr-data/characters.json #150402/#150403/#150404 notes):
+//   Skill  "2 hits — 60% + 40%"
+//   Talent "10 hits — 10% × 10"
+//   Ult    "20 hits — 5% × 20"
+// `mult` already carries the ability total, so the first two normalize to 1.0; the Ult's 5%×20
+// also normalizes to 1.0 and the engine scales by #1 (200%). Splitting matches the canon hit shape
+// (per-digit crit, one toughness application on the first digit) instead of one lumped hit.
+const ASH_SKILL_SPLIT: number[] = [0.6, 0.4]
+const ASH_TEN: number[] = Array.from({ length: 10 }, () => 0.1)
+const ASH_TWENTY: number[] = Array.from({ length: 20 }, () => 0.05)
+
 function ashVeil(sim: SimApi): Unit | undefined {
   return sim.allies('ally').find(a => a.kitId === 'ashveil' && !a.dead && a.kind === 'char')
 }
@@ -1597,7 +1639,40 @@ function refreshE6Dmg(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.addBuff(u, { id: 'ash_e6_dmg', name: 'Finale: And Then There Were None DMG+', mods: [{ stat: 'dmgAll', value: v }], turns: Infinity })
 }
 
-/** Talent Follow-Up ATK vs the Bait: consumes 1 Charge (unless enhanced), gains Gluttony */
+function ashGlutOf(sim: SimApi, u: Unit): number {
+  return (sim.rt(u).ashGlut as number) ?? 0
+}
+
+/** A4 Phantom Limb: Follow-Up ATK DMG +80%, and +10% per Gluttony stack. Re-applied on Gluttony change. */
+function refreshPhantom(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const v = 0.8 + 0.1 * ashGlutOf(sim, u)
+  sim.removeBuff(u, 'ash_phantom')
+  sim.addBuff(u, { id: 'ash_phantom', name: 'Phantom Limb FUA DMG+', mods: [{ stat: 'boost:fua', value: v }], turns: Infinity })
+}
+
+/** change Gluttony (clamped to the cap) and refresh the trace buffs that read it */
+function addGlut(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
+  if (n === 0) return
+  sim.rt(u).ashGlut = Math.max(0, Math.min(gluttonyMax(ctx), ashGlutOf(sim, u) + n))
+  refreshPhantom(sim, u, ctx)
+  refreshE6Dmg(sim, u, ctx)
+}
+
+/** E1 «Beware: Venture Not at Full Moon»: enemies take +24% DMG, or +36% while at ≤50% HP.
+ *  Re-evaluated as HP changes (applied on the next hit after the threshold is crossed). */
+function refreshAshE1(sim: SimApi, ctx: KitRuntime): void {
+  if (eid_ashveil(ctx) < 1) return
+  for (const e of sim.allies('enemy')) {
+    if (e.dead) continue
+    const v = e.hp <= e.maxHp * 0.5 ? 0.36 : 0.24
+    const cur = e.buffs.find(b => b.id === 'ash_e1')
+    if (cur && cur.mods[0]?.value === v) continue
+    sim.removeBuff(e, 'ash_e1')
+    sim.addBuff(e, { id: 'ash_e1', name: 'Beware: Venture Not at Full Moon DMG Taken+', mods: [{ stat: 'vulnAll', value: v }], turns: Infinity, debuff: true })
+  }
+}
+
+/** Talent Follow-Up ATK vs the Bait: consumes 1 Charge (unless enhanced), gains #5 Gluttony. */
 function talentFua(sim: SimApi, u: Unit, ctx: KitRuntime, bait: Unit, enhanced: boolean): void {
   const lv = levelsOf(ctx)
   const rt = sim.rt(u)
@@ -1606,11 +1681,11 @@ function talentFua(sim: SimApi, u: Unit, ctx: KitRuntime, bait: Unit, enhanced: 
     if (crt <= 0) return
     rt.ashCharge = crt - 1
   }
-  const gmax = gluttonyMax(ctx)
-  rt.ashGlut = Math.min(gmax, ((rt.ashGlut as number) ?? 0) + 2)
-  refreshE6Dmg(sim, u, ctx)
-  sim.log(`Ashveil: Talent FUA vs ${bait.name} (Charge ${crt}→${rt.ashCharge as number}, Gluttony →${rt.ashGlut as number})`)
-  sim.hit(u, bait, { type: 'fua', mult: mult('ashveil', 'talent_a4', lv.talent), elem: 'Lightning', toughDmg: 10, label: 'Rancor: Enmity Reprisal' })
+  addGlut(sim, u, ctx, mult('ashveil', 'talent_a5', lv.talent))
+  sim.log(`Ashveil: Talent FUA vs ${bait.name} (Charge ${crt}→${rt.ashCharge as number}, Gluttony →${ashGlutOf(sim, u)})`)
+  sim.hit(u, bait, { type: 'fua', mult: mult('ashveil', 'talent_a4', lv.talent), elem: 'Lightning', toughDmg: 10, label: 'Rancor: Enmity Reprisal', split: ASH_TEN })
+  // A2 Damnation Trail: a Follow-Up killing blow grants +1 Gluttony
+  if (bait.dead) addGlut(sim, u, ctx, 1)
 }
 
 export const ashveilKit: KitDef = {
@@ -1642,24 +1717,28 @@ export const ashveilKit: KitDef = {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       const bait = ensureBait(sim, manualTarget(sim, action, enemies[0]))
-      sim.hit(u, bait, { type: 'ult', mult: mult('ashveil', 'ult', lv.ult), elem: 'Lightning', toughDmg: 20, label: 'Banquet: Insatiable Appetite' })
+      sim.hit(u, bait, { type: 'ult', mult: mult('ashveil', 'ult', lv.ult), elem: 'Lightning', toughDmg: 20, label: 'Banquet: Insatiable Appetite', split: ASH_TWENTY })
       sideDefDown(sim, mult('ashveil', 'skill_a4', lv.skill))
       const rt = sim.rt(u)
       rt.ashCharge = Math.min(3, ((rt.ashCharge as number) ?? 2) + mult('ashveil', 'ult_a2', lv.ult))
+      // A2 Damnation Trail: "When Ashveil uses Ultimate, gains 2 Gluttony" — before the FUA chain
+      addGlut(sim, u, ctx, 2)
       // one free enhanced FUA that does not consume Charge
       talentFua(sim, u, ctx, bait, true)
       if (eid_ashveil(ctx) >= 4) sim.addBuff(u, { id: 'ash_e4', name: 'Heed: Swallow Truth Whole', mods: [{ stat: 'atkPct', value: 0.4 }], turns: 3 })
       // Gluttony chain: ≥4 → consume 4 → deal, continue to a new Bait on kill
-      while ((rt.ashGlut as number) >= mult('ashveil', 'ult_a3', lv.ult)) {
-        const used = mult('ashveil', 'ult_a3', lv.ult)
-        rt.ashGlut = (rt.ashGlut as number) - used
+      const step = mult('ashveil', 'ult_a3', lv.ult)
+      while (ashGlutOf(sim, u) >= step) {
+        addGlut(sim, u, ctx, -step)
         const b = baitOf(sim)
         if (!b) break
-        sim.hit(u, b, { type: 'fua', mult: mult('ashveil', 'ult_a4', lv.ult), elem: 'Lightning', toughDmg: 10, label: 'Enhanced Talent Follow-Up' })
+        // canon #150403 note: the additional enhanced-FUA instances do NOT reduce Toughness
+        sim.hit(u, b, { type: 'fua', mult: mult('ashveil', 'ult_a4', lv.ult), elem: 'Lightning', toughDmg: 0, label: 'Enhanced Talent Follow-Up' })
+        if (b.dead) addGlut(sim, u, ctx, 1) // A2 Damnation Trail: FUA killing blow → +1 Gluttony
         ensureBait(sim)
-        if (eid_ashveil(ctx) >= 2) rt.ashGlut = (rt.ashGlut as number) + Math.ceil(used * 0.35)
+        // E2 Knock: each enhanced FUA refunds 35% of the removed Gluttony
+        if (eid_ashveil(ctx) >= 2) addGlut(sim, u, ctx, Math.ceil(step * 0.35))
       }
-      refreshE6Dmg(sim, u, ctx)
       return
     }
 
@@ -1669,12 +1748,13 @@ export const ashveilKit: KitDef = {
         sim.gainEnergy(u, 30)
         const target = manualTarget(sim, action, enemies[0])
         const bait = ensureBait(sim, target)
-        sim.hit(u, bait, { type: 'skill', mult: mult('ashveil', 'skill', lv.skill), elem: 'Lightning', toughDmg: 20, label: 'Flog: Smite Evil' })
+        sim.hit(u, bait, { type: 'skill', mult: mult('ashveil', 'skill', lv.skill), elem: 'Lightning', toughDmg: 20, label: 'Flog: Smite Evil', split: ASH_SKILL_SPLIT })
         if (wasBait) {
           sim.gainSp(1) // #5: recovers 1 Skill Point
           sim.hit(u, bait, { type: 'skill', mult: mult('ashveil', 'skill_a3', lv.skill), elem: 'Lightning', toughDmg: 0, label: 'Flog (Bait repeat)' })
         }
         sideDefDown(sim, mult('ashveil', 'skill_a4', lv.skill))
+        addGlut(sim, u, ctx, 1) // A2 Damnation Trail: "When Ashveil uses Skill, gains 1 Gluttony"
       }
       return
     }
@@ -1689,9 +1769,15 @@ export const ashveilKit: KitDef = {
     const rt = sim.rt(u)
     rt.ashCharge = mult('ashveil', 'talent', levelsOf(ctx).talent) // initial Charge 2
     rt.ashGlut = 0
-    if (eid_ashveil(ctx) >= 1) {
-      for (const e of sim.allies('enemy')) sim.addBuff(e, { id: 'ash_e1', name: 'Beware: Venture Not at Full Moon DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.24 }], turns: Infinity, debuff: true })
+    // A6 First Fang (always-on trace): ally CRIT DMG +40%, ally Follow-Up CRIT DMG +80%
+    for (const a of sim.allies('ally')) {
+      if (a.kind !== 'char') continue
+      sim.addBuff(a, { id: 'ash_first_fang', name: 'First Fang (team CRIT DMG)', mods: [{ stat: 'critDmg', value: 0.4 }, { stat: 'critDmg:fua', value: 0.8 }], turns: Infinity })
     }
+    // A4 Phantom Limb at 0 Gluttony (+80% FUA DMG; grows with Gluttony)
+    refreshPhantom(sim, u, ctx)
+    // E1 Beware: +24% / +36% (≤50% HP) enemy DMG taken
+    refreshAshE1(sim, ctx)
     if (eid_ashveil(ctx) >= 6) {
       // Finale: And Then There Were None — while the Bait exists, all enemies All-Type RES −20%
       for (const e of sim.allies('enemy')) sim.addBuff(e, { id: 'ash_e6_res', name: 'Finale: And Then There Were None All RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
@@ -1700,6 +1786,8 @@ export const ashveilKit: KitDef = {
   },
 
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
+    // E1 escalation: re-evaluate the ≤50% vuln step as enemy HP changes
+    refreshAshE1(sim, ctx)
     if (target.side !== 'enemy' || target.dead) return
     if (attacker.side !== 'ally') return
     if (!sim.hasBuff(target, 'ash_bait')) return
@@ -1734,7 +1822,7 @@ function pickTarget_sushang(sim: SimApi, u: Unit): Unit | undefined {
 function applyGuileless(sim: SimApi, u: Unit): void {
   const low = u.hp <= u.maxHp * 0.5
   if (low && !sim.hasBuff(u, 'sushang_a1'))
-    sim.addBuff(u, { id: 'sushang_a1', name: 'Guileless', mods: [{ stat: 'aggro', value: -0.5 }], turns: Infinity })
+    sim.addBuff(u, { id: 'sushang_a1', name: 'Guileless', mods: [{ stat: 'aggro', value: -0.5 }], turns: Infinity, debuff: false })
   else if (!low && sim.hasBuff(u, 'sushang_a1')) sim.removeBuff(u, 'sushang_a1')
 }
 

@@ -92,7 +92,7 @@ function gallagherProbe(spec: RankSpec, energyStartFrac = 1, cycles = 2): ProbeR
     team: [{ kitId: 'gallagher', ...spec, energyStartFrac, skillPriority: 1, traces: false }],
     enemy: foeSpec(),
     cycles,
-    log: { debug: 6, snapshotOn: ['BUFF_APPLIED', 'ENERGY_GAIN', 'HIT_START', 'HIT_END'] },
+    log: { debug: 6, snapshotOn: ['BUFF_APPLIED', 'DEBUFF_APPLIED', 'ENERGY_GAIN', 'HIT_START', 'HIT_END'] },
   })
 }
 
@@ -174,8 +174,8 @@ export default (): Case[] => {
 
   const p4 = gallagherProbe({ eidolon: 4 })
   const p6 = gallagherProbe({ eidolon: 6 })
-  const bes0 = eventOf(p0, 'BUFF_APPLIED', 'besotted')
-  const bes4 = eventOf(p4, 'BUFF_APPLIED', 'besotted')
+  const bes0 = eventOf(p0, 'DEBUFF_APPLIED', 'besotted')
+  const bes4 = eventOf(p4, 'DEBUFF_APPLIED', 'besotted')
   const e6Buff = eventOf(p6, 'BUFF_APPLIED', 'gallagher_e6')
   const tough0 = p0.events.find(e => e.type === 'TOUGHNESS_DAMAGE' && payload(e).amount === 20)
   const tough6 = p6.events.find(e => e.type === 'TOUGHNESS_DAMAGE' && payload(e).wbe === 1.2)
@@ -208,7 +208,7 @@ export default (): Case[] => {
     const su = unitState(s, g1?.id ?? 'a1')
     const se = unitState(s, logEnemyId)
     return su?.buffs.some(b => b.id === 'gallagher_e6')
-      && se?.buffs.some(b => b.id === 'besotted' && b.turns === 3) === true
+      && [...(se?.buffs ?? []), ...(se?.debuffs ?? [])].some(b => b.id === 'besotted' && b.turns === 3)
   })
   const logUnit = logSnap ? unitState(logSnap, g1?.id ?? 'a1') : undefined
   const logEnemy = logSnap ? unitState(logSnap, logEnemyId) : undefined
@@ -217,8 +217,8 @@ export default (): Case[] => {
       && eventTag(eventOf(p6, 'BUFF_APPLIED', 'gallagher_e6')) !== 'none'
       && !!logSnap && Number(logUnit?.runtime.eidolon) === 6
       && !!logUnit?.buffs.some(b => b.id === 'gallagher_e6')
-      && logEnemy?.buffs.some(b => b.id === 'besotted' && b.turns === 3) === true,
-    `snap=${logSnap?.snapshotId ?? 'none'}, runtime.eidolon=${logUnit?.runtime.eidolon ?? '-'}, buffs=${(logUnit?.buffs ?? []).map(b => b.id).join('+')}, enemy.besotted=${logEnemy?.buffs.find(b => b.id === 'besotted')?.turns ?? '-'}, events=${p6.events.filter(e => ['ENERGY_GAIN', 'BUFF_APPLIED', 'TOUGHNESS_DAMAGE'].includes(e.type)).slice(0, 5).map(e => eventTag(e)).join(' ')})`))
+      && [...(logEnemy?.buffs ?? []), ...(logEnemy?.debuffs ?? [])].some(b => b.id === 'besotted' && b.turns === 3),
+    `snap=${logSnap?.snapshotId ?? 'none'}, runtime.eidolon=${logUnit?.runtime.eidolon ?? '-'}, buffs=${(logUnit?.buffs ?? []).map(b => b.id).join('+')}, enemy.besotted=${[...(logEnemy?.buffs ?? []), ...(logEnemy?.debuffs ?? [])].find(b => b.id === 'besotted')?.turns ?? '-'}, events=${p6.events.filter(e => ['ENERGY_GAIN', 'BUFF_APPLIED', 'TOUGHNESS_DAMAGE'].includes(e.type)).slice(0, 5).map(e => eventTag(e)).join(' ')})`))
 
   return cases
 }

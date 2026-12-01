@@ -5,6 +5,7 @@ import type { Unit, AbilityLevels, Elem, StatKey } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { type DoTWithSource } from '../simulator'
+import { adoptDotSource } from '../effects/DotSystem'
 import { buffSum, debuffResMult, eff, isDebuff } from '../combat/StatResolver'
 
 // ===== pela  (was pela.ts) =====
@@ -49,7 +50,7 @@ export const pelaKit: KitDef = {
     if (dmgType === 'fua' || dmgType === 'dot' || dmgType === 'break' || dmgType === 'add') return
     if (target.dead || target.side !== 'enemy') return
     if (((ctx.eidolon as number) ?? 0) < 6) return
-    const hasDebuff = target.buffs.some(b => b.sourceId !== 'gear' && b.id !== 'traces')
+    const hasDebuff = target.buffs.some(isDebuff)
     if (!hasDebuff) return
     sim.hit(attacker, target, { type: 'add', mult: 0.40, label: 'E6 Feeble Pursuit', noSeq: true })
   },
@@ -104,14 +105,14 @@ export const pelaKit: KitDef = {
       // A6 Wipe Out: +20% DMG on next attack after dispelling
       if (dispelled) sim.addBuff(u, { id: 'pela_a6', name: 'Wipe Out', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
       // A2 Bash: +20% DMG vs debuffed targets
-      const hasDebuffs = victim.buffs.some(b => b.sourceId !== 'gear' && b.id !== 'traces')
+      const hasDebuffs = victim.buffs.some(isDebuff)
       if (hasDebuffs) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
       sim.hit(u, victim, { type: 'skill', mult: mult('pela', 'skill', lv.skill), toughDmg: 20, label: 'Frostbite' })
       sim.removeBuff(u, 'pela_a2')
-      // E4: Ice RES -12% for 2 turns
+      // E4 Full Analysis: reduce the target's Ice RES by 12% for 2 turns (RES debuff, not vuln)
       if (eid >= 4 && !victim.dead)
         sim.applyDebuff(u, victim, 1.0,
-          () => sim.addBuff(victim, { id: 'pela_e4', name: 'Full Analysis', mods: [{ stat: 'vuln:Ice', value: 0.12 }], turns: 2 }),
+          () => sim.addBuff(victim, { id: 'pela_e4', name: 'Full Analysis Ice RES↓', mods: [{ stat: 'resRed:Ice', value: 0.12 }], turns: 2, debuff: true }),
           'Ice RES Reduction')
       dataCollecting(sim, u, [victim], lv.talent)
       return
@@ -120,7 +121,7 @@ export const pelaKit: KitDef = {
     sim.gainEnergy(u, 20)
     const target = lowestHp(sim, u) ?? enemies[0]
     // A2 Bash: +20% DMG vs debuffed targets
-    const hasDebuffsBasic = target.buffs.some(b => b.sourceId !== 'gear' && b.id !== 'traces')
+    const hasDebuffsBasic = target.buffs.some(isDebuff)
     if (hasDebuffsBasic) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
     // two hits at 50% each
     sim.hit(u, target, { type: 'basic', mult: mult('pela', 'basic', lv.basic) * 0.5, toughDmg: 5, label: 'Frost Shot' })
@@ -132,8 +133,9 @@ export const pelaKit: KitDef = {
 }
 
 function dataCollecting(sim: SimApi, u: Unit, targets: Unit[], talentLv: number): void {
+  // 110604: triggers only when the attacked enemy is DEBUFFED (a positive enemy buff does not count)
   for (const t of targets) {
-    if (!t.dead && t.side === 'enemy' && (t.buffs.length > 0 || t.dots.length > 0)) {
+    if (!t.dead && t.side === 'enemy' && (t.buffs.some(isDebuff) || t.dots.length > 0)) {
       sim.gainEnergy(u, mult('pela', 'talent', talentLv))
       sim.log('Pela Talent: +Energy')
       return
@@ -258,7 +260,7 @@ function applyBurn(sim: SimApi, gui: Unit, target: Unit, lv: AbilityLevels, eid:
       ex.turns = Math.max(ex.turns, 2)
       // Re-application is a fresh infliction: one Burn status per target, so ownership passes to the
       // latest applier (canon E2 scales her Burn off it, E4 "Burn status INFLICTED BY Guinaifen's DMG").
-      ex.sourceUnit = gui
+      adoptDotSource(ex, gui)
     } else {
       sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg, sourceUnit: gui } as unknown as DoTWithSource)
     }
@@ -463,7 +465,7 @@ function shockDots(sim: SimApi, kafka: Unit, target: Unit, dotMult: number): voi
   if (ex) {
     ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg)
     ex.turns = Math.max(ex.turns, turns)
-    ex.sourceUnit = kafka
+    adoptDotSource(ex, kafka)
   } else {
     sim.applyDot(target, {
       kind: 'Shock', elem: 'Lightning', turns, baseDmg: dmg, sourceUnit: kafka,
@@ -554,8 +556,9 @@ export const kafkaKit: KitDef = {
         detonateDots(sim, u, e, mult('kafka', 'ult_a2', lv.ult))
         sim.applyDebuff(u, e, 1.0, () => shockDots(sim, u, e, mult('kafka', 'ult_a3', lv.ult)), 'Shock (Twilight Trill)', 'Shock')
       }
-      // A6 Thorns: FUA can detonate DoTs at 80%
+      // A6 Thorns: after Ult, restore 1 triggerable Follow-Up count AND FUA detonates DoTs at 80%
       ctx.thorns = true
+      ctx.fuUses = Math.max(0, ((ctx.fuUses as number) ?? 0) - 1)
       return
     }
 
@@ -657,7 +660,7 @@ function implantElem(sim: SimApi, u: Unit, target: Unit): string {
 }
 
 function countDebuffs(target: Unit): number {
-  return target.buffs.length + target.dots.length
+  return target.buffs.filter(isDebuff).length + target.dots.length
 }
 
 /** Talent "Awaiting System Response...": one of the 3 Bug types — ATK− (talent_a1), DEF− (talent_a2),
@@ -896,7 +899,7 @@ export const lukaKit: KitDef = {
         const cap = mult('luka', 'skill_cap', lv.skill) * sim.effAtk(u)
         const base = Math.min(t.maxHp * 0.24, cap)
         const ex = t.dots.find(d => d.kind === 'Bleed')
-        if (ex) { ex.baseDmg = Math.max(ex.baseDmg, base); (ex as { sourceUnit?: Unit }).sourceUnit = u }
+        if (ex) { ex.baseDmg = Math.max(ex.baseDmg, base); adoptDotSource(ex, u) }
         else sim.applyDot(t, { kind: 'Bleed', elem: 'Physical', turns: 3, baseDmg: base, sourceUnit: u } as unknown as DoT)
       }, 'Bleed', 'Bleed')
       addFighting(sim, u, ctx, 1)
@@ -938,7 +941,7 @@ export const lukaKit: KitDef = {
       sim.gainEnergy(u, 30)
       const t = manualTarget(sim, action, enemies[0])
       // A2: dispel 100 buffs from the target
-      const dispellable = t.buffs.filter(b => b.sourceId !== 'gear')
+      const dispellable = t.buffs.filter(b => b.sourceId !== 'gear' && !isDebuff(b))
       if (dispellable.length) {
         sim.removeBuff(t, dispellable[0].id)
         sim.log(`Lacerating Fist dispels ${dispellable[0].name} from ${t.name}`)
@@ -949,7 +952,7 @@ export const lukaKit: KitDef = {
         const cap = mult('luka', 'skill_cap', lv.skill) * sim.effAtk(u)
         const base = Math.min(t.maxHp * 0.24, cap)
         const ex = t.dots.find(d => d.kind === 'Bleed')
-        if (ex) { ex.baseDmg = Math.max(ex.baseDmg, base); (ex as { sourceUnit?: Unit }).sourceUnit = u }
+        if (ex) { ex.baseDmg = Math.max(ex.baseDmg, base); adoptDotSource(ex, u) }
         else sim.applyDot(t, { kind: 'Bleed', elem: 'Physical', turns: 3, baseDmg: base, sourceUnit: u } as unknown as DoT)
         sim.log(`${t.name} Bleeded (${Math.round(base)} base)`)
       }, 'Bleed', 'Bleed')
@@ -1029,7 +1032,7 @@ function setStacks(sim: SimApi, bs: Unit, t: Unit, ctx: KitRuntime, s: number): 
   const multTotal = mult('blackswan', 'talent', lv.talent) + mult('blackswan', 'talent_a3', lv.talent) * s
   const base = Math.floor(sim.effAtk(bs) * multTotal)
   const ex = t.dots.find(d => d.kind === 'Arcana')
-  if (ex) { ex.baseDmg = base; (ex as DoTWithSource_blackswan).sourceUnit = bs }
+  if (ex) { ex.baseDmg = base; adoptDotSource(ex, bs, { defIgnore: 0.2 }) }
   else (t.dots as DoTWithSource_blackswan[]).push({ kind: 'Arcana', elem: 'Wind', turns: 900, baseDmg: base, sourceUnit: bs, defIgnore: 0.2 })
 }
 
@@ -1542,6 +1545,8 @@ function applyWindShear(sim: SimApi, sampo: Unit, target: Unit, lv: { talent: nu
     if (existing) {
       existing.stacks = Math.min(5, (existing.stacks ?? 1) + 1)
       existing.turns = WIND_SHEAR_TURNS
+      existing.baseDmg = Math.max(existing.baseDmg ?? 0, sim.effAtk(sampo) * dmgMult)
+      adoptDotSource(existing, sampo)
     } else {
       sim.applyDot(target, {
         kind: 'WindShear', elem: 'Wind', turns: WIND_SHEAR_TURNS, stacks: 1,
@@ -1686,7 +1691,7 @@ function applyRoast(sim: SimApi, jq: Unit, target: Unit, n: number, ctx: KitRunt
   if (burn) {
     burn.baseDmg = Math.max(burn.baseDmg ?? 0, sim.effAtk(jq) * dotMult)
     burn.turns = 2
-    burn.sourceUnit = jq
+    adoptDotSource(burn, jq)
   } else {
     sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: sim.effAtk(jq) * dotMult, sourceUnit: jq } as unknown as DoTWithSource)
   }
@@ -2091,7 +2096,7 @@ function applyTalentDot(sim: SimApi, hys: Unit, target: Unit, choice: HysDot, lv
     existing.turns = Math.max(existing.turns, turns)
     // baseDmg is now Hysilens'-derived, so the source must be too — computeDotDamage reads the
     // owner's DMG-boost buffs and level, and A1's detonation scales off the same owner.
-    existing.sourceUnit = hys
+    adoptDotSource(existing, hys)
   } else {
     push()
   }

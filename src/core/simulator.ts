@@ -510,6 +510,14 @@ immediateTurn(t: Unit): void {
 
 applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void {
     if (target.dead) return
+    // one-shot debuff block carried by a buff (Lynx E2 Survival Response): consume it and resist
+    const blocker = target.buffs.find(b => (b.debuffResist ?? 0) > 0)
+    if (blocker) {
+      blocker.debuffResist!--
+      if (!blocker.debuffResist) delete blocker.debuffResist
+      this.log(`${target.name} RESISTS ${name} (${blocker.name})`)
+      return
+    }
     const ehrTotal = effectHitRateOf(source)
     const res = effectResOf(target)
     const chance = baseChance * (1 + ehrTotal) * (1 - res) * debuffResMult(target, kind)

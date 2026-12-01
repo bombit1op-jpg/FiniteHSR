@@ -10,7 +10,10 @@ export default () => {
   const jy = run({ team: [{ kitId: 'jingyuan', skillPriority: 1 }] })
   const jyChar = jy.sim.roster.find(u => u.kitId === 'jingyuan')!
   const jySkills = jy.sim.ownerSkill.get(jyChar.id)
-  const summon = jy.sim.roster.find(u => u.side === 'ally' && u.kind !== 'char')
+  // The Lightning-Lord is despawned when Jing Yuan is knocked down (correct per 120404), so read its
+  // id from the SUMMON_CREATED event rather than the post-battle roster.
+  const created = jy.sim.logger.events.find(e => e.type === 'SUMMON_CREATED' && /Lightning-Lord/i.test(String(e.target ?? '')))
+  const summonId = (created?.payload?.targetId as string | undefined) ?? jy.sim.roster.find(u => u.side === 'ally' && u.kind !== 'char')?.id
 
   // team case: two allies, each with its own attribution
   const trio = run({ team: [{ kitId: 'ruanmei', skillPriority: 1 }, { kitId: 'bronya', skillPriority: 2 }, { kitId: 'hook' }] })
@@ -20,9 +23,9 @@ export default () => {
     Math.abs([...m.values()].reduce((a, b) => a + b, 0) - (trio.sim.ownerDamage.get(id) ?? 0)) < 1e-6)
 
   return [
-    raw('a non-character ally (summon) is present', !!summon, summon?.name),
+    raw('a non-character ally (summon) exists', !!summonId, summonId),
     raw('summon ability folds under its owner', !!jySkills?.has('Lightning-Lord'), [...(jySkills?.keys() ?? [])].join('+')),
-    raw('summon has no separate owner bucket', !summon || !jy.sim.ownerDamage.has(summon.id), summon?.id),
+    raw('summon has no separate owner bucket', !summonId || !jy.sim.ownerDamage.has(summonId), summonId),
     raw('each ally attributes its own damage', (trio.sim.ownerDamage.get(rm.id) ?? 0) > 0 && (trio.sim.ownerDamage.get(hook.id) ?? 0) > 0,
       `rm=${Math.round(trio.sim.ownerDamage.get(rm.id) ?? 0)} hook=${Math.round(trio.sim.ownerDamage.get(hook.id) ?? 0)}`),
     raw('break damage is attributed to the breaker', (trio.sim.ownerAxis.get(rm.id)?.get('break') ?? 0) > 0,

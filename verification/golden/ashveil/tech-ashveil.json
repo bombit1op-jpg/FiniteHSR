@@ -9,6 +9,8 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Ashveil|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|-|Ashveil|-|- [1,Infinity]",
+  "BUFF_APPLIED|-|Ashveil|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Ashveil|-|-|-",
   "HIT_START|Ashveil|Ice Edge|Devour: O Loathsome Hand|basic [1,10,30,5000000,853.6]",
   "DAMAGE_CALCULATED|Ashveil|Ice Edge|-|basic [0,0,0,0,0,0,0.05,0.144,1,1,439,854]",

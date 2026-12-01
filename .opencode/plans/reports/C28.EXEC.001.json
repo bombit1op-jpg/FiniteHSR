@@ -1,0 +1,20 @@
+{
+  "checkId": "C28.EXEC.001",
+  "task": "C28 lynx — full reaudit: Basic (%MaxHP), Skill (Survival Response: Max HP +#1% Lynx MaxHP +#2; aggro for Destruction/Preservation; #3 2t; heal #4/#5), Ult (dispel #1 + AoE heal #2/#3), Talent (HoT on Skill/Ult; SR bonus #4/#5), Technique (all allies HoT 2t), traces (Advance Surveying +2 Energy / Exploration Techniques CC RES / Survival in the Extreme +1 HoT turn), E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Lynx: 111001 Basic (#1 25% MaxHP), 111002 Skill (#1 5% MaxHP +#2 50, aggro for Destruction/Preservation, #3 2t, heal #4 8% +#5 80), 111003 Ult (dispel #1 1 all allies, heal #2 9% +#3 90), 111004 Talent (#1 2t, #2 2.4% +#3 24; SR bonus #4 3% +#5 30), 111007 Technique; A6 Survival in the Extreme +1 HoT turn; ranks E1 (≤50% heal +20%)/E2 (SR resists 1 debuff)/E4 (SR ATK +3% MaxHP 1t)/E6 (+6% MaxHP SR & +30% effRES); src/core/kits/abundance.ts#lynxKit; tests/regression/lynx.ts",
+  "expected": "Basic %MaxHP; Skill heal + SR (MaxHP up, aggro for Destruction/Preservation, 2t; E4 ATK, E6 +MaxHP & effRES); Ult dispel + AoE heal; Talent HoT (SR bonus, A6 +1t); Technique HoT to all; E1 heal boost; E2 SR holder resists 1 debuff; E4; E6.",
+  "actual": "All matched except E2: the SR holder did not resist a debuff application. Implemented a generic one-shot debuff block: new Buff.debuffResist charge consumed in Simulator.applyDebuff (resists and decrements), attached to the lynx_sr buff at eidolon≥2 so the charge lives/dies with SR and resets on re-apply.",
+  "deviation": "E2 (Survival Response holder resists debuff application 1 time) was not implemented.",
+  "rootCause": "applyDebuff had no one-shot per-target debuff-block primitive; E2 had no hook.",
+  "fix": "src/core/effects/Buff.ts: added optional debuffResist charge. src/core/simulator.ts: applyDebuff consumes a debuffResist buff charge to resist once. src/core/kits/abundance.ts: lynx_sr carries debuffResist:1 when eidolon≥2. Added tests/regression/lynx.ts (5 cases incl. E2 first resisted / second lands).",
+  "verification": [
+    "C28.EXEC.001 — rtk npm test -- lynx: 5/5 pass",
+    "rtk npm run verify -- lynx: 4 specs, 36/36 requirements, ALL SPECS PASSED, 0 divergence",
+    "rtk npx tsc --noEmit: No errors found",
+    "Full suite: 4138 cases, 2 failed (baseline ENOENT only)",
+    "rtk npm run verify (all): ALL SPECS PASSED",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}

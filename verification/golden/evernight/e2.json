@@ -121,7 +121,7 @@
   "HIT_END|Evey|Elite|-|ult [4856,5992918]",
   "BUFF_APPLIED|-|Evernight|-|- [1,Infinity]",
   "BUFF_APPLIED|-|Evey|-|- [1,Infinity]",
-  "BUFF_APPLIED|-|Elite|-|- [1,Infinity]",
+  "DEBUFF_APPLIED|-|Elite|-|- [1,Infinity]",
   "EXTRA_TURN|-|Evey|-|-",
   "HIT_START|Evey|Elite|Dream, Dissolving, as Dew|fua [1,30,300,5992918,778]",
   "DAMAGE_CALCULATED|Evey|Elite|-|fua [0,0,0,0,0,0.3,0.587,1.8,2.688,2854,5,778]",

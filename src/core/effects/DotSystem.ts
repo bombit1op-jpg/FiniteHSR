@@ -1,6 +1,24 @@
+import type { DoT } from './Buff'
 import type { Unit } from '../entities/Unit'
 import type { Simulator, DoTWithSource } from '../simulator'
 import { enemyControlImmune } from '../enemy/defense'
+
+/** A refreshed DoT keeps the existing status object, so every source-owned field must move with it:
+ *  sourceUnit/sourceId for tick attribution, sourceBe/noDmgBoost for break-DoT math, defIgnore for
+ *  per-DoT pierce. Omitted source fields are cleared because the newest infliction replaces the old
+ *  source; provenance is replaced only when the new ability supplies one. */
+export function adoptDotSource(
+  dot: DoTWithSource,
+  source: Unit,
+  fields: Pick<DoT, 'sourceBe' | 'noDmgBoost' | 'defIgnore' | 'provenance'> = {},
+): void {
+  dot.sourceUnit = source
+  dot.sourceId = source.id
+  dot.sourceBe = fields.sourceBe
+  dot.noDmgBoost = fields.noDmgBoost
+  dot.defIgnore = fields.defIgnore
+  if (fields.provenance !== undefined) dot.provenance = fields.provenance
+}
 
 /** DoT ownership: the single application path, so DOT_APPLIED always has a choke point. */
 export class DotSystem {

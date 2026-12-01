@@ -139,7 +139,7 @@
   "HIT_END|Evey|Elite|-|ult [3829,5992237]",
   "BUFF_APPLIED|-|Evernight|-|- [1,Infinity]",
   "BUFF_APPLIED|-|Evey|-|- [1,Infinity]",
-  "BUFF_APPLIED|-|Elite|-|- [1,Infinity]",
+  "DEBUFF_APPLIED|-|Elite|-|- [1,Infinity]",
   "BUFF_STACKED|-|Evernight|-|- [2,3,99]",
   "BUFF_APPLIED|-|Evey|-|- [1,2,99]",
   "BUFF_APPLIED|-|Evernight|-|- [1,2]",

@@ -1,0 +1,20 @@
+{
+  "checkId": "C56.EXEC.001",
+  "task": "C56 feixiao — full reaudit: Flying Aureus, Thunderhunt FUA, Terrasplit, Boltcatch, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Feixiao: 122001 Basic (3 hits 20/20/60), 122002 Skill (3 hits 34/33/33 + 1 Talent FUA), 122003 Ult (six Blitz/Skyward + final Terrasplit #1=96%, #2 WBE, #4 total cap), 122008 Boltsunder Blitz (2 hits 10+90%, +15% if broken), 122009 Waraxe Skyward (+15% if unbroken), 122004 Talent (FA 6/12, +1 per 2 ally attacks, once/turn FUA, +DMG 30% 2t), 122007 Technique; bonus_abilities Heavenpath/Formshift/Boltcatch; ranks E1-E6; src/core/kits/hunt.ts#645-841; verification/characters/feixiao/eidolons.json; tests/regression/feixiao.ts",
+  "expected": "Ult = six mid strikes (Blitz 2 hits 10%+90% while Broken, Skyward single while intact) + final Terrasplit. E6 applies 20% All-Type RES PEN to the Ultimate DMG — a PEN on the ATTACKER (resFactor reads attacker buffs), covering all Ult hits, not a Wind-res debuff on the target. E1 adds +10% of the original Ult DMG per Blitz/Skyward (cap 5), applied to the final Ult DMG ('used at the end'), not compounded into each mid-strike. Basic/Skill multi-hit shapes, Talent FA accrual and Formshift (+36% FUA CRIT DMG) as before.",
+  "actual": "Fixed three defects: (1) E6 PEN was applied as resPen:Wind on the TARGET (never read by resFactor → no effect); now a temporary resPenAll 0.2 on Feixiao for the Ult's duration, removed after the final hit. (2) E1's +10%/stack was compounded into every mid-strike; now the accumulated +50% is applied only to the final Terrasplit. (3) Boltsunder Blitz mid-strikes now use split [0.1,0.9] when the target is Broken. Updated the outdated fixture fxa_e6_stat (resPen:Wind→resPenAll, attacker-side). Regenerated feixiao goldens and the cross-kit the_dahlia goldens (its fixtures use Feixiao as a teammate).",
+  "deviation": "Before: E6 RES PEN had no gameplay effect (wrong side/stat); E1 double-counted the per-stack bonus on mid strikes and final; Blitz mid-strike was a single lumped hit. Basic/Skill/Talent/Formshift/FA were already correct.",
+  "rootCause": "resFactor reads `resPen` from the attacker's buffs, but E6 added a `resPen:Wind` buff to the enemy target. E1 loop scaled each strike by (1+stacks*0.1) in addition to the final hit. The Blitz 2-hit note was ignored for the mid strikes.",
+  "fix": "src/core/kits/hunt.ts feixiao ult block rewritten: attacker-side temporary resPenAll 0.2 (E6), mid-strike split only for Blitz (broken), E1 stacks accumulate but apply to the final Terrasplit only. verification/characters/feixiao/eidolons.json#fxa_e6_stat updated to resPenAll 0.2. tests/regression/feixiao.ts added (basic 3 / skill 3 + 1 FUA / ult 6 Skyward + 1 Terrasplit / E6 not on enemy). Goldens regenerated for feixiao and the_dahlia.",
+  "verification": [
+    "C56.EXEC.001 — rtk npm test -- feixiao: 6/6 pass",
+    "rtk npm run verify -- feixiao: 3 specs, 58/58 requirements, ALL SPECS PASSED (after golden regen)",
+    "Cross-kit: rtk npm run verify -- the_dahlia: 4 specs, 53/53 requirements, ALL SPECS PASSED (after regen of fixtures that use Feixiao)",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 4030 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"}

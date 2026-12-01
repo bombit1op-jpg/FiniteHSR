@@ -73,7 +73,7 @@
       "id": "cp_a6_buffs",
       "layer": "interactions",
       "claim": "A6: each enemy gains +0.40 vulnerability at battle start (3 enemies).",
-      "assertion": { "assert": "count", "of": { "type": "BUFF_APPLIED", "payload": { "id": "cipher_a6" } }, "value": 3 },
+      "assertion": { "assert": "count", "of": { "type": "DEBUFF_APPLIED", "payload": { "id": "cipher_a6" } }, "value": 3 },
       "fixtures": ["solo-3c"]
     },
     {
@@ -122,7 +122,7 @@
       "id": "cp_weaken",
       "layer": "interactions",
       "claim": "The first Skill cast marks all three enemies with cipher_weaken; every later cast refreshes them (3 applied + 9 refreshed = one per enemy per cast).",
-      "assertion": { "assert": "count", "of": { "type": "BUFF_APPLIED", "payload": { "id": "cipher_weaken" } }, "value": 3 },
+      "assertion": { "assert": "count", "of": { "type": "DEBUFF_APPLIED", "payload": { "id": "cipher_weaken" } }, "value": 3 },
       "fixtures": ["solo-3c"]
     },
     {

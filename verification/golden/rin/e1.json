@@ -204,7 +204,7 @@
   "HIT_END|Rin Tohsaka|Elite|-|ult [14978,5926629]",
   "SP_GAIN|Rin Tohsaka|-|-|- [1,2]",
   "BUFF_REFRESHED|-|Rin Tohsaka|-|- [1,2]",
-  "BUFF_APPLIED|-|Elite|-|- [1,3]",
+  "DEBUFF_APPLIED|-|Elite|-|- [1,3]",
   "ENERGY_LOSS|Rin Tohsaka|-|-|- [0,160]",
   "ENERGY_GAIN|Rin Tohsaka|Rin Tohsaka|-|- [0,160,5,5]",
   "ACTION_END|Rin Tohsaka|-|-|-",

@@ -1,0 +1,22 @@
+{
+  "checkId": "P2.14.EXEC.001",
+  "task": "P2.14 State machine / transformation — enter/exit, available abilities, buff source, lifetime.",
+  "layer": "EXEC",
+  "rawRef": "reference guide §10 state machine / §19 ability availability; src/core/kits/destruction.ts (enterCc/exitCc#155-187, enterSpectral/exitSpectral#709-733, Phainon Coreflame/Khaslana#923-1168); src/core/combat/Availability.ts (mode + variants); src/core/battle/TurnManager.ts#730-739 (timerTurn → onCcEnd); tests/golden/countdowns/cc.ts; tests/golden/transformations/khaslana.ts; tests/regression/availability.ts",
+  "expected": "A transformation is a state machine: enter applies the state buff + stat changes (e.g. Firefly Complete Combustion raises SPD and adds cc_state), the transformed mode may change/disable abilities (availability), and exit must fully reverse the state — remove the state buff AND restore temporarily overridden stats (SPD) so no boost leaks after the timer resolves. The state's lifetime is owned by its timer/countdown entity. Jingliu Spectral and Phainon Khaslana likewise enter/exit via explicit ctx flags + buffs.",
+  "actual": "Verified the transformation state machines are complete: Firefly enterCc sets cc_state + ramp SPD (base+ccSpd) and schedules a countdown timer; TurnManager.timerTurn fires kit.onCcEnd → exitCc removes cc_state and restores prevSpd via setSpeedDynamic. Jingliu enterSpectral/exitSpectral add/remove jingliu_spectral and reset Syzygy; Phainon Coreflame→Khaslana spawns an owned transformed unit. availability() is wired for Firefly (enhanced basic/skill, ult suppressed) and consumed by canUltimate after P2.12. Added a regression pinning CC exit completeness: enter raises SPD + adds state, onCcEnd restores the pre-CC SPD and drops the state.",
+  "deviation": "No correctness deviation found. One design note: only Firefly implements availability(); Jingliu spectral / Phainon Khaslana / DHIL stages select variants via ctx flags inside decide/perform rather than the unified AvailabilityState. Functionally correct (nothing else reads availableAbilities for them), but not unified — a per-character (P3) consolidation, not an engine bug.",
+  "rootCause": "Not a defect. The audit confirms enter/exit symmetry, timer-owned lifetime, and stat restoration are already implemented; the exit-SPD-restore step was simply untested.",
+  "fix": "No production code change. Added regression in tests/golden/countdowns/cc.ts: white-box Firefly perform(ult) -> cc_state added and SPD raised, kit.onCcEnd -> cc_state removed and SPD restored to base. Proven to fail if exitCc drops the setSpeedDynamic restore (boosted SPD leaks, restored=boosted).",
+  "verification": [
+    "P2.14.EXEC.001 — rtk npm test -- countdowns: 6/6 pass (new CC enter/exit SPD-restore case)",
+    "Regression proof: removing the exitCc setSpeedDynamic restore makes the case fail (`restored=164` vs base `104`); restored exit passes",
+    "rtk npm test -- transformation (golden/transformations/khaslana): 4/4 pass",
+    "rtk npm test -- availability: 18/18 pass (CC state + canUltimate gate)",
+    "rtk npx tsc --noEmit: No errors found",
+    "rtk npm run verify: ALL SPECS PASSED",
+    "Full suite (NODE_OPTIONS=--max-old-space-size=8192): 3988 cases, 2 failed (baseline ENOENT only)",
+    "rtk git diff --check: clean"
+  ],
+  "status": "verified"
+}
