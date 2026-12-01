@@ -57,7 +57,7 @@
     {
       "id": "skill_hits_9",
       "layer": "structure",
-      "claim": "The Skill is an AoE hit against all living enemies with label 'Ninja Strike: Rooted Resolute' (canon 131702 'to all enemies'; erudition.ts:1094 sim.hitAoe) — 3 casts x 3 enemies = 9 hits.",
+      "claim": "Skill is 2 hits per enemy per cast; 3 casts x 3 enemies x 2 = 18 HIT_START.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -65,7 +65,7 @@
           "source": "Rappa",
           "label": "Ninja Strike: Rooted Resolute"
         },
-        "value": 9
+        "value": 18
       }
     },
     {

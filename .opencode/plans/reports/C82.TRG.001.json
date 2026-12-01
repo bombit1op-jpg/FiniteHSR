@@ -1,0 +1,17 @@
+{
+  "checkId": "C82.TRG.001",
+  "task": "C82 trailblazerElation - A3 Aha, Sic 'Em!",
+  "layer": "TRG",
+  "rawRef": "hsr-data/characters.json#/97/bonus_abilities[2]: after an ally target uses Elation Skill, Trailblazer additionally gains 2 CB the next time they use their Skill.",
+  "expected": "Any ally's Elation Skill arms +2 CB for the Trailblazer's next Skill, not only the Trailblazer's own skill.",
+  "actual": "Added KitDef.onElationSkill fired from EventBus.fireElationSkill for every living ally kit; TB increments tbElaAhaLeft. Probe: after Evanescia's Elation Skill via TB Ult, tbElaAhaLeft >= 1.",
+  "deviation": "Only the Trailblazer's own onAhaInstant armed the bonus.",
+  "rootCause": "No kit-level observer for Elation Skill usage (only gear hooks existed).",
+  "fix": "New optional KitDef.onElationSkill; EventBus notifies ally kits; TB implements the observer and the old self-only increment was removed.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C82.TRG.001 (pass)",
+    "npm run verify -- trailblazer_elation: ALL SPECS PASSED",
+    "npm test: 4309 cases, 0 failed"
+  ],
+  "status": "verified"
+}

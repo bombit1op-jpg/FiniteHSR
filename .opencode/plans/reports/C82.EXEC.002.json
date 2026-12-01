@@ -1,0 +1,18 @@
+{
+  "checkId": "C82.EXEC.002",
+  "task": "C82 trailblazerElation - Ultimate ally Elation Skill",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/97/skills/801003: if the target has an Elation Skill, they gain #4 CB and immediately use their Elation Skill once with a fixed #5 Punchline.",
+  "expected": "When the Ultimate designates an Elation teammate, that teammate must actually fire its Elation Skill once, with the fixed Punchline pool (ult_a5 = 20).",
+  "actual": "Before: only the Trailblazer's own Elation Skill fired; a non-TB Elation ally received CB but no skill. After: sim.elationSkillOf(target, fixedP) invokes the target kit onAhaInstant with ahaFixedP set; probe fires Evanescia 'Scarlet: Elation or Execution'.",
+  "deviation": "Other-ally Elation Skill cast was missing.",
+  "rootCause": "src/core/kits/elation.ts trailblazerElationKit.perform had an explicit 'CB only' branch and no generic way to invoke another kit's Elation Skill.",
+  "fix": "Added SimApi.elationSkillOf(u, fixedPunchline) (kit.ts + simulator.ts); TB Ult now calls it for a non-self Elation target.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C82.EXEC.001 (pass)",
+    "npm run verify -- trailblazer_elation: ALL SPECS PASSED",
+    "npm test: 4309 cases, 0 failed",
+    "npx tsc --noEmit: clean"
+  ],
+  "status": "verified"
+}

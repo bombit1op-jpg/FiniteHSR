@@ -464,7 +464,7 @@
     {
       "id": "tbe_e5_basic",
       "layer": "parameters",
-      "claim": "E5 Basic+1 raises 'Make Some Noise' 1 -> 1.1.",
+      "claim": "E5 Basic+1 raises Make Some Noise to 2 hits of 55% ATK each (0.55 per hit).",
       "fixtures": [
         "e5",
         "e6"
@@ -476,7 +476,7 @@
           "label": "Make Some Noise"
         },
         "field": "mult",
-        "value": 1.1,
+        "value": 0.55,
         "tol": 0.001,
         "pick": "first"
       }
@@ -484,7 +484,7 @@
     {
       "id": "tbe_e5_basic_locked",
       "layer": "parameters",
-      "claim": "Below E5 'Make Some Noise' stays at 1.",
+      "claim": "Below E5 Make Some Noise is 2 hits of 50% ATK each (0.5 per hit).",
       "fixtures": [
         "e0",
         "e1",
@@ -499,7 +499,7 @@
           "label": "Make Some Noise"
         },
         "field": "mult",
-        "value": 1,
+        "value": 0.5,
         "tol": 0.001,
         "pick": "first"
       }

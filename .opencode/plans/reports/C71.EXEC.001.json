@@ -1,0 +1,13 @@
+{
+  "checkId": "C71.EXEC.001",
+  "task": "C71 hysilens — DoT, zone, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Hysilens skills/141004 Talent DoT once per ally attack; skills/141003 Zone ATK -15%/DEF -25%; ranks 1-6",
+  "expected": "Talent DoT rolls once per ally attack. Zone reduces enemy ATK by 15% and DEF by 25%. Basic 2×50, Skill vuln, Ult DoT trigger, E1-E6/technique per raw.",
+  "actual": "Talent now gated by attackNo; Zone's ATK-down is modeled through shared weaken 15% (was empty). Basic/Skill/Ult/Zone/E1-E6 inspected; Hysilens verify 71/71.",
+  "deviation": "Talent triggered per hit; Zone ATK-down was not applied.",
+  "rootCause": "Missing attack identity gate; hys_zone_atk buff had empty mods.",
+  "fix": "Add ctx.hysTalentSeq attack gate; put weaken = ult_a6 on hys_zone_atk; refresh goldens.",
+  "verification": ["rtk npx --no-install tsc --noEmit: clean", "rtk npm run verify -- hysilens: 71/71", "rtk npm run verify -- hysilens --golden: intentional refresh"],
+  "status": "verified"
+}

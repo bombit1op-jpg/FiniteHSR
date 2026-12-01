@@ -1,0 +1,13 @@
+{
+  "checkId": "C88-GAP.E2",
+  "task": "C88 mortenax_blade - E2 ally Ultimate counts as Follow-Up ATK",
+  "layer": "TRG",
+  "rawRef": "hsr-data/characters.json#/82 ranks R2: when an ally character uses Ultimate to deal DMG it is considered a Follow-Up ATK; ally FUA DMG +75%; Charge cap becomes 7.",
+  "expected": "Another unit's Ultimate damage should satisfy FUA-facing triggers as well as gain +75% FUA DMG.",
+  "actual": "Only the +75% ally FUA boost and Charge cap 7 are modelled; the Ultimate hits are not re-typed as FUA.",
+  "deviation": "Cross-unit attack-type retyping not implemented.",
+  "rootCause": "No generic AttackContext retag primitive; per-kit mutation of another unit's damage would be an engine bypass.",
+  "fix": "",
+  "verification": ["mortenax_blade verify passes but does not cover the retyping clause"],
+  "status": "pending"
+}

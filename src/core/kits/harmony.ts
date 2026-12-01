@@ -5,7 +5,7 @@ import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { lowestHpEnemy } from './hunt'
 import { adoptDotSource } from '../effects/DotSystem'
-import { eff } from '../combat/StatResolver'
+import { eff, isDebuff } from '../combat/StatResolver'
 import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
 
@@ -1201,11 +1201,54 @@ export const sundayKit: KitDef = {
 const CHARGE_CAP = 8
 const PEERAGE_AT = 6
 
-function pickTarget_cerydra(sim: SimApi, u: Unit): Unit | undefined {
-  // Cerydra grants Military Merit to the strongest living ally (the on-field DPS)
-  const allies = sim.allies(u.side).filter(a => a.kind === 'char' && a.id !== u.id && !a.dead)
-  if (!allies.length) return undefined
-  return allies.reduce((m, a) => (sim.effAtk(a) + sim.effCritDmg(a) > sim.effAtk(m) + sim.effCritDmg(m) ? a : m), allies[0])
+const CERYDRA_CC_NAMES = ['Freeze', 'Entanglement', 'Imprisonment', 'Dominance', 'Outrage', 'Strong Reverberation', 'Alien Dream', 'Snarelock', 'Terrified', 'Action Lock', 'Happiness Puppet', 'Grudge Ablaze']
+const MERIT_CARRIER_BUFFS = ['cerydra_atk', 'cerydra_def', 'cerydra_peer', 'cerydra_e2', 'cerydra_e6', 'cerydra_e1_skilldef']
+
+type CerydraRt = {
+  mmId?: string
+  charge?: number
+  peerage?: boolean
+  coupCount?: number
+  coupLock?: boolean
+  lastCarrySeq?: number
+  a2Done?: boolean
+  levels?: AbilityLevels
+}
+type CerydraAction = { kind?: string; targetId?: string }
+
+function cerydraProv(u: Unit, abilityId: string, abilityName: string, abilitySlot: 'basic' | 'skill' | 'ult' | 'talent' | 'technique') {
+  return {
+    sourceKind: 'ability' as const,
+    abilityId, abilityName, abilitySlot,
+    triggeredByUnitId: u.id, triggeredByUnitName: u.name,
+  }
+}
+
+function cerydraAllies(sim: SimApi, u: Unit): Unit[] {
+  return sim.allies(u.side).filter(a => a.kind === 'char' && !a.dead)
+}
+
+/** Raw ult fallback and Technique active-character proxy: first character in the current team. */
+function firstTeamChar(sim: SimApi, u: Unit): Unit {
+  return cerydraAllies(sim, u)[0] ?? u
+}
+
+/** Auto fallback: configured/main DPS first, then the strongest other ally; self only when solo. */
+function autoAllyTarget(sim: SimApi, u: Unit): Unit {
+  const main = mainDpsOf(sim, sim.rt(u))
+  if (main && main.id !== u.id) return main
+  const others = cerydraAllies(sim, u).filter(a => a.id !== u.id)
+  if (!others.length) return u
+  return others.reduce((m, a) => (sim.effAtk(a) > sim.effAtk(m) ? a : m), others[0]!)
+}
+
+/** Raw Skill target: one designated ally character, self allowed. Manual target wins. */
+function allyTarget(sim: SimApi, u: Unit, action: CerydraAction): Unit {
+  if (action.targetId) {
+    const t = sim.find(action.targetId)
+    if (t && t.side === u.side && t.kind === 'char' && !t.dead) return t
+  }
+  return autoAllyTarget(sim, u)
 }
 
 function carrierOf(sim: SimApi, rt: KitRuntime): Unit | undefined {
@@ -1214,20 +1257,57 @@ function carrierOf(sim: SimApi, rt: KitRuntime): Unit | undefined {
   return sim.allies('ally').find(a => a.id === id && !a.dead)
 }
 
-function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
-  const rt = sim.rt(u) as {
-    mmId?: string; charge?: number; peerage?: boolean; coupCount?: number; e2Self?: boolean; peerageApplied?: boolean
+function teammateHasMerit(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
+  const id = (rt as { mmId?: string }).mmId
+  if (!id || id === u.id) return false
+  return sim.allies('ally').some(a => a.id === id && a.kind === 'char' && !a.dead)
+}
+
+function dropCarrierBuffs(sim: SimApi, target: Unit): void {
+  for (const id of MERIT_CARRIER_BUFFS) sim.removeBuff(target, id)
+}
+
+function syncSelfConditionals(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const rt = sim.rt(u) as CerydraRt
+  const eid = (ctx.eidolon as number) ?? 0
+  const teammate = teammateHasMerit(sim, u, rt)
+  sim.removeBuff(u, 'cerydra_e2self')
+  if (eid >= 2 && teammate) {
+    sim.addBuff(u, {
+      id: 'cerydra_e2self', name: 'Forge the Dreams of Many', sourceId: u.id,
+      provenance: cerydraProv(u, '141202', 'Forge the Dreams of Many', 'skill'),
+      mods: [{ stat: 'dmgAll', value: 1.60 }], turns: Infinity,
+    })
   }
+  sim.removeBuff(u, 'cerydra_e6self')
+  if (eid >= 6 && teammate) {
+    sim.addBuff(u, {
+      id: 'cerydra_e6self', name: 'A Journey Set Starward (Self RES PEN)', sourceId: u.id,
+      provenance: cerydraProv(u, '141206', 'A Journey Set Starward', 'talent'),
+      mods: [{ stat: 'resPenAll', value: 0.20 }], turns: Infinity,
+    })
+  }
+}
+
+function clearMerit(sim: SimApi, u: Unit): void {
+  const rt = sim.rt(u) as CerydraRt
+  const old = rt.mmId ? sim.units().find(a => a.id === rt.mmId) : undefined
+  if (old) dropCarrierBuffs(sim, old)
+  sim.removeBuff(u, 'cerydra_e2self')
+  sim.removeBuff(u, 'cerydra_e6self')
+  rt.mmId = undefined
+  rt.peerage = false
+  rt.charge = 0
+  rt.lastCarrySeq = undefined
+}
+
+function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
+  const rt = sim.rt(u) as CerydraRt
   // Talent: Merit only affects the most recent target; when the target changes, Charge resets to 0
-  const prev = (rt as { mmId?: string }).mmId
+  const prev = rt.mmId
   if (prev && prev !== target.id) {
-    const old = sim.allies('ally').find(a => a.id === prev && !a.dead)
-    if (old) {
-      sim.removeBuff(old, 'cerydra_atk')
-      sim.removeBuff(old, 'cerydra_def')
-      sim.removeBuff(old, 'cerydra_peer')
-      sim.removeBuff(old, 'cerydra_e2')
-    }
+    const old = sim.units().find(a => a.id === prev)
+    if (old) dropCarrierBuffs(sim, old)
     rt.peerage = false
     rt.charge = 0
   }
@@ -1238,87 +1318,158 @@ function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   // Talent: MM carrier gains ATK = % of Cerydra's ATK
   sim.removeBuff(target, 'cerydra_atk')
   sim.addBuff(target, {
-    id: 'cerydra_atk', name: 'Ave Imperator',
+    id: 'cerydra_atk', name: 'Ave Imperator', sourceId: u.id,
+    provenance: cerydraProv(u, '141204', 'Ave Imperator', 'talent'),
     mods: [{ stat: 'atkFlat', value: mult('cerydra', 'talent_a2', lv.talent) * sim.effAtk(u) }],
   })
-  // E1: MM carrier DEF-ignore (16%; Peerage → +20% more)
+  // E1: MM carrier ignores 16% DEF (E1+ only; E0 has no such buff)
   sim.removeBuff(target, 'cerydra_def')
-  sim.addBuff(target, {
-    id: 'cerydra_def', name: 'Seize the Crowns of All',
-    mods: [{ stat: 'defIgnore', value: rt.peerage ? 0.36 : 0.16 }],
-  })
-  // E2: MM carrier +40% DMG
-  if (eid >= 2) {
-    sim.removeBuff(target, 'cerydra_e2')
-    sim.addBuff(target, { id: 'cerydra_e2', name: 'Forge the Dreams of Many', mods: [{ stat: 'dmgAll', value: 0.40 }] })
-    // while a teammate has MM, Cerydra +160% DMG
-    if (!rt.e2Self) { rt.e2Self = true; sim.addBuff(u, { id: 'cerydra_e2self', name: 'Forge the Dreams of Many', mods: [{ stat: 'dmgAll', value: 1.60 }] }) }
+  if (eid >= 1) {
+    sim.addBuff(target, {
+      id: 'cerydra_def', name: 'Seize the Crowns of All', sourceId: u.id,
+      provenance: cerydraProv(u, '141201', 'Seize the Crowns of All', 'skill'),
+      mods: [{ stat: 'defIgnore', value: 0.16 }], turns: Infinity,
+    })
   }
+  // E2: MM carrier +40% DMG
+  sim.removeBuff(target, 'cerydra_e2')
+  if (eid >= 2) {
+    sim.addBuff(target, {
+      id: 'cerydra_e2', name: 'Forge the Dreams of Many', sourceId: u.id,
+      provenance: cerydraProv(u, '141202', 'Forge the Dreams of Many', 'skill'),
+      mods: [{ stat: 'dmgAll', value: 0.40 }], turns: Infinity,
+    })
+  }
+  // E6: character with Military Merit +20% All-Type RES PEN (while Merit, not only Peerage)
+  sim.removeBuff(target, 'cerydra_e6')
+  if (eid >= 6) {
+    sim.addBuff(target, {
+      id: 'cerydra_e6', name: 'A Journey Set Starward (RES PEN)', sourceId: u.id,
+      provenance: cerydraProv(u, '141206', 'A Journey Set Starward', 'talent'),
+      mods: [{ stat: 'resPenAll', value: 0.20 }], turns: Infinity,
+    })
+  }
+  // E2/E6 self buffs require a TEAMMATE (not Cerydra herself) to hold Merit.
+  syncSelfConditionals(sim, u, ctx)
   sim.log(`${u.name} grants Military Merit to ${target.name}`)
   maybePeerage(sim, u, ctx)
 }
 
+function cleanseCrowdControl(sim: SimApi, u: Unit, target: Unit): void {
+  const norm = (v: string): string => v.toLowerCase().replace(/[\s_-]+/g, ' ')
+  const cc = (b: { id: string; name: string }): boolean => CERYDRA_CC_NAMES.some(n => norm(b.id).includes(n.toLowerCase()) || norm(b.name).includes(n.toLowerCase()))
+  const buffs = target.buffs.filter(b => isDebuff(b) && cc(b))
+  target.buffs = target.buffs.filter(b => !(isDebuff(b) && cc(b)))
+  for (const b of buffs) {
+    sim.logger.emit({
+      type: 'DISPELLED', source: u.name, sourceId: u.id, target: target.name, targetId: target.id,
+      payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: target.id },
+      provenance: b.provenance,
+    })
+    sim.log(`${target.name}: Peerage dispelled ${b.name}`)
+  }
+  const dots = target.dots.filter(d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')
+  target.dots = target.dots.filter(d => d.kind !== 'Freeze' && d.kind !== 'Entanglement' && d.kind !== 'Imprisonment')
+  for (const d of dots) {
+    sim.logger.emit({
+      type: 'DISPELLED', source: u.name, sourceId: u.id, target: target.name, targetId: target.id,
+      payload: { id: d.kind.toLowerCase(), name: d.kind, turns: d.turns, stacks: d.stacks ?? 1, targetId: target.id },
+      provenance: d.provenance,
+    })
+    sim.log(`${target.name}: Peerage dispelled ${d.kind}`)
+  }
+  if (!target.dots.some(d => d.kind === 'Imprisonment')) sim.removeBuff(target, 'imprisonSpd')
+}
+
+function emitPeerageFollowUp(sim: SimApi, u: Unit): void {
+  const parent = sim.logger.getActionContext()?.combatActionId
+  sim.logger.startFollowUpAttack(parent, {
+    source: u.name, sourceId: u.id, abilityName: 'Peerage',
+    provenance: cerydraProv(u, '141202', "Pawn's Promotion", 'skill'),
+  })
+  sim.logger.endFollowUpAttack()
+  sim.log(`${u.name}: Follow-Up Action (Peerage)`)
+}
+
 function maybePeerage(sim: SimApi, u: Unit, ctx: KitRuntime): void {
-  const rt = sim.rt(u) as { mmId?: string; peerage?: boolean; peerageApplied?: boolean; charge?: number }
-  if (rt.peerage || !rt.mmId || rt.charge! < PEERAGE_AT) return
+  const rt = sim.rt(u) as CerydraRt
+  if (rt.peerage || !rt.mmId || (rt.charge ?? 0) < PEERAGE_AT) return
+  const target = carrierOf(sim, rt)
+  if (!target) return
   rt.peerage = true
   const lv = levelsOf(ctx)
-  const eid = (ctx.eidolon as number) ?? 0
-  const target = carrierOf(sim, rt)
-  if (target) {
-    // Peerage: Skill CRIT DMG + All-Type RES PEN (+E1 skill DEF-ignore ×0.36; E6 +20% RES PEN)
-    sim.removeBuff(target, 'cerydra_def')
-    sim.addBuff(target, {
-      id: 'cerydra_def', name: 'Seize the Crowns of All',
-      mods: [{ stat: 'defIgnore', value: eid >= 1 ? 0.36 : 0 }],
-    })
-    sim.removeBuff(target, 'cerydra_peer')
-    sim.addBuff(target, {
-      id: 'cerydra_peer', name: 'Peerage',
-      mods: [
-        { stat: 'critDmg:skill', value: mult('cerydra', 'skill', lv.skill) },
-        { stat: 'resPenAll', value: mult('cerydra', 'skill_a5', lv.skill) + (eid >= 6 ? 0.20 : 0) },
-      ],
-    })
-    sim.log(`${u.name}: Charge ${rt.charge} → ${target.name} upgraded to Peerage`)
-  }
+  cleanseCrowdControl(sim, u, target)
+  sim.removeBuff(target, 'cerydra_peer')
+  sim.addBuff(target, {
+    id: 'cerydra_peer', name: 'Peerage', sourceId: u.id,
+    provenance: cerydraProv(u, '141202', "Pawn's Promotion", 'skill'),
+    mods: [
+      { stat: 'critDmg:skill', value: mult('cerydra', 'skill', lv.skill) },
+      { stat: 'resPenAll', value: mult('cerydra', 'skill_a5', lv.skill) },
+    ],
+    turns: Infinity,
+  })
+  sim.log(`${u.name}: Charge ${rt.charge} → ${target.name} upgraded to Peerage`)
+  emitPeerageFollowUp(sim, u)
 }
 
 function revertPeerage(sim: SimApi, u: Unit, ctx: KitRuntime): void {
-  const rt = sim.rt(u) as { mmId?: string; peerage?: boolean; charge?: number }
+  const rt = sim.rt(u) as CerydraRt
   if (!rt.peerage) return
   rt.peerage = false
   rt.charge = Math.max(0, (rt.charge ?? 0) - PEERAGE_AT)
   const target = carrierOf(sim, rt)
   if (target) {
-    // Merit → Merit: drop Peerage buffs, restore base Merit DEF-ignore
+    // Merit → Merit: drop only Peerage; E1 16% / E2 / E6 stay on the carrier.
     sim.removeBuff(target, 'cerydra_peer')
-    sim.removeBuff(target, 'cerydra_def')
-    sim.addBuff(target, { id: 'cerydra_def', name: 'Seize the Crowns of All DEF↓', mods: [{ stat: 'defIgnore', value: 0.16 }] })
+    sim.removeBuff(target, 'cerydra_e1_skilldef')
   }
   sim.log(`${u.name}: Coup de Main → Peerage reverted (Charge ${rt.charge})`)
+  void ctx
 }
 
 function gainCharge(sim: SimApi, u: Unit, n: number, ctx: KitRuntime): void {
-  const rt = sim.rt(u) as { charge?: number }
+  const rt = sim.rt(u) as CerydraRt
   const before = rt.charge ?? 0
   rt.charge = Math.min(CHARGE_CAP, before + n)
   if (rt.charge !== before) sim.log(`${u.name}: Charge ${before} → ${rt.charge}`)
   maybePeerage(sim, u, ctx)
 }
 
+/** A1 Veni: current ATK, not a battle-start snapshot. */
+function refreshA1(sim: SimApi, u: Unit): void {
+  sim.removeBuff(u, 'cerydra_cd')
+  const over = Math.max(0, sim.effAtk(u) - 2000)
+  const cd = Math.min(3.60, 0.18 * Math.floor(over / 100))
+  if (cd > 0) {
+    sim.addBuff(u, {
+      id: 'cerydra_cd', name: 'Veni', sourceId: u.id,
+      provenance: cerydraProv(u, '141204', 'Veni', 'talent'),
+      mods: [{ stat: 'critDmg', value: cd }], turns: Infinity,
+    })
+  }
+}
+
 /** Skill effect: grant Merit to the chosen ally, gain Charge, +20 SPD self & carrier 3t. */
-function cerydraSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+function cerydraSkillOn(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   sim.gainEnergy(u, 30)
-  const t = pickTarget_cerydra(sim, u)
-  if (!t) return
-  applyMerit(sim, u, t, ctx)
+  applyMerit(sim, u, target, ctx)
   gainCharge(sim, u, 1, ctx)
-  if (eid >= 1) sim.gainEnergy(t, 2)
-  sim.addBuff(u, { id: 'cerydra_spd', name: 'Vidi', mods: [{ stat: 'spdFlat', value: 20 }], turns: 3 })
-  sim.addBuff(t, { id: 'cerydra_spd', name: 'Vidi', mods: [{ stat: 'spdFlat', value: 20 }], turns: 3 })
-  sim.log(`${u.name} Skill on ${t.name}: Merit + Charge`)
+  if (eid >= 1) sim.gainEnergy(target, 2)
+  for (const a of new Set([u, target])) {
+    sim.removeBuff(a, 'cerydra_spd')
+    sim.addBuff(a, {
+      id: 'cerydra_spd', name: 'Vici', sourceId: u.id,
+      provenance: cerydraProv(u, '141204', 'Vici', 'talent'),
+      mods: [{ stat: 'spdFlat', value: 20 }], turns: 3,
+    })
+  }
+  sim.log(`${u.name} Skill on ${target.name}: Merit + Charge`)
+}
+
+function cerydraSkill(sim: SimApi, u: Unit, ctx: KitRuntime, action: CerydraAction): void {
+  cerydraSkillOn(sim, u, allyTarget(sim, u, action), ctx)
 }
 
 export const cerydraKit: KitDef = {
@@ -1328,27 +1479,35 @@ export const cerydraKit: KitDef = {
   energyMax: 130,
   base: { ...PROG.cerydra.base, level: 80, critRate: 0.05, critDmg: 0.5 },
   onStart(sim, u, ctx) {
-    const rt0 = sim.rt(u) as { charge?: number; coupCount?: number }
+    const rt0 = sim.rt(u) as CerydraRt
     rt0.charge = 0
     rt0.coupCount = 0
-    // A4: Cerydra CRIT Rate +100%
-    sim.addBuff(u, { id: 'cerydra_crit', name: 'Vidi', mods: [{ stat: 'critRate', value: 1.0 }] })
-    // A1: +18% CRIT DMG per 100 ATK over 2000 (cap +360%)
-    const over = Math.max(0, sim.effAtk(u) - 2000)
-    const cd = Math.min(3.60, 0.18 * Math.floor(over / 100))
-    if (cd > 0) sim.addBuff(u, { id: 'cerydra_cd', name: 'Veni', mods: [{ stat: 'critDmg', value: cd }] })
+    rt0.peerage = false
+    rt0.mmId = undefined
+    rt0.lastCarrySeq = undefined
+    rt0.a2Done = false
+    // A2 Vidi: Cerydra CRIT Rate +100%
+    sim.addBuff(u, {
+      id: 'cerydra_crit', name: 'Vidi', sourceId: u.id,
+      provenance: cerydraProv(u, '141204', 'Vidi', 'talent'),
+      mods: [{ stat: 'critRate', value: 1.0 }], turns: Infinity,
+    })
+    refreshA1(sim, u)
+    void ctx
   },
   technique: {
     name: 'First-Move Advantage',
     kind: 'buff',
     apply(sim, u, ctx) {
-      cerydraSkill(sim, u, ctx)
+      // Raw 141207: Technique grants Military Merit, transferring to the current active
+      // character; simulator proxy for "active" is mainDpsOf/strongest team ally. Self only solo.
+      cerydraSkillOn(sim, u, autoAllyTarget(sim, u), ctx)
       sim.log(`${u.name} Technique: auto-Skill (no SP)`)
     },
   },
 
   decide(sim, u, ctx) {
-    const rt0 = sim.rt(u) as { mmId?: string; charge?: number }
+    const rt0 = sim.rt(u) as CerydraRt
     // keep Merit active on the field: if none exists, skill to grant it
     if (!carrierOf(sim, rt0)) { if (sim.sp() >= 1) return { kind: 'skill' }; return { kind: 'basic' } }
     if (u.energy >= u.maxEnergy && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
@@ -1362,22 +1521,38 @@ export const cerydraKit: KitDef = {
   // original ability will be released in an Extra Turn."
   onBeforeAction(sim, actor, action, ctx) {
     if (action.kind !== 'skill') return false
-    const a = sim.rt(actor) as { extraRelease?: boolean; levels?: AbilityLevels }
-    if (a.extraRelease) return false // never re-hijack the released original
+    const a = sim.rt(actor) as { extraRelease?: boolean; coupCopyAction?: boolean }
+    if (a.extraRelease || a.coupCopyAction) return false // never re-hijack the copy/released original
     const u = sim.allies('ally').find(x => x.kitId === 'cerydra' && !x.dead)
-    if (!u) return false
-    const rt = sim.rt(u) as { mmId?: string; peerage?: boolean; coupLock?: boolean; coupCopy?: boolean }
+    if (!u || actor.id === u.id) return false // Cerydra's own Skill is support, not Coup de Main
+    const rt = sim.rt(u) as CerydraRt
     if (rt.mmId !== actor.id || !rt.peerage || rt.coupLock) return false
-    const living = sim.livingEnemiesOf(u)
-    if (!living.length) return false
-    const ck = a.levels?.skill ?? 10
-    // copy-first, so the carrier's primary target is still alive — no retarget fallback needed
+    if (!sim.livingEnemiesOf(u).length) return false
+    // Raw: Coup triggers on "using their Skill on enemy targets". A manual ally target is enough
+    // to reject; auto skills have no targetId, so a support-skill copy remains a documented gap.
+    if (action.targetId) {
+      const t = sim.find(action.targetId)
+      if (t && t.side !== 'enemy') return false
+    }
+    const ext = sim as SimApi & { performActionCopy?: (u: Unit, action: { kind: 'skill'; targetId?: string }, label: string) => void }
+    if (!ext.performActionCopy) return false
     rt.coupLock = true
-    rt.coupCopy = true
-    sim.hit(actor, living[0]!, { type: 'skill', mult: mult(actor.kitId!, 'skill', ck), toughDmg: 10, label: 'Coup de Main' })
-    sim.releaseAsExtraTurn(actor, action)
-    revertPeerage(sim, u, ctx)
-    rt.coupLock = false
+    sim.log(`${u.name}: Coup de Main copy (${actor.name} Skill)`)
+    try {
+      if (((ctx.eidolon as number) ?? 0) >= 1) {
+        sim.addBuff(actor, {
+          id: 'cerydra_e1_skilldef', name: 'Seize the Crowns of All (Skill DEF↓)', sourceId: u.id,
+          provenance: cerydraProv(u, '141201', 'Seize the Crowns of All', 'skill'),
+          mods: [{ stat: 'defIgnore', value: 0.20 }], turns: 1,
+        })
+      }
+      ext.performActionCopy(actor, action, 'Coup de Main')
+      sim.releaseAsExtraTurn(actor, action)
+      revertPeerage(sim, u, ctx)
+    } finally {
+      sim.removeBuff(actor, 'cerydra_e1_skilldef')
+      rt.coupLock = false
+    }
     return true
   },
   onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg) {
@@ -1385,59 +1560,73 @@ export const cerydraKit: KitDef = {
     if (dmgType === 'add' || dmgType === 'elation' || dmgType === 'dot' || dmgType === 'break') return
     const u = sim.allies('ally').find(a => a.kitId === 'cerydra' && !a.dead)
     if (!u) return
-    const rt = sim.rt(u) as { mmId?: string; coupCount?: number; a4Done?: boolean; charge?: number; coupLock?: boolean; coupCopy?: boolean }
-    // Merit carrier attacked an enemy → Cerydra gains Charge / A3 energy / Additional DMG
-    if (rt.mmId === attacker.id && target.side === 'enemy') {
-      // the copy's OWN after-attack reaction is skipped; it fired before the original (§P5)
-      if (rt.coupCopy) { rt.coupCopy = false; return }
-      const lv = levelsOf(ctx)
-      const eid = (ctx.eidolon as number) ?? 0
-      if (dmgType === 'basic' || dmgType === 'skill') {
-        sim.gainEnergy(u, 5) // A3: +5 Energy for Cerydra when Merit carrier Basic/Skill
-        // Talent: during Coup de Main Cerydra cannot gain Charge (only the A3 Energy still lands)
-        if (!rt.coupLock) gainCharge(sim, u, 1, ctx)
-      } else if (dmgType === 'ult' && !rt.a4Done && rt.charge! < CHARGE_CAP) {
-        rt.a4Done = true
-        gainCharge(sim, u, 1, ctx)
-      }
-      // after carrier attack → Cerydra Wind Additional DMG (reset count on her Ult)
-      if ((rt.coupCount ?? 0) < 20 && !target.dead) {
-        rt.coupCount = (rt.coupCount ?? 0) + 1
-        const cm = mult('cerydra', 'talent', lv.talent) * (eid >= 6 ? 4 : 1)
-        sim.hit(u, target, { type: 'add', noSeq: true, mult: cm, label: 'Id Conservancy' })
-      }
+    const rt = sim.rt(u) as CerydraRt
+    if (rt.mmId !== attacker.id || target.side !== 'enemy') return
+    // Raw keys on "uses Basic ATK or Skill" / "uses an attack": one reaction per attack identity,
+    // not per hit/target (an AoE carrier Skill must not grant 3 Charge).
+    const seq = sim.attackNo()
+    if (rt.lastCarrySeq === seq) return
+    rt.lastCarrySeq = seq
+    const lv = levelsOf(ctx)
+    const eid = (ctx.eidolon as number) ?? 0
+    if (dmgType === 'basic' || dmgType === 'skill') {
+      sim.gainEnergy(u, 5) // A3: +5 Energy for Cerydra when Merit carrier Basic/Skill
+      // Talent: during Coup de Main Cerydra cannot gain Charge (only the A3 Energy still lands)
+      if (!rt.coupLock) gainCharge(sim, u, 1, ctx)
+    } else if (dmgType === 'ult' && !rt.a2Done && (rt.charge ?? 0) < CHARGE_CAP) {
+      rt.a2Done = true
+      gainCharge(sim, u, 1, ctx)
+    }
+    // after carrier attack → Cerydra Wind Additional DMG (reset count on her Ult; once per attack)
+    if ((rt.coupCount ?? 0) < 20 && !target.dead) {
+      rt.coupCount = (rt.coupCount ?? 0) + 1
+      const cm = mult('cerydra', 'talent', lv.talent) * (eid >= 6 ? 4 : 1)
+      sim.hit(u, target, {
+        type: 'add', noSeq: true, mult: cm, label: 'Ave Imperator', abilityType: 'talent',
+      })
     }
   },
   perform(sim, u, action, ctx) {
+    refreshA1(sim, u)
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    const rt = sim.rt(u) as { charge?: number; coupCount?: number; mmId?: string }
+    const rt = sim.rt(u) as CerydraRt
 
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       gainCharge(sim, u, 2, ctx)
       rt.coupCount = 0 // reset Additional DMG count
-      let um = mult('cerydra', 'ult', lv.ult)
-      if (eid >= 4) um *= 3.4 // E4: Ult DMG ×3.4
-      // Ult grants Merit to first team char if none present
-      if (!carrierOf(sim, rt)) {
-        const t = (sim.allies(u.side) as Unit[]).filter(a => a.kind === 'char' && a.id !== u.id && !a.dead)[0]
-        if (t) applyMerit(sim, u, t, ctx)
-      }
-      for (const e of sim.livingEnemiesOf(u)) sim.hit(u, e, { type: 'ult', mult: um, label: "Scholar's Mate" })
+      // Raw rank 4: "+240% Ultimate DMG multiplier" = additive +2.4, not ×3.4.
+      const um = mult('cerydra', 'ult', lv.ult) + (eid >= 4 ? 2.4 : 0)
+      // Ult grants Merit to first team character if none present (self is allowed).
+      if (!carrierOf(sim, rt)) applyMerit(sim, u, firstTeamChar(sim, u), ctx)
+      sim.hitAoe(u, { type: 'ult', mult: um, toughDmg: 20, label: "Scholar's Mate" })
       sim.log(`${u.name} Ult: Charge +2, Wind DMG ×${um.toFixed(2)} all enemies`)
       return
     }
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
-      cerydraSkill(sim, u, ctx)
+      cerydraSkill(sim, u, ctx, action)
       return
     }
 
+    const enemies = sim.livingEnemiesOf(u)
+    if (!enemies.length) return
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, sim.livingEnemiesOf(u)[0], { type: 'basic', mult: mult('cerydra', 'basic', lv.basic), toughDmg: 10, label: "King's Castling" })
+    sim.hit(u, manualTarget(sim, action, enemies[0]!), { type: 'basic', mult: mult('cerydra', 'basic', lv.basic), toughDmg: 10, label: "King's Castling" })
+  },
+  onTurnStart(sim, u) {
+    refreshA1(sim, u)
+  },
+  onAllyDeath(sim, ally, _ctx) {
+    const u = sim.allies('ally').find(x => x.kitId === 'cerydra' && !x.dead)
+    if (!u) return
+    if ((sim.rt(u) as CerydraRt).mmId === ally.id) clearMerit(sim, u)
+  },
+  onUnitDeath(sim, u, _ctx) {
+    clearMerit(sim, u)
   },
 }
 
@@ -1543,6 +1732,7 @@ export const hanyaKit: KitDef = {
       if (!t.dead) {
         sim.addBuff(t, { id: 'hanya_burden', name: 'Samsara, Locked', mods: [], payload: 0, stacks: mult('hanya', 'skill_a2', lv.skill) })
         ctx.burdenId = t.id
+        onBurdenAttack(sim, u, t, 'skill', ctx)
       } else {
         ctx.burdenId = undefined
       }
@@ -1817,13 +2007,14 @@ export const robinKit: KitDef = {
     if (!robin || target.side !== 'enemy') return
     const rt = sim.rt(robin)
     const eid = (ctx.eidolon as number) ?? 0
+    const seq = sim.attackNo()
     // Talent Tonal Resonance: after ally targets attack → Robin regens Energy (E2 +1)
-    if (attacker.side === 'ally' && attacker !== robin && dmgType !== 'add') {
+    if (attacker.side === 'ally' && attacker !== robin && dmgType !== 'add' && rt.energySeq !== seq) {
+      rt.energySeq = seq
       sim.gainEnergy(robin, 2 + (eid >= 2 ? 1 : 0))
     }
     // Ultimate: while Concerto, after every attack by ally targets → Physical Additional DMG, fixed CRIT
     if (rt.concerto && attacker.side === 'ally' && attacker !== robin && dmgType !== 'add' && !target.dead) {
-      const seq = sim.attackNo()
       if (rt.lastSeq !== seq) {
         rt.lastSeq = seq
         // E6 Moonless Midnight: first 8 procs per ult gain +450% CRIT DMG (600%); bonus then lapses but the base proc keeps firing
@@ -1850,9 +2041,13 @@ export const robinKit: KitDef = {
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
+      if (((ctx.eidolon as number) ?? 0) >= 4) {
+        for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
+      }
       rt.concerto = true
       rt.e6Count = 0
       rt.lastSeq = 0
+      rt.energySeq = undefined
       sim.markAlliedTarget('team')
       concertoBuffs(sim, u, ctx)
       // countdown: own fixed SPD 90; when its turn begins Robin exits and acts immediately
@@ -1951,7 +2146,7 @@ export const trailblazerHarmonyKit: KitDef = {
       const beVal = mult('trailblazer_harmony', 'ult_a3', lv.ult)
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.dead) continue
-        sim.addBuff(a, { id: 'tb_harm_bd', name: 'Backup Dancer', mods: [{ stat: 'be', value: beVal }], turns: Infinity, tickOnSource: true, sourceId: u.id })
+        sim.addBuff(a, { id: 'tb_harm_bd', name: 'Backup Dancer', mods: [{ stat: 'be', value: beVal }], turns: mult('trailblazer_harmony', 'ult', lv.ult), tickOnSource: true, sourceId: u.id })
       }
       sim.log(`TB Harmony Ult: Backup Dancer BE+${(beVal * 100).toFixed(0)}% to all allies`)
       return
@@ -1965,7 +2160,7 @@ export const trailblazerHarmonyKit: KitDef = {
         sim.gainSp(1)
       }
       // Single hit + N random hits (4 base, E6 +2)
-      const hits = eid >= 6 ? 6 : mult('trailblazer_harmony', 'skill_a2', lv.skill)
+      const hits = eid >= 6 ? 6 : 4
       sim.hit(u, t, { type: 'skill', elem: 'Imaginary', mult: mult('trailblazer_harmony', 'skill', lv.skill), toughDmg: 20, label: 'Halftime (main)' })
       sim.hitRandom(u, hits, { type: 'skill', elem: 'Imaginary', mult: mult('trailblazer_harmony', 'skill', lv.skill), toughDmg: 10, label: 'Halftime (extra)' })
       return
@@ -1976,13 +2171,17 @@ export const trailblazerHarmonyKit: KitDef = {
     sim.hit(u, t, { type: 'basic', elem: 'Imaginary', mult: mult('trailblazer_harmony', 'basic', lv.basic), toughDmg: 10, label: 'Swing Dance Etiquette' })
   },
 
-  // Talent: TB regenerates energy when enemy weakness broken
-  onBreak(sim, breaker, _victim, ctx) {
-    if (breaker.kitId !== 'trailblazer_harmony') return
+  // Talent: TB regenerates Energy when any enemy's Weakness is Broken; A3 additionally delays it.
+  onBreak(sim, breaker, victim, ctx) {
+    if (breaker.side !== 'ally') return
     const lv = levelsOf(ctx)
-    const gain = mult('trailblazer_harmony', 'talent', lv.talent)
-    sim.gainEnergy(breaker, gain)
-    sim.log(`TB Harmony Talent: Full-on Aerial Dance +${gain} Energy`)
+    const tb = sim.allies('ally').find(a => a.kitId === 'trailblazer_harmony' && !a.dead)
+    if (tb) {
+      const gain = mult('trailblazer_harmony', 'talent', lv.talent)
+      sim.gainEnergy(tb, gain)
+      sim.log(`TB Harmony Talent: Full-on Aerial Dance +${gain} Energy`)
+    }
+    sim.delay(victim, 0.3)
   },
 
   // Backup Dancer: when allies attack broken enemies, convert toughness → Super Break

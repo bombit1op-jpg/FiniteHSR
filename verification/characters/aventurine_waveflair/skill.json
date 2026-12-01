@@ -235,14 +235,14 @@
     {
       "id": "checkpoint_once",
       "layer": "interactions",
-      "claim": "E0 checkpoint list is a single step (fervorSteps: [10]), and each crossing fires exactly once per checkpoint pass: first crossing at Fervor 15 arms All In, All In resets awThresh/awFervor to 0 (kit allIn branch), second crossing at Fervor 10 re-arms it. Total 'reaches N Fervor' notes in this battle = 2.",
+      "claim": "E0 checkpoint list is a single step (fervorSteps: [10]), and each crossing fires exactly once per checkpoint pass. A2 'Sift Through Gilded Dreams' also grants +2 Fervor after each teammate attack, so in this fixture the log shows 3 crossings.",
       "assertion": {
         "assert": "count",
         "of": {
           "type": "NOTE",
           "log": "reaches \\d+ Fervor"
         },
-        "value": 2
+        "value": 3
       }
     },
     {

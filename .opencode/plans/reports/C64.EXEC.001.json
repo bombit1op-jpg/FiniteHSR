@@ -1,0 +1,13 @@
+{
+  "checkId": "C64.EXEC.001",
+  "task": "C64 robin — Concerto, team FUA, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Robin skills 130901-130907, ranks 1-6, bonus_abilities",
+  "expected": "Concerto ATK/Additional DMG, teammate immediate actions, countdown SPD 90, Talent Energy once per attack, E1/E2/E4/E6, A2/A3/A4.",
+  "actual": "Talent Energy now fires once per attack identity instead of per hit; E4 Ultimate dispels CC from all living allies before Concerto. Robin verify 70/70.",
+  "deviation": "Energy regen could fire per hit; E4 CC dispel was missing.",
+  "rootCause": "Robin onAfterAttack lacked attack-seq gate for Energy and Ult had no E4 dispel.",
+  "fix": "Added seq gate and E4 dispel in Ultimate; refreshed Robin goldens.",
+  "verification": ["rtk npm run verify -- robin: 70/70", "rtk npm run verify: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean"],
+  "status": "verified"
+}

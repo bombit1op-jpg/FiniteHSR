@@ -472,6 +472,8 @@ export const trailblazerElationKit: KitDef = {
   },
 
   onStart(sim, u, _ctx) {
+    // A2 "Screw It, We Ball": CRIT Rate +15%.
+    sim.addBuff(u, { id: 'tb_el_crit', name: 'Screw It, We Ball', mods: [{ stat: 'critRate', value: 0.15 }], turns: Infinity })
     const atk = eff(u).atk
     if (atk > 1000) {
       const elat = Math.min(0.6, Math.floor((atk - 1000) / 200) * 0.1)
@@ -509,8 +511,9 @@ export const trailblazerElationKit: KitDef = {
           // with the fixed Punchline amount ult_a5
           const eps = mult(TID, 'ult_a4', lv.ult) + 2 * e1
           sim.addCb(pick, eps)
-          if (pick === u) elationSkill(sim, u, ctx, punchlineMult(mult(TID, 'ult_a5', lv.ult)))
-          // other Elation ally (Sparxie): CB only — their skill fires via Aha
+          const fixedP = punchlineMult(mult(TID, 'ult_a5', lv.ult))
+          if (pick === u) elationSkill(sim, u, ctx, fixedP)
+          else sim.elationSkillOf(pick, fixedP)
         } else if (e1 > 0) {
           sim.addCb(pick, 2 * e1) // E1: extra CB to ally targets
           sim.advance(pick, mult(TID, 'ult_a3', lv.ult))
@@ -544,7 +547,7 @@ export const trailblazerElationKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     const t = manualTarget(sim, action, enemies[0])
-    sim.hit(u, t, { type: 'basic', elem: 'Lightning', mult: mult(TID, 'basic', lv.basic), toughDmg: 10, label: 'Make Some Noise' })
+    sim.hit(u, t, { type: 'basic', elem: 'Lightning', mult: mult(TID, 'basic', lv.basic), toughDmg: 10, label: 'Make Some Noise', split: [0.5, 0.5] })
   },
 
   // Talent That Smile Hits Different: after using an attack, +talent% Energy and
@@ -561,8 +564,13 @@ export const trailblazerElationKit: KitDef = {
   // Aha Instant ({K}nutty Banger): TB uses her own Elation Skill
   onAhaInstant(sim, u, ctx) {
     elationSkill(sim, u, ctx)
-    // Aha, Sic 'Em!: next own Skill gains +2 CB (stacks once)
-    const rt = sim.rt(u)
+  },
+
+  // A3 "Aha, Sic 'Em!": either the TB or an ally using an Elation Skill arms +2 CB for TB's next Skill.
+  onElationSkill(sim, _user, _ctx) {
+    const tb = sim.allies('ally').find(a => a.kitId === TID && !a.dead)
+    if (!tb) return
+    const rt = sim.rt(tb)
     rt.tbElaAhaLeft = ((rt.tbElaAhaLeft as number) ?? 0) + 1
   },
 }
@@ -884,6 +892,11 @@ function convRate(ctx: KitRuntime): number {
   return ((ctx.eidolon as number) ?? 0) >= 2 ? 1 : 0.5
 }
 
+/** E2 on the "Best All Blooms" trace: base 50% + an additional 100% of the gained CB = 150%. */
+function convEndRate(ctx: KitRuntime): number {
+  return ((ctx.eidolon as number) ?? 0) >= 2 ? 1.5 : 0.5
+}
+
 /** Evanescia's own CB state: 2 turns, E6 "Maiden: A Step into Dreams" +1 turn. */
 function addCb(sim: SimApi, u: Unit, pts: number, ctx: KitRuntime): void {
   if (pts <= 0) return
@@ -1053,7 +1066,7 @@ export const evanesciaKit: KitDef = {
     const ev = evanesciaOf(sim)
     if (!ev || ev.dead || pts <= 0) return
     const ctx = rt_evanescia(sim, ev)
-    if (holder.id !== ev.id) addCb(sim, ev, convRate(ctx) * pts, ctx)
+    if (holder.id !== ev.id) addCb(sim, ev, convEndRate(ctx) * pts, ctx)
     applyMerrymake(sim, ev, ctx)
   },
 
@@ -1296,6 +1309,7 @@ energyMax: 130,
     r.awAllInNext = false
     r.awElUses = 0
     r.awLastSeq = -1
+    r.awSift = 0
     r.awSoloA1 = !sim.allies('ally').some(a => a.kind === 'char' && a.id !== u.id && isElation(sim, a))
     const spd = eff(u).spd
     if (spd >= 140) {
@@ -1309,8 +1323,10 @@ energyMax: 130,
       sim.addBuff(u, { id: 'aw_a1_self', name: 'Revel in Raging Tides', mods: [{ stat: 'elation', value: 0.8 }], turns: Infinity })
     }
     if (eid >= 1) sim.addBuff(u, { id: 'aw_e1', name: 'A Holiday on the Line', mods: [{ stat: 'resPenAll', value: 0.24 }] })
- // E6: Elation DMG merrymakes by 25%
+  // E6: Elation DMG merrymakes by 25%
     if (eid >= 6) sim.addBuff(u, { id: 'aw_e6', name: 'The Past in Fast Lane', mods: [{ stat: 'merrymake', value: 0.25 }] })
+    // A2 "Sift Through Gilded Dreams": baseline CRIT DMG +48%.
+    sim.addBuff(u, { id: 'aw_a2_self', name: 'Sift Through Gilded Dreams', mods: [{ stat: 'critDmg', value: 0.48 }], turns: Infinity })
   },
 
   /** Aha Instant: uses the Elation Skill ("Cheers!", or the enhanced "All In!" when the Talent armed it). */
@@ -1330,6 +1346,14 @@ energyMax: 130,
     const lv = levelsOf(r)
     addFervor(sim, aw, r, mult(PID_aventurine_waveflair, 'talent_a7', lv.talent))
     sim.gainPunchline(mult(PID_aventurine_waveflair, 'talent_a6', lv.talent), aw)
+    // A2 "Sift Through Gilded Dreams": up to 6 triggers, reset when AW uses Skill.
+    if (((r.awSift as number) ?? 0) < 6) {
+      r.awSift = ((r.awSift as number) ?? 0) + 1
+      for (const a of sim.allies('ally')) {
+        if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'aw_a2_team', name: 'Sift Through Gilded Dreams', mods: [{ stat: 'critDmg', value: 0.48 }], turns: 3 })
+      }
+      addFervor(sim, aw, r, 2)
+    }
     if (r.awSoloA1 === true) {
       sim.addCb(aw, 2)
       sim.gainPunchline(1, aw)
@@ -1358,8 +1382,8 @@ energyMax: 130,
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'ult', lv.ult), toughDmg: 30, label: 'Grand Slam, Crest That High Tide' })
-      sim.gainPunchline(mult(PID_aventurine_waveflair, 'ult_a2', lv.ult))
-      addFervor(sim, u, ctx, mult(PID_aventurine_waveflair, 'ult_a3', lv.ult))
+      sim.gainPunchline(mult(PID_aventurine_waveflair, 'ult_a3', lv.ult))
+      addFervor(sim, u, ctx, mult(PID_aventurine_waveflair, 'ult_a2', lv.ult))
       sim.addBuff(u, { id: 'aw_ult_spd', name: 'Grand Slam: Crest That High Tide', mods: [{ stat: 'spdPct', value: mult(PID_aventurine_waveflair, 'ult_a4', lv.ult) }], turns: Math.round(mult(PID_aventurine_waveflair, 'ult_a5', lv.ult)) })
       if (sim.cbOf(u) > 0) {
         for (const e of sim.livingEnemiesOf(u)) bonusCbElationHit(sim, u, e, mult(PID_aventurine_waveflair, 'talent_a3', lv.talent), 'Grand Slam, Crest That High Tide (CB)', 'Quantum')
@@ -1369,6 +1393,7 @@ energyMax: 130,
 
     if (action.kind === 'skill') {
       if (!sim.spendSp(1)) return
+      rt_aventurine_waveflair(sim, u).awSift = 0
       sim.gainEnergy(u, 30)
       sim.gainPunchline(mult(PID_aventurine_waveflair, 'skill_a2', lv.skill))
       sim.hitAoe(u, { type: 'skill', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'skill', lv.skill), toughDmg: 30, label: 'Kill Shot, the Sands Boil' })
@@ -1392,7 +1417,7 @@ energyMax: 130,
     if (!enemies.length) return
     const t = manualTarget(sim, action, enemies[0])
     if (!t) return
-    sim.hit(u, t, { type: 'basic', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'basic', lv.basic), toughDmg: 10, label: 'Dead Center, the Torrent Hits' })
+    sim.hit(u, t, { type: 'basic', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'basic', lv.basic), toughDmg: 10, split: [0.25, 0.25, 0.25, 0.25], label: 'Dead Center, the Torrent Hits' })
   },
 }
 

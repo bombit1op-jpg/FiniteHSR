@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "hsr-data/characters.json#/Cipher/ranks",
     "confidence": "verified",
-    "note": "Cumulative E1..E6. E2 'In the Fray, Nab On a Spree' (params 2/1.2/0.3): Talent's DEF Reduction becomes 120% base chance and the target takes +30% DMG for 2 turns (cipher_e2 vulnAll 0.30). E3 'From Thin Air, Hard to Foresee' (Ult+2/Basic+1): Yours Truly 1.2->1.32 (adj 0.4->0.44), Missed Catch 1.0->1.1. E5 (Skill+2/Talent+2): Jackpot skill multiplier 1.0/0.2 -> 1.1/0.22. E1 (Talent FUA +80% ATK), E4 (Additional DMG to the marked Patron) and E6 (FUA x4.5) need an ally attacking the Patron, which the single-character fixture does not exercise; covered as custom. Fixtures battle one run per rank e0..e6."
+    "note": "Cumulative E1..E6. E2 'In the Fray, Nab On a Spree' (params 2/1.2/0.3): when Cipher hits an enemy, 120% base chance to make it take +30% DMG for 2 turns (cipher_e2 vulnAll 0.30). E3 'From Thin Air, Hard to Foresee' (Ult+2/Basic+1): Yours Truly 1.2->1.32 (adj 0.4->0.44), Missed Catch 1.0->1.1. E5 (Skill+2/Talent+2): Jackpot skill multiplier 1.0/0.2 -> 1.1/0.22. E1 (tally x1.5 and Talent FUA +80% ATK), E4 (Additional DMG to the Patron, once per attack) and E6 (Talent FUA x4.5, +16% tally on that ATK, 20% tally return) need an ally attacking the Patron; covered as custom here and by tests/regression/cipher.ts. Fixtures battle one run per rank e0..e6."
   },
   "fixtures": [
     {

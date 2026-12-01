@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "hsr-data/characters.json#/Cerydra/ranks",
     "confidence": "verified",
-    "note": "Cumulative E1..E6. E1 'Seize the Crowns of All' (param 0.16): Military Merit carrier ignores 16% DEF (cerydra_def defIgnore 0.16->0.36) and Cerydra's Skill regenerates 2 Energy for the designated ally (Firefly ENERGY_GAIN +2). E2 'Forge the Dreams of Many': Merit carrier +40% DMG (cerydra_e2 dmgAll 0.40) and Cerydra +160% while a teammate holds Merit (cerydra_e2self dmgAll 1.60). E3 'Torch the Laws of Old' (Skill+2/Basic+1): Peerage critDmg:skill 0.72->0.792 and King's Castling mult 1.0->1.1. E4 'Remake the Realms of Men' (param 2.4): Ult multiplier +240% -> Scholar's Mate 2.4->8.16. E5 'Help and Hurt Repaid in Full' (Ult+2/Talent+2): Scholar's Mate 8.16->8.8128 and Id Conservancy 0.6->0.66. E6 'A Journey Set Starward': Peerage resPenAll 0.104->0.304 and Additional DMG via Merit x4 (Id Conservancy 0.66->2.64). Fixtures battle one run per rank e0..e6."
+    "note": "Cumulative E1..E6. E1 'Seize the Crowns of All' (param 0.16): Merit carrier ignores 16% DEF (cerydra_def 0.16; absent at E0) and additionally ignores 20% for Skill DMG while Peerage (cerydra_e1_skilldef 0.20); Cerydra's Skill regenerates 2 Energy for the designated ally. E2 'Forge the Dreams of Many': Merit carrier +40% DMG (cerydra_e2 0.40) and Cerydra +160% while a teammate holds Merit (cerydra_e2self 1.60). E3 'Torch the Laws of Old' (Skill+2/Basic+1): Peerage critDmg:skill 0.72->0.792 and King's Castling mult 1.0->1.1. E4 'Remake the Realms of Men' (param 2.4): Ult multiplier +240% additive, Scholar's Mate 2.4->4.8. E5 'Help and Hurt Repaid in Full' (Ult+2/Talent+2): Scholar's Mate 4.8->4.992 and Ave Imperator Additional DMG 0.6->0.66. E6 'A Journey Set Starward': Merit carrier All-Type RES PEN +20% (cerydra_e6 0.20) on top of Peerage 0.104; Cerydra +20% while a teammate holds Merit (cerydra_e6self 0.20); Additional DMG via Merit x4 (0.66->2.64). Fixtures battle one run per rank e0..e6."
   },
   "fixtures": [
     {
@@ -328,16 +328,23 @@
     {
       "id": "cerydra_e1_def_ignore",
       "layer": "parameters",
-      "claim": "E1 adds +20% DEF ignore on top of the base 16% (cerydra_def gains a 0.36 entry). Gated by cerydra_e1_energy; the numeric value cannot be isolated via buffStat because cerydra_def is applied twice per turn and buffStat reads the last application (0.16).",
+      "claim": "E1 gives the Military Merit carrier 16% DEF ignore while Merit is active (cerydra_def defIgnore 0.16).",
       "fixtures": ["e1", "e2", "e3", "e4", "e5", "e6"],
-      "assertion": { "assert": "custom", "note": "E1 DEF-ignore folded into doubled cerydra_def application; energy refund is the E1 gate" }
+      "assertion": { "assert": "buffStat", "id": "cerydra_def", "stat": "defIgnore", "value": 0.16 }
+    },
+    {
+      "id": "cerydra_e1_skill_def_ignore",
+      "layer": "parameters",
+      "claim": "While Peerage, E1 additionally gives 20% DEF ignore for Skill DMG only (cerydra_e1_skilldef defIgnore 0.20 during Coup de Main).",
+      "fixtures": ["e1", "e2", "e3", "e4", "e5", "e6"],
+      "assertion": { "assert": "buffStat", "id": "cerydra_e1_skilldef", "stat": "defIgnore", "value": 0.2 }
     },
     {
       "id": "cerydra_e1_def_ignore_locked",
       "layer": "parameters",
-      "claim": "At E0 the Military Merit carrier's DEF ignore stays 0.16.",
+      "claim": "At E0 the Military Merit carrier has no E1 DEF-ignore buff.",
       "fixtures": ["e0"],
-      "assertion": { "assert": "buffStat", "id": "cerydra_def", "stat": "defIgnore", "value": 0.16 }
+      "assertion": { "assert": "noBuff", "id": "cerydra_def" }
     },
     {
       "id": "cerydra_e1_energy",
@@ -405,9 +412,9 @@
     {
       "id": "cerydra_e4_ult",
       "layer": "parameters",
-      "claim": "E4 adds +240% to Cerydra's Ultimate multiplier: Scholar's Mate 2.4 -> 8.16.",
+      "claim": "E4 adds +240% to Cerydra's Ultimate multiplier additively: Scholar's Mate 2.4 -> 4.8.",
       "fixtures": ["e4"],
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Scholar's Mate" }, "field": "mult", "value": 8.16, "tol": 0.002 }
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Scholar's Mate" }, "field": "mult", "value": 4.8, "tol": 0.002 }
     },
     {
       "id": "cerydra_e4_ult_locked",
@@ -419,37 +426,51 @@
     {
       "id": "cerydra_e5_ult",
       "layer": "parameters",
-      "claim": "E5 (Ult+2) raises Scholar's Mate 8.16 -> 8.8128.",
+      "claim": "E5 (Ult+2) raises the base Ultimate multiplier 2.4 -> 2.592, so E4 additive total is 4.992.",
       "fixtures": ["e5", "e6"],
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Scholar's Mate" }, "field": "mult", "value": 8.8128, "tol": 0.002 }
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Scholar's Mate" }, "field": "mult", "value": 4.992, "tol": 0.002 }
     },
     {
       "id": "cerydra_e5_talent",
       "layer": "parameters",
-      "claim": "E5 (Talent+2) raises Id Conservancy 0.6 -> 0.66.",
+      "claim": "E5 (Talent+2) raises Ave Imperator Additional DMG 0.6 -> 0.66.",
       "fixtures": ["e5"],
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Id Conservancy" }, "field": "mult", "value": 0.66, "tol": 0.002 }
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Ave Imperator" }, "field": "mult", "value": 0.66, "tol": 0.002 }
     },
     {
-      "id": "cerydra_e6_peer_pen",
+      "id": "cerydra_e6_merit_res_pen",
       "layer": "parameters",
-      "claim": "E6 grants the Military Merit carrier +20% RES PEN (cerydra_peer resPenAll 0.104 -> 0.304).",
+      "claim": "E6 grants the Military Merit carrier +20% All-Type RES PEN while Merit (cerydra_e6 resPenAll 0.20), independent of Peerage.",
       "fixtures": ["e6"],
-      "assertion": { "assert": "buffStat", "id": "cerydra_peer", "stat": "resPenAll", "value": 0.304 }
+      "assertion": { "assert": "buffStat", "id": "cerydra_e6", "stat": "resPenAll", "value": 0.2 }
+    },
+    {
+      "id": "cerydra_e6_self_res_pen",
+      "layer": "parameters",
+      "claim": "E6 grants Cerydra +20% All-Type RES PEN while a teammate holds Merit (cerydra_e6self resPenAll 0.20).",
+      "fixtures": ["e6"],
+      "assertion": { "assert": "buffStat", "id": "cerydra_e6self", "stat": "resPenAll", "value": 0.2 }
     },
     {
       "id": "cerydra_e6_peer_pen_locked",
       "layer": "parameters",
-      "claim": "At E5 Peerage resPenAll is still 0.104.",
+      "claim": "At E5 Peerage resPenAll is still 0.104 and no E6 carrier/self buffs exist.",
       "fixtures": ["e5"],
       "assertion": { "assert": "buffStat", "id": "cerydra_peer", "stat": "resPenAll", "value": 0.104 }
     },
     {
+      "id": "cerydra_e6_peer_pen_locked_missing",
+      "layer": "parameters",
+      "claim": "At E5 no cerydra_e6 carrier RES PEN buff exists.",
+      "fixtures": ["e5"],
+      "assertion": { "assert": "noBuff", "id": "cerydra_e6" }
+    },
+    {
       "id": "cerydra_e6_talent",
       "layer": "parameters",
-      "claim": "E6 adds Additional DMG via Military Merit x4: Id Conservancy 0.66 -> 2.64.",
+      "claim": "E6 adds Additional DMG via Military Merit x4: Ave Imperator 0.66 -> 2.64.",
       "fixtures": ["e6"],
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Id Conservancy" }, "field": "mult", "value": 2.64, "tol": 0.002 }
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "label": "Ave Imperator" }, "field": "mult", "value": 2.64, "tol": 0.002 }
     }
   ],
   "golds": []

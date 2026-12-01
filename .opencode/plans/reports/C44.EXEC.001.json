@@ -1,0 +1,13 @@
+{
+  "checkId": "C44.EXEC.001",
+  "task": "C44 aventurine — shields, FUA, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Aventurine skills 130401-130407, ranks 1-6, bonus_abilities",
+  "expected": "Basic/Ult/FUA scale only from DEF%; Talent Effect RES ladder 25→62.5%; E1 CRIT DMG tied to Fortified Wager; E6 counts shielded teammates excluding self; Bingo shield 7.2% DEF + 96; manual targets honored.",
+  "actual": "Fixed DEF scaling, Effect RES ladder, E1 lifetime inside fort_wager, E6 self exclusion, Bingo 7.2%, Ult/Basic manual targets. Aventurine verify 48/48 requirements; full suite green.",
+  "deviation": "Old code added ATK flat to DEF damage, hardcoded 50% Effect RES, permanent av_e1, counted self for E6, used 7% Bingo.",
+  "rootCause": "Aventurine preservation.ts scaling/stat/shield paths.",
+  "fix": "Corrected Aventurine kit and verification specs/goldens.",
+  "verification": ["rtk npm run verify -- aventurine: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean", "rtk git diff --check: clean"],
+  "status": "verified"
+}

@@ -56,7 +56,7 @@
   "HEAL_CALCULATED|Mydei|Mydei|-|- [0,0.3,1.3,2867,3727]",
   "HEAL_APPLIED|Mydei|Mydei|-|- [0,0.3,10620,10620,2717]",
   "ACTION_ADVANCE|Mydei|Mydei|-|- [0,1]",
-  "BUFF_APPLIED|-|Mydei|-|- [1,Infinity]",
+  "DEBUFF_APPLIED|-|Mydei|-|- [1,Infinity]",
   "DEBUFF_APPLIED|-|Mob #1|-|- [1,Infinity]",
   "DEBUFF_APPLIED|-|Mob #2|-|- [1,Infinity]",
   "ENERGY_LOSS|Mydei|-|-|- [0,160]",

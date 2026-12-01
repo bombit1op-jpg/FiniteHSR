@@ -1244,11 +1244,51 @@ function highestMaxHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
   return sim.livingEnemiesOf(u).reduce((m, e) => (e.maxHp > m.maxHp ? e : m), sim.livingEnemiesOf(u)[0])
 }
 
-function ensurePatron(sim: SimApi, u: Unit, rt: KitRuntime, forced?: string): void {
-  if (forced) { rt.cipherPatron = forced; return }
-  if (rt.cipherPatron && sim.find(rt.cipherPatron as string)) return
+function ensurePatron(sim: SimApi, u: Unit, rt: KitRuntime, forced?: string): string | undefined {
+  if (forced) { rt.cipherPatron = forced; return forced }
+  const cur = rt.cipherPatron as string | undefined
+  if (cur && sim.find(cur)) return cur
   const e = highestMaxHpEnemy(sim, u)
-  if (e) rt.cipherPatron = e.id
+  rt.cipherPatron = e?.id
+  return e?.id
+}
+
+function blastTargets(sim: SimApi, u: Unit, primary: Unit): Unit[] {
+  const all = sim.livingEnemiesOf(u)
+  const i = all.findIndex(e => e.id === primary.id)
+  if (i < 0) return [primary]
+  return all.filter((_, j) => Math.abs(j - i) <= 1)
+}
+
+function syncCipherA0(sim: SimApi, u: Unit, rt: KitRuntime): void {
+  const spd = eff(u).spd
+  const tier = spd >= 170 ? 2 : spd >= 140 ? 1 : 0
+  if (((rt.cipherA0Tier as number | undefined) ?? -1) === tier) return
+  rt.cipherA0Tier = tier
+  if (!tier) { sim.removeBuff(u, 'cipher_a0'); return }
+  sim.addBuff(u, { id: 'cipher_a0', name: 'Empyrean Strides', mods: [{ stat: 'critRate', value: tier === 2 ? 0.5 : 0.25 }], turns: Infinity } as never)
+}
+
+function applyCipherA3(sim: SimApi, u: Unit): void {
+  for (const e of sim.livingEnemiesOf(u)) {
+    if (!sim.hasBuff(e, 'cipher_a6')) sim.addBuff(e, { id: 'cipher_a6', name: 'Sleight of Sky', mods: [{ stat: 'vulnAll', value: 0.40 }], turns: Infinity } as never)
+  }
+}
+
+function addCipherTally(sim: SimApi, u: Unit, rt: KitRuntime, amount: number, patron: boolean, e6Fua: boolean, technique: boolean, lv: AbilityLevels): void {
+  if (!(amount > 0)) return
+  const spd = eff(u).spd
+  const a0 = spd >= 170 ? 2 : spd >= 140 ? 1.5 : 1
+  const e1 = (((rt.eidolon as number) ?? 0) >= 1) ? 1.5 : 1
+  const base = patron ? mult('cipher', 'talent_a2', lv.talent) : 0.08
+  const pct = base + (patron && e6Fua ? 0.16 : 0)
+  const rate = pct * a0 * e1 * (patron && technique ? 3 : 1)
+  rt.cipherTally = ((rt.cipherTally as number) ?? 0) + Math.round(amount * rate)
+}
+
+function nonOverflowAfterHpLoss(target: Unit, dmg: number): number {
+  if (!(dmg > 0)) return 0
+  return Math.max(0, Math.min(dmg, target.hp + dmg))
 }
 
 export const cipherKit: KitDef = {
@@ -1257,27 +1297,42 @@ export const cipherKit: KitDef = {
   elem: 'Quantum',
   energyMax: 130,
   base: { ...PROG.cipher.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Nihility' },
-  // #131207 "Puss in Boots" (Technique): AoE Quantum DMG = 100% ATK to all enemies.
   technique: {
     name: 'Puss in Boots',
     kind: 'attack',
-    apply(sim, u, _ctx) {
-      sim.hitAoe(u, { type: 'basic', elem: 'Quantum', mult: 1, toughDmg: 10, label: 'Puss in Boots' })
+    apply(sim, u) {
+      const rt = sim.rt(u)
+      ensurePatron(sim, u, rt)
+      syncCipherA0(sim, u, rt)
+      rt.cipherTechTally = true
+      try {
+        sim.hitAoe(u, { type: 'basic', elem: 'Quantum', mult: 1, label: 'Puss in Boots' })
+      } finally {
+        rt.cipherTechTally = false
+      }
     },
   },
   onStart(sim, u) {
     const rt = sim.rt(u)
     rt.cipherTally = 0
     rt.cipherFuaCount = 0
-    // A3 Sleight of Sky: all enemies take +40% DMG; Cipher's FUA CRIT DMG +100%
-    for (const e of sim.livingEnemiesOf(u)) sim.addBuff(e, { id: 'cipher_a6', name: 'Sleight of Sky', mods: [{ stat: 'vulnAll', value: 0.40 }], turns: Infinity } as never)
+    rt.cipherTechTally = false
+    rt.cipherE4Seq = -1
+    rt.cipherPatron = undefined
+    rt.cipherA0Tier = -1
+    applyCipherA3(sim, u)
     sim.addBuff(u, { id: 'cipher_a3', name: 'Sleight of Sky', mods: [{ stat: 'critDmg:fua', value: 1.0 }], turns: Infinity } as never)
-    // A0: SPD-gated CRIT Rate
-    const spd = eff(u).spd
-    let crit = 0
-    if (spd >= 170) crit = 0.5
-    else if (spd >= 140) crit = 0.25
-    if (crit > 0) sim.addBuff(u, { id: 'cipher_a0', name: 'Empyrean Strides', mods: [{ stat: 'critRate', value: crit }], turns: Infinity } as never)
+    syncCipherA0(sim, u, rt)
+    ensurePatron(sim, u, rt)
+  },
+  onWaveStart(sim, u) {
+    const rt = sim.rt(u)
+    applyCipherA3(sim, u)
+    syncCipherA0(sim, u, rt)
+    ensurePatron(sim, u, rt)
+  },
+  onUnitDeath(sim, u) {
+    for (const e of sim.units().filter(x => x.side === 'enemy')) sim.removeBuff(e, 'cipher_a6')
   },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -1285,30 +1340,38 @@ export const cipherKit: KitDef = {
     return { kind: 'basic' }
   },
   onTurnStart(sim, u) {
-    sim.rt(u).cipherFuaCount = 0
+    const rt = sim.rt(u)
+    syncCipherA0(sim, u, rt)
+    ensurePatron(sim, u, rt)
+    rt.cipherFuaCount = 0
   },
   perform(sim, u, action, ctx) {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
     const lv = levelsOf(ctx)
     const rt = sim.rt(u)
+    syncCipherA0(sim, u, rt)
     ensurePatron(sim, u, rt)
+    const strongest = enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0])
+    const weakest = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
 
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
-      const main = enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0])
+      const main = manualTarget(sim, action, strongest)
+      const targets = blastTargets(sim, u, main)
       ensurePatron(sim, u, rt, main.id)
       const tally = (rt.cipherTally as number) ?? 0
-      // Quantum DMG main + True DMG = % of tally
-      sim.hit(u, main, { type: 'ult', elem: 'Quantum', mult: mult('cipher', 'ult', lv.ult), toughDmg: 10, label: "Yours Truly" })
-      if (tally > 0) sim.trueDamage(u, main, Math.round(tally * mult('cipher', 'ult_a2', lv.ult)))
-      // adj: Quantum to designated + adjacent; True DMG distributed to all Skill targets.
+      sim.hit(u, main, { type: 'ult', elem: 'Quantum', mult: mult('cipher', 'ult', lv.ult), toughDmg: 10, label: 'Yours Truly' }, 'blast')
+      if (tally > 0) {
+        const firstTrue = tally * mult('cipher', 'ult_a2', lv.ult) / 5
+        for (let i = 0; i < 5; i++) sim.trueDamage(u, main, Math.round(firstTrue))
+      }
       const adjQ = mult('cipher', 'ult_a4', lv.ult)
-      for (const e of enemies)
-        sim.hit(u, e, { type: 'ult', elem: 'Quantum', mult: adjQ, toughDmg: 20, label: 'Yours Truly (adj)' })
-      const perT = tally * mult('cipher', 'ult_a3', lv.ult) / enemies.length
-      if (perT > 0) for (const e of enemies) sim.trueDamage(u, e, Math.round(perT))
+      for (const e of targets)
+        sim.hit(u, e, { type: 'ult', elem: 'Quantum', mult: adjQ, toughDmg: 20, label: 'Yours Truly (adj)' }, 'blast')
+      const perT = tally * mult('cipher', 'ult_a3', lv.ult) / targets.length
+      if (perT > 0) for (const e of targets) sim.trueDamage(u, e, Math.round(perT))
       const eidU = (ctx.eidolon as number) ?? 0
       rt.cipherTally = eidU >= 6 ? Math.round(((rt.cipherTally as number) ?? 0) * 0.2) : 0
       sim.log(`${u.name} Ult: True DMG from tally ${Math.round(tally)}${eidU >= 6 ? ` (E6 return ${rt.cipherTally})` : ''}`)
@@ -1317,64 +1380,53 @@ export const cipherKit: KitDef = {
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
-      const main = enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0])
+      const main = manualTarget(sim, action, strongest)
+      const targets = blastTargets(sim, u, main)
       ensurePatron(sim, u, rt, main.id)
-      // Weaken main + adj (base chance 120%) — enemies deal 10% less DMG for 2 turns
-      for (const e of enemies) {
+      for (const e of targets) {
         const isMain = e.id === main.id
-        // applyDebuff(sim, attacker, target, baseChance, onHit, label)
         sim.applyDebuff(u, e, 1.2, () => sim.addBuff(e, { id: 'cipher_weaken', name: 'Hey, Jackpot for the Taking', mods: [{ stat: 'weaken', value: mult('cipher', 'skill_a3', lv.skill) }], turns: mult('cipher', 'skill_a5', lv.skill), provenance: { sourceKind: 'ability', abilityId: '140602', abilityName: 'Hey, Jackpot for the Taking', abilitySlot: 'skill', triggeredByUnitId: u.id, triggeredByUnitName: u.name } } as never), 'Weaken')
-        // Quantum DMG main / adj
-        sim.hit(u, e, { type: 'skill', elem: 'Quantum', mult: isMain ? mult('cipher', 'skill', lv.skill) : mult('cipher', 'skill_a2', lv.skill), toughDmg: isMain ? 10 : 5, label: isMain ? 'Jackpot (main)' : 'Jackpot (adj)', ...(isMain ? { split: [0.1, 0.1, 0.1, 0.1, 0.1, 0.5] } : {}) })
+        sim.hit(u, e, { type: 'skill', elem: 'Quantum', mult: isMain ? mult('cipher', 'skill', lv.skill) : mult('cipher', 'skill_a2', lv.skill), toughDmg: isMain ? 10 : 5, label: isMain ? 'Jackpot (main)' : 'Jackpot (adj)', ...(isMain ? { split: [0.1, 0.1, 0.1, 0.1, 0.1, 0.5] } : {}) }, 'blast')
       }
-      // Cipher ATK+ 30% for 2 turns
-      sim.addBuff(u, { id: 'cipher_atk', name: 'Hey, Jackpot for the Taking', mods: [{ stat: 'atkPct', value: mult('cipher', 'skill_a4', lv.skill) }], turns: 2 } as never)
+      sim.addBuff(u, { id: 'cipher_skill_atk', name: 'Hey, Jackpot for the Taking', mods: [{ stat: 'atkPct', value: mult('cipher', 'skill_a4', lv.skill) }], turns: 2 } as never)
       sim.log(`${u.name} Skill: Weaken + Quantum Blast, ATK+`)
       return
     }
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
+    const t = manualTarget(sim, action, weakest)
     sim.hit(u, t, { type: 'basic', elem: 'Quantum', mult: mult('cipher', 'basic', lv.basic), toughDmg: 10, label: 'Missed Catch' })
   },
 
-  // Talent: tally ally non-True DMG to the Patron; FUA when another ally attacks the Patron
-  onAfterAttack(sim, attacker, target, dmgType, ctx, dmg) {
+  onAfterAttack(sim, attacker, target, dmgType, ctx, dmg, _atkToughRed, _abilityType, appliedDmg) {
     const u = cipherOf(sim)
     if (!u) return
     if (attacker.side !== 'ally' || attacker.kind !== 'char') return
-    if (target.side !== 'enemy' || target.dead) return
-    if (dmgType === 'add' || dmgType === 'elation' || dmgType === 'dot' || dmgType === 'break') return
+    if (target.side !== 'enemy') return
+    const rt = sim.rt(u)
+    syncCipherA0(sim, u, rt)
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    const rt = sim.rt(u)
-    const patronId = (rt.cipherPatron as string) ?? ''
-    const dealt = dmg ?? 0
-    // A0 SPD tally multiplier
-    const spd = eff(u).spd
-    const tallyMult = spd >= 170 ? 2 : spd >= 140 ? 1.5 : 1
-    // E2: Cipher hits an enemy → 120% base chance: DMG taken +30% (2 turns)
-    if (eid >= 2 && attacker.id === u.id) {
+    let patronId = rt.cipherPatron as string | undefined
+    let wasPatron = target.id === patronId
+    if (!wasPatron && (!patronId || !sim.find(patronId))) {
+      patronId = ensurePatron(sim, u, rt)
+      wasPatron = target.id === patronId
+    }
+    const dealt = appliedDmg ?? dmg ?? 0
+    addCipherTally(sim, u, rt, dealt, wasPatron, wasPatron && attacker.id === u.id && dmgType === 'fua', rt.cipherTechTally === true, lv)
+    if (eid >= 2 && attacker.id === u.id && !target.dead) {
       sim.applyDebuff(u, target, 1.2, () => sim.addBuff(target, { id: 'cipher_e2', name: 'In the Fray, Nab On a Spree', mods: [{ stat: 'vulnAll', value: 0.30 }], turns: 2 } as never), 'E2 DMG taken+')
     }
-    if (target.id === patronId) {
-      let pct = mult('cipher', 'talent_a2', lv.talent) * tallyMult
-      if (eid >= 1) pct *= 1.5
-      if (eid >= 6 && dmgType === 'fua') pct += 0.16
-      rt.cipherTally = (rt.cipherTally as number ?? 0) + Math.round(dealt * pct)
-    } else {
-      // A2 300 Rogues: tally 8% of non-True DMG dealt to non-Patron enemies (always-on)
-      rt.cipherTally = (rt.cipherTally as number ?? 0) + Math.round(dealt * 0.08 * tallyMult)
-    }
-    // Talent FUA when another ally attacks the Patron (up to talent_a3 per turn)
-    if (target.id === patronId && attacker.id !== u.id) {
+    const triggerSeq = sim.attackNo()
+    if (wasPatron && !target.dead && attacker.id !== u.id) {
       const cap = mult('cipher', 'talent_a3', lv.talent)
       const cnt = (rt.cipherFuaCount as number) ?? 0
       if (cnt < cap) {
         rt.cipherFuaCount = cnt + 1
         if (eid >= 1) sim.addBuff(u, { id: 'cipher_e1', name: 'Read the Room, Seek the Glee', mods: [{ stat: 'atkPct', value: 0.8 }], turns: 2 } as never)
-        const fuaMult = mult('cipher', 'talent', lv.talent) * (eid >= 6 ? 4.5 : 1) // E6 +350%
+        const fuaMult = mult('cipher', 'talent', lv.talent) * (eid >= 6 ? 4.5 : 1)
         const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
         sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Hospitable Dolosian (FUA)' })
         try {
@@ -1383,9 +1435,63 @@ export const cipherKit: KitDef = {
           sim.logger.endFollowUpAttack()
         }
       }
-      // E4: Patron attacked by an ally → Additional Quantum DMG 50% ATK (every attack)
-      if (eid >= 4 && !target.dead) sim.hit(u, target, { type: 'add', noSeq: true, elem: 'Quantum', flat: Math.round(eff(u).atk * 0.5), canCrit: false, label: 'E4 add DMG' })
     }
+    if (wasPatron && eid >= 4 && !target.dead && rt.cipherE4Seq !== triggerSeq) {
+      rt.cipherE4Seq = triggerSeq
+      sim.hit(u, target, { type: 'add', noSeq: true, elem: 'Quantum', flat: Math.round(eff(u).atk * 0.5), canCrit: false, label: 'E4 add DMG' })
+    }
+    if (rt.cipherPatron && !sim.find(rt.cipherPatron as string)) ensurePatron(sim, u, rt)
+  },
+
+  onAdditionalDamage(sim, attacker, target, ctx, dmg, appliedDmg) {
+    const u = cipherOf(sim)
+    if (!u) return
+    if (attacker.side !== 'ally' || attacker.kind !== 'char') return
+    if (target.side !== 'enemy') return
+    const rt = sim.rt(u)
+    const lv = levelsOf(ctx)
+    let patronId = rt.cipherPatron as string | undefined
+    let wasPatron = target.id === patronId
+    if (!wasPatron && (!patronId || !sim.find(patronId))) {
+      patronId = ensurePatron(sim, u, rt)
+      wasPatron = target.id === patronId
+    }
+    const dealt = appliedDmg ?? dmg ?? 0
+    addCipherTally(sim, u, rt, dealt, wasPatron, false, false, lv)
+    if (rt.cipherPatron && !sim.find(rt.cipherPatron as string)) ensurePatron(sim, u, rt)
+  },
+
+  onDoTTick(sim, attacker, target, _dot, ctx, owner, dmg) {
+    if (!owner || owner.dead) return
+    if (attacker.side !== 'ally' || attacker.kind !== 'char') return
+    if (target.side !== 'enemy') return
+    const rt = sim.rt(owner)
+    const lv = levelsOf(ctx)
+    let patronId = rt.cipherPatron as string | undefined
+    let wasPatron = target.id === patronId
+    if (!wasPatron && (!patronId || !sim.find(patronId))) {
+      patronId = ensurePatron(sim, owner, rt)
+      wasPatron = target.id === patronId
+    }
+    addCipherTally(sim, owner, rt, nonOverflowAfterHpLoss(target, dmg ?? 0), wasPatron, false, false, lv)
+    if (rt.cipherPatron && !sim.find(rt.cipherPatron as string)) ensurePatron(sim, owner, rt)
+  },
+
+  onBreak(sim, breaker, victim, ctx, dmg) {
+    const u = cipherOf(sim)
+    if (!u) return
+    if (breaker.side !== 'ally' || breaker.kind !== 'char') return
+    if (victim.side !== 'enemy') return
+    const rt = sim.rt(u)
+    const lv = levelsOf(ctx)
+    let patronId = rt.cipherPatron as string | undefined
+    let wasPatron = victim.id === patronId
+    if (!wasPatron && (!patronId || !sim.find(patronId))) {
+      patronId = ensurePatron(sim, u, rt)
+      wasPatron = victim.id === patronId
+    }
+    addCipherTally(sim, u, rt, nonOverflowAfterHpLoss(victim, dmg ?? 0), wasPatron, false, false, lv)
+    if (rt.cipherPatron && !sim.find(rt.cipherPatron as string)) ensurePatron(sim, u, rt)
   },
 }
 
@@ -1418,6 +1524,9 @@ export const fugueKit: KitDef = {
       }
       sim.log(`${u.name} Technique: Percipient Shine (+40% AV, Torrid Scorch DEF↓ ${Math.round(val * 100)}% ×2t)`)
     },
+  },
+  onStart(sim, u) {
+    sim.addBuff(u, { id: 'fugue_a2', name: 'Sylvan Enigma', mods: [{ stat: 'be', value: 0.30 }], turns: Infinity })
   },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
@@ -1460,26 +1569,25 @@ export const fugueKit: KitDef = {
     }
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
-      const t = prayerTarget(sim, u)
+      const selected = action.targetId ? sim.find(action.targetId) : undefined
+      const t = selected && selected.side === u.side && selected.kind === 'char' && !selected.dead ? selected : prayerTarget(sim, u)
       if (!t) { sim.gainSp(1); return }
-      const rt = sim.rt(u) as { scorch?: number }
+      const rt = sim.rt(u) as { scorch?: number; fugueFirstSkill?: boolean }
       rt.scorch = mult('fugue', 'skill', lv.skill)
       sim.markAlliedTarget(t)
-      // Foxian Prayer: +Break Effect to ally (B+E boosts their break DMG)
-      // E6: while Torrid Scorch is active, prayer applies to ALL allies
-      const targets = eid >= 6 ? sim.allies(u.side).filter(a => a.kind === 'char' && a.id !== u.id && !a.dead) : [t]
+      const targets = eid >= 6 ? sim.allies(u.side).filter(a => a.kind === 'char' && !a.dead) : [t]
       for (const a of targets) {
         sim.removeBuff(a, 'fox_prayer')
-        // Foxian Prayer lasts while Torrid Scorch is active (same-turn removal on either side), so
-        // its duration follows the Torrid Scorch ladder, not the DEF-Reduction duration (#5).
-        sim.addBuff(a, { id: 'fox_prayer', name: 'Foxian Prayer', mods: [
+        const mods: Array<{ stat: StatKey; value: number }> = [
           { stat: 'be', value: mult('fugue', 'skill_a2', lv.skill) },
-          // 122502 #6: bearer attacks ignore 50% of Toughness when the enemy lacks their Weakness
           { stat: 'toughPierce', value: mult('fugue', 'skill_a6', lv.skill) },
-        ], turns: mult('fugue', 'skill', lv.skill) })
+        ]
+        if (eid >= 1) mods.push({ stat: 'wbe', value: 0.50 })
+        if (eid >= 4) mods.push({ stat: 'boost:break', value: 0.20 })
+        sim.addBuff(a, { id: 'fox_prayer', name: 'Foxian Prayer', mods, turns: mult('fugue', 'skill', lv.skill) })
       }
-      // E1: prayer ally weakness-break efficiency (approx: +50% BE-boosted break) — skip precise
-      if (eid >= 1) sim.log('Fugue E1: prayer ally break efficiency')
+      const first = !(rt.fugueFirstSkill as boolean)
+      if (first) { rt.fugueFirstSkill = true; sim.gainSp(1) }
       sim.gainEnergy(u, 30)
       sim.log(`${u.name} Skill: Foxian Prayer → ${eid >= 6 ? 'ALL allies' : t.name} (BE+), Torrid Scorch ${rt.scorch}t`)
       return
@@ -1500,6 +1608,17 @@ export const fugueKit: KitDef = {
     }
   },
 
+  onBreak(sim, breaker, victim, ctx) {
+    const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'fugue' && !a.dead)
+    if (!u || breaker.side !== 'ally' || victim.side !== 'enemy') return
+    const eid = (ctx.eidolon as number) ?? 0
+    if (eid >= 2) sim.gainEnergy(u, 3)
+    const be = sim.effBe(u) >= 2.2 ? 0.18 : 0.06
+    for (const a of sim.allies(u.side)) {
+      if (a.kind !== 'char' || a.id === u.id || a.dead) continue
+      sim.addBuff(a, { id: 'fugue_a3_be', name: 'Phecda Primordia', mods: [{ stat: 'be', value: be }], turns: 2, maxStacks: 2 })
+    }
+  },
   // Resolve at the end of the whole attack so the Super Break conversion reads the attack's full
   // Toughness Reduction (not one hit's share) and the DEF-shred rolls once per attack.
   afterAttackWindow: 'attack',
@@ -1755,6 +1874,8 @@ export const jiaoqiuKit: KitDef = {
       for (const e of enemies) applyRoast(sim, u, e, Math.max(0, max - (e.buffs.find(b => b.id === 'jq_roast')?.stacks ?? 0)), ctx)
       // AoE Fire + Zone (#3 turns)
       sim.hitAoe(u, { type: 'ult', mult: mult('jiaoqiu', 'ult', lv.ult), elem: 'Fire', toughDmg: 20, label: 'Pyrograph Arcanum' })
+      for (const e of sim.livingEnemiesOf(u))
+        sim.applyDebuff(u, e, mult('jiaoqiu', 'talent', lv.talent), () => applyRoast(sim, u, e, 1, ctx, true), 'Ashen Roast')
       ctx.zone = true
       ctx.zoneTurns = 3
       ctx.zoneRoast = 0 // reset Zone action-roast cap (ult #5 = 6 triggers per Zone)
@@ -1808,7 +1929,13 @@ export const jiaoqiuKit: KitDef = {
     }
   },
   onWaveStart(sim, u, ctx) {
-    if (sim.wave > 1 && ctx.zone) applyZoneBuffs(sim, u, ctx)
+    if (!(sim.wave > 1 && ctx.zone)) return
+    applyZoneBuffs(sim, u, ctx)
+    const max = Math.max(1, sim.livingEnemiesOf(u).reduce((m, e) => Math.max(m, e.buffs.find(b => b.id === 'jq_roast')?.stacks ?? 0), 0))
+    for (const e of sim.livingEnemiesOf(u)) {
+      const cur = e.buffs.find(b => b.id === 'jq_roast')?.stacks ?? 0
+      applyRoast(sim, u, e, Math.max(0, max - cur), ctx)
+    }
   },
   onUnitDeath(sim, _u, ctx) {
     ctx.zone = false
@@ -1884,12 +2011,12 @@ function addThunderCore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
  * Each Rainblade: hit main target, remove up to 3 CK, then AoE burst per removed CK.
  * Stygian Resurge: AoE hit + remove all remaining CK.
  */
-function performUlt(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+function performUlt(sim: SimApi, u: Unit, ctx: KitRuntime, forced?: Unit): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
-  const target = enemies[0] // primary target
+  const target = forced && !forced.dead ? forced : enemies[0] // primary target
 
   // E4: enemies take +8% Ult DMG Vuln (already applied at battle start)
   // Talent: during Ult, all enemies All-RES down
@@ -2020,24 +2147,24 @@ export const acheronKit: KitDef = {
       if (sdOf(sim, u) < SD_MAX) return
       sim.rt(u).sd = 0
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
-      performUlt(sim, u, ctx)
+      performUlt(sim, u, ctx, manualTarget(sim, action, enemies[0]))
       return
     }
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
-      const target = enemies[0]
-      // Skill: Blast +1 SD +3 CK on main target
+      const target = manualTarget(sim, action, enemies[0])
+      // Skill: Blast +1 SD +1 CK on main target
       sim.hitBlast(u, target,
         { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill', lv.skill) * abyss, toughDmg: 15, label: 'Octobolt Flash', split: [0.1, 0.1, 0.1, 0.7] },
         { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill_a2', lv.skill) * abyss, toughDmg: 5, label: 'Octobolt Flash (adj)' },
       )
       gainSD(sim, u, 1)
-      setCK(sim, target, ckOf(target) + 3)
+      setCK(sim, target, ckOf(target) + mult('acheron', 'skill_a3', lv.skill))
       return
     }
 
     // Basic: single +1 SD
-    sim.hit(u, enemies[0], { type: 'basic', elem: 'Lightning', mult: mult('acheron', 'basic', lv.basic) * abyss, toughDmg: 10, label: 'Trilateral Wiltcross' })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', elem: 'Lightning', mult: mult('acheron', 'basic', lv.basic) * abyss, toughDmg: 10, label: 'Trilateral Wiltcross' })
     gainSD(sim, u, 1)
   },
 
@@ -2136,9 +2263,9 @@ function applyZoneMarks(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: numb
   for (const e of [...sim.livingEnemiesOf(hys)]) {
     for (const id of ZONE_BUFFS) if (sim.hasBuff(e, id)) sim.removeBuff(e, id)
     sim.addBuff(e, { id: 'hys_zone', name: 'Maelstrom Rhapsody', mods: [], turns: Infinity, debuff: true })
-    // DEF -30% (ult_a3); ATK-down flattened to log-only tag (no enemy-ATK-down in sim)
+    // DEF↓ and outgoing-DMG↓ (ATK-down approximated through the shared weaken lane)
     sim.addBuff(e, { id: 'hys_zone_def', name: 'Maelstrom Rhapsody DEF↓', mods: [{ stat: 'defRed', value: mult('hysilens', 'ult_a3', lv.ult) }], turns: Infinity, debuff: true })
-    sim.addBuff(e, { id: 'hys_zone_atk', name: 'Maelstrom Rhapsody', mods: [], turns: Infinity, debuff: true })
+    sim.addBuff(e, { id: 'hys_zone_atk', name: 'Maelstrom Rhapsody ATK↓', mods: [{ stat: 'weaken', value: mult('hysilens', 'ult_a6', lv.ult) }], turns: Infinity, debuff: true })
     // E4: All-Type RES -20% while zone active
     if (eid >= 4)
       sim.addBuff(e, { id: 'hys_e4', name: 'Lo, How Time Flows By All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
@@ -2302,6 +2429,9 @@ export const hysilensKit: KitDef = {
     if (dmgType === 'add' || dmgType === 'dot') return
     const hys = sim.allies('ally').find(u => u.kitId === 'hysilens' && !u.dead)
     if (!hys) return
+    const seq = sim.attackNo()
+    if (ctx.hysTalentSeq === seq) return
+    ctx.hysTalentSeq = seq
     const lv = levelsOf(ctx)
     sim.applyDebuff(hys, target, mult('hysilens', 'talent', lv.talent), (roll, chance) => {
       const choice = pickHysDot(sim, target)
@@ -2333,6 +2463,16 @@ function partnerOf(sim: SimApi, u: Unit): Unit | undefined {
   const id = sim.rt(u).dahlPartnerId as string | undefined
   if (!id) return undefined
   return sim.allies('ally').find(a => a.id === id && !a.dead)
+}
+
+/** Wilt: DEF down and implant the Weakness types of both Dance Partners. */
+function dahliaWilt(sim: SimApi, u: Unit, ctx: KitRuntime, e: Unit, turns: number): void {
+  const lv = levelsOf(ctx)
+  sim.addBuff(e, { id: 'dahl_wilt', name: 'Wilt DEF↓', mods: [{ stat: 'defRed', value: mult('the_dahlia', 'ult_a3', lv.ult) }], turns, debuff: true })
+  const elems = new Set<Elem>([u.elem])
+  const partner = partnerOf(sim, u)
+  if (partner && partner.elem) elems.add(partner.elem)
+  for (const el of elems) sim.applyWeakness(u, e, el)
 }
 
 // Super Break converts the triggering attack's toughness damage on the already-Broken target
@@ -2369,11 +2509,10 @@ export const the_dahliaKit: KitDef = {
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
-      // Wilt on all enemies: DEF↓ for ult_a2 turns
-      for (const e of enemies) {
-        sim.addBuff(e, { id: 'dahl_wilt', name: 'Wilt DEF↓', mods: [{ stat: 'defRed', value: mult('the_dahlia', 'ult_a3', lv.ult) }], turns: mult('the_dahlia', 'ult_a2', lv.ult), debuff: true })
-      }
-      sim.hitAoe(u, { type: 'ult', mult: mult('the_dahlia', 'ult', lv.ult), elem: 'Fire', toughDmg: 90, label: 'Wallow: Entombed Ash' })
+      // Wilt on all enemies: DEF↓ for ult_a2 turns + implant both Dance Partners' Weakness types
+      for (const e of enemies) dahliaWilt(sim, u, ctx, e, mult('the_dahlia', 'ult_a2', lv.ult))
+      const n = Math.max(1, enemies.length)
+      sim.hitAoe(u, { type: 'ult', mult: mult('the_dahlia', 'ult', lv.ult) / n, elem: 'Fire', toughDmg: 90 / n, label: 'Wallow: Entombed Ash' })
       // A2 (Outgrow the Old): Fire weakness implant attack → +20 fixed Fire toughness on the implanted,
       // +10% Max Energy per use (capped 50%)
       for (const e of enemies) {
@@ -2434,9 +2573,32 @@ export const the_dahliaKit: KitDef = {
     rt.dahlA2En = 0
     rt.dahlFuaCount = 0
     rt.dahlToughIds = new Set<string>()
+    rt.dahlFuneralTurn = -1
     if (eid_the_dahlia(ctx) >= 2) {
-      for (const e of sim.allies('enemy')) sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
+      for (const e of sim.allies('enemy')) {
+        sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
+        if (!e.dead) dahliaWilt(sim, u, ctx, e, 3)
+      }
     }
+  },
+
+  /** E2: enemies that enter the field are immediately Wilted for 3 turns. */
+  onWaveStart(sim, u, ctx) {
+    if (eid_the_dahlia(ctx) < 2) return
+    for (const e of sim.allies('enemy')) {
+      if (e.dead) continue
+      sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
+      dahliaWilt(sim, u, ctx, e, 3)
+    }
+  },
+
+  /** A1 "Yet Another Funeral": Dahlia healed / shielded by a teammate re-applies the team BE buff (3t). */
+  onAllyHeal(sim, target, _amount, ctx, src) {
+    dahliaFuneralOnSupport(sim, target, ctx, src)
+  },
+
+  onAllyShield(sim, target, _amount, ctx, src) {
+    dahliaFuneralOnSupport(sim, target, ctx, src)
   },
 
   onTurnStart(sim, u, _ctx) {
@@ -2525,6 +2687,21 @@ export const the_dahliaKit: KitDef = {
       set.delete(victim.id)
     }
   },
+}
+
+/** A1 "Yet Another Funeral": a teammate heal/shield on The Dahlia re-applies the BE buff for 3t,
+ *  at most once per turn. */
+function dahliaFuneralOnSupport(sim: SimApi, target: Unit, _ctx: KitRuntime, src?: Unit): void {
+  const d = sim.allies('ally').find(a => a.kitId === 'the_dahlia' && !a.dead)
+  if (!d || target.id !== d.id) return
+  if (!src || src.side !== 'ally' || src.id === d.id) return
+  const rt = sim.rt(d)
+  if (rt.dahlFuneralTurn === sim.battleTurn) return
+  rt.dahlFuneralTurn = sim.battleTurn
+  const beStat = 0.24 * sim.effBe(d) + 0.5
+  for (const a of sim.allies('ally')) {
+    if (a.kind === 'char' && a !== d && !a.dead) sim.addBuff(a, { id: 'dahl_a0', name: 'Yet Another Funeral', mods: [{ stat: 'be', value: beStat }], turns: 3 })
+  }
 }
 
 // ===== mortenax_blade  (was mortenax_blade.ts) =====

@@ -1,0 +1,16 @@
+{
+  "checkId": "C82.EXEC.001",
+  "task": "C82 trailblazerElation - Basic hit shape",
+  "layer": "HIT",
+  "rawRef": "hsr-data/characters.json#/97/skills/801001 notes: 'DMG is dealt in 2 hits. Distribution 50% + 50%.'",
+  "expected": "Basic resolves as two 50% hits.",
+  "actual": "perform basic passes split [0.5,0.5]; the Ultimate ally-cast gap is closed by C82.EXEC.002.",
+  "deviation": "Was one hit; fixed to [0.5,0.5].",
+  "rootCause": "Missing split.",
+  "fix": "Basic split [0.5,0.5].",
+  "verification": [
+    "npm run verify -- trailblazer_elation: ALL SPECS PASSED",
+    "npm test: 4309 cases, 0 failed"
+  ],
+  "status": "verified"
+}

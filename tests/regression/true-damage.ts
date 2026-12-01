@@ -87,14 +87,17 @@ export default function (): Case[] {
   }
   const cipherSplit = cipherSetup([1_000_000, 900_000])
   const cipherSingle = cipherSetup([1_000_000])
-  const splitAmounts = cipherSplit.truths.map(amount).sort((a, b) => b - a)
-  const singleAmounts = cipherSingle.truths.map(amount)
-  const cipherOk = splitAmounts.length === 3 && splitAmounts[0] === 1_500 && splitAmounts[1] === 1_500 && splitAmounts[2] === 1_000
+  const splitMain = cipherSplit.truths.filter(e => e.targetId === cipherSplit.foes[0]!.id).map(amount)
+  const splitAdj = cipherSplit.truths.filter(e => e.targetId === cipherSplit.foes[1]!.id).map(amount)
+  const singleMain = cipherSingle.truths.filter(e => e.targetId === cipherSingle.foes[0]!.id).map(amount)
+  const count = (xs: number[], v: number): number => xs.filter(x => x === v).length
+  const cipherOk = splitMain.length === 6 && count(splitMain, 200) === 5 && count(splitMain, 1_500) === 1
+    && splitAdj.length === 1 && splitAdj[0] === 1_500
+    && singleMain.length === 6 && count(singleMain, 200) === 5 && count(singleMain, 3_000) === 1
     && cipherSplit.truths.every(e => e.sourceId === cipherSplit.u.id && label(e) === 'True DMG')
-    && singleAmounts.length === 2 && singleAmounts.includes(1_000) && singleAmounts.includes(3_000)
-  cases.push(check('P1.49.SRC.001 Cipher ult uses 25% main and distributed 75% through true bypass',
+  cases.push(check('P1.49.SRC.001 Cipher ult: first True 25% as 5 equal instances + distributed 75% share',
     cipherOk,
-    `split=[${splitAmounts.join(',')}] single=[${singleAmounts.join(',')}] types=${cipherSplit.truths.map(e => e.attackType).join(',')}`))
+    `splitMain=[${splitMain.join(',')}] splitAdj=[${splitAdj.join(',')}] singleMain=[${singleMain.join(',')}] types=${cipherSplit.truths.map(e => e.attackType).join(',')}`))
 
   const phainon = new Simulator({ cycles: 1, seed: 7, log: { debug: 7 } })
   for (const k of KITS) phainon.kits.set(k.id, k)

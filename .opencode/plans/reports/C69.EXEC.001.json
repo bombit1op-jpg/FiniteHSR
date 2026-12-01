@@ -1,0 +1,13 @@
+{
+  "checkId": "C69.EXEC.001",
+  "task": "C69 mydei — Vendetta, HP consumption, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Mydei skills 140401-140411, ranks 1-6, bonus_abilities",
+  "expected": "Max-HP damage, HP-cost Skill, Vendetta DEF=0/CC immunity, Charge, Godslayer, designated targets, E1-E6, A1-A3.",
+  "actual": "Skill/Ultimate now honor designated target; Vendetta adds DEF=0 and CC immunity per raw; reaudited Charge/Godslayer/E1-E6. Mydei verify 48/48.",
+  "deviation": "Vendetta did not zero DEF or grant CC immunity; Skill/Ult ignored targetId.",
+  "rootCause": "mydei_vend buff lacked defPct/controlRes; doUlt/doLegion used lowest-HP target.",
+  "fix": "Add DEF=0/controlRes and manual targets; refreshed Mydei goldens.",
+  "verification": ["rtk npm run verify -- mydei: 48/48", "rtk npm run verify: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean"],
+  "status": "verified"
+}

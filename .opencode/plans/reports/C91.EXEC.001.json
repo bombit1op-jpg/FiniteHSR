@@ -1,0 +1,16 @@
+{
+  "checkId": "C91.EXEC.001",
+  "task": "C91 silver_wolf_lv999 - full reaudit",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/81: Hidden MMR gate 60 (overflow +240), Ult enters Godmode, Enhanced Basic (100 bounces collapsed, Final Hit), Top Loot Box, traces/E1-E6.",
+  "expected": "Ult locked below 60 MMR, Godmode at 60, Enhanced Basic fires Bonus Stage + Final Hit.",
+  "actual": "src/core/kits/elation.ts silverWolfLv999Kit matches the gate and Basic; probe confirms Ult is refused below 60, enters Godmode at 60, and Enhanced Basic fires Bonus Stage + Final Hit.",
+  "deviation": "none for asserted paths; E6 fatal-clear wave-carried bounce and Absolute Weakness RES->vuln are documented approximations (see C91-GAP.E6).",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C91.EXEC.001/002, C91.HIT.001/002 (pass)",
+    "npm run verify -- silver_wolf_lv999: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

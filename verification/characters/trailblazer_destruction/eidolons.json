@@ -335,7 +335,7 @@
     {
       "id": "tbd_e2_heal",
       "layer": "interactions",
-      "claim": "E2 'An Unwilling Host': attacking a Physical-Weak enemy restores HP; the heal is observable from E2 on.",
+      "claim": "E2 An Unwilling Host: every attack against a Physical-Weak enemy heals 5% ATK; 6 qualifying attacks in the fixture.",
       "fixtures": [
         "e2",
         "e3",
@@ -348,7 +348,7 @@
         "of": {
           "type": "HEAL_APPLIED"
         },
-        "value": 2
+        "value": 6
       }
     },
     {

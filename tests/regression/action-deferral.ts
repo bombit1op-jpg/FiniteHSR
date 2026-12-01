@@ -49,11 +49,13 @@ export default (): Case[] => {
     const mark = s.logLines.length
     s.performAbility(kitById('topaz')!, carrier, { kind: 'skill' }, s.rt(carrier))
     const seg = s.logLines.slice(mark)
-    const copy = seg.findIndex(l => /Coup de Main/.test(l))
-    const orig = seg.findIndex(l => /Difficulty Paying\?/.test(l))
-    cases.push(case_('coup copy lands before the original', copy >= 0 && orig > copy, `copy=#${copy} original=#${orig}`))
-    const hitLines = seg.filter(l => l.includes('→') && l.includes('[Coup de Main]'))
-    cases.push(case_('coup fires exactly once per action', hitLines.length === 1, `count=${hitLines.length}`))
+    const copy = seg.findIndex(l => /Coup de Main copy/.test(l))
+    const firstSkill = seg.findIndex(l => /Difficulty Paying\?/.test(l))
+    cases.push(case_('coup copy lands before the original', copy >= 0 && firstSkill > copy, `copy=#${copy} firstSkill=#${firstSkill}`))
+    const skillLines = seg.filter(l => l.includes('[Difficulty Paying?]'))
+    cases.push(case_('coup copy and original both execute the carrier Skill profile', skillLines.length === 14, `count=${skillLines.length}`))
+    const coupCopyLogs = seg.filter(l => /Coup de Main copy/.test(l)).length
+    cases.push(case_('coup copy has exactly one own action marker', coupCopyLogs === 1, `count=${coupCopyLogs}`))
     cases.push(case_('the pair pays exactly 1 SP (copy is free, original is not)', s.sp() - spBefore === -1, `sp ${spBefore} -> ${s.sp()}`))
     cases.push(case_('coupLock/extraRelease cleaned up after the action', s.rt(cer).coupLock === false && s.rt(carrier).extraRelease === false, `coupLock=${s.rt(cer).coupLock} extraRelease=${s.rt(carrier).extraRelease}`))
     cases.push(case_('no Charge gain inside the coup window', !seg.slice(0, seg.findIndex(l => /Peerage reverted/.test(l))).some(l => /: Charge \d/.test(l))))

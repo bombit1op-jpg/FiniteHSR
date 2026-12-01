@@ -1,0 +1,16 @@
+{
+  "checkId": "C89.STAT.001",
+  "task": "C89 aventurine_waveflair - A2 Sift Through Gilded Dreams",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#/87/bonus_abilities[2]: CRIT DMG +48%; after a teammate uses Basic/Skill/FUA/Ultimate, all allies' CRIT DMG +48% for 3 turns and this unit gains +2 Fervor; up to 6 triggers, reset when this unit uses Skill.",
+  "expected": "Baseline self CRIT DMG +48%; teammate attacks grant the team +48% CRIT DMG (3t) and self +2 Fervor, capped at 6 triggers and reset by own Skill.",
+  "actual": "onStart adds aw_a2_self 0.48; onAfterAttack adds aw_a2_team 0.48/3t + 2 Fervor with awSift cap 6; Skill resets awSift. Probe confirms 0.48 and +3 Fervor (1 talent + 2 A2) on a teammate attack.",
+  "deviation": "A2 was entirely unimplemented.",
+  "rootCause": "src/core/kits/elation.ts aventurineWaveflairKit had no A2 branch.",
+  "fix": "Added aw_a2_self, aw_a2_team, awSift counter and reset.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C89.STAT.003/004/005 (pass)",
+    "npm run verify -- aventurine_waveflair: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

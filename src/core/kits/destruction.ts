@@ -999,7 +999,8 @@ function gains(sim: SimApi, u: Unit): PhainonRt {
 function gainCoreflame(sim: SimApi, u: Unit, n: number, ctx: KitRuntime): void {
   const rt = gains(sim, u)
   const before = rt.coreflame!
-  rt.coreflame = Math.min(COREFLAME_CAP + 3, before + n)
+  const cap = ((ctx.eidolon as number) ?? 0) >= 6 ? Infinity : COREFLAME_CAP + 3
+  rt.coreflame = Math.min(cap, before + n)
   if (rt.coreflame !== before) sim.log(`Phainon: Coreflame ${before} → ${rt.coreflame}`)
   void ctx
 }
@@ -1025,9 +1026,15 @@ function clearTerritory(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.clearTerritory(`ph_territory:${u.id}`)
   rt.ssActive = false
   rt.ssAwaited = 0
-  // 140804: transformation ends → regain Coreflame from the stored overflow (+3 cap in gainCoreflame)
-  if (rt.overflow! > 0) gainCoreflame(sim, u, rt.overflow!, ctx)
+  sim.removeBuff(u, 'ph_tatk')
+  sim.removeBuff(u, 'ph_thp')
+  // A1: transformation ends → +3 Coreflame; overflow returns as well.
+  gainCoreflame(sim, u, (rt.overflow ?? 0) + 3, ctx)
   rt.overflow = 0
+  for (const a of sim.allies('ally')) {
+    if (a.kind === 'char' && !a.dead)
+      sim.addBuff(a, { id: 'ph_end_spd', name: 'Shine with Valor', mods: [{ stat: 'spdPct', value: 0.15 }], turns: 1 })
+  }
 }
 
 /** A3: transform start/end -> +50% ATK, stack up to 2. */
@@ -1042,10 +1049,10 @@ function atkSurge(sim: SimApi, u: Unit): void {
 function bloodthorn(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime, target: Unit): void {
   const lv = levelsOf(ctx)
   const rt = sim.rt(owner) as { scourge?: number }
-  rt.scourge = (rt.scourge ?? 0) + 2
+  rt.scourge = Math.min(7, (rt.scourge ?? 0) + 2)
   sim.hitBlast(kh, target,
-    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic', lv.talent), toughDmg: 20, label: 'Bloodthorn Ferry (main)' },
-    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic_a2', lv.talent), toughDmg: 10, label: 'Bloodthorn Ferry (adj)' })
+    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic', lv.basic), toughDmg: 20, label: 'Bloodthorn Ferry (main)', split: [0.3, 0.7] },
+    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic_a2', lv.basic), toughDmg: 10, label: 'Bloodthorn Ferry (adj)' })
 }
 
 /** "Calamity: Soulscorch Edict" (140809): +Scourge per enemy +1 Soulscorch state. All enemies
@@ -1078,9 +1085,9 @@ function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime):
   const lv = levelsOf(ctx)
   const stacks = rt.ssStacks ?? 1
   const factor = 1 + SS_STACK_BOOST * stacks
-  const aoe = mult('phainon', 'mem_edict', lv.talent) * factor
-  const per = mult('phainon', 'mem_edict_a3', lv.talent) * factor
-  const instances = Math.max(1, Math.round(mult('phainon', 'mem_edict_a2', lv.talent)))
+  const aoe = mult('phainon', 'mem_edict', lv.skill) * factor
+  const per = mult('phainon', 'mem_edict_a3', lv.skill) * factor
+  const instances = Math.max(1, Math.round(mult('phainon', 'mem_edict_a2', lv.skill)))
   for (const e of sim.livingEnemiesOf(owner))
     sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: aoe, toughDmg: 10, label: 'Soulscorch Counter (AoE)' })
   sim.hitRandom(kh, instances, { type: 'skill', elem: 'Physical', mult: per, label: 'Soulscorch Counter' })
@@ -1094,17 +1101,18 @@ function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime):
 function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
-  const rt = sim.rt(owner) as { scourge?: number }
+  const rt = gains(sim, owner)
+  for (const b of kh.buffs.filter(isDebuff)) sim.removeBuff(kh, b.id)
   const sc = Math.max(0, rt.scourge ?? 0)
   rt.scourge = 0
-  const per = mult('phainon', 'mem_verdict_a2', lv.talent)
-  const instances = sc * mult('phainon', 'mem_verdict_a3', lv.talent)
-  let total = sim.hitRandom(kh, instances, { type: 'ult', elem: 'Physical', mult: per, label: 'Stardeath Verdict (hits)' })
-  if (sc >= mult('phainon', 'mem_verdict_a4', lv.talent)) {
-    const em = mult('phainon', 'mem_verdict', lv.talent)
-    for (const e of sim.livingEnemiesOf(owner))
-      total += sim.hit(kh, e, { type: 'ult', elem: 'Physical', mult: em, toughDmg: 30, label: 'Stardeath Verdict (AoE)' })
-    // E2: consuming 4+ Scourge grants an extra turn (awarded as extra Khaslana action)
+  const per = mult('phainon', 'mem_verdict_a2', lv.skill)
+  const instances = sc * mult('phainon', 'mem_verdict_a3', lv.skill)
+  let total = sim.hitRandom(kh, instances, { type: 'skill', elem: 'Physical', mult: per, label: 'Stardeath Verdict (hits)' })
+  if (sc >= mult('phainon', 'mem_verdict_a4', lv.skill)) {
+    const targets = sim.livingEnemiesOf(owner)
+    const em = mult('phainon', 'mem_verdict', lv.skill) / Math.max(1, targets.length)
+    for (const e of targets)
+      total += sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: em, toughDmg: 30, label: 'Stardeath Verdict (AoE)' })
     if (eid >= 2) sim.log('Khaslana E2: Verdict consumed 4+ Scourge')
   }
   const targets = sim.livingEnemiesOf(owner)
@@ -1165,6 +1173,8 @@ export const phainonKit: KitDef = {
     apply(sim, u) {
       if (!sim.livingEnemiesOf(u).length) return
       sim.hitAoe(u, { type: 'basic', elem: 'Physical', mult: 2.0, toughDmg: 10, label: 'Beginning of the End' })
+      const rt = gains(sim, u)
+      rt.scourge = Math.min(7, (rt.scourge ?? 0) + 2)
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.gainEnergy(a, 25)
       sim.gainSp(1)
     },
@@ -1173,6 +1183,7 @@ export const phainonKit: KitDef = {
     gains(sim, u).coreflame = 0
     const eid = (ctx.eidolon as number) ?? 0
     gainCoreflame(sim, u, 1 + (eid >= 6 ? 6 : 0), ctx) // A1: battle start +1; E6 +6
+    atkSurge(sim, u) // A3: entering combat → +50% ATK
   },
   // A2 "Undying Resolve": receiving healing from a teammate → +45% DMG for 4 turns
   // (Phainon has no self-heal, so any heal on him is from a teammate; shield half now real
@@ -1251,32 +1262,36 @@ export const phainonKit: KitDef = {
       // 140804: the transformation consumes 12 Coreflame; excess is kept as overflow and
       // returned when the transformation ends (gainCoreflame caps it at +3, E6 opens the cap)
       rt.overflow = Math.max(0, rt.coreflame! - COREFLAME_CAP)
-      rt.coreflame = Math.max(0, rt.coreflame! - COREFLAME_CAP)
+      rt.coreflame = 0
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       // Transform into Khaslana: Territory + summon Khaslana with 8 extra turns
       // Transformation state lives on the OWNER runtime (onSummonTurn/bloodthorn/soulscorch/verdict all
       // read sim.rt(owner)), so a re-transformation must reset it here — `extraLeft` left at 0 from the
       // previous one made the new Khaslana fire its Final Ult and despawn on its first turn.
       rt.extraLeft = EXTRA_TURNS
-      rt.scourge = 4 // Scourge on transformation (140805 #1)
+      rt.scourge = Math.min(7, (rt.scourge ?? 0) + 4) // Scourge on transformation (140805 #1)
       rt.ssActive = false
       rt.ssAwaited = 0
       atkSurge(sim, u) // A3: entering combat -> +50% ATK
+      if (eid >= 1)
+        for (const a of [u]) sim.addBuff(a, { id: 'ph_e1_cd', name: 'Read the Room?', mods: [{ stat: 'critDmg', value: 0.5 }], turns: 3 })
       // ATK+/MaxHP+ transform buffs on Phainon (Khaslana mirrors his boosted ATK)
       sim.removeBuff(u, 'ph_tatk')
       sim.removeBuff(u, 'ph_thp')
       sim.addBuff(u, { id: 'ph_tatk', name: 'He Who Bears the World Must Burn', mods: [{ stat: 'atkPct', value: mult('phainon', 'mem_talent', lv.talent) }] })
       sim.addBuff(u, { id: 'ph_thp', name: 'He Who Bears the World Must Burn', mods: [{ stat: 'hpPct', value: mult('phainon', 'mem_talent_a5', lv.talent) }] })
       const ratio = eid >= 1 ? Math.min(0.84, 0.66 + 0.015 * 0) : 0.60 // E1: scaled by kills (0 here)
+      const khHp = Math.round(eff(u).hp)
       const kh: Unit = {
         id: `kh_${u.id}`, name: 'Khaslana', side: 'ally', kind: 'transformed', elem: 'Physical',
-        base: { level: 80, hp: 1, atk: sim.effAtk(u), def: eff(u).def, spd: Math.max(1, Math.round(eff(u).spd * ratio)) },
-        hp: 1, maxHp: 1, energy: 0, maxEnergy: 0, av: 0,
+        base: { level: 80, hp: khHp, atk: sim.effAtk(u), def: eff(u).def, spd: Math.max(1, Math.round(eff(u).spd * ratio)) },
+        hp: khHp, maxHp: khHp, energy: 0, maxEnergy: 0, av: 0,
         buffs: [], dots: [], toughness: 0, maxToughness: 0, broken: false,
         weaknesses: [], res: {}, kitId: u.kitId,
       }
       const krt = sim.rt(kh) as { ownerId?: string }
       krt.ownerId = u.id
+      if (eid >= 2) sim.addBuff(kh, { id: 'ph_e2_pen', name: 'Bide in Flames', mods: [{ stat: 'resPen:Physical', value: 0.20 }], turns: Infinity })
       sim.registerUnit(kh)
       sim.advance(kh, 1.0)
       khaslanaHeal(sim, kh)
@@ -1366,6 +1381,8 @@ export const claraKit: KitDef = {
       if (sim.hasBuff(target, 'clara_e4')) sim.removeBuff(target, 'clara_e4')
       sim.addBuff(target, { id: 'clara_e4', name: "Family's Warmth", mods: [{ stat: 'mitigation', value: 0.3 }], turns: 999 })
     }
+    // A0 Kinship: when attacked, 35% fixed chance to dispel 1 debuff
+    if (target.kitId === 'clara' && sim.rng() < 0.35) sim.dispel(target, clara)
 
     // Enhanced counter (ult): ANY ally attacked → immediate Counter, consumes one charge of the window
     if (consumeWindow(rt, 'clara_counter')) {
@@ -1543,6 +1560,9 @@ export const hookKit: KitDef = {
     if (attacker.kitId !== 'hook' || attacker.side !== 'ally') return
     if (dmgType === 'fua' || dmgType === 'dot' || dmgType === 'break' || dmgType === 'add') return
     if (target.dead || target.side !== 'enemy' || !isBurned(target)) return
+    const seq = sim.attackNo()
+    if (ctx.hookTalentSeq === seq) return
+    ctx.hookTalentSeq = seq
     const hook = attacker
     const lv = levelsOf(ctx)
     const e = eid(ctx)
@@ -1552,7 +1572,11 @@ export const hookKit: KitDef = {
     // A2 Innocence: Talent trigger → heal 5% MaxHP
     sim.heal(hook, Math.round(hook.maxHp * 0.05), hook)
     // E4 "It's Okay to Not Know": Talent trigger → 100% base chance to Burn adjacent enemies
-    if (e >= 4) for (const en of sim.livingEnemiesOf(hook)) if (en !== target) applyBurn(sim, hook, en, lv, e)
+    if (e >= 4) {
+      const list = sim.livingEnemiesOf(hook)
+      const i = list.findIndex(en => en.id === target.id)
+      for (const en of [list[i - 1], list[i + 1]]) if (en && !en.dead) applyBurn(sim, hook, en, lv, e)
+    }
   },
 }
 
@@ -1949,7 +1973,7 @@ export const yunliKit: KitDef = {
       // next ally's/enemy's turn (canon 122103), so the mitigation is NOT on Yunli's own turn
       // clock (her faster AV would tick it off before the next enemy turn). It lives until the
       // window closes: removed by the counter that consumes the Parry, or by onAllyActionEnd.
-      sim.addBuff(u, { id: 'yunli_parry_dr', name: 'Demon Quell', mods: [{ stat: 'mitigation', value: 0.2 }] })
+      sim.addBuff(u, { id: 'yunli_parry_dr', name: 'Demon Quell', mods: [{ stat: 'mitigation', value: 0.2 }, { stat: 'controlRes', value: 1 }] })
       sim.log(`${u.name} Ult: Earthbind, Etherbreak (Parry ready)`) // +5 from castUlt
       return
     }
@@ -2053,6 +2077,8 @@ function enterVendetta(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.advance(u, 1.0)
   const mods: Array<{ stat: string; value: number }> = [
     { stat: 'hpPct', value: mult('mydei', 'talent_a5', lv.talent) },
+    { stat: 'defPct', value: -1 },
+    { stat: 'controlRes', value: 1 },
   ]
   if (eid >= 4) mods.push({ stat: 'critDmg', value: 0.30 }) // E4: +30% CRIT DMG in Vendetta
   sim.removeBuff(u, 'mydei_vend')
@@ -2088,12 +2114,12 @@ function doBasic_mydei(sim: SimApi, u: Unit, action: { kind?: string; targetId?:
 }
 
 /** Skill: Deaths are Legion, Regrets are None — free, consume 50% current HP, Blast. */
-function doLegion(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+function doLegion(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?: string }): void {
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
   sim.gainEnergy(u, selfHpCost_mydei(sim, u, ctx, mult('mydei', 'skill_a3', lv.skill)))
-  const primary = lowestHpEnemy(sim, u) ?? enemies[0]
+  const primary = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
   sim.hitBlast(u, primary,
     { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'skill', lv.skill), toughDmg: 20, label: 'Deaths are Legion (main)' },
     { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'skill_a2', lv.skill), toughDmg: 10, label: 'Deaths are Legion (adj)' })
@@ -2101,12 +2127,12 @@ function doLegion(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 }
 
 /** Enhanced Skill (in Vendetta): Kingslayer Be King — free, consume 35% current HP, Blast, charge still gained. */
-function doKingslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+function doKingslayer(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?: string }): void {
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
   sim.gainEnergy(u, selfHpCost_mydei(sim, u, ctx, mult('mydei', 'skill_en_a3', lv.skill)))
-  const primary = lowestHpEnemy(sim, u) ?? enemies[0]
+  const primary = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
   sim.hitBlast(u, primary,
     { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'skill_en', lv.skill), toughDmg: 20, label: 'Kingslayer Be King (main)' },
     { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'skill_en_a2', lv.skill), toughDmg: 10, label: 'Kingslayer Be King (adj)' })
@@ -2145,14 +2171,14 @@ function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 }
 
 /** Ultimate: Throne of Bones — heal self, +20 Charge, Blast, Taunts the target and adjacent for #4 turns. */
-function doUlt(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+function doUlt(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?: string }): void {
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
   u.energy = 0
   const heal = Math.round(u.maxHp * mult('mydei', 'ult_a3', lv.ult))
   sim.heal(u, heal, u)
-  const primary = lowestHpEnemy(sim, u) ?? enemies[0]
+  const primary = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
   sim.hitBlast(u, primary,
     { type: 'ult', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'ult', lv.ult), toughDmg: 30, label: 'Throne of Bones (main)' },
     { type: 'ult', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'ult_a2', lv.ult), toughDmg: 15, label: 'Throne of Bones (adj)' })
@@ -2277,13 +2303,13 @@ export const mydeiKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
-      doUlt(sim, u, ctx)
+      doUlt(sim, u, ctx, action)
       return
     }
 
     if (action.kind === 'skill') {
-      if (rt.mydeiVendetta) doKingslayer(sim, u, ctx)
-      else doLegion(sim, u, ctx)
+      if (rt.mydeiVendetta) doKingslayer(sim, u, ctx, action)
+      else doLegion(sim, u, ctx, action)
       return
     }
 
@@ -2454,15 +2480,22 @@ export const saberKit: KitDef = {
     if (eid >= 1) setCr(sim, u, ctx, crOf(ctx) + 1)
   },
 
+  technique: {
+    name: 'Behold, the King of Knights',
+    kind: 'buff',
+    apply(sim, u, ctx) {
+      sim.addBuff(u, { id: 'saber_tech', name: 'Behold, the King of Knights', mods: [{ stat: 'atkPct', value: 0.35 }], turns: 2 })
+      const cr = (ctx.cr as number) ?? 0
+      setCr(sim, u, ctx, cr + 2)
+    },
+  },
   onStart(sim, u, ctx) {
     ctx.cr = 0
     ctx.enBasic = false
     ctx.firstUlt = false
     ctx.manaBurst = false
-    // Technique Behold, the King of Knights: ATK +35% 2t, +2 Core Resonance
-    sim.addBuff(u, { id: 'saber_tech', name: 'Behold, the King of Knights', mods: [{ stat: 'atkPct', value: 0.35 }], turns: 2 })
-    // Talent Dragon Reactor Core: battle-start CR (#8) + Technique CR
-    setCr(sim, u, ctx, mult('saber', 'talent_a8', 15) + 2)
+    // Talent Dragon Reactor Core: battle-start CR (#8)
+    setCr(sim, u, ctx, mult('saber', 'talent_a8', 15))
     // A4 Blessing of the Lake: battle-start energy <60% → 60%
     if (u.energy < ULT_COST_saber * 0.6) u.energy = ULT_COST_saber * 0.6
     // A2 Knight of the Dragon: CRIT Rate +20% + entering-combat Mana Burst
@@ -2569,8 +2602,8 @@ export const gilgameshKit: KitDef = {
       // King's Acknowledgement: DEF-ignore (E1 also raises ATK +60% and shares to allies)
       const defIgn = mult('gilgamesh', 'skill_a5', lv.skill)
       const turns = Math.round(mult('gilgamesh', 'skill_a6', lv.skill))
-      if (eid >= 1) sim.addBuff(u, { id: 'gil_e1_atk', name: 'He Who Saw the Deep', mods: [{ stat: 'atkPct', value: 0.6 }], turns: 999 })
       sim.addBuff(u, { id: 'gil_ack', name: 'King\'s Acknowledgement', mods: [{ stat: 'defIgnore', value: defIgn }], turns })
+      if (eid >= 1) sim.addBuff(u, { id: 'gil_e1_atk', name: 'He Who Saw the Deep', mods: [{ stat: 'atkPct', value: 0.6 }], turns })
       if (eid >= 1 && defIgn > 0) {
         for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead && a !== u) sim.addBuff(a, { id: 'gil_e1_ack', name: 'He Who Saw the Deep', mods: [{ stat: 'defIgnore', value: defIgn }], turns })
       }
@@ -2714,7 +2747,6 @@ const TID = 'trailblazer_destruction'
 
   perform(sim, u, action, ctx) {
     const lv = levelsOf(ctx)
-    const eid = (ctx.eidolon as number) ?? 0
     const rt = sim.rt(u)
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
@@ -2747,8 +2779,17 @@ const TID = 'trailblazer_destruction'
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     sim.hit(u, t, { type: 'basic', elem: 'Physical', mult: mult(TID, 'basic', lv.basic), toughDmg: 10, label: 'Farewell Hit' })
-    // E2: attacking Physical-weakness enemy heals 5% of own ATK
-    if (eid >= 2 && t.weaknesses.includes('Physical')) sim.heal(u, Math.round(eff(u).atk * 0.05), u)
+  },
+
+  // E2: attacking a Physical-weak enemy heals 5% of own ATK, once per attack.
+  onAfterAttack(sim, attacker, target, _dmgType, ctx) {
+    if (attacker.kitId !== TID || target.side !== 'enemy' || target.dead) return
+    if (((ctx.eidolon as number) ?? 0) < 2 || !target.weaknesses.includes('Physical')) return
+    const rt = sim.rt(attacker)
+    const seq = sim.attackNo()
+    if (rt.tbDestE2Seq === seq) return
+    rt.tbDestE2Seq = seq
+    sim.heal(attacker, Math.round(eff(attacker).atk * 0.05), attacker)
   },
 
   // Talent "The Unyielding": weakness break → this character gains Perfect Pickoff

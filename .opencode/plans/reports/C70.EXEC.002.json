@@ -1,0 +1,13 @@
+{
+  "checkId": "C70.EXEC.002",
+  "task": "C70 anaxa — weakness implant, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Anaxa skills/140503: Sublimation targets without Control RES are unable to take action until start of their turn",
+  "expected": "Sublimation must prevent affected enemies from taking action while it lasts.",
+  "actual": "Weaknesses and duration are applied, but action prevention is not modeled.",
+  "deviation": "Sublimation control/action-lock missing.",
+  "rootCause": "No enemy action-lock primitive is wired for axa_sub.",
+  "fix": "",
+  "verification": ["rtk npm run verify -- anaxa: 47/47 (does not cover action lock)"],
+  "status": "pending"
+}

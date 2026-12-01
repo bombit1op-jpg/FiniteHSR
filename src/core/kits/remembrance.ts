@@ -826,6 +826,18 @@ const E6_WINGS_EXTRA = 3
 const BREATH_TOUGH = 30
 const CLAW_TOUGH = 30
 const WINGS_TOUGH = 15
+// 140701 notes: "DMG is dealt in 2 hits. The DMG distribution across hits is 20% + 80%."
+const BASIC_SPLIT = [0.2, 0.8] as const
+// 1140702 notes: "DMG is dealt in 10 hits. The DMG distribution across hits is 10% × 10."
+const BREATH_SPLIT = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1] as const
+
+/** Memosprite ladders top out at Lv.10; E3 grants Memosprite Talent +1, E5 Memosprite Skill +1
+ *  (mult() clamps to the ladder length). */
+function castMemLevels(ctx: KitRuntime): { skill: number; talent: number } {
+  const lv = levelsOf(ctx)
+  const eid = (ctx.eidolon as number) ?? 0
+  return { skill: lv.skill + (eid >= 5 ? 1 : 0), talent: lv.talent + (eid >= 3 ? 1 : 0) }
+}
 
 function refreshRt(u: Unit, sim: SimApi): { newbud?: number; ardent?: number; ardentNewbud?: boolean } {
   const rt = sim.rt(u)
@@ -857,13 +869,21 @@ function creditDrain(sim: SimApi, u: Unit, amt: number): void {
 function stackTalentDmg(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const rt = sim.rt(u) as { dmgStacks?: number }
-  const st = Math.min(3, (rt.dmgStacks ?? 0) + 1)
+  const cap = mult('castorice', 'talent_a3', lv.talent) // raw #3
+  const st = Math.min(cap, (rt.dmgStacks ?? 0) + 1)
   rt.dmgStacks = st
-  const buff: Buff = { id: 'cast_dmg', name: 'Desolation Across Palms', mods: [{ stat: 'dmgAll', value: st * mult('castorice', 'talent', lv.talent) }], turns: mult('castorice', 'talent_a3', lv.talent) }
+  const buff: Buff = { id: 'cast_dmg', name: 'Desolation Across Palms', mods: [{ stat: 'dmgAll', value: st * mult('castorice', 'talent', lv.talent) }], turns: mult('castorice', 'talent_a4', lv.talent) }
   sim.removeBuff(u, 'cast_dmg')
   sim.addBuff(u, buff)
   const nw = netherwingOf(sim, u)
   if (nw) { sim.removeBuff(nw, 'cast_dmg'); sim.addBuff(nw, buff) }
+}
+
+/** 1140703 also covers allies "consuming HP": reuse the armed Mooncocoon interceptor directly so
+ *  only this kit's shield runs (not other kits' damage interceptors). Returns the amount borne. */
+function mooncocoonAbsorbCost(sim: SimApi, u: Unit, target: Unit, cost: number): number {
+  const fn = sim.rt(u).mooncocoonFn as ((t: Unit, dmg: number) => number) | undefined
+  return fn ? fn(target, cost) : 0
 }
 
 /** Drain current HP of all allies (except Netherwing, except self? skill hits all allies incl self).
@@ -872,8 +892,11 @@ function drainAllies(sim: SimApi, u: Unit, ctx: KitRuntime, pct: number, _exclud
   let lost = 0
   for (const a of sim.allies(u.side)) {
     if (a.kind !== 'char') continue
-    const cost = Math.max(1, Math.round(a.hp * pct))
-    const actual = -sim.hpChange(a, -cost, 'drain')
+    const cost = Math.round(a.hp * pct)
+    if (cost <= 0) continue
+    // Mooncocoon only bears the part that would push the ally below 1 HP.
+    const borne = mooncocoonAbsorbCost(sim, u, a, cost)
+    const actual = -sim.hpChange(a, -(cost - borne), 'drain')
     // The drain floors at 1 HP, so a floored ally loses nothing -> no Newbud, no DMG+ stack.
     if (actual <= 0) continue
     sim.fireAllyHpLoss(a, actual)
@@ -910,10 +933,10 @@ function removeTerritory(sim: SimApi, u: Unit): void {
  *     while each instance picks its own random target -> the target is resolved per instance.
  *   - E6 "Await for Years to Loom" adds 3 Bounces (6 -> 9; 1140706 notes). */
 function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
-  const lv = levelsOf(ctx)
+  const mlv = castMemLevels(ctx) // Wings = Memosprite Talent (raw 1140706)
   const eid = (ctx.eidolon as number) ?? 0
-  const per = hpBase(sim, u, mult('castorice', 'mem_talent', lv.talent))
-  const bounces = mult('castorice', 'mem_talent_a2', lv.talent) + (eid >= 6 ? E6_WINGS_EXTRA : 0)
+  const per = hpBase(sim, u, mult('castorice', 'mem_talent', mlv.talent))
+  const bounces = mult('castorice', 'mem_talent_a2', mlv.talent) + (eid >= 6 ? E6_WINGS_EXTRA : 0)
   for (let i = 0; i < bounces; i++) {
     const pool = sim.livingEnemiesOf(u)
     if (!pool.length) break
@@ -922,7 +945,7 @@ function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
     sim.hit(u, e, { type: 'add', elem: 'Quantum', flat: per * e1Mul(e, eid), label: 'Wings Sweep the Ruins', toughDmg: WINGS_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
   }
   // Heal = #3[i]% of Castоrice's Max HP + #4[i] flat, for all allies; E4's +20% healing received rides inHeal.
-  const heal = hpBase(sim, u, mult('castorice', 'mem_talent_a3', lv.talent)) + mult('castorice', 'mem_talent_a4', lv.talent)
+  const heal = hpBase(sim, u, mult('castorice', 'mem_talent_a3', mlv.talent)) + mult('castorice', 'mem_talent_a4', mlv.talent)
   const nw = src ?? netherwingOf(sim, u)
   for (const a of sim.allies(u.side)) sim.heal(a, heal, nw)
   sim.log(`Netherwing disappears: Wings burst -${bounces} + all allies heal ${Math.round(heal)}`)
@@ -956,15 +979,33 @@ function clearMooncocoon(sim: SimApi, u: Unit): void {
   sim.rt(u).mooncocoonFn = undefined
 }
 
+/** 140703: "If Castorice has the DMG Boost effect from her Talent, then this effect spreads to
+ *  Netherwing." Copy the live cast_dmg buff to the wing on summon / re-summon. */
+function spreadTalentDmg(sim: SimApi, owner: Unit, nw: Unit): void {
+  const dmg = owner.buffs.find(b => b.id === 'cast_dmg')
+  if (!dmg) return
+  sim.removeBuff(nw, 'cast_dmg')
+  sim.addBuff(nw, { ...dmg, mods: dmg.mods.map(m => ({ ...m })) })
+}
+
+/** bonus_abilities[1] "Inverted Torch": current HP >= 50% Max HP => SPD +40%. Re-gate on every
+ *  HP change point the kit owns (battle start, turn start, technique drain). */
+function syncInvertedTorch(sim: SimApi, u: Unit): void {
+  const gate = u.hp / u.maxHp >= 0.5
+  const has = sim.hasBuff(u, 'cast_spd')
+  if (gate && !has) sim.addBuff(u, { id: 'cast_spd', name: 'Inverted Torch', mods: [{ stat: 'spdPct', value: 0.40 }] })
+  else if (!gate && has) sim.removeBuff(u, 'cast_spd')
+}
+
 function summonNetherwing(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   const nw = netherwingOf(sim, u)
-  if (nw) { sim.advance(nw, 1.0); return nw }
+  if (nw) { sim.advance(nw, 1.0); spreadTalentDmg(sim, u, nw); return nw }
   const nwU: Unit = {
     id: `nw_${u.id}`, name: 'Netherwing: Pollux', side: 'ally', kind: 'summon', elem: 'Quantum',
     base: { level: 80, hp: NW_MAX_HP, atk: 1, def: 0, spd: 165 },
     hp: NW_MAX_HP, maxHp: NW_MAX_HP, energy: 0, maxEnergy: 0, av: 0,
     buffs: [], dots: [], toughness: 0, maxToughness: 0, broken: false,
-    weaknesses: [], res: {}, kitId: u.kitId,
+    weaknesses: [], res: {}, kitId: u.kitId, backup: true,
   }
   const rt = sim.rt(nwU) as { ownerId?: string; nwLaunches?: number; nwTurns?: number }
   rt.ownerId = u.id
@@ -973,6 +1014,10 @@ function summonNetherwing(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefin
   // `nw_<owner>` id, so a re-summoned wing must start its 3-turn lifespan (and its #2→#3→#4 ramp) over.
   rt.nwTurns = 0
   sim.registerUnit(nwU)
+  // Memosprite CRIT Rate/DMG is the Memomaster's live CRIT (Memosprite contract).
+  mirrorOwnerCrit(u, nwU)
+  // 140703: an existing Talent DMG boost spreads to the new wing immediately.
+  spreadTalentDmg(sim, u, nwU)
   armMooncocoon(sim, u, nwU, ctx)
   sim.fireMemospriteSummon(u)
   sim.advance(nwU, 1.0)
@@ -1032,7 +1077,8 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   // hooks (a Besotted attacker healing on attack, Moze's Charge, per-attack gear) must see press by press. The
   // AoE hits of ONE press still share that press's sequence.
   sim.newAttack()
-  if (nw.hp <= nw.maxHp * mult('castorice', 'mem_skill_a5', lv.talent)) {
+  const memSkill = lv.skill + (eid >= 5 ? 1 : 0) // Breath = Memosprite Skill; E5 +1
+  if (nw.hp <= nw.maxHp * mult('castorice', 'mem_skill_a5', memSkill)) {
     sim.hpChange(nw, 1 - nw.hp, 'set')
     despawnWing(sim, nw, owner, ctx)
     return true
@@ -1044,33 +1090,22 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
     ort.ardent = ort.ardent! - 1
     sim.log(`Ardent Will (E2) absorbs Breath's HP cost (${ort.ardent} stack(s) left)`)
   } else {
-    sim.hpChange(nw, -Math.max(1, Math.round(nw.maxHp * mult('castorice', 'mem_skill', lv.talent))), 'cost')
+    sim.hpChange(nw, -Math.max(1, Math.round(nw.maxHp * mult('castorice', 'mem_skill', memSkill))), 'cost')
   }
-  // Canon: the wing cannot be healed while it is taking its OWN turn — its bar is spent by its own presses and
-  // nothing refills it mid-turn. The sim can (Gallagher's Besotted Talent heals the ATTACKER, and the wing
-  // attacks every press; 140704 conversions can also land mid-turn), so the bar is pinned to its post-cost value
-  // once the press has resolved: over a turn it is monotonically non-increasing. With MaxHP 340 = 4 x 85 (one
-  // press) a wing life is therefore 3 damaging Breaths + the payout press, which is what the game shows; the fed
-  // branch in onSummonTurn (8 presses, then Claw) is a dead branch kept for the canon case.
-  const barAfterCost = nw.hp
   const ramp = [
-    mult('castorice', 'mem_skill_a2', lv.talent),
-    mult('castorice', 'mem_skill_a3', lv.talent),
-    mult('castorice', 'mem_skill_a4', lv.talent),
+    mult('castorice', 'mem_skill_a2', memSkill),
+    mult('castorice', 'mem_skill_a3', memSkill),
+    mult('castorice', 'mem_skill_a4', memSkill),
   ]
   const frac = ramp[Math.min(rt.nwLaunches ?? 0, ramp.length - 1)]
   rt.nwLaunches = (rt.nwLaunches ?? 0) + 1
   for (const e of sim.livingEnemiesOf(owner))
-    sim.hit(nw, e, { type: 'fua', elem: 'Quantum', flat: hpBase(sim, owner, frac) * e1Mul(e, eid), label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
+    sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, owner, frac) * e1Mul(e, eid), scaleStat: 'hp', mult: 1, split: [...BREATH_SPLIT], label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
   // bonus_abilities[1] "Inverted Torch", 2nd clause: "When Netherwing uses 'Breath Scorches the Shadow' and deals
   // fatal damage to all enemies on the field or brings them to a point where their HP cannot be reduced further,
   // Netherwing's SPD increases by 100%, lasting for 1 turn." -> every living enemy at (near) zero HP.
   if (!sim.livingEnemiesOf(owner).length)
     sim.addBuff(nw, { id: 'cast_torch_wing', name: 'Inverted Torch', mods: [{ stat: 'spdPct', value: 1.0 }], turns: 1 })
-  if (nw.hp > barAfterCost) {
-    sim.log(`Netherwing: mid-turn healing rejected (+${nw.hp - barAfterCost} HP above the bar this turn, bar stays ${barAfterCost})`)
-    sim.hpChange(nw, barAfterCost - nw.hp, 'set')
-  }
   return false
 }
 
@@ -1079,8 +1114,7 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
  *  It is the turn closer: 1140702's notes say "Netherwing's turn will not end until 'Claw Splits the Veil'
  *  is used, 'Wings Sweep the Ruins' is triggered, or if all enemies present on the field are killed by this
  *  Skill" — so a Breath chain that runs out of HP budget while the wing is still above the 25% payout line
- *  (i.e. a fed wing) ends its turn on Claw. That case is unreachable now (mid-turn healing is rejected, so a
- *  340 bar always reaches the payout line first), hence the white-box coverage. Unlike Breath it costs no HP,
+ *  (e.g. a fed wing kept alive by healing) ends its turn on Claw. Unlike Breath it costs no HP,
  *  and it is its own activation (`newAttack`) so it cannot inherit or open a press chain.
  *  E1 (ranks.1 lists Claw) is resolved per enemy like the other wing attacks; E6's type-agnostic Toughness
  *  applies too ("Netherwing's attacks"). It does NOT stack West Wind and does NOT arm Inverted Torch's 2nd
@@ -1088,7 +1122,8 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
  *  the end of this turn") does ride on it. */
 export function clawSplitsVeil(sim: SimApi, nw: Unit, owner: Unit, lv: ReturnType<typeof levelsOf>, eid: number): void {
   sim.newAttack()
-  const frac = mult('castorice', 'mem_claw', lv.talent)
+  const memSkill = lv.skill + (eid >= 5 ? 1 : 0) // Claw = Memosprite Skill; E5 +1
+  const frac = mult('castorice', 'mem_claw', memSkill)
   const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
   sim.logger.startFollowUpAttack(parentCombatActionId, { source: nw.name, sourceId: nw.id, abilityName: 'Claw Splits the Veil' })
   try {
@@ -1119,11 +1154,12 @@ export const castoriceKit: KitDef = {
     apply(sim, u, ctx) {
       const nw = summonNetherwing(sim, u, ctx) // summons + advances 100% + deploys Territory
       if (nw) nw.hp = Math.round(MAX_NEWBUD * 0.5) // #2: current HP = 50% of max Newbud
-      for (const a of sim.allies('ally')) {
-        if (a.kind === 'summon' || a.dead) continue
-        const lost = -sim.hpChange(a, -Math.round(a.hp * 0.4), 'cost') // #1: consumes 40% of current HP
-        if (lost > 0) sim.fireAllyHpLoss(a, lost)
-      }
+      // #1: consumes 40% of current HP of all allies (except Netherwing); Mooncocoon can bear the floor.
+      drainAllies(sim, u, ctx, 0.4, true)
+      // #4: if Netherwing is not summoned after entering battle, gain 30% of max Newbud instead.
+      if (!netherwingOf(sim, u)) addNewbud(sim, u, Math.round(MAX_NEWBUD * 0.30))
+      // The technique drain happens after onStart; re-gate the Inverted Torch SPD buff on current HP.
+      syncInvertedTorch(sim, u)
       sim.log(`${u.name} Technique: Wail, Death's Herald (Netherwing at ${Math.round(MAX_NEWBUD * 0.5)} HP, allies -40% HP)`)
     },
   },
@@ -1139,19 +1175,32 @@ export const castoriceKit: KitDef = {
         if (a.kind === 'char') sim.addBuff(a, { id: 'cast_e4_ihb', name: 'Rest in Songs of Gloom', mods: [{ stat: 'inHeal', value: E4_INHEAL }], turns: Infinity })
     // bonus_abilities[1] "Inverted Torch": HP >= 50% of Max HP => SPD +40%, re-gated each turn
     // (HP moves on her own from Boneclaw's drain and from healing).
-    if (u.hp / u.maxHp >= 0.5) sim.addBuff(u, { id: 'cast_spd', name: 'Inverted Torch', mods: [{ stat: 'spdPct', value: 0.40 }] })
+    syncInvertedTorch(sim, u)
   },
   onTurnStart(sim, u, _ctx) {
-    const has = u.buffs.some(b => b.id === 'cast_spd')
-    const gate = u.hp / u.maxHp >= 0.5
-    if (gate && !has) sim.addBuff(u, { id: 'cast_spd', name: 'Inverted Torch', mods: [{ stat: 'spdPct', value: 0.40 }] })
-    else if (!gate && has) sim.removeBuff(u, 'cast_spd')
+    syncInvertedTorch(sim, u)
+  },
+  /** Lost Netherland lasts until Netherwing disappears; re-apply to a newly spawned wave. */
+  onWaveStart(sim, u, ctx) {
+    if (sim.wave > 1 && netherwingOf(sim, u)) applyTerritory(sim, u, ctx)
+  },
+  /** 140703: "when its HP is 0, it disappears and dispels the Territory" + 1140706 Wings payout. */
+  onUnitDeath(sim, victim, _ctx) {
+    if (victim.kind !== 'summon' || !victim.id.startsWith('nw_')) return
+    if (!sim.units().some(x => x.id === victim.id)) return
+    const ownerId = (sim.rt(victim) as { ownerId?: string }).ownerId
+    const owner = ownerId ? sim.units().find(x => x.id === ownerId && !x.dead) : undefined
+    if (!owner) return
+    despawnWing(sim, victim, owner, sim.rt(owner))
   },
   /** Talent 140704: "For every 1 point of HP lost by all allies, Castorice gains 1 point of 'Newbud'" and
    *  "When allies lose HP, [her] and Netherwing's DMG dealt increases" — both fire for HP lost by ANY cause
    *  (combat damage, DoT, kit drains/costs), which is what `sim.fireAllyHpLoss` announces. The Netherwing
-   *  clause (HP to the wing instead of Newbud) lives in `creditDrain`. */
-  onAllyHpLoss(sim, u, _target, amt, ctx) {
+   *  clause (HP to the wing instead of Newbud) lives in `creditDrain`. Netherwing's own HP loss is excluded
+   *  by raw 140704 ("all allies (except Netherwing)"). */
+  onAllyHpLoss(sim, u, target, amt, ctx) {
+    const nw = netherwingOf(sim, u)
+    if (nw && target.id === nw.id) return
     creditDrain(sim, u, amt)
     stackTalentDmg(sim, u, ctx)
   },
@@ -1202,7 +1251,7 @@ export const castoriceKit: KitDef = {
     rt.windStacks = 0
     // The ramp is per-attack too: 1140702 "in one attack, 'Breath Scorches the Shadow' can be launched
     // repeatedly, with the DMG multiplier increased progressively to #2/#3/#4" — a fresh press chain of a
-    // NEW turn starts at #2 again. (Unobservable now: a life is one turn, see below — white-boxed on re-summon.)
+    // NEW turn starts at #2 again.
     rt.nwLaunches = 0
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
@@ -1212,14 +1261,8 @@ export const castoriceKit: KitDef = {
     // Ruins' is triggered, or if all enemies present on the field are killed by this Skill." So the wing keeps
     // pressing Breath for as long as the presses pay normally (HP > 25% of Max HP), and the press that finds it
     // at the line drops it to 1 HP and pays out — inside that same turn. From a full bar: 3 damaging Breaths
-    // (340 → 255 → 170 → 85) then the 4th press pays out, which is what the game shows. Only a heal of the wing
-    // itself (a Besotted attacker, an ally healer, or 140704 ally HP loss while it is alive) keeps it past that.
-    // Mooncocoon is the opposite: it moves ally damage ONTO the wing, so it feeds the bar by draining allies, not
-    // by healing it.
-    // nothing can feed the wing mid-turn any more — breathScorches pins the bar to its post-cost value
-    // and rejects the difference, so a life is 3 Breaths + the payout press and the cap below is never reached.
-    // Both the per-press attack boundary and NW_MAX_LAUNCHES stay in place for the canon case (a source of
-    // between-turn refills would bring the fed chain back, and canon's closer for that leftover turn is Claw).
+    // (340 → 255 → 170 → 85) then the 4th press pays out. Healing the wing can extend the chain and bring the
+    // Claw closer (raw does not forbid mid-turn healing).
     for (let guard = 0; guard < NW_MAX_LAUNCHES; guard++) {
       if (!sim.livingEnemiesOf(owner).length) break
       // a press that reaches the 25% line pays out (Wings) and takes the wing off the field: the turn is over
@@ -1227,8 +1270,7 @@ export const castoriceKit: KitDef = {
     }
     // 1140702 notes again: the turn may not end without Claw, Wings or all enemies dead. The payout returned
     // above and the all-dead break cover the other two, so what is left is a chain that ran out of HP budget
-    // with the wing still alive and above the line — canon closes that on Claw. DEAD BRANCH: a 340 bar cannot
-    // run out of HP budget, so this only fires if the cap is raised or the bar is refilled. Turn 3 is excluded:
+    // with the wing still alive and above the line — canon closes that on Claw. Turn 3 is excluded:
     // "In the third turn of Netherwing after it's summoned, it can only launch 'Breath Scorches the Shadow'
     // repeatedly until 'Wings Sweep the Ruins' is triggered."
     if (rt.nwTurns! < NW_LIFESPAN_TURNS && sim.find(nw.id) && sim.livingEnemiesOf(owner).length)
@@ -1251,7 +1293,7 @@ export const castoriceKit: KitDef = {
       // Skill becomes "Boneclaw" via Netherwing presence; ult just (re)summons + advances
       const nw = netherwingOf(sim, u)
       if (!nw) summonNetherwing(sim, u, ctx)
-      else { sim.advance(nw, 1.0); applyTerritory(sim, u, ctx) }
+      else { sim.advance(nw, 1.0); spreadTalentDmg(sim, u, nw); applyTerritory(sim, u, ctx) }
       return
     }
 
@@ -1261,21 +1303,23 @@ export const castoriceKit: KitDef = {
         // Silence, Wraithfly's Caress: drain 30% allies, Blast Quantum (HP-scaled)
         // Newbud/DMG+ crediting fires per drained ally through sim.fireAllyHpLoss — no direct call here (double count).
         drainAllies(sim, u, ctx, 0.30, false)
-        const main = sim.livingEnemiesOf(u)[0]
-        sim.hitBlast(u, main,
+        const main = manualTarget(sim, action, sim.livingEnemiesOf(u)[0])
+        if (main) sim.hitBlast(u, main,
           { type: 'skill', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'skill', lv.skill)) * e1Mul(main, eid), toughDmg: 20, label: 'Wraithfly Caress (main)' },
           { type: 'skill', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'skill_a2', lv.skill)), toughDmg: 10, label: 'Wraithfly Caress (adj)' })
         sim.log('Castorice Skill: drain 30% allies HP в†’ Newbud, Quantum Blast')
       } else {
         // Boneclaw Doomdrake's Embrace (Netherwing on field): drain 40% allies (except nw), Joint ATK all
         drainAllies(sim, u, ctx, 0.40, true)
-        for (const e of sim.livingEnemiesOf(u)) {
-          const em = e1Mul(e, eid)
-          sim.hit(u, e, { type: 'skill', elem: 'Quantum', statValue: hpBase(sim, u, 1), scaleStat: 'hp', mult: mult('castorice', 'skill_a3', lv.skill) * em, toughDmg: 10, label: 'Boneclaw (Castorice)' })
+        // 140709 notes: "Castorice attacks first, followed by Netherwing's attack."
+        const targets = sim.livingEnemiesOf(u)
+        for (const e of targets)
+          sim.hit(u, e, { type: 'skill', elem: 'Quantum', statValue: hpBase(sim, u, 1), scaleStat: 'hp', mult: mult('castorice', 'skill_a3', lv.skill) * e1Mul(e, eid), toughDmg: 10, label: 'Boneclaw (Castorice)' })
+        sim.newAttack()
+        for (const e of targets)
           // E6: "During Netherwing's attacks, can reduce enemy Toughness regardless of Weakness Types" - the
           // wing's half only (Castоrice's own hit keeps its Quantum weakness typing).
-          sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, u, 1), scaleStat: 'hp', mult: mult('castorice', 'skill_a4', lv.skill) * em, toughDmg: 10, label: 'Boneclaw (Netherwing)', ...(eid >= 6 ? { pierceRatio: 1 } : null) })
-        }
+          sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, u, 1), scaleStat: 'hp', mult: mult('castorice', 'skill_a4', lv.skill) * e1Mul(e, eid), toughDmg: 10, label: 'Boneclaw (Netherwing)', ...(eid >= 6 ? { pierceRatio: 1 } : null) })
         sim.log('Castorice Skill: Boneclaw Joint ATK (Netherwing) all enemies')
         // E2: "When using the next Enhanced Skill, Castorice gains 'Newbud' by 30% of max 'Newbud'." Boneclaw is
         // the Enhanced Skill, so the grant lands here and only once per summon.
@@ -1289,9 +1333,10 @@ export const castoriceKit: KitDef = {
       return
     }
 
-    // Basic: Lament Nethersea's Ripple, Quantum HP-scaled
+    // Basic: Lament Nethersea's Ripple, Quantum HP-scaled, 2 hits 20/80 (140701 notes)
     sim.gainSp(1)
-    sim.hit(u, sim.livingEnemiesOf(u)[0], { type: 'basic', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'basic', lv.basic)), toughDmg: 10, label: 'Nethersea Ripple' })
+    const basicTarget = manualTarget(sim, action, sim.livingEnemiesOf(u)[0])
+    if (basicTarget) sim.hit(u, basicTarget, { type: 'basic', elem: 'Quantum', statValue: hpBase(sim, u, 1), scaleStat: 'hp', mult: mult('castorice', 'basic', lv.basic), split: [...BASIC_SPLIT], toughDmg: 10, label: 'Nethersea Ripple' })
   },
 }
 

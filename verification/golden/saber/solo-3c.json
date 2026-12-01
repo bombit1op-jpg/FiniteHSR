@@ -9,9 +9,11 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Saber|-|- [1]",
   "BATTLE_START|-|-|-|- [1,3,7]",
+  "BUFF_APPLIED|-|Saber|-|- [1,999]",
+  "BUFF_APPLIED|-|Saber|-|- [1,999]",
+  "TECHNIQUE_APPLIED|Saber|-|-|-",
   "BUFF_APPLIED|-|Saber|-|- [1,2]",
-  "BUFF_APPLIED|-|Saber|-|- [1,999]",
-  "BUFF_APPLIED|-|Saber|-|- [1,999]",
+  "BUFF_REFRESHED|-|Saber|-|- [1,999]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]",
   "ACTION_SCHEDULED|-|Saber|-|- [0,50,50]",

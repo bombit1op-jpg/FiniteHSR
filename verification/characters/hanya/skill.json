@@ -138,8 +138,8 @@
     {
       "id": "hn_sp_recoveries",
       "layer": "interactions",
-      "claim": "Burden stores SP recoveries (121502 #2) released 1 per 2 counted attacks plus the Basic's own SP gain: 2 SP gained in the fixture.",
-      "assertion": { "assert": "count", "of": { "type": "SP_GAIN", "source": "Hanya" }, "value": 2 }
+      "claim": "Burden stores SP recoveries (121502 #2) released 1 per 2 counted attacks; the applying Skill itself counts as the first use, plus the Basic's own SP gain: 3 SP gained in the fixture.",
+      "assertion": { "assert": "count", "of": { "type": "SP_GAIN", "source": "Hanya" }, "value": 3 }
     },
     {
       "id": "hn_sanction_on_attacker",

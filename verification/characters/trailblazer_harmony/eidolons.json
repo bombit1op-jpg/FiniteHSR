@@ -509,7 +509,7 @@
     {
       "id": "tbh_e6_hits_locked",
       "layer": "interactions",
-      "claim": "Below E6 'Halftime (extra)' stays at 6 hits.",
+      "claim": "Below E6 Halftime stays at 4 extra hits per Skill (3 casts = 12 events).",
       "fixtures": [
         "e0",
         "e1",
@@ -524,7 +524,7 @@
           "type": "DAMAGE_DEALT",
           "label": "Halftime (extra)"
         },
-        "value": 6
+        "value": 12
       }
     }
   ],

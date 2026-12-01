@@ -555,9 +555,11 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
    *  `blast` selects a primary via forced/aggro and returns all other candidates as adjacent targets. */
   private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast'): TargetSelection {
     if (rule === 'single' || rule === 'blast') {
-      const forced = this.forcedTargetFor(e, pool)
-      const weights = pool.map(t => aggroWeight(t))
-      return resolveTargets({ actorId: e.id, rule, candidates: pool, weights, forcedTarget: forced, rng: () => this.s.rng() })
+      // backup units (Netherwing 1140703) cannot be actively targeted; AoE still reaches them.
+      const candidates = pool.filter(t => !t.backup)
+      const forced = this.forcedTargetFor(e, candidates)
+      const weights = candidates.map(t => aggroWeight(t))
+      return resolveTargets({ actorId: e.id, rule, candidates, weights, forcedTarget: forced, rng: () => this.s.rng() })
     }
     return resolveTargets({ actorId: e.id, rule, candidates: pool, rng: () => this.s.rng() })
   }

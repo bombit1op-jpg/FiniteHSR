@@ -1,0 +1,13 @@
+{
+  "checkId": "C85-GAP.A3",
+  "task": "C85 the_dahlia - A3 Outgrow the Old, Espouse the New",
+  "layer": "TRG",
+  "rawRef": "hsr-data/characters.json#/61/bonus_abilities[2]: an ally adding Weakness gives SPD +30% for 2 turns; if a Fire ally implanted Weakness with an attack, after the attack deal 20 Fire Toughness Reduction to every implanted target and regenerate 10% Max Energy (cap 50%).",
+  "expected": "Generic ally-weakness trigger with SPD buff and post-attack Fire Toughness + Energy.",
+  "actual": "Only the Ult's own Wilt-implant path applies 20 Fire Toughness to Wilted enemies and +13 Energy (cap 65); no SPD clause and no trigger for other allies' implants.",
+  "deviation": "A3 is only partially modelled and its SPD-buff subject is ambiguous in raw (this unit vs the ally).",
+  "rootCause": "No kit-level weakness-apply hook; guessing the SPD subject would violate the no-guess rule.",
+  "fix": "",
+  "verification": ["the_dahlia verify passes but does not cover A3"],
+  "status": "pending"
+}

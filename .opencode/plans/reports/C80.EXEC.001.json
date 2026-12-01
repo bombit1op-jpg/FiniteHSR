@@ -1,0 +1,13 @@
+{
+  "checkId": "C80.EXEC.001",
+  "task": "C80 trailblazerRemembrance — Mem, memosprite, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Trailblazer Remembrance 800701-800709 + Mem skills 1800701/1800703/1800705",
+  "expected": "Mem summon/charge/SPD/HP sharing, Baddies and Lemme branches, Mem's Support true DMG, E1-E6, technique delay.",
+  "actual": "Code inspected: summon, charge from ally energy, Baddies/Lemme, E1 CR/support sharing, E2 other-memosprite energy, E4 zero-energy ult charge/support bonus, E6 forced-crit Ultimate, technique. No raw-confirmed deviation.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "No production change.",
+  "verification": ["rtk npm run verify -- trailblazer_remembrance: 35/35"],
+  "status": "verified"
+}

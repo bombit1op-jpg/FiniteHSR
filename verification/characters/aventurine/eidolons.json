@@ -251,16 +251,16 @@
     {
       "id": "av_e1_present",
       "layer": "interactions",
-      "claim": "E1 'Prisoner's Dilemma': +20% CRIT DMG for Fortified Wager allies (av_e1). Present from E1 onward.",
+      "claim": "E1 'Prisoner's Dilemma': +20% CRIT DMG on Fortified Wager itself, so it expires with the shield.",
       "fixtures": ["e1", "e2", "e3", "e4", "e5", "e6"],
-      "assertion": { "assert": "buff", "id": "av_e1" }
+      "assertion": { "assert": "buffStat", "id": "fort_wager", "stat": "critDmg", "value": 0.2 }
     },
     {
       "id": "av_e1_critdmg",
       "layer": "parameters",
-      "claim": "The E1 buff carries critDmg 0.20 (canon ranks/1).",
+      "claim": "Fortified Wager carries the E1 critDmg 0.20 mod (canon ranks/1).",
       "fixtures": ["e1"],
-      "assertion": { "assert": "buffStat", "id": "av_e1", "stat": "critDmg", "value": 0.2 }
+      "assertion": { "assert": "buffStat", "id": "fort_wager", "stat": "critDmg", "value": 0.2 }
     },
     {
       "id": "av_e1_absent",
@@ -314,16 +314,16 @@
     {
       "id": "av_e6_present",
       "layer": "interactions",
-      "claim": "E6 'Stag Hunt Game': +50% DMG per shielded teammate (av_e6). Present at rank 6.",
+      "claim": "E6 counts only shielded teammates; the solo fixture has none, so av_e6 is absent.",
       "fixtures": ["e6"],
-      "assertion": { "assert": "buff", "id": "av_e6" }
+      "assertion": { "assert": "noBuff", "id": "av_e6" }
     },
     {
       "id": "av_e6_dmg",
       "layer": "parameters",
-      "claim": "The E6 buff carries dmgAll 0.50 (canon ranks/6).",
+      "claim": "Solo E6 has no shielded teammate, so no dmgAll self-buff is applied.",
       "fixtures": ["e6"],
-      "assertion": { "assert": "buffStat", "id": "av_e6", "stat": "dmgAll", "value": 0.5 }
+      "assertion": { "assert": "noBuff", "id": "av_e6" }
     },
     {
       "id": "av_e6_absent",

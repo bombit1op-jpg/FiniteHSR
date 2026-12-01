@@ -1,0 +1,17 @@
+{
+  "checkId": "C93.EXEC.001",
+  "task": "C93 march7th_the_hunt - E2 and hit shapes",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/44: E2 'Blade Dances on Waves' Fight' = after Shifu Basic/Skill, FUA 60% ATK + path effect +1 Charge, once per turn. There is no shield in any March 7th (The Hunt) skill/rank/trace.",
+  "expected": "E2 launches a Shifu Follow-Up ATK; no battle-start shield may exist.",
+  "actual": "Removed the fabricated m7h_e2_shield block from onStart and the stale verification requirement. onAfterAttack launches the 0.6 FUA and grants Charge. Probe: no shield buff; FUA fires after Shifu Basic.",
+  "deviation": "A non-canon battle-start shield was implemented and asserted.",
+  "rootCause": "src/core/kits/hunt.ts march7thTheHuntKit.onStart invented an E2 shield; verification/interactions contained a matching invented requirement.",
+  "fix": "Deleted the shield block and its unused import; removed the stale spec requirement; regenerated goldens.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C93.EXEC.001, C93.TRG.001 (pass)",
+    "npm run verify -- march7th_the_hunt: ALL SPECS PASSED",
+    "npm test: 4309 cases, 0 failed"
+  ],
+  "status": "verified"
+}

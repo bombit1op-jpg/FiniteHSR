@@ -1,0 +1,13 @@
+{
+  "checkId": "C91-GAP.E6",
+  "task": "C91 silver_wolf_lv999 - E6 fatal-clear wave carry",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/81/skills/150608 notes: defeating all enemies ends the Enhanced Basic; after new attackable enemies appear she gains an extra turn and resumes the remaining bounces.",
+  "expected": "A single Enhanced Basic should pause on a full clear and resume its remaining bounces on the next wave with an extra turn.",
+  "actual": "Single-wave model consumes the Enhanced Basic use; no cross-wave continuation. Absolute Weakness is modelled as vulnAll +20% instead of RES->0.",
+  "deviation": "Wave-carried bounce continuation and base-RES-0 handling are approximated.",
+  "rootCause": "No resumable multi-wave attack context for a collapsed bounce sequence.",
+  "fix": "",
+  "verification": ["silver_wolf_lv999 verify passes but does not cover the wave-carry clause"],
+  "status": "pending"
+}

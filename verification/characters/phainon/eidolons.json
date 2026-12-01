@@ -360,10 +360,10 @@
       "fixtures": [
         "e6"
       ],
-      "claim": "E6 grants 6 Coreflame at battle start, enabling the transformation stat buffs (ph_atk).",
+      "claim": "E6 grants 6 Coreflame at battle start, enabling the transformation stat buffs (ph_tatk).",
       "assertion": {
         "assert": "buff",
-        "id": "ph_atk"
+        "id": "ph_tatk"
       }
     },
     {
@@ -380,7 +380,7 @@
       "claim": "Cumulative unlock: the E6 transformation buff must NOT be active below rank 6.",
       "assertion": {
         "assert": "noBuff",
-        "id": "ph_atk"
+        "id": "ph_tatk"
       }
     },
     {

@@ -1,0 +1,13 @@
+{
+  "checkId": "C57.EXEC.001",
+  "task": "C57 yunli — Parry, Intuit counters, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Yunli skills 122101-122107, ranks 1-6, bonus_abilities",
+  "expected": "Intuit Slash/Cull, Parry taunt, Flashforge counters, E1/E2/E4/E6, A1/A2/A3; Demon Quell resists CC while Parry.",
+  "actual": "Added controlRes 1 to Demon Quell Parry buff; reaudited Intuit/Cull hit shape, energy pool, counter fallback, E1-E6. Yunli verify 88/88.",
+  "deviation": "Parry had mitigation but not the raw Crowd Control resistance.",
+  "rootCause": "yunli_parry_dr buff omitted controlRes.",
+  "fix": "Added controlRes 1 while Parry is active.",
+  "verification": ["rtk npm run verify -- yunli: 88/88", "rtk npm run verify: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean", "rtk git diff --check: clean"],
+  "status": "verified"
+}

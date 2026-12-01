@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/140701+140702+140703+140704 + memosprite 1140701+1140702+1140703+1140706 + bonus_abilities (Inverted Torch, Contained Dark Tide)",
     "confidence": "verified",
-    "note": "Castorice does not use the Energy system: her Ultimate gate is Newbud (an HP-loss pool, cap 34000) and the cast consumes no Energy. Basic 140701 Nethersea's Ripple = 70% Max HP Quantum at L10 (engine Basic Lv6 = 50%). Skill 140702 Wraithfly's Caress drains 30% of each ally's current HP, then Blast Quantum; with Netherwing on the field it becomes Boneclaw Doomdrake's Embrace (drain 40%, Joint Quantum ATK). Ultimate 140703 Doomshriek, Dawn's Chime summons the Netherwing memosprite (HP 340, SPD 165) and deploys the Lost Netherland Territory (all enemies DMG taken +20% at L10). Netherwing presses Breath Scorches the Shadow (each costs 25% of its Max HP), then pays out Wings Sweep the Ruins on disappear."
+    "note": "Castorice does not use the Energy system: her Ultimate gate is Newbud (an HP-loss pool, cap 34000) and the cast consumes no Energy. Basic 140701 Nethersea's Ripple = 70% Max HP Quantum at L10 (engine Basic Lv6 = 50%), dealt in 2 hits (20% + 80%). Skill 140702 Wraithfly's Caress drains 30% of each ally's current HP, then Blast Quantum; with Netherwing on the field it becomes Boneclaw Doomdrake's Embrace (drain 40%, Joint Quantum ATK: all Castorice hits first, then all Netherwing hits). Ultimate 140703 Doomshriek, Dawn's Chime summons the Netherwing memosprite (HP 34000, SPD 165) and deploys the Lost Netherland Territory (all enemies All-RES -20% at L10). Netherwing presses Breath Scorches the Shadow (10 hits, 10% each; each press costs 25% of its Max HP), then pays out Wings Sweep the Ruins on disappear."
   },
   "golds": [],
   "fixtures": [
@@ -115,9 +115,16 @@
     {
       "id": "c_breath_hit",
       "layer": "structure",
-      "claim": "Netherwing presses Breath Scorches the Shadow as a Quantum AoE on its own turn.",
+      "claim": "Netherwing presses Breath Scorches the Shadow as a Quantum AoE on its own turn, dealt in 10 hits of 10% each.",
       "fixtures": ["solo-summon"],
       "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Netherwing: Pollux", "label": "Breath Scorches (AoE)" } }
+    },
+    {
+      "id": "c_breath_split",
+      "layer": "structure",
+      "claim": "Raw 1140702: Breath's DMG is dealt in 10 hits at 10% each.",
+      "fixtures": ["solo-summon"],
+      "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Netherwing: Pollux", "label": "Breath Scorches (AoE)", "payload": { "frac": 0.1 } } }
     },
     {
       "id": "c_wings_payout",
@@ -130,9 +137,25 @@
       "id": "c_basic_hit",
       "ability": "basic",
       "layer": "structure",
-      "claim": "Basic ATK 140701 Lament, Nethersea's Ripple is a single Quantum hit.",
+      "claim": "Basic ATK 140701 Lament, Nethersea's Ripple is a Quantum attack dealt in 2 hits (20% + 80%).",
       "fixtures": ["basic-only"],
       "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Castorice", "label": "Nethersea Ripple" } }
+    },
+    {
+      "id": "c_basic_split_20",
+      "ability": "basic",
+      "layer": "structure",
+      "claim": "Raw 140701 notes: first Basic hit is 20% of the total multiplier.",
+      "fixtures": ["basic-only"],
+      "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Castorice", "label": "Nethersea Ripple", "payload": { "frac": 0.2 } } }
+    },
+    {
+      "id": "c_basic_split_80",
+      "ability": "basic",
+      "layer": "structure",
+      "claim": "Raw 140701 notes: second Basic hit is 80% of the total multiplier.",
+      "fixtures": ["basic-only"],
+      "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Castorice", "label": "Nethersea Ripple", "payload": { "frac": 0.8 } } }
     },
     {
       "id": "c_territory_value",

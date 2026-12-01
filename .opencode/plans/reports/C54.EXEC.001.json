@@ -1,0 +1,13 @@
+{
+  "checkId": "C54.EXEC.001",
+  "task": "C54 misha — SP-consuming extra hit, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Misha skills 131201-131207, ranks 1-6, bonus_abilities",
+  "expected": "Skill +1 Ult hit, Ult first designated then random hits with Freeze, E1 extra hits, E2 DEF shred, E4 +6%, E6 DMG/SP, A1/A2/A3.",
+  "actual": "Full reaudit: implementation matches raw hit count/cap, Freeze timing, E1-E6 and bonus abilities. Misha verify 63/63.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "No production change.",
+  "verification": ["rtk npm run verify -- misha: 63/63", "rtk npm run verify: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean", "rtk git diff --check: clean"],
+  "status": "verified"
+}

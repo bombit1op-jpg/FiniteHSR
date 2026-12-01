@@ -143,60 +143,73 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [x] **C37 tribbie** — zone, True DMG, follow-up, E1-E6. Fixed: Talent FUA once-per-character gate.
 - [x] **C38 sunday** — action advance, summon buff, E1-E6. Fixed: Beatified most-recent-only + death dispel.
 - [x] **C39 danhengperman** — Bondmate, summon, E1-E6. Correct.
-- [ ] **C40 cipher** — mark, damage record, E1-E6.
-- [ ] **C41 cerydra** — Coup de Main, extra action hijack, E1-E6.
-- [ ] **C42 castorice** — Newbud, memosprite, Death's Veil, E1-E6.
-- [ ] **C43 phainon** — Coreflame, transformation, Khaslana, E1-E6.
-- [ ] **C44 aventurine** — shields, FUA, E1-E6.
-- [ ] **C45 fugue** — Foxian Prayer, break, E1-E6.
-- [ ] **C46 clara** — counter, taunt, E1-E6.
-- [ ] **C47 sampo** — DoT, E1-E6.
-- [ ] **C48 hook** — burn, enhanced skill, E1-E6.
-- [ ] **C49 qingque** — tiles, enhanced basic, E1-E6.
-- [ ] **C50 yanqing** — Soulsteel Sync, FUA, E1-E6.
-- [ ] **C51 bailu** — heal, revival, E1-E6.
-- [ ] **C52 xueyi** — Karma, toughness, FUA, E1-E6.
-- [ ] **C53 hanya** — Burden, SP/ATK, E1-E6.
-- [ ] **C54 misha** — SP-consuming extra hit, E1-E6.
-- [ ] **C55 jiaoqiu** — Ashen Roast, Vulnerability, E1-E6.
+- [x] **C40 cipher** — mark, damage record, E1-E6.
+- [x] **C41 cerydra** — Coup de Main, extra action hijack, E1-E6.
+- [x] **C42 castorice** — Newbud, memosprite, Death's Veil, E1-E6.
+- [x] **C43 phainon** — Coreflame, transformation, Khaslana, E1-E6.
+- [x] **C44 aventurine** — shields, FUA, E1-E6.
+- [x] **C45 fugue** — Foxian Prayer, break, E1-E6.
+- [x] **C46 clara** — counter, taunt, E1-E6.
+- [x] **C47 sampo** — DoT, E1-E6.
+- [x] **C48 hook** — burn, enhanced skill, E1-E6.
+- [x] **C49 qingque** — tiles, enhanced basic, E1-E6.
+- [x] **C50 yanqing** — Soulsteel Sync, FUA, E1-E6.
+- [x] **C51 bailu** — heal, revival, E1-E6.
+- [x] **C52 xueyi** — Karma, toughness, FUA, E1-E6.
+- [x] **C53 hanya** — Burden, SP/ATK, E1-E6.
+- [x] **C54 misha** — SP-consuming extra hit, E1-E6.
+- [x] **C55 jiaoqiu** — Ashen Roast, Vulnerability, E1-E6.
 - [x] **C56 feixiao** — Flying Aureus, Thunderhunt FUA, Terrasplit, Boltcatch, E1-E6.
-- [ ] **C57 yunli** — Parry, Intuit counters, E1-E6.
-- [ ] **C58 lingsha** — fumoise, break, heal, E1-E6.
-- [ ] **C59 argenti** — half-energy ult, AoE, E1-E6.
-- [ ] **C60 ruanmei** — zone, BE, weakness break efficiency, E1-E6.
-- [ ] **C61 dr_ratio** — debuff-gated FUA, E1-E6.
-- [ ] **C62 moze** — Departed, FUA, E1-E6.
-- [ ] **C63 acheron** — Slashed Dream, Crimson Knot, ult, E1-E6.
-- [ ] **C64 robin** — Concerto, team FUA, E1-E6.
-- [ ] **C65 jade** — Pawned Asset, FUA, E1-E6.
-- [ ] **C66 boothill** — Pocket Trickshot, break, E1-E6.
-- [ ] **C67 rappa** — Erudition/Elation hybrid, E1-E6.
-- [ ] **C68 the_herta** — Intelligent FUA, E1-E6.
-- [ ] **C69 mydei** — Vendetta, HP consumption, E1-E6.
+- [x] **C57 yunli** — Parry, Intuit counters, E1-E6.
+- [x] **C58 lingsha** — fumoise, break, heal, E1-E6.
+- [x] **C59 argenti** — half-energy ult, AoE, E1-E6.
+- [x] **C60 ruanmei** — zone, BE, weakness break efficiency, E1-E6.
+- [x] **C61 dr_ratio** — debuff-gated FUA, E1-E6.
+- [x] **C62 moze** — Departed, FUA, E1-E6.
+- [x] **C63 acheron** — Slashed Dream, Crimson Knot, ult, E1-E6.
+- [x] **C64 robin** — Concerto, team FUA, E1-E6.
+- [x] **C65 jade** — Pawned Asset, FUA, E1-E6.
+- [x] **C66 boothill** — Pocket Trickshot, break, E1-E6.
+- [x] **C67 rappa** — Erudition/Elation hybrid, E1-E6.
+- [x] **C68 the_herta** — Intelligent FUA, E1-E6.
+- [x] **C69 mydei** — Vendetta, HP consumption, E1-E6.
 - [ ] **C70 anaxa** — weakness implant, E1-E6.
-- [ ] **C71 hysilens** — DoT, zone, E1-E6.
-- [ ] **C72 evernight** — memosprite, Rime, E1-E6.
-- [ ] **C73 cyrene** — Recollection, zone, E1-E6.
-- [ ] **C74 saber** — energy/ult spam, E1-E6.
-- [ ] **C75 archer** — SP guardian, E1-E6.
-- [ ] **C76 rin** — Rin Tohsaka, ATK, team interactions, E1-E6.
-- [ ] **C77 gilgamesh** — attribute stacking, E1-E6.
-- [ ] **C78 trailblazerPreservation** — shield, taunt, E1-E6.
-- [ ] **C79 trailblazerHarmony** — Super Break, E1-E6.
-- [ ] **C80 trailblazerRemembrance** — Mem, memosprite, E1-E6.
-- [ ] **C81 trailblazerDestruction** — trailblazer destruction, E1-E6.
-- [ ] **C82 trailblazerElation** — trailblazer elation, E1-E6.
-- [ ] **C83 pearl** — Elation, Archetype, Deep Learning, E1-E6.
+- [x] **C71 hysilens** — DoT, zone, E1-E6.
+- [x] **C72 evernight** — memosprite, Rime, E1-E6.
+- [x] **C73 cyrene** — Recollection, zone, E1-E6.
+- [x] **C74 saber** — energy/ult spam, E1-E6.
+- [x] **C75 archer** — SP guardian, E1-E6.
+- [x] **C76 rin** — Rin Tohsaka, ATK, team interactions, E1-E6.
+- [x] **C77 gilgamesh** — attribute stacking, E1-E6.
+- [x] **C78 trailblazerPreservation** — shield, taunt, E1-E6.
+- [x] **C79 trailblazerHarmony** — Super Break, E1-E6.
+- [x] **C80 trailblazerRemembrance** — Mem, memosprite, E1-E6.
+- [x] **C81 trailblazerDestruction** — trailblazer destruction, E1-E6.
+- [x] **C82 trailblazerElation** — trailblazer elation, E1-E6. Fixed: A2 Screw It We Ball CRIT Rate +15%; A3 ally-Elation-Skill observer; Ultimate now makes another Elation ally use its Elation Skill once (fixed pool); Basic 2-hit 50/50 kept.
+- [x] **C83 pearl** — Elation, Archetype, Deep Learning, E1-E6.
 - [x] **C84 ashveil** — Bait/Charge/Gluttony/Flog/Rancor/Enmity Reprisal/Banquet, bonus attacks, E1-E6.
-- [ ] **C85 the_dahlia** — Zone/Wilt/Dance Partner/Super Break, E1-E6.
-- [ ] **C86 sushang** — Sword Stance/Dawn Herald, E1-E6.
-- [ ] **C87 evanescia** — CB/Energy exchange, E1-E6.
-- [ ] **C88 mortenaxBlade** — 80 overflow energy, E1-E6.
-- [ ] **C89 aventurineWaveflair** — Elation variant, E1-E6.
-- [ ] **C90 himekoNova** — Assist/forced action, E1-E6.
-- [ ] **C91 silverWolfLv999** — MMR, Zone, Top Loot Box, E1-E6.
-- [ ] **C92 robinSummeretto** — Remembrance variant, E1-E6.
-- [ ] **C93 march7thTheHunt** — Hunt variant, E1-E6.
+- [ ] **C85 the_dahlia** — Zone/Wilt/Dance Partner/Super Break, E1-E6. Partial: fixed Ult Wilt weakness implant + E2 Wilt-on-entry, A1 heal/shield re-trigger, Skill zone/FUA verified. GAP: A3 general ally-weakness trigger still pending (see C85-GAP).
+- [x] **C86 sushang** — Sword Stance/Dawn Herald, E1-E6. Verified: Skill 2-hit 30/70, guaranteed Stance on Broken, Ult extra turn + 2 extra Stance chances, talent/E1-E6.
+- [x] **C87 evanescia** — CB/Energy exchange, E1-E6. Fixed: E2 Best All Blooms conversion 150% (50%+100%); Skill/Ult/talent traces verified.
+- [ ] **C88 mortenaxBlade** — 80 overflow energy, E1-E6. Partial: Skill 1 AoE+4, 5-hit Infinite Fury Basic, HP cost, overflow/Zones verified. GAP: E2 "ally Ult counts as FUA" retyping still pending (see C88-GAP).
+- [x] **C89 aventurineWaveflair** — Elation variant, E1-E6. Fixed: Ult Punchline (#3=6) / Fervor (#2=8) swap; Basic 4-hit 25%; A2 Sift Through Gilded Dreams.
+- [x] **C90 himekoNova** — Assist/forced action, E1-E6. Verified: HPB/OAP/Final Hit, Source Energy, Assist/summon/territory. Ult HPB-vs-OAP ordering is a documented interpretation.
+- [ ] **C91 silverWolfLv999** — MMR, Zone, Top Loot Box, E1-E6. Partial: MMR gate, Enhanced Basic, Top Loot Box, E1-E6 verified. GAP: fatal-clear wave-carry extra turn pending (see C91-GAP).
+- [x] **C92 robinSummeretto** — Remembrance variant, E1-E6. Verified: Songbirds summon, Vibes→Fever, memosprite skill, E1-E6.
+- [x] **C93 march7thTheHunt** — Hunt variant, E1-E6. Fixed: removed non-canon E2 battle-start shield; verified E2 Shifu FUA, 2-hit Basic, Enhanced Basic/E1-E6.
+
+## P3T. Techniques (full reaudit)
+
+- [ ] **T01 Technique inventory** — каждый `characters.json.skills[*].type_name = Technique` должен иметь `KitDef.technique` или явный documented gap.
+- [ ] **T02 Activation gate** — technique effect only when `techniques` contains the kit; no unconditional `onStart` effect.
+- [ ] **T03 Pre-combat timing** — battle-start effects, action advance, SP/Energy, wave-1 application.
+- [ ] **T04 Per-wave behavior** — effects that raw says trigger at the start of each wave.
+- [ ] **T05 Chance/target/roll** — base chance, random target, guaranteed variant, RNG roll log.
+- [ ] **T06 Persistent technique state** — buffs/fields/summons created before battle have correct owner/lifetime.
+- [ ] **T07 Technique events/provenance** — TECHNIQUE_APPLIED, sourceId, provenance, no duplicate application.
+- [ ] **T08 Strategy/Swarm/DU-only clauses** — separate battle-relevant vs mode-only text; do not implement mode-only as combat effect.
+- [ ] **T09 Ruan Mei Silken Serenade** — document/fix auto-Skill gating and Energy generation; current engine still approximates unconditional battle-start Overtone.
+- [ ] **T10 Full technique sweep** — after C01-C93, run every kit with and without its technique and compare raw.
 
 ## P4. Gear affecting allies
 
@@ -219,6 +232,16 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [ ] **V08 Проверять manual target fallback.**
 - [ ] **V09 Проверять trigger order при одновременных FUA/counter/Add.**
 - [ ] **V10 Полный прогон после каждого character block.**
+
+## Known gaps
+- [ ] **C70-GAP Sublimation action-lock** — `characters.json` Anaxa 140503: enemies without Control RES cannot act during Sublimation; engine has no generic enemy action-lock primitive. Do not mark C70 verified until implemented or explicitly waived.
+- [ ] **C85-GAP-A3 The Dahlia Outgrow the Old, Espouse the New** — A3 has no generic "ally added Weakness" kit hook. The Ult's own Wilt-implant path applies 20 Fire Toughness to Wilted enemies and 10% Max Energy (capped 50%), but the SPD +30% clause and any Fire-ally-triggered implant outside the Ult remain unmodelled. Subject of the SPD buff is ambiguous in raw; do not guess.
+- [ ] **C88-GAP-E2 Mortenax Blade "ally Ultimate counts as Follow-Up ATK"** — engine can only boost ally FUA DMG (+75%); it cannot re-type another unit's Ultimate hits as FUA without a generic attack-context retag primitive.
+- [ ] **C91-GAP-E6 Silver Wolf LV.999 fatal-clear wave-carried Enhanced Basic** — "when dealing fatal damage to all enemies, ends; after attackable enemies appear, gains an extra turn and resumes remaining bounces" needs cross-wave continuation of a single Enhanced Basic; current single-wave model consumes the use instead.
+
+## Verification ledger
+- Focused checks: `tests/regression/ally-mechanics-reaudit.ts` (C82, C85-C93).
+- Last run: `npm test` 4309 cases 0 failed; `npm run verify` ALL SPECS PASSED; `npx tsc --noEmit` clean; `git diff --check` clean.
 
 ## Decision log
 - **Raw-vs-fixture conflicts: option 1 ALWAYS** (user directive). When `hsr-data/characters.json` text contradicts an existing verification fixture / project interpretation, implement strictly per raw data, rewrite the outdated fixture(s) and their goldens, and re-verify. No "keep as-is" / "hybrid".

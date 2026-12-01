@@ -1,0 +1,13 @@
+{
+  "checkId": "C66.EXEC.001",
+  "task": "C66 boothill — Pocket Trickshot, break, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Boothill skills 131501-131508, ranks 1-6, bonus_abilities",
+  "expected": "Basic 30/70, Enhanced Basic 6×1/6, Ult 20/80, Standoff/Trickshot, Talent Break 3 instances, E1-E6, A1-A3.",
+  "actual": "Added raw hit splits for Basic/Enhanced Basic/Ultimate and Talent Break as 3 instances (20/20/60); reaudited Standoff/Trickshot/E1-E6. Boothill verify 59/59.",
+  "deviation": "Multi-hit Basic/Enhanced Basic/Ult were emitted as one digit; Talent Break as one instance.",
+  "rootCause": "Boothill hit opts lacked split arrays; talentBreak emitted one break.",
+  "fix": "Added splits and 3 break instances; updated specs/goldens.",
+  "verification": ["rtk npm run verify -- boothill: 59/59", "rtk npm run verify: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean"],
+  "status": "verified"
+}

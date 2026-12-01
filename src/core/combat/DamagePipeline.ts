@@ -103,20 +103,22 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     if (frac && frac.length > 1) return this.hitSplit(attacker, target, o, frac, scope, ability)
     const ctx: AttackContext = { attacker, target, o, frac: 1, first: true, last: true, multi: false, scope, ability, hitIndex: 1 }
     const part = this.hitDigit(ctx)
-    this.hitPost(ctx, part.dmg, part.crit)
+    this.hitPost(ctx, part.dmg, part.crit, part.nonOverflow)
     return part.dmg
   }
 
   hitSplit(attacker: Unit, target: Unit, o: HitOpts, frac: number[], scope: AttackScope, ability: AbilityType): number {
     let dmg = 0
     let crit = false
+    let nonOverflow = 0
     for (let i = 0; i < frac.length; i++) {
       if (target.dead) break
       const part = this.hitDigit({ attacker, target, o, frac: frac[i], first: i === 0, last: i === frac.length - 1, multi: true, scope, ability, hitIndex: i + 1 })
       dmg += part.dmg
       crit = crit || part.crit
+      nonOverflow += part.nonOverflow
     }
-    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability, hitIndex: 1 }, dmg, crit)
+    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability, hitIndex: 1 }, dmg, crit, nonOverflow)
     return dmg
   }
 
@@ -130,7 +132,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
   }
 
   /** resolve a single visible digit of an attack (base + frac, its own crit roll). */
-  private hitDigit(ctx: AttackContext): { dmg: number; crit: boolean } {
+  private hitDigit(ctx: AttackContext): { dmg: number; crit: boolean; nonOverflow: number } {
     const { attacker } = ctx
     // A buff-inheriting summon uses ALL of its owner's buffs and stats while it deals damage.
     // Swap the merged array in for the duration of the computation so every read inside
@@ -149,7 +151,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     finally { if (owner) attacker.buffs = ownBuffs }
   }
 
-  private hitDigitInner(ctx: AttackContext): { dmg: number; crit: boolean } {
+  private hitDigitInner(ctx: AttackContext): { dmg: number; crit: boolean; nonOverflow: number } {
     const { attacker, target, o, frac, first, last, multi, hitIndex } = ctx
     const elem = o.elem ?? attacker.elem
     const scaleStat = o.scaleStat ?? 'atk'
@@ -187,6 +189,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     // the shared shield hull, so a data-driven enemy ability/counter hitting an ally is absorbed by
     // March 7th-style shields exactly like a basic attack (TurnManager.enemyHit).
     const applied = target.side === 'enemy' ? routeEnemyDamage(this.s, target, r.dmg) : absorbWithShields(this.s, target, r.dmg)
+    const hpBefore = target.hp
     target.hp -= applied
     if (L.on) {
       L.beginDamage()
@@ -222,11 +225,11 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     }
     L.emit({ type: 'HIT_END', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, attackType: o.type ?? 'skill', element: elem, payload: { amount: r.dmg, hpAfter: target.hp, dead: target.hp <= 0 } })
     o.onAfterHit?.(target, hitIndex)
-    return { dmg: r.dmg, crit: r.crit }
+    return { dmg: r.dmg, crit: r.crit, nonOverflow: Math.min(applied, Math.max(0, hpBefore)) }
   }
 
   /** once-per-attack effects run once after the (possibly multi-digit) hit resolves. */
-  private hitPost(ctx: AttackContext, dmg: number, crit: boolean): void {
+  private hitPost(ctx: AttackContext, dmg: number, crit: boolean, appliedDmg?: number): void {
     const { attacker, target, o, multi } = ctx
     if (target.side === 'enemy') consumeEnemyBarrier(this.s, target)
     const ent = target.dots.find(d => d.kind === 'Entanglement')
@@ -249,8 +252,8 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
 if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 10)
     if (target.hp <= 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
-      if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg)
-      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill)
+      if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg, appliedDmg)
+      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg)
     }
     // §61 — enemy Counter state: a SINGLE-target ally-character attack on a countering enemy
     // makes it act immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect").

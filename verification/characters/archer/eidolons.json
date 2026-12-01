@@ -251,7 +251,7 @@
     {
       "id": "arc_e1_locked",
       "layer": "interactions",
-      "claim": "Below E1 the solo rotation restores exactly 5 Skill Points (5 Basic ATK uses, n=1 each). E1's +2 SP refund needs 3 Skills within one turn; without a SP source the Circuit Connection chains break at 2 Skills per turn (canon 101502 'insufficient to use Skill again' exits the state), so the gate is not reached at E0-E5.",
+      "claim": "Below E1 the solo rotation restores exactly 3 SP (3 Basic ATK uses). Canon 101502 exits Circuit when the next 2-SP Skill cannot be paid, so the 3-Skills-in-one-turn E1 gate is unreachable solo.",
       "fixtures": [
         "e0"
       ],
@@ -261,7 +261,7 @@
           "type": "SP_GAIN",
           "source": "Archer"
         },
-        "value": 5
+        "value": 3
       }
     },
     {
@@ -464,7 +464,7 @@
       "fixtures": [
         "e6"
       ],
-      "claim": "E1 'The Unreached Dream' refund is observable once SP lets a chain reach 3 Skills in one turn: at the E6 rung (cumulative E1+E6, E6 recovers 1 SP each turn start) exactly one n=2 SP_GAIN event fires from the 3-Skill combo.",
+      "claim": "Solo E6 still cannot reach 3 Skills in one turn with 2-SP-per-cast canon; E1 refund needs an external SP source, so no n=2 SP_GAIN fires in this fixture.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -474,7 +474,7 @@
             "n": 2
           }
         },
-        "value": 1
+        "value": 0
       }
     }
   ],

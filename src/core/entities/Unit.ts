@@ -116,6 +116,8 @@ export interface Unit {
   aggro?: number
   /** cannot be targeted by anything (Cyrene Demiurge): only team/zone buffs (no turn duration) reach it */
   untargetable?: boolean
+  /** backup unit (Netherwing 1140703): enemies cannot actively target it; AoE may still reach it */
+  backup?: boolean
   /**
    * A SUMMON (Lightning-Lord, Numby, Souldragon, Fuyuan) uses ALL of its owner's buffs and
    * stats while it deals damage — `Summon.md`: "When they deal damage, they use the current

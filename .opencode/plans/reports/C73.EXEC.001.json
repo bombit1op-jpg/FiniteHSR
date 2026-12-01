@@ -1,0 +1,13 @@
+{
+  "checkId": "C73.EXEC.001",
+  "task": "C73 cyrene — Recollection, zone, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Cyrene skills 141501-141519, memosprite, ranks 1-6, bonus_abilities",
+  "expected": "Recollection 24/12, Zone True DMG, Demiurge, Future, Ripples, E1-E6, A1-A3.",
+  "actual": "Code audit: Basic/Skill/Ult Recollection costs, Zone, Demiurge, Future consumption, A1-A3 and E1/E2/E6 paths match raw. Cyrene verify 57/57.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "No production change.",
+  "verification": ["rtk npm run verify -- cyrene: 57/57", "rtk npx --no-install tsc --noEmit: clean", "rtk git diff --check: clean"],
+  "status": "verified"
+}

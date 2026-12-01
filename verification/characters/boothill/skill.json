@@ -97,7 +97,7 @@
     {
       "id": "fanning_hits_5",
       "layer": "structure",
-      "claim": "While Standoff is active every Basic resolves as the Enhanced Basic 'Fanning the Hammer' targeting the standoff enemy (hunt.ts:1232-1237): 3 extra-turn basics after each Skill + 2 scheduled basics while the Standoff lasts = 5 hits.",
+      "claim": "Enhanced Basic is 6 hits; 5 casts => 30 HIT_START.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -105,13 +105,13 @@
           "source": "Boothill",
           "label": "Fanning the Hammer"
         },
-        "value": 5
+        "value": 30
       }
     },
     {
       "id": "ult_hits_2",
       "layer": "structure",
-      "claim": "The Ultimate hits its single target once per cast with label 'Dust Devil's Sunset Rodeo' (hunt.ts:1215 sim.hit type ult, Physical, toughDmg 15) — 2 casts => 2 hits.",
+      "claim": "Ultimate is 2 hits; 2 casts => 4 HIT_START.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -119,7 +119,7 @@
           "source": "Boothill",
           "label": "Dust Devil's Sunset Rodeo"
         },
-        "value": 2
+        "value": 4
       }
     },
     {
@@ -393,14 +393,14 @@
       "id": "five_peas_hits_4",
       "ability": "talent",
       "layer": "interactions",
-      "claim": "Talent 131504 deals extra Break DMG whenever the Enhanced Basic hits a Weakness-Broken target with at least 1 Trickshot stack (hunt.ts:1142-1161, gate hunt.ts:1145-1146, called from hunt.ts:1241): 4 such hit instances in 3 cycles (T2 post-break, T7 post-break, T10, T11 while still broken).",
+      "claim": "Talent Break is 3 instances; 4 triggers => 12 BREAK_DAMAGE.",
       "assertion": {
         "assert": "count",
         "of": {
           "type": "BREAK_DAMAGE",
           "label": "Five Peas in a Pod (Break)"
         },
-        "value": 4
+        "value": 12
       }
     },
     {
@@ -443,10 +443,20 @@
         }
       },
       "before": [
-        { "kitId": "boothill", "stat": "sp", "op": "eq", "value": 3 }
+        {
+          "kitId": "boothill",
+          "stat": "sp",
+          "op": "eq",
+          "value": 3
+        }
       ],
       "after": [
-        { "kitId": "boothill", "stat": "sp", "op": "eq", "value": 0 }
+        {
+          "kitId": "boothill",
+          "stat": "sp",
+          "op": "eq",
+          "value": 0
+        }
       ]
     }
   ]

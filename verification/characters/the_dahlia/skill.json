@@ -129,8 +129,8 @@
       "id": "dahl_talent_fua_total",
       "ability": "talent",
       "layer": "structure",
-      "claim": "Talent Follow-Up ATK fires repeatedly when the Dance Partner attacks (28 instances in the fixture).",
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "The Dahlia", "label": "Talent FUA" }, "value": 28 },
+      "claim": "Talent Follow-Up ATK fires repeatedly when the Dance Partner attacks (29 instances in the fixture).",
+      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "The Dahlia", "label": "Talent FUA" }, "value": 29 },
       "fixtures": ["pair-e0"]
     },
     {

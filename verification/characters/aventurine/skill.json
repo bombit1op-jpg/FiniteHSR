@@ -192,9 +192,9 @@
     {
       "id": "av_e6_stag",
       "layer": "interactions",
-      "claim": "E6 Stag Hunt Game grants Aventurine +50% DMG per shielded ally (av_e6).",
+      "claim": "E6 counts only shielded teammates; the solo e6-stag fixture has none, so av_e6 is absent.",
       "fixtures": ["e6-stag"],
-      "assertion": { "assert": "buff", "id": "av_e6" }
+      "assertion": { "assert": "noBuff", "id": "av_e6" }
     }
   ]
 }

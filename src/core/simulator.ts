@@ -133,6 +133,8 @@ cfg: SimConfig
   readonly logger: BattleLogger
   rngf: () => number
   private uid = 0
+  /** depth of a free action (Cerydra Coup de Main copy): SP costs are no-ops while > 0. */
+  private freeActionDepth = 0
   /** pressed-ability context per acting unit, set around `performAbility` and read by the damage
    *  pipeline to tag hits that belong to a specific ability even after a damage-type retype. */
   private pressedAbilityByUnit = new Map<string, AbilityType>()
@@ -329,9 +331,13 @@ cfg: SimConfig
     }
   }
   gainSp(n: number): void { this.res.gain(n) }
-  spendSp(n: number): boolean { return this.res.spend(n) }
+  /** true while a free action (Cerydra Coup de Main copy) is resolving. */
+  inFreeAction(): boolean { return this.freeActionDepth > 0 }
+  spendSp(n: number): boolean { return this.inFreeAction() ? true : this.res.spend(n) }
   drainSp(n: number): void { this.res.drain(n) }
-  spendEquivalentSp(n: number, resource: string): boolean { return this.res.spendEquivalentSp(n, resource) }
+  spendEquivalentSp(n: number, resource: string): boolean {
+    return this.inFreeAction() ? true : this.res.spendEquivalentSp(n, resource)
+  }
 
   // see Lifecycle: account/interceptLoss/revive/kill are delegates kept for the SimApi; buff and DoT apply/expire delegate to BuffSystem/DotSystem
   // surface all 93 kits code against.
@@ -596,9 +602,17 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
   // ---------- events ----------
   // dispatch lives in EventBus; these one-liners keep the SimApi surface kits/gear/probes code against
   fireGear(kind: 'onAfterSkill' | 'onAfterUlt' | 'onKill', u: Unit, extra?: Unit, outOfTurn = false): void { this.events.fireGear(kind, u, extra, outOfTurn) }
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean): void { this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill) }
-  fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number): void { this.events.fireAdditionalDamage(attacker, target, dmg) }
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number): void { this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg) }
+  fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void { this.events.fireAdditionalDamage(attacker, target, dmg, appliedDmg) }
   fireElationSkill(u: Unit, identity?: string): void { this.events.fireElationSkill(u, identity) }
+  /** Use another unit's Elation Skill once (TB Elation Ultimate), optionally with a fixed Punchline pool. */
+  elationSkillOf(u: Unit, fixedPunchline?: number): void {
+    const kit = u.kitId ? this.kits.get(u.kitId) : undefined
+    if (!kit?.onAhaInstant) return
+    const prev = this.ahaFixedP
+    this.ahaFixedP = fixedPunchline
+    try { kit.onAhaInstant(this, u, this.rt(u)) } finally { this.ahaFixedP = prev }
+  }
   fireAhaInstant(): void { this.events.fireAhaInstant() }
   fireAllyTurnStart(ally: Unit): void { this.events.fireAllyTurnStart(ally) }
   fireAllyUlt(ally: Unit): void { this.events.fireAllyUlt(ally) }
@@ -685,6 +699,43 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
     this.log(`>> ${u.name}'s Extra Turn cancelled (${reason})`)
   }
 
+  /** target used by Skill `onAfterSkill` gear hooks (mirrors TurnManager.skillGearTarget). */
+  private skillGearTarget(): Unit | undefined {
+    const t = this.lastAbilityTarget
+    if (t && t !== 'team') return t
+    return this.lastHitTarget
+  }
+
+  /** §P5b Cerydra Coup de Main: execute the already-decided action as a free follow-up copy.
+   *  Gets its own action/ability identity and does not pay SP (the original Extra Turn still does).
+   *  A carrier runtime flag prevents the copy from being re-hijacked by Coup de Main. */
+  performActionCopy(u: Unit, action: Action, label = 'Coup de Main'): void {
+    if (u.dead) return
+    const kit = this.kits.get(u.kitId!)
+    if (!kit) return
+    const ctx = this.rt(u)
+    const prevCopy = ctx.coupCopyAction === true
+    const parentActionId = this.logger.getActionContext()?.combatActionId
+    this.logger.startFollowUpAttack(parentActionId, {
+      source: u.name,
+      sourceId: u.id,
+      abilityName: label,
+      provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name },
+    })
+    ctx.coupCopyAction = true
+    this.freeActionDepth++
+    try {
+      this.newAttack()
+      this.performAbility(kit, u, action, ctx)
+      if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
+    } finally {
+      this.freeActionDepth--
+      ctx.coupCopyAction = prevCopy
+      this.logger.endFollowUpAttack()
+    }
+    if (!u.dead) this.fireAllyMemospriteAct(u)
+  }
+
 /** §P5 re-issue an already-decided action as an Extra Turn, at the current timeline point.
  *  No further timeline action is granted (`av` untouched) and the kit-specific free-action
  *  semantics of `inExtraTurn` are deliberately NOT inherited — the re-issued action pays its own
@@ -716,8 +767,14 @@ applyWeakness(source: Unit, target: Unit, elem: Elem): void {
       })
       pushed = true
       this.logger.emit({ type: 'EXTRA_TURN', target: u.name, targetId: u.id, sourceId: u.id, payload: { extra: true, ability: 'Re-issued Action' } })
+      this.logger.emit({
+        type: 'ABILITY_USED', source: u.name, sourceId: u.id,
+        payload: { action: action.kind, actionKind: action.kind, extra: true, reissued: true },
+      })
 
+      this.newAttack()
       this.performAbility(kit, u, action, ctx)
+      if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
     } finally {
       if (pushed) this.logger.popActionContext()
       ctx.extraRelease = prevExtraRelease

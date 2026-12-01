@@ -328,9 +328,9 @@
     {
       "id": "jiaoqiu_e6_respen",
       "layer": "interactions",
-      "claim": "E6 adds a target-side resAll mod to jq_roast (Ashen Roast All-Type RES -3% per stack, 8 stacks → -0.24).",
+      "claim": "E6 adds a target-side resAll mod to jq_roast (Ashen Roast All-Type RES -3% per stack, cap 9 stacks → -0.27).",
       "fixtures": ["e6"],
-      "assertion": { "assert": "buffStat", "id": "jq_roast", "stat": "resAll", "value": -0.24 }
+      "assertion": { "assert": "buffStat", "id": "jq_roast", "stat": "resAll", "value": -0.27 }
     },
     {
       "id": "jiaoqiu_e1_custom",

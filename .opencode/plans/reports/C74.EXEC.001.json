@@ -1,0 +1,13 @@
+{
+  "checkId": "C74.EXEC.001",
+  "task": "C74 saber — energy/ult spam, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Saber skills/101407: Technique grants ATK 35% for 2 turns and +2 Core Resonance only after Technique use",
+  "expected": "Technique effects must be gated by actual Technique activation.",
+  "actual": "Moved saber_tech ATK buff and +2 Core Resonance from unconditional onStart to KitDef.technique; battle-start CR is now only talent_a8. Saber fixtures set techniques:[saber]; verify 60/60.",
+  "deviation": "Technique effect was applied unconditionally at battle start.",
+  "rootCause": "Saber onStart always added saber_tech and +2 CR.",
+  "fix": "Added technique.apply, removed unconditional buff/+2 CR, set fixture techniques and refreshed goldens.",
+  "verification": ["rtk npx --no-install tsc --noEmit: clean", "rtk npm run verify -- saber: 60/60", "rtk npm run verify -- saber --golden: intentional refresh"],
+  "status": "verified"
+}

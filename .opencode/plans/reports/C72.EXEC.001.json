@@ -1,0 +1,13 @@
+{
+  "checkId": "C72.EXEC.001",
+  "task": "C72 evernight — memosprite, Rime, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Evernight skills 141301-141309, memosprite, ranks 1-6, bonus_abilities",
+  "expected": "Evey maxHP/SPD, Skill HP cost and memosprite CRIT DMG, Ult Darkest Riddle, Memoria threshold/CC cleanse, E1 enemy-count DMG, E2 +40% CD/+2 Memoria/+2 Charge, E3/E5 levels, E4 WBE, E6 RES PEN/Memoria return.",
+  "actual": "Code audit + verify: E1 values 120/125/130/150%, E2 +0.4 critDmg and +2 Memoria/Charge, E4 +25% WBE, E6 +20% resPen and 30% Memoria return; Evey HP/SPD/summon/Dream paths match raw. Evernight verify 69/69.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "No production change.",
+  "verification": ["rtk npm run verify -- evernight: 69/69", "rtk npx --no-install tsc --noEmit: clean", "rtk git diff --check: clean"],
+  "status": "verified"
+}

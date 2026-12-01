@@ -1,0 +1,13 @@
+{
+  "checkId": "C83.EXEC.001",
+  "task": "C83 pearl — Elation, Archetype, Deep Learning, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Pearl 150301-150320 + ranks",
+  "expected": "DEF-scaling Basic/Skill/Enhanced Basic, Repellency CB shield, Deep Learning charges, Archetype advance/extra turn, Elation Skill, E1-E6, Technique.",
+  "actual": "Code inspected: Basic/Skill/Ult, Repellency, Deep Learning enhanced Basic and heal, Archetype selection/advance/extra turn, Dissolve Reason, E1/E2/E4/E6, Technique. No raw-confirmed deviation.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "No production change.",
+  "verification": ["rtk npm run verify -- pearl: 49/49"],
+  "status": "verified"
+}

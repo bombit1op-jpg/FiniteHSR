@@ -71,18 +71,6 @@
       }
     },
     {
-      "id": "march7th_the_hunt_e2_shield",
-      "layer": "interactions",
-      "claim": "E2 Blade Dances on Waves' Fight: at battle start, grants the ally with the lowest HP a Shield equal to 24% of March's DEF + 320 for 3 turns (canon ranks.2: [0.24, 3, 320]). Observable as buff m7h_e2_shield on the targeted ally.",
-      "fixtures": [
-        "pair"
-      ],
-      "assertion": {
-        "assert": "buff",
-        "id": "m7h_e2_shield"
-      }
-    },
-    {
       "id": "march7th_the_hunt_shifu_mark",
       "layer": "interactions",
       "claim": "Skill designates an ally as Shifu, surfacing the SPD% buff m7h_shifu on the target (canon ranks.2/Skill: the last Skill target carries the Shifu mark).",

@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Fugue|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|-|Fugue|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Fugue|-|-|-",
   "ACTION_ADVANCE|Fugue|Fugue|-|- [0.4,51.7241]",
   "DEBUFF_APPLIED|-|Ice Edge|-|- [1,2]",

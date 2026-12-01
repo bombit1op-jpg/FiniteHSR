@@ -1,0 +1,16 @@
+{
+  "checkId": "C87.STAT.002",
+  "task": "C87 evanescia - E2 Best All Blooms conversion",
+  "layer": "STAT",
+  "rawRef": "hsr-data/characters.json#/80 ranks R2: when the Watch All Revels / Best All Blooms CB-gain trace triggers, she additionally gains CB equal to 50% / 100% of the CB gained this time.",
+  "expected": "Base B1 and B3 convert 50%. E2 adds 50% to B1 (total 100%) and 100% to B3 (total 150%).",
+  "actual": "onCbGain uses convRate (E2 -> 100%); onCbEnd now uses convEndRate (E2 -> 150%). Probe: 100 CB ended produces 50 at E0 and 150 at E2.",
+  "deviation": "E2 used the same 100% for Best All Blooms, under-crediting 50%.",
+  "rootCause": "src/core/kits/elation.ts evanesciaKit.onCbEnd reused convRate.",
+  "fix": "Added convEndRate() and used it in onCbEnd.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C87.STAT.001/002 (pass)",
+    "npm run verify -- evanescia: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

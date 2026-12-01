@@ -10,6 +10,7 @@
   "BUFF_APPLIED|-|Aventurine • Waveflair|-|- [1]",
   "BUFF_APPLIED|-|Aha|-|- [1,Infinity]",
   "BATTLE_START|-|-|-|- [1,1,7]",
+  "BUFF_APPLIED|-|Aventurine • Waveflair|-|- [1,Infinity]",
   "RESOURCE_CHANGED|Aventurine • Waveflair|Aventurine • Waveflair|-|- [1,20,20,3]",
   "TECHNIQUE_APPLIED|Aventurine • Waveflair|-|-|-",
   "HIT_START|Aventurine • Waveflair|Ice Edge|Make Waves in Still Waters|basic [1,10,30,485,5000000]",

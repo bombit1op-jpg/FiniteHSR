@@ -379,6 +379,6 @@
   "ENERGY_LOSS|Clara|-|-|- [0,110]",
   "ENERGY_GAIN|Clara|Clara|-|- [0,110,5,5]",
   "ACTION_END|Clara|-|-|-",
-  "BATTLE_END|-|-|-|- [0,0,1,16,3,350,59,59717]"
+  "BATTLE_END|-|-|-|- [0,0,1,16,3,350,59717,68]"
  ]
 }

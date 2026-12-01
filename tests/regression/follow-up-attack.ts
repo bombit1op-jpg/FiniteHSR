@@ -188,7 +188,7 @@ export default function (): Case[] {
   kafka6.newAttack()
   kafka6.hit(k6Ally, k6Foe, { type: 'basic', mult: 0.01, label: 'P30 after ult' })
   const k6Starts = fuaStarts(eventsSince(kafka6, k6At), k6.id)
-  cases.push(t.eq('P1.30.EXEC.005 — Kafka E6 does not restore a Talent FUA charge', k6Starts.length, 2))
+  cases.push(t.eq('P1.30.EXEC.005 — Kafka A6 restores one Talent FUA charge after Ult; E6 adds no extra restore', k6Starts.length, 3))
 
   const xueyi = mk([{ kitId: 'xueyi', stats }], mob({ hp: 1e9, weaknesses: ['Quantum'] }))
   const xyFoe = foesOf(xueyi)[0]!

@@ -1,0 +1,16 @@
+{
+  "checkId": "C89.HIT.001",
+  "task": "C89 aventurine_waveflair - Basic ATK hit shape",
+  "layer": "HIT",
+  "rawRef": "hsr-data/characters.json#/87/skills/151301 notes: 'DMG is dealt in 4 hits. Distribution 25% + 25% + 25% + 25%.'",
+  "expected": "Basic ATK resolves as 4 hits of 25%.",
+  "actual": "Basic now passes split [0.25,0.25,0.25,0.25]; probe sees four HIT_START fracs.",
+  "deviation": "Basic was a single hit.",
+  "rootCause": "src/core/kits/elation.ts aventurineWaveflairKit.perform basic had no split.",
+  "fix": "Added the 4-hit split.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C89.HIT.001 (pass)",
+    "npm run verify -- aventurine_waveflair: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

@@ -712,7 +712,7 @@ export const danhengpermanKit: KitDef = {
 const BLIND_BET_CAP = 10
 const BLIND_BET_THRESHOLD = 7
 /** A3 Bingo!: FW shield = 7% DEF + 96; teammate-FUA trigger cap 3 per turn. */
-const BINGO_DEF = 0.07
+const BINGO_DEF = 0.072
 const BINGO_FLAT = 96
 const BINGO_MAX = 3
 /** the 6 crit-eligible damage types (Unnerved CRIT-DMG-taken, same lane as gear.ts) */
@@ -753,12 +753,13 @@ function addFw(sim: SimApi, u: Unit, ctx: KitRuntime, ally: Unit, val: number): 
     ex.turns = turns
     return
   }
+  const mods: { stat: StatKey; value: number }[] = [{ stat: 'effRes', value: mult('aventurine', 'talent_a4', lv.talent) }]
+  if (eid >= 1) mods.push({ stat: 'critDmg', value: 0.20 })
   sim.addBuff(ally, {
     id: 'fort_wager', name: 'Fortified Wager',
-    mods: [{ stat: 'effRes', value: mult('aventurine', 'talent_a4', lv.talent) }],
+    mods,
     shield: val, sourceId: u.id, turns, maxStacks: 2,
   })
-  if (eid >= 1) sim.addBuff(ally, { id: 'av_e1', name: "Prisoner's Dilemma", mods: [{ stat: 'critDmg', value: 0.20 }] })
 }
 
 function grantShield_aventurine(sim: SimApi, u: Unit, ctx: KitRuntime, label: string): void {
@@ -797,7 +798,7 @@ function addBlindBet(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
   sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Roulette Shark FUA' })
   try {
-    sim.hitRandom(u, hits, { type: 'fua', elem: 'Imaginary', flat: defBase(sim, u, mult('aventurine', 'talent_a3', lv.talent)), toughDmg: 10 / 3, label: "Roulette Shark FUA" })
+    sim.hitRandom(u, hits, { type: 'fua', elem: 'Imaginary', scaleStat: 'def', mult: mult('aventurine', 'talent_a3', lv.talent), toughDmg: 10 / 3, label: "Roulette Shark FUA" })
     sim.log(`Aventurine: Blind Bet ${BLIND_BET_THRESHOLD} → FUA ×${hits}`)
     bingoShield(sim, u, ctx)
   } finally {
@@ -835,7 +836,7 @@ export const aventurineKit: KitDef = {
     ;(sim.rt(u) as { bingoCount?: number }).bingoCount = 0
     if (((ctx.eidolon as number) ?? 0) < 6) return
     // E6 Stag Hunt Game: +50% DMG per shielded ally, cap +150% (ranks#6), refreshed on his turn
-    const shielded = sim.allies(u.side).filter(a => a.kind === 'char' && hasShield(a)).length
+    const shielded = sim.allies(u.side).filter(a => a.kind === 'char' && a.id !== u.id && hasShield(a)).length
     sim.removeBuff(u, 'av_e6')
     const v = Math.min(1.5, 0.5 * shielded)
     if (v > 0) sim.addBuff(u, { id: 'av_e6', name: 'Stag Hunt Game', mods: [{ stat: 'dmgAll', value: v }] })
@@ -879,12 +880,12 @@ export const aventurineKit: KitDef = {
       // Ult: Random 1-7 Blind Bet (may trigger the Talent FUA) + Unnerved (CRIT DMG taken +15%) + Imaginary DEF DMG
       const gain = 1 + sim.rngInt(7)
       addBlindBet(sim, u, ctx, gain)
-      const t = sim.livingEnemiesOf(u)[0]
+      const t = manualTarget(sim, action, sim.livingEnemiesOf(u)[0])
       if (t) {
         const cd = mult('aventurine', 'ult_a3', lv.ult)
         const mods = CRIT_TYPES.map(ty => ({ stat: `critDmgTaken:${ty}` as StatKey, value: cd }))
         sim.addBuff(t, { id: 'unnerved', name: 'Unnerved CRIT DMG taken+', mods, debuff: true, turns: mult('aventurine', 'ult_a4', lv.ult) })
-        sim.hit(u, t, { type: 'ult', elem: 'Imaginary', flat: defBase(sim, u, mult('aventurine', 'ult_a2', lv.ult)), toughDmg: 30, label: 'Roulette Shark' })
+        sim.hit(u, t, { type: 'ult', elem: 'Imaginary', scaleStat: 'def', mult: mult('aventurine', 'ult_a2', lv.ult), toughDmg: 30, label: 'Roulette Shark' })
         sim.log(`${u.name} Ult: +${gain} Blind Bet, Unnerved + CRIT DMG`)
       }
       // E1: ult also grants FW shield
@@ -900,9 +901,9 @@ export const aventurineKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = sim.livingEnemiesOf(u)[0]
+    const t = manualTarget(sim, action, sim.livingEnemiesOf(u)[0])
     if (t) {
-      sim.hit(u, t, { type: 'basic', elem: 'Imaginary', flat: defBase(sim, u, mult('aventurine', 'basic', lv.basic)), toughDmg: 10, label: 'Straight Bet' })
+      sim.hit(u, t, { type: 'basic', elem: 'Imaginary', scaleStat: 'def', mult: mult('aventurine', 'basic', lv.basic), toughDmg: 10, label: 'Straight Bet' })
       // E2: basic reduces target All-RES by 12%
       if (eid >= 2) sim.addBuff(t, { id: 'av_e2', name: 'Bounded Rationality All-RES↓', mods: [{ stat: 'resAll', value: -0.12 }], debuff: true, turns: 3 })
     }
@@ -1037,7 +1038,7 @@ export const trailblazerPreservationKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     addMagmaWill(sim, u, 1)
-    sim.hit(u, t, { type: 'basic', elem: 'Fire', mult: mult('trailblazer_preservation', 'basic', lv.basic), toughDmg: 10, label: 'Ice-Breaking Light' })
+    sim.hit(u, t, { type: 'basic', elem: 'Fire', mult: mult('trailblazer_preservation', 'basic', lv.basic), toughDmg: 10, label: 'Ice-Breaking Light', split: [0.5, 0.5] })
     // E1: normal basic +25% DEF fire
     if (eid >= 1) {
       const extraDef = Math.round(effDef(u) * 0.25)

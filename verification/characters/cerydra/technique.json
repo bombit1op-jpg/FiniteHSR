@@ -59,6 +59,20 @@
           "source": "Cerydra"
         }
       }
+    },
+    {
+      "id": "cerydra_tech_self_merit",
+      "ability": "technique",
+      "layer": "interactions",
+      "claim": "Raw 141207: after using the Technique Cerydra gains Military Merit; with no other active character the auto-Skill targets Cerydra herself (cerydra_atk on Cerydra).",
+      "fixtures": [
+        "tech-cerydra"
+      ],
+      "assertion": {
+        "assert": "buff",
+        "id": "cerydra_atk",
+        "target": "Cerydra"
+      }
     }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "checkId": "C92.EXEC.001",
+  "task": "C92 robin_summeretto - full reaudit",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/86: Skill summons Summer Songbirds (70% Max HP, 180% SPD); Vibes 6/12 add Drummie/Paddie; 3 members start Fever with a Zone (DEF ignore 15% + Vibes x0.5%), countdown SPD 140; Memosprite Skill Chirrup Quartet 210% Max HP; E1-E6.",
+  "expected": "Summon, Vibes thresholds, Fever start, memosprite skill, E1-E6.",
+  "actual": "src/core/kits/remembrance.ts robinSummerettoKit matches: summon at skill, Vibes 6/12 -> 2/3 members, startFever at 3, countdown SPD 140, Chirrup Quartet, E1-E6. Probe: bird exists after Skill; second Skill reaches 12 Vibes and fever = true.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C92.EXEC.001/002 (pass)",
+    "npm run verify -- robin_summeretto: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

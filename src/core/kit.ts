@@ -29,7 +29,7 @@ const TRAILBLAZE_COMPANIONS = new Set([
 
 export const isTrailblazeCompanion = (kitId: string | undefined): boolean => kitId !== undefined && TRAILBLAZE_COMPANIONS.has(kitId)
 
-export type Action = { kind: 'basic' } | { kind: 'skill'; targetId?: string } | { kind: 'ult' } | { kind: 'enhance' } | { kind: 'assist' }
+export type Action = { kind: 'basic'; targetId?: string } | { kind: 'skill'; targetId?: string } | { kind: 'ult'; targetId?: string } | { kind: 'enhance' } | { kind: 'assist' }
 
 export interface TerritorySpec {
   id: string
@@ -260,10 +260,13 @@ export interface SimApi {
   activeTechniques(): readonly string[]
 
   /** Fire onAfterAttack hooks across all kits; atkToughRed = attack's toughness damage incl. Broken targets */
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean): void
-  fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number): void
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number): void
+  fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void
   /** Fire the wearer's gear onElationSkill hooks (Diviner once-per-battle team Elation buff); identity = which Elation Skill (sim standard 'great_encore') */
   fireElationSkill(u: Unit, identity?: string): void
+  /** Force another unit to use its Elation Skill once (e.g. TB Elation Ultimate), with an optional
+   *  fixed Punchline pool that overrides the shared pool for the duration of that skill. */
+  elationSkillOf(u: Unit, fixedPunchline?: number): void
   /** Fire the cone onAhaInstant hooks for every living ally char at the start of an Aha Instant */
   fireAhaInstant(): void
   /** Fire onAllyTurnStart hooks across all kits (except the acting unit) */
@@ -488,8 +491,8 @@ export interface KitDef {
    *  attributed to `provider` (Nova) and is typed as a Skill. */
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
-  onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType): void
-  onAdditionalDamage?(sim: SimApi, attacker: Unit, target: Unit, ctx: KitRuntime, dmg?: number): void
+  onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number): void
+  onAdditionalDamage?(sim: SimApi, attacker: Unit, target: Unit, ctx: KitRuntime, dmg?: number, appliedDmg?: number): void
   /** Resolution window for this kit's `onAfterAttack` (§13). Default `hit` = per-hit (historical
    *  order). `attack` = defer to the end of the whole attack, so the attack's own remaining hits
    *  land before an AoE after-attack proc (Yao Guang Great Boon on a Blast). */
@@ -561,6 +564,8 @@ export interface KitDef {
   /** Aha Instant battle event: this character uses their Elation Skill 1 time (Sparxie Great Encore).
    *  Fired by Aha's turn for every Elation-Skill-capable unit, in roster (participant-ID) order. */
   onAhaInstant?(sim: SimApi, u: Unit, ctx: KitRuntime): void
+  /** Any unit (self or an ally) used an Elation Skill; `user` is the caster. */
+  onElationSkill?(sim: SimApi, user: Unit, ctx: KitRuntime): void
   onAhaEnd?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   /** When an ally character regenerates Energy: `amount` is pre-cap regen after ERR,
    *  `gained` is the actual Energy added. Fires for ALL kits. */

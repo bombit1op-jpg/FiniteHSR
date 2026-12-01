@@ -1,0 +1,13 @@
+{
+  "checkId": "C59.EXEC.001",
+  "task": "C59 argenti — half-energy ult, AoE, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Argenti skills 130201-130214, ranks 1-6, bonus_abilities",
+  "expected": "90/180 Energy Ult split, AoE Skill/Ult, Sublime Object Energy/Apotheosis, E1-E6, A1/A2/A3, Technique.",
+  "actual": "Full reaudit: implementation matches raw Energy gate, 90/180 Ult branches, 6 enhanced extra hits, Apotheosis CRIT/Energy feed, E1/E2/E3/E4/E5/E6 and Courage. Argenti verify 39/39.",
+  "deviation": "none",
+  "rootCause": "",
+  "fix": "No production change.",
+  "verification": ["rtk npm run verify -- argenti: 39/39", "rtk npm run verify: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean", "rtk git diff --check: clean"],
+  "status": "verified"
+}

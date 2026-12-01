@@ -178,7 +178,7 @@
           "source": "Fugue",
           "action": "ultimate"
         },
-        "value": 1
+        "value": 2
       },
       "fixtures": [
         "team-sushang"
@@ -212,7 +212,7 @@
           "source": "Fugue",
           "label": "Solar Splendor"
         },
-        "value": 15
+        "value": 30
       },
       "fixtures": [
         "team-sushang"
@@ -229,7 +229,7 @@
           "source": "Fugue",
           "action": "skill"
         },
-        "value": 3
+        "value": 4
       },
       "fixtures": [
         "team-sushang"
@@ -246,7 +246,7 @@
           "source": "Fugue",
           "action": "basic"
         },
-        "value": 4
+        "value": 2
       },
       "fixtures": [
         "team-sushang"
@@ -280,7 +280,7 @@
           "source": "Fugue",
           "label": "Radiant Streak"
         },
-        "value": 1
+        "value": 0
       },
       "fixtures": [
         "team-sushang"
@@ -297,7 +297,7 @@
           "source": "Fugue",
           "label": "Fiery Caress"
         },
-        "value": 3
+        "value": 2
       },
       "fixtures": [
         "team-sushang"
@@ -414,7 +414,7 @@
           "type": "SP_LOSS",
           "source": "Fugue"
         },
-        "value": 3
+        "value": 4
       },
       "fixtures": [
         "team-sushang"
@@ -565,7 +565,7 @@
           "type": "NOTE",
           "log": "Torrid Scorch 3t"
         },
-        "value": 3
+        "value": 4
       },
       "fixtures": [
         "team-sushang"
@@ -583,7 +583,7 @@
             "id": "fox_prayer"
           }
         },
-        "value": 3
+        "value": 4
       },
       "fixtures": [
         "team-sushang"
@@ -613,7 +613,7 @@
           "type": "NOTE",
           "log": "Foxian Prayer → Sushang"
         },
-        "value": 3
+        "value": 4
       },
       "fixtures": [
         "team-sushang"
@@ -731,7 +731,7 @@
         "of": {
           "type": "WEAKNESS_BREAK"
         },
-        "value": 4
+        "value": 5
       },
       "fixtures": [
         "break-team"

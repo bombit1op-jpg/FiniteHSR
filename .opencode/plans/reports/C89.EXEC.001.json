@@ -1,0 +1,16 @@
+{
+  "checkId": "C89.EXEC.001",
+  "task": "C89 aventurine_waveflair - Ultimate Punchline/Fervor",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/87/skills/151303: 'Gains #3 Punchline and #2 Fervor.' Params L10: #2 = 8 (Fervor), #3 = 6 (Punchline).",
+  "expected": "Ultimate grants +6 Punchline and +8 Fervor.",
+  "actual": "Before the fix the code read ult_a2 (8) as Punchline and ult_a3 (6) as Fervor. Now gainPunchline(ult_a3=6) and addFervor(ult_a2=8).",
+  "deviation": "Punchline and Fervor grants were swapped.",
+  "rootCause": "src/core/kits/elation.ts aventurineWaveflairKit.perform mis-mapped ult_a2/ult_a3.",
+  "fix": "Swapped the two references.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C89.STAT.001/002 (pass)",
+    "npm run verify -- aventurine_waveflair: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

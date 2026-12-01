@@ -942,7 +942,7 @@ export const bailuKit: KitDef = {
       const rctx = sim.rt(bailu)
       const used = (rctx.revives as number) ?? 0
       const max = eid_bailu(sim.rt(bailu)) >= 6 ? 2 : 1
-      if (used < max && sim.hasBuff(target, 'bailu_invig')) {
+      if (used < max) {
         const lv = levelsOf(rctx)
         const revPct = mult('bailu', 'talent_a3', lv.talent)
         const revFlat = mult('bailu', 'talent_a4', lv.talent)
@@ -1029,7 +1029,8 @@ function fuyuanAct(sim: SimApi, fy: Unit, owner: Unit, ctx: KitRuntime): void {
   } finally {
     sim.logger.endFollowUpAttack()
   }
-  // Heal all (#3% ATK + #4 flat)
+  // Dispel 1 debuff from all allies (#6), then heal all (#3% ATK + #4 flat)
+  for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, owner)
   healAllies(sim, owner, mult('lingsha', 'talent_a3', lv.talent), mult('lingsha', 'talent_a4', lv.talent), fy)
   // E4: heal lowest-HP ally 40% ATK
   if (eid >= 4) {

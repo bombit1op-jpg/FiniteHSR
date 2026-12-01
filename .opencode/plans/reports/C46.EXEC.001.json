@@ -1,0 +1,13 @@
+{
+  "checkId": "C46.EXEC.001",
+  "task": "C46 clara — counter, taunt, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Clara skills 110701-110707, ranks 1-6, bonus_abilities",
+  "expected": "Svarog counters/marks, enhanced counters, Skill extra hits 25%×4, E1 marks retained, E2 ATK, E4 mitigation, E6 ally-counter chance, Kinship dispel.",
+  "actual": "Reaudited existing counter/mark/ult/E1-E6 paths; implemented A0 Kinship 35% dispel on being attacked. Clara verify 40/40.",
+  "deviation": "Kinship dispel was missing; other raw paths matched.",
+  "rootCause": "Clara on-hit hook lacked the 35% dispel branch.",
+  "fix": "Added Kinship dispel in Clara onAllyHit; refreshed Clara goldens.",
+  "verification": ["rtk npm run verify -- clara: 40/40", "rtk npm run verify: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean", "rtk git diff --check: clean"],
+  "status": "verified"
+}

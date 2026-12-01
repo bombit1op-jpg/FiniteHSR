@@ -1,0 +1,13 @@
+{
+  "checkId": "C42.EXEC.001",
+  "task": "C42 castorice — Newbud, memosprite, Death's Veil, E1-E6.",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#Castorice skills 140701-140709, memosprite 1140701-1140712, ranks 1-6",
+  "expected": "Basic 2 hits 20/80; Breath 10×10%; Boneclaw Castorice-first joint order; Netherwing live owner CRIT, backup targeting, HP-0 cleanup, no self HP-loss conversion; memosprite skill/talent levels; wave territory.",
+  "actual": "Corrected hit splits/order, Netherwing critOwner/backup/death/self-drain, memosprite levels, territory waves, manual targets, Mooncocoon drain, talent duration mapping. tests/regression/castorice.ts 16/16.",
+  "deviation": "Old code had single-hit Basic/Breath, interleaved Boneclaw, stale/missing wing CRIT and HP-0 cleanup.",
+  "rootCause": "Castorice/remembrance kit + backup/memosprite level plumbing.",
+  "fix": "Corrected remembrance section and minimal backup flag filtering.",
+  "verification": ["rtk npm test -- castorice: 16/16", "rtk npm test -- memosprite: 50/50", "rtk npm test -- joint-atk: 10/10", "rtk npm run verify -- castorice: ALL SPECS PASSED", "rtk npm test: 4275 cases, 0 failed", "rtk npx --no-install tsc --noEmit: clean"],
+  "status": "verified"
+}

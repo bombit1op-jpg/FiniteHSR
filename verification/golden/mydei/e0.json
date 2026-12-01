@@ -76,7 +76,7 @@
   "HEAL_CALCULATED|Mydei|Mydei|-|- [0,0.3,1.3,2655,3452]",
   "HEAL_APPLIED|Mydei|Mydei|-|- [0,0.3,10620,3452,7181]",
   "ACTION_ADVANCE|Mydei|Mydei|-|- [0,1]",
-  "BUFF_APPLIED|-|Mydei|-|- [1,Infinity]",
+  "DEBUFF_APPLIED|-|Mydei|-|- [1,Infinity]",
   "ENERGY_GAIN|Mydei|Mydei|-|- [0,135,160,160]",
   "ENERGY_FULL|Mydei|Mydei|-|-",
   "HIT_START|Mydei|Mob #1|Deaths are Legion (main)|skill [1,10620,120,20,878169]",

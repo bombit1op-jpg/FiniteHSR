@@ -1,0 +1,16 @@
+{
+  "checkId": "C88.EXEC.001",
+  "task": "C88 mortenax_blade - full reaudit",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json#/82: Skill 1 AoE (72% Max HP) + 4 random instances (24%) costing 10% Max HP, 0 SP, only in Infinite Fury and HP>1; enhanced Basic 5x20%; Ult binds enemies, consumes 20% Max HP, deploys Zone + countdown SPD 70; Talent Charge cap 9; traces/E1-E6.",
+  "expected": "Hit shapes, HP costs, zone/countdown, Charge/extra Skill, overflow Energy, E1-E6.",
+  "actual": "src/core/kits/nihility.ts mortenaxBladeKit matches: rainOfBlades 1 main + 4 instances, selfHpCost 10%, enhanced basic split 5x0.2, bind DEF-down/vuln, countdown SPD 70, A0 80 overflow, A1 aggro/mitigation, A2, E1-E6. Probe: [1,4] hits, ~10% HP cost, 5-hit enhanced basic.",
+  "deviation": "none for implemented paths; E2 second clause is a documented engine limitation (see C88-GAP.E2).",
+  "rootCause": "",
+  "fix": "",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts#C88.HIT.001/002, C88.LIFE.001 (pass)",
+    "npm run verify -- mortenax_blade: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

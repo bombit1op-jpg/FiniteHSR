@@ -1271,9 +1271,9 @@ const CIPHER: CharProg = {
   ],
 }
 
-// Cerydra — Wind/Shaman (Nihility). Support-hypercarry: Military Merit (+Peerage) on one ally,
+// Cerydra — Wind/Harmony. Support-hypercarry: Military Merit (+Peerage) on one ally,
 // Charge system (cap 8, Peerage at 6), self AoE Ult, Wind Additional DMG after carrier attacks.
-// base = round(character.json lv80 × 2.16), spd = lv80 (99).
+// base = character.json byLevel L80 (1358/620/485/99).
 const CERYDRA: CharProg = {
   base: { hp: 1358, atk: 620, def: 485, spd: 99 },
   byLevel: {
@@ -1295,12 +1295,12 @@ const CERYDRA: CharProg = {
     talent_a2: [0.18, 0.186, 0.192, 0.198, 0.204, 0.21, 0.2175, 0.225, 0.2325, 0.24, 0.246, 0.252, 0.258, 0.264, 0.27], // Merit carrier ATK+ % of Cerydra ATK
   },
   eidolons: [
-    "E1: Merit carrier ignores 16% DEF; Peerage → +20% more for Skill DMG.",
-    "E2: Merit carrier +40% DMG; while carrier on field Cerydra +160% DMG.",
-    "E3: Skill Lv.+2, Basic Lv.+1.",
-    "E4: Ult DMG ×3.4.",
-    "E5: Ult Lv.+2, Talent Lv.+2.",
-    "E6: Merit carrier All RES PEN +20%; Add DMG ×4; Cerydra +... (Ave Imperator extra).",
+    "E1: Merit carrier ignores 16% DEF; Peerage additionally ignores 20% for Skill DMG only.",
+    "E2: Merit carrier +40% DMG; while a teammate holds Merit, Cerydra +160% DMG.",
+    "E3: Skill Lv.+2, Basic Lv.+1 (caps 15/10).",
+    "E4: Ultimate DMG multiplier +240% additive.",
+    "E5: Ult Lv.+2, Talent Lv.+2 (cap 15).",
+    "E6: Merit carrier All-Type RES PEN +20%; Add DMG multiplier +300% (×4); Cerydra +20% RES PEN while teammate holds Merit.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
@@ -1331,7 +1331,8 @@ const CASTORICE: CharProg = {
     skill_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625], // Boneclaw Netherwing %MaxHP
     ult: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25], // Lost Netherland enemy All-RES down
     talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25], // DMG+ per ally HP-loss stack
-    talent_a3: Array(15).fill(3), // DMG+ duration turns
+    talent_a3: Array(15).fill(3), // max DMG+ stacks (param #3)
+    talent_a4: Array(15).fill(3), // DMG+ duration turns (param #4)
     mem_skill: Array(10).fill(0.25), // Breath HP cost % of Netherwing MaxHP (param#1, const)
     mem_skill_a2: [0.12, 0.144, 0.168, 0.192, 0.216, 0.24, 0.264, 0.288, 0.312, 0.336], // Breath all-enemies %MaxHP (1st launch)
     mem_skill_a3: [0.14, 0.168, 0.196, 0.224, 0.252, 0.28, 0.308, 0.336, 0.364, 0.392], // Breath all-enemies %MaxHP (2nd launch)
@@ -1432,7 +1433,7 @@ const AVENTURINE: CharProg = {
     talent: Array(15).fill(1), // Shot Loaded Right param#1: extra Blind Bet when Aventurine himself is attacked
     talent_a2: Array(15).fill(7), // Shot Loaded Right param#2: FUA hits per trigger
     talent_a3: [0.125, 0.1375, 0.15, 0.1625, 0.175, 0.1875, 0.203125, 0.21875, 0.234375, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125], // FUA per-hit DEF%
-    talent_a4: Array(15).fill(0.5), // Shot Loaded Right param#4: Fortified Wager ally Effect RES
+    talent_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625], // Fortified Wager ally Effect RES
     technique: Array(15).fill(0.24), // The Red or the Black param#1: DEF+24% (30% odds)
     technique_a2: Array(15).fill(0.36), // param#2: DEF+36% (60% odds)
     technique_a3: Array(15).fill(0.6), // param#3: DEF+60% (10% odds)

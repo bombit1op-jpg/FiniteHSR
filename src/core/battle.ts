@@ -184,6 +184,8 @@ export const LEVEL_CAPS: Record<string, Partial<AbilityLevels>> = {
   march7th_the_hunt: { basic: 10, skill: 15, ult: 15, talent: 15 },
   // canon: data-лестницы 1415xx — basic 10 ур., skill/ult/talent 15 ур.
   cyrene: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  // canon: 141201 basic L10; 141202 skill / 141203 ult / 141204 talent L15; E3/E5 text caps 10/15.
+  cerydra: { basic: 10, skill: 15, ult: 15, talent: 15 },
   // canon: data-лестницы 1402xx — basic 10 ур. (140201/140208), skill/ult/talent 15 ур.
   // (140202/140209, 140203, 140204); мемоспрайт-лестницы 1140201/1140203 — 10 ур.
   aglaea: { basic: 10, skill: 15, ult: 15, talent: 15 },

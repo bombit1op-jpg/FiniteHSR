@@ -666,7 +666,7 @@ function drawOne(sim: SimApi, u: Unit, ctx: KitRuntime, eid: number, src: 'Celes
 function selfSuccFua(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime, m: number): void {
   if (!ctx.selfSufficer) return
   ctx.selfSufficer = false
-  sim.hit(u, target, { type: 'add', mult: m, toughDmg: 0, noSeq: true, label: 'E4 Self-Sufficer (FUA)' })
+  sim.hit(u, target, { type: 'fua', mult: m, toughDmg: 0, noSeq: true, label: 'E4 Self-Sufficer (FUA)' })
   sim.log(`${u.name} E4 Self-Sufficer FUA`)
 }
 
@@ -1152,7 +1152,8 @@ export const jadeKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       if (rt.debtId) return // collector exists → Skill unusable (guard; decide prevents)
       // a teammate should carry the Debt (Jade-as-collector is the no-teammate fallback)
-      let ally = mainDpsOf(sim, ctx)
+      const picked = action.targetId ? sim.find(action.targetId) : undefined
+      let ally = picked && picked.side === u.side && picked.kind === 'char' && !picked.dead ? picked : mainDpsOf(sim, ctx)
       if (!ally || ally.id === u.id) {
         ally = undefined
         let bestAtk = 0
@@ -1172,7 +1173,7 @@ export const jadeKit: KitDef = {
     // basic — Lash of Riches (Blast: main + adjacent to all other enemies in the pack)
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const e = lowestHpEnemy(sim, u)
+    const e = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? sim.livingEnemiesOf(u)[0])
     if (e) {
       sim.hitBlast(u, e,
         { type: 'basic', elem: 'Quantum', mult: mult('jade', 'basic', lv.basic), toughDmg: 10, label: 'Lash of Riches' },
@@ -1309,7 +1310,7 @@ export const rappaKit: KitDef = {
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
-      sim.hitAoe(u, { type: 'skill', elem: 'Imaginary', mult: mult('rappa', 'skill', lv.skill), toughDmg: 15, label: 'Ninja Strike: Rooted Resolute' })
+      sim.hitAoe(u, { type: 'skill', elem: 'Imaginary', mult: mult('rappa', 'skill', lv.skill), toughDmg: 15, label: 'Ninja Strike: Rooted Resolute', split: [0.5, 0.5] })
       return
     }
 
@@ -1339,7 +1340,7 @@ export const rappaKit: KitDef = {
     // normal Basic
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, primary, { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic', lv.basic), toughDmg: 10, label: 'Ninjutsu: Rise Above Tumbles' })
+    sim.hit(u, primary, { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic', lv.basic), toughDmg: 10, label: 'Ninjutsu: Rise Above Tumbles', split: [0.5, 0.5] })
   },
   // Talent Endurance Gauge: any enemy Weakness Break → +1 Charge; A1 Sky High on elite+; A6 Withered Leaf on broken enemy
   onBreak(sim, _breaker, victim, ctx) {
@@ -1840,9 +1841,11 @@ export const anaxaKit: KitDef = {
 
     // Talent extra instance of Skill — cast before the queued ult. No SP, cannot retrigger.
     if (rt.axaExtraTurn) {
-      const primary = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
+      const stored = rt.axaExtraTarget ? sim.find(rt.axaExtraTarget as string) : undefined
+      const primary = stored && !stored.dead ? stored : enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
       doSkillFull(sim, u, primary, lv, rt)
       rt.axaExtraTurn = false
+      rt.axaExtraTarget = undefined
       sim.log(`${u.name} Extra Turn: Fractal repeat (no SP)`)
       return
     }
@@ -1878,6 +1881,7 @@ export const anaxaKit: KitDef = {
       // Talent: after Basic/Skill on a Qualitative Disclosure enemy → 1 additional Skill instance
       if (primary.buffs.some(b => b.id === 'axa_disclosure')) {
         rt.axaExtraTurn = true
+        rt.axaExtraTarget = primary.id
         sim.grantExtraTurn(u)
         sim.log(`${u.name} Talent: additional Skill on Disclosure enemy`)
       }
@@ -1894,6 +1898,7 @@ export const anaxaKit: KitDef = {
     // Talent: after Basic on a Qualitative Disclosure enemy → 1 additional Skill instance
     if (target.buffs.some(b => b.id === 'axa_disclosure')) {
       rt.axaExtraTurn = true
+      rt.axaExtraTarget = target.id
       sim.grantExtraTurn(u)
       sim.log(`${u.name} Talent: additional Skill after Basic`)
     }

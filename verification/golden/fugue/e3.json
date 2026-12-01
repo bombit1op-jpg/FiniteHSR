@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Fugue|-|- [1]",
   "BATTLE_START|-|-|-|- [1,3,7]",
+  "BUFF_APPLIED|-|Fugue|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]",
   "ACTION_SCHEDULED|-|Fugue|-|- [0,46.729,46.729]",

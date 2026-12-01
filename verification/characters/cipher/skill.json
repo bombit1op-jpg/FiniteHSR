@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/140601+140602+140603+140604+140607 + bonus_abilities",
     "confidence": "verified",
-    "note": "Basic Missed Catch (140601): single hit vs the lowest-HP enemy (scaleStat atk). Skill (140602): applies cipher_weaken to every enemy and grants Cipher cipher_atk (+30% ATK, 2 turns) + refunds Energy; the engine flattens each cast to 8 hits against the highest-HP enemy (5x 0.2 + 1x 1.0) plus 1x 1.0 on the other two enemies, the adjacency hits labelled '(adj)'. Ultimate Yours Truly (140603): 1.2 main + 0.4 to main and adjacent targets + True DMG 25% of tally on main and 75% distributed evenly across all targets (DAMAGE_DEALT attackType true). A6 (140607): all enemies gain +40% vulnerability (cipher_a6) at battle start; A3/F: FUAs get +100% CRIT DMG (cipher_a3); A0 grants +25% CRIT Rate (cipher_a0) at battle start. The primary fixture uses seed 17: 4 Skill casts / 1 Ultimate; end state 6220/10000 HP, 130/130 Energy, 0 SP. The single-target fixture (seed 7) gives 4 casts / 1 Ult and 170 Energy."
+    "note": "Basic Missed Catch (140601): one designated enemy, Quantum DMG #1% ATK. Skill Hey, Jackpot for the Taking (140602): 120% base chance to Weaken one designated enemy + adjacent targets (10% outgoing DMG down, 2t), Cipher ATK +30% (2t), Quantum #1% ATK to the designated enemy and #2% ATK to adjacent targets; 6-hit main split 10/10/10/10/10/50. Ultimate Yours Truly (140603): Quantum #1% ATK to the designated enemy, first True DMG 25% of tally as 5 equal instances, then Quantum #4% ATK + second True DMG 75% of tally to the designated enemy + adjacent targets, evenly distributed, 1 instance per target. Talent (140604): when no Patron exists, highest-Max-HP enemy becomes Patron; Skill/Ultimate primary becomes Patron; other ally attacks trigger 1 FUA/turn and tally 12% of non-True non-overflow DMG; A2 tallies 8% on non-Patron enemies; A0 grants +25%/+50% CRIT Rate and +50%/+100% tally at SPD 140/170; A3 gives +40% DMG taken and +100% FUA CRIT DMG; E1 tally x1.5; E6 adds 16% of Cipher's Talent FUA damage to the tally. Fixtures: solo-3c seed 17, 4 Skill / 1 Ult; solo-1e seed 7; cipher-duo exercises FUA."
   },
   "fixtures": [
     {
@@ -100,14 +100,14 @@
     {
       "id": "cp_skill_hits",
       "layer": "structure",
-      "claim": "The Skill flattens to 6 'Jackpot (main)' + 2 'Jackpot (adj)' hits per cast (4 casts = 24 main).",
+      "claim": "The Skill flattens to 6 'Jackpot (main)' hits on the primary and 1 'Jackpot (adj)' hit on each adjacent target per cast (fixture edge primary: 24 main, 4 adj).",
       "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Cipher", "label": "Jackpot (main)" }, "value": 24 },
       "fixtures": ["solo-3c"]
     },
     {
       "id": "cp_skill_mult",
       "layer": "parameters",
-      "claim": "The highest-HP enemy eats the 5x0.2 + 1x1.0 split; the adjacency part is a single 1.0 hit.",
+      "claim": "The designated enemy eats the 5x0.2 + 1x1.0 split; each adjacent target takes one 1.0 hit.",
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Cipher", "label": "Jackpot (main)" }, "field": "mult", "value": 0.2, "pick": "first" },
       "fixtures": ["solo-3c"]
     },
@@ -121,7 +121,7 @@
     {
       "id": "cp_weaken",
       "layer": "interactions",
-      "claim": "The first Skill cast marks all three enemies with cipher_weaken; every later cast refreshes them (3 applied + 9 refreshed = one per enemy per cast).",
+      "claim": "Each Skill cast marks the primary and adjacent targets with cipher_weaken; across the fixture all three enemies are eventually marked.",
       "assertion": { "assert": "count", "of": { "type": "DEBUFF_APPLIED", "payload": { "id": "cipher_weaken" } }, "value": 3 },
       "fixtures": ["solo-3c"]
     },
@@ -135,43 +135,43 @@
     {
       "id": "cp_atk_buff",
       "layer": "interactions",
-      "claim": "cipher_atk (+30% ATK, 2 turns) is up after each Skill cast: 3 fresh applications, 1 refresh and 2 expiries in the fixture.",
-      "assertion": { "assert": "count", "of": { "type": "BUFF_APPLIED", "payload": { "id": "cipher_atk" } }, "value": 3 },
+      "claim": "cipher_skill_atk (+30% ATK, 2 turns) is up after each Skill cast: 3 fresh applications, 1 refresh and 2 expiries in the fixture.",
+      "assertion": { "assert": "count", "of": { "type": "BUFF_APPLIED", "payload": { "id": "cipher_skill_atk" } }, "value": 3 },
       "fixtures": ["solo-3c"]
     },
     {
       "id": "cp_atk_value",
       "fixtures": ["solo-3c","solo-1e"],
       "layer": "parameters",
-      "claim": "cipher_atk grants +0.30 ATK.",
-      "assertion": { "assert": "buffStat", "id": "cipher_atk", "stat": "atkPct", "value": 0.3 }
+      "claim": "cipher_skill_atk grants +0.30 ATK.",
+      "assertion": { "assert": "buffStat", "id": "cipher_skill_atk", "stat": "atkPct", "value": 0.3 }
     },
     {
       "id": "cp_ult_hits",
       "layer": "structure",
-      "claim": "Yours Truly (140603) hits the main for 1.2 and all three targets for 0.4, plus True DMG 25% on the main and 75% distributed across targets.",
+      "claim": "Yours Truly (140603) hits the designated enemy for 1.2 and primary+adjacent for 0.4, plus first True DMG 25% as 5 equal instances on the primary and second True DMG 75% distributed across primary+adjacent.",
       "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Cipher", "label": "Yours Truly" }, "value": 1 },
       "fixtures": ["solo-3c"]
     },
     {
       "id": "cp_ult_adj_hits",
       "layer": "structure",
-      "claim": "The main and its two adjacency targets receive the 0.4 second Quantum hit.",
-      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Cipher", "label": "Yours Truly (adj)" }, "value": 3 },
+      "claim": "The primary and its adjacent targets receive the 0.4 second Quantum hit (2 targets when the primary is at the fixture edge).",
+      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Cipher", "label": "Yours Truly (adj)" }, "value": 2 },
       "fixtures": ["solo-3c"]
     },
     {
       "id": "cp_ult_true_main",
       "layer": "structure",
-      "claim": "The main target receives direct 25% True DMG and one distributed share of the 75% True DMG.",
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Cipher", "attackType": "true", "label": "True DMG", "target": "Elite #2" }, "value": 2 },
+      "claim": "The primary receives the 25% True DMG as 5 equal instances plus one distributed share of the 75% True DMG.",
+      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Cipher", "attackType": "true", "label": "True DMG", "target": "Elite #1" }, "value": 6 },
       "fixtures": ["solo-3c"]
     },
     {
       "id": "cp_ult_true_adj",
       "layer": "structure",
-      "claim": "Each adjacent target receives one distributed share of the 75% True DMG.",
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Cipher", "attackType": "true", "label": "True DMG", "target": "Elite #1" }, "value": 1 },
+      "claim": "The adjacent target receives one distributed share of the 75% True DMG.",
+      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Cipher", "attackType": "true", "label": "True DMG", "target": "Elite #2" }, "value": 1 },
       "fixtures": ["solo-3c"]
     },
     {
@@ -212,17 +212,17 @@
     {
       "id": "cp_adj_label",
       "layer": "structure",
-      "claim": "The Skill's adjacency-target hits carry a distinct 'Jackpot (adj)' label (2 per cast = 8 across the fixture).",
-      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Cipher", "label": "Jackpot (adj)" }, "value": 8 },
+      "claim": "The Skill's adjacency-target hits carry a distinct 'Jackpot (adj)' label (1 adjacency per cast in the edge-primary fixture = 4).",
+      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Cipher", "label": "Jackpot (adj)" }, "value": 4 },
       "fixtures": ["solo-3c"]
     },
     {
       "id": "cp_after_state",
       "layer": "interactions",
-      "claim": "Fixture end state: 6220/10000 HP, 130/130 Energy, 0 SP, 4 active buffs (traces + A3 + A0 + cipher_atk).",
-      "assertion": { "assert": "unitState", "who": "Cipher", "field": "hp", "value": 6220 },
+      "claim": "Fixture end state: 6128/10000 HP, 130/130 Energy, 0 SP, 4 active buffs (traces + A3 + A0 + cipher_skill_atk).",
+      "assertion": { "assert": "unitState", "who": "Cipher", "field": "hp", "value": 6128 },
       "after": [
-        { "unit": "Cipher", "stat": "hp", "op": "eq", "value": 6220 },
+        { "unit": "Cipher", "stat": "hp", "op": "eq", "value": 6128 },
         { "unit": "Cipher", "stat": "energy", "op": "eq", "value": 130 },
         { "unit": "Cipher", "stat": "sp", "op": "eq", "value": 0 },
         { "unit": "Cipher", "stat": "buffs", "op": "eq", "value": 4 }

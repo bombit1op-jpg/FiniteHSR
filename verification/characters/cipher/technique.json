@@ -59,6 +59,22 @@
           "source": "Cipher"
         }
       }
+    },
+    {
+      "id": "cipher_tech_damage",
+      "ability": "technique",
+      "layer": "structure",
+      "claim": "Puss in Boots deals 100% ATK Quantum DMG to all enemies.",
+      "fixtures": ["tech-cipher"],
+      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "Cipher", "label": "Puss in Boots" }, "value": 1 }
+    },
+    {
+      "id": "cipher_tech_no_toughness",
+      "ability": "technique",
+      "layer": "parameters",
+      "claim": "Raw 140607 lists DMG only; the Technique adds no Toughness reduction.",
+      "fixtures": ["tech-cipher"],
+      "assertion": { "assert": "payload", "of": { "type": "HIT_START", "source": "Cipher", "label": "Puss in Boots" }, "field": "toughDmg", "value": 0 }
     }
   ]
 }

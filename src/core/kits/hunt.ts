@@ -1,10 +1,9 @@
 // Kits of the Hunt path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type KitRuntime } from '../kit'
-import { isFieldUnit, type AbilityLevels, type AbilityType, type Unit, type DmgType, type StatKey, type Elem } from '../entities/Unit'
+import { type AbilityLevels, type AbilityType, type Unit, type DmgType, type StatKey, type Elem } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
-import { eff } from '../combat/StatResolver'
 import { computeBreakDamage } from '../combat/DamageCalculator'
 
 // ===== seele  (was seele.ts) =====
@@ -957,7 +956,7 @@ export const dr_ratioKit: KitDef = {
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
-      const target = enemies[0]
+      const target = manualTarget(sim, action, enemies[0])
       if (deductionOf(sim, target) > 0) sim.addBuff(u, { id: 'ratio_deduction', name: 'Deduction', mods: [{ stat: 'dmgAll', value: deductionOf(sim, target) }], turns: Infinity })
       sim.hit(u, target, { type: 'ult', elem: 'Imaginary', mult: mult('ratio', 'ult', lv.ult), toughDmg: 15, label: 'Syllogistic Paradox' })
       sim.removeBuff(u, 'ratio_deduction')
@@ -1126,7 +1125,7 @@ export const mozeKit: KitDef = {
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
-      const target = enemies[0]
+      const target = manualTarget(sim, action, enemies[0])
       // A4 Vengewise: ult counts as a Follow-Up ATK → type 'fua' so Prey FUA-taken vuln applies
       sim.hit(u, target, { type: 'fua', elem: 'Lightning', mult: mult('moze', 'ult', lv.ult), toughDmg: 15, label: 'Dash In, Gash Out' })
       if (eid >= 4) sim.addBuff(u, { id: 'moze_e4', name: 'Heathprowler', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: 2 })
@@ -1301,7 +1300,8 @@ function talentBreak(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void 
       total += sim.applyTargetBreak(u, e, Math.floor(computeBreakDamage({ attacker: u, target: e, elem: 'Physical', kind: 'break' }) * scale * 0.7), 'Five Peas in a Pod (adj)')
     }
   } else {
-    total += sim.applyTargetBreak(u, target, Math.floor(base * scale), 'Five Peas in a Pod (Break)')
+    for (const share of [0.2, 0.2, 0.6])
+      total += sim.applyTargetBreak(u, target, Math.floor(base * scale * share), 'Five Peas in a Pod (Break)')
   }
   void total
 }
@@ -1362,7 +1362,7 @@ export const boothillKit: KitDef = {
       u.energy = 0
       const target = manualTarget(sim, action, enemies[0])
       sim.applyWeakness(u, target, 'Physical')
-      sim.hit(u, target, { type: 'ult', elem: 'Physical', mult: mult('boothill', 'ult', lv.ult), toughDmg: 15, label: "Dust Devil's Sunset Rodeo" })
+      sim.hit(u, target, { type: 'ult', elem: 'Physical', mult: mult('boothill', 'ult', lv.ult), toughDmg: 15, label: "Dust Devil's Sunset Rodeo", split: [0.2, 0.8] })
       const delayPct = mult('boothill', 'ult_a2', lv.ult)
       sim.delay(target, delayPct)
       if (eid >= 1) sim.addBuff(target, { id: 'bh_e1', name: 'Dusty Trail\'s Lone Star DEF↓', mods: [{ stat: 'defIgnore', value: 0.16 }], turns: 2, debuff: true })
@@ -1386,7 +1386,7 @@ export const boothillKit: KitDef = {
       if (st && !st.dead) {
         const en = mult('boothill', 'basic_en', lv.basic)
         const toughMul = 1 + 0.5 * ((rt.tricks as number) ?? 0)
-        sim.hit(u, st, { type: 'basic', elem: 'Physical', mult: en, toughDmg: 30 * toughMul, label: 'Fanning the Hammer' })
+        sim.hit(u, st, { type: 'basic', elem: 'Physical', mult: en, toughDmg: 30 * toughMul, label: 'Fanning the Hammer', split: [1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6] })
         sim.gainEnergy(u, 30)
         if (eid >= 1) sim.addBuff(st, { id: 'bh_e1', name: 'Dusty Trail\'s Lone Star DEF↓', mods: [{ stat: 'defIgnore', value: 0.16 }], turns: 2, debuff: true })
         // Talent: extra Break DMG vs Weakness-Broken target
@@ -1398,7 +1398,7 @@ export const boothillKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     const target = enemies[0]
-    sim.hit(u, target, { type: 'basic', elem: 'Physical', mult: mult('boothill', 'basic', lv.basic), toughDmg: 10, label: 'Skullcrush Spurs' })
+    sim.hit(u, target, { type: 'basic', elem: 'Physical', mult: mult('boothill', 'basic', lv.basic), toughDmg: 10, label: 'Skullcrush Spurs', split: [0.3, 0.7] })
     if (eid >= 1) sim.addBuff(target, { id: 'bh_e1', name: 'Dusty Trail\'s Lone Star DEF↓', mods: [{ stat: 'defIgnore', value: 0.16 }], turns: 2, debuff: true })
   },
 
@@ -1480,9 +1480,12 @@ export const archerKit: KitDef = {
       return
     }
 
-    if (action.kind === 'skill' && (!ctx.inCC || sim.spendSp(2))) {
-      // Circuit Connection pays its 2-SP cost once per combo start (canon 101502 'consume 2 SP');
-      // the chained re-casts (grantExtraTurn segments) are the same combo and cast free.
+    if (action.kind === 'skill' && ctx.inCC && sim.sp() < 2) {
+      ctx.inCC = false
+      ctx.ccStacks = 0
+    }
+    if (action.kind === 'skill' && sim.spendSp(2)) {
+      // Canon 101502: every use consumes 2 SP; combo exits when SP cannot pay the next use.
       if (!ctx.inCC) {
         ctx.inCC = true
         ctx.ccUses = 0
@@ -1503,7 +1506,7 @@ export const archerKit: KitDef = {
       if (eid >= 1 && (ctx.skillsThisTurn as number) === 3) sim.gainSp(2)
       // current turn does not end while CC active (up to #5 active uses)
       const maxUses = mult('archer', 'skill_a5', lv.skill)
-      if (ctx.inCC && (ctx.ccUses as number) < maxUses) {
+      if (ctx.inCC && (ctx.ccUses as number) < maxUses && sim.sp() >= 2) {
         sim.grantExtraTurn(u, true)
         sim.log(`${u.name} CC Chain (${ctx.ccUses}/${maxUses}, stack ${ctx.ccStacks})`)
       } else {
@@ -2122,19 +2125,6 @@ export const march7thTheHuntKit: KitDef = {
     // A2 Swan Soar: на старте боя её действие сдвигается на 25%
     sim.advance(u, 0.25)
     sim.log(`${u.name}: Swan Soar (advance 25%)`)
-    // E2 Blade Dances on Waves' Fight: shield for the ally with the lowest HP at battle start
-    const eid = (sim.rt(u).eidolon as number) ?? 0
-    if (eid >= 2) {
-      const allies = sim.allies('ally').filter(isFieldUnit)
-      if (allies.length) {
-        const low = allies.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), allies[0])
-        sim.addBuff(low, {
-          id: 'm7h_e2_shield', name: 'Blade Dances on Waves Fight', sourceId: u.id,
-          mods: [], turns: 3, shield: Math.round(eff(u).def * 0.24 + 320),
-        })
-        sim.log(`${u.name} E2: battle-start shield for ${low.name}`)
-      }
-    }
   },
 
   onTurnStart(sim, u, ctx) {

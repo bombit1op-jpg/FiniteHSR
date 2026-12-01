@@ -299,7 +299,7 @@
         "e5",
         "e6"
       ],
-      "claim": "E3 Skill Lv.+2 raises Ninja Strike: Rooted Resolute 1.2 -> 1.32.",
+      "claim": "E3 Skill Lv.+2: per-hit split multiplier 0.66 (total 1.32).",
       "assertion": {
         "assert": "payload",
         "of": {
@@ -307,7 +307,7 @@
           "label": "Ninja Strike: Rooted Resolute"
         },
         "field": "mult",
-        "value": 1.32,
+        "value": 0.66,
         "tol": 0.01,
         "pick": "first"
       }
@@ -320,7 +320,7 @@
         "e1",
         "e2"
       ],
-      "claim": "Below E3 Ninja Strike: Rooted Resolute stays at the Lv.6 floor 1.2 (cumulative unlock).",
+      "claim": "Below E3: per-hit split multiplier 0.6 (total 1.2).",
       "assertion": {
         "assert": "payload",
         "of": {
@@ -328,7 +328,7 @@
           "label": "Ninja Strike: Rooted Resolute"
         },
         "field": "mult",
-        "value": 1.2,
+        "value": 0.6,
         "tol": 0.01,
         "pick": "first"
       }
