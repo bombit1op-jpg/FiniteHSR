@@ -65,3 +65,8 @@ Thumbs.db
 # bulk reference material stays out of git
 docs/vash/
 docs/*.txt
+
+# scratch / tooling caches (kept after the negations above so they win)
+__pycache__/
+*.pyc
+.tsc.err
