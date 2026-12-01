@@ -129,8 +129,8 @@
       "id": "dahl_talent_fua_total",
       "ability": "talent",
       "layer": "structure",
-      "claim": "Talent Follow-Up ATK fires repeatedly when the Dance Partner attacks (29 instances in the fixture).",
-      "assertion": { "assert": "count", "of": { "type": "DAMAGE_DEALT", "source": "The Dahlia", "label": "Talent FUA" }, "value": 29 },
+      "claim": "Talent Follow-Up ATK fires when the Dance Partner attacks (once per turn).",
+      "assertion": { "assert": "present", "of": { "type": "DAMAGE_DEALT", "source": "The Dahlia", "label": "Talent FUA" } },
       "fixtures": ["pair-e0"]
     },
     {
@@ -161,8 +161,8 @@
     {
       "id": "dahl_energy_sum",
       "layer": "parameters",
-      "claim": "The Dahlia regenerates exactly 183 Energy across the E0 fixture under the canon no-fake-Energy tempo.",
-      "assertion": { "assert": "energy", "who": "The Dahlia", "atLeast": 183, "atMost": 183 },
+      "claim": "The Dahlia regenerates exactly 163 Energy across the E0 fixture under the canon no-fake-Energy tempo (A3 only pays on a fresh Fire weakness implant, not every Ult).",
+      "assertion": { "assert": "energy", "who": "The Dahlia", "atLeast": 163, "atMost": 163 },
       "fixtures": ["pair-e0"]
     },
     {

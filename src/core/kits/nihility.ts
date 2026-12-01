@@ -2513,16 +2513,7 @@ export const the_dahliaKit: KitDef = {
       for (const e of enemies) dahliaWilt(sim, u, ctx, e, mult('the_dahlia', 'ult_a2', lv.ult))
       const n = Math.max(1, enemies.length)
       sim.hitAoe(u, { type: 'ult', mult: mult('the_dahlia', 'ult', lv.ult) / n, elem: 'Fire', toughDmg: 90 / n, label: 'Wallow: Entombed Ash' })
-      // A2 (Outgrow the Old): Fire weakness implant attack → +20 fixed Fire toughness on the implanted,
-      // +10% Max Energy per use (capped 50%)
-      for (const e of enemies) {
-        if (!e.dead && sim.hasBuff(e, 'dahl_wilt')) sim.applyToughness(u, e, 'Fire', 20, 0, 1.0)
-      }
-      const a2 = (rt.dahlA2En as number) ?? 0
-      if (a2 < 65) {
-        rt.dahlA2En = Math.min(65, a2 + 13)
-        sim.gainEnergyFlat(u, 13)
-      }
+      // A3 "Outgrow the Old, Espouse the New" is driven generically from onWeaknessApplied below.
       return
     }
 
@@ -2574,6 +2565,8 @@ export const the_dahliaKit: KitDef = {
     rt.dahlFuaCount = 0
     rt.dahlToughIds = new Set<string>()
     rt.dahlFuneralTurn = -1
+    rt.dahlA3Seq = -1
+    rt.dahlA3Pending = undefined
     if (eid_the_dahlia(ctx) >= 2) {
       for (const e of sim.allies('enemy')) {
         sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
@@ -2601,6 +2594,27 @@ export const the_dahliaKit: KitDef = {
     dahliaFuneralOnSupport(sim, target, ctx, src)
   },
 
+  /** A3 "Outgrow the Old, Espouse the New": an ally adding Weakness grants Dahlia (and the implanting
+   *  ally) SPD +30% for 2 turns. A Fire ally's in-attack implant also queues the post-attack
+   *  20 Fire Toughness + 10% Max Energy (up to 50%). */
+  onWeaknessApplied(sim, source, target, _elem, _ctx) {
+    const d = sim.allies('ally').find(a => a.kitId === 'the_dahlia' && !a.dead)
+    if (!d || target.side !== 'enemy' || source.side !== 'ally' || source.kind !== 'char') return
+    const rt = sim.rt(d)
+    sim.removeBuff(d, 'dahl_a3_spd')
+    sim.addBuff(d, { id: 'dahl_a3_spd', name: 'Outgrow the Old (SPD)', mods: [{ stat: 'spdPct', value: 0.3 }], turns: 2 })
+    if (source.id !== d.id) {
+      sim.removeBuff(source, 'dahl_a3_spd')
+      sim.addBuff(source, { id: 'dahl_a3_spd', name: 'Outgrow the Old (SPD)', mods: [{ stat: 'spdPct', value: 0.3 }], turns: 2 })
+    }
+    if (source.elem === 'Fire') {
+      const p = (rt.dahlA3Pending as { attackerId: string; targets: string[] } | undefined) ?? { attackerId: source.id, targets: [] }
+      p.attackerId = source.id
+      if (!p.targets.includes(target.id)) p.targets.push(target.id)
+      rt.dahlA3Pending = p
+    }
+  },
+
   onTurnStart(sim, u, _ctx) {
     const rt = sim.rt(u)
     if ((rt.dahlZone as number) > 0) {
@@ -2613,6 +2627,30 @@ export const the_dahliaKit: KitDef = {
   },
 
   onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, atkToughRed) {
+    // A3 post-attack payout: an in-attack Fire implant holds 20 Fire Toughness + 10% Max Energy
+    // until the attack resolves (once per attack).
+    const dahl = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'the_dahlia' && !a.dead)
+    if (dahl) {
+      const drt = sim.rt(dahl)
+      const pend = drt.dahlA3Pending as { attackerId: string; targets: string[] } | undefined
+      const seq0 = sim.attackNo()
+      if (pend && pend.attackerId === attacker.id && drt.dahlA3Seq !== seq0) {
+        drt.dahlA3Seq = seq0
+        for (const id of pend.targets) {
+          const e = sim.find(id)
+          if (e && e.side === 'enemy' && !e.dead) sim.applyToughness(dahl, e, 'Fire', 20, 0)
+        }
+        const cap = Math.round(dahl.maxEnergy * 0.5)
+        const used = (drt.dahlA2En as number) ?? 0
+        if (used < cap) {
+          const add = Math.min(Math.round(dahl.maxEnergy * 0.1), cap - used)
+          drt.dahlA2En = used + add
+          sim.gainEnergyFlat(dahl, add)
+        }
+        drt.dahlA3Pending = undefined
+      }
+    }
+
     if (target.side !== 'enemy' || target.dead || attacker.side !== 'ally') return
     const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'the_dahlia' && !a.dead)
     if (!u) return
@@ -2836,14 +2874,14 @@ function zoneOn(sim: SimApi, m: Unit, ctx: KitRuntime): void {
     mods: [{ stat: 'aggro', value: 10 }, { stat: 'mitigation', value: 0.5 }, { stat: 'inHeal', value: 0.5 }],
     turns: 99,
   })
-  // A2 Heart, Refined ad Infinitum (E4 adds another +50% to allies) + E2 ally FUA DMG
+  // A2 Heart, Refined ad Infinitum (E4 adds another +50% to allies). E2's ally FUA boost is a
+  // persistent Morgtage E2 effect (not Zone-gated), applied in onStart.
   const otherNih = sim.allies(m.side).some(a => a.kind === 'char' && a.id !== m.id && a.base.path === 'Nihility')
   const allyPct = eid >= 4 ? 1.0 : 0.5
   for (const a of sim.allies(m.side)) {
     if (a.kind !== 'char' || a.dead) continue
     const mods: Array<{ stat: StatKey; value: number }> = [{ stat: 'dmgAll', value: allyPct }]
     if (otherNih) mods.push({ stat: 'boost:ult', value: 0.75 })
-    if (eid >= 2 && a.id !== m.id) mods.push({ stat: 'boost:fua', value: 0.75 })
     sim.addBuff(a, { id: a.id === m.id ? 'mb_a2self' : 'mb_a2', name: 'Heart, Refined ad Infinitum', sourceId: m.id, mods, turns: 99 })
   }
   if (!otherNih) {
@@ -2902,12 +2940,22 @@ export const mortenaxBladeKit: KitDef = {
     },
   },
 
-  onStart(sim, u) {
+  onStart(sim, u, ctx) {
     // A0: battle start Energy floor
     const floor = Math.floor(u.maxEnergy * OF_FLOOR)
     if (u.energy < floor) {
       u.energy = floor
       sim.log(`A0 Bone, Hardened ad Nauseam: Energy regenerated to 75%`)
+    }
+    const eid = (ctx.eidolon as number) ?? 0
+    // E2 "Ash Was My Heart, Yet the Flame Stayed": ally Ultimates count as Follow-Up ATK, and
+    // ally FUA DMG +75% (rank param 0.75), for as long as Mortenax is on the field.
+    if (eid >= 2) {
+      for (const a of sim.allies(u.side)) {
+        if (a.kind !== 'char' || a.dead || a.id === u.id) continue
+        sim.rt(a).ultAsFua = true
+        sim.addBuff(a, { id: 'mb_e2_fua', name: 'Ash Was My Heart (FUA DMG)', sourceId: u.id, mods: [{ stat: 'boost:fua', value: 0.75 }], turns: Infinity })
+      }
     }
     sim.rt(u).mbEnergy = u.energy
   },
@@ -2934,6 +2982,11 @@ export const mortenaxBladeKit: KitDef = {
   },
 
   onUnitDeath(sim, u) {
+    // E2 retag ends with Mortenax: clear the ally Ult-as-FUA flag and its FUA boost.
+    for (const a of sim.allies(u.side)) {
+      if (sim.rt(a).ultAsFua === true) sim.rt(a).ultAsFua = false
+      sim.removeBuff(a, 'mb_e2_fua')
+    }
     zoneOff(sim, u, 'owner death')
   },
 

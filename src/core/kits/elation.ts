@@ -1537,6 +1537,12 @@ function enterGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   r.swGod = true
   r.swEb = mult(PID_silver_wolf_lv999, 'talent_a5', lv.talent)
   r.swE2Marks = 0
+  // resumable "Bonus Stage" sequence (wave-clear pause state)
+  r.swResumeSet = 0
+  r.swResumeBoxPending = false
+  r.swResumeBoxes = 0
+  r.swResumeFinal = false
+  r.swPaused = false
   // A3 "Secret Level Maxed": +20 Hidden MMR on entry (E2 counts this initial grant)
   addMmr(sim, u, ctx, 20)
   // E2 "extends the duration of all buffs on this unit by 1 turn"
@@ -1550,6 +1556,11 @@ function exitGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   r.swGod = false
   zoneBuff(sim, u, false)
+  r.swPaused = false
+  r.swResumeSet = 0
+  r.swResumeBoxPending = false
+  r.swResumeBoxes = 0
+  r.swResumeFinal = false
   // E1: 20% of Hidden MMR is retained instead of cleared
   const keep = ((ctx.eidolon as number) ?? 0) >= 1 ? Math.floor(mmrOf(r) * 0.2) : 0
   r.swMmr = keep
@@ -1675,6 +1686,11 @@ export const silverWolfLv999Kit: KitDef = {
     r.swE2Marks = 0
     r.swLoot = 0
     r.swBuffExt = -1
+    r.swResumeSet = 0
+    r.swResumeBoxPending = false
+    r.swResumeBoxes = 0
+    r.swResumeFinal = false
+    r.swPaused = false
     applyMmr(sim, u, r, lv)
     refreshFalseEnding(sim, u)
   },
@@ -1685,6 +1701,11 @@ export const silverWolfLv999Kit: KitDef = {
     if (ctx.swTechBox) sim.addCb(u, 99)
     implantWeakness(sim, u, ctx)
     if (sim.wave > 1 && rt_silver_wolf_lv999(sim, u).swGod) zoneBuff(sim, u, true)
+    // E6 / 150608: a paused "Bonus Stage" resumes on the new wave with an extra turn.
+    if (rt_silver_wolf_lv999(sim, u).swPaused === true && rt_silver_wolf_lv999(sim, u).swGod) {
+      sim.log(`${u.name} resumes Bonus Stage: aWolf Instant on wave ${sim.wave}`)
+      sim.grantExtraTurn(u, true)
+    }
   },
 
   /** Ult is locked until Hidden MMR reaches `talent` (60), and cannot be used inside Godmode. */
@@ -1730,30 +1751,71 @@ export const silverWolfLv999Kit: KitDef = {
 
     // ---- basic: Enhanced Basic inside Godmode, otherwise the plain One Punch! ----
     if (r.swGod) {
-      if (((r.swEb as number) ?? 0) <= 0) { exitGodmode(sim, u, ctx); return }
+      if (((r.swEb as number) ?? 0) <= 0 && r.swPaused !== true) { exitGodmode(sim, u, ctx); return }
       // E6: Elation DMG during Enhanced Basic merrymakes by 50%
       if (eid >= 6) sim.addBuff(u, { id: 'sw_e6', name: 'God Mode: ON! (E6)', mods: [{ stat: 'merrymake', value: 0.5 }], turns: 1 })
 
-      // 100 bounce hits collapsed into one; Top Loot Box fires up to basic_en_a5 times
       const step = mult(PID_silver_wolf_lv999, 'basic_en_a6', lv.basic)
       const maxStacks = mult(PID_silver_wolf_lv999, 'basic_en_a7', lv.basic)
       const perStack = mult(PID_silver_wolf_lv999, 'basic_en_a8', lv.basic)
       const stacks = Math.min(maxStacks, Math.floor(mmrOf(r) / step))
-      const bounce = mult(PID_silver_wolf_lv999, 'basic_en', lv.basic) * (1 + stacks * perStack)
-      const t = manualTarget(sim, action, enemies[0])
-      if (t) elationHit(sim, u, t, bounce, 'Bonus Stage: aWolf Instant', 'Imaginary', true, undefined, true)
-      const boxes = mult(PID_silver_wolf_lv999, 'basic_en_a5', lv.basic)
-      for (let i = 0; i < boxes; i++) topLootBox(sim, u, ctx, false)
-      // Final Hit: split evenly across all enemies
-      for (const e of sim.livingEnemiesOf(u)) {
-        elationHit(sim, u, e, mult(PID_silver_wolf_lv999, 'basic_en_a4', lv.basic), 'aWolf Instant: Final Hit', 'Imaginary', true, undefined, true)
+      const total = mult(PID_silver_wolf_lv999, 'basic_en', lv.basic) * (1 + stacks * perStack)
+      // 100 bounces split 34 + 34 + 32 (150608 notes). Each SET is collapsed into one hit on a
+      // random enemy (the standing multi-hit collapse); Top Loot Box fires after each set, up to
+      // basic_en_a5 = 3 times. The sequence is resumable across a wave clear.
+      const sets = [0.34, 0.34, 0.32]
+      const maxBoxes = Math.round(mult(PID_silver_wolf_lv999, 'basic_en_a5', lv.basic))
+      let si = (r.swResumeSet as number) ?? 0
+      let boxPending = r.swResumeBoxPending === true
+      let boxesDone = (r.swResumeBoxes as number) ?? 0
+      let finalPending = r.swResumeFinal === true
+
+      const pause = (why: string): void => {
+        r.swResumeSet = si
+        r.swResumeBoxPending = boxPending
+        r.swResumeBoxes = boxesDone
+        r.swResumeFinal = finalPending
+        r.swPaused = true
+        // "The first time this effect triggers in each turn, extends the duration of all buffs on this unit by 1 turn."
+        if (r.swBuffExt !== sim.battleTurn) {
+          r.swBuffExt = sim.battleTurn
+          extendOwnBuffs(u, 'aWolf Instant', sim)
+        }
+        if (eid >= 6) sim.removeBuff(u, 'sw_e6')
+        sim.log(`${u.name} Enhanced Basic paused (${why}) - resumes with the next wave`)
       }
-      sim.log(`${u.name} Enhanced Basic (${mult(PID_silver_wolf_lv999, 'basic_en_a3', lv.basic)} bounces collapsed, ${stacks} MMR boost stack(s))`)
-      // first trigger each turn extends her own buff durations
-      if (r.swBuffExt !== sim.battleTurn) {
-        r.swBuffExt = sim.battleTurn
-        extendOwnBuffs(u, 'aWolf Instant', sim)
+
+      while (true) {
+        if (finalPending) {
+          if (!sim.livingEnemiesOf(u).length) { pause('final hit held'); return }
+          for (const e of sim.livingEnemiesOf(u)) {
+            elationHit(sim, u, e, mult(PID_silver_wolf_lv999, 'basic_en_a4', lv.basic), 'aWolf Instant: Final Hit', 'Imaginary', true, undefined, true)
+          }
+          finalPending = false
+          break
+        }
+        if (boxPending) {
+          if (!sim.livingEnemiesOf(u).length) { pause('Top Loot Box held'); return }
+          topLootBox(sim, u, ctx, false)
+          boxesDone++
+          boxPending = false
+          continue
+        }
+        if (si >= sets.length) { finalPending = true; continue }
+        const pool = sim.livingEnemiesOf(u)
+        if (!pool.length) { pause('bounces held'); return }
+        const label = si === 0 ? 'Bonus Stage: aWolf Instant' : 'Bonus Stage: aWolf Instant (set)'
+        elationHit(sim, u, sim.rngPick(pool), total * sets[si], label, 'Imaginary', true, undefined, true)
+        si++
+        if (boxesDone < maxBoxes) boxPending = true
       }
+
+      sim.log(`${u.name} Enhanced Basic (${mult(PID_silver_wolf_lv999, 'basic_en_a3', lv.basic)} bounces in 3 sets, ${stacks} MMR boost stack(s))`)
+      r.swResumeSet = 0
+      r.swResumeBoxPending = false
+      r.swResumeBoxes = 0
+      r.swResumeFinal = false
+      r.swPaused = false
       r.swEb = (r.swEb as number) - 1
       if (eid >= 6) sim.removeBuff(u, 'sw_e6')
       if (((r.swEb as number) ?? 0) <= 0) exitGodmode(sim, u, ctx)

@@ -7,6 +7,8 @@ import { mult, PROG } from '../progression'
 import { type DoTWithSource } from '../simulator'
 import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
+import { buffSum } from '../combat/StatResolver'
+import { enemyControlImmune } from '../enemy/defense'
 
 const JY_EX_HPA_CAP = 30
 const JY_EX_DMG_BOOST = 2.4
@@ -1857,7 +1859,12 @@ export const anaxaKit: KitDef = {
       for (const e of enemies) {
         const origWeaknesses: Elem[] = [...e.weaknesses]
         for (const el of ALL_ELEMS) sim.applyWeakness(u, e, el)
-        sim.addBuff(e, { id: 'axa_sub', name: 'Sublimation', mods: [], turns: Infinity, payload: origWeaknesses } as never)
+        // "If the targets do not have Control RES, they are unable to take action in the
+        // Sublimation state." Control RES = column 7 + buff-based controlRes; profile immunity
+        // also counts as having it.
+        const ctrlRes = (e.debuffRes?.[7] ?? 0) + buffSum(e.buffs, 'controlRes')
+        const actionLock = ctrlRes <= 0 && !enemyControlImmune(e)
+        sim.addBuff(e, { id: 'axa_sub', name: 'Sublimation', mods: [], turns: Infinity, payload: origWeaknesses, actionLock } as never)
         ensureDisclosure(sim, e, lv)
       }
       for (const e of enemies) {

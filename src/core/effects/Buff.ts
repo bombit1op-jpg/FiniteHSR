@@ -36,6 +36,9 @@ export interface Buff {
   appliedById?: string
   /** true for enemy-side debuffs (Slow, Imprison, Weaken...) — dispel targets */
   debuff?: boolean
+  /** while present, the owner's turn is skipped (action lock; e.g. Anaxa Sublimation for targets
+   *  without Control RES). Consumed/expired at the start of the skipped turn. */
+  actionLock?: boolean
   /** free-form payload (e.g. Gallagher Besotted heal amount) */
   payload?: number
   /** remaining damage absorbed by this shield buff (March 7th Skill) */

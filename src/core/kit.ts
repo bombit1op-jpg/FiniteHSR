@@ -543,6 +543,8 @@ export interface KitDef {
    *  after `fireAllyHpLoss`; canon 140704 (Castorice Newbud) is fed from here. */
   onAllyHpLoss?(sim: SimApi, u: Unit, target: Unit, amt: number, ctx: KitRuntime): void
   /** When one of the owner's buffs expires naturally (Fu Xuan Knowledge unwind) */
+  /** When an ally adds a Weakness to an enemy target. */
+  onWeaknessApplied?(sim: SimApi, source: Unit, target: Unit, elem: Elem, ctx: KitRuntime): void
   onBuffExpire?(sim: SimApi, u: Unit, b: Buff, ctx: KitRuntime): void
   /** §6 `onApply`: a buff/debuff landed on ANY unit — fresh, re-stacked or refreshed. Fires for
    *  ALL kits right after the `BUFF_/DEBUFF_APPLIED|STACKED|REFRESHED` emit, so the effect is

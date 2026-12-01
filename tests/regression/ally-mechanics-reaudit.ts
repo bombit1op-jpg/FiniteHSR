@@ -140,6 +140,8 @@ export default (): Case[] => {
     cases.push(t.ok('C85.EXEC.001 Ult implants the Dahlia type Weakness', boss.weaknesses.includes('Fire' as never), boss.weaknesses.join(',')))
     cases.push(t.ok('C85.EXEC.002 Ult implants the Dance Partner type Weakness', !!partner && boss.weaknesses.includes(partner.elem as never), `${partner?.elem}: ${boss.weaknesses.join(',')}`))
     cases.push(t.ok('C85.STAT.001 Ult applies Wilt (DEF down)', !!hasBuff(boss, 'dahl_wilt')))
+    cases.push(t.eq('C85.STAT.003 A3 grants +30% SPD for 2 turns on a Fire implant', modOf(hasBuff(d, 'dahl_a3_spd'), 'spdPct'), 0.3))
+    cases.push(t.eq('C85.STAT.004 A3 in-attack Fire implant regenerates 10% Max Energy', sim.rt(d).dahlA2En, 13))
 
     kit.perform(sim, d, { kind: 'skill' }, sim.rt(d))
     cases.push(t.eq('C85.STAT.002 Skill Zone grants +50% Weakness Break Efficiency', modOf(hasBuff(d, 'dahl_zone'), 'wbe'), 0.5))
@@ -216,6 +218,75 @@ export default (): Case[] => {
     cases.push(t.ok('C92.EXEC.001 Skill summons Summer Songbirds', !!bird))
     kit.perform(sim, r, { kind: 'skill' }, sim.rt(r))
     cases.push(t.ok('C92.EXEC.002 12 Vibes = 3 Songbirds = Fever state', sim.rt(r).fever === true))
+  }
+
+  // ---------------- C70 anaxa Sublimation action lock ----------------
+  {
+    const sim = prepareBattle({ team: [mate('anaxa')], enemy: foe(['Wind']), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const a = sim.roster.find(u => u.kitId === 'anaxa')!
+    const kit = sim.kits.get('anaxa')!
+    const boss = sim.roster.find(u => u.side === 'enemy' && !u.dead)!
+    a.energy = a.maxEnergy
+    kit.perform(sim, a, { kind: 'ult' }, sim.rt(a))
+    const sub = boss.buffs.find(b => b.id === 'axa_sub') as (BuffLike & { actionLock?: boolean }) | undefined
+    cases.push(t.ok('C70.EXEC.001 Sublimation applies an action lock on a target without Control RES', sub?.actionLock === true))
+    const mark = sim.logger.events.length
+    const result = sim.turnPrologue(boss)
+    const skipped = (sim.logger.events as Ev[]).slice(mark).find(e => e.type === 'ACTION_SKIPPED')
+    cases.push(t.eq('C70.EXEC.002 Sublimation target turn is skipped', result, 'frozen'))
+    cases.push(t.ok('C70.LOG.001 skip reason is action_lock', (skipped?.payload as { reason?: string } | undefined)?.reason === 'action_lock', JSON.stringify(skipped?.payload)))
+    cases.push(t.ok('C70.LIFE.001 Sublimation expires at the start of the skipped turn', !boss.buffs.some(b => b.id === 'axa_sub')))
+  }
+
+  // ---------------- C88 mortenax_blade E2 ally-Ult-as-FUA retag ----------------
+  {
+    const sim = prepareBattle({ team: [mate('mortenax_blade', 2), mate('bronya')], enemy: foe(['Fire']), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const bronya = sim.roster.find(u => u.kitId === 'bronya')!
+    const boss = sim.roster.find(u => u.side === 'enemy' && !u.dead)!
+    cases.push(t.ok('C88.STAT.001 E2 flags ally Ultimate damage as Follow-Up ATK', sim.rt(bronya).ultAsFua === true))
+    cases.push(t.eq('C88.STAT.002 E2 grants ally Follow-Up ATK DMG +75%', modOf(hasBuff(bronya, 'mb_e2_fua'), 'boost:fua'), 0.75))
+    const mark = sim.logger.events.length
+    sim.hit(bronya, boss, { type: 'ult', mult: 1, toughDmg: 0, label: 'E2 Test Ult' })
+    const ev = (sim.logger.events as Ev[]).slice(mark).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'E2 Test Ult')
+    const tags = (ev?.payload as { tags?: string[] } | undefined)?.tags ?? []
+    cases.push(t.ok("C88.EXEC.001 ally Ult DAMAGE_DEALT is tagged FUA", tags.includes('fua'), JSON.stringify(tags)))
+  }
+
+  // ---------------- C91 silver_wolf_lv999 E6 wave-carried Bonus Stage ----------------
+  {
+    const sim = prepareBattle({
+      team: [mate('silver_wolf_lv999')],
+      enemy: foe(['Imaginary']),
+      enemyWaves: [[{ ...foe(['Imaginary']), hp: 1 }], [{ ...foe(['Imaginary']), hp: 100_000_000 }]],
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const sw = sim.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+    const kit = sim.kits.get('silver_wolf_lv999')!
+    const r = sim.rt(sw)
+    r.swGod = true
+    r.swEb = 1
+    r.swMmr = 60
+    r.swLoot = 1
+    r.swResumeSet = 0
+    r.swResumeBoxPending = false
+    r.swResumeBoxes = 0
+    r.swResumeFinal = false
+    r.swPaused = false
+    kit.perform(sim, sw, { kind: 'basic' }, r)
+    cases.push(t.ok('C91.EXEC.003 Enhanced Basic pauses when it clears the wave', r.swPaused === true))
+    cases.push(t.eq('C91.EXEC.004 a paused Enhanced Basic does not consume its use', r.swEb, 1))
+    // awaken wave 2 and fire the wave-start hook: the paused ability must resume with an extra turn
+    sim.wave = 2
+    const w2 = sim.roster.filter(u => u.side === 'enemy' && (u as { wave?: number }).wave === 2)
+    for (const e of w2) { e.dead = undefined; e.hp = e.maxHp }
+    const mark = sim.logger.events.length
+    kit.onWaveStart!(sim, sw, r)
+    const evs = (sim.logger.events as Ev[]).slice(mark)
+    cases.push(t.ok('C91.EXEC.005 wave start grants the resume Extra Turn', evs.some(e => e.type === 'EXTRA_TURN')))
+    cases.push(t.ok('C91.EXEC.006 resume finishes the Bonus Stage sequence', r.swPaused === false))
   }
 
   return cases

@@ -561,16 +561,17 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       }
   }
 
-applyWeakness(source: Unit, target: Unit, elem: Elem): void {
-  if (target.dead || target.side !== 'enemy' || target.weaknesses.includes(elem)) return
-  target.weaknesses.push(elem)
-  this.log(`>> ${target.name} gains ${elem} weakness (${source.name})`)
-  for (const u of this.roster) {
-    if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
-    const g = this.gearMap.get(u.id)
-    g?.cone?.onWeaknessApply?.(this, u, source, target, g.coneSi)
+  applyWeakness(source: Unit, target: Unit, elem: Elem): void {
+    if (target.dead || target.side !== 'enemy' || target.weaknesses.includes(elem)) return
+    target.weaknesses.push(elem)
+    this.log(`>> ${target.name} gains ${elem} weakness (${source.name})`)
+    for (const u of this.roster) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
+      const g = this.gearMap.get(u.id)
+      g?.cone?.onWeaknessApply?.(this, u, source, target, g.coneSi)
+      if (u.kitId) this.kits.get(u.kitId)?.onWeaknessApplied?.(this, source, target, elem, this.rt(u))
+    }
   }
-}
 
 /** attach equipment: aggregates stats/mods and stores hooks */
   attachGear(u: Unit, cfg: GearConfig, extraBe?: number): GearAggregate {

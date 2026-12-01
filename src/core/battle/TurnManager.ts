@@ -141,6 +141,19 @@ const p = this.turnPrologue(u)
       return 'frozen'
     }
 
+    // Action lock (Anaxa Sublimation on targets without Control RES): the turn is consumed and
+    // the lock expires at its start. Enemy-turn-start kit hooks still fire so the source kit can
+    // restore the temporary state (Sublimation weakness removal).
+    const lock = u.buffs.find(b => b.actionLock === true)
+    if (lock) {
+      if (u.side === 'enemy') this.fireEnemyTurnStartHooks(u)
+      this.s.log(`.. ${u.name} cannot act (${lock.name})`)
+      this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'action_lock', action: 'turn', id: lock.id, name: lock.name } })
+      if (this.s.hasBuff(u, lock.id)) this.s.removeBuff(u, lock.id)
+      u.av = this.s.baseAv(u)
+      return 'frozen'
+    }
+
     if (u.side === 'enemy' && u.broken) {
       u.broken = false
       this.s.refillToughness(u)
@@ -466,16 +479,22 @@ if (u.side === 'ally') {
     return true
   }
 
-  enemyTurn(e: Unit, tc: number): void {
-    // departed chars are off-field (untargetable) — the real "depart" gate: skip them as targets
-    const targets = this.s.allies('ally').filter(a => isFieldUnit(a) && a.kind !== 'transformed' && !this.departed(a))
-    if (!targets.length) return
+  /** Gear/kit "enemy turn starts" hooks (Anaxa Sublimation expiry, Mortenax-style reaction
+   *  systems). Also fired for an action-locked turn that is skipped before dispatch. */
+  private fireEnemyTurnStartHooks(e: Unit): void {
     for (const u of this.s.roster) {
       if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
       const cg = this.s.gearMap.get(u.id)
       cg?.cone?.onEnemyTurnStart?.(this.s, u, e, cg.coneSi)
       if (u.kitId) this.s.kits.get(u.kitId)?.onEnemyTurnStart?.(this.s, u, e, this.s.rt(u))
     }
+  }
+
+  enemyTurn(e: Unit, tc: number): void {
+    // departed chars are off-field (untargetable) — the real "depart" gate: skip them as targets
+    const targets = this.s.allies('ally').filter(a => isFieldUnit(a) && a.kind !== 'transformed' && !this.departed(a))
+    if (!targets.length) return
+    this.fireEnemyTurnStartHooks(e)
     const behavior = enemyBehavior(e.name)
     if (!e.dead) behavior?.passive?.onTurnStart?.(this.s, e)
     // a countdown entity that reached 0 in its own onTurnStart leaves the battle now (Trotter flee) —

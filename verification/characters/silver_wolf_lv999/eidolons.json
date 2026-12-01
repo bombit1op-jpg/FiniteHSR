@@ -350,7 +350,7 @@
     {
       "id": "swlv_e4_locked",
       "layer": "parameters",
-      "claim": "Below E4 Honkai-DMG Demo keeps the base multiplier ~18930.6583 (battle-start 20 CB adds +3 Punchline via cbBonus).",
+      "claim": "Below E4 Honkai-DMG Demo keeps the base multiplier ~17859.5158 (Punchline pool at the Aha Instant; E4 is what raises it 5x).",
       "fixtures": [
         "e0",
         "e1",
@@ -363,7 +363,7 @@
           "label": "Honkai-DMG Demo"
         },
         "field": "mult",
-        "value": 18930.6583059541,
+        "value": 17859.515814104565,
         "tol": 0.5,
         "pick": "first"
       }
