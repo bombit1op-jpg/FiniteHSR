@@ -1,0 +1,17 @@
+{
+  "checkId": "V03.EXEC.001",
+  "task": "V03 event-stream assertions",
+  "layer": "EXEC",
+  "rawRef": "Engine event contract",
+  "expected": "Focused checks assert observable events/logs, not only final damage.",
+  "actual": "The regression files assert HIT_START, DAMAGE_DEALT, ACTION_SKIPPED, ACTION_DELAY, EXTRA_TURN, TECHNIQUE_APPLIED, BUFF_APPLIED, and the battle log stream. Added log-stream assertions for timed Weakness expiry and a BUFF_APPLIED provenance assertion for gear buffs.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "Added the missing stream checks in technique-audit.ts and tests/golden/gear/provenance.ts.",
+  "verification": [
+    "technique-audit.ts: 119/119",
+    "tests/golden/gear/provenance.ts: 4/4",
+    "npm run verify: 6377/6377"
+  ],
+  "status": "verified"
+}

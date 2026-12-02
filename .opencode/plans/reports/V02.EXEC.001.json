@@ -1,0 +1,18 @@
+{
+  "checkId": "V02.EXEC.001",
+  "task": "V02 raw-derived checks for every fixed mechanic",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json, hsr-data/data/lightcones.json, relicsets.json, relic_stats.json",
+  "expected": "Each fixed mechanic has a focused check with the raw expected number or event, not only a final damage total.",
+  "actual": "C70/C82/C85-C93 are pinned in ally-mechanics-reaudit.ts; T01-T10 in technique-audit.ts (119 cases); G01-G06 in gear coverage, relic-stats, and provenance tests. Cases assert hit fractions, buff ids/turns/stats, resource deltas, weakness timers, and raw relic tables.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "No new implementation; verified coverage and added the missing Welcome to the Cosmic City and timed-weakness expiry checks.",
+  "verification": [
+    "ally-mechanics-reaudit.ts: 46/46",
+    "technique-audit.ts: 119/119",
+    "relic-stats.ts: 13/13",
+    "provenance.ts: 4/4"
+  ],
+  "status": "verified"
+}

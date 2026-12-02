@@ -222,9 +222,9 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 
 ## P5. New checks and regression discipline
 
-- [ ] **V01 Создать `tests/regression/ally-mechanics-reaudit.ts`** с独立 checks, не зависящими от старых debug-kits.
-- [ ] **V02 Для каждой исправленной механики добавить check** с ожидаемым числом/событием из raw.
-- [ ] **V03 Проверять event stream**, а не только финальный урон.
+- [x] **V01 Создать `tests/regression/ally-mechanics-reaudit.ts`** — 46 independent cases, imports only `prepareBattle` + suite helpers; no debug-kits dependency. Covers C70, C82, C85-C93.
+- [x] **V02 Для каждой исправленной механики добавить check** — C fixes live in `ally-mechanics-reaudit.ts`; T01-T10 in `technique-audit.ts` (119 cases); G01-G06 in gear coverage/provenance/relic-stats. Each pins raw numbers or events (hit fractions, resource deltas, buff ids/turns, weakness timers).
+- [x] **V03 Проверять event stream** — focused checks read `HIT_START`, `DAMAGE_DEALT`, `ACTION_SKIPPED`, `ACTION_DELAY`, `EXTRA_TURN`, `TECHNIQUE_APPLIED`, `BUFF_APPLIED` and the battle log stream; no final-damage-only assertions.
 - [ ] **V04 Проверять buff snapshot до и после хита.**
 - [ ] **V05 Проверять multitarget/blast/aoe hit shape.**
 - [ ] **V06 Проверять E0/E1/E2/E4/E6 отдельно.**
@@ -243,8 +243,8 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
   - C91-E6: resumable 34/34/32 Bonus Stage with wave-clear pause and wave-start Extra Turn.
 
 ## Verification ledger
-- Focused checks: `tests/regression/ally-mechanics-reaudit.ts` (C70, C82, C85-C93; 46 cases); `tests/regression/technique-audit.ts` (T01-T10; 118 cases); `tests/golden/gear/relic-stats.ts` (G03; 13); `tests/golden/gear/provenance.ts` (G06; 3).
-- Last run: `npm test` 4434 cases, 2 baseline failures (missing `reference/total_guide.txt`); `npm run verify` ALL SPECS PASSED (6377/6377); gear coverage 169/169 cones, 32/32 relic sets, 28/28 planar sets; `npx tsc --noEmit` clean; `git diff --check` clean.
+- Focused checks: `tests/regression/ally-mechanics-reaudit.ts` (C70, C82, C85-C93; 46 cases); `tests/regression/technique-audit.ts` (T01-T10; 119 cases); `tests/golden/gear/relic-stats.ts` (G03; 13); `tests/golden/gear/provenance.ts` (G06; 4).
+- Last run: `npm test` 4436 cases, 2 baseline failures (missing `reference/total_guide.txt`); `npm run verify` ALL SPECS PASSED (6377/6377); gear coverage 169/169 cones, 32/32 relic sets, 28/28 planar sets; `npx tsc --noEmit` clean; `git diff --check` clean.
 
 ## Decision log
 - **Raw-vs-fixture conflicts: option 1 ALWAYS** (user directive). When `hsr-data/characters.json` text contradicts an existing verification fixture / project interpretation, implement strictly per raw data, rewrite the outdated fixture(s) and their goldens, and re-verify. No "keep as-is" / "hybrid".

@@ -10,7 +10,7 @@ import type { EnemySpec } from '../../../src/core/battle'
 const foe: EnemySpec = { name: 'Dummy', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 0, weaknesses: ['Fire'], atk: 0 }
 
 const boot = (gear: Record<string, unknown>, kitId = 'seele') => {
-  const sim = prepareBattle({ team: [{ kitId, gear }], enemy: foe, cycles: 1, seed: 7 })
+  const sim = prepareBattle({ team: [{ kitId, gear }], enemy: foe, cycles: 1, seed: 7, log: { debug: 5 } })
   sim.initBattle()
   return { sim, u: sim.roster.find(x => x.kitId === kitId)! }
 }
@@ -35,6 +35,11 @@ export default (): Case[] => {
       b?.provenance?.sourceKind === 'relic' && b.provenance.abilityId === 'hunter_glacial' &&
       b.provenance.triggeredByUnitId === u.id,
       JSON.stringify(b?.provenance)))
+    const ev = (sim.logger.events as Array<{ type: string; payload?: { id?: string }; provenance?: { sourceKind?: string; abilityId?: string } }>)
+      .find(e => e.type === 'BUFF_APPLIED' && e.payload?.id === 'glacial')
+    cases.push(t.ok('gear provenance survives into the BUFF_APPLIED event',
+      ev?.provenance?.sourceKind === 'relic' && ev.provenance.abilityId === 'hunter_glacial',
+      JSON.stringify(ev?.provenance)))
   }
 
   {

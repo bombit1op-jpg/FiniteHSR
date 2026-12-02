@@ -1,0 +1,15 @@
+{
+  "checkId": "V01.EXEC.001",
+  "task": "V01 independent ally mechanics regression file",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json",
+  "expected": "A focused regression file exists that exercises raw-derived ally mechanics without importing debug-kits.",
+  "actual": "tests/regression/ally-mechanics-reaudit.ts exists with 46 cases covering C70, C82, C85-C93. It imports only prepareBattle and the suite helpers.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "Verified the file structure and dependency boundary; no debug-kits import.",
+  "verification": [
+    "tests/regression/ally-mechanics-reaudit.ts: 46/46"
+  ],
+  "status": "verified"
+}
