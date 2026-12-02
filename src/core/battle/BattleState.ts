@@ -17,6 +17,8 @@ export class BattleState {
   attackSeq = 0
   atkKey = ''
   atkAct = ''
+  /** activation identity counter: `newAttack()` starts a fresh activation even at equal AV */
+  actSeq = 0
   /** current cycle (0-indexed; first cycle of a wave = 150 AV, then 100) */
   cycle = 0
   /** number of RNG rolls taken so far (§11/§42 determinism replay) */

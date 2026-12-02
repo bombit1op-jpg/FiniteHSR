@@ -309,7 +309,7 @@ export const himekoKit: KitDef = {
           const list = sim.livingEnemiesOf(u)
           if (!list.length) break
           const r = sim.rngPick(list)
-          sim.hit(u, r, { type: 'ult', mult: ultMult * 0.4, toughDmg: 0, label: 'Heavenly Flare (E6)' })
+          uiWrap(sim, u, r, eid, () => sim.hit(u, r, { type: 'ult', mult: ultMult * 0.4, toughDmg: 0, label: 'Heavenly Flare (E6)' }))
         }
       }
       // Ultimate: +ult_a2 Energy per enemy defeated
@@ -324,17 +324,17 @@ export const himekoKit: KitDef = {
       const adj = mult('himeko', 'skill_a2', lv.skill)
       const wasBroken = new Map(sim.livingEnemiesOf(u).map(e => [e.id, e.broken]))
       for (const e of [...sim.livingEnemiesOf(u)]) {
-        // A4 Magma: +20% vs each target's OWN Burn state (canon is per-target)
-        const bonus = isBurning(e) ? 0.20 : 0
+        // A4 Magma: Skill DMG +20% vs each target's OWN Burn state (canon is per-target)
+        const magma = isBurning(e) ? 1.2 : 1
         const isMain = e === primary
         uiWrap(sim, u, e, eid, () => sim.hit(u, e, {
-          type: 'skill', elem: 'Fire', mult: (isMain ? main : adj) + bonus,
+          type: 'skill', elem: 'Fire', mult: (isMain ? main : adj) * magma,
           toughDmg: isMain ? 20 : 10,
-          label: `${isMain ? 'Molten Detonation' : 'Molten Detonation (adj)'}${bonus ? ' (Burn)' : ''}`,
+          label: `${isMain ? 'Molten Detonation' : 'Molten Detonation (adj)'}${magma > 1 ? ' (Burn)' : ''}`,
           split: isMain ? [0.2, 0.2, 0.05, 0.05, 0.05, 0.05, 0.4] : [0.2, 0.2, 0.6],
         }))
+        applyBurn(sim, u, e)
       }
-      applyBurn(sim, u, primary)
       // E4: Skill inflicts Weakness Break on any target (main or adjacent) → +1 extra Charge
       if (eid >= 4 && sim.livingEnemiesOf(u).some(e => e.broken && !wasBroken.get(e.id))) {
         ctx.charge = Math.min(MAX_CHARGE, ((ctx.charge as number) ?? 0) + 1)

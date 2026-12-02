@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/1100401-1100407",
     "confidence": "interpreted",
-    "note": "Welt (Imaginary, Nihility). Basic 1100401 Gravity Suppression (100% L6, A4 adds an 80% extra instance). Skill 1100402 Edge of the Void: 1 primary + 4 bounces (E0), applies an SPD Reduction (Edge of the Void), A4 adds a 120% extra instance. Ultimate 1100404 Synthetic Black Hole: 10/90 split, Imprisons (12% action delay + SPD-10%), applies Weightless (DEF-40%, SPD-5%, 4% action-delay per attack). Talent 1100405 Time Distortion: attacks on Slowed enemies deal Additional Imaginary DMG. A2 Retribution +30 Energy at battle start. Energy 120."
+    "note": "Welt (Imaginary, Nihility). Basic 1100401 Gravity Suppression (100% L6, A4 adds an 80% extra instance). Skill 1100402 Edge of the Void: 1 primary + 4 bounces (E0), applies an SPD Reduction (Edge of the Void), A4 adds a 120% extra instance. Ultimate 1100403 Synthetic Black Hole: 10/90 split, Imprisons (12% action delay + SPD-10%), applies Weightless (DEF-40%, SPD-5%, 4% action-delay per attack). Talent 1100404 Time Distortion: attacks on Slowed enemies deal Additional Imaginary DMG. A2 Retribution +30 Energy at battle start. Energy 120."
   },
   "fixtures": [
     {
@@ -90,7 +90,7 @@
     {
       "id": "w_ult_action",
       "layer": "structure",
-      "claim": "Synthetic Black Hole (1100404) fires once Energy reaches 120 (energyMax nihility.ts:304).",
+      "claim": "Synthetic Black Hole (1100403) fires once Energy reaches 120 (energyMax nihility.ts:304).",
       "assertion": { "assert": "present", "of": { "type": "ABILITY_USED", "source": "Welt", "action": "ultimate" } }
     },
     {

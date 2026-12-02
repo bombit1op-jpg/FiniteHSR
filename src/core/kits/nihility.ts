@@ -446,6 +446,7 @@ export const weltKit: KitDef = {
     if (attacker.kitId !== 'welt' || dmgType === 'add' || dmgType === 'fua') return
     if (target.dead || target.side !== 'enemy') return
     if (!isSlowed(target)) return
+    // "When Welt attacks an enemy that is already Slowed": fires per hit, not once per attack.
     sim.hit(attacker, target, { type: 'add', noSeq: true, mult: mult('welt', 'talent', levelsOf(ctx).talent), label: 'Time Distortion' })
     // E2 Conflux of Stars: Talent trigger → +3 Energy
     if (((ctx.eidolon as number) ?? 0) >= 2) { sim.gainEnergy(attacker, 3); sim.log('Welt E2: Conflux +3 Energy') }
@@ -485,8 +486,9 @@ function detonateDots(sim: SimApi, kafka: Unit, target: Unit, frac: number): voi
 }
 
 /** E1 Da Capo: Kafka's attack → target DoT taken +30% for 2 turns (100% base chance) */
-function kafkaE1(sim: SimApi, t: Unit, eid: number): void {
-  if (eid >= 1 && !t.dead) sim.addBuff(t, { id: 'kafka_e1', name: 'Da Capo DoT Taken+', mods: [{ stat: 'dotVuln', value: 0.30 }], turns: 2 })
+function kafkaE1(sim: SimApi, kafka: Unit, t: Unit, eid: number): void {
+  if (eid < 1 || t.dead) return
+  sim.applyDebuff(kafka, t, 1.0, () => sim.addBuff(t, { id: 'kafka_e1', name: 'Da Capo DoT Taken+', mods: [{ stat: 'dotVuln', value: 0.30 }], turns: 2, debuff: true }), 'Da Capo')
 }
 
 export const kafkaKit: KitDef = {
@@ -533,7 +535,8 @@ export const kafkaKit: KitDef = {
   // Talent #4: regain 1 triggerable FUA count at end of Kafka's turn (cap #5 = 2 across the battle)
   onTurnEnd(_sim, _u, ctx) {
     const lv = levelsOf(ctx)
-    ctx.fuUses = Math.min(mult('kafka', 'talent_a5', lv.talent) as number, ((ctx.fuUses as number) ?? 0) + (mult('kafka', 'talent_a4', lv.talent) as number))
+    const regain = mult('kafka', 'talent_a4', lv.talent) as number
+    ctx.fuUses = Math.max(0, ((ctx.fuUses as number) ?? 0) - regain)
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -552,7 +555,7 @@ export const kafkaKit: KitDef = {
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.hit(u, e, { type: 'ult', mult: mult('kafka', 'ult', lv.ult), toughDmg: 30, label: 'Twilight Trill' })
         if (e.dead) continue
-        kafkaE1(sim, e, (ctx.eidolon as number) ?? 0)
+        kafkaE1(sim, u, e, (ctx.eidolon as number) ?? 0)
         detonateDots(sim, u, e, mult('kafka', 'ult_a2', lv.ult))
         sim.applyDebuff(u, e, 1.0, () => shockDots(sim, u, e, mult('kafka', 'ult_a3', lv.ult)), 'Shock (Twilight Trill)', 'Shock')
       }
@@ -571,7 +574,7 @@ export const kafkaKit: KitDef = {
         { type: 'skill', mult: mult('kafka', 'skill_a3', lv.skill), toughDmg: 10, label: 'Caressing Moonlight (adj)' },
       )
       for (const e of sim.livingEnemiesOf(u)) {
-        kafkaE1(sim, e, (ctx.eidolon as number) ?? 0)
+        kafkaE1(sim, u, e, (ctx.eidolon as number) ?? 0)
         const frac = e === primary ? mult('kafka', 'skill_a2', lv.skill) : mult('kafka', 'skill_a4', lv.skill)
         detonateDots(sim, u, e, frac)
       }
@@ -580,7 +583,7 @@ export const kafkaKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    kafkaE1(sim, enemies[0], (ctx.eidolon as number) ?? 0)
+    kafkaE1(sim, u, enemies[0], (ctx.eidolon as number) ?? 0)
     sim.hit(u, enemies[0], { type: 'basic', mult: mult('kafka', 'basic', lv.basic), toughDmg: 10, label: 'Midnight Tumult', split: [0.5, 0.5] })
   },
 
@@ -590,6 +593,10 @@ export const kafkaKit: KitDef = {
     if (attacker.kitId === 'kafka' || attacker.id === target.id) return
     if (target.side !== 'enemy') return
     if (dmgType === 'add') return
+    // "After Kafka's teammate uses an attack": one trigger per attack, not per hit.
+    const act = sim.attackAct()
+    if (ctx.fuAct === act) return
+    ctx.fuAct = act
     const kafka = sim.allies('ally').find(u => u.kitId === 'kafka' && !u.dead)
     if (!kafka) return
     if (((ctx.fuUses as number) ?? 0) >= 2) return
@@ -602,7 +609,7 @@ export const kafkaKit: KitDef = {
       // talent sp_base 10: FUA regenerates 10 Energy
       sim.gainEnergy(kafka, 10)
       sim.log('Kafka Talent: Gentle but Cruel (energy +10)')
-      kafkaE1(sim, target, (ctx.eidolon as number) ?? 0)
+      kafkaE1(sim, kafka, target, (ctx.eidolon as number) ?? 0)
       // A6 Thorns: FUA detonates all DoTs at 80%
       if (ctx.thorns) {
         detonateDots(sim, kafka, target, 0.8)

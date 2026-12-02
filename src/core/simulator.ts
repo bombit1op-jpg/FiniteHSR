@@ -77,7 +77,10 @@ export class Simulator implements SimApi {
    *  case in point: 1140702 lets it re-launch the ability, i.e. one attack per press. Multi-HIT attacks (one
    *  activation hitting several targets) must NOT call this.
    *  per-activation attack ids are opt-in per kit; other in-turn re-activations still share a seq. */
-  newAttack(): void { this.state.atkKey = '' }
+  newAttack(): void {
+    this.state.atkKey = ''
+    this.state.actSeq++
+  }
   /** Open a fresh attack identity for an attack that never enters the damage pipeline — the built-in
    *  enemy attack (`TurnManager.enemyHit`) fires ally-hit reactions but bypasses `hit`, so it must mint
    *  its own sequence here. Once-per-attack gates (`attackNo()`: Mortenax A1, Jingliu talent tally) then
@@ -85,8 +88,9 @@ export class Simulator implements SimApi {
    *  logger's human attack grouping is untouched — an enemy default attack emits no HIT/DAMAGE events. */
   mintEnemyAttack(e: Unit): void {
     this.state.attackSeq++
+    this.state.actSeq++
     this.state.atkKey = `${e.id}|enemy|${this.avElapsed}`
-    this.state.atkAct = `${e.id}|${this.avElapsed}`
+    this.state.atkAct = `${e.id}|${this.state.actSeq}`
   }
   /** pressed ability currently being performed by `id`, or undefined off-turn (DamagePipeline
    *  falls back to deriving it from the hit's damage type). */
@@ -189,6 +193,8 @@ cfg: SimConfig
   set waveCount(v: number) { this.state.waveCount = v }
   get attackSeq(): number { return this.state.attackSeq }
   set attackSeq(v: number) { this.state.attackSeq = v }
+  get actSeq(): number { return this.state.actSeq }
+  set actSeq(v: number) { this.state.actSeq = v }
   get atkKey(): string { return this.state.atkKey }
   set atkKey(v: string) { this.state.atkKey = v }
   get atkAct(): string { return this.state.atkAct }

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/100201+100202+100203 + bonus_abilities + ranks",
     "confidence": "verified",
-    "note": "Skill Cloudlancer Art: Torrent (100202) Wind DMG #1 L10 = 260% of ATK; when its DMG triggers CRIT it has a fixed chance to apply Slowed: SPD -#2 = 12% for #3 = 2 turns. Basic Cloudlancer Art: North Wind (100201) totals 100% at Lv6 / 140% at L10; the High Gale bonus deals +40% DMG against Slowed targets. Ultimate Cloudlancer Art: Ethereal Dream (100203) Wind DMG #1 L10 = 400% of ATK plus #2 = 120% extra against Slowed targets (= 520%). Bonus: hitting a Slowed enemy grants Dan Heng SPD +20% for 2 turns (50% fixed chance). Energy limit 130."
+    "note": "Skill Cloudlancer Art: Torrent (100202) Wind DMG #1 L10 = 260% of ATK; when its DMG triggers CRIT it has a fixed chance to apply Slowed: SPD -#2 = 12% for #3 = 2 turns. Basic Cloudlancer Art: North Wind (100201) totals 100% at Lv6 / 140% at L10; the High Gale bonus deals +40% DMG against Slowed targets. Ultimate Cloudlancer Art: Ethereal Dream (100203) Wind DMG #1 L10 = 400% of ATK plus #2 = 120% extra against Slowed targets (= 520%). Bonus: hitting a Slowed enemy grants Dan Heng SPD +20% for 2 turns (50% fixed chance). Energy limit 100."
   },
   "fixtures": [
     {
@@ -219,7 +219,7 @@
       "id": "dh_energy",
       "fixtures": ["danheng-3c"],
       "layer": "parameters",
-      "claim": "Dan Heng's Ultimate uses the standard Energy ladder (130); this rotation regenerates exactly 195 Energy.",
+      "claim": "Dan Heng's Ultimate uses the standard Energy ladder (100); this rotation regenerates exactly 195 Energy.",
       "assertion": { "assert": "energy", "who": "Dan Heng", "atLeast": 195, "atMost": 195 }
     },
     {

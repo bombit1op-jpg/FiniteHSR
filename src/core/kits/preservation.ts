@@ -15,6 +15,17 @@ function findMarch(sim: SimApi): Unit | undefined {
   return sim.allies('ally').find(u => u.kitId === 'march7th' && !u.dead)
 }
 
+// E6: a Shielded ally (March included) restores 4% Max HP + 106 at the start of their turn.
+function marchE6Heal(sim: SimApi, unit: Unit, ctx: KitRuntime): void {
+  if (((ctx.eidolon as number) ?? 0) < 6) return
+  if (unit.dead || !sim.hasBuff(unit, 'march_shield')) return
+  const march = findMarch(sim)
+  if (!march) return
+  const amount = Math.round(unit.maxHp * 0.04 + 106)
+  sim.heal(unit, amount, march)
+  sim.log(`March E6: heals ${unit.name} +${amount} (Shield regen)`)
+}
+
 export const march7thKit: KitDef = {
   id: 'march7th',
   name: 'March 7th',
@@ -55,18 +66,13 @@ export const march7thKit: KitDef = {
       }
     }
   },
-  onTurnStart(_sim, u, ctx) {
+  onTurnStart(sim, u, ctx) {
     ctx.counterUses = 0
+    marchE6Heal(sim, u, ctx)
   },
   // E6: Shielded ally restores 4% Max HP + 106 at the start of their turn
   onAllyTurnStart(sim, ally, ctx) {
-    if (ally.dead || !sim.hasBuff(ally, 'march_shield')) return
-    const march = findMarch(sim)
-    if (!march) return
-    if (((ctx.eidolon as number) ?? 0) < 6) return
-    const amount = Math.round(ally.maxHp * 0.04 + 106)
-    sim.heal(ally, amount, march)
-    sim.log(`March E6: heals ${ally.name} +${amount} (Shield regen)`)
+    marchE6Heal(sim, ally, ctx)
   },
   decide(sim, u, ctx) {
     const allies = sim.allies('ally').filter(isFieldUnit)

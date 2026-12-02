@@ -99,7 +99,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     }
     this.s.toughRed = 0
     const atkKey = `${attacker.id}|${o.type ?? 'skill'}|${this.s.avElapsed}`
-    const actKey = `${attacker.id}|${this.s.avElapsed}`
+    const actKey = `${attacker.id}|${this.s.actSeq}|${this.s.avElapsed}`
     if (!o.noSeq && atkKey !== this.s.atkKey) { this.s.atkKey = atkKey; this.s.attackSeq++; if (this.s.logger.on) this.s.logger.beginAttack() }
     if (!o.noSeq) this.s.atkAct = actKey
     this.s.corrosion.prepareAttack(attacker)

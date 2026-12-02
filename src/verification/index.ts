@@ -1,9 +1,10 @@
 /**
  * Verification CLI.
  *
- *   npx tsx src/verification/index.ts              # every spec + coverage
- *   npx tsx src/verification/index.ts acheron     # one kit
- *   npx tsx src/verification/index.ts --golden     # also record/refresh golden traces
+ *   npx tsx src/verification/index.ts                  # every spec + coverage
+ *   npx tsx src/verification/index.ts acheron         # one kit
+ *   npx tsx src/verification/index.ts --record-traces  # also record/refresh event traces (alias: --golden)
+ *   npx tsx src/verification/index.ts acheron --log --log-damage  # print BattleLogger combat log / damage breakdown
  */
 
 import { readdirSync, existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs'
@@ -22,7 +23,7 @@ import { KITS } from '../core/kits/index'
 const ROOT = resolve(fileURLToPath(import.meta.url), '../../..')
 const SPEC_DIR = join(ROOT, 'verification', 'characters')
 const INTER_DIR = join(ROOT, 'verification', 'interactions')
-const GOLDEN = join(ROOT, 'verification', 'golden')
+const TRACE_DIR = join(ROOT, 'verification', 'golden')
 
 function discover(filter?: string): string[] {
   const files: string[] = []
@@ -42,7 +43,9 @@ const args = process.argv.slice(2)
 const slotIdx = args.indexOf('--slot')
 const slotFilter = slotIdx >= 0 ? args[slotIdx + 1] : undefined
 const filter = args.find((a, i) => !a.startsWith('-') && (slotIdx < 0 || i !== slotIdx + 1))
-const record = args.includes('--golden')
+const record = args.includes('--golden') || args.includes('--record-traces')
+const showLog = args.includes('--log')
+const showDamage = args.includes('--log-damage')
 
 const allFiles = discover()
 const allSpecs: SlotSpec[] = allFiles.map(f => loadSlot(f))
@@ -60,21 +63,28 @@ const covRows: CovRow[] = []
 
 for (const spec of specs) {
   // interaction specs are verified against assertions only, never recorded as golden traces
-  const runs = runSlot(spec, spec.slot === 'interactions' ? undefined : GOLDEN)
+  const runs = runSlot(spec, spec.slot === 'interactions' ? undefined : TRACE_DIR)
   const r = report(runs, spec.kit, spec.slot)
   failed += r.failed + r.divergences
   for (const run of runs) for (const x of run.rows) covRows.push({ kit: spec.kit, slot: spec.slot, fixture: x.fixture, requirement: x.requirement, layer: x.layer, ok: x.result.ok, status: x.status })
   console.log(render(r))
+  if (showLog || showDamage) {
+    for (const run of runs) {
+      console.log(`\n--- ${showLog ? 'combat log' : 'damage'} ${spec.kit} / ${run.fixture.id} ---`)
+      if (showLog) console.log(run.sim.logger.combatLog())
+      if (showDamage) console.log(run.sim.logger.damageBreakdown())
+    }
+  }
   if (record && spec.slot !== 'interactions') {
     for (const run of runs) {
-      const dir = join(GOLDEN, spec.kit)
+      const dir = join(TRACE_DIR, spec.kit)
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, `${run.fixture.id}.json`), JSON.stringify({
         input: { kit: spec.kit, slot: spec.slot, env: run.fixture.env, seed: run.sim.cfg.seed, cycles: run.sim.cfg.cycles },
         expectedKeys: skel(run.ctx.nodes).map(key),
       }, null, 1))
     }
-    console.log(`  recorded ${runs.length} golden trace(s) for ${spec.kit}`)
+    console.log(`  recorded ${runs.length} event trace(s) for ${spec.kit}`)
   }
   console.log('')
 }

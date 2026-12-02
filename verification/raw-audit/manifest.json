@@ -1,0 +1,9067 @@
+{
+ "source": "hsr-data/characters.json",
+ "masterList": ".opencode/plans/ally-mechanics-reaudit.mechanics-checklist.md",
+ "generatedFrom": "D:/.WORK/FiniteHSR/.opencode/plans/ally-mechanics-reaudit.mechanics-checklist.md",
+ "characters": [
+  {
+   "index": 1,
+   "name": "March 7th",
+   "path": "Preservation/Ice",
+   "kits": [
+    "march7th"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "100101",
+     "text": "skill 100101 Frigid Cold Arrow (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "100102",
+     "text": "skill 100102 The Power of Cuteness (Skill/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100103",
+     "text": "skill 100103 Glacial Cascade (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100104",
+     "text": "skill 100104 Girl Power (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100106",
+     "text": "skill 100106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "100107",
+     "text": "skill 100107 Freezing Beauty (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Memory of You"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Memory of It"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Memory of Everything"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Never Forfeit Again"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Never Forget Again"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Just Like This, Always..."
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Purify"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Reinforce"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ice Spell"
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "name": "Dan Heng",
+   "path": "The Hunt/Wind",
+   "kits": [
+    "danheng"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "100201",
+     "text": "skill 100201 Cloudlancer Art: North Wind (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "100202",
+     "text": "skill 100202 Cloudlancer Art: Torrent (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100203",
+     "text": "skill 100203 Ethereal Dream (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100204",
+     "text": "skill 100204 Superiority of Reach (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100206",
+     "text": "skill 100206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "100207",
+     "text": "skill 100207 Splitting Spearhead (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 The Higher You Fly, the Harder You Fall"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Quell the Venom Octet, Quench the Vice O'Flame"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Seen and Unseen"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Roaring Dragon and Soaring Sun"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 A Drop of Rain Feeds a Torrent"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 The Troubled Soul Lies in Wait"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hidden Dragon"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Faster Than Light"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus High Gale"
+    }
+   ]
+  },
+  {
+   "index": 3,
+   "name": "Himeko",
+   "path": "Erudition/Fire",
+   "kits": [
+    "himeko"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "100301",
+     "text": "skill 100301 Sawblade Tuning (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "100302",
+     "text": "skill 100302 Molten Detonation (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100303",
+     "text": "skill 100303 Heavenly Flare (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100304",
+     "text": "skill 100304 Victory Rush (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100306",
+     "text": "skill 100306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "100307",
+     "text": "skill 100307 Incomplete Combustion (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Childhood"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Convergence"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Poised"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Dedication"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Aspiration"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Trailblaze!"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Starfire"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Magma"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Benchmark"
+    }
+   ]
+  },
+  {
+   "index": 4,
+   "name": "Welt",
+   "path": "Nihility/Imaginary",
+   "kits": [
+    "welt"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1100401",
+     "text": "skill 1100401 Gravity Suppression (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100402",
+     "text": "skill 1100402 Edge of the Void (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100403",
+     "text": "skill 1100403 Synthetic Black Hole (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100404",
+     "text": "skill 1100404 Time Distortion (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100406",
+     "text": "skill 1100406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100407",
+     "text": "skill 1100407 Gravitational Imprisonment (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Legacy of Honor"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Conflux of Stars"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Prayer of Peace"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Appellation of Justice"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Power of Kindness"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Prospect of Glory"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Retribution"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Judgment"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Punishment"
+    }
+   ]
+  },
+  {
+   "index": 5,
+   "name": "Kafka",
+   "path": "Nihility/Thunder",
+   "kits": [
+    "kafka"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1100501",
+     "text": "skill 1100501 Midnight Tumult (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100502",
+     "text": "skill 1100502 Caressing Moonlight (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100503",
+     "text": "skill 1100503 Twilight Trill (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100504",
+     "text": "skill 1100504 Gentle but Cruel (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100506",
+     "text": "skill 1100506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100507",
+     "text": "skill 1100507 Mercy Is Not Forgiveness (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Da Capo"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Fortississimo"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Capriccio"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Recitativo"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Doloroso"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Leggiero"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Torture"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Plunder"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Thorns"
+    }
+   ]
+  },
+  {
+   "index": 6,
+   "name": "Silver Wolf",
+   "path": "Nihility/Quantum",
+   "kits": [
+    "silverwolf"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1100601",
+     "text": "skill 1100601 System Warning (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100602",
+     "text": "skill 1100602 Allow Changes? (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100603",
+     "text": "skill 1100603 User Banned (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100604",
+     "text": "skill 1100604 Awaiting System Response... (Talent/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100606",
+     "text": "skill 1100606 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1100607",
+     "text": "skill 1100607 Force Quit Program (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Social Engineering"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Zombie Network"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Payload"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Bounce Attack"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Brute Force Attack"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Overlay Network"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Generate"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Inject"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Side Note"
+    }
+   ]
+  },
+  {
+   "index": 7,
+   "name": "Arlan",
+   "path": "Destruction/Thunder",
+   "kits": [
+    "arlan"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "100801",
+     "text": "skill 100801 Lightning Rush (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "100802",
+     "text": "skill 100802 Shackle Breaker (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100803",
+     "text": "skill 100803 Frenzied Punishment (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100804",
+     "text": "skill 100804 Pain and Anger (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100806",
+     "text": "skill 100806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "100807",
+     "text": "skill 100807 Swift Harvest (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 To the Bitter End"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Breaking Free"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Power Through"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Turn the Tables"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Hammer and Tongs"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Self-Sacrifice"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Revival"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Endurance"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Repel"
+    }
+   ]
+  },
+  {
+   "index": 8,
+   "name": "Asta",
+   "path": "Harmony/Fire",
+   "kits": [
+    "asta"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "100901",
+     "text": "skill 100901 Spectrum Beam (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "100902",
+     "text": "skill 100902 Meteor Storm (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100903",
+     "text": "skill 100903 Astral Blessing (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100904",
+     "text": "skill 100904 Astrometry (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "100906",
+     "text": "skill 100906 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "100907",
+     "text": "skill 100907 Miracle Flash (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Star Sings Sans Verses or Vocals"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Moon Speaks in Wax and Wane"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Meteor Showers for Wish and Want"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Aurora Basks in Beauty and Bliss"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Nebula Secludes in Runes and Riddles"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Cosmos Dreams in Calm and Comfort"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sparks"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ignite"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Constellation"
+    }
+   ]
+  },
+  {
+   "index": 9,
+   "name": "Herta",
+   "path": "Erudition/Ice",
+   "kits": [
+    "herta"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "101301",
+     "text": "skill 101301 What Are You Looking At? (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "101302",
+     "text": "skill 101302 One-Time Offer (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101303",
+     "text": "skill 101303 <unbreak>It's Magic,</unbreak> <unbreak>I Added Some Magic</unbreak> (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101304",
+     "text": "skill 101304 Fine, I'll Do It Myself (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101306",
+     "text": "skill 101306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "101307",
+     "text": "skill 101307 It Can Still Be Optimized (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Kick You When You're Down"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Keep the Ball Rolling"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 That's the Kind of Girl I Am"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Hit Where It Hurts"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Cuss Big or Cuss Nothing"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 No One Can Betray Me"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Efficiency"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Puppet"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Icing"
+    }
+   ]
+  },
+  {
+   "index": 10,
+   "name": "Saber",
+   "path": "Destruction/Wind",
+   "kits": [
+    "saber"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "101401",
+     "text": "skill 101401 Invisible Air: Barrier of the Wind King (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "101402",
+     "text": "skill 101402 Strike Air: Hammer of the Wind King (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101403",
+     "text": "skill 101403 Excalibur (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101404",
+     "text": "skill 101404 Dragon Reactor Core (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101406",
+     "text": "skill 101406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "101407",
+     "text": "skill 101407 Behold, the King of Knights (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "101408",
+     "text": "skill 101408 Release, the Golden Scepter (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 The Lost White Walls"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 The Lost Oath of the Round Table"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 A Wish Across Fifteen Centuries"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 The Saga of Sixteen Winter Days"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 The Dreamed Utopian Dawn"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 The Long Fated Night"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Knight of the Dragon"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Blessing of the Lake"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Crown of the Star"
+    }
+   ]
+  },
+  {
+   "index": 11,
+   "name": "Archer",
+   "path": "The Hunt/Quantum",
+   "kits": [
+    "archer"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "101501",
+     "text": "skill 101501 Kanshou and Bakuya (Basic ATK/SingleAttack, L9)"
+    },
+    {
+     "kind": "skill",
+     "id": "101502",
+     "text": "skill 101502 Caladbolg II: Fake Spiral Sword (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101503",
+     "text": "skill 101503 Unlimited Blade Works (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101504",
+     "text": "skill 101504 Mind's Eye (True) (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "101506",
+     "text": "skill 101506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "101507",
+     "text": "skill 101507 Clairvoyance (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "101509",
+     "text": "skill 101509 End (Skill/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 The Unreached Dream"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 The Unfulfilled Happiness"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 The Untamed Will"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 The Unsung Life"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 The Nameless Watch"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 The Endless Pilgrimage"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Projection Magecraft"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hero of Justice"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Guardian"
+    }
+   ]
+  },
+  {
+   "index": 12,
+   "name": "Bronya",
+   "path": "Harmony/Wind",
+   "kits": [
+    "bronya"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110101",
+     "text": "skill 110101 Windrider Bullet (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110102",
+     "text": "skill 110102 Combat Redeployment (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110103",
+     "text": "skill 110103 The <unbreak>Belobog March</unbreak> (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110104",
+     "text": "skill 110104 Leading the Way (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110106",
+     "text": "skill 110106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110107",
+     "text": "skill 110107 Banner of Command (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Hone Your Strength"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Quick March"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Bombardment"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Take by Surprise"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Unstoppable"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Piercing Rainbow"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Command"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Battlefield"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Military Might"
+    }
+   ]
+  },
+  {
+   "index": 13,
+   "name": "Seele",
+   "path": "The Hunt/Quantum",
+   "kits": [
+    "seele"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1110201",
+     "text": "skill 1110201 Thwack (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1110202",
+     "text": "skill 1110202 Sheathed Blade (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1110203",
+     "text": "skill 1110203 Butterfly Flurry (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1110204",
+     "text": "skill 1110204 Resurgence (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1110206",
+     "text": "skill 1110206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1110207",
+     "text": "skill 1110207 Phantom Illusion (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Extirpating Slash"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Dancing Butterfly"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Dazzling Tumult"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Flitting Phantasm"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Piercing Shards"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Shattering Shambles"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Nightshade"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Lacerate"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Rippling Waves"
+    }
+   ]
+  },
+  {
+   "index": 14,
+   "name": "Serval",
+   "path": "Erudition/Thunder",
+   "kits": [
+    "serval"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110301",
+     "text": "skill 110301 Roaring Thunderclap (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110302",
+     "text": "skill 110302 Lightning Flash (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110303",
+     "text": "skill 110303 Here Comes the Mechanical Fever (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110304",
+     "text": "skill 110304 Galvanic Chords (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110306",
+     "text": "skill 110306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110307",
+     "text": "skill 110307 Good Night, Belobog (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Echo Chamber"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Encore!"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Listen, the Heartbeat of the Gears"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Make Some Noise!"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Belobog's Loudest Roar!"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 This Song Rocks to Heaven!"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Rock 'n' Roll"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus String Vibration"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Mania"
+    }
+   ]
+  },
+  {
+   "index": 15,
+   "name": "Gepard",
+   "path": "Preservation/Ice",
+   "kits": [
+    "gepard"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110401",
+     "text": "skill 110401 Fist of Conviction (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110402",
+     "text": "skill 110402 Daunting Smite (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110403",
+     "text": "skill 110403 Enduring Bulwark (Ultimate/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110404",
+     "text": "skill 110404 Unyielding Will (Talent/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110406",
+     "text": "skill 110406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110407",
+     "text": "skill 110407 Comradery (Technique/Defence, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Due Diligence"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Lingering Cold"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Never Surrender"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Faith Moves Mountains"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Cold Iron Fist"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Unyielding Resolve"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Integrity"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Commander"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Grit"
+    }
+   ]
+  },
+  {
+   "index": 16,
+   "name": "Natasha",
+   "path": "Abundance/Physical",
+   "kits": [
+    "natasha"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110501",
+     "text": "skill 110501 Behind the Kindness (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110502",
+     "text": "skill 110502 Love, Heal, and Choose (Skill/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110503",
+     "text": "skill 110503 Gift of Rebirth (Ultimate/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110504",
+     "text": "skill 110504 Innervation (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110506",
+     "text": "skill 110506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110507",
+     "text": "skill 110507 Hypnosis Research (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Pharmacology Expertise"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Clinical Research"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 The Right Cure"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Miracle Cure"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Preventive Treatment"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Doctor's Grace"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Soothe"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Healer"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Recuperation"
+    }
+   ]
+  },
+  {
+   "index": 17,
+   "name": "Pela",
+   "path": "Nihility/Ice",
+   "kits": [
+    "pela"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110601",
+     "text": "skill 110601 Frost Shot (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110602",
+     "text": "skill 110602 Frostbite (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110603",
+     "text": "skill 110603 Zone Suppression (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110604",
+     "text": "skill 110604 Data Collecting (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110606",
+     "text": "skill 110606 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110607",
+     "text": "skill 110607 Preemptive Strike (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Victory Report"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Adamant Charge"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Suppressive Force"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Full Analysis"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Absolute Jeopardy"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Feeble Pursuit"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bash"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Secret Strategy"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Wipe Out"
+    }
+   ]
+  },
+  {
+   "index": 18,
+   "name": "Clara",
+   "path": "Destruction/Physical",
+   "kits": [
+    "clara"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110701",
+     "text": "skill 110701 I Want to Help (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110702",
+     "text": "skill 110702 Svarog Watches Over You (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110703",
+     "text": "skill 110703 Promise, <unbreak>Not Command</unbreak> (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110704",
+     "text": "skill 110704 Because We're Family (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110706",
+     "text": "skill 110706 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110707",
+     "text": "skill 110707 A Small Price for Victory (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 A Tall Figure"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 A Tight Embrace"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Cold Steel Armor"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Family's Warmth"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 A Small Promise"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Long Company"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Kinship"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Under Protection"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Revenge"
+    }
+   ]
+  },
+  {
+   "index": 19,
+   "name": "Sampo",
+   "path": "Nihility/Wind",
+   "kits": [
+    "sampo"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110801",
+     "text": "skill 110801 Dazzling Blades (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110802",
+     "text": "skill 110802 Ricochet Love (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110803",
+     "text": "skill 110803 Surprise Present (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110804",
+     "text": "skill 110804 Windtorn Dagger (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110806",
+     "text": "skill 110806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110807",
+     "text": "skill 110807 Shining Bright (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Rising Love"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Infectious Enthusiasm"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Big Money!"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 The Deeper the Love, the Stronger the Hate"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Huuuuge Money!"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Increased Spending"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Trap"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Defensive Position"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Spice Up"
+    }
+   ]
+  },
+  {
+   "index": 20,
+   "name": "Hook",
+   "path": "Destruction/Fire",
+   "kits": [
+    "hook"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "110901",
+     "text": "skill 110901 Hehe! Don't Get Burned! (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "110902",
+     "text": "skill 110902 Hey! Remember Hook? (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110903",
+     "text": "skill 110903 Boom! <unbreak>Here Comes the Fire!</unbreak> (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110904",
+     "text": "skill 110904 Ha! Oil to the Flames! (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "110906",
+     "text": "skill 110906 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110907",
+     "text": "skill 110907 Ack! Look at This Mess! (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "110909",
+     "text": "skill 110909 Hey! Remember Hook? (Skill/Blast, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Early to Bed, Early to Rise"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Happy Tummy, Happy Body"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Don't Be Picky, Nothing's Icky"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 It's Okay to Not Know"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Let the Moles' Deeds Be Known"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Always Ready to Punch and Kick"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Innocence"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Naivete"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Playing With Fire"
+    }
+   ]
+  },
+  {
+   "index": 21,
+   "name": "Lynx",
+   "path": "Abundance/Quantum",
+   "kits": [
+    "lynx"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "111001",
+     "text": "skill 111001 Ice Crampon Technique (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "111002",
+     "text": "skill 111002 Salted Camping Cans (Skill/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111003",
+     "text": "skill 111003 Snowfield <unbreak>First Aid</unbreak> (Ultimate/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111004",
+     "text": "skill 111004 Outdoor Survival Experience (Talent/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111006",
+     "text": "skill 111006 Attack (null/SingleAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "111007",
+     "text": "skill 111007 Chocolate Energy Bar (Technique/Restore, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Morning of Snow Hike"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Noon of Portable Furnace"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Afternoon of Avalanche Beacon"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Dusk of Warm Campfire"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Night of Aurora Tea"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Dawn of Explorers' Chart"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Advance Surveying"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Exploration Techniques"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Survival in the Extreme"
+    }
+   ]
+  },
+  {
+   "index": 22,
+   "name": "Luka",
+   "path": "Nihility/Physical",
+   "kits": [
+    "luka"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "111101",
+     "text": "skill 111101 Direct Punch (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "111102",
+     "text": "skill 111102 Lacerating Fist (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111103",
+     "text": "skill 111103 Coup de Grâce (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111104",
+     "text": "skill 111104 Flying Sparks (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111106",
+     "text": "skill 111106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "111107",
+     "text": "skill 111107 Anticipator (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "111108",
+     "text": "skill 111108 Sky-Shatter Fist (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Fighting Endlessly"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 The Enemy is Weak, I am Strong"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Born for the Ring"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Never Turning Back"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 The Spirit of Wildfire"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 A Champion's Applause"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Kinetic Overload"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Cycle Braking"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Crush Fighting Will"
+    }
+   ]
+  },
+  {
+   "index": 23,
+   "name": "Topaz & Numby",
+   "path": "The Hunt/Fire",
+   "kits": [
+    "topaz"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "111201",
+     "text": "skill 111201 Deficit... (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "111202",
+     "text": "skill 111202 Difficulty Paying? (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111203",
+     "text": "skill 111203 Turn a Profit! (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111204",
+     "text": "skill 111204 Trotter Market!? (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "111206",
+     "text": "skill 111206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "111207",
+     "text": "skill 111207 Explicit Subsidy (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Future Market"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Bona Fide Acquisition"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Seize the Big and Free the Small"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Agile Operation"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Inflationary Demand"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Incentive Mechanism"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Overdraft"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Financial Turmoil"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Stonks Market"
+    }
+   ]
+  },
+  {
+   "index": 24,
+   "name": "Qingque",
+   "path": "Erudition/Quantum",
+   "kits": [
+    "qingque"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120101",
+     "text": "skill 120101 Flower Pick (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120102",
+     "text": "skill 120102 A Scoop of Moon (Skill/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120103",
+     "text": "skill 120103 A Quartet? Woo-hoo! (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120104",
+     "text": "skill 120104 Celestial Jade (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120106",
+     "text": "skill 120106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120107",
+     "text": "skill 120107 Game Solitaire (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120108",
+     "text": "skill 120108 Cherry on Top! (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Rise Through the Tiles"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Sleep on the Tiles"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Read Between the Tiles"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Right on the Tiles"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Gambit for the Tiles"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Prevail Beyond the Tiles"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Tile Battle"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bide Time"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Winning Hand"
+    }
+   ]
+  },
+  {
+   "index": 25,
+   "name": "Tingyun",
+   "path": "Harmony/Thunder",
+   "kits": [
+    "tingyun"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120201",
+     "text": "skill 120201 Dislodged (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120202",
+     "text": "skill 120202 Soothing Melody (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120203",
+     "text": "skill 120203 Amidst the Rejoicing Clouds (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120204",
+     "text": "skill 120204 Violet Sparknado (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120206",
+     "text": "skill 120206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120207",
+     "text": "skill 120207 Gentle Breeze (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Windfall of Lucky Springs"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Gainfully Gives, Givingly Gains"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Halcyon Bequest"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Jovial Versatility"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Sauntering Coquette"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Peace Brings Wealth to All"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Nourished Joviality"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Knell Subdual"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Jubilant Passage"
+    }
+   ]
+  },
+  {
+   "index": 26,
+   "name": "Luocha",
+   "path": "Abundance/Imaginary",
+   "kits": [
+    "luocha"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120301",
+     "text": "skill 120301 Thorns of the Abyss (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120302",
+     "text": "skill 120302 Prayer of Abyss Flower (Skill/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120303",
+     "text": "skill 120303 Death Wish (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120304",
+     "text": "skill 120304 Cycle of Life (Talent/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120306",
+     "text": "skill 120306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120307",
+     "text": "skill 120307 Mercy of a Fool (Technique/Restore, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Ablution of the Quick"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Bestowal From the Pure"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Surveyal by the Fool"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Heavy Lies the Crown"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Cicatrix 'Neath the Pain"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Reunion With the Dust"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Cleansing Revival"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sanctified"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Through the Valley"
+    }
+   ]
+  },
+  {
+   "index": 27,
+   "name": "Jing Yuan",
+   "path": "Erudition/Thunder",
+   "kits": [
+    "jingyuan"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120401",
+     "text": "skill 120401 Glistening Light (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120402",
+     "text": "skill 120402 Rifting Zenith (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120403",
+     "text": "skill 120403 Lightbringer (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120404",
+     "text": "skill 120404 Prana Extirpated (Talent/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120406",
+     "text": "skill 120406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120407",
+     "text": "skill 120407 Spiritus Invocation (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Slash, Seas Split"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Swing, Skies Squashed"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Strike, Suns Subdued"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Spin, Stars Sieged"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Stride, Spoils Seized"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Sweep, Souls Slain"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Battalia Crush"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Savant Providence"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus War Marshal"
+    }
+   ]
+  },
+  {
+   "index": 28,
+   "name": "Blade",
+   "path": "Destruction/Wind",
+   "kits": [
+    "blade"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1120501",
+     "text": "skill 1120501 Shard Sword (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1120502",
+     "text": "skill 1120502 Hellscape (Skill/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1120503",
+     "text": "skill 1120503 Death Sentence (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1120504",
+     "text": "skill 1120504 Shuhu's Gift (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1120506",
+     "text": "skill 1120506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1120507",
+     "text": "skill 1120507 Karma Wind (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1120508",
+     "text": "skill 1120508 Forest of Swords (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Blade Cuts the Deepest in Hell"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Ten Thousand Sorrows From One Broken Dream"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Hardened Blade Bleeds Coldest Shade"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Rejected by Death, Infected With Life"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Death By Ten Lords' Gaze"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Reborn Into an Empty Husk"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Vita Infinita"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Neverending Deaths"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Cyclone of Destruction"
+    }
+   ]
+  },
+  {
+   "index": 29,
+   "name": "Sushang",
+   "path": "The Hunt/Physical",
+   "kits": [
+    "sushang"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120601",
+     "text": "skill 120601 Cloudfencer Art: Starshine (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120602",
+     "text": "skill 120602 Cloudfencer Art: Mountainfall (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120603",
+     "text": "skill 120603 Shape of Taixu: Dawn Herald (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120604",
+     "text": "skill 120604 Dancing Blade (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120606",
+     "text": "skill 120606 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120607",
+     "text": "skill 120607 Cloudfencer Art: Warcry (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Cut With Ease"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Refine in Toil"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Rise From Fame"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Cleave With Heart"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Prevail via Taixu"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Dwell Like Water"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Guileless"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Riposte"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Vanquisher"
+    }
+   ]
+  },
+  {
+   "index": 30,
+   "name": "Yukong",
+   "path": "Harmony/Imaginary",
+   "kits": [
+    "yukong"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120701",
+     "text": "skill 120701 Arrowslinger (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120702",
+     "text": "skill 120702 Emboldening Salvo (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120703",
+     "text": "skill 120703 Diving Kestrel (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120704",
+     "text": "skill 120704 Seven Layers, One Arrow (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120706",
+     "text": "skill 120706 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120707",
+     "text": "skill 120707 Windchaser (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Aerial Marshal"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Skyward Command"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Torrential Fusillade"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Zephyrean Echoes"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 August Deadshot"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Bowstring Thunderclap"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Archerion"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bowmaster"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Majestas"
+    }
+   ]
+  },
+  {
+   "index": 31,
+   "name": "Fu Xuan",
+   "path": "Preservation/Quantum",
+   "kits": [
+    "fuxuan"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120801",
+     "text": "skill 120801 Novaburst (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120802",
+     "text": "skill 120802 Known by Stars, Shown by Hearts (Skill/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120803",
+     "text": "skill 120803 Woes of Many Morphed to One (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120804",
+     "text": "skill 120804 Bleak Breeds Bliss (Talent/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120806",
+     "text": "skill 120806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120807",
+     "text": "skill 120807 Of Fortune Comes Fate (Technique/Defence, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Dominus Pacis"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Optimus Felix"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Apex Nexus"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Fortuna Stellaris"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Arbiter Primus"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Omnia Vita"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Taiyi, the Macrocosmic"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Dunjia, the Metamystic"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Liuren, the Sexagenary"
+    }
+   ]
+  },
+  {
+   "index": 32,
+   "name": "Yanqing",
+   "path": "The Hunt/Ice",
+   "kits": [
+    "yanqing"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "120901",
+     "text": "skill 120901 Frost Thorn (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "120902",
+     "text": "skill 120902 Darting Ironthorn (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120903",
+     "text": "skill 120903 Amidst the Raining Bliss (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120904",
+     "text": "skill 120904 One With the Sword (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "120906",
+     "text": "skill 120906 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "120907",
+     "text": "skill 120907 The One True Sword (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Svelte Saber"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Supine Serenade"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Sword Savant"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Searing Sting"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Surging Strife"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Swift Swoop"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Icing on the Kick"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Frost Favors the Brave"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Gentle Blade"
+    }
+   ]
+  },
+  {
+   "index": 33,
+   "name": "Guinaifen",
+   "path": "Nihility/Fire",
+   "kits": [
+    "guinaifen"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "121001",
+     "text": "skill 121001 Standing Ovation (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121002",
+     "text": "skill 121002 Blazing Welcome (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121003",
+     "text": "skill 121003 Watch This Showstopper (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121004",
+     "text": "skill 121004 PatrAeon Benefits (Talent/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121006",
+     "text": "skill 121006 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121007",
+     "text": "skill 121007 Skill Showcase (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Slurping Noodles During Handstand"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Brushing Teeth While Whistling"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Smashing Boulder on Chest"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Blocking Pike with Neck"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Swallowing Sword to Stomach"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Catching Bullet with Hands"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus High Poles"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bladed Hoop"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Walking on Knives"
+    }
+   ]
+  },
+  {
+   "index": 34,
+   "name": "Bailu",
+   "path": "Abundance/Thunder",
+   "kits": [
+    "bailu"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "121101",
+     "text": "skill 121101 Diagnostic Kick (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121102",
+     "text": "skill 121102 Singing Among Clouds (Skill/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121103",
+     "text": "skill 121103 Felicitous Thunderleap (Ultimate/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121104",
+     "text": "skill 121104 Gourdful of Elixir (Talent/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121106",
+     "text": "skill 121106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121107",
+     "text": "skill 121107 Saunter in the Rain (Technique/Restore, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Ambrosial Aqua"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Sylphic Slumber"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Omniscient Opulence"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Evil Excision"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Waning Worries"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Drooling Drop of Draconic Divinity"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Qihuang Analects"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Vidyadhara Ichor Lines"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Aquatic Benediction"
+    }
+   ]
+  },
+  {
+   "index": 35,
+   "name": "Jingliu",
+   "path": "Destruction/Ice",
+   "kits": [
+    "jingliu"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1121201",
+     "text": "skill 1121201 Lucent Moonglow (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121202",
+     "text": "skill 1121202 Transcendent Flash (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121203",
+     "text": "skill 1121203 Florephemeral Dreamflux (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121204",
+     "text": "skill 1121204 Crescent Transmigration (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121206",
+     "text": "skill 1121206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121207",
+     "text": "skill 1121207 Shine of Truth (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121209",
+     "text": "skill 1121209 Moon On Glacial River (Skill/Blast, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Moon Crashes Tianguan Gate"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Crescent Shadows Qixing Dipper"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Halfmoon Gapes Mercurial Haze"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Lunarlance Shines Skyward Dome"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Night Shades Astral Radiance"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Eclipse Hollows Corporeal Husk"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Deathrealm"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sword Champion"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Frost Wraith"
+    }
+   ]
+  },
+  {
+   "index": 36,
+   "name": "Dan Heng • Imbibitor Lunae",
+   "path": "Destruction/Imaginary",
+   "kits": [
+    "danhengil"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "121301",
+     "text": "skill 121301 Beneficent Lotus (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121302",
+     "text": "skill 121302 Dracore Libre (Skill/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121303",
+     "text": "skill 121303 Azure's Aqua Ablutes All (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121304",
+     "text": "skill 121304 Righteous Heart (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121306",
+     "text": "skill 121306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121307",
+     "text": "skill 121307 Heaven-Quelling Prismadrakon (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121308",
+     "text": "skill 121308 Transcendence (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121309",
+     "text": "skill 121309 Cancel (Skill/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121310",
+     "text": "skill 121310 Divine Spear (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121312",
+     "text": "skill 121312 Fulgurant Leap (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Tethered to Sky"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Imperium On Cloud Nine"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Clothed in Clouds"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Zephyr's Bliss"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Fall is the Pride"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Reign, Returned"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Star Veil"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Aqua Reign"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Jolt Anew"
+    }
+   ]
+  },
+  {
+   "index": 37,
+   "name": "Xueyi",
+   "path": "Destruction/Quantum",
+   "kits": [
+    "xueyi"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "121401",
+     "text": "skill 121401 Mara-Sunder Awl (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121402",
+     "text": "skill 121402 Iniquity Obliteration (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121403",
+     "text": "skill 121403 Divine Castigation (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121404",
+     "text": "skill 121404 Karmic Perpetuation (Talent/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121406",
+     "text": "skill 121406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121407",
+     "text": "skill 121407 Summary Execution (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Dvesha, Inhibited"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Klesha, Breached"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Duḥkha, Ceased"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Karma, Severed"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Deva, Enthralled"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Saṃsāra, Mastered"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Clairvoyant Loom"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Intrepid Rollerbearings"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Perspicacious Mainframe"
+    }
+   ]
+  },
+  {
+   "index": 38,
+   "name": "Hanya",
+   "path": "Harmony/Physical",
+   "kits": [
+    "hanya"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "121501",
+     "text": "skill 121501 Oracle Brush (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121502",
+     "text": "skill 121502 Samsara, Locked (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121503",
+     "text": "skill 121503 Ten-Lords' Decree, All Shall Obey (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121504",
+     "text": "skill 121504 Sanction (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121506",
+     "text": "skill 121506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121507",
+     "text": "skill 121507 Netherworld Judgment (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 One Heart"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Two Views"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Three Temptations"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Four Truths"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Five Skandhas"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Six Reverences"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Scrivener"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Netherworld"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Reanimated"
+    }
+   ]
+  },
+  {
+   "index": 39,
+   "name": "Huohuo",
+   "path": "Abundance/Wind",
+   "kits": [
+    "huohuo"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1121701",
+     "text": "skill 1121701 Banner: Stormcaller (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121702",
+     "text": "skill 1121702 Talisman: Protection (Skill/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121703",
+     "text": "skill 1121703 Tail: Spiritual Domination (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121704",
+     "text": "skill 1121704 Possession: Ethereal Metaflow (Talent/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121706",
+     "text": "skill 1121706 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1121707",
+     "text": "skill 1121707 Fiend: Impeachment of Evil (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Anchored to Vessel, Specters Nestled"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Sealed in Tail, Wraith Subdued"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Cursed by Fate, Moths to Flame"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Tied in Life, Bound to Strife"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Mandated by Edict, Evils Evicted"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Woven Together, Cohere Forever"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Fearful to Act"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Cursed One"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Stress Reaction to Horror"
+    }
+   ]
+  },
+  {
+   "index": 40,
+   "name": "Jiaoqiu",
+   "path": "Nihility/Fire",
+   "kits": [
+    "jiaoqiu"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "121801",
+     "text": "skill 121801 Heart Afire (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "121802",
+     "text": "skill 121802 Scorch Onslaught (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121803",
+     "text": "skill 121803 Pyrograph Arcanum (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121804",
+     "text": "skill 121804 Quartet Finesse, Octave Finery (Talent/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "121806",
+     "text": "skill 121806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "121807",
+     "text": "skill 121807 Fiery Queller (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Pentapathic Transference"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 From Savor Comes Suffer"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Flavored Euphony Reigns Supreme"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Leisure In, Luster Out"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Duel in Dawn, Dash in Dusk"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Nonamorphic Pyrobind"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Pyre Cleanse"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hearth Kindle"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Seared Scent"
+    }
+   ]
+  },
+  {
+   "index": 41,
+   "name": "Feixiao",
+   "path": "The Hunt/Wind",
+   "kits": [
+    "feixiao"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "122001",
+     "text": "skill 122001 Boltsunder (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "122002",
+     "text": "skill 122002 Waraxe (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122003",
+     "text": "skill 122003 Terrasplit (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122004",
+     "text": "skill 122004 Thunderhunt (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122006",
+     "text": "skill 122006 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122007",
+     "text": "skill 122007 Stormborn (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122008",
+     "text": "skill 122008 Boltsunder Blitz (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122009",
+     "text": "skill 122009 Waraxe Skyward (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122014",
+     "text": "skill 122014 Terrasplit (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Skyward I Quell"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Moonward I Wish"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Starward I Bode"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Stormward I Hear"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Heavenward I Leap"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Homeward I Near"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Heavenpath"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Formshift"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Boltcatch"
+    }
+   ]
+  },
+  {
+   "index": 42,
+   "name": "Yunli",
+   "path": "Destruction/Physical",
+   "kits": [
+    "yunli"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "122101",
+     "text": "skill 122101 Galespin Summersault (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "122102",
+     "text": "skill 122102 Bladeborne Quake (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122103",
+     "text": "skill 122103 Earthbind, Etherbreak (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122104",
+     "text": "skill 122104 Flashforge (Talent/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122106",
+     "text": "skill 122106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122107",
+     "text": "skill 122107 Posterior Precedence (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Weathered Blade Does Not Sully"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 First Luster Breaks Dawn"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Mastlength Twirls Mountweight"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Artisan's Ironsong"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Blade of Old Outlasts All"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Walk in Blade, Talk in Zither"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Fiery Wheel"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Demon Quell"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus True Sunder"
+    }
+   ]
+  },
+  {
+   "index": 43,
+   "name": "Lingsha",
+   "path": "Abundance/Fire",
+   "kits": [
+    "lingsha"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "122201",
+     "text": "skill 122201 Votive Incense (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "122202",
+     "text": "skill 122202 Smoke and Splendor (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122203",
+     "text": "skill 122203 Dripping Mistscape (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122204",
+     "text": "skill 122204 Mistdance Manifest (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122206",
+     "text": "skill 122206 Attack (null/SingleAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122207",
+     "text": "skill 122207 Wisps of Aurora (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Bloom on Vileward Bouquet"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Leisure in Carmine Smokeveil"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Shine of Floral Wick"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Redolence from Canopied Banquet"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Poise Atop Twists and Turns"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Arcadia Under Deep Seclusion"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Vermilion Waft"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sylvan Smoke"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ember's Echo"
+    }
+   ]
+  },
+  {
+   "index": 44,
+   "name": "Moze",
+   "path": "The Hunt/Thunder",
+   "kits": [
+    "moze"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "122301",
+     "text": "skill 122301 Hurlthorn (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "122302",
+     "text": "skill 122302 Fleetwinged Raid (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122303",
+     "text": "skill 122303 <unbreak>Dash In,</unbreak> <unbreak>Gash Out</unbreak> (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122304",
+     "text": "skill 122304 Cascading Featherblade (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122306",
+     "text": "skill 122306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122307",
+     "text": "skill 122307 Bated Wings (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Oathkeeper"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Wrathbearer"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Deathchaser"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Heathprowler"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Truthbender"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Faithbinder"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Nightfeather"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Daggerhold"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Vengewise"
+    }
+   ]
+  },
+  {
+   "index": 45,
+   "name": "March 7th",
+   "path": "The Hunt/Imaginary",
+   "kits": [
+    "march7th_the_hunt"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "122401",
+     "text": "skill 122401 My Sword Zaps Demons (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "122402",
+     "text": "skill 122402 Master, It's Tea Time! (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122403",
+     "text": "skill 122403 <unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak> (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122404",
+     "text": "skill 122404 Master, I've Ascended! (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122406",
+     "text": "skill 122406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122407",
+     "text": "skill 122407 Feast in One Go (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122408",
+     "text": "skill 122408 Brows Be Smitten, Heart Be Bitten (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 My Sword Stirs Starlight"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Blade Dances on Waves' Fight"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Sharp Wit in Martial Might"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Being Fabulous Never Frights"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Sword Delights, Sugar Blights"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Me, the Best Girl in Sight"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Swan Soar"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Filigree"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Tide Tamer"
+    }
+   ]
+  },
+  {
+   "index": 46,
+   "name": "Fugue",
+   "path": "Nihility/Fire",
+   "kits": [
+    "fugue"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "122501",
+     "text": "skill 122501 Radiant Streak (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "122502",
+     "text": "skill 122502 Virtue Beckons Bliss (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122503",
+     "text": "skill 122503 Solar Splendor Shines Upon All (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122504",
+     "text": "skill 122504 Fortune Follows Where Virtue Spreads (Talent/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "122506",
+     "text": "skill 122506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122507",
+     "text": "skill 122507 Percipient Shine (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "122508",
+     "text": "skill 122508 Fiery Caress (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Earthbound I Was, Cloudward I Be"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Beatitude Dawns for the Worthy"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Verity Weaves Thoughts to Blade"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Bereft of Form, Which Name to Bear"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Colored Cloud Rains Fortune"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Clairvoyance of Boom and Doom"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Verdantia Renaissance"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sylvan Enigma"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Phecda Primordia"
+    }
+   ]
+  },
+  {
+   "index": 47,
+   "name": "Gallagher",
+   "path": "Abundance/Fire",
+   "kits": [
+    "gallagher"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "130101",
+     "text": "skill 130101 Corkage Fee (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "130102",
+     "text": "skill 130102 Special Brew (Skill/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130103",
+     "text": "skill 130103 Champagne Etiquette (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130104",
+     "text": "skill 130104 Tipsy Tussle (Talent/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130106",
+     "text": "skill 130106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130107",
+     "text": "skill 130107 Artisan Elixir (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130108",
+     "text": "skill 130108 Nectar Blitz (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Salty Dog"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Lion's Tail"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Corpse Reviver"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Last Word"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Death in the Afternoon"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Blood and Sand"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Novel Concoction"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Organic Yeast"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bottoms Up"
+    }
+   ]
+  },
+  {
+   "index": 48,
+   "name": "Argenti",
+   "path": "Erudition/Physical",
+   "kits": [
+    "argenti"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "130201",
+     "text": "skill 130201 Fleeting Fragrance (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "130202",
+     "text": "skill 130202 Justice, Hereby Blooms (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130203",
+     "text": "skill 130203 For In This Garden, Supreme Beauty Bestows (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130204",
+     "text": "skill 130204 Sublime Object (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130206",
+     "text": "skill 130206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130207",
+     "text": "skill 130207 Manifesto of Purest Virtue (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130214",
+     "text": "skill 130214 Merit Bestowed in \"My\" Garden (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 A Lacuna in Kingdom of Aesthetics"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Agate's Humility"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Thorny Road's Glory"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Trumpet's Dedication"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Snow, From Somewhere in Cosmos"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 \"Your\" Resplendence"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Piety"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Generosity"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Courage"
+    }
+   ]
+  },
+  {
+   "index": 49,
+   "name": "Ruan Mei",
+   "path": "Harmony/Ice",
+   "kits": [
+    "ruanmei"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "130301",
+     "text": "skill 130301 Threading Fragrance (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "130302",
+     "text": "skill 130302 String Sings Slow Swirls (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130303",
+     "text": "skill 130303 Petals to Stream, Repose in Dream (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130304",
+     "text": "skill 130304 Somatotypical Helix (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130306",
+     "text": "skill 130306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130307",
+     "text": "skill 130307 Silken Serenade (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Neuronic Embroidery"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Reedside Promenade"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Viridescent Pirouette"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Chatoyant Éclat"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Languid Barrette"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Sash Cascade"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Inert Respiration"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Days Wane, Thoughts Wax"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Candle Lights on Still Waters"
+    }
+   ]
+  },
+  {
+   "index": 50,
+   "name": "Aventurine",
+   "path": "Preservation/Imaginary",
+   "kits": [
+    "aventurine"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "130401",
+     "text": "skill 130401 Straight Bet (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "130402",
+     "text": "skill 130402 Cornerstone Deluxe (Skill/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130403",
+     "text": "skill 130403 Roulette Shark (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130404",
+     "text": "skill 130404 Shot Loaded Right (Talent/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130406",
+     "text": "skill 130406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130407",
+     "text": "skill 130407 The Red or the Black (Technique/Defence, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Prisoner's Dilemma"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Bounded Rationality"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Droprate Maxing"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Unexpected Hanging Paradox"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Ambiguity Aversion"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Stag Hunt Game"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Leverage"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hot Hand"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bingo!"
+    }
+   ]
+  },
+  {
+   "index": 51,
+   "name": "Dr. Ratio",
+   "path": "The Hunt/Imaginary",
+   "kits": [
+    "dr_ratio"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "130501",
+     "text": "skill 130501 Mind is Might (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "130502",
+     "text": "skill 130502 Intellectual Midwifery (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130503",
+     "text": "skill 130503 Syllogistic Paradox (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130504",
+     "text": "skill 130504 Cogito, Ergo Sum (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130506",
+     "text": "skill 130506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130507",
+     "text": "skill 130507 Mold of Idolatry (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Pride Comes Before a Fall"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 The Divine Is in the Details"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Know Thyself"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Ignorance Is Blight"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Sic Itur Ad Astra"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Vincit Omnia Veritas"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Summation"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Inference"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Deduction"
+    }
+   ]
+  },
+  {
+   "index": 52,
+   "name": "Sparkle",
+   "path": "Harmony/Quantum",
+   "kits": [
+    "sparkle"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1130601",
+     "text": "skill 1130601 Monodrama (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130602",
+     "text": "skill 1130602 Dreamdiver (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130603",
+     "text": "skill 1130603 The Hero with a Thousand Faces (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130604",
+     "text": "skill 1130604 Red Herring (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130606",
+     "text": "skill 1130606 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130607",
+     "text": "skill 1130607 Unreliable Narrator (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Suspension of Disbelief"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Purely Fictitious"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Pipedream"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Life Is a Gamble"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Parallax Truth"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Narrative Polysemy"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Almanac"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Artificial Flower"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Nocturne"
+    }
+   ]
+  },
+  {
+   "index": 53,
+   "name": "Black Swan",
+   "path": "Nihility/Wind",
+   "kits": [
+    "blackswan"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1130701",
+     "text": "skill 1130701 Percipience, Silent Dawn (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130702",
+     "text": "skill 1130702 Decadence, False Twilight (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130703",
+     "text": "skill 1130703 Bliss of Otherworld's Embrace (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130704",
+     "text": "skill 1130704 Loom of Fate's Caprice (Talent/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130706",
+     "text": "skill 1130706 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1130707",
+     "text": "skill 1130707 From Façade to Vérité (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Seven Pillars of Wisdom"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Weep Not For Me, My Lamb"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 As Above, So Below"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 In Tears We Gift"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Linnutee Flyway"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Pantheon Merciful, Masses Pitiful"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Viscera's Disquiet"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Goblet's Dredges"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Candleflame's Portent"
+    }
+   ]
+  },
+  {
+   "index": 54,
+   "name": "Acheron",
+   "path": "Nihility/Thunder",
+   "kits": [
+    "acheron"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "130801",
+     "text": "skill 130801 Trilateral Wiltcross (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "130802",
+     "text": "skill 130802 Octobolt Flash (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130803",
+     "text": "skill 130803 Slashed Dream Cries in Red (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130804",
+     "text": "skill 130804 Atop Rainleaf Hangs Oneness (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130806",
+     "text": "skill 130806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130807",
+     "text": "skill 130807 Quadrivalent Ascendance (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130814",
+     "text": "skill 130814 Rainblade (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130815",
+     "text": "skill 130815 Rainblade (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130816",
+     "text": "skill 130816 Rainblade (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130817",
+     "text": "skill 130817 Stygian Resurge (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Silenced Sky Spake Sooth"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Mute Thunder in Still Tempest"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Frost Bites in Death"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Shrined Fire for Mirrored Soul"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Strewn Souls on Erased Earths"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Apocalypse, the Emancipator"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Red Oni"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Abyss"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Thunder Core"
+    }
+   ]
+  },
+  {
+   "index": 55,
+   "name": "Robin",
+   "path": "Harmony/Physical",
+   "kits": [
+    "robin"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "130901",
+     "text": "skill 130901 Wingflip White Noise (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "130902",
+     "text": "skill 130902 Pinion's Aria (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130903",
+     "text": "skill 130903 Vox Harmonique, Opus Cosmique (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130904",
+     "text": "skill 130904 Tonal Resonance (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "130906",
+     "text": "skill 130906 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "130907",
+     "text": "skill 130907 Overture of Inebriation (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Land of Smiles"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Afternoon Tea For Two"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Inverted Tuning"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Raindrop Key"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Lonestar's Lament"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Moonless Midnight"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Coloratura Cadenza"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Impromptu Flourish"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sequential Passage"
+    }
+   ]
+  },
+  {
+   "index": 56,
+   "name": "Firefly",
+   "path": "Destruction/Fire",
+   "kits": [
+    "firefly"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "1131001",
+     "text": "skill 1131001 Order: Flare Propulsion (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1131002",
+     "text": "skill 1131002 Order: Aerial Bombardment (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1131003",
+     "text": "skill 1131003 Fyrefly Type-IV: Complete Combustion (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1131004",
+     "text": "skill 1131004 Chrysalid Pyronexus (Talent/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "1131006",
+     "text": "skill 1131006 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1131007",
+     "text": "skill 1131007 Δ Order: Meteoric Incineration (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "1131008",
+     "text": "skill 1131008 Fyrefly Type-IV: Pyrogenic Decimation (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "1131009",
+     "text": "skill 1131009 Fyrefly Type-IV: Deathstar Overload (Skill/Blast, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 In Reddened Chrysalis, I Once Rest"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 From Shattered Sky, I Free Fall"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Amidst Silenced Stars, I Deep Sleep"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Upon Lighted Fyrefly, I Soon Gaze"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 From Undreamt Night, I Thence Shine"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 In Finalized Morrow, I Full Bloom"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Module α: Antilag Outburst"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Module β: Autoreactive Armor"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Module γ: Core Overload"
+    }
+   ]
+  },
+  {
+   "index": 57,
+   "name": "Misha",
+   "path": "Destruction/Ice",
+   "kits": [
+    "misha"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "131201",
+     "text": "skill 131201 E—Excuse Me, Please! (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131202",
+     "text": "skill 131202 R—Room Service! (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131203",
+     "text": "skill 131203 G—Gonna Be Late! (Ultimate/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131204",
+     "text": "skill 131204 Horological Escapement (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131206",
+     "text": "skill 131206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "131207",
+     "text": "skill 131207 Wait, You Are So Beautiful! (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Whimsicality of Fancy"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Yearning of Youth"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Vestige of Happiness"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Visage of Kinship"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Genesis of First Love"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Estrangement of Dream"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Release"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Interlock"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Transmission"
+    }
+   ]
+  },
+  {
+   "index": 58,
+   "name": "Sunday",
+   "path": "Harmony/Imaginary",
+   "kits": [
+    "sunday"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "131301",
+     "text": "skill 131301 Gleaming Admonition (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131302",
+     "text": "skill 131302 Benison of Paper and Rites (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131303",
+     "text": "skill 131303 Ode to <unbreak>Caress and Cicatrix</unbreak> (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131304",
+     "text": "skill 131304 The Sorrowing Body (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131306",
+     "text": "skill 131306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "131307",
+     "text": "skill 131307 The Glorious Mysteries (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Millennium's Quietus"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Faith Outstrips Frailty"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Hermitage of Thorns"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Sculpture's Preamble"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Paper Raft in Silver Bay"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Dawn of Sidereal Cacophony"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Rest Day's Longing"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Exalted Sweep"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Haven in Palm"
+    }
+   ]
+  },
+  {
+   "index": 59,
+   "name": "Jade",
+   "path": "Erudition/Quantum",
+   "kits": [
+    "jade"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "131401",
+     "text": "skill 131401 Lash of Riches (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131402",
+     "text": "skill 131402 Acquisition Surety (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131403",
+     "text": "skill 131403 Vow of the Deep (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131404",
+     "text": "skill 131404 Fang of Flare Flaying (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131406",
+     "text": "skill 131406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "131407",
+     "text": "skill 131407 Visionary Predation (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Altruism? Nevertheless Tradable"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Morality? Herein Authenticated"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Honesty? Soon Mortgaged"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Sincerity? Put Option Only"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Hope? Hitherto Forfeited"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Equity? Pending Sponsorship"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Reverse Repo"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Collateral Ticket"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Asset Forfeiture"
+    }
+   ]
+  },
+  {
+   "index": 60,
+   "name": "Boothill",
+   "path": "The Hunt/Physical",
+   "kits": [
+    "boothill"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "131501",
+     "text": "skill 131501 Skullcrush Spurs (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131502",
+     "text": "skill 131502 Sizzlin' Tango (Skill/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131503",
+     "text": "skill 131503 Dust Devil's Sunset Rodeo (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131504",
+     "text": "skill 131504 Five Peas in a Pod (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131506",
+     "text": "skill 131506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "131507",
+     "text": "skill 131507 3-9× Smile (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "131508",
+     "text": "skill 131508 Fanning the Hammer (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Dusty Trail's Lone Star"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Milestonemonger"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Marble Orchard's Guard"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Cold Cuts Chef"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Stump Speech"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Crowbar Hotel's Raccoon"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ghost Load"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Above Snakes"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Point Blank"
+    }
+   ]
+  },
+  {
+   "index": 61,
+   "name": "Rappa",
+   "path": "Erudition/Imaginary",
+   "kits": [
+    "rappa"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "131701",
+     "text": "skill 131701 Ninjutsu: Rise Above Tumbles (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131702",
+     "text": "skill 131702 Ninja Strike: Rooted Resolute (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131703",
+     "text": "skill 131703 Nindō Supreme: Aishiteru (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131704",
+     "text": "skill 131704 Ninja Tech: Endurance Gauge (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "131706",
+     "text": "skill 131706 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "131707",
+     "text": "skill 131707 Ninja Dash: By Leaps and Bounds (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "131708",
+     "text": "skill 131708 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131710",
+     "text": "skill 131710 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131712",
+     "text": "skill 131712 Ningu: Demonbane Petalblade (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "131718",
+     "text": "skill 131718 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Returned Is the Revenant With No Ferry Toll"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Free Is the Mind Enlightened by Haikus"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Many Are the Shrines That Repel No Hell"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Lost Is the Nindō Devoured by Time"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Steady Is The Ranger With Unerring Arrows"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Righteous Is the Wrath That Spares No Evil"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ninjutsu Inscription: Sky High"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ninjutsu Inscription: Sea Echo"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ninjutsu Inscription: Withered Leaf"
+    }
+   ]
+  },
+  {
+   "index": 62,
+   "name": "The Dahlia",
+   "path": "Nihility/Fire",
+   "kits": [
+    "the_dahlia"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "132101",
+     "text": "skill 132101 Fiddle... Fissured Memory (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "132102",
+     "text": "skill 132102 Lick... Enkindled Betrayal (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "132103",
+     "text": "skill 132103 Wallow... <unbreak>Entombed Ash</unbreak> (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "132104",
+     "text": "skill 132104 Who's Afraid of Constance? (Talent/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "132106",
+     "text": "skill 132106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "132107",
+     "text": "skill 132107 The Heart Makes the Finest Tomb (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 When a Bud Readies to Bloom"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Fresh, Ethereal, and Beloved"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Pity Its Petals Thin as Mist"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Pity Its Heart Gnawed by Worms"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Fallen, Decayed, and Despised"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 And Yet, Always, Deathly Beautiful"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Yet Another Funeral"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Lament, Lost Soul"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Outgrow the Old, Espouse the New"
+    }
+   ]
+  },
+  {
+   "index": 63,
+   "name": "The Herta",
+   "path": "Erudition/Ice",
+   "kits": [
+    "the_herta"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140101",
+     "text": "skill 140101 Did You Get It (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140102",
+     "text": "skill 140102 Big Brain Energy (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140103",
+     "text": "skill 140103 <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140104",
+     "text": "skill 140104 Hand Them Over (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140106",
+     "text": "skill 140106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140107",
+     "text": "skill 140107 Vibe Checker (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140109",
+     "text": "skill 140109 Hear Me Out (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Night at Shorefall"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Wind Through Keyhole"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Door into Summer"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 The Sixteenth Key"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Bitter Pill of Truth"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Sweet Lure of Answer"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Aloofly Honest"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Message From Beyond the Veil"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Starved Landscape of Vacua"
+    }
+   ]
+  },
+  {
+   "index": 64,
+   "name": "Aglaea",
+   "path": "Remembrance/Thunder",
+   "kits": [
+    "aglaea"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140201",
+     "text": "skill 140201 Thorned Nectar (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140202",
+     "text": "skill 140202 Rise, Exalted Renown (Skill/Summon, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140203",
+     "text": "skill 140203 Dance, <unbreak>Destined Weaveress</unbreak> (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140204",
+     "text": "skill 140204 Rosy-Fingered (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140206",
+     "text": "skill 140206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140207",
+     "text": "skill 140207 Meteoric Sunder (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140208",
+     "text": "skill 140208 Slash by a Thousandfold Kiss (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140209",
+     "text": "skill 140209 Rise, Exalted Renown (Skill/Restore, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Drift at the Whim of Venus"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Sail on the Raft of Eyelids"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Bequeath in the Coalescence of Dew"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Flicker Below the Surface of Marble"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Weave Under the Shroud of Woe"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Fluctuate in the Tapestry of Fates"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Myopic's Doom"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Last Thread of Fate"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Speeding Sol"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140201",
+     "text": "memo 1140201 Thorned Snare (Memosprite Skill/Blast, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140203",
+     "text": "memo 1140203 A Body Brewed by Tears (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140205",
+     "text": "memo 1140205 The Speeding Summer (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140206",
+     "text": "memo 1140206 Bloom of Drying Grass (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Garmentmaker"
+    }
+   ]
+  },
+  {
+   "index": 65,
+   "name": "Tribbie",
+   "path": "Harmony/Quantum",
+   "kits": [
+    "tribbie"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140301",
+     "text": "skill 140301 Hundred Rockets (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140302",
+     "text": "skill 140302 Where'd the Gifts Go (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140303",
+     "text": "skill 140303 Guess Who Lives Here (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140304",
+     "text": "skill 140304 Busy as Tribbie (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140306",
+     "text": "skill 140306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140307",
+     "text": "skill 140307 If You're Happy and You Know It (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Rite of Sugar Scoop"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Guide of Dream Tour"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Trove of Morning Glow"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Peace of Empathy Bond"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Clock of Wonder Origin"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Morrow of Star Shine"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Lamb Outside the Wall..."
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Glass Ball with Wings!"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Pebble at Crossroads?"
+    }
+   ]
+  },
+  {
+   "index": 66,
+   "name": "Mydei",
+   "path": "Destruction/Imaginary",
+   "kits": [
+    "mydei"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140401",
+     "text": "skill 140401 Vow of Voyage (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140402",
+     "text": "skill 140402 Deaths are Legion, Regrets are None (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140403",
+     "text": "skill 140403 Throne of Bones (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140404",
+     "text": "skill 140404 Blood for Blood (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140406",
+     "text": "skill 140406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140407",
+     "text": "skill 140407 Cage of Broken Lance (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140409",
+     "text": "skill 140409 Kingslayer Be King (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140411",
+     "text": "skill 140411 Godslayer Be God (Skill/Blast, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Frost Hones Spine of Steel"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Strife Beholds Cry of Dead"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Honor Exalts Feast of Faith"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Siren Jolts the Laconic Lion"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 War Chisels Flesh of Flame"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Legacy Scales Mound of Blood"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Earth and Water"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Thirty Tyrants"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bloodied Chiton"
+    }
+   ]
+  },
+  {
+   "index": 67,
+   "name": "Anaxa",
+   "path": "Erudition/Wind",
+   "kits": [
+    "anaxa"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140501",
+     "text": "skill 140501 Pain, Brews Truth (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140502",
+     "text": "skill 140502 Fractal, Exiles Fallacy (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140503",
+     "text": "skill 140503 Sprouting Life Sculpts Earth (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140504",
+     "text": "skill 140504 Tetrad Wisdom Reigns Thrice (Talent/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140506",
+     "text": "skill 140506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140507",
+     "text": "skill 140507 Prism of the Pupil (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Magician, Isolated by Stars"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Soul, True to History"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Pupil, Etched into Cosmos"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Blaze, Plunged to Canyon"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Embryo, Set Beyond Vortex"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Everything Is in Everything"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Roaming Signifier"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Imperative Hiatus"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Qualitative Shift"
+    }
+   ]
+  },
+  {
+   "index": 68,
+   "name": "Cipher",
+   "path": "Nihility/Quantum",
+   "kits": [
+    "cipher"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140601",
+     "text": "skill 140601 Oops, a Missed Catch (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140602",
+     "text": "skill 140602 Hey, Jackpot for the Taking (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140603",
+     "text": "skill 140603 Yours Truly, <unbreak>Kitty Phantom Thief!</unbreak> (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140604",
+     "text": "skill 140604 The Hospitable Dolosian (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140606",
+     "text": "skill 140606 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140607",
+     "text": "skill 140607 Puss in Boots (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Read the Room, Seek the Glee"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 In the Fray, Nab On a Spree"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 From Thin Air, Hard to Foresee"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 The Jig Is Up, Quick to Flee"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Safe in Numbers, Light as a Bee"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 The Thief's Game, Unsung and Free"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Empyrean Strides"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus <unbreak>300</unbreak> Rogues"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sleight of Sky"
+    }
+   ]
+  },
+  {
+   "index": 69,
+   "name": "Castorice",
+   "path": "Remembrance/Quantum",
+   "kits": [
+    "castorice"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140701",
+     "text": "skill 140701 Lament, Nethersea's Ripple (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140702",
+     "text": "skill 140702 Silence, Wraithfly's Caress (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140703",
+     "text": "skill 140703 Doomshriek, Dawn's Chime (Ultimate/Summon, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140704",
+     "text": "skill 140704 Desolation Across Palms (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140706",
+     "text": "skill 140706 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140707",
+     "text": "skill 140707 Wail, Death's Herald (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140709",
+     "text": "skill 140709 Boneclaw, Doomdrake's Embrace (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Snowbound Maiden, Memory to Tomb"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Crown on Wings of Bloom"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Pious Pilgrim, Dance in Doom"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Rest in Songs of Gloom"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Pristine Pages, Prophecy as Plume"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Await for Years to Loom"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Contained Dark Tide"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Inverted Torch"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Where the West Wind Dwells"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140701",
+     "text": "memo 1140701 Claw Splits the Veil (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140702",
+     "text": "memo 1140702 Breath Scorches the Shadow (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140703",
+     "text": "memo 1140703 Mooncocoon Shrouds the Form (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140705",
+     "text": "memo 1140705 Roar Rumbles the Realm (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140706",
+     "text": "memo 1140706 Wings Sweep the Ruins (Memosprite Talent/Bounce, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140710",
+     "text": "memo 1140710 Breath Scorches the Shadow (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140711",
+     "text": "memo 1140711 Breath Scorches the Shadow (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140712",
+     "text": "memo 1140712 Wings Sweep the Ruins (Memosprite Skill/Bounce, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Netherwing: Pollux"
+    }
+   ]
+  },
+  {
+   "index": 70,
+   "name": "Phainon",
+   "path": "Destruction/Physical",
+   "kits": [
+    "phainon"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140801",
+     "text": "skill 140801 Stride to Deliverance (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140802",
+     "text": "skill 140802 Let There Be Light (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140803",
+     "text": "skill 140803 He Who Bears the World Must Burn (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140804",
+     "text": "skill 140804 Pyric Corpus (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140805",
+     "text": "skill 140805 Fate: Divine Vessel (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140806",
+     "text": "skill 140806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140807",
+     "text": "skill 140807 Beginning of the End (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140808",
+     "text": "skill 140808 Creation: Bloodthorn Ferry (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140809",
+     "text": "skill 140809 Calamity: Soulscorch Edict (Skill/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140811",
+     "text": "skill 140811 Foundation: Stardeath Verdict (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Fire and Light Bind Virtue and Vice"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Sky and Earth Churn Mortal Froth"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Depths of Quiet, Entombed in Ruin"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Faces of Titans, Blurred by Time"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 The Wheel Spins Forevermore"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Embers of Old Rise Still"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus March to Oblivion"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bide in Flames"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Shine with Valor"
+    }
+   ]
+  },
+  {
+   "index": 71,
+   "name": "Hyacine",
+   "path": "Remembrance/Wind",
+   "kits": [
+    "hyacine"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "140901",
+     "text": "skill 140901 When Breeze Kisses Cirrus (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "140902",
+     "text": "skill 140902 Love Over the Rainbow (Skill/Restore, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140903",
+     "text": "skill 140903 We Who Fly <unbreak>Into Twilight</unbreak> (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140904",
+     "text": "skill 140904 First Light Heals the World (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "140906",
+     "text": "skill 140906 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "140907",
+     "text": "skill 140907 Day So Right, Life So Fine! (Technique/Restore, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Cradle the Candle of Night"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Come Sit in My Courtyard"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Depart, Unto the Sun!"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Sunlit Amber, Yours to Keep"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Twilight Drapes the Tide"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 O Sky, Heed My Plea"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Gloomy Grin"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Stormy Caress"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Tempestuous Halt"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140901",
+     "text": "memo 1140901 Rainclouds, Time to Go! (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140903",
+     "text": "memo 1140903 Take Sky in Hand (Memosprite Talent/Restore, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140905",
+     "text": "memo 1140905 Soar, Unto the Sunlight (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1140906",
+     "text": "memo 1140906 Fall, Then Take Wing (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Little Ica"
+    }
+   ]
+  },
+  {
+   "index": 72,
+   "name": "Hysilens",
+   "path": "Nihility/Physical",
+   "kits": [
+    "hysilens"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "141001",
+     "text": "skill 141001 Aeolian Mode: Echoes in Still Waters (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "141002",
+     "text": "skill 141002 Overtone Hum: Chorus After Dark Tides (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141003",
+     "text": "skill 141003 Maelstrom Rhapsody (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141004",
+     "text": "skill 141004 Sirenic Serenade (Talent/Impair, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141006",
+     "text": "skill 141006 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "141007",
+     "text": "skill 141007 At Ocean's Abode (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 You Ask Why Hearts Cry"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Tell Me Why Waves Roar High"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Why Do Lights Bid Goodbye"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Lo, How Time Flows By"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 In Ablution, I Hum and Sigh"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 When to Return From Where You Lie"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Gladius of Conquest"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Bubble of Banquets"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Fiddle of Pearls"
+    }
+   ]
+  },
+  {
+   "index": 73,
+   "name": "Cerydra",
+   "path": "Harmony/Wind",
+   "kits": [
+    "cerydra"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "141201",
+     "text": "skill 141201 King's Castling (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "141202",
+     "text": "skill 141202 Pawn's Promotion (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141203",
+     "text": "skill 141203 Scholar's Mate (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141204",
+     "text": "skill 141204 Ave Imperator (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141206",
+     "text": "skill 141206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "141207",
+     "text": "skill 141207 First-Move Advantage (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Seize the Crowns of All"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Forge the Dreams of Many"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Torch the Laws of Old"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Remake the Realms of Men"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Help and Hurt Repaid in Full"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 A Journey Set Starward"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Veni"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Vidi"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Vici"
+    }
+   ]
+  },
+  {
+   "index": 74,
+   "name": "Evernight",
+   "path": "Remembrance/Ice",
+   "kits": [
+    "evernight"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "141301",
+     "text": "skill 141301 Time Thence Blurs (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "141302",
+     "text": "skill 141302 Day Gently Slips (Skill/Summon, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141303",
+     "text": "skill 141303 O Wakeful World, Goodnight (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141304",
+     "text": "skill 141304 With Me, This Night (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141306",
+     "text": "skill 141306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "141307",
+     "text": "skill 141307 Let it Rain Cold On Thee (Technique/Support, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "141309",
+     "text": "skill 141309 Day Gently Slips (Skill/Support, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Sleep Tight, the Night Dreams Long"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Listen Up, the Slumber Speaks Soft"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Fear Not, the Nightmare Lies Past"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Wake Up, the Tomorrow is Yours"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Let Go, the \"Me\" in Memories"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Like This, Always"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Dark the Night, Still the Moon"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Rouse the Flame, Lull the Light"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Kindle the Morn, Drop the Rain"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141301",
+     "text": "memo 1141301 Remembrance, Whirling, Like Rain (Memosprite Skill/SingleAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141303",
+     "text": "memo 1141303 Solitude, Drifting, In Murk (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141305",
+     "text": "memo 1141305 Night, Trailing, In Step (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141306",
+     "text": "memo 1141306 You, Parting, Beyond Reach (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141307",
+     "text": "memo 1141307 Dream, Dissolving, as Dew (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Evey"
+    }
+   ]
+  },
+  {
+   "index": 75,
+   "name": "Dan Heng • Permansor Terrae",
+   "path": "Preservation/Physical",
+   "kits": [
+    "danhengperman"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "141401",
+     "text": "skill 141401 Aegis Vitae (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "141402",
+     "text": "skill 141402 Terra Omnibus (Skill/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141403",
+     "text": "skill 141403 A Dragon's Zenith Knows No Rue (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141404",
+     "text": "skill 141404 Of Virtue, Forms Unfold (Talent/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141406",
+     "text": "skill 141406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "141407",
+     "text": "skill 141407 Earthrend (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Shed Scales of Old"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Watch Trails to Blaze"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Bear Weight of Worlds"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 By Oath, This Vessel Is I"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 The Path of Permanence Sweeps Far"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 One Dream to Enfold All Wilds"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Empyreanity"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sylvanity"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sublimity"
+    }
+   ]
+  },
+  {
+   "index": 76,
+   "name": "Cyrene",
+   "path": "Remembrance/Ice",
+   "kits": [
+    "cyrene"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "141501",
+     "text": "skill 141501 Lo, Hope Takes Flight! (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "141502",
+     "text": "skill 141502 Bloom, Elysium of Beyond (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141503",
+     "text": "skill 141503 Verse ◦ Vow ∞ (Ultimate/Summon, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141504",
+     "text": "skill 141504 Hearts Gather as One (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141506",
+     "text": "skill 141506 Attack (null/SingleAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "141507",
+     "text": "skill 141507 Peace at West Wind's End (Technique/Support, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "141508",
+     "text": "skill 141508 To Love and Tomorrow ♪ (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "141514",
+     "text": "skill 141514 <unbreak>Reunion at</unbreak> <unbreak>First Sight</unbreak> (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "141519",
+     "text": "skill 141519 Attack (null/SingleAttack, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Epics, Born on a Blank Slate"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 A Tomorrow in Thirteen Shades"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 By Thy Being, As I've Written"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Please Write On, With a Smile"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Gaze, Steeped in Yesterbloom"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Remembrance, Sung in Ripples ♪"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Child of Remembrance"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ripples Across Time"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Causality in Trichotomy"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141501",
+     "text": "memo 1141501 Minuet of Blooms and Plumes (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141502",
+     "text": "memo 1141502 This Ode, to All Lives (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141503",
+     "text": "memo 1141503 Waiting, In Every Past (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141505",
+     "text": "memo 1141505 \"Hello, World ♪\" (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141513",
+     "text": "memo 1141513 Ode to Genesis (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141514",
+     "text": "memo 1141514 Ode to Romance (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141515",
+     "text": "memo 1141515 Ode to Passage (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141516",
+     "text": "memo 1141516 Ode to Strife (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141517",
+     "text": "memo 1141517 Ode to Life and Death (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141518",
+     "text": "memo 1141518 Ode to Reason (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141519",
+     "text": "memo 1141519 Ode to Sky (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141520",
+     "text": "memo 1141520 Ode to Trickery (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141521",
+     "text": "memo 1141521 Ode to Worldbearing (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141522",
+     "text": "memo 1141522 Ode to Ocean (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141523",
+     "text": "memo 1141523 Ode to Law (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141524",
+     "text": "memo 1141524 Ode to Time (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141525",
+     "text": "memo 1141525 Ode to Earth (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1141526",
+     "text": "memo 1141526 Ode to Ego (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Demiurge"
+    }
+   ]
+  },
+  {
+   "index": 77,
+   "name": "Sparxie",
+   "path": "Elation/Fire",
+   "kits": [
+    "sparxie"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150101",
+     "text": "skill 150101 Cat Got Your Flametongue? (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150102",
+     "text": "skill 150102 Boom! Sparxicle's Poppin' (Skill/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150103",
+     "text": "skill 150103 Party's Wildin' and Camera's Rollin' (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150104",
+     "text": "skill 150104 Sleight of Sparx Hand (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150106",
+     "text": "skill 150106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150107",
+     "text": "skill 150107 Content Monetization (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150108",
+     "text": "skill 150108 Bloom! Winner Takes All (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150109",
+     "text": "skill 150109 Engagement Farming (Skill/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150110",
+     "text": "skill 150110 Bloom! Winner Takes All (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150120",
+     "text": "skill 150120 Signal Overflow: The Great Encore! (Elation Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 #GoingViral #WhoIsShe"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 #AudienceKnows"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 #LinkUp #HeartSkip"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 #LockedIn #FaceCard"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 #HealingTheWorld #GoodVibesOnly"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 #BuiltDifferent #GoingExtinct"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sweet! Punchline Signing"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Dazzling! Persona Kaleidoscope"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Frenzy! Palette of Truth and Lies"
+    }
+   ]
+  },
+  {
+   "index": 78,
+   "name": "Yao Guang",
+   "path": "Elation/Physical",
+   "kits": [
+    "yao_guang"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150201",
+     "text": "skill 150201 Whistlebolt Sings Joy (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150202",
+     "text": "skill 150202 Decalight Unveils All (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150203",
+     "text": "skill 150203 Hexagram of Feathered Fortune (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150204",
+     "text": "skill 150204 Behold Wherever Light Unfolds (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150206",
+     "text": "skill 150206 Whistlebolt Sings Joy (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150207",
+     "text": "skill 150207 Untethered Glimmer Sails Far (Technique/Support, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150220",
+     "text": "skill 150220 Let Thy Fortune Burst in Flames (Elation Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Chuckle Chimes Where Jade Falls"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Blind Arrows Guided by Feathers"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Auspices Mirrored In Decalight"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Threads of Fate Colored by Plumes"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Bejeweled in Radiant Grace"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Ferried Along the Astral Arc"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Amaze-In Grace"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Poised and Sated"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Felicity Ensemble"
+    }
+   ]
+  },
+  {
+   "index": 79,
+   "name": "Pearl",
+   "path": "Elation/Ice",
+   "kits": [
+    "pearl"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150301",
+     "text": "skill 150301 Brushstroke: Trace the Severed Stream (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150302",
+     "text": "skill 150302 Relume Life's Light (Skill/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150303",
+     "text": "skill 150303 Appraise Soul's Ground (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150304",
+     "text": "skill 150304 Grow Grace from Grit (Talent/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150306",
+     "text": "skill 150306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150307",
+     "text": "skill 150307 Recast Masterwork in Nacre (Technique/Support, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150308",
+     "text": "skill 150308 Brushstroke: Imagenate the Starry Night (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150310",
+     "text": "skill 150310 Brushstroke: Render the Great Wave (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150320",
+     "text": "skill 150320 Dissolve Reason into Elation (Elation Skill/Support, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Nestle That Pearl in Uninked Tides"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Crop That Dappled Dawn"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Sketch That Suspended Wave"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Study That Veiled Smile"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Render Those Starlit Swirls"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Compute Life From One Shell"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Panoptic Vision"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sensory Latitude"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Aesthetic Firewall"
+    }
+   ]
+  },
+  {
+   "index": 80,
+   "name": "Ashveil",
+   "path": "The Hunt/Thunder",
+   "kits": [
+    "ashveil"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150401",
+     "text": "skill 150401 Talons: Inculcate Decorum (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150402",
+     "text": "skill 150402 Flog: Smite Evil (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150403",
+     "text": "skill 150403 Banquet: Insatiable Appetite (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150404",
+     "text": "skill 150404 Rancor: Enmity Reprisal (Talent/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150406",
+     "text": "skill 150406 Talons: Inculcate Decorum (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150407",
+     "text": "skill 150407 Devour: O Loathsome Hand (Technique/Impair, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Beware: Venture Not at Full Moon"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Knock: Where Snickers Echo"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Hush: Unsaid Between Friends"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Heed: Swallow Truth Whole"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Caution: Sleuth Turns Slayer"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Finale: And Then There Were None"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Damnation Trail"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Phantom Limb"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus First Fang"
+    }
+   ]
+  },
+  {
+   "index": 81,
+   "name": "Evanescia",
+   "path": "Elation/Physical",
+   "kits": [
+    "evanescia"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150501",
+     "text": "skill 150501 Syllabus: Pop Quiz (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150502",
+     "text": "skill 150502 Discipline: Final Verdict (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150503",
+     "text": "skill 150503 Swordsong: Absolution Denied (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150504",
+     "text": "skill 150504 Youth: Halcyon Evermore (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150506",
+     "text": "skill 150506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150507",
+     "text": "skill 150507 Petalfall: Floral Reminiscence (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150520",
+     "text": "skill 150520 Scarlet: Elation or Execution (Elation Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Home: A Prayer in Dance"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Voyage: A Wish for Everbloom"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Blade: A Feast on Evils"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Meadow: A Ruin by Vice"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Arcadia: A Glimpse of Fates"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Maiden: A Step into Dreams"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Watch All Revels"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Weigh All Truths"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Best All Blooms"
+    }
+   ]
+  },
+  {
+   "index": 82,
+   "name": "Silver Wolf LV.<unbreak>999</unbreak>",
+   "path": "Elation/Imaginary",
+   "kits": [
+    "silver_wolf_lv999"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150601",
+     "text": "skill 150601 One Punch! (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150602",
+     "text": "skill 150602 Trigger Happy (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150603",
+     "text": "skill 150603 God Mode: ON! (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150604",
+     "text": "skill 150604 I Carry, We Win (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150606",
+     "text": "skill 150606 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150607",
+     "text": "skill 150607 This? Absolute Meta! (Technique/Summon, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150608",
+     "text": "skill 150608 Bonus Stage: αWolf Instant (Basic ATK/Bounce, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150610",
+     "text": "skill 150610 Big Flipping Sword (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150612",
+     "text": "skill 150612 Kaboom Eggsplosion (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150618",
+     "text": "skill 150618 Funky Munch Bean (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150620",
+     "text": "skill 150620 Pro-Gamer Move (Elation Skill/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150621",
+     "text": "skill 150621 Honkai-DMG Demo (Elation Skill/Bounce, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Aether Editing: Eidolon +1"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 It's a Feature, Not a Bug"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Max Lv. <unbreak>15</unbreak>? Says who?"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 I Came. I Saw. I One-Shot."
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Basic ATK Is the New Ultimate"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Solo Maxxing!"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus False Ending Speedrun"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus True Ending Unlocked"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Secret Level Maxed"
+    }
+   ]
+  },
+  {
+   "index": 83,
+   "name": "Mortenax Blade",
+   "path": "Nihility/Fire",
+   "kits": [
+    "mortenax_blade"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150701",
+     "text": "skill 150701 A Broken Blade Still Slays (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150702",
+     "text": "skill 150702 A Rain of Blades Seals Fate (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150703",
+     "text": "skill 150703 Fornax Ex Corpore (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150704",
+     "text": "skill 150704 All Karma Comes Due (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150706",
+     "text": "skill 150706 One Cut Ends All (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150707",
+     "text": "skill 150707 Blade's Reach Spares None (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150708",
+     "text": "skill 150708 A Tempered Blade Severs Souls (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150709",
+     "text": "skill 150709 A Rain of Blades Seals Fate (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150714",
+     "text": "skill 150714 Tenax Per Ignem (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Ere My Death, I Stood Unmade"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Ash Was My Heart, Yet the Flame Stayed"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Across the Shore, Wrath Laid Bare"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Odium I've Smitten, Thence Came the Blade"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 I Severed My Woes, Knowing Death Begets Life"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 If Immortality Could Die, I Swore THEM Slain"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Bone, Hardened ad Nauseam"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Soul, Tempered ad Mortem"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Heart, Refined ad Infinitum"
+    }
+   ]
+  },
+  {
+   "index": 84,
+   "name": "Rin Tohsaka",
+   "path": "Erudition/Quantum",
+   "kits": [
+    "rin"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150801",
+     "text": "skill 150801 Bajiquan (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150802",
+     "text": "skill 150802 Jeweled Sword Zelretch (Skill/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150803",
+     "text": "skill 150803 <unbreak>An Gal Ta</unbreak> <unbreak>Ki Gal Šè</unbreak> (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150804",
+     "text": "skill 150804 Gem Magecraft (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150805",
+     "text": "skill 150805 Freeform Tohsaka Style (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150806",
+     "text": "skill 150806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150807",
+     "text": "skill 150807 Conversion Charge (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150809",
+     "text": "skill 150809 Second Magic Experiment (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Zelretch's Apprentice"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Dimensional Traveler"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Holy Grail War: Victory Memorial"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Red Devil: Triple Speed"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Goddess of Venus's Favor"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Nailed It This Time!"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Elegant Conduct"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ladylike Poise"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Inbound Prosperity"
+    }
+   ]
+  },
+  {
+   "index": 85,
+   "name": "Gilgamesh",
+   "path": "Destruction/Thunder",
+   "kits": [
+    "gilgamesh"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "150901",
+     "text": "skill 150901 Halfhearted Blow (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "150902",
+     "text": "skill 150902 Gate of Babylon (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150903",
+     "text": "skill 150903 Enuma Elish (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150904",
+     "text": "skill 150904 \"Amuse Me to the Fullest\" (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150905",
+     "text": "skill 150905 \"I Grant You Permission To Strike\" (Talent/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "150906",
+     "text": "skill 150906 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150907",
+     "text": "skill 150907 Enkidu (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "150909",
+     "text": "skill 150909 Halfhearted Blow (Skill/SingleAttack, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 He Who Saw the Deep"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Wisdom That Encompassed All"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Journey That Spanned Far"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 King Who Bowed to None"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Sword That Parted Gods from Man"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Soul That Bore Friendship"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Epic's Opening"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hero's Hauteur"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hegemon's Strife"
+    }
+   ]
+  },
+  {
+   "index": 86,
+   "name": "Himeko • Nova",
+   "path": "Erudition/Fire",
+   "kits": [
+    "himeko_nova"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "151001",
+     "text": "skill 151001 Enkindle the First Lodestar (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "151002",
+     "text": "skill 151002 Upraise the Vanward Cresset (Skill/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151003",
+     "text": "skill 151003 We, Too, Stride the Stars (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151004",
+     "text": "skill 151004 Of Fire and Far Faring (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151006",
+     "text": "skill 151006 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "151007",
+     "text": "skill 151007 Starcharter Cruise (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "151008",
+     "text": "skill 151008 Hyperluminal Particle Beam (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151009",
+     "text": "skill 151009 Orbital Annihilation Pulse (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151014",
+     "text": "skill 151014 We, Too, Stride the Stars (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151022",
+     "text": "skill 151022 Trailblaze, By Your Side (Assist Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151025",
+     "text": "skill 151025 Companion Protocol: Verdict (Assist Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151026",
+     "text": "skill 151026 Companion Protocol: Decimation (Assist Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 That Which We Stride Is the Trailblaze"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 The Colors We Never Strike"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 We Who Are Starborn Muse Starward"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Let No Skyward Hand Stay Unheld"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 To Cross the Cosmos and Beyond"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Ours Is the Oath to Sail Starward"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Whither, the Last and First Men?"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hark! The Express's Pulse Roars"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Silver Rail, Hushed in Antiquity"
+    }
+   ]
+  },
+  {
+   "index": 87,
+   "name": "Robin • Summeretto",
+   "path": "Remembrance/Wind",
+   "kits": [
+    "robin_summeretto"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "151201",
+     "text": "skill 151201 The Sea Sings in My Key (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "151202",
+     "text": "skill 151202 Summer Strums the Soul (Skill/Summon, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151203",
+     "text": "skill 151203 Ascend That Rhapsody in Blue (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151204",
+     "text": "skill 151204 Wings Heed No Borders (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151206",
+     "text": "skill 151206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "151207",
+     "text": "skill 151207 We Are the Melody (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Stray Bird of Summer"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 A Heart of Still Water"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Echoes Left Along the Way"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Her Variation on the Theme"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 To Chase the Dawn Anew"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 A Song Yet Unnamed"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Deviated Chords"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Improvised Blues"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Rebuilt Harmony"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1151201",
+     "text": "memo 1151201 Chirrup Quartet (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1151203",
+     "text": "memo 1151203 A Warble of Wings (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1151205",
+     "text": "memo 1151205 Near the Sea's Heartbeat (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1151206",
+     "text": "memo 1151206 Astride Summer's Nightwind (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Summer Songbirds"
+    }
+   ]
+  },
+  {
+   "index": 88,
+   "name": "Aventurine • Waveflair",
+   "path": "Elation/Quantum",
+   "kits": [
+    "aventurine_waveflair"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "151301",
+     "text": "skill 151301 Dead Center, the Torrent Hits (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "151302",
+     "text": "skill 151302 Kill Shot, the Sands Boil (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151303",
+     "text": "skill 151303 Grand Slam, Crest That High Tide (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151304",
+     "text": "skill 151304 Ante Up, the Abyss Answers (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151306",
+     "text": "skill 151306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "151307",
+     "text": "skill 151307 Make Waves in Still Waters (Technique/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "151320",
+     "text": "skill 151320 Cheers! To Summer's Blaze (Elation Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "151321",
+     "text": "skill 151321 All In! To Summer's Blaze (Elation Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 A Holiday on the Line"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Idle as the Turning Tide"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 A Rendezvous Served Chilled"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Sunlight Runs No Tab"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Into the Eye of the Jackpot"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 The Past in Fast Lane"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Party in Perfect Paradise"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Revel in Raging Tides"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Sift Through Gilded Dreams"
+    }
+   ]
+  },
+  {
+   "index": 89,
+   "name": "{NICKNAME}",
+   "path": "Destruction/Physical",
+   "kits": [
+    "trailblazer_destruction"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800101",
+     "text": "skill 800101 Farewell Hit (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800102",
+     "text": "skill 800102 RIP Home Run (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800103",
+     "text": "skill 800103 Stardust Ace (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800104",
+     "text": "skill 800104 Perfect Pickoff (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800106",
+     "text": "skill 800106 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800107",
+     "text": "skill 800107 Immortal Third Strike (Technique/Restore, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800108",
+     "text": "skill 800108 Blowout: Farewell Hit (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800109",
+     "text": "skill 800109 Blowout: RIP Home Run (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 A Falling Star"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 An Unwilling Host"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 A Leading Whisper"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 A Destructing Glance"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 A Surviving Hope"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 A Trailblazing Will"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ready for Battle"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Tenacity"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Fighting Will"
+    }
+   ]
+  },
+  {
+   "index": 90,
+   "name": "{NICKNAME}",
+   "path": "Destruction/Physical",
+   "kits": [
+    "trailblazer_destruction"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800201",
+     "text": "skill 800201 Farewell Hit (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800202",
+     "text": "skill 800202 RIP Home Run (Skill/Blast, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800203",
+     "text": "skill 800203 Stardust Ace (Ultimate/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800204",
+     "text": "skill 800204 Perfect Pickoff (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800206",
+     "text": "skill 800206 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800207",
+     "text": "skill 800207 Immortal Third Strike (Technique/Restore, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800208",
+     "text": "skill 800208 Blowout: Farewell Hit (Ultimate/SingleAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800209",
+     "text": "skill 800209 Blowout: RIP Home Run (Ultimate/Blast, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 A Falling Star"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 An Unwilling Host"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 A Leading Whisper"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 A Destructing Glance"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 A Surviving Hope"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 A Trailblazing Will"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Ready for Battle"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Tenacity"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Fighting Will"
+    }
+   ]
+  },
+  {
+   "index": 91,
+   "name": "{NICKNAME}",
+   "path": "Preservation/Fire",
+   "kits": [
+    "trailblazer_preservation"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800301",
+     "text": "skill 800301 Ice-Breaking Light (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800302",
+     "text": "skill 800302 Ever-Burning Amber (Skill/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800303",
+     "text": "skill 800303 War-Flaming Lance (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800304",
+     "text": "skill 800304 Treasure of the Architects (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800306",
+     "text": "skill 800306 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800307",
+     "text": "skill 800307 Call of the Guardian (Technique/Defence, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800308",
+     "text": "skill 800308 Ice-Breaking Light (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Earth-Shaking Resonance"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Time-Defying Tenacity"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Trail-Blazing Blueprint"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Nation-Building Oath"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Spirit-Warming Flame"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 City-Forging Bulwarks"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Strong Defend the Weak"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Unwavering Gallantry"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Action Beats Overthinking"
+    }
+   ]
+  },
+  {
+   "index": 92,
+   "name": "{NICKNAME}",
+   "path": "Preservation/Fire",
+   "kits": [
+    "trailblazer_preservation"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800401",
+     "text": "skill 800401 Ice-Breaking Light (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800402",
+     "text": "skill 800402 Ever-Burning Amber (Skill/Defence, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800403",
+     "text": "skill 800403 War-Flaming Lance (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800404",
+     "text": "skill 800404 Treasure of the Architects (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800406",
+     "text": "skill 800406 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800407",
+     "text": "skill 800407 Call of the Guardian (Technique/Defence, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800408",
+     "text": "skill 800408 Ice-Breaking Light (Basic ATK/Blast, L10)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Earth-Shaking Resonance"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Time-Defying Tenacity"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Trail-Blazing Blueprint"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Nation-Building Oath"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Spirit-Warming Flame"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 City-Forging Bulwarks"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus The Strong Defend the Weak"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Unwavering Gallantry"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Action Beats Overthinking"
+    }
+   ]
+  },
+  {
+   "index": 93,
+   "name": "{NICKNAME}",
+   "path": "Harmony/Imaginary",
+   "kits": [
+    "trailblazer_harmony"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800501",
+     "text": "skill 800501 Swing Dance Etiquette (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800502",
+     "text": "skill 800502 Halftime to Make It Rain (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800503",
+     "text": "skill 800503 <unbreak>All-Out</unbreak> <unbreak>Footlight Parade</unbreak> (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800504",
+     "text": "skill 800504 Full-on Aerial Dance (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800506",
+     "text": "skill 800506 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800507",
+     "text": "skill 800507 Now! I'm the Band! (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Best Seat in the House"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Jailbreaking Rainbowwalk"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Sanatorium for Rest Notes"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Dove in Tophat"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Poem Favors Rhythms of Old"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Tomorrow, Rest in Spotlight"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Dance With the One"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Shuffle Along"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hat of the Theater"
+    }
+   ]
+  },
+  {
+   "index": 94,
+   "name": "{NICKNAME}",
+   "path": "Harmony/Imaginary",
+   "kits": [
+    "trailblazer_harmony"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800601",
+     "text": "skill 800601 Swing Dance Etiquette (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800602",
+     "text": "skill 800602 Halftime to Make It Rain (Skill/Bounce, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800603",
+     "text": "skill 800603 <unbreak>All-Out</unbreak> <unbreak>Footlight Parade</unbreak> (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800604",
+     "text": "skill 800604 Full-on Aerial Dance (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800606",
+     "text": "skill 800606 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800607",
+     "text": "skill 800607 Now! I'm the Band! (Technique/Support, L1)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Best Seat in the House"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Jailbreaking Rainbowwalk"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Sanatorium for Rest Notes"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Dove in Tophat"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Poem Favors Rhythms of Old"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Tomorrow, Rest in Spotlight"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Dance With the One"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Shuffle Along"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Hat of the Theater"
+    }
+   ]
+  },
+  {
+   "index": 95,
+   "name": "{NICKNAME}",
+   "path": "Remembrance/Ice",
+   "kits": [
+    "trailblazer_remembrance"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800701",
+     "text": "skill 800701 Leave It to Me! (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800702",
+     "text": "skill 800702 I Choose You! (Skill/Summon, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800703",
+     "text": "skill 800703 Together, Mem! (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800704",
+     "text": "skill 800704 Almighty Companion (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800706",
+     "text": "skill 800706 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800707",
+     "text": "skill 800707 Memories Back as Echoes (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800708",
+     "text": "skill 800708 Together, We Script Tomorrow! (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800709",
+     "text": "skill 800709 I Choose You! (Skill/Restore, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Narrator of the Present"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Gleaner of the Past"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Chanter of the Future"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Dancer of the Muse"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Seamster of the Ode"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Bearer of the Revelation"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Rhapsode's Scepter"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Petite Parable"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Magnets and Long Chains"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800701",
+     "text": "memo 1800701 Baddies! Trouble! (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800703",
+     "text": "memo 1800703 Friends! Together! (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800705",
+     "text": "memo 1800705 Go, Mem, Go! (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800706",
+     "text": "memo 1800706 No... Regrets (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800707",
+     "text": "memo 1800707 Lemme! Help You! (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Mem"
+    }
+   ]
+  },
+  {
+   "index": 96,
+   "name": "{NICKNAME}",
+   "path": "Remembrance/Ice",
+   "kits": [
+    "trailblazer_remembrance"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800801",
+     "text": "skill 800801 Leave It to Me! (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800802",
+     "text": "skill 800802 I Choose You! (Skill/Summon, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800803",
+     "text": "skill 800803 Together, Mem! (Ultimate/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800804",
+     "text": "skill 800804 Almighty Companion (Talent/Enhance, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800806",
+     "text": "skill 800806 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800807",
+     "text": "skill 800807 Memories Back as Echoes (Technique/Impair, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800808",
+     "text": "skill 800808 Together, We Script Tomorrow! (Basic ATK/AoEAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800809",
+     "text": "skill 800809 I Choose You! (Skill/Restore, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Narrator of the Present"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 Gleaner of the Past"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Chanter of the Future"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Dancer of the Muse"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Seamster of the Ode"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 Bearer of the Revelation"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Rhapsode's Scepter"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Petite Parable"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Magnets and Long Chains"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800701",
+     "text": "memo 1800701 Baddies! Trouble! (Memosprite Skill/AoEAttack, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800703",
+     "text": "memo 1800703 Friends! Together! (Memosprite Talent/Support, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800705",
+     "text": "memo 1800705 Go, Mem, Go! (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800706",
+     "text": "memo 1800706 No... Regrets (Memosprite Talent/Enhance, L10)"
+    },
+    {
+     "kind": "memosprite",
+     "id": "1800707",
+     "text": "memo 1800707 Lemme! Help You! (Memosprite Skill/Support, L10)"
+    },
+    {
+     "kind": "memosprite-lifecycle",
+     "id": null,
+     "text": "memo lifecycle Mem"
+    }
+   ]
+  },
+  {
+   "index": 97,
+   "name": "{NICKNAME}",
+   "path": "Elation/Thunder",
+   "kits": [
+    "trailblazer_elation"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "800901",
+     "text": "skill 800901 Make Some Noise (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "800902",
+     "text": "skill 800902 Let the Storm Rage On (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800903",
+     "text": "skill 800903 May the Trailblaze Fly You Starward (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800904",
+     "text": "skill 800904 That Smile Hits Different (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "800906",
+     "text": "skill 800906 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800907",
+     "text": "skill 800907 We Are So Back! (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "800920",
+     "text": "skill 800920 I Said \"Elation,\" Did I Stutter? (Elation Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Believe In the Light"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 History in the Making..."
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Into the Spotlight"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Save the World. Just Because."
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Love & Courage: Always in Style"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 The Cosmic Legend Cometh!"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus On Cloud Nine"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Screw It, We Ball"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Aha, Sic 'Em!"
+    }
+   ]
+  },
+  {
+   "index": 98,
+   "name": "{NICKNAME}",
+   "path": "Elation/Thunder",
+   "kits": [
+    "trailblazer_elation"
+   ],
+   "checks": [
+    {
+     "kind": "skill",
+     "id": "801001",
+     "text": "skill 801001 Make Some Noise (Basic ATK/SingleAttack, L10)"
+    },
+    {
+     "kind": "skill",
+     "id": "801002",
+     "text": "skill 801002 Let the Storm Rage On (Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "801003",
+     "text": "skill 801003 May the Trailblaze Fly You Starward (Ultimate/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "801004",
+     "text": "skill 801004 That Smile Hits Different (Talent/Support, L15)"
+    },
+    {
+     "kind": "skill",
+     "id": "801006",
+     "text": "skill 801006 Attack (null/MazeAttack, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "801007",
+     "text": "skill 801007 We Are So Back! (Technique/Enhance, L1)"
+    },
+    {
+     "kind": "skill",
+     "id": "801020",
+     "text": "skill 801020 I Said \"Elation,\" Did I Stutter? (Elation Skill/AoEAttack, L15)"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E1 Believe In the Light"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E2 History in the Making..."
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E3 Into the Spotlight"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E4 Save the World. Just Because."
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E5 Love & Courage: Always in Style"
+    },
+    {
+     "kind": "eidolon",
+     "id": null,
+     "text": "E6 The Cosmic Legend Cometh!"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus On Cloud Nine"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Screw It, We Ball"
+    },
+    {
+     "kind": "bonus",
+     "id": null,
+     "text": "bonus Aha, Sic 'Em!"
+    }
+   ]
+  }
+ ]
+}

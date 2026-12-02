@@ -5,21 +5,21 @@ Source: `hsr-data/characters.json`. Kit map: `.opencode/plans/ally-mechanics-rea
 ## 1. March 7th — Preservation/Ice
 Kits: march7th
 
-- [ ] skill 100101 Frigid Cold Arrow (Basic ATK/SingleAttack, L10)
-- [ ] skill 100102 The Power of Cuteness (Skill/Defence, L15)
-- [ ] skill 100103 Glacial Cascade (Ultimate/AoEAttack, L15)
-- [ ] skill 100104 Girl Power (Talent/SingleAttack, L15)
-- [ ] skill 100106 Attack (null/MazeAttack, L1)
-- [ ] skill 100107 Freezing Beauty (Technique/MazeAttack, L1)
-- [ ] E1 Memory of You
-- [ ] E2 Memory of It
-- [ ] E3 Memory of Everything
-- [ ] E4 Never Forfeit Again
-- [ ] E5 Never Forget Again
-- [ ] E6 Just Like This, Always...
-- [ ] bonus Purify
-- [ ] bonus Reinforce
-- [ ] bonus Ice Spell
+- [x] skill 100101 Frigid Cold Arrow (Basic ATK/SingleAttack, L10)
+- [x] skill 100102 The Power of Cuteness (Skill/Defence, L15)
+- [x] skill 100103 Glacial Cascade (Ultimate/AoEAttack, L15)
+- [x] skill 100104 Girl Power (Talent/SingleAttack, L15)
+- [x] skill 100106 Attack (null/MazeAttack, L1)
+- [x] skill 100107 Freezing Beauty (Technique/MazeAttack, L1)
+- [x] E1 Memory of You
+- [x] E2 Memory of It
+- [x] E3 Memory of Everything
+- [x] E4 Never Forfeit Again
+- [x] E5 Never Forget Again
+- [x] E6 Just Like This, Always...
+- [x] bonus Purify
+- [x] bonus Reinforce
+- [x] bonus Ice Spell
 
 ## 2. Dan Heng — The Hunt/Wind
 Kits: danheng

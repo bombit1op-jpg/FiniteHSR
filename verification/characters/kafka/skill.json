@@ -5,7 +5,7 @@
     "source": "reference/hsr-data/characters.json",
     "ref": "Kafka skill IDs 1100501-1100504",
     "confidence": "high",
-    "note": "Basic 1100501: 140% ATK at L10, 2 hits 50/50. Skill 1100502 Caressing Moonlight: 160% primary; notes say primary DMG split 20%+30%+50% over 3 hits; adjacent 60% (skill_a3). Ult 1100503 Twilight Trill: 80% all enemies, applies Shock (ult_a3 290% ATK), detonates existing DoTs at 120% (ult_a2). Talent 1100504 Gentle but Cruel: on ally attack, 6 hits 15/15/15/15/15/25 of 140%, +10 Energy, Shock (ult_a3 290%... talent path uses ult_a3), charges: on enemy turn start, if no charge regained at Kafka's turn end (+1/turn). Skill detonates existing DoTs at 75% (skill_a2). sp_need 120."
+    "note": "Basic 1100501: 140% ATK at L10, 2 hits 50/50. Skill 1100502 Caressing Moonlight: 160% primary; notes say primary DMG split 20%+30%+50% over 3 hits; adjacent 60% (skill_a3). Ult 1100503 Twilight Trill: 80% all enemies, applies Shock (ult_a3 290% ATK), detonates existing DoTs at 120% (ult_a2). Talent 1100504 Gentle but Cruel: on ally attack, 6 hits 15/15/15/15/15/25 of 140%, +10 Energy, Shock (ult_a3 290%... talent path uses ult_a3), charges: up to 2 triggers, 1 regained at Kafka's turn end (talent_a4); A6 Thorns restores 1 after Ultimate. Skill detonates existing DoTs at 75% (skill_a2). sp_need 120."
   },
   "fixtures": [
     {
@@ -165,11 +165,11 @@
       "id": "k_det_ult",
       "ability": "ultimate",
       "layer": "parameters",
-      "claim": "Ultimate detonates existing DoTs at 1.2x (canon ult_a2: 120%), 1 detonation in duo fixture",
+      "claim": "Ultimate detonates existing DoTs at 1.2x (canon ult_a2: 120%), 2 detonations in duo fixture",
       "assertion": {
         "assert": "count",
         "of": { "type": "DAMAGE_DEALT", "source": "Kafka", "label": "DoT Detonation", "payload": { "mult": 1.2 } },
-        "value": 1
+        "value": 2
       },
       "fixtures": ["duo-1e"]
     },
@@ -177,11 +177,11 @@
       "id": "k_fua_count",
       "ability": "talent",
       "layer": "structure",
-      "claim": "Talent Gentle but Cruel triggers once per Pela attack (6 ally attacks -> 6 Follow-Ups; charges cap 2, regained at Kafka's turn end)",
+      "claim": "Talent Gentle but Cruel triggers once per Pela attack (6 ally attacks -> 6 Follow-Ups; 6 hits each = 36 HIT_START; charges cap 2, regained at Kafka's turn end)",
       "assertion": {
         "assert": "count",
         "of": { "type": "HIT_START", "source": "Kafka", "label": "Gentle but Cruel" },
-        "value": 6
+        "value": 36
       },
       "fixtures": ["duo-1e"]
     },
@@ -227,8 +227,8 @@
     {
       "id": "k_energy_duo",
       "layer": "parameters",
-      "claim": "Regenerates exactly 180 Energy in duo fixture (same skill/basic pattern plus Talent +10 events within the sp_need 120 ladder)",
-      "assertion": { "assert": "energy", "who": "Kafka", "atLeast": 180, "atMost": 180 },
+      "claim": "Regenerates exactly 185 Energy in duo fixture (same skill/basic pattern plus Talent +10 events within the sp_need 120 ladder)",
+      "assertion": { "assert": "energy", "who": "Kafka", "atLeast": 185, "atMost": 185 },
       "fixtures": ["duo-1e"]
     },
     {
