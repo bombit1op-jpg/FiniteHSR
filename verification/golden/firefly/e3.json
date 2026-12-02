@@ -199,7 +199,7 @@
   "HIT_START|Firefly|Elite|Pyrogenic Decimation|basic [0.15,15,300,3000,5981154]",
   "DAMAGE_CALCULATED|Firefly|Elite|-|basic [0,0,0,0,0,0,0,0.05,0.33,22,3000,414]",
   "DAMAGE_DEALT|Firefly|Elite|Pyrogenic Decimation|basic [0.33,3000,414,5980740,6000000]",
-  "TOUGHNESS_DAMAGE|Firefly|Elite|-|- [0.55,1.5,102.5,125,22.5]",
+  "TOUGHNESS_DAMAGE|Firefly|Elite|-|- [0.55,1.5,112.625,12.375,125]",
   "HIT_END|Firefly|Elite|-|basic [414,5980740]",
   "HIT_START|Firefly|Elite|Pyrogenic Decimation|basic [0.15,15,300,3000,5980740]",
   "DAMAGE_CALCULATED|Firefly|Elite|-|basic [0,0,0,0,0,0,0,0.05,0.33,23,3000,414]",

@@ -183,7 +183,6 @@
   "HIT_START|Firefly|Elite|Order: Aerial Bombardment|skill [0.4,20,300,3000,5985185]",
   "DAMAGE_CALCULATED|Firefly|Elite|-|skill [0,0,0,0,0,0,0,0.05,0.8,1004,21,3000]",
   "DAMAGE_DEALT|Firefly|Elite|Order: Aerial Bombardment|skill [0.8,1004,3000,5984181,6000000]",
-  "TOUGHNESS_DAMAGE|Firefly|Elite|-|- [1,137.5,157.5,20]",
   "HIT_END|Firefly|Elite|-|skill [1004,5984181]",
   "HIT_START|Firefly|Elite|Order: Aerial Bombardment|skill [0.6,20,300,3000,5984181]",
   "DAMAGE_CALCULATED|Firefly|Elite|-|skill [0,0,0,0,0,0,0,0.05,1.2,1506,22,3000]",

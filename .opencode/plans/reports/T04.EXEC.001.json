@@ -1,0 +1,16 @@
+{
+  "checkId": "T04.EXEC.001",
+  "task": "T04 Per-wave behavior",
+  "layer": "EXEC",
+  "rawRef": "Technique text for Firefly, Feixiao, Acheron, and Phainon triggers at the start of each wave.",
+  "expected": "Each listed Technique fires its wave-start effect on every wave, not only battle start.",
+  "actual": "Added onWaveStart handlers. Firefly applies Fire Weakness and 2.0 AoE; Feixiao deals min(10, 2 + enemies - 1) mult; Acheron hits with pierceRatio 1; Phainon deals 2.0 AoE.",
+  "deviation": "These effects previously fired once at battle start.",
+  "rootCause": "Technique effects were implemented only in apply/onStart.",
+  "fix": "Added onWaveStart handlers with ctx flags set by apply; two-wave probes verify repeat behavior.",
+  "verification": [
+    "tests/regression/technique-audit.ts T04: 4/4 two-wave probes pass",
+    "npm run verify -- firefly feixiao acheron phainon: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

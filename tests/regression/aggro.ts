@@ -26,7 +26,7 @@ export default function (): Case[] {
   const clara = run({ team: [{ kitId: 'clara', energyStartFrac: 1 }], techniques: ['clara'], enemy: mob({ count: 2 }), cycles: 1 })
   const mydei = run({ team: [{ kitId: 'mydei', energyStartFrac: 1 }], enemy: mob({ count: 4 }), cycles: 1 })
   const yunli = run({ team: [{ kitId: 'yunli', energyStartFrac: 0.5 }], enemy: mob({ count: 2 }), cycles: 2 })
-  const boothill = run({ team: [{ kitId: 'boothill', skillPriority: 2 }], enemy: mob({ atk: 1, count: 2 }), cycles: 4 })
+  const boothill = run({ team: [{ kitId: 'boothill', skillPriority: 2 }], enemy: mob({ atk: 1, count: 2 }), cycles: 5 })
   const mortenax = run({ team: [{ kitId: 'mortenax_blade', skillPriority: 0 }], enemy: mob({ count: 2 }), cycles: 1 })
   const seele = run({ team: [{ kitId: 'seele', hpFrac: 0.4, traces: false }], enemy: mob({ atk: 1 }), cycles: 2 })
   const yanqing = run({ team: [{ kitId: 'yanqing', skillPriority: 2 }], enemy: mob({ atk: 1 }), cycles: 2 })

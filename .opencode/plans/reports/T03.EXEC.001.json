@@ -1,0 +1,16 @@
+{
+  "checkId": "T03.EXEC.001",
+  "task": "T03 Pre-combat timing",
+  "layer": "EXEC",
+  "rawRef": "Technique applies before wave 1; battle-start effects resolve in onStart, Technique, then wave-start hooks.",
+  "expected": "Technique state set in apply is visible to wave-1 onWaveStart; pre-battle rolls do not depend on onStart ordering.",
+  "actual": "Aventurine DEF roll now runs after onStart and only with his Technique; Ruan Mei Energy uses sp_base; Firefly/Feixiao/Acheron/Phainon flags are visible to wave-1 onWaveStart.",
+  "deviation": "Aventurine roll read onStart state before Technique activation.",
+  "rootCause": "onStart and applyTechniques ordering was not respected by the pre-battle roll.",
+  "fix": "Gated the roll in onStart on activeTechniques; added wave-1 regression probes.",
+  "verification": [
+    "tests/regression/technique-audit.ts T03/T04: pass",
+    "npm run verify: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

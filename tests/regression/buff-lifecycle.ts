@@ -83,13 +83,13 @@ export default (): Case[] => {
   const aSim = new Simulator({ cycles: 1, seed: 7, log: { debug: 5 } })
   for (const k of KITS) aSim.kits.set(k.id, k)
   const anaxa = aSim.addChar('anaxa', 'Anaxa')
-  const foe = aSim.addEnemy({ name: 'Probe Enemy', hp: 1_000_000, spd: 1, level: 80, toughness: 1, weaknesses: ['Physical', 'Fire', 'Ice', 'Wind'], atk: 800 })
-  aSim.addBuff(foe, { id: 'axa_weak', name: 'Tetrad Wisdom Reigns Thrice', mods: [], turns: 1, payload: 'Fire', sourceId: anaxa.id } as never)
+  const foe = aSim.addEnemy({ name: 'Probe Enemy', hp: 1_000_000, spd: 1, level: 80, toughness: 1, weaknesses: ['Physical', 'Ice', 'Wind'], atk: 800 })
+  aSim.applyWeakness(anaxa, foe, 'Fire', 1)
   const hadFire = foe.weaknesses.includes('Fire')
-  aSim.buffs.expire(foe, 1)
-  cases.push(t.truthy('expire hook ignores the expiring buff itself when checking for remaining copies',
-    hadFire && !foe.weaknesses.includes('Fire') && !foe.buffs.some(b => b.id === 'axa_weak'),
-    JSON.stringify({ before: hadFire, after: foe.weaknesses.includes('Fire'), buffs: foe.buffs.map(b => b.id) })))
+  aSim.endTick(foe)
+  cases.push(t.truthy('timed weakness expires through endTick and clears its timer',
+    hadFire && !foe.weaknesses.includes('Fire') && foe.weaknessTimers?.Fire === undefined,
+    JSON.stringify({ before: hadFire, after: foe.weaknesses.includes('Fire'), timers: foe.weaknessTimers })))
 
   return cases
 }

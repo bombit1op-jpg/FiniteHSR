@@ -1,0 +1,18 @@
+{
+  "checkId": "T10.EXEC.001",
+  "task": "T10 Full technique sweep",
+  "layer": "EXEC",
+  "rawRef": "All 93 ally kits with and without their Technique.",
+  "expected": "Every raw Technique effect is observable in the engine; differences from raw are fixed or recorded.",
+  "actual": "Ran a 93-kit with/without probe and diffed buffs/dots, custom ctx resources, Energy, SP, Toughness, Weakness, hits, damage, and events. Reviewed all 93 raw Technique texts. Fixed Silver Wolf Toughness pierce and the systemic Weakness-lifetime gap. All other effects matched or are explained by another kit hook.",
+  "deviation": "Silver Wolf Technique did not strip Toughness on non-Quantum-weak enemies; implanted Weakness never expired.",
+  "rootCause": "Missing pierceRatio on the Silver Wolf hit; no timed-weakness primitive in the engine.",
+  "fix": "Added pierceRatio: 1, added Unit.weaknessTimers + applyWeakness(turns) + endTick expiry, updated affected callers, added regression probes, regenerated goldens.",
+  "verification": [
+    "tests/regression/technique-audit.ts: 118/118",
+    "npm test: 4417 cases, 2 unrelated baseline failures (missing reference/total_guide.txt)",
+    "npm run verify: 6377/6377 rows, 0 failed",
+    "npx tsc --noEmit: clean"
+  ],
+  "status": "verified"
+}

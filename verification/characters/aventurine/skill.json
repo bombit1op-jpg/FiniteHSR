@@ -27,11 +27,14 @@
           "spd": 90,
           "level": 120,
           "toughness": 300,
-          "weaknesses": ["Imaginary"],
+          "weaknesses": [
+            "Imaginary"
+          ],
           "res": 0
         },
         "cycles": 3,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["aventurine"]
       }
     },
     {

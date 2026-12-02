@@ -812,19 +812,36 @@ export const aventurineKit: KitDef = {
   elem: 'Imaginary',
   energyMax: 110,
   base: { ...PROG.aventurine.base, level: 80, critRate: 0.05, critDmg: 0.5 },
+  // #130407 "The Red or the Black" (Technique): DEF+24/36/60% (odds 30/60/10%) to all allies for
+  // 3 turns. The roll is resolved in onStart, before A2's battle-start shield, so the DEF feeds
+  // that shield; repeated uses keep the highest (60% guaranteed within 5 uses).
+  technique: {
+    name: 'The Red or the Black',
+    kind: 'buff',
+    apply(sim, u) { sim.log(`${u.name} Technique: The Red or the Black`) },
+  },
   onStart(sim, u, ctx) {
     const lv = levelsOf(ctx)
     ;(sim.rt(u) as { blindBet?: number }).blindBet = 0
-    // Technique The Red or the Black: DEF+24/36/60% to all allies 3t (odds 30/60/10%)
-    const r = sim.rng()
-    const tDef = r < 0.30 ? mult('aventurine', 'technique', lv.talent)
-      : r < 0.90 ? mult('aventurine', 'technique_a2', lv.talent)
-      : mult('aventurine', 'technique_a3', lv.talent)
-    for (const a of sim.allies(u.side)) {
-      if (a.kind !== 'char') continue
-      sim.addBuff(a, { id: 'av_tech', name: 'The Red or the Black', mods: [{ stat: 'defPct', value: tDef }], turns: mult('aventurine', 'technique_a4', lv.talent) })
+    const avUses = sim.activeTechniques().filter(id => id === 'aventurine').length
+    if (avUses > 0) {
+      const uses = Math.min(5, avUses)
+      const maxDef = mult('aventurine', 'technique_a3', lv.talent)
+      let tDef = 0
+      for (let i = 0; i < uses; i++) {
+        const r = sim.rng()
+        const v = r < 0.30 ? mult('aventurine', 'technique', lv.talent)
+          : r < 0.90 ? mult('aventurine', 'technique_a2', lv.talent)
+          : maxDef
+        if (v > tDef) tDef = v
+      }
+      if (uses >= 5 && tDef < maxDef) tDef = maxDef
+      for (const a of sim.allies(u.side)) {
+        if (a.kind !== 'char') continue
+        sim.addBuff(a, { id: 'av_tech', name: 'The Red or the Black', mods: [{ stat: 'defPct', value: tDef }], turns: mult('aventurine', 'technique_a4', lv.talent) })
+      }
+      sim.log(`Aventurine Technique: DEF+${Math.round(tDef * 100)}% to all allies (3t)`)
     }
-    sim.log(`Aventurine Technique: DEF+${Math.round(tDef * 100)}% to all allies (3t)`)
     // A1: +2% CRIT per 100 DEF over 1600 (cap +48%)
     const over = Math.max(0, eff(u).def - 1600)
     const crit = Math.min(0.48, 0.02 * Math.floor(over / 100))

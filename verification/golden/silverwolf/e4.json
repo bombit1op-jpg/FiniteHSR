@@ -148,14 +148,15 @@
   "SP_LOSS|Silver Wolf|-|-|- [0,1]",
   "ENERGY_GAIN|Silver Wolf|Silver Wolf|-|- [0,110,110,30]",
   "ENERGY_FULL|Silver Wolf|Silver Wolf|-|-",
+  "DEBUFF_APPLIED|-|Elite|-|- [1,3]",
   "DEBUFF_APPLIED|-|Elite|-|- [1,2]",
   "HIT_START|Silver Wolf|Elite|Allow Changes?|skill [1,20,2760,300,5962663]",
-  "DAMAGE_CALCULATED|Silver Wolf|Elite|-|skill [0,0,0,0,0.05,0.08,0.2,0.582,11,2.156,2760,4969]",
-  "DAMAGE_DEALT|Silver Wolf|Elite|Allow Changes?|skill [2.156,2760,4969,5957694,6000000]",
+  "DAMAGE_CALCULATED|Silver Wolf|Elite|-|skill [0,0,0,0,0.05,0.08,0.4,0.582,11,2.156,2760,5797]",
+  "DAMAGE_DEALT|Silver Wolf|Elite|Allow Changes?|skill [2.156,2760,5797,5956866,6000000]",
   "TOUGHNESS_DAMAGE|Silver Wolf|Elite|-|- [1,170,190,20]",
-  "HIT_END|Silver Wolf|Elite|-|skill [4969,5957694]",
-  "DEBUFF_REFRESHED|-|Elite|-|- [1,4]",
+  "HIT_END|Silver Wolf|Elite|-|skill [5797,5956866]",
+  "BUFF_REFRESHED|-|Elite|-|- [1,4]",
   "ACTION_END|Silver Wolf|-|-|-",
-  "BATTLE_END|-|-|-|- [0,0,1,10,21,3,350,42306]"
+  "BATTLE_END|-|-|-|- [0,0,1,10,21,3,350,43134]"
  ]
 }

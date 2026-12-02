@@ -37,7 +37,7 @@ export default () => {
   const fua = run({ team: [{ kitId: 'topaz', skillPriority: 1 }, { kitId: 'dr_ratio', skillPriority: 1 }] })
 
   // 3) Break: Firefly breaks the Fire-weak mob; Harmony MC adds Super Break.
-  const brk = run({ team: [{ kitId: 'firefly', skillPriority: 1 }, { kitId: 'ruanmei', skillPriority: 2 }, { kitId: 'trailblazer_harmony', skillPriority: 2 }] })
+  const brk = run({ team: [{ kitId: 'firefly', skillPriority: 1 }, { kitId: 'ruanmei', skillPriority: 2 }, { kitId: 'trailblazer_harmony', skillPriority: 2 }], techniques: ['ruanmei'] })
 
   // 4) DoT: Kafka + Black Swan + Sampo apply and tick DoTs; Kafka detonates them.
   const dot = run({ team: [{ kitId: 'kafka', skillPriority: 1 }, { kitId: 'blackswan', skillPriority: 1 }, { kitId: 'sampo', skillPriority: 1 }] })

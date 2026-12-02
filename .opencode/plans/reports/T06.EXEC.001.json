@@ -1,0 +1,16 @@
+{
+  "checkId": "T06.EXEC.001",
+  "task": "T06 Persistent technique state",
+  "layer": "EXEC",
+  "rawRef": "Technique buffs, fields, and flags exist before battle and persist according to their duration.",
+  "expected": "Pre-battle state keeps its owner and lifetime; wave transitions do not silently drop it.",
+  "actual": "Verified Overtone, Enkidu interest, Acheron/Feixiao/Firefly/Phainon flags persist; buffs retain owner and duration.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "No code change required after audit.",
+  "verification": [
+    "tests/regression/technique-audit.ts T04/T09: pass",
+    "npm run verify: ALL SPECS PASSED"
+  ],
+  "status": "verified"
+}

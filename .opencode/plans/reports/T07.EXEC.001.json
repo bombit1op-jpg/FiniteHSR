@@ -1,0 +1,15 @@
+{
+  "checkId": "T07.EXEC.001",
+  "task": "T07 Technique events/provenance",
+  "layer": "EXEC",
+  "rawRef": "Each activated Technique must emit one observable application event.",
+  "expected": "TECHNIQUE_APPLIED emits once per surviving activation, with sourceId; no event for a skipped or absent Technique.",
+  "actual": "BattleEngine emits after survival check. New assertions confirm one event with the Technique and zero without it, including across two waves.",
+  "deviation": "none",
+  "rootCause": "none",
+  "fix": "Added regression assertions for event count and source provenance.",
+  "verification": [
+    "tests/regression/technique-audit.ts T07: pass (118/118 total)"
+  ],
+  "status": "verified"
+}

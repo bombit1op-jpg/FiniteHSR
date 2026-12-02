@@ -162,11 +162,11 @@
     {
       "id": "sw_implant_primary_only",
       "layer": "structure",
-      "claim": "Implant hits the primary target only: exactly 1 sw_weak_Quantum application across 3 enemies",
+      "claim": "Each Skill cast implants only the primary target; the primary can be re-implanted after the 3-turn weakness expires (trio-3e sees 2 casts).",
       "assertion": {
         "assert": "count",
           "of": { "type": "DEBUFF_APPLIED", "payload": { "id": "sw_weak_Quantum" } },
-        "value": 1
+        "value": 2
       },
       "fixtures": ["trio-3e"]
     },

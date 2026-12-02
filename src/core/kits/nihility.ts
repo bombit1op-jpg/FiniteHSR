@@ -687,7 +687,7 @@ function transferWeakness(sim: SimApi, sw: Unit, victim: Unit): void {
   candidates.sort((a, b) => (b.rank === 'elite' || b.rank === 'boss' ? 1 : 0) - (a.rank === 'elite' || a.rank === 'boss' ? 1 : 0))
   const t = candidates[0]
   const old = t.buffs.find(b => b.id === `sw_weak_${elem}`)
-  if (!t.weaknesses.includes(elem)) sim.applyWeakness(sw, t, elem)
+  sim.applyWeakness(sw, t, elem, 3)
   if (old) {
     old.turns = 3
   } else {
@@ -723,7 +723,7 @@ export const silverwolfKit: KitDef = {
     kind: 'attack',
     apply(sim, u) {
       if (!sim.livingEnemiesOf(u).length) return
-      sim.hitAoe(u, { type: 'basic', elem: 'Quantum', mult: 0.8, toughDmg: 10, label: 'Force Quit Program' })
+      sim.hitAoe(u, { type: 'basic', elem: 'Quantum', mult: 0.8, toughDmg: 10, pierceRatio: 1, label: 'Force Quit Program' })
     },
   },
   onStart(sim, u, ctx) {
@@ -827,11 +827,12 @@ export const silverwolfKit: KitDef = {
       // Skill desc 1100602: implant reduces the enemy's RES to that Type (#4) for #3 turn(s) — only when the
       // Weakness isn't already present; then (independent) further All-Type RES↓ #6 for #7 turns at #5 base chance.
       if (!primary.weaknesses.includes(elem) && !already) {
+        const turns = mult('silverwolf', 'skill_a5', lv.skill)
         sim.applyDebuff(u, primary, weakChance, () => {
-          sim.applyWeakness(u, primary, elem)
+          sim.applyWeakness(u, primary, elem, turns)
           const sw = sim.rt(u) as KitRuntime & { swWeak?: Record<string, Elem> }
           sw.swWeak = { ...(sw.swWeak ?? {}), [primary.id]: elem }
-          sim.addBuff(primary, { id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`, mods: [{ stat: `vuln:${elem}`, value: mult('silverwolf', 'skill_a4', lv.skill) }], turns: mult('silverwolf', 'skill_a5', lv.skill) })
+          sim.addBuff(primary, { id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`, mods: [{ stat: `vuln:${elem}`, value: mult('silverwolf', 'skill_a4', lv.skill) }], turns })
           sim.log(`${u.name} implants ${elem} weakness on ${primary.name}`)
         }, 'Weakness Implant')
       }
@@ -2082,10 +2083,7 @@ export const acheronKit: KitDef = {
   technique: {
     name: 'Quadrivalent Ascendance',
     kind: 'attack',
-    apply(sim, u) {
-      if (!sim.livingEnemiesOf(u).length) return
-      sim.hitAoe(u, { type: 'basic', elem: 'Lightning', mult: 2.0, toughDmg: 10, label: 'Quadrivalent Ascendance' })
-    },
+    apply(_sim, _u, ctx) { ctx.achTech = true },
   },
 
   onStart(sim, u, ctx) {
@@ -2110,6 +2108,7 @@ export const acheronKit: KitDef = {
   },
 
   onWaveStart(sim, u, ctx) {
+    if (ctx.achTech) sim.hitAoe(u, { type: 'basic', elem: 'Lightning', mult: 2.0, toughDmg: 10, pierceRatio: 1, label: 'Quadrivalent Ascendance' })
     // E4: re-apply ult vuln on each new wave's enemies
     if (((ctx.eidolon as number) ?? 0) >= 4) {
       for (const e of sim.livingEnemiesOf(u)) sim.addBuff(e, { id: 'ach_e4', name: 'Shrined Fire for Mirrored Soul Ult Taken+', mods: [{ stat: 'vulnType:ult', value: 0.08 }], turns: Infinity, debuff: true })

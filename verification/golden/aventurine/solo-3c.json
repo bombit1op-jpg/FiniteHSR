@@ -13,6 +13,7 @@
   "BUFF_APPLIED|-|Aventurine|-|- [1]",
   "BUFF_APPLIED|Aventurine|Aventurine|-|- [1,1465,2,3]",
   "SHIELD_APPLIED|Aventurine|Aventurine|-|- [1465]",
+  "TECHNIQUE_APPLIED|Aventurine|-|-|-",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]",
   "ACTION_SCHEDULED|-|Aventurine|-|- [0,50,50]",

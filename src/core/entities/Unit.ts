@@ -94,6 +94,8 @@ export interface Unit {
   /** 0-based index of the current intrinsic bar; 0 = first. Unset on single-bar enemies. */
   toughBarIndex?: number
   weaknesses: Elem[]
+  /** implanted Weakness durations in owner turns; absent = innate or permanent */
+  weaknessTimers?: Partial<Record<Elem, number>>
   res: Partial<Record<Elem, number>>
   /** resistance to debuff application (Effect RES), fraction */
   effectRes?: number

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/140801+140802+140803+140804+140805 + bonus_abilities (A1/A2 Hero's Hauteur, A3 Hegemon's Strife, talent2 Joint FUA) + eidolons",
     "confidence": "verified",
-    "note": "Gilgamesh has no Energy Ultimate: his gauge is the Interest resource (energyMax 360 is only the auto-ult threshold; onStart seeds 3 Interest from Technique Enkidu). Basic Halfhearted Blow. Skill Gate of Babylon: 5-split primary (L10 = 280%) + adjacent (L10 = 140%), grants King's Acknowledgement DEF-ignore (skill_a5, L10 = 30%) for 3 turns. Ultimate Enuma Elish: AoE Lightning (L10 = 400%) plus 10 random single-target bounces (ult_a2 L10 = 100%). A2 Hero's Hauteur: each Interest gained → +25% CRIT DMG (cap 6). Talent: +10% SPD per Interest held; at 10 Interest 'Interest Piqued!' locks him to Skill. Talent2 I Grant You Permission To Strike: Gil/Saber attacks tally; at 8 → Joint FUA (Saber Wind then Gilgamesh Lightning) on all enemies, +3 Interest, Saber +120 Energy."
+    "note": "Gilgamesh has no Energy Ultimate: his gauge is the Interest resource (energyMax 360 is only the auto-ult threshold; Technique Enkidu seeds 3 Interest and deals AoE 200% ATK Lightning). Basic Halfhearted Blow. Skill Gate of Babylon: 5-split primary (L10 = 280%) + adjacent (L10 = 140%), grants King's Acknowledgement DEF-ignore (skill_a5, L10 = 30%) for 3 turns. Ultimate Enuma Elish: AoE Lightning (L10 = 400%) plus 10 random single-target bounces (ult_a2 L10 = 100%). A2 Hero's Hauteur: each Interest gained → +25% CRIT DMG (cap 6). Talent: +10% SPD per Interest held; at 10 Interest 'Interest Piqued!' locks him to Skill. Talent2 I Grant You Permission To Strike: Gil/Saber attacks tally; at 8 → Joint FUA (Saber Wind then Gilgamesh Lightning) on all enemies, +3 Interest, Saber +120 Energy."
   },
   "fixtures": [
     {
@@ -31,7 +31,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     },
     {
@@ -62,7 +63,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     }
   ],
@@ -226,7 +228,7 @@
       "id": "gil_technique",
       "ability": "technique",
       "layer": "interactions",
-      "claim": "Technique Enkidu grants +3 Interest at combat start, modeled as a battle-start buff (gil_interest_spd) applied in onStart.",
+      "claim": "Technique Enkidu grants +3 Interest at combat start (gil_interest_spd from the technique activation), before the E2 battle-start bonus.",
       "assertion": { "assert": "buff", "id": "gil_interest_spd" },
       "fixtures": ["gil-solo"]
     }

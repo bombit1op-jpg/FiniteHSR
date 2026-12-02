@@ -1,0 +1,17 @@
+{
+  "checkId": "T10.EXEC.002",
+  "task": "T10 full sweep finding - Silver Wolf Technique Toughness pierce",
+  "layer": "EXEC",
+  "rawRef": "hsr-data/characters.json 1100607 Force Quit Program: Quantum DMG to all enemies, reduces Toughness regardless of Weakness Types; breaking this way triggers Quantum Weakness Break.",
+  "expected": "The Technique strips 10 Toughness from a non-Quantum-weak enemy and can trigger Break.",
+  "actual": "Added pierceRatio: 1 to the Technique hit. New probe: enemy with no Weaknesses goes 100 -> 90 Toughness only when the Technique is active.",
+  "deviation": "Technique Toughness reduction required the target to be Quantum-weak because pierceRatio was omitted.",
+  "rootCause": "src/core/kits/nihility.ts silverwolfKit.technique called hitAoe with toughDmg:10 but no pierceRatio; BreakResolver only drains non-weak Toughness when pierceRatio is set.",
+  "fix": "Passed pierceRatio: 1; regenerated the silverwolf technique golden and added the no-Weakness regression assertion.",
+  "verification": [
+    "tests/regression/technique-audit.ts T04 silverwolf: pass (118/118 total)",
+    "npm run verify -- silverwolf: ALL SPECS PASSED",
+    "npx tsc --noEmit: clean"
+  ],
+  "status": "verified"
+}

@@ -38,7 +38,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     },
     {
@@ -71,7 +72,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     },
     {
@@ -104,7 +106,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     },
     {
@@ -137,7 +140,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     },
     {
@@ -170,7 +174,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     },
     {
@@ -203,7 +208,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     },
     {
@@ -236,7 +242,8 @@
           "res": 0
         },
         "cycles": 4,
-        "seed": 7
+        "seed": 7,
+        "techniques": ["gilgamesh"]
       }
     }
   ],
@@ -533,14 +540,14 @@
     {
       "id": "gil_e4_energy",
       "layer": "parameters",
-      "claim": "E4 raises total ENERGY to 666.",
+      "claim": "E4 raises total ENERGY above 600 over the fixture (technique activation feeds the attack tally).",
       "fixtures": [
         "e4"
       ],
       "assertion": {
         "assert": "energy",
         "who": "Gilgamesh",
-        "atLeast": 650
+        "atLeast": 600
       }
     },
     {

@@ -1824,6 +1824,18 @@ export const ruanmeiKit: KitDef = {
   elem: 'Ice',
   energyMax: 130,
   base: { ...PROG.ruanmei.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Harmony' },
+  // #130307 "Silken Serenade" (Technique): auto-triggers the Skill once at battle start without
+  // consuming SP and grants its Energy (sp_base). SU/DU weakness-break clause is mode-only → not
+  // modeled. buff Technique. (CC at battle start would delay the free Skill; not modeled.)
+  technique: {
+    name: 'Silken Serenade',
+    kind: 'buff',
+    apply(sim, u, ctx) {
+      sim.gainEnergy(u, 30)
+      applyOvertone(sim, u, ctx)
+      sim.log(`${u.name} Technique: Silken Serenade (free Skill, no SP)`)
+    },
+  },
 
   onStart(sim, u, ctx) {
     ctx.overtoneTurns = 0
@@ -1842,8 +1854,6 @@ export const ruanmeiKit: KitDef = {
       // E2 Reedside Promenade: while RM on field, allies +40% ATK vs Weakness-Broken enemies
       if (eid >= 2) sim.addBuff(a, { id: 'rm_e2', name: 'Reedside Promenade', mods: [{ stat: 'atkPctVsBroken', value: 0.4 }] })
     }
-    // Technique Silken Serenade: trigger the Skill once at battle start without consuming SP
-    applyOvertone(sim, u, ctx)
   },
 
   onWaveStart(sim, u, ctx) {
@@ -1980,11 +1990,14 @@ export const robinKit: KitDef = {
   elem: 'Physical',
   energyMax: 160,
   base: { ...PROG.robin.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Harmony' },
-  // #130405 "Barrier" (Technique): +5 Energy at the start of each wave (wave 1 modeled).
+  // #130907 "Overture of Inebriation" (Technique): +5 Energy at the start of each wave.
   technique: {
-    name: 'Barrier',
+    name: 'Overture of Inebriation',
     kind: 'buff',
-    apply(sim, u) { sim.gainEnergy(u, 5) },
+    apply(_sim, _u, ctx) { ctx.robinTech = true },
+  },
+  onWaveStart(sim, u, ctx) {
+    if (ctx.robinTech) sim.gainEnergy(u, 5)
   },
   onStart(sim, u, ctx) {
     const lv = levelsOf(ctx)

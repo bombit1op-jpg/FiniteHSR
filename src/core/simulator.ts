@@ -561,16 +561,41 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       }
   }
 
-  applyWeakness(source: Unit, target: Unit, elem: Elem): void {
-    if (target.dead || target.side !== 'enemy' || target.weaknesses.includes(elem)) return
-    target.weaknesses.push(elem)
-    this.log(`>> ${target.name} gains ${elem} weakness (${source.name})`)
-    for (const u of this.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
-      const g = this.gearMap.get(u.id)
-      g?.cone?.onWeaknessApply?.(this, u, source, target, g.coneSi)
-      if (u.kitId) this.kits.get(u.kitId)?.onWeaknessApplied?.(this, source, target, elem, this.rt(u))
+  applyWeakness(source: Unit, target: Unit, elem: Elem, turns?: number): void {
+    if (target.dead || target.side !== 'enemy') return
+    const already = target.weaknesses.includes(elem)
+    if (!already) {
+      target.weaknesses.push(elem)
+      this.log(`>> ${target.name} gains ${elem} weakness (${source.name})`)
+      for (const u of this.roster) {
+        if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
+        const g = this.gearMap.get(u.id)
+        g?.cone?.onWeaknessApply?.(this, u, source, target, g.coneSi)
+        if (u.kitId) this.kits.get(u.kitId)?.onWeaknessApplied?.(this, source, target, elem, this.rt(u))
+      }
     }
+    // Only an implanted weakness can expire; an innate weakness stays permanent.
+    if (turns !== undefined && Number.isFinite(turns) && turns > 0 && (!already || target.weaknessTimers?.[elem] !== undefined)) {
+      target.weaknessTimers ??= {}
+      target.weaknessTimers[elem] = Math.max(1, Math.round(turns))
+    }
+  }
+
+  /** tick implanted Weakness durations at the end of the owner's turn */
+  expireWeaknesses(u: Unit): void {
+    if (u.side !== 'enemy' || !u.weaknessTimers) return
+    for (const elem of Object.keys(u.weaknessTimers) as Elem[]) {
+      const left = (u.weaknessTimers[elem] ?? 0) - 1
+      if (left > 0) {
+        u.weaknessTimers[elem] = left
+        continue
+      }
+      delete u.weaknessTimers[elem]
+      const idx = u.weaknesses.indexOf(elem)
+      if (idx >= 0) u.weaknesses.splice(idx, 1)
+      this.log(`>> ${u.name}'s implanted ${elem} Weakness expires`)
+    }
+    if (!Object.keys(u.weaknessTimers).length) delete u.weaknessTimers
   }
 
 /** attach equipment: aggregates stats/mods and stores hooks */

@@ -34,15 +34,17 @@ export const fireflyKit: KitDef = {
   elem: 'Fire',
   energyMax: 240,
   base: { level: 80, hp: 814, atk: 523, def: 776, spd: 104, critRate: 0.05, critDmg: 0.5 },
-  // #131007 "Δ Order: Meteoric Incineration" (Technique): Fire Weakness on all enemies, then AoE
-  // Fire DMG = 200% of SAM's ATK. (Sim convention: enemy Weaknesses are permanent.)
+  // #1131007 "Δ Order: Meteoric Incineration" (Technique): at the start of each wave, Fire
+  // Weakness on all enemies for 2 turns, then AoE Fire DMG = 200% of SAM's ATK.
   technique: {
     name: 'Δ Order: Meteoric Incineration',
     kind: 'attack',
-    apply(sim, u) {
-      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Fire')
-      sim.hitAoe(u, { type: 'basic', elem: 'Fire', mult: 2, toughDmg: 10, label: 'Δ Order: Meteoric Incineration' })
-    },
+    apply(_sim, _u, ctx) { ctx.ffTech = true },
+  },
+  onWaveStart(sim, u, ctx) {
+    if (!ctx.ffTech) return
+    for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Fire', 2)
+    sim.hitAoe(u, { type: 'basic', elem: 'Fire', mult: 2, toughDmg: 10, label: 'Δ Order: Meteoric Incineration' })
   },
   onStart(sim, u, ctx) {
     if (u.energy < u.maxEnergy * 0.5) {
@@ -134,8 +136,8 @@ export const fireflyKit: KitDef = {
       sim.heal(u, u.maxHp * 0.25, u)
       const be = Math.min(3.6, sim.effBe(u))
       // 1131009: "Adds Fire Weakness to one designated enemy AND ITS ADJACENT TARGETS, lasting for 2 turns"
-      // (sim: enemy weaknesses are permanent — same convention as anaxa/silverwolf/phainon; Blast = all other living)
-      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Fire')
+      // (Blast = all other living; the timed weakness expires at the end of the target's turns)
+      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Fire', 2)
       // Enhanced Skill: (#5 × BE + #1%) to primary, (#6 × BE + #2%) to adjacent, BE capped at #7=360%
       const eMain = mult('firefly', 'skill_en', lv.skill)
       const adjBase = mult('firefly', 'skill_en_a2', lv.skill)
@@ -845,11 +847,11 @@ export const jingliuKit: KitDef = {
   elem: 'Ice',
   energyMax: 140,
   base: { ...PROG.jingliu.base, level: 80, critRate: 0.05, critDmg: 0.5 },
-  // #150804 "Flowing Frostblade" (Technique): enter with +15 Energy, +1 Syzygy, and a 100% base
+  // #1121207 "Shine of Truth" (Technique): enter with +15 Energy, +1 Syzygy, and a 100% base
   // chance to Freeze every enemy for 1 turn. Frozen enemies take Ice Additional DMG = 80% of
   // Jingliu's Max HP at the start of each of their turns (see onFrozenTurn).
   technique: {
-    name: 'Flowing Frostblade',
+    name: 'Shine of Truth',
     kind: 'buff',
     apply(sim, u, ctx) {
       sim.gainEnergy(u, 15)
@@ -1165,19 +1167,23 @@ export const phainonKit: KitDef = {
   } },
   ultConsumption: 'none',
   base: { ...PROG.phainon.base, level: 80, critRate: 0.05, critDmg: 0.5 },
-  // 140807 "Beginning of the End": AoE 200% ATK Physical + 25 Energy for allies + 1 SP. (Scourge is a
-  // Khaslana-form resource, not held pre-transform → not modeled here.) attack Technique.
+  // 140807 "Beginning of the End": allies +25 Energy and Phainon +2 Scourge +1 SP on entry, then
+  // AoE 200% ATK Physical at the start of each wave. (Scourge is a Khaslana-form resource, not held
+  // pre-transform → not modeled here.) attack Technique.
   technique: {
     name: 'Beginning of the End',
     kind: 'attack',
-    apply(sim, u) {
-      if (!sim.livingEnemiesOf(u).length) return
-      sim.hitAoe(u, { type: 'basic', elem: 'Physical', mult: 2.0, toughDmg: 10, label: 'Beginning of the End' })
+    apply(sim, u, ctx) {
+      ctx.phTech = true
       const rt = gains(sim, u)
       rt.scourge = Math.min(7, (rt.scourge ?? 0) + 2)
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.gainEnergy(a, 25)
       sim.gainSp(1)
     },
+  },
+  onWaveStart(sim, u, ctx) {
+    if (!ctx.phTech) return
+    sim.hitAoe(u, { type: 'basic', elem: 'Physical', mult: 2.0, toughDmg: 10, label: 'Beginning of the End' })
   },
   onStart(sim, u, ctx) {
     gains(sim, u).coreflame = 0
@@ -2630,14 +2636,24 @@ export const gilgameshKit: KitDef = {
     sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('gilgamesh', 'basic', lv.basic), elem: 'Lightning', toughDmg: 10, label: 'Halfhearted Blow', split: [0.3, 0.3, 0.4] })
   },
 
+  // #150907 "Enkidu" (Technique): entering combat by attacking deals AoE 200% ATK Lightning and
+  // grants +3 Interest.
+  technique: {
+    name: 'Enkidu',
+    kind: 'attack',
+    apply(sim, u, ctx) {
+      sim.hitAoe(u, { type: 'basic', elem: 'Lightning', mult: 2.0, toughDmg: 10, label: 'Enkidu' })
+      setInterest(sim, u, ctx, ((ctx.interest as number) ?? 0) + 3)
+    },
+  },
+
   onStart(sim, u, ctx) {
     ctx.interest = 0
     ctx.tally = 0
     ctx.golden = 0
     ctx.piqued = false
-    // Technique Enkidu: entering combat → immediately +3 Interest (AoE 200% on entry unmodeled)
     // E2: +5 Interest battle-start
-    setInterest(sim, u, ctx, 3 + (((ctx.eidolon as number) ?? 0) >= 2 ? 5 : 0))
+    setInterest(sim, u, ctx, ((ctx.eidolon as number) ?? 0) >= 2 ? 5 : 0)
     // A3 Hegemon's Strife: allies ATK/CD +20% + per maxEnergy>140 +1% (cap +100%)
     for (const a of sim.allies('ally')) {
       if (a.kind !== 'char' || a.dead) continue

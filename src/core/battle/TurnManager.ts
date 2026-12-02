@@ -216,6 +216,9 @@ const p = this.turnPrologue(u)
       eg?.cone?.onTurnEnd?.(this.s, u, eg.coneSi)
     }
     this.s.fireAllyActionEnd(u)
+    // tick Weakness timers before buff expiry: a buff-expire hook that implants Weakness must not
+    // immediately lose a turn of its stated duration.
+    this.s.expireWeaknesses(u)
     this.s.expireBuffs(u)
     // Certified Banger stacks tick at the end of the HOLDER's own turn (independent durations)
     const cbArr = this.s.rt(u).cbStacks as CBStack[] | undefined

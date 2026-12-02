@@ -21,8 +21,8 @@ export default () => {
   const fast = carry({ spd: 200 })
 
   // disable one member: trio → duo, and watch the carry's DMG% drop
-  const trio = run({ team: [{ kitId: 'ruanmei', skillPriority: 1 }, { kitId: 'bronya', skillPriority: 2 }, { kitId: 'hook' }] })
-  const duo = run({ team: [{ kitId: 'ruanmei', skillPriority: 1 }, { kitId: 'hook' }] })
+  const trio = run({ team: [{ kitId: 'ruanmei', skillPriority: 1 }, { kitId: 'bronya', skillPriority: 2 }, { kitId: 'hook' }], techniques: ['ruanmei'] })
+  const duo = run({ team: [{ kitId: 'ruanmei', skillPriority: 1 }, { kitId: 'hook' }], techniques: ['ruanmei'] })
   const hook = name(trio, 'hook')
   const dmgAll = (c: typeof trio): number => buffSum(c.sim.roster.find(u => u.name === hook)!.buffs, 'dmgAll')
 

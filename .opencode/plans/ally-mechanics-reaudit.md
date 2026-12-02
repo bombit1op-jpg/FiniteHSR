@@ -200,16 +200,16 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 
 ## P3T. Techniques (full reaudit)
 
-- [ ] **T01 Technique inventory** — каждый `characters.json.skills[*].type_name = Technique` должен иметь `KitDef.technique` или явный documented gap.
-- [ ] **T02 Activation gate** — technique effect only when `techniques` contains the kit; no unconditional `onStart` effect.
-- [ ] **T03 Pre-combat timing** — battle-start effects, action advance, SP/Energy, wave-1 application.
-- [ ] **T04 Per-wave behavior** — effects that raw says trigger at the start of each wave.
-- [ ] **T05 Chance/target/roll** — base chance, random target, guaranteed variant, RNG roll log.
-- [ ] **T06 Persistent technique state** — buffs/fields/summons created before battle have correct owner/lifetime.
-- [ ] **T07 Technique events/provenance** — TECHNIQUE_APPLIED, sourceId, provenance, no duplicate application.
-- [ ] **T08 Strategy/Swarm/DU-only clauses** — separate battle-relevant vs mode-only text; do not implement mode-only as combat effect.
-- [ ] **T09 Ruan Mei Silken Serenade** — document/fix auto-Skill gating and Energy generation; current engine still approximates unconditional battle-start Overtone.
-- [ ] **T10 Full technique sweep** — after C01-C93, run every kit with and without its technique and compare raw.
+- [x] **T01 Technique inventory** — each raw `type_name = Technique` has a `KitDef.technique`. Added the 3 missing ones (Gilgamesh/Enkidu, Jingliu/Shine of Truth, Robin/Overture of Inebriation); all 93 kits covered.
+- [x] **T02 Activation gate** — fixed unconditional `onStart` effects in Ruan Mei, Aventurine, Gilgamesh; effects now require the kit in `techniques` via `sim.activeTechniques()`.
+- [x] **T03 Pre-combat timing** — fixed Aventurine pre-battle DEF roll to run after `onStart` and only with his Technique; Ruan Mei free-Skill Energy uses `sp_base`; wave-1 flags set in `apply` are visible to `onWaveStart`.
+- [x] **T04 Per-wave behavior** — added `onWaveStart` for Firefly, Feixiao, Acheron, Phainon; verified Firefly weakness, Feixiao scaling, Acheron hit, Phainon AoE fire on every wave. Full sweep found and fixed Silver Wolf: Force Quit Program now uses `pierceRatio: 1`, so it strips Toughness on a non-Quantum-weak enemy as raw requires. Added timed Weakness expiry for Firefly (2), Anaxa (3), Boothill (2), Archer E2 (2), and Silver Wolf (3).
+- [x] **T05 Chance/target/roll** — verified RNG paths are logged (Seele `rngPick`, Aglaea `rng`, Elation 90/10 low/high, Hysilens debuff chance); no silent rolls.
+- [x] **T06 Persistent technique state** — verified technique buffs/fields keep their owner and persist across waves; flags stored in `ctx` are not reset by wave transitions. Implanted Weakness now uses an explicit per-target timer instead of permanent state.
+- [x] **T07 Technique events/provenance** — `TECHNIQUE_APPLIED` emits once per surviving activation with `sourceId`; new test asserts one event per Technique and zero without it.
+- [x] **T08 Strategy/Swarm/DU-only clauses** — documented out-of-scope mode-only text (The Herta Treasure marking/True-DMG, Ruan Mei SU weakness); no mode-only effect implemented as combat.
+- [x] **T09 Ruan Mei Silken Serenade** — removed unconditional battle-start Overtone; Technique now grants Overtone, 30 Energy, and the gated free Skill.
+- [x] **T10 Full technique sweep** — ran every kit with and without its Technique and diffed runtime state: buffs/dots (owner and enemy), custom `ctx` resources, Energy, SP, Toughness, Weakness, hits, damage, and events. Reviewed all 93 raw Technique texts. Fixed Silver Wolf Toughness pierce; added `tests/regression/technique-audit.ts` (116 cases) including the non-Quantum-weak probe and timed-Weakness lifecycle. Full `npm run verify` reports 93/93 covered, ALL SPECS PASSED. The one systemic limitation found by the sweep, implanted Weakness duration, is now implemented.
 
 ## P4. Gear affecting allies
 
@@ -234,15 +234,16 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [ ] **V10 Полный прогон после каждого character block.**
 
 ## Known gaps
-- None open. Previously tracked gaps C70 (Sublimation action-lock), C85-A3 (ally-weakness trigger), C88-E2 (ally Ult as FUA) and C91-E6 (wave-carried Bonus Stage) are implemented:
+- Resolved (systemic): implanted Weakness duration is now modeled. `Unit.weaknessTimers` + `Simulator.applyWeakness(..., turns)` + `expireWeaknesses` on `TurnManager.endTick`; updated Firefly technique/enhanced Skill (2), Anaxa technique/Talent (3), Boothill technique/Ult (2), Archer E2 (2), Silver Wolf Skill/transfer (3). Added expiry/refresh/innate regression checks and regenerated affected goldens.
+- Previously tracked gaps C70 (Sublimation action-lock), C85-A3 (ally-weakness trigger), C88-E2 (ally Ult as FUA) and C91-E6 (wave-carried Bonus Stage) are implemented:
   - C70: `Buff.actionLock` + `TurnManager.turnPrologue` skip.
   - C85-A3: `KitDef.onWeaknessApplied` fired from `Simulator.applyWeakness`.
   - C88-E2: `rt.ultAsFua` retag in `DamagePipeline.hitInner` (`also:['fua']`, FUA `afterAttackType`).
   - C91-E6: resumable 34/34/32 Bonus Stage with wave-clear pause and wave-start Extra Turn.
 
 ## Verification ledger
-- Focused checks: `tests/regression/ally-mechanics-reaudit.ts` (C70, C82, C85-C93; 46 cases).
-- Last run: `npm test` 4322 cases 0 failed; `npm run verify` ALL SPECS PASSED; `npx tsc --noEmit` clean; `git diff --check` clean.
+- Focused checks: `tests/regression/ally-mechanics-reaudit.ts` (C70, C82, C85-C93; 46 cases); `tests/regression/technique-audit.ts` (T01-T10; 118 cases).
+- Last run: `npm test` 4417 cases, 2 baseline failures (missing `reference/total_guide.txt`); `npm run verify` ALL SPECS PASSED (6377/6377); `npx tsc --noEmit` clean; `git diff --check` clean.
 
 ## Decision log
 - **Raw-vs-fixture conflicts: option 1 ALWAYS** (user directive). When `hsr-data/characters.json` text contradicts an existing verification fixture / project interpretation, implement strictly per raw data, rewrite the outdated fixture(s) and their goldens, and re-verify. No "keep as-is" / "hybrid".

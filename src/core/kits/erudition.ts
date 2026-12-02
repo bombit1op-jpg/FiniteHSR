@@ -1665,16 +1665,10 @@ function ensureDisclosure(sim: SimApi, target: Unit, lv: AbilityLevels): void {
 function addAnaxaWeakness(sim: SimApi, u: Unit, target: Unit, lv: AbilityLevels): void {
   const elem = randomMissingElem(sim, target)
   if (!elem) return
-  sim.applyWeakness(u, target, elem)
   const turns = mult('anaxa', 'talent_a2', lv.talent)
+  sim.applyWeakness(u, target, elem, turns)
   sim.addBuff(target, { id: 'axa_weak', name: 'Tetrad Wisdom Reigns Thrice', mods: [], turns, payload: elem } as never)
   ensureDisclosure(sim, target, lv)
-}
-
-function removeAnaxaWeakness(sim: SimApi, target: Unit, elem: Elem): void {
-  const idx = target.weaknesses.lastIndexOf(elem)
-  if (idx >= 0) target.weaknesses.splice(idx, 1)
-  if (weaknessUtils(target) < mult('anaxa', 'talent_a3', 10)) sim.removeBuff(target, 'axa_disclosure')
 }
 
 /**
@@ -1762,7 +1756,7 @@ export const anaxaKit: KitDef = {
     name: 'Prism of the Pupil',
     kind: 'buff',
     apply(sim, u) {
-      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, u.elem)
+      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, u.elem, 3)
     },
   },
 
@@ -1819,13 +1813,6 @@ export const anaxaKit: KitDef = {
       sim.removeBuff(enemy, 'axa_sub')
       const unique = new Set(enemy.weaknesses).size
       if (unique < 5) sim.removeBuff(enemy, 'axa_disclosure')
-    }
-  },
-
-  onBuffExpire(sim, u, b, _ctx) {
-    if (b.id === 'axa_weak' && b.payload !== undefined && u.side === 'enemy') {
-      const stillHas = u.buffs.some(ob => ob !== b && ob.id === 'axa_weak' && ob.payload === b.payload)
-      if (!stillHas) removeAnaxaWeakness(sim, u, b.payload as unknown as Elem)
     }
   },
 

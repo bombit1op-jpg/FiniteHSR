@@ -163,8 +163,9 @@ export interface SimApi {
    */
   applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void
 
-  /** add an elemental weakness (no-op if already present) and fire ally gear weakness-apply hooks */
-  applyWeakness(source: Unit, target: Unit, elem: Elem): void
+  /** add an elemental weakness (no-op if already present) and fire ally gear weakness-apply hooks.
+   *  `turns` marks an implanted weakness that expires at the end of the target's turns. */
+  applyWeakness(source: Unit, target: Unit, elem: Elem, turns?: number): void
 
   /** damage bookkeeping (custom damage sources) */
   account(name: string, skill: string, dmg: number): void

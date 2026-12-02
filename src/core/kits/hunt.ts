@@ -735,16 +735,22 @@ export const feixiaoKit: KitDef = {
     ((sim.rt(u) as FxRt).aureus ?? 0) >= AUREUS_ULT_COST && sim.livingEnemiesOf(u).length > 0 },
   ultConsumption: 'none',
   base: { ...PROG.feixiao.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Hunt' },
-  // 122007 "Stormborn": after entering battle, +1 Flying Aureus and AoE 200% ATK Wind DMG at the
-  // start of each wave, guaranteed to CRIT. apply models the battle-start wave. attack Technique.
+  // 122007 "Stormborn": after entering battle, +1 Flying Aureus; then at the start of each wave,
+  // AoE 200% ATK Wind DMG (guaranteed CRIT), +100% per additional enemy, cap 1000%. attack Technique.
   technique: {
     name: 'Stormborn',
     kind: 'attack',
-    apply(sim, u) {
-      if (!sim.livingEnemiesOf(u).length) return
+    apply(sim, u, ctx) {
       flyingAureus(sim, u, 1)
-      sim.hitAoe(u, { type: 'basic', elem: 'Wind', mult: 2.0, toughDmg: 10, label: 'Stormborn', forceCrit: true })
+      ctx.fxTech = true
     },
+  },
+  onWaveStart(sim, u, ctx) {
+    if (!ctx.fxTech) return
+    const enemies = sim.livingEnemiesOf(u)
+    if (!enemies.length) return
+    const m = Math.min(10, 2 + Math.max(0, enemies.length - 1))
+    sim.hitAoe(u, { type: 'basic', elem: 'Wind', mult: m, toughDmg: 10, label: 'Stormborn', forceCrit: true })
   },
   onStart(sim, u, ctx) {
     if (typeof ctx.energyStartFrac === 'number') (sim.rt(u) as FxRt).aureus = Math.min(AUREUS_MAX, Math.floor(AUREUS_MAX * ctx.energyStartFrac))
@@ -1361,7 +1367,7 @@ export const boothillKit: KitDef = {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       const target = manualTarget(sim, action, enemies[0])
-      sim.applyWeakness(u, target, 'Physical')
+      sim.applyWeakness(u, target, 'Physical', 2)
       sim.hit(u, target, { type: 'ult', elem: 'Physical', mult: mult('boothill', 'ult', lv.ult), toughDmg: 15, label: "Dust Devil's Sunset Rodeo", split: [0.2, 0.8] })
       const delayPct = mult('boothill', 'ult_a2', lv.ult)
       sim.delay(target, delayPct)
@@ -1373,7 +1379,7 @@ export const boothillKit: KitDef = {
     if (action.kind === 'skill' && !rt.standoffId && sim.spendSp(1)) {
       const target = manualTarget(sim, action, enemies[0])
       // Technique "3-9× Smile": first Skill also applies Physical Weakness
-      if (ctx.bhTech) { ctx.bhTech = false; sim.applyWeakness(u, target, 'Physical') }
+      if (ctx.bhTech) { ctx.bhTech = false; sim.applyWeakness(u, target, 'Physical', 2) }
       // skill regens no Energy and the current turn does not end → Extra Turn
       setStandoff(sim, u, ctx, target)
       sim.grantExtraTurn(u)
@@ -1475,7 +1481,10 @@ export const archerKit: KitDef = {
       const cap = mult('archer', 'ult_a3', lv.ult)
       ctx.charge = Math.min(cap, ((ctx.charge as number) ?? 0) + mult('archer', 'ult_a2', lv.ult))
       // E2: Quantum RES -20% + Quantum weakness 2t
-      if (eid >= 2) sim.addBuff(t, { id: 'archer_e2', name: 'The Unfulfilled Happiness Quantum Taken+', mods: [{ stat: 'vuln:Quantum', value: 0.2 }], turns: 2 })
+      if (eid >= 2) {
+        sim.applyWeakness(u, t, 'Quantum', 2)
+        sim.addBuff(t, { id: 'archer_e2', name: 'The Unfulfilled Happiness Quantum Taken+', mods: [{ stat: 'vuln:Quantum', value: 0.2 }], turns: 2 })
+      }
       sim.log(`${u.name} UBW, Charge ${ctx.charge}`)
       return
     }
