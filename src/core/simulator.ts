@@ -544,11 +544,11 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     this.log(`в—€ ${name} lands on ${target.name}`)
     // wearer inflicted a NEW DEF-reduction -> smith Comburent re-trigger
     if (!hadDef && target.buffs.some(b => b.mods.some(m => m.stat === 'defRed')))
-      this.gearMap.get(source.id)?.relicSets?.forEach(s => s.onDefRedInflict?.(this, source))
+      this.gearMap.get(source.id)?.relicSets4?.forEach(s => s.onDefRedInflict?.(this, source))
     // wearer landed any debuff -> pioneer keystone double / etc.
     if (source.side === 'ally' && source.kind === 'char') {
       const sg = this.gearMap.get(source.id)
-      sg?.relicSets?.forEach(s => s.onDebuffInflict?.(this, source))
+      sg?.relicSets4?.forEach(s => s.onDebuffInflict?.(this, source))
       sg?.cone?.onDebuffInflict?.(this, source, target, sg.coneSi)
     }
     // kit hook: ANY ally debuff lands -> Acheron talent (Slashed Dream +1, Crimson Knot +1)
@@ -1009,7 +1009,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   markAlliedTarget(t: Unit | 'team'): void {
     this.lastAbilityTarget = t
     const caster = this.currentActor
-    if (t && t !== 'team' && caster) this.gearMap.get(t.id)?.relicSets?.forEach(s => s.onAllyAbility?.(this, t, caster))
+    if (t && t !== 'team' && caster) this.gearMap.get(t.id)?.relicSets4?.forEach(s => s.onAllyAbility?.(this, t, caster))
   }
 
   enemyTurn(e: Unit, tc: number): void { this.turns.enemyTurn(e, tc) }

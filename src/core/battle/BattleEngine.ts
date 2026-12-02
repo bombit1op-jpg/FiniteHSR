@@ -26,7 +26,7 @@ export class BattleEngine {
       const g = this.s.gearMap.get(u.id)
       g?.cone?.onStart?.(this.s, u, g.coneSi)
       g?.planar?.onStart?.(this.s, u)
-      g?.relicSets?.forEach(s => s.onStart?.(this.s, u))
+      g?.relicSets4?.forEach(s => s.onStart?.(this.s, u))
     }
     for (const u of this.s.roster) {
       if (u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)) this.s.addCb(u, 20)

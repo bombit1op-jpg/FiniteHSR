@@ -2604,6 +2604,8 @@ export const PLANAR_SETS: PlanarSet[] = [
 // ---------------------------------------------------------------- helpers
 
 let currentGearOwnerId: string | undefined
+type GearSource = { sourceKind: 'lightCone' | 'relic'; abilityId: string; abilityName: string; si?: number }
+let currentGearSource: GearSource | undefined
 
 function withGearOwner<T>(ownerId: string, fn: () => T): T {
   const prev = currentGearOwnerId
@@ -2611,29 +2613,50 @@ function withGearOwner<T>(ownerId: string, fn: () => T): T {
   try { return fn() } finally { currentGearOwnerId = prev }
 }
 
+function withGearSource<T>(source: GearSource | undefined, fn: () => T): T {
+  const prev = currentGearSource
+  currentGearSource = source
+  try { return fn() } finally { currentGearSource = prev }
+}
+
 export function bindGearAggregate(agg: GearAggregate, ownerId: string): GearAggregate {
-  const bind = <T extends object>(obj: T | undefined): T | undefined => {
+  const bind = <T extends object>(obj: T | undefined, source?: GearSource): T | undefined => {
     if (!obj) return undefined
     const copy = { ...obj } as Record<string, unknown>
     for (const [key, value] of Object.entries(obj)) {
       if (typeof value === 'function') {
-        copy[key] = (...args: unknown[]) => withGearOwner(ownerId, () => (value as (...a: unknown[]) => unknown)(...args))
+        copy[key] = (...args: unknown[]) => withGearOwner(ownerId, () => withGearSource(source, () => (value as (...a: unknown[]) => unknown)(...args)))
       }
     }
     return copy as T
   }
+  const coneSource = agg.cone
+    ? { sourceKind: 'lightCone' as const, abilityId: agg.cone.id, abilityName: agg.cone.name, si: agg.coneSi }
+    : undefined
+  const planarSource = agg.planar
+    ? { sourceKind: 'relic' as const, abilityId: agg.planar.id, abilityName: agg.planar.name }
+    : undefined
   return {
     ...agg,
-    cone: bind(agg.cone),
-    planar: bind(agg.planar),
-    relicSets: agg.relicSets.map(set => bind(set)!),
-    relicSets4: agg.relicSets4?.map(set => bind(set)!),
+    cone: bind(agg.cone, coneSource),
+    planar: bind(agg.planar, planarSource),
+    relicSets: agg.relicSets.map(set => bind(set, { sourceKind: 'relic', abilityId: set.id, abilityName: set.name })!),
+    relicSets4: agg.relicSets4?.map(set => bind(set, { sourceKind: 'relic', abilityId: set.id, abilityName: set.name })!),
     post: new Set([...agg.post].map(fn => () => withGearOwner(ownerId, fn))),
   }
 }
 
 function gearBuff(id: string, name: string, mods: Mod[], turns: number, maxStacks?: number): Buff {
-  return { id, name, mods, turns, maxStacks, sourceId: 'gear', appliedById: currentGearOwnerId }
+  const provenance = currentGearSource
+    ? {
+        sourceKind: currentGearSource.sourceKind,
+        abilityId: currentGearSource.abilityId,
+        abilityName: currentGearSource.abilityName,
+        si: currentGearSource.si,
+        triggeredByUnitId: currentGearOwnerId,
+      }
+    : undefined
+  return { id, name, mods, turns, maxStacks, sourceId: 'gear', appliedById: currentGearOwnerId, provenance }
 }
 
 /** buff every living char ally (born party buffs, e.g. Past Self in Mirror) */

@@ -197,7 +197,7 @@ export default (): Case[] => {
     && allBuffEvents(gearLuck, 'tgl_elation').every(e => payload(e).maxStacks === 2)
   const gearMushy = probe([{ kitId: 'sparxie', traces: false, gear: { coneId: 'mushy_shroomy', si: 1 } }])
   const mushyExpiry = gearMushy.events.find(e => e.type === 'DEBUFF_EXPIRED' && payload(e).id === 'shroomy_vuln')
-  const gearDiviner = probe([{ kitId: 'sparxie', traces: false, gear: { relicSets: ['diviner'] } }])
+  const gearDiviner = probe([{ kitId: 'sparxie', traces: false, gear: { relicSets: ['diviner', 'diviner'] } }])
   const divinerApplied = allBuffEvents(gearDiviner, 'diviner_e').filter(e => e.type.endsWith('_APPLIED'))
   const logMixed = mixed.snapshots.find(s => {
     const st = unitState(s, findUnit(mixed, 'aventurine_waveflair')?.id ?? 'a1')

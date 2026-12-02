@@ -150,7 +150,7 @@ if (target.toughness <= 0) {
     else this.s.applyDebuff(source, target, 1.5, () => apply(), `${elem} Weakness Break debuff`, debuffKind)
     const g = this.s.gearMap.get(source.id)
     g?.cone?.onAfterBreak?.(this.s, source, target, g.coneSi)
-    g?.relicSets?.forEach(s => s.onAfterBreak?.(this.s, source, target))
+    g?.relicSets4?.forEach(s => s.onAfterBreak?.(this.s, source, target))
   }
 
   superBreak(attacker: Unit, target: Unit, toughnessReduced: number, abilityMult: number): void {

@@ -1,0 +1,17 @@
+{
+  "checkId": "G06.EXEC.001",
+  "task": "G06 gear buff provenance",
+  "layer": "EXEC",
+  "rawRef": "Gear-created buffs must identify their equipment source, SI, and owner.",
+  "expected": "A gear buff carries sourceKind lightCone/relic, the cone/set id and name, SI for cones, and the owner unit id.",
+  "actual": "gearBuff now builds provenance from the bound gear source context. Cone hooks, relic-set hooks, and planar hooks carry their own source. Added integration tests for a relic buff and a cone buff.",
+  "deviation": "Gear buffs had sourceId 'gear' and owner only; no structured provenance.",
+  "rootCause": "bindGearAggregate tracked only the owner id; gearBuff had no source context.",
+  "fix": "Added withGearSource + GearSource metadata in gear.ts, extended BuffProvenance with si, and populated provenance in gearBuff.",
+  "verification": [
+    "tests/golden/gear/provenance.ts: 3/3",
+    "tests/golden/gear/cone-hooks.ts: 178/178",
+    "npx tsc --noEmit: clean"
+  ],
+  "status": "verified"
+}

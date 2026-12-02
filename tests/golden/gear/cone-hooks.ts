@@ -1554,6 +1554,16 @@ export default (): Case[] => {
     wcc.onAfterUlt!(wccS.sim, wccU, 1, {})
     cases.push(t.ok('welcome_cosmic_city: hitMods DEF-ignore only on Elation; onAfterUlt adds Punchline',
       hm(wcc, recSim(), mkUnit(), mkUnit(), 'elation', 1)[0]?.value === 0.20 && hm(wcc, recSim(), mkUnit(), mkUnit(), 'basic', 1).length === 0 && wccS.argsOf('gainPunchline').length === 1 && wccS.argsOf('gainPunchline')[0]?.[0] === 20))
+    const wccS2 = recSim({ lastAbilityTarget: wccU })
+    wcc.onAfterUlt!(wccS2.sim, wccU, 1, {})
+    wcc.onAfterAttack!(wccS2.sim, wccU, mkUnit({ side: 'enemy' }), 'basic', 1)
+    wcc.onAfterUlt!(wccS2.sim, wccU, 1, {})
+    wcc.onAfterAttack!(wccS2.sim, wccU, mkUnit({ side: 'enemy' }), 'basic', 1)
+    wcc.onAfterAttack!(wccS2.sim, wccU, mkUnit({ side: 'enemy' }), 'basic', 1)
+    wcc.onAfterUlt!(wccS2.sim, wccU, 1, {})
+    cases.push(t.ok('welcome_cosmic_city onAfterAttack: three Basics reset the once-per-Ult Punchline trigger',
+      wccS2.argsOf('gainPunchline').length === 2 && wccS2.argsOf('gainPunchline')[1]?.[0] === 20,
+      `grants=${wccS2.argsOf('gainPunchline').length}`))
 
     // until_flowers: mods CD + energyMax-scaled ERR; onElationSkill enemy vulnAll
     const uf = LT('until_flowers')

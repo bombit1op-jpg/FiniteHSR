@@ -66,7 +66,7 @@ export class DamagePipeline {
     const out = { att: [] as Mod[], tgt: [] as Mod[] }
     if (!g) return out
     const push = (m: Mod): void => { (m.stat === 'defIgnore' || m.stat.startsWith('critDmgTaken') ? out.tgt : out.att).push(m) }
-    ;(g.relicSets4 ?? g.relicSets).forEach(s => s.hitMods?.(this.s, attacker, target, type)?.forEach(push))
+    ;(g.relicSets4 ?? []).forEach(s => s.hitMods?.(this.s, attacker, target, type)?.forEach(push))
     g.planar?.hitMods?.(this.s, attacker, target, type)?.forEach(push)
     g.cone?.hitMods?.(this.s, attacker, target, type, g.coneSi)?.forEach(push)
     return out

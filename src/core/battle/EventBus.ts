@@ -24,7 +24,7 @@ export class EventBus {
     if (kind === 'onAfterSkill') g.cone?.onAfterSkill?.(this.s, u, extra, g.coneSi, this.s.rt(u))
     else if (kind === 'onAfterUlt') g.cone?.onAfterUlt?.(this.s, u, g.coneSi, this.s.rt(u))
     else if (kind === 'onKill') g.cone?.onKill?.(this.s, u, extra!, g.coneSi)
-    for (const s of g.relicSets) {
+    for (const s of g.relicSets4 ?? []) {
       if (kind === 'onAfterSkill') s.onAfterSkill?.(this.s, u, extra)
       else if (kind === 'onAfterUlt') s.onAfterUlt?.(this.s, u, outOfTurn)
       else if (kind === 'onKill') s.onKill?.(this.s, u, extra!)
@@ -64,10 +64,10 @@ export class EventBus {
 const g = this.s.gearMap.get(u.id)
       if (u === attacker || u.id === attackerOwner) {
         g?.cone?.onAfterAttack?.(this.s, u, target, dmgType, g.coneSi)
-        g?.relicSets?.forEach(s => s.onAfterAttack?.(this.s, u, target, dmgType))
+        g?.relicSets4?.forEach(s => s.onAfterAttack?.(this.s, u, target, dmgType))
       }
       g?.planar?.onAfterAttack?.(this.s, u, attacker, target, dmgType)
-      g?.relicSets?.forEach(s => s.onAllyAttack?.(this.s, u, attacker, target, dmgType))
+      g?.relicSets4?.forEach(s => s.onAllyAttack?.(this.s, u, attacker, target, dmgType))
       g?.cone?.onAllyAttack?.(this.s, u, attacker, target, dmgType, g.coneSi, memoSkill)
     }
   }
@@ -107,7 +107,7 @@ const g = this.s.gearMap.get(u.id)
 
   fireElationSkill(u: Unit, identity?: string): void {
     const g = this.s.gearMap.get(u.id)
-    g?.relicSets?.forEach(s => s.onElationSkill?.(this.s, u))
+    g?.relicSets4?.forEach(s => s.onElationSkill?.(this.s, u))
     g?.cone?.onElationSkill?.(this.s, u, g.coneSi, identity)
     // kit-level observers (Trailblazer Elation A3 "Aha, Sic 'Em!")
     for (const listener of this.listeners()) {
@@ -165,7 +165,7 @@ const g = this.s.gearMap.get(u.id)
     }
     // gear hook for the hit target itself (Longevous Disciple; cone gets the enemy attacker for Trend Burn)
     const g = this.s.gearMap.get(target.id)
-    g?.relicSets?.forEach(s => s.onHitTaken?.(this.s, target))
+    g?.relicSets4?.forEach(s => s.onHitTaken?.(this.s, target))
     g?.cone?.onHitTaken?.(this.s, target, g.coneSi, src)
   }
 

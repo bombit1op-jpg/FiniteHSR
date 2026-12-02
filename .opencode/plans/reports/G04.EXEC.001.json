@@ -1,0 +1,17 @@
+{
+  "checkId": "G04.EXEC.001",
+  "task": "G04 planar/relic hook firing",
+  "layer": "EXEC",
+  "rawRef": "Relic/planar set hooks used by onStart, onTurnStart, onAfterAttack, onAfterSkill, onAfterUlt, onKill, onAfterBreak, onAllyHeal, onDebuffInflict, onDefRedInflict, onAllyAbility, hitMods.",
+  "expected": "Relic hooks fire only from active 4pc sets; planar hooks fire from the active planar 2pc set.",
+  "actual": "Centralized the fan-out change in all runtime hook call sites; planar paths are untouched. Existing set-hook and gear tests pass.",
+  "deviation": "Same 2pc/4pc activation bug as G02.",
+  "rootCause": "Hook fan-out read relicSets instead of relicSets4.",
+  "fix": "Changed every relic-set hook fan-out to relicSets4; verified planar hooks still use the planar object.",
+  "verification": [
+    "tests/golden/gear/set-hooks.ts: 58/58",
+    "tests/golden/gear/cone-hooks.ts: 178/178",
+    "npm run verify: 6377/6377"
+  ],
+  "status": "verified"
+}

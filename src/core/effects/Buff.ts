@@ -14,6 +14,8 @@ export interface BuffProvenance {
   abilityId?: string
   abilityName?: string
   abilitySlot?: 'basic' | 'skill' | 'ult' | 'talent' | 'technique' | 'memo'
+  /** Light-cone superimposition rank for gear-sourced effects */
+  si?: number
   triggeredByUnitId?: string
   triggeredByUnitName?: string
 }

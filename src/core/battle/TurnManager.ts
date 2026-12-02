@@ -104,7 +104,7 @@ const p = this.turnPrologue(u)
     const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
     kit?.onTurnStart?.(this.s, u, this.s.rt(u))
 // fire gear onTurnStart hooks (Guard etc.)
-    this.s.gearMap.get(u.id)?.relicSets?.forEach(s => s.onTurnStart?.(this.s, u))
+    this.s.gearMap.get(u.id)?.relicSets4?.forEach(s => s.onTurnStart?.(this.s, u))
     this.s.gearMap.get(u.id)?.cone?.onTurnStart?.(this.s, u, this.s.gearMap.get(u.id)!.coneSi)
 
     // fire onAllyTurnStart for other kits when an ally's turn begins

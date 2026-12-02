@@ -197,7 +197,7 @@ export const CONE_HOOK_TESTS: Record<string, { test: string; hooks: string[] }> 
   this_love_forever: { test: 'cone-hooks: summon heal→Blank / attack→Verse, ×1.6 when both', hooks: ['onAllyHeal', 'onAllyAttack'] },
   when_she_decided_to_see: { test: 'cone-hooks: onWaveStart party CRIT buff + energy; onAfterUlt re-apply on ally target', hooks: ['onWaveStart', 'onAfterUlt'] },
   finale_of_a_lie: { test: 'cone-hooks: onStart Umbra Devourer; every 4th wearer FUA re-applies', hooks: ['onStart', 'onAllyAttack'] },
-  welcome_cosmic_city: { test: 'cone-hooks: hitMods Elation DEF-ignore; onAfterUlt adds Punchline', hooks: ['hitMods', 'onAfterUlt'] },
+  welcome_cosmic_city: { test: 'cone-hooks: hitMods Elation DEF-ignore; self-target Ultimate Punchline; 3 Basics reset', hooks: ['hitMods', 'onAfterUlt', 'onAfterAttack'] },
   until_flowers: { test: 'cone-hooks: mods CD + energyMax-scaled ERR; onElationSkill enemy vulnAll', hooks: ['onElationSkill'] },
   flickering_stars: { test: 'cone-hooks: onTurnSpHigh party DEF-ignore + wearer Skill DMG', hooks: ['onTurnSpHigh'] },
   rise_and_sing: { test: 'cone-hooks: onStart advance + party SPD%; onAfterUlt refund SP', hooks: ['onStart', 'onAfterUlt'] },

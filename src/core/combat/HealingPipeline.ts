@@ -58,7 +58,7 @@ export class HealingPipeline {
         ? this.s.find(String(this.s.rt(healer).ownerId ?? '')) ?? healer
         : healer
       if (gearOwner.kind === 'char')
-        this.s.gearMap.get(gearOwner.id)?.relicSets?.forEach(s => s.onAllyHeal?.(this.s, gearOwner))
+        this.s.gearMap.get(gearOwner.id)?.relicSets4?.forEach(s => s.onAllyHeal?.(this.s, gearOwner))
     }
   }
 }

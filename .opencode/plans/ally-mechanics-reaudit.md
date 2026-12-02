@@ -213,12 +213,12 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 
 ## P4. Gear affecting allies
 
-- [ ] **G01 lightcones.json** — проверить все пассивные хуки, SI scaling, /conditional buff.
-- [ ] **G02 relicsets.json** — проверить 2pc/4pc activation, conditional passives, stack/refresh.
-- [ ] **G03 relic_stats.json** — проверить main/substat ranges и итоговые статы.
-- [ ] **G04 planar/relic set hooks** — проверить onStart/onWaveStart/onAfterAttack/onAllyAttack/onSpSpend.
-- [ ] **G05 signature cone mapping** — `gearPrefs.ts` generator vs raw data.
-- [ ] **G06 gear buff provenance** — sourceKind lightCone/relic, SI, owner.
+- [x] **G01 lightcones.json** — all declared hooks now have a behavioural owner; the last partial cone, Welcome to the Cosmic City, got its missing Basic-reset check. Gear coverage is 169/169 light cones verified.
+- [x] **G02 relicsets.json** — fixed the activation bug: cavern 4pc hooks no longer fire from a 2pc equip. All relic/planar hooks use `relicSets4`; 32/32 relic sets and 28/28 planar sets verified.
+- [x] **G03 relic_stats.json** — added `tests/golden/gear/relic-stats.ts`: 5-star substat tiers are parsed from the raw tables and the 5-star +15 main values are pinned (HP/ATK/DEF, percent, SPD, EHR, Break, ERR, OHB, CRIT, DMG).
+- [x] **G04 planar/relic set hooks** — the 4pc gating fix covers onStart/onTurnStart/onAfterAttack/onAfterSkill/onAfterUlt/onKill/onAfterBreak/onAllyHeal/onDebuffInflict/onDefRedInflict/onAllyAbility/hitMods; planar hooks stay on their 2pc set.
+- [x] **G05 signature cone mapping** — every existing `GEAR_PREFS.signature` resolves in `LIGHT_CONES` and matches the kit Path; all recommended relic/ornament ids resolve. Raw `characters.json.lightcones` is a recommendation list, not a signature field; the 12 differences are documented, not rewritten.
+- [x] **G06 gear buff provenance** — `gearBuff` now records `sourceKind` (`lightCone`/`relic`), set/cone id and name, SI when applicable, and owner id. Added `tests/golden/gear/provenance.ts` for cone and relic buffs.
 
 ## P5. New checks and regression discipline
 
@@ -234,6 +234,7 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [ ] **V10 Полный прогон после каждого character block.**
 
 ## Known gaps
+- G05 source limitation: raw `characters.json.lightcones` is a recommendation list, not a dedicated signature field, so `GEAR_PREFS.signature` remains sourced from Fribbels `defaultLightCone`. Structural validation passes for every existing signature (id + Path). Pearl's raw recommendation references cone id 23055, absent from `lightcones.json`, so Pearl has no signature.
 - Resolved (systemic): implanted Weakness duration is now modeled. `Unit.weaknessTimers` + `Simulator.applyWeakness(..., turns)` + `expireWeaknesses` on `TurnManager.endTick`; updated Firefly technique/enhanced Skill (2), Anaxa technique/Talent (3), Boothill technique/Ult (2), Archer E2 (2), Silver Wolf Skill/transfer (3). Added expiry/refresh/innate regression checks and regenerated affected goldens.
 - Previously tracked gaps C70 (Sublimation action-lock), C85-A3 (ally-weakness trigger), C88-E2 (ally Ult as FUA) and C91-E6 (wave-carried Bonus Stage) are implemented:
   - C70: `Buff.actionLock` + `TurnManager.turnPrologue` skip.
@@ -242,8 +243,8 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
   - C91-E6: resumable 34/34/32 Bonus Stage with wave-clear pause and wave-start Extra Turn.
 
 ## Verification ledger
-- Focused checks: `tests/regression/ally-mechanics-reaudit.ts` (C70, C82, C85-C93; 46 cases); `tests/regression/technique-audit.ts` (T01-T10; 118 cases).
-- Last run: `npm test` 4417 cases, 2 baseline failures (missing `reference/total_guide.txt`); `npm run verify` ALL SPECS PASSED (6377/6377); `npx tsc --noEmit` clean; `git diff --check` clean.
+- Focused checks: `tests/regression/ally-mechanics-reaudit.ts` (C70, C82, C85-C93; 46 cases); `tests/regression/technique-audit.ts` (T01-T10; 118 cases); `tests/golden/gear/relic-stats.ts` (G03; 13); `tests/golden/gear/provenance.ts` (G06; 3).
+- Last run: `npm test` 4434 cases, 2 baseline failures (missing `reference/total_guide.txt`); `npm run verify` ALL SPECS PASSED (6377/6377); gear coverage 169/169 cones, 32/32 relic sets, 28/28 planar sets; `npx tsc --noEmit` clean; `git diff --check` clean.
 
 ## Decision log
 - **Raw-vs-fixture conflicts: option 1 ALWAYS** (user directive). When `hsr-data/characters.json` text contradicts an existing verification fixture / project interpretation, implement strictly per raw data, rewrite the outdated fixture(s) and their goldens, and re-verify. No "keep as-is" / "hybrid".
