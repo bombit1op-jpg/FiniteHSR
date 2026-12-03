@@ -7,6 +7,7 @@ import { lowestHpEnemy } from './hunt'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
 import { accAdd, accGet } from '../combat/Accumulator'
+import { isCrowdControlled } from '../combat/Control'
 import { DEFAULT_AVAILABILITY, abilityVariant, abilityAvailable } from '../combat/Availability'
 import { armWindow, windowArmed, windowCharges, consumeWindow, disarmWindow } from '../combat/Reaction'
 import { type DoTWithSource } from '../simulator'
@@ -282,32 +283,37 @@ function e4Check(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (!below) ctx.e4SeenBelow = false
 }
 
-/** HP loss from self-cost (skill/ebasic/ult set-to-50%): reduces HP, adds to tally, gains Charge */
+/** HP loss from self-cost (skill/ebasic/ult set-to-50%): reduces HP; onAllyHpLoss feeds tally/Charge. */
 function selfHpCost(sim: SimApi, u: Unit, amount: number, ctx: KitRuntime): void {
   if (amount <= 0) return
   const actual = -sim.hpChange(u, -amount, 'cost')
   sim.fireAllyHpLoss(u, actual)
-  ctx.hpTally = ((ctx.hpTally as number) ?? 0) + actual
-  gainCharge(sim, u, ctx)
   sim.log(`${u.name} loses ${actual} HP (self-cost)`)
-  e4Check(sim, u, ctx)
-}
-
-/** External hit (enemy attack): HP already reduced by the sim; only tally + Charge */
-function externalHpLoss(sim: SimApi, u: Unit, amount: number, ctx: KitRuntime): void {
-  if (amount <= 0) return
-  ctx.hpTally = ((ctx.hpTally as number) ?? 0) + Math.round(amount)
-  gainCharge(sim, u, ctx)
-  e4Check(sim, u, ctx)
 }
 
 function gainCharge(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
-  ctx.charge = ((ctx.charge as number) ?? 0) + 1
+  if (ctx.fuaPending) {
+    if (!isCrowdControlled(u)) releasePendingFua(sim, u, ctx)
+    if (ctx.fuaPending) return
+  }
+  ctx.charge = Math.min(chargeCap(eid), ((ctx.charge as number) ?? 0) + 1)
   if ((ctx.charge as number) >= chargeCap(eid)) {
+    if (isCrowdControlled(u)) {
+      ctx.fuaPending = true
+      sim.log(`${u.name} Talent FUA held — Crowd Controlled`)
+      return
+    }
     ctx.charge = 0
     triggerFua(sim, u, ctx)
   }
+}
+
+function releasePendingFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  if (!ctx.fuaPending || isCrowdControlled(u) || u.dead) return
+  ctx.fuaPending = false
+  ctx.charge = 0
+  triggerFua(sim, u, ctx)
 }
 
 /** Talent "Shuhu's Gift": full Charge → FUA on all enemies + self-heal.
@@ -351,11 +357,13 @@ export const bladeKit: KitDef = {
     // A2: incoming healing +20%
     sim.addBuff(u, { id: 'blade_b1', name: 'Vita Infinita', mods: [{ stat: 'inHeal', value: 0.20 }] })
   },
-  // Talent: sustains external DMG → tally + 1 Charge (max 1 per attack)
-  onAllyHit(sim, attacker, target, dmg, ctx) {
-    if (attacker.side !== 'enemy') return
+  // Talent: any HP loss (attack, DoT, self-cost) → tally + 1 Charge
+  onAllyHpLoss(sim, _u, target, amt, ctx) {
     if (target.kind !== 'char' || target.kitId !== 'blade' || target.dead) return
-    externalHpLoss(sim, target, dmg, ctx)
+    if (amt <= 0) return
+    ctx.hpTally = ((ctx.hpTally as number) ?? 0) + amt
+    gainCharge(sim, target, ctx)
+    e4Check(sim, target, ctx)
   },
   // A2 "Neverending Deaths": any healing received (incl. Talent self-heal) → 25% into the Ultimate tally
   onAllyHeal(sim, target, amount, ctx) {
@@ -367,6 +375,18 @@ export const bladeKit: KitDef = {
   },
   onTurnStart(sim, u, ctx) {
     e4Check(sim, u, ctx)
+    releasePendingFua(sim, u, ctx)
+  },
+  onBuffExpire(sim, u, _b, ctx) {
+    releasePendingFua(sim, u, ctx)
+  },
+  // 1120502 note: the first enhanced Basic under the Skill's Extra Turn does not consume Hellscape.
+  onTurnEnd(_sim, u, ctx) {
+    if (ctx.hellscapeFresh) {
+      const b = u.buffs.find(x => x.id === 'hellscape')
+      if (b) b.turns = (b.turns ?? 0) + 1
+      ctx.hellscapeFresh = false
+    }
   },
   decide(sim, u, _ctx) {
     if (sim.hasBuff(u, 'hellscape')) return { kind: 'basic' }
@@ -411,6 +431,7 @@ export const bladeKit: KitDef = {
           id: 'hellscape', name: `Hellscape DMG+${Math.round(mult('blade', 'skill', lv.skill) * 100)}%`,
           mods, turns: 3,
         })
+        ctx.hellscapeFresh = true
         sim.log(`${u.name} enters Hellscape (3 turns) + Extra Turn`)
         // canon: "Using this Skill does not end the current turn" — grants an Extra Turn
         sim.grantExtraTurn(u)
@@ -662,16 +683,20 @@ export const arlanKit: KitDef = {
     ctx.e4Turns = left
     if (left <= 0) ctx.e4Used = true
   },
-  // Refresh Pain & Anger whenever Arlan takes an HP-affecting hit; E4 death-revive
-  onAllyHit(sim, attacker, target, _dmg, ctx) {
-    if (target.kind !== 'char' || target.kitId !== 'arlan' || target.dead) return
+  // E4 death-revive catches any fatal HP loss (attack, DoT, drain); Pain & Anger refresh
+  // rides the same HP-loss hook and onAllyHeal.
+  onAllyHpLoss(sim, _u, target, _amount, ctx) {
+    if (target.kitId !== 'arlan' || target.dead) return
     if (target.hp <= 0 && ((ctx.eidolon as number) ?? 0) >= 4 && !(ctx.e4Used as boolean)) {
       // E4 Turn the Tables: killing blow → revive to 25% Max HP (one-time)
-      sim.revive(target, Math.floor(target.maxHp * 0.25), attacker)
+      sim.revive(target, Math.floor(target.maxHp * 0.25))
       ctx.e4Used = true
       sim.log(`${target.name} E4: revived to 25% Max HP`)
     }
     refreshPain(sim, target, ctx)
+  },
+  onAllyHeal(sim, target, _amount, ctx) {
+    if (target.kitId === 'arlan' && !target.dead) refreshPain(sim, target, ctx)
   },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -707,7 +732,6 @@ export const arlanKit: KitDef = {
     if (action.kind === 'skill') {
       // Shackle Breaker: costs 15% Max HP, deals no Skill Point (free)
       hpCost(sim, u, u.maxHp * 0.15)
-      refreshPain(sim, u, ctx)
       // E2: Skill removes 1 debuff from Arlan
       if (eid >= 2) sim.dispel(u, u)
       // E1: HP ≤50% → Skill DMG +10%
@@ -724,12 +748,11 @@ export const arlanKit: KitDef = {
     const t = manualTarget(sim, action, enemies[0])
     sim.hit(u, t, { type: 'basic', mult: mult('arlan', 'basic', lv.basic), toughDmg: 10, label: 'Lightning Rush', split: [0.3, 0.7] })
   },
-  onKill(sim, u, _victim, ctx) {
+  onKill(sim, u, _victim, _ctx) {
     // A2 Revival: HP ≤30% when defeating an enemy → heal 20% Max HP (no once-per-battle gate in canon)
     if (u.hp / Math.max(1, u.maxHp) <= 0.3) {
       const heal = Math.round(u.maxHp * 0.2)
       sim.heal(u, heal, u)
-      refreshPain(sim, u, ctx)
       sim.log(`${u.name} A2 Revival: heals ${heal}`)
     }
   },
@@ -1324,7 +1347,7 @@ export const phainonKit: KitDef = {
 
 
 // ===== clara  (was clara.ts) =====
-function fireCounter(sim: SimApi, clara: Unit, attacker: Unit, enhanced: boolean, ctx: KitRuntime): void {
+function fireCounter(sim: SimApi, clara: Unit, attacker: Unit, enhanced: boolean, ctx: KitRuntime, mark = true): void {
   const lv = levelsOf(ctx)
   // Revenge trace: Svarog's Counter DMG +30% (applies to the whole counter, incl. ult #2 extra)
   const base = mult('clara', 'talent', lv.talent) * 1.3
@@ -1341,7 +1364,7 @@ function fireCounter(sim: SimApi, clara: Unit, attacker: Unit, enhanced: boolean
     } else {
       sim.hit(clara, attacker, { type: 'fua', mult: m, elem: 'Physical', toughDmg: 10, label: 'Svarog Counter' })
     }
-    sim.addBuff(attacker, { id: 'clara_mark', name: 'Mark of Counter', mods: [], turns: 999, sourceId: clara.id })
+    if (mark) sim.addBuff(attacker, { id: 'clara_mark', name: 'Mark of Counter', mods: [], turns: 999, sourceId: clara.id })
     // Because We're Family talent sp_base 5 → Counter regenerates energy (herta/kafka pattern)
     sim.gainEnergy(clara, 5)
     sim.log(`Svarog Counter → ${attacker.name}${enhanced ? ' (Enhanced)' : ''} (energy +5)`)
@@ -1381,21 +1404,26 @@ export const claraKit: KitDef = {
     if (!clara) return
     const rt = sim.rt(clara)
     const eid = (ctx.eidolon as number) ?? 0
+    const claraTarget = target.kitId === 'clara'
+    const key = `${attacker.id}:${sim.turnCount.get(attacker.id) ?? 0}`
+    const alreadyCountered = claraTarget && ctx.claraCounterSeq === key
+    if (claraTarget) ctx.claraCounterSeq = key
 
     // E4 Family's Warmth: after Clara is hit, DMG taken -30% until her next turn
-    if (target.kitId === 'clara' && eid >= 4) {
+    if (claraTarget && eid >= 4) {
       if (sim.hasBuff(target, 'clara_e4')) sim.removeBuff(target, 'clara_e4')
       sim.addBuff(target, { id: 'clara_e4', name: "Family's Warmth", mods: [{ stat: 'mitigation', value: 0.3 }], turns: 999 })
     }
     // A0 Kinship: when attacked, 35% fixed chance to dispel 1 debuff
-    if (target.kitId === 'clara' && sim.rng() < 0.35) sim.dispel(target, clara)
+    if (claraTarget && sim.rng() < 0.35) sim.dispel(target, clara)
 
+    if (alreadyCountered) return
     // Enhanced counter (ult): ANY ally attacked → immediate Counter, consumes one charge of the window
     if (consumeWindow(rt, 'clara_counter')) {
-      fireCounter(sim, clara, attacker, true, ctx)
+      fireCounter(sim, clara, attacker, true, ctx, false)
     }
     // Normal counter: Clara herself hit; E6: other allies hit → 50% fixed-chance Counter as well
-    else if (target.kitId === 'clara' || (eid >= 6 && sim.rng() < 0.5)) {
+    else if (claraTarget || (eid >= 6 && sim.rng() < 0.5)) {
       fireCounter(sim, clara, attacker, false, ctx)
     }
   },
@@ -1487,10 +1515,12 @@ export const hookKit: KitDef = {
   technique: {
     name: 'Ack! Look at This Mess!',
     kind: 'attack',
-    apply(sim, u) {
+    apply(sim, u, ctx) {
       const enemies = sim.livingEnemiesOf(u)
       if (!enemies.length) return
-      sim.hit(u, sim.rngPick(enemies), { type: 'basic', mult: 0.5, elem: 'Fire', toughDmg: 10, label: 'Ack! Look at This Mess!' })
+      const e = eid(ctx)
+      const target = sim.rngPick(enemies)
+      sim.hit(u, target, { type: 'basic', mult: 0.5 * vsBurned(target, e), elem: 'Fire', toughDmg: 10, label: 'Ack! Look at This Mess!' })
       for (const e of enemies) {
         if (e.dead) continue
         sim.applyDebuff(u, e, 1.0, () => {
@@ -1505,6 +1535,8 @@ export const hookKit: KitDef = {
   onStart(sim, u, ctx) {
     ctx.hookEnhanced = false
     sim.addBuff(u, { id: 'hook_a4', name: 'Naivete', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
+    // E6 also applies to Burn DoT ticks on Burned enemies.
+    if (eid(ctx) >= 6) sim.addBuff(u, { id: 'hook_e6_dot', name: 'Always Ready to Punch and Kick (DoT)', mods: [{ stat: 'boost:dot', value: 0.2 }], turns: 999 })
   },
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -1540,9 +1572,13 @@ export const hookKit: KitDef = {
         const e1 = e >= 1 ? 1.2 : 1
         const mainM = mult('hook', 'skill_en', lv.skill) * e1 * vsBurned(primary, e)
         const adjM = mult('hook', 'skill_en_a2', lv.skill) * e1
+        const adjE6 = (t: Unit) => {
+          if (e >= 6 && isBurned(t)) sim.addBuff(u, { id: 'hook_e6', name: 'Always Ready to Punch and Kick', mods: [{ stat: 'dmgAll', value: 0.2 }], turns: 1 })
+        }
+        const adjE6c = () => sim.removeBuff(u, 'hook_e6')
         sim.hitBlast(u, primary,
           { type: 'skill', mult: mainM, elem: 'Fire', toughDmg: 20, label: 'Enhanced Skill (main)' },
-          { type: 'skill', mult: adjM, elem: 'Fire', toughDmg: 10, label: 'Enhanced Skill (adj)' },
+          { type: 'skill', mult: adjM, elem: 'Fire', toughDmg: 10, label: 'Enhanced Skill (adj)', onBeforeHit: adjE6, onAfterHit: adjE6c },
         )
         applyBurn(sim, u, primary, lv, e)
         rt.hookEnhanced = false
@@ -2357,6 +2393,16 @@ function setCr(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   if (e2 > 0) sim.addBuff(u, { id: 'saber_e2', name: 'The Lost Oath of the Round Table', mods: [{ stat: 'defIgnore', value: e2 }], turns: 999 })
 }
 
+// Talent Dragon Reactor Core: any ally Ultimate → +3 CR, +25 Energy, Saber DMG buff.
+// `onAllyUlt` excludes the caster, so Saber's own Ultimate calls this directly.
+function saberDragonReactor(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const lv = levelsOf(ctx)
+  setCr(sim, u, ctx, crOf(ctx) + mult('saber', 'talent', lv.talent))
+  sim.gainEnergyFlat(u, mult('saber', 'talent_a2', lv.talent))
+  sim.addBuff(u, { id: 'saber_talent', name: 'Dragon Reactor Core', mods: [{ stat: 'dmgAll', value: mult('saber', 'talent_a3', lv.talent) }], turns: mult('saber', 'talent_a4', lv.talent) })
+  sim.log(`${u.name} gains Core Resonance +3, +25 energy (ally Ult)`)
+}
+
 export const saberKit: KitDef = {
   id: 'saber',
   name: 'Saber',
@@ -2418,7 +2464,7 @@ export const saberKit: KitDef = {
       }
       // next Basic → enhanced (Release, the Golden Scepter)
       ctx.enBasic = true
-      // A2 Mana Burst application window is entered-combat or Enhanced Basic; granted at onStart
+      // Talent Dragon Reactor Core includes Saber's own Ultimate via onSelfUlt.
       sim.log(`${u.name} Ult: Excalibur, ${count} instances, overflow ${overflow}`)
       return
     }
@@ -2432,13 +2478,13 @@ export const saberKit: KitDef = {
       const perCr = crEnergy(sim, ctx)
       const canFull = cr > 0 && u.energy + 30 + cr * perCr >= ULT_COST_saber + overflowCap(ctx)
       if (canFull && cr > 0) {
-        // consume all CR → boosted Skill (mult ×(1 + per-CR × skill_a4); E2 adds +7%/CR)
+        // consume all CR → boosted Skill: each CR adds skill_a4 (+7% at E2) to the multiplier.
         const perCrBoost = mult('saber', 'skill_a4', lv.skill) + (eid >= 2 ? 0.07 : 0)
-        const boost = 1 + cr * perCrBoost
-        m *= boost
+        const boost = cr * perCrBoost
+        m += boost
         u.energy = Math.min(ULT_COST_saber + overflowCap(ctx), u.energy + 30 + cr * perCr)
         setCr(sim, u, ctx, 0)
-        sim.log(`${u.name} Skill: Core Resonance boost ×${boost.toFixed(2)}`)
+        sim.log(`${u.name} Skill: Core Resonance +${boost.toFixed(3)} multiplier`)
       } else {
         // normal Skill: +3 Core Resonance
         setCr(sim, u, ctx, cr + mult('saber', 'skill_a3', lv.skill))
@@ -2453,6 +2499,13 @@ export const saberKit: KitDef = {
       sim.addBuff(u, { id: 'saber_a6', name: 'Crown of the Star', mods: [{ stat: 'critDmg', value: 0.5 }], turns: 2 })
       // E1: basic/skill → +1 CR
       if (eid >= 1) setCr(sim, u, ctx, crOf(ctx) + 1)
+      // A2 Mana Burst: consume only when this Skill can refill Energy via Core Resonance.
+      if (canFull && ctx.manaBurst) {
+        ctx.manaBurst = false
+        sim.gainSp(1)
+        sim.grantExtraTurn(u)
+        sim.log(`${u.name} Mana Burst: +1 SP, bonus turn`)
+      }
       return
     }
 
@@ -2474,9 +2527,8 @@ export const saberKit: KitDef = {
       }
       // E1: Basic ATK (incl. Enhanced) → +1 CR
       if (eid >= 1) setCr(sim, u, ctx, crOf(ctx) + 1)
-      // A2 Mana Burst re-granted on Enhanced Basic; consume for +1 SP + immediate action
-      ctx.manaBurst = false
-      manaBurst(sim, u, ctx)
+      // A2 Mana Burst: armed on Enhanced Basic; consumed by the next qualifying Skill.
+      ctx.manaBurst = true
       return
     }
 
@@ -2499,7 +2551,9 @@ export const saberKit: KitDef = {
     ctx.cr = 0
     ctx.enBasic = false
     ctx.firstUlt = false
-    ctx.manaBurst = false
+    ctx.manaBurst = true
+    // A4 Blessing of the Lake: overflow cap 120, E6 → 200 (360 + cap).
+    u.maxEnergy = ULT_COST_saber + overflowCap(ctx)
     // Talent Dragon Reactor Core: battle-start CR (#8)
     setCr(sim, u, ctx, mult('saber', 'talent_a8', 15))
     // A4 Blessing of the Lake: battle-start energy <60% → 60%
@@ -2508,32 +2562,17 @@ export const saberKit: KitDef = {
     sim.addBuff(u, { id: 'saber_a2', name: 'Knight of the Dragon', mods: [{ stat: 'critRate', value: 0.2 }], turns: 999 })
     // E4 base Wind RES PEN +8%
     if (((ctx.eidolon as number) ?? 0) >= 4) sim.addBuff(u, { id: 'saber_e4_base', name: 'The Saga of Sixteen Winter Days', mods: [{ stat: 'resPen:Wind', value: 0.08 }], turns: 999 })
-    manaBurst(sim, u, ctx)
   },
 
   // Talent Dragon Reactor Core: any ally Ultimate → +3 CR, +25 Energy, Saber DMG +talent_a3 for 2t
   onAllyUlt(sim, _ally, ctx) {
     const u = sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'saber' && !c.dead)
     if (!u) return
-    const lv = levelsOf(ctx)
-    setCr(sim, u, ctx, crOf(ctx) + mult('saber', 'talent', lv.talent))
-    sim.gainEnergyFlat(u, mult('saber', 'talent_a2', lv.talent))
-    sim.addBuff(u, { id: 'saber_talent', name: 'Dragon Reactor Core', mods: [{ stat: 'dmgAll', value: mult('saber', 'talent_a3', lv.talent) }], turns: mult('saber', 'talent_a4', lv.talent) })
-    sim.log(`${u.name} gains Core Resonance +3, +25 energy (ally Ult)`)
+    saberDragonReactor(sim, u, ctx)
   },
-}
-
-// A2 Mana Burst: if Saber has Core Resonance and Skill+CR can fully regenerate Energy → consume Mana Burst for 1 SP + immediate action.
-// The bonus-turn Skill itself consumes the CR (and regens) — do NOT zero CR here.
-function manaBurst(sim: SimApi, u: Unit, ctx: KitRuntime): void {
-  const cr = crOf(ctx)
-  const perCr = crEnergy(sim, ctx)
-  if (cr > 0 && u.energy + 30 + cr * perCr >= ULT_COST_saber + overflowCap(ctx) && !ctx.manaBurst) {
-    ctx.manaBurst = true
-    sim.gainSp(1)
-    sim.grantExtraTurn(u)
-    sim.log(`${u.name} Mana Burst: +1 SP, bonus turn`)
-  }
+  onSelfUlt(sim, u, ctx) {
+    saberDragonReactor(sim, u, ctx)
+  },
 }
 
 // ===== gilgamesh  (was gilgamesh.ts) =====

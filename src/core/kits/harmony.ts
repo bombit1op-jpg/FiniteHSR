@@ -42,6 +42,10 @@ export const bronyaKit: KitDef = {
   onTurnStart(_sim, u) {
     simRt(_sim, u).e4Used = false
   },
+  onUnitDeath(sim, _u, _ctx) {
+    // A6 Military Might is "while Bronya is on the field".
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'bronya_a6')
+  },
   decide(sim, u, ctx) {
     // strategy: useSkillWhenPossible
     if ((ctx.strategy as Record<string, boolean>)?.useSkillWhenPossible && sim.sp() >= 1) {
@@ -56,18 +60,17 @@ export const bronyaKit: KitDef = {
   },
   // E4 Take by Surprise: after ally Basic on Wind-weak enemy → FUA 80% Basic DMG (1/turn)
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
-    if (attacker.kitId === 'bronya' || attacker.dead || target.dead) return
+    if (attacker.kitId === 'bronya' || attacker.kind !== 'char' || attacker.dead || target.dead) return
     if (dmgType !== 'basic') return
     if (((ctx.eidolon as number) ?? 0) < 4) return
-    const rt = sim.rt(ctx as unknown as Unit)
-    if (rt.e4Used) return
     if (!target.weaknesses.includes('Wind')) return
     const bronya = sim.allies('ally').find(u => u.kitId === 'bronya' && !u.dead)
     if (!bronya) return
-    const lv = levelsOf(ctx)
+    const rt = sim.rt(bronya)
+    if (rt.e4Used) return
     rt.e4Used = true
-    sim.gainEnergy(bronya, 5)
-    sim.log('E4 Take by Surprise (energy +5)')
+    const lv = levelsOf(ctx)
+    sim.log('E4 Take by Surprise')
     const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
     sim.logger.startFollowUpAttack(parentCombatActionId, { source: bronya.name, sourceId: bronya.id, abilityName: 'Take by Surprise (FUA)' })
     try {
@@ -372,6 +375,11 @@ function roaringPool(sim: SimApi, u: Unit): number {
   return yk ? ((sim.rt(yk).roaring as number) ?? 0) : 0
 }
 
+function armYukongA2(sim: SimApi, u: Unit): void {
+  sim.removeBuff(u, 'yukong_a2')
+  sim.addBuff(u, { id: 'yukong_a2', name: 'Archerion', mods: [], turns: Infinity, debuffResist: 1 })
+}
+
 export const yukongKit: KitDef = {
   id: 'yukong',
   name: 'Yukong',
@@ -385,6 +393,7 @@ export const yukongKit: KitDef = {
     apply(sim, u, ctx) { grantRoaring(sim, u, ctx, levelsOf(ctx), 2) },
   },
   onStart(sim, u, ctx) {
+    armYukongA2(sim, u)
     // A4: allies +12% Imaginary DMG while Yukong is on the field
     for (const a of sim.allies('ally')) {
       if (a.kind === 'char') sim.addBuff(a, { id: 'yukong_dmg', name: 'Emboldening Salvo', mods: [{ stat: 'dmg:Imaginary', value: 0.12 }] })
@@ -397,6 +406,12 @@ export const yukongKit: KitDef = {
     }
   },
   onTurnStart(sim, u, ctx) {
+    // A2 Archerion: re-arm after the 2-turn cooldown; otherwise keep the one-shot block.
+    const a2cd = (ctx.yukongA2Cd as number) ?? 0
+    if (a2cd > 0) {
+      ctx.yukongA2Cd = a2cd - 1
+      if (ctx.yukongA2Cd === 0) armYukongA2(sim, u)
+    } else if (!sim.hasBuff(u, 'yukong_a2')) armYukongA2(sim, u)
     // Talent "Seven Layers, One Arrow" cooldown (1 turn between triggers)
     const cd = ((ctx.talentCd as number) ?? 0)
     if (cd > 0) ctx.talentCd = cd - 1
@@ -405,32 +420,43 @@ export const yukongKit: KitDef = {
       if (roaringPool(sim, u) > 0) sim.addBuff(u, { id: 'yukong_e4', name: 'Zephyrean Echoes', mods: [{ stat: 'dmgAll', value: 0.30 }], turns: 1 })
       else sim.removeBuff(u, 'yukong_e4')
     }
-  },
-  // Roaring pool: consumed at the END of each ally's turn (no onAllyTurnEnd hook —
-  // emulate: decrement at next ally's START; sentinel -1 removes before the THIRD action)
-  // → exactly 2 ally actions keep the buff, matching the real "2 stacks" span
-  onAllyTurnStart(sim, _ally, ctx) {
-    if (ctx.roaring === -1) {
-      const yk = findYukong(sim, _ally)
-      if (yk) removeRoaring(sim, yk, ctx)
-      else ctx.roaring = 0
-      return
+    // A6 Majestas: +2 Energy on Yukong's own action while Roaring is active.
+    if (roaringPool(sim, u) > 0) {
+      sim.gainEnergy(u, 2)
+      sim.log('Yukong A6: +2 Energy')
     }
-    const pool = (ctx.roaring as number) ?? 0
-    if (pool <= 0) return
-    const yk = findYukong(sim, _ally)
-    if (!yk) return
-    // A6: +2 Energy per ally action while Roaring is active
+  },
+  // A6 for other allies' actions (onTurnStart covers Yukong herself).
+  onAllyTurnStart(sim, ally, ctx) {
+    if (ally.dead || ally.kind !== 'char') return
+    const yk = findYukong(sim, ally)
+    if (!yk || roaringPool(sim, ally) <= 0) return
     sim.gainEnergy(yk, 2)
     sim.log('Yukong A6: +2 Energy')
-    if (pool === 1) ctx.roaring = -1
-    else ctx.roaring = pool - 1
-    sim.log(`Roaring Bowstrings: 1 stack consumed (${ctx.roaring} actions left)`)
   },
-  onAllyUlt(sim, ally, ctx) {
-    // E2: ally casting an Ultimate (energy at limit) → Yukong +5 energy (once per ally, reset on ult)
-    if (ally.dead || ally.kind !== 'char') return
+  // Roaring Bowstrings: one stack is consumed at the end of every ally's turn.
+  onAllyActionEnd(sim, actor, ctx) {
+    if (actor.side !== 'ally' || actor.kind !== 'char') return
+    if (ctx.roaringSkipActor === actor.id) { ctx.roaringSkipActor = undefined; return }
+    const yk = findYukong(sim, actor)
+    if (!yk) return
+    const pool = (ctx.roaring as number) ?? 0
+    if (pool <= 0) return
+    const next = pool - 1
+    if (next <= 0) removeRoaring(sim, yk, ctx)
+    else {
+      ctx.roaring = next
+      for (const a of sim.allies('ally')) {
+        const b = a.buffs.find(x => x.id === 'roaring_bow')
+        if (b) b.stacks = next
+      }
+      sim.log(`Roaring Bowstrings: 1 stack consumed (${next} left)`)
+    }
+  },
+  onAllyEnergy(sim, ally, _amount, gained, ctx) {
+    // E2 Skyward Command: an ally reaching full Energy gives Yukong +5, once per ally per Ult.
     if (((ctx.eidolon as number) ?? 0) < 2) return
+    if (gained <= 0 || ally.energy < ally.maxEnergy) return
     const yk = findYukong(sim, ally)
     if (!yk) return
     const done = (ctx.e2Done as string[]) ?? []
@@ -439,6 +465,16 @@ export const yukongKit: KitDef = {
     ctx.e2Done = done
     sim.gainEnergy(yk, 5)
     sim.log(`Yukong E2: +5 Energy (${ally.name} at full energy)`)
+  },
+  onDebuffResisted(sim, u, buff, ctx) {
+    if (buff.id !== 'yukong_a2') return
+    sim.removeBuff(u, 'yukong_a2')
+    ctx.yukongA2Cd = 2
+    sim.log('Yukong A2 Archerion: debuff resisted; re-arms after 2 turns')
+  },
+  onUnitDeath(sim, _u, _ctx) {
+    // A4 Bowmaster is an on-field aura; remove it when Yukong leaves the field.
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'yukong_dmg')
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -473,7 +509,7 @@ export const yukongKit: KitDef = {
     }
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
-      grantRoaring(sim, u, ctx, lv)
+      grantRoaring(sim, u, ctx, lv, 2, true)
       return
     }
     sim.gainSp(1)
@@ -491,7 +527,7 @@ export const yukongKit: KitDef = {
   },
 }
 
-function grantRoaring(sim: SimApi, u: Unit, ctx: KitRuntime, lv: AbilityLevels, stacks = 2): void {
+function grantRoaring(sim: SimApi, u: Unit, ctx: KitRuntime, lv: AbilityLevels, stacks = 2, skipEnd = false): void {
   for (const a of sim.allies('ally')) {
     if (a.kind !== 'char' || a.dead) continue
     const ex = a.buffs.find(b => b.id === 'roaring_bow')
@@ -499,6 +535,7 @@ function grantRoaring(sim: SimApi, u: Unit, ctx: KitRuntime, lv: AbilityLevels, 
     else sim.addBuff(a, { id: 'roaring_bow', name: 'Emboldening Salvo', mods: [{ stat: 'atkPct', value: mult('yukong', 'skill', lv.skill) }], turns: 100, stacks, maxStacks: 2 })
   }
   ctx.roaring = stacks
+  if (skipEnd) ctx.roaringSkipActor = u.id
   sim.log(`Yukong Skill: Roaring Bowstrings x${stacks} (ATK+m%) for all allies`)
 }
 
@@ -510,21 +547,8 @@ function removeRoaring(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 
 // ===== asta  (was asta.ts) =====
 // Charging: 1 stack per DIFFERENT enemy hit this action, +1 if that enemy has Fire weakness. Cap 5.
-function gatherCharging(sim: SimApi, u: Unit, ctx: Record<string, unknown>, hitIds: Set<string>, fireCount: number): number {
-  const eid = (ctx.eidolon as number) ?? 0
-  const lost = (eid >= 6 ? 2 : 3)
+function applyCharging(sim: SimApi, u: Unit, ctx: Record<string, unknown>, stacks: number, emitTalent = true): void {
   const lv = levelsOf(ctx)
-  // turn-end reduction skipped if E2 was consumed (or it's the first turn)
-  let stacks = (ctx.charging as number) ?? 0
-  if ((ctx.firstTurn as boolean)) {
-    ctx.firstTurn = false
-  } else if (ctx.skipReduce) {
-    ctx.skipReduce = false
-  } else {
-    stacks = Math.max(0, stacks - lost)
-  }
-  // this action: +1 distinct enemy + fire-weak extras
-  stacks = Math.min(5, stacks + hitIds.size + fireCount)
   ctx.charging = stacks
   // E4: ERR +15% while ≥2 stacks (refresh with stack change)
   refreshErr(sim, u, ctx, stacks)
@@ -534,27 +558,34 @@ function gatherCharging(sim: SimApi, u: Unit, ctx: Record<string, unknown>, hitI
     sim.addBuff(u, { id: 'asta_const_def', name: 'Constellation', mods: [{ stat: 'defPct', value: 0.06 * stacks }], turns: Infinity })
   // Talent: every stack → all allies ATK up
   const talent = mult('asta', 'talent', lv.talent) * stacks
-  const buffTurns = 3
   for (const a of sim.allies('ally')) {
     if (a.kind !== 'char' || a.dead) continue
-    if (stacks > 0)
-      sim.addBuff(a, { id: 'asta_talent', name: 'Astrometry', mods: [{ stat: 'atkPct', value: talent }], turns: buffTurns })
-    else sim.removeBuff(a, 'asta_talent')
+    if (stacks <= 0) { sim.removeBuff(a, 'asta_talent'); continue }
+    const ex = a.buffs.find(b => b.id === 'asta_talent')
+    if (ex && !emitTalent) {
+      ex.mods[0].value = talent
+      ex.turns = 3
+    } else {
+      sim.addBuff(a, { id: 'asta_talent', name: 'Astrometry', mods: [{ stat: 'atkPct', value: talent }], turns: 3 })
+    }
   }
   sim.log(`Asta Charging: ${stacks} stacks (team ATK +${Math.round(talent * 100)}%)`)
+}
+
+function gatherCharging(sim: SimApi, u: Unit, ctx: Record<string, unknown>, hitIds: Set<string>, fireWeakIds: Set<string>): number {
+  const stacks = Math.min(5, ((ctx.charging as number) ?? 0) + hitIds.size + fireWeakIds.size)
+  applyCharging(sim, u, ctx, stacks)
   return stacks
 }
 
+function reduceCharging(sim: SimApi, u: Unit, ctx: Record<string, unknown>): void {
+  const lost = ((ctx.eidolon as number) ?? 0) >= 6 ? 2 : 3
+  const stacks = Math.max(0, ((ctx.charging as number) ?? 0) - lost)
+  applyCharging(sim, u, ctx, stacks, false)
+}
+
 function refreshAtkBuff(sim: SimApi, u: Unit, ctx: Record<string, unknown>): void {
-  const stacks = (ctx.charging as number) ?? 0
-  refreshErr(sim, u, ctx, stacks)
-  const lv = levelsOf(ctx)
-  const talent = mult('asta', 'talent', lv.talent) * stacks
-  for (const a of sim.allies('ally')) {
-    if (a.kind !== 'char' || a.dead) continue
-    if (stacks > 0) sim.addBuff(a, { id: 'asta_talent', name: 'Astrometry', mods: [{ stat: 'atkPct', value: talent }], turns: 3 })
-    else sim.removeBuff(a, 'asta_talent')
-  }
+  applyCharging(sim, u, ctx, (ctx.charging as number) ?? 0)
 }
 
 // E4 Aurora Basks in Beauty and Bliss: ERR +15% while ≥2 Charging stacks
@@ -574,19 +605,34 @@ export const astaKit: KitDef = {
   technique: {
     name: 'Miracle Flash',
     kind: 'attack',
-    apply(sim, u) {
-      if (!sim.livingEnemiesOf(u).length) return
+    apply(sim, u, ctx) {
+      const targets = sim.livingEnemiesOf(u)
+      if (!targets.length) return
       sim.hitAoe(u, { type: 'basic', elem: 'Fire', mult: 0.5, label: 'Miracle Flash' })
+      gatherCharging(sim, u, ctx,
+        new Set(targets.map(e => e.id)),
+        new Set(targets.filter(e => e.weaknesses.includes('Fire')).map(e => e.id)),
+      )
     },
   },
   onStart(sim, u, ctx) {
     ctx.charging = 0
-    ctx.firstTurn = true
+    ctx.turn = 0
     ctx.skipReduce = false
     // Sky-scorched Trace (Ignite): all allies Fire DMG +18% while Asta on field
     for (const a of sim.allies('ally'))
       if (a.kind === 'char')
         sim.addBuff(a, { id: 'asta_ignite', name: 'Ignite', mods: [{ stat: 'dmg:Fire', value: 0.18 }], turns: Infinity })
+  },
+  onTurnStart(sim, u, ctx) {
+    const turn = ((ctx.turn as number) ?? 0) + 1
+    ctx.turn = turn
+    if (turn < 2) return
+    if (ctx.skipReduce) { ctx.skipReduce = false; return }
+    reduceCharging(sim, u, ctx)
+  },
+  onUnitDeath(sim, _u, _ctx) {
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'asta_ignite')
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) < 0) return { kind: 'basic' }
@@ -619,7 +665,7 @@ export const astaKit: KitDef = {
       sim.gainEnergy(u, 30)
       const nHits = 1 + 4 + (eid >= 1 ? 1 : 0)
       const hitIds = new Set<string>()
-      let fireCount = 0
+      const fireWeakIds = new Set<string>()
       sim.markAlliedTarget('team')
       // first hit on designated (highest-hp) enemy for more targeted toughness
       const primary = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0]))
@@ -630,10 +676,10 @@ export const astaKit: KitDef = {
         sim.hit(u, t, { type: 'skill', mult: mult('asta', 'skill', lv.skill), toughDmg: i === 0 ? 20 : 6, label: 'Meteor Storm' })
         if (!t.dead) {
           hitIds.add(t.id)
-          if (t.weaknesses.includes('Fire')) fireCount++
+          if (t.weaknesses.includes('Fire')) fireWeakIds.add(t.id)
         }
       }
-      gatherCharging(sim, u, ctx, hitIds, fireCount)
+      gatherCharging(sim, u, ctx, hitIds, fireWeakIds)
       return
     }
 
@@ -642,9 +688,12 @@ export const astaKit: KitDef = {
     const t = manualTarget(sim, action, enemies[0])
     const dealt = sim.hit(u, t, { type: 'basic', mult: mult('asta', 'basic', lv.basic), toughDmg: 10, label: 'Spectrum Beam' })
     const hitIds = new Set<string>()
-    if (!t.dead) hitIds.add(t.id)
-    const fireCount = !t.dead && t.weaknesses.includes('Fire') ? 1 : 0
-    gatherCharging(sim, u, ctx, hitIds, fireCount)
+    const fireWeakIds = new Set<string>()
+    if (!t.dead) {
+      hitIds.add(t.id)
+      if (t.weaknesses.includes('Fire')) fireWeakIds.add(t.id)
+    }
+    gatherCharging(sim, u, ctx, hitIds, fireWeakIds)
     // Sparks Trace: 80% base chance to Burn for 3 turns
     if (!t.dead) applyBurn(sim, u, t, dealt)
   },
@@ -740,10 +789,13 @@ export const tingyunKit: KitDef = {
         // regen 50 Energy (+10 at E6), DMG+ for 2 turns, E1 SPD+20% for 1 turn
         sim.gainEnergyFlat(target, eid >= 6 ? 60 : 50)
         sim.addBuff(target, {
-          id: 'tingyun_ult', name: 'Violet Sparknado',
+          id: 'tingyun_ult', name: 'Amidst the Rejoicing Clouds',
           mods: [{ stat: 'dmgAll', value: mult('tingyun', 'ult', lv.ult) }], turns: 2,
         })
-        if (eid >= 1) sim.addBuff(target, { id: 'tingyun_e1', name: 'Windfall of Lucky Springs', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 1 })
+        // E1 is on the Benediction ally's own Ultimate, handled by onAllyUlt (and self-cast below).
+        if (eid >= 1 && target.id === u.id && sim.hasBuff(u, 'benediction')) {
+          sim.addBuff(u, { id: 'tingyun_e1', name: 'Windfall of Lucky Springs', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 1 })
+        }
         sim.log(`Tingyun Ult → ${target.name}: +${eid >= 6 ? 60 : 50} Energy, DMG+${Math.round(mult('tingyun', 'ult', lv.ult) * 100)}% (2 turns)`)
       }
       return
@@ -762,8 +814,10 @@ export const tingyunKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     if (!enemies.length) return
-    // A4 Knell Subdual: Basic ATK DMG +40%
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('tingyun', 'basic', lv.basic) * 1.4, toughDmg: 10, label: 'Dislodged (A4 +40%)', split: [0.3, 0.7] })
+    // A4 Knell Subdual: Basic ATK DMG +40% (DMG Boost, not a base-multiplier rewrite)
+    sim.addBuff(u, { id: 'tingyun_a4', name: 'Knell Subdual', mods: [{ stat: 'dmgAll', value: 0.4 }], turns: 1 })
+    sim.hit(u, enemies[0], { type: 'basic', mult: mult('tingyun', 'basic', lv.basic), toughDmg: 10, label: 'Dislodged', split: [0.3, 0.7] })
+    sim.removeBuff(u, 'tingyun_a4')
   },
 
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
@@ -789,6 +843,13 @@ export const tingyunKit: KitDef = {
       const multv = mult('tingyun', 'skill', lv.skill) * (((ctx.eidolon as number) ?? 0) >= 4 ? 1.2 : 1)
       sim.hit(ben, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: multv, label: 'Soothing Melody' })
     }
+  },
+
+  onAllyUlt(sim, ally, ctx) {
+    if (((ctx.eidolon as number) ?? 0) < 1) return
+    if (!sim.hasBuff(ally, 'benediction')) return
+    sim.addBuff(ally, { id: 'tingyun_e1', name: 'Windfall of Lucky Springs', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 1 })
+    sim.log(`Tingyun E1: ${ally.name} +20% SPD after Ultimate`)
   },
 
   onAllyKill(sim, killer, _victim, _ctx) {

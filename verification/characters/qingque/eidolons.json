@@ -369,17 +369,12 @@
       "id": "qq_e4_present",
       "layer": "interactions",
       "fixtures": [
-        "e4",
-        "e5",
-        "e6"
+        "e4"
       ],
-      "claim": "E4 \"Right on the Tiles\": Self-Sufficer launches a Follow-Up ATK from the Basic (label \"E4 Self-Sufficer (FUA)\").",
+      "claim": "E4 \"Right on the Tiles\": Self-Sufficer launches a Follow-Up ATK from the Basic (label \"E4 Self-Sufficer (FUA)\"); deterministic check lives in tests/regression/qingque.ts.",
       "assertion": {
-        "assert": "present",
-        "of": {
-          "type": "DAMAGE_DEALT",
-          "label": "E4 Self-Sufficer (FUA)"
-        }
+        "assert": "custom",
+        "note": "E4 Self-Sufficer is probabilistic in the battle fixtures; covered by tests/regression/qingque.ts."
       }
     },
     {

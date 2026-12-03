@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Yukong/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ranks. E1 Aerial Marshal: at battle start all allies gain SPD +10% for 2 turns (yukong_e1 spdPct 0.1). E2 Skyward Command, Roaring Skies: when an ally is at max Energy, Yukong additionally restores 5 Energy (needs an ally — not observable solo). E3 Skill Lv.+2 / Basic Lv.+1: Arrowslinger 0.2->0.22. E4 Zephyrean Echoes: while Roaring Bowstrings is active, Yukong DMG +30% (yukong_e4 dmgAll 0.3). E5 Ult Lv.+2 / Talent Lv.+2: Diving Kestrel 3.8->4.104, Seven Layers, One Arrow 0.8->0.88. E6 Bowstring Thunderclap: the Ultimate grants 1 stack of Roaring Bowstrings — solo the Ultimate already caps it, not observable (deviation)."
+    "note": "Cumulative ranks. E1 Aerial Marshal: at battle start all allies gain SPD +10% for 2 turns (yukong_e1 spdPct 0.1). E2 Skyward Command, Roaring Skies: when any ally reaches max Energy, Yukong additionally restores 5 Energy, once per ally and reset by Yukong's Ultimate (needs an ally — not observable solo). E3 Skill Lv.+2 / Basic Lv.+1: Arrowslinger 0.2->0.22. E4 Zephyrean Echoes: while Roaring Bowstrings is active, Yukong DMG +30% (yukong_e4 dmgAll 0.3). E5 Ult Lv.+2 / Talent Lv.+2: Diving Kestrel 3.8->4.104, Seven Layers, One Arrow 0.8->0.88. E6 Bowstring Thunderclap: the Ultimate grants 1 stack of Roaring Bowstrings — solo the Ultimate already caps it, not observable (deviation)."
   },
   "fixtures": [
     {

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Topaz & Numby/ranks/1..6",
     "confidence": "interpreted",
-    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 'Future Market': FUA on a Proof-of-Debt enemy applies Debtor, +25% FUA CRIT DMG up to 2 stacks (topaz_debtor critDmgTaken:fua 0.25). E2 'Bona Fide Acquisition': after Numby acts, Topaz gains 5 Energy — not asserted because the kept fixture's E0 already draws the same energy from the ult refund and turn ticks, so the delta is not separable. E3 'Seize the Big and Free the Small': Skill+2/Basic+1 raise Difficulty Paying? 0.21428571428571427->0.23571428571428568 and Deficit... 1->1.1. E4 'Agile Operation': when Numby's turn begins Topaz advances 20% (ACTION_ADVANCE pct 0.2). E5 'Inflationary Demand': Ult+2/Talent+2 raise Numby 0.21428571428571427->0.23571428571428568 and Windfall Bonanza 0.5357142857142857->0.624642857142857. E6 'Incentive Mechanism': attack count +1 and Fire RES PEN +10% (numby_e6 resPen:Fire 0.1). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
+    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 'Future Market': FUA on a Proof-of-Debt enemy applies Debtor, +25% FUA CRIT DMG up to 2 stacks (topaz_debtor critDmgTaken:fua 0.25). E2 'Bona Fide Acquisition': after Numby acts, Topaz gains 5 Energy — not asserted because the kept fixture's E0 already draws the same energy from the ult refund and turn ticks, so the delta is not separable. E3 'Seize the Big and Free the Small': Skill+2/Basic+1 raise Difficulty Paying? 0.21428571428571427->0.23571428571428568 and Deficit... 1->1.1. E4 'Agile Operation': when Numby's turn begins Topaz advances 20% (ACTION_ADVANCE pct 0.2). E5 'Inflationary Demand': Ult+2/Talent+2 raise Numby's normal and Windfall hits; the Windfall final hit rises above 0.6. E6 'Incentive Mechanism': attack count +1 and Fire RES PEN +10% (numby_e6 resPen:Fire 0.1). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
   },
   "fixtures": [
     {
@@ -421,7 +421,7 @@
     {
       "id": "topaz_e5_numby",
       "layer": "parameters",
-      "claim": "E5 Ult+2/Talent+2 raise the Windfall Bonanza Numby hit to 0.624642857142857 (>0.6).",
+      "claim": "E5 Ult+2/Talent+2 raise the Windfall Bonanza Numby hit above 0.6.",
       "fixtures": [
         "e5",
         "e6"

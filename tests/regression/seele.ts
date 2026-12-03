@@ -7,7 +7,7 @@
 import { prepareBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
 
-type Ev = { type: string; payload?: { label?: string } }
+type Ev = { type: string; payload?: { id?: string; label?: string } }
 
 const autoHits = (sim: { logger: { events: unknown[] } }) =>
   (sim.logger.events as Ev[]).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Sheathed Blade (Auto)').length
@@ -51,11 +51,58 @@ export default (): Case[] => {
   sim.rt(seele).inExtraTurn = false
   const spAfterExtra = sim.sp()
 
-  return [
+  const cases: Case[] = [
     t.eq('ally attack on a ≤50% HP target fires the auto Skill (4 hits)', afterFirst - base0, 4),
     t.eq('auto Skill is free: it spends no Skill Point', spAfterAuto, spBefore),
     t.eq('the auto Skill triggers at most once per turn', afterSecond, afterFirst),
     t.eq("Seele's own attack does not trigger the auto Skill", afterSelf, beforeSelf),
     t.eq('a Resurgence extra turn Skill costs 1 SP (normal turn, not free)', spBeforeExtra - spAfterExtra, 1),
   ]
+
+  // --- Technique enters Amplification ---
+  const tech = prepareBattle({
+    team: [{ kitId: 'seele', stats: { hp: 12000, atk: 2000, def: 800, spd: 115 } }],
+    enemy: { name: 'C01 Tech Foe', count: 1, hp: 1_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Quantum'] as never, atk: 50 },
+    cycles: 1, seed: 7,
+  })
+  tech.initBattle()
+  const ts = tech.roster.find(u => u.kitId === 'seele')!
+  tech.kits.get('seele')!.technique!.apply(tech, ts, tech.rt(ts))
+  cases.push(t.ok('Technique enters Amplification', ts.buffs.some(b => b.id === 'amplif')))
+
+  // --- E1 checks the target HP on each hit, not only before the Skill ---
+  const e1 = prepareBattle({
+    team: [{ kitId: 'seele', stats: { hp: 12000, atk: 20000, def: 800, spd: 115 }, eidolon: 1 }],
+    enemy: { name: 'C01 E1 Foe', count: 1, hp: 100_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Quantum'] as never, atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e1.initBattle()
+  const es = e1.roster.find(u => u.kitId === 'seele')!
+  const ee = e1.livingEnemiesOf(es)[0]!
+  ee.hp = Math.floor(ee.maxHp * 0.85)
+  const e1Mark = e1.logger.events.length
+  e1.kits.get('seele')!.perform(e1, es, { kind: 'skill' }, e1.rt(es))
+  const e1Applied = (e1.logger.events as Ev[]).slice(e1Mark).some(e => e.type === 'BUFF_APPLIED' && e.payload?.id === 'seele_e1')
+  cases.push(t.ok('E1 re-checks <=80% HP per hit', e1Applied))
+
+  // --- E6: ally kill on a Butterfly Flurry target triggers Resurgence; Seele death clears it ---
+  const e6 = prepareBattle({
+    team: [
+      { kitId: 'seele', stats: { hp: 12000, atk: 2000, def: 800, spd: 115 }, eidolon: 6 },
+      { kitId: 'pela', stats: { hp: 12000, atk: 1500, def: 800, spd: 120 } },
+    ],
+    enemy: { name: 'C01 E6 Foe', count: 1, hp: 1_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Quantum', 'Ice'] as never, atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e6.initBattle()
+  const es6 = e6.roster.find(u => u.kitId === 'seele')!
+  const ep = e6.roster.find(u => u.kitId === 'pela')!
+  const ee6 = e6.livingEnemiesOf(es6)[0]!
+  e6.addBuff(ee6, { id: 'seele_e6', name: 'Butterfly Flurry', mods: [], turns: 3, sourceId: es6.id, payload: 1000 })
+  e6.kits.get('seele')!.onAllyKill!(e6, ep, ee6, e6.rt(es6))
+  cases.push(t.ok('E6 ally kill triggers Resurgence Amplification', es6.buffs.some(b => b.id === 'amplif')))
+  e6.kits.get('seele')!.onUnitDeath!(e6, es6, e6.rt(es6))
+  cases.push(t.ok('E6 Butterfly Flurry is removed when Seele dies', !ee6.buffs.some(b => b.id === 'seele_e6')))
+
+  return cases
 }

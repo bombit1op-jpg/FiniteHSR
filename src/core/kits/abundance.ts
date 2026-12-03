@@ -371,6 +371,13 @@ function skillHealAmount(sim: SimApi, u: Unit, lv: AbilityLevels): number {
   return Math.round(sim.effAtk(u) * mult('luocha', 'skill', lv.skill) + mult('luocha', 'skill_a2', lv.skill))
 }
 
+function applyLuochaE1(sim: SimApi, ctx: KitRuntime): void {
+  if (((ctx.eidolon as number) ?? 0) < 1) return
+  for (const a of sim.allies('ally')) {
+    if (a.kind === 'char') sim.addBuff(a, { id: 'luocha_e1', name: 'Ablution of the Quick', mods: [{ stat: 'atkPct', value: 0.20 }], turns: 1 })
+  }
+}
+
 export const luochaKit: KitDef = {
   id: 'luocha',
   name: 'Luocha',
@@ -384,6 +391,7 @@ export const luochaKit: KitDef = {
     zone: true,
     apply(sim, u, ctx) {
       sim.addBuff(u, { id: 'luocha_zone', name: 'Prayer of Abyss Flower', mods: [], turns: 2 })
+      applyLuochaE1(sim, ctx)
       if (((ctx.eidolon as number) ?? 0) >= 4)
         for (const e of sim.livingEnemiesOf(u))
           sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2, provenance: { sourceKind: 'technique', abilityId: '120307', abilityName: 'Mercy of a Fool', abilitySlot: 'technique', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
@@ -405,15 +413,12 @@ export const luochaKit: KitDef = {
     for (const e of sim.allies('enemy')) sim.removeBuff(e, 'luocha_e4')
   },
   // E1: Zone active → all allies +20% ATK (refreshed on each ally's turn)
-  onAllyTurnStart(sim, ally, ctx) {
+  onAllyTurnStart(sim, _ally, ctx) {
     if (((ctx.eidolon as number) ?? 0) < 1) return
     const lc = findLuocha(sim)
     const active = lc ? sim.hasBuff(lc, 'luocha_zone') : false
-    for (const a of sim.allies('ally')) {
-      if (a.kind !== 'char') continue
-      if (active) sim.addBuff(a, { id: 'luocha_e1', name: 'Ablution of the Quick', mods: [{ stat: 'atkPct', value: 0.20 }], turns: 1 })
-      else sim.removeBuff(a, 'luocha_e1')
-    }
+    if (active) applyLuochaE1(sim, ctx)
+    else for (const a of sim.allies('ally')) sim.removeBuff(a, 'luocha_e1')
   },
   // Talent: ally attacking an enemy in the Zone is healed (12% ATK + flat);
   // A4 Sanctified: all OTHER allies heal 7% ATK + 93 as well.
@@ -422,6 +427,9 @@ export const luochaKit: KitDef = {
     if (target.dead || target.side !== 'enemy') return
     const lc = findLuocha(sim)
     if (!lc || !sim.hasBuff(lc, 'luocha_zone')) return
+    const seq = sim.attackNo()
+    if (ctx.luochaZoneHealSeq === seq) return
+    ctx.luochaZoneHealSeq = seq
     const lv = levelsOf(ctx)
     const main = Math.round(sim.effAtk(lc) * mult('luocha', 'talent_a2', lv.talent) + mult('luocha', 'talent_a3', lv.talent))
     sim.heal(attacker, main, lc)
@@ -442,6 +450,9 @@ export const luochaKit: KitDef = {
     if (((ctx.autoHealCd as number) ?? 0) > 0) return
     ctx.autoHealCd = 2
     let amt = skillHealAmount(sim, lc, levelsOf(ctx))
+    // A2 Cleansing Revival: the auto-triggered Skill also dispels 1 debuff.
+    const debuff = target.buffs.find(b => b.sourceId !== 'gear' && b.id !== 'traces' && isDebuff(b))
+    if (debuff) sim.removeBuff(target, debuff.id)
     // E2: auto version = Skill trigger → target is always <50% → Outgoing Healing +30%
     if (((ctx.eidolon as number) ?? 0) >= 2) amt = Math.round(amt * 1.3)
     sim.gainEnergy(lc, 30)
@@ -514,6 +525,7 @@ function addFlower(sim: SimApi, u: Unit, ctx: KitRuntime, lv: AbilityLevels): vo
   if (have + 1 >= need) {
     ctx.flower = 0
     sim.addBuff(u, { id: 'luocha_zone', name: 'Prayer of Abyss Flower', mods: [], turns: 2 })
+    applyLuochaE1(sim, ctx)
     sim.log(`${u.name} deploys the Abyss Flower Zone`)
     // E4: enemies in the Zone are Weakened (deal 12% less)
     if (((ctx.eidolon as number) ?? 0) >= 4) {
@@ -531,19 +543,25 @@ function eid(ctx: KitRuntime): number {
   return (ctx.eidolon as number) ?? 0
 }
 
-/** Talent "Innervation": when healing allies at ≤30% HP, natasha's Outgoing Healing +talent_a2%.
- *  Also works on continuous healing. Model: outHeal buff ON NATASHA while any living ally ≤30%. */
+/** Talent "Innervation": healing an ally at ≤30% HP boosts Natasha's Outgoing Healing.
+ *  The boost is target-conditional, so it is applied only around that heal (incl. HoT ticks). */
 function refreshTalent(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const threshold = mult('natasha', 'talent', lv.talent)
   const bonus = mult('natasha', 'talent_a2', lv.talent)
   const wounded = sim.allies('ally').some(a => a.kind === 'char' && !a.dead && a.hp / a.maxHp <= threshold)
-  if (wounded) {
-    sim.addBuff(u, { id: 'natasha_innervation', name: 'Innervation', mods: [{ stat: 'outHeal', value: bonus }], turns: 999 })
-    sim.log(`Innervation active: outHeal +${Math.round(bonus * 100)}%`)
-  } else {
-    sim.removeBuff(u, 'natasha_innervation')
-  }
+  if (wounded) sim.log(`Innervation active: outHeal +${Math.round(bonus * 100)}%`)
+  else sim.removeBuff(u, 'natasha_innervation')
+}
+
+function healNatasha(sim: SimApi, nat: Unit, target: Unit, amount: number, ctx: KitRuntime): void {
+  const lv = levelsOf(ctx)
+  const threshold = mult('natasha', 'talent', lv.talent)
+  const bonus = mult('natasha', 'talent_a2', lv.talent)
+  const wounded = target.hp / target.maxHp <= threshold
+  if (wounded) sim.addBuff(nat, { id: 'natasha_innervation', name: 'Innervation', mods: [{ stat: 'outHeal', value: bonus }], turns: 1 })
+  sim.heal(target, amount, nat)
+  if (wounded) sim.removeBuff(nat, 'natasha_innervation')
 }
 
 interface Hot { heal: number; turns: number }
@@ -555,7 +573,8 @@ function tickHot(fx: SimApi, ctx: KitRuntime, ally: Unit): void {
   const h = hots[ally.id]
   if (!h) return
   const nat = fx.allies('ally').find(a => a.kitId === 'natasha' && !a.dead)
-  fx.heal(ally, h.heal, nat)
+  if (nat) healNatasha(fx, nat, ally, h.heal, ctx)
+  else fx.heal(ally, h.heal)
   h.turns--
   if (h.turns <= 0) delete hots[ally.id]
 }
@@ -603,7 +622,7 @@ export const natashaKit: KitDef = {
       const e2Targets = eid(ctx) >= 2 ? sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.hp / a.maxHp <= 0.3) : []
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.dead) continue
-        sim.heal(a, Math.floor(u.maxHp * healPct + healFlat), u)
+        healNatasha(sim, u, a, Math.floor(u.maxHp * healPct + healFlat), ctx)
       }
       for (const a of e2Targets) addHot(ctx, a, u.maxHp, 0.06, 160, 1)
       sim.log('Gift of Rebirth (energy +5)') // +5 from castUlt
@@ -615,7 +634,7 @@ export const natashaKit: KitDef = {
       const healPct = mult('natasha', 'skill', lv.skill)
       const healFlat = mult('natasha', 'skill_a3', lv.skill)
       const weakest = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead).reduce((w, a) => a.hp / a.maxHp < w.hp / w.maxHp ? a : w)
-      sim.heal(weakest, Math.floor(u.maxHp * healPct + healFlat), u)
+      healNatasha(sim, u, weakest, Math.floor(u.maxHp * healPct + healFlat), ctx)
       sim.dispel(weakest, u) // Soothe trace: Skill dispels 1 debuff from the healed ally
       const hotPct = mult('natasha', 'skill_a2', lv.skill)
       const hotFlat = mult('natasha', 'skill_a4', lv.skill)
@@ -658,7 +677,7 @@ export const natashaKit: KitDef = {
     if (eid(ctx) >= 1 && !(ctx.ntE1 as boolean) && target.hp / target.maxHp <= 0.3) {
       ctx.ntE1 = true
       const heal = Math.floor(target.maxHp * 0.15 + 400)
-      sim.heal(target, heal, target)
+      healNatasha(sim, target, target, heal, ctx)
       sim.log(`E1 Pharmacology Expertise: self-heal ${heal}`)
     }
     if (eid(ctx) >= 4) {
@@ -789,6 +808,8 @@ export const lynxKit: KitDef = {
           turns: 1,
         })
       }
+      // Talent: Skill also applies the continuous-heal HoT to the target (with SR bonus if present).
+      addHot_lynx(sim, ctx, target, u, lv, eid)
       sim.log(`Lynx Skill: heals ${target.name}, Survival Response + MaxHP+${maxHpBoost}`)
       return
     }

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/120201-120207",
     "confidence": "interpreted",
-    "note": "Tingyun (Lightning, Harmony). Basic 120201 Dislodged (A4 trace: +40% DMG). Skill 120202 Soothing Melody: grants Benediction to a single ally (ATK bonus = % of target ATK, capped by Tingyun's ATK) for 3 turns; the Benediction ally deals Lightning Additional DMG on every attack (once per attack). Skill also gives Tingyun A2 +20% SPD for 1 turn. Ultimate 120204 Violet Sparknado: target ally regenerates 50 Energy (60 at E6) and gains +DMG for 2 turns. A6 Jubilant Passage: +5 Energy at the start of Tingyun's turn. Talent Violet Sparknado: when Tingyun hits an enemy the Benediction ally adds Lightning DMG. Energy 130."
+    "note": "Tingyun (Lightning, Harmony). Basic 120201 Dislodged (A4 trace: +40% DMG). Skill 120202 Soothing Melody: grants Benediction to a single ally (ATK bonus = % of target ATK, capped by Tingyun's ATK) for 3 turns; the Benediction ally deals Lightning Additional DMG on every attack (once per attack). Skill also gives Tingyun A2 +20% SPD for 1 turn. Ultimate 120203 Amidst the Rejoicing Clouds: target ally regenerates 50 Energy (60 at E6) and gains +DMG for 2 turns. A6 Jubilant Passage: +5 Energy at the start of Tingyun's turn. Talent 120204 Violet Sparknado: when Tingyun hits an enemy the Benediction ally adds Lightning DMG. Energy 130."
   },
   "fixtures": [
     {
@@ -76,13 +76,13 @@
       "id": "tingyun_basic_present",
       "ability": "basic",
       "layer": "structure",
-      "claim": "Basic ATK Dislodged (A4 +40%) (120201, Thunder) is the kit's Basic and fires in the fixture.",
+      "claim": "Basic ATK Dislodged (120201, Thunder) is the kit's Basic and fires in the fixture.",
       "assertion": {
         "assert": "present",
         "of": {
           "type": "HIT_START",
           "source": "Tingyun",
-          "label": "Dislodged (A4 +40%)",
+          "label": "Dislodged",
           "attackType": "basic"
         }
       },
@@ -100,7 +100,7 @@
     {
       "id": "t_ult_action",
       "layer": "structure",
-      "claim": "Violet Sparknado (120204) fires once Energy reaches 130 (energyMax harmony.ts:645).",
+      "claim": "Amidst the Rejoicing Clouds (120203) fires once Energy reaches 130 (energyMax harmony.ts:645).",
       "assertion": { "assert": "present", "of": { "type": "ABILITY_USED", "source": "Tingyun", "action": "ultimate" } }
     },
     {
@@ -160,9 +160,9 @@
     {
       "id": "t_e1_spd",
       "layer": "parameters",
-      "claim": "E1 Windfall of Lucky Springs grants the Ult target +20% SPD for 1 turn (harmony.ts:676).",
+      "claim": "E1 Windfall of Lucky Springs grants the Benediction ally +20% SPD for 1 turn when that ally uses their Ultimate; covered deterministically in tests/regression/tingyun.ts.",
       "fixtures": ["e1-ult"],
-      "assertion": { "assert": "buffStat", "id": "tingyun_e1", "stat": "spdPct", "value": 0.2, "tol": 0.001 }
+      "assertion": { "assert": "custom", "note": "E1 triggers on the Benediction ally's own Ultimate; covered by tests/regression/tingyun.ts." }
     }
   ]
 }

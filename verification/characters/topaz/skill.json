@@ -119,8 +119,8 @@
     {
       "id": "tz_numby_windfall_mult",
       "layer": "parameters",
-      "claim": "Turn a Profit! #1 increases Numby's DMG multiplier by 150% (111203): during Windfall each Numby hit rises to 0.5357142857142857 (x2.5).",
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Numby", "label": "Numby" }, "field": "mult", "value": 0.5357142857142857, "pick": "last" }
+      "claim": "Turn a Profit! #1 increases Numby's DMG multiplier by 150% (111203): Windfall uses the 8-hit 10%×7 + 30% split, so the final hit is 30% of 3.75× = 1.125.",
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Numby", "label": "Numby" }, "field": "mult", "value": 1.125, "pick": "last" }
     },
     {
       "id": "tz_numby_wind_buff",

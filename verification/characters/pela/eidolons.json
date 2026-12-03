@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Pela/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 +5 Energy when an enemy is defeated - the fixture enemy never dies (deviation); E2 using Skill to dispel increases SPD +10% 2 turns (pela_e2 spdPct 0.1); E3 Skill Lv.+2/Basic Lv.+1 raises Frost Shot 0.5 -> 0.55; E4 Skill reduces target Ice RES -12% 2 turns (pela_e4 vuln:Ice 0.12); E5 Ult Lv.+2/Talent Lv.+2 raises Zone of Suppression 1.0 -> 1.08; E6 after attacking a debuffed enemy deals Ice Additional DMG = 40% ATK (label \"E6 Feeble Pursuit\", mult 0.4). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
+    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 +5 Energy when an enemy is defeated - the fixture enemy never dies (deviation); E2 using Skill to dispel increases SPD +10% 2 turns (pela_e2 spdPct 0.1); E3 Skill Lv.+2/Basic Lv.+1 raises Frost Shot 0.5 -> 0.55; E4 Skill reduces target Ice RES -12% 2 turns (pela_e4 resRed:Ice 0.12); E5 Ult Lv.+2/Talent Lv.+2 raises Zone of Suppression 1.0 -> 1.08; E6 after attacking a debuffed enemy deals Ice Additional DMG = 40% ATK (label \"E6 Feeble Pursuit\", mult 0.4). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
   },
   "fixtures": [
     {

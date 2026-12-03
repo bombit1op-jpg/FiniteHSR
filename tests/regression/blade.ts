@@ -1,38 +1,69 @@
 /**
- * C18 blade — 1120501 Shard Sword is 2 hits 50/50; 1120504 Talent: full Charge → Shuhu's Gift FUA
- * (AoE 3 hits) + self-heal.
+ * C28 Blade — 1120501 Shard Sword is 2 hits 50/50; 1120504 Talent: full Charge → Shuhu's Gift FUA
+ * (AoE 3 hits) + self-heal. DoT HP loss feeds Charge/tally; Crowd Control holds the FUA until it clears.
  */
 import { prepareBattle } from '../../src/core/battle'
+import type { DoT } from '../../src/core/effects/Buff'
 import { t, type Case } from '../suites'
 
 type Ev = { type: string; payload?: { label?: string } }
 const cnt = (sim: { logger: { events: unknown[] } }, from: number, label: string) =>
   (sim.logger.events as Ev[]).slice(from).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === label).length
 
-export default (): Case[] => {
+const mk = () => {
   const sim = prepareBattle({
     team: [{ kitId: 'blade', stats: { hp: 30000, atk: 1500, def: 800, spd: 97 } }],
-    enemy: { name: 'C18 Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Wind'], atk: 50 },
+    enemy: { name: 'C28 Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Wind'], atk: 50 },
     cycles: 1, seed: 7, log: { debug: 5 },
   })
   sim.initBattle()
   const b = sim.roster.find(u => u.kitId === 'blade')!
-  const kit = sim.kits.get('blade')!
+  return { sim, b, kit: sim.kits.get('blade')! }
+}
 
-  // Shard Sword: 2 hits
-  sim.rt(b).charge = 0
-  let mark = sim.logger.events.length
-  kit.perform(sim, b, { kind: 'basic' }, sim.rt(b))
-  const shard = cnt(sim, mark, 'Shard Sword')
-  // validate the two-hit shape via the split fracs recorded on HIT_START is implicit; count damage events
-  // (split digits each emit DAMAGE_DEALT)
-  const cases: Case[] = [t.eq('Shard Sword is 2 hits', shard, 2)]
+export default (): Case[] => {
+  const cases: Case[] = []
+  {
+    const { sim, b, kit } = mk()
+    sim.rt(b).charge = 0
+    const mark = sim.logger.events.length
+    kit.perform(sim, b, { kind: 'basic' }, sim.rt(b))
+    cases.push(t.eq('Shard Sword is 2 hits', cnt(sim, mark, 'Shard Sword'), 2))
 
-  // Full Charge → Shuhu's Gift FUA
-  sim.rt(b).charge = 4 // cap 5; the Skill's self HP-cost adds the 5th
-  mark = sim.logger.events.length
-  kit.perform(sim, b, { kind: 'skill' }, sim.rt(b))
-  cases.push(t.ok("Full Charge triggers Shuhu's Gift FUA", cnt(sim, mark, "Shuhu's Gift (FUA)") > 0))
-
+    sim.rt(b).charge = 4
+    const fuaMark = sim.logger.events.length
+    kit.perform(sim, b, { kind: 'skill' }, sim.rt(b))
+    cases.push(t.ok("Full Charge triggers Shuhu's Gift FUA", cnt(sim, fuaMark, "Shuhu's Gift (FUA)") > 0))
+  }
+  {
+    const { sim, b, kit } = mk()
+    kit.perform(sim, b, { kind: 'skill' }, sim.rt(b))
+    sim.turnPrologue(b)
+    sim.endTick(b)
+    cases.push(t.eq('Hellscape keeps 3 turns after its extra Basic', b.buffs.find(x => x.id === 'hellscape')?.turns, 3))
+  }
+  {
+    const { sim, b } = mk()
+    const foe = sim.livingEnemiesOf(b)[0]
+    sim.rt(b).charge = 0
+    sim.rt(b).hpTally = 0
+    sim.applyDot(b, { kind: 'WindShear', elem: 'Wind', turns: 2, baseDmg: 1000, sourceUnit: foe } as DoT & { sourceUnit: typeof foe })
+    sim.turnPrologue(b)
+    cases.push(t.eq('DoT HP loss grants Charge', sim.rt(b).charge, 1))
+    cases.push(t.ok('DoT HP loss feeds Ultimate tally', Number(sim.rt(b).hpTally) > 0))
+  }
+  {
+    const { sim, b, kit } = mk()
+    const foe = sim.livingEnemiesOf(b)[0]
+    sim.rt(b).charge = 4
+    sim.applyDot(b, { kind: 'Freeze', elem: 'Ice', turns: 1, baseDmg: 0, sourceUnit: foe } as DoT & { sourceUnit: typeof foe })
+    sim.fireAllyHpLoss(b, 100)
+    const mark = sim.logger.events.length
+    cases.push(t.eq("Crowd Control holds Shuhu's Gift", cnt(sim, mark, "Shuhu's Gift (FUA)"), 0))
+    cases.push(t.ok('held FUA is pending', sim.rt(b).fuaPending === true))
+    b.dots = b.dots.filter(d => d.kind !== 'Freeze')
+    kit.onTurnStart?.(sim, b, sim.rt(b))
+    cases.push(t.ok("Shuhu's Gift fires after CC clears", cnt(sim, mark, "Shuhu's Gift (FUA)") > 0))
+  }
   return cases
 }

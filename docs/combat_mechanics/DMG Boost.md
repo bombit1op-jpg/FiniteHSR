@@ -70,7 +70,7 @@ Stats DMG Boosts are a type of stats in Honkai: Star Rail , used by both charact
 | Tingyun Tingyun | Knell Subdual Knell Subdual | DMG dealt by Basic ATK increases by 40%. | 4 |
 | Himeko Himeko | Magma Magma | Skill deals 20% more DMG to enemies currently afflicted with Burn. | 4 |
 | Ashveil Ashveil | Phantom Limb Phantom Limb | DMG dealt by Ashveil's Follow-Up ATKFollow-Up ATKUnleashes an extra attack on the target. This effect is triggered automatically when requirements are met. increases by 80%. And for every 1 stack(s) of "Gluttony" in possession, DMG dealt by Follow-Up ATKFollow-Up ATKUnleashes an extra attack on the target. This effect is triggered automatically when requirements are met. additionally increases by 10%. | 4 |
-| Sushang Sushang | Riposte Riposte | For every Sword Stance triggered, the DMG dealt by Sword Stance increases by 2.5%. Stacks up to 10 time(s). | 4 |
+| Sushang Sushang | Riposte Riposte | For every Sword Stance triggered, the DMG dealt by Sword Stance increases by 2%. Stacks up to 10 time(s). | 4 |
 | Ruan Mei Ruan Mei | Candle Lights on Still Waters Candle Lights on Still Waters | In battle, for every 10% of Ruan Mei's Break Effect that exceeds 120%, her Skill additionally increases allies' DMG by 6%, up to a maximum of 36%. | 6 |
 | Black Swan Black Swan | Candleflame's Portent Candleflame's Portent | Increases this unit's DMG by an amount equal to 60% of Effect Hit Rate, up to a maximum DMG increase of 72%. | 6 |
 | Black Swan Black Swan | Candleflame's Portent (Enhanced) Candleflame's Portent (Enhanced) | Increases the DMG dealt by all allies by an amount equal to 60% of Black Swan's Effect Hit Rate, up to a maximum DMG increase of 72%. | 6 |

@@ -321,33 +321,25 @@
     {
       "id": "tingyun_e1_present",
       "layer": "interactions",
-      "claim": "E1 'Windfall of Lucky Springs': after the Ultimate, the Benediction ally gains SPD +20% for 1 turn (tingyun_e1).",
+      "claim": "E1 'Windfall of Lucky Springs': the Benediction ally gains SPD +20% for 1 turn after using their Ultimate; covered deterministically in tests/regression/tingyun.ts.",
       "fixtures": [
-        "e1",
-        "e2",
-        "e3",
-        "e4",
-        "e5",
-        "e6"
+        "e1"
       ],
       "assertion": {
-        "assert": "buff",
-        "id": "tingyun_e1",
-        "turns": 1
+        "assert": "custom",
+        "note": "E1 triggers on the Benediction ally's own Ultimate; covered by tests/regression/tingyun.ts."
       }
     },
     {
       "id": "tingyun_e1_spd",
       "layer": "parameters",
-      "claim": "The E1 buff carries spdPct 0.20 (canon ranks/1).",
+      "claim": "The E1 buff carries spdPct 0.20 (canon ranks/1); covered by tests/regression/tingyun.ts.",
       "fixtures": [
         "e1"
       ],
       "assertion": {
-        "assert": "buffStat",
-        "id": "tingyun_e1",
-        "stat": "spdPct",
-        "value": 0.2
+        "assert": "custom",
+        "note": "E1 SPD is covered by tests/regression/tingyun.ts."
       }
     },
     {

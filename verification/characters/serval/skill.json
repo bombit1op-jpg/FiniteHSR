@@ -3,9 +3,9 @@
   "slot": "skill",
   "canon": {
     "source": "dataset",
-    "ref": "characters.json#/skills/100401+100402+100403+100404+100405 + bonus_abilities (A2 Rock'n'Roll, A4 String Vibration, A6 Mania)",
+    "ref": "characters.json#/skills/110301+110302+110303+110304+110307 + bonus_abilities (A2 Rock'n'Roll, A4 String Vibration, A6 Mania)",
     "confidence": "verified",
-    "note": "Basic Guitar String 140% at L10 (idx6 default). Skill Lightning Whip (100402) #1 main + #2 adjacent Lightning DMG, then #3 base chance to apply Shock (#5 DoT = % of ATK at L10 = 104%). Ult Here Comes the Mechanical Fever (100404) AoE Lightning #1 (L10 = 180%) and extends Shock duration by #2. Talent Galvanic Chords adds Additional Lightning DMG (#1) to Shocked enemies once per attack. A2 +20% Shock base chance; A4 +15 Energy at battle start."
+    "note": "Basic Roaring Thunderclap (110301; engine label Guitar String) 140% at L10. Skill Lightning Flash (110302; engine label Lightning Whip) #1 main + #2 adjacent Lightning DMG, then #3 base chance to apply Shock (#5 DoT = % of ATK at L10 = 104%). Ultimate Here Comes the Mechanical Fever (110303; engine label Voltage) AoE Lightning #1 (L10 = 180%) and extends Shock duration by #2. Talent Galvanic Chords (110304) adds Additional Lightning DMG (#1) to Shocked enemies once per attack. Technique Good Night, Belobog (110307) uses its own 50% ATK Shock DoT. A2 +20% Shock base chance; A4 +15 Energy at battle start."
   },
   "fixtures": [
     {
@@ -102,21 +102,21 @@
     {
       "id": "sv_skill_mult",
       "layer": "parameters",
-      "claim": "Lightning Whip primary L10 = 140% of ATK (100402 #1).",
+      "claim": "Lightning Whip primary L10 = 140% of ATK (110302 #1).",
       "fixtures": ["solo-3c"],
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Serval", "label": "Lightning Whip" }, "field": "mult", "value": 1.4 }
     },
     {
       "id": "sv_skill_adj_mult",
       "layer": "parameters",
-      "claim": "Lightning Whip adjacent L10 = 60% of ATK (100402 #2).",
+      "claim": "Lightning Whip adjacent L10 = 60% of ATK (110302 #2).",
       "fixtures": ["solo-3c"],
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Serval", "label": "Lightning Whip (adj)" }, "field": "mult", "value": 0.6 }
     },
     {
       "id": "sv_ult_mult",
       "layer": "parameters",
-      "claim": "Here Comes the Mechanical Fever L10 = 180% of ATK (100404 #1).",
+      "claim": "Here Comes the Mechanical Fever L10 = 180% of ATK (110303 #1).",
       "fixtures": ["solo-3c"],
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Serval", "label": "Voltage" }, "field": "mult", "value": 1.8 }
     },
@@ -139,7 +139,7 @@
     {
       "id": "sv_shock_turns",
       "layer": "parameters",
-      "claim": "Shock lasts 2 turns (100402 #4).",
+      "claim": "Shock lasts 2 turns (110302 #4).",
       "fixtures": ["solo-3c"],
       "assertion": { "assert": "payload", "of": { "type": "DOT_APPLIED", "payload": { "kind": "Shock" } }, "field": "turns", "value": 2, "pick": "first" }
     },

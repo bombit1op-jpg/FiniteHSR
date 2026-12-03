@@ -22,11 +22,11 @@ const skillProbe = () => {
   const hpBefore = ally.hp
   sim.kits.get('lynx')!.perform(sim, l, { kind: 'skill' }, sim.rt(l))
   const sr = ally.buffs.find(b => b.id === 'lynx_sr')
-  return { sim, l, ally, hpBefore, sr }
+  const hot = !!((sim.rt(l).hots as Record<string, unknown> | undefined)?.[ally.id])
+  return { sim, l, ally, hpBefore, sr, hot }
 }
-
 export default (): Case[] => {
-  const { sim, l, ally, hpBefore, sr } = skillProbe()
+  const { sim, l, ally, hpBefore, sr, hot } = skillProbe()
 
   let firstLanded = 0
   let secondLanded = 0
@@ -37,6 +37,7 @@ export default (): Case[] => {
     t.ok('Survival Response applied to the healed ally', !!sr),
     t.ok('Skill heals the target', ally.hp > hpBefore, `${hpBefore} -> ${ally.hp}`),
     t.ok('Survival Response carries a Max HP increase', !!sr && sr.mods.some(m => m.stat === 'hpFlat' && m.value > 0)),
+    t.ok('Skill also applies the Talent HoT', hot),
     t.eq('E2: first debuff application is resisted', firstLanded, 0),
     t.eq('E2: second debuff application lands', secondLanded, 1),
   ]

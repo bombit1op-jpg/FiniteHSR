@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/100901-100907",
     "confidence": "interpreted",
-    "note": "Asta (Fire, Harmony). Basic 100901 Spectrum Beam (Sparks trace: 80% base chance to Burn for 3 turns). Skill 100902 Meteor Storm: 5 hits (6 at E1) distributed over enemies; each distinct enemy hit grants a Charging stack (+1 more if Fire-weak), cap 5, feeding the Talent Astrometry (all allies +ATK per stack). Ultimate 100904 Astral Blessing: all allies gain flat SPD for 2 turns. Trace Ignite: +18% Fire DMG to all allies while on field. Energy 120."
+    "note": "Asta (Fire, Harmony). Basic 100901 Spectrum Beam (Sparks trace: 80% base chance to Burn for 3 turns). Skill 100902 Meteor Storm: 5 hits (6 at E1) distributed over enemies; each distinct enemy hit grants a Charging stack (+1 more if Fire-weak), cap 5, feeding the Talent Astrometry (all allies +ATK per stack). Ultimate 100903 Astral Blessing: all allies gain flat SPD for 2 turns. Trace Ignite: +18% Fire DMG to all allies while on field. Energy 120."
   },
   "fixtures": [
     {
@@ -100,7 +100,7 @@
     {
       "id": "a_ult_action",
       "layer": "structure",
-      "claim": "Astral Blessing (100904) fires once Energy reaches 120 (energyMax harmony.ts:520).",
+      "claim": "Astral Blessing (100903) fires once Energy reaches 120 (energyMax harmony.ts:520).",
       "assertion": { "assert": "present", "of": { "type": "ABILITY_USED", "source": "Asta", "action": "ultimate" } }
     },
     {

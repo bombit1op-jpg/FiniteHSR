@@ -24,7 +24,9 @@ export const pelaKit: KitDef = {
     apply(sim, u) {
       const enemies = sim.livingEnemiesOf(u)
       if (!enemies.length) return
-      sim.hit(u, sim.rngPick(enemies), { type: 'basic', elem: 'Ice', mult: 0.8, label: 'Preemptive Strike' })
+      const bash = (t: Unit) => { if (isPelaDebuffed(t)) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 }) }
+      const bashc = () => sim.removeBuff(u, 'pela_a2')
+      sim.hit(u, sim.rngPick(enemies), { type: 'basic', elem: 'Ice', mult: 0.8, label: 'Preemptive Strike', onBeforeHit: bash, onAfterHit: bashc })
       for (const e of [...sim.livingEnemiesOf(u)])
         sim.applyDebuff(u, e, 1.0,
           () => sim.addBuff(e, { id: 'pela_tech', name: 'Preemptive Strike DEF↓', mods: [{ stat: 'defRed', value: 0.2 }], turns: 2 }),
@@ -48,11 +50,7 @@ export const pelaKit: KitDef = {
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (attacker.kitId !== 'pela' || attacker.dead) return
     if (dmgType === 'fua' || dmgType === 'dot' || dmgType === 'break' || dmgType === 'add') return
-    if (target.dead || target.side !== 'enemy') return
-    if (((ctx.eidolon as number) ?? 0) < 6) return
-    const hasDebuff = target.buffs.some(isDebuff)
-    if (!hasDebuff) return
-    sim.hit(attacker, target, { type: 'add', mult: 0.40, label: 'E6 Feeble Pursuit', noSeq: true })
+    pelaE6(sim, attacker, target, ctx)
   },
   onStart(sim, u) {
     // A4 The Secret Strategy: all allies EHR +10%
@@ -74,13 +72,16 @@ export const pelaKit: KitDef = {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       sim.log('Zone Suppression (energy +5)') // +5 from castUlt
+      const bash = (t: Unit) => { if (isPelaDebuffed(t)) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 }) }
+      const bashc = () => sim.removeBuff(u, 'pela_a2')
       for (const e of [...sim.livingEnemiesOf(u)]) {
-        sim.hit(u, e, { type: 'ult', mult: mult('pela', 'ult', lv.ult), toughDmg: 20, label: 'Zone of Suppression', canCrit: true })
+        sim.hit(u, e, { type: 'ult', mult: mult('pela', 'ult', lv.ult), toughDmg: 20, label: 'Zone of Suppression', canCrit: true, onBeforeHit: bash, onAfterHit: bashc })
         if (!e.dead) {
           // ult attr2: Exposed DEF-30..42% for 2 turns
           sim.applyDebuff(u, e, 1.0,
             () => sim.addBuff(e, { id: 'exposed', name: 'Zone Suppression DEF↓', mods: [{ stat: 'defRed', value: mult('pela', 'ult_a2', lv.ult) }], turns: 2 }),
             'Exposed')
+          pelaE6(sim, u, e, ctx)
         }
       }
       dataCollecting(sim, u, sim.units().filter(x => x.side === 'enemy'), lv.talent)
@@ -105,7 +106,7 @@ export const pelaKit: KitDef = {
       // A6 Wipe Out: +20% DMG on next attack after dispelling
       if (dispelled) sim.addBuff(u, { id: 'pela_a6', name: 'Wipe Out', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
       // A2 Bash: +20% DMG vs debuffed targets
-      const hasDebuffs = victim.buffs.some(isDebuff)
+      const hasDebuffs = isPelaDebuffed(victim)
       if (hasDebuffs) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
       sim.hit(u, victim, { type: 'skill', mult: mult('pela', 'skill', lv.skill), toughDmg: 20, label: 'Frostbite' })
       sim.removeBuff(u, 'pela_a2')
@@ -114,6 +115,7 @@ export const pelaKit: KitDef = {
         sim.applyDebuff(u, victim, 1.0,
           () => sim.addBuff(victim, { id: 'pela_e4', name: 'Full Analysis Ice RES↓', mods: [{ stat: 'resRed:Ice', value: 0.12 }], turns: 2, debuff: true }),
           'Ice RES Reduction')
+      pelaE6(sim, u, victim, ctx)
       dataCollecting(sim, u, [victim], lv.talent)
       return
     }
@@ -121,7 +123,7 @@ export const pelaKit: KitDef = {
     sim.gainEnergy(u, 20)
     const target = lowestHp(sim, u) ?? enemies[0]
     // A2 Bash: +20% DMG vs debuffed targets
-    const hasDebuffsBasic = target.buffs.some(isDebuff)
+    const hasDebuffsBasic = isPelaDebuffed(target)
     if (hasDebuffsBasic) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
     // two hits at 50% each
     sim.hit(u, target, { type: 'basic', mult: mult('pela', 'basic', lv.basic) * 0.5, toughDmg: 5, label: 'Frost Shot' })
@@ -130,6 +132,19 @@ export const pelaKit: KitDef = {
     sim.removeBuff(u, 'pela_a2')
     dataCollecting(sim, u, [target], lv.talent)
   },
+}
+
+function isPelaDebuffed(t: Unit): boolean {
+  return t.buffs.some(isDebuff) || t.dots.length > 0
+}
+
+function pelaE6(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
+  if (((ctx.eidolon as number) ?? 0) < 6) return
+  if (target.dead || target.side !== 'enemy') return
+  if (!isPelaDebuffed(target)) return
+  if (ctx.pelaE6Seq === sim.attackNo()) return
+  ctx.pelaE6Seq = sim.attackNo()
+  sim.hit(u, target, { type: 'add', mult: 0.40, label: 'E6 Feeble Pursuit', noSeq: true })
 }
 
 function dataCollecting(sim: SimApi, u: Unit, targets: Unit[], talentLv: number): void {
@@ -341,7 +356,6 @@ export const weltKit: KitDef = {
   },
   onStart(sim, u, ctx) {
     u.aggro = 100
-    ctx.wtHits = {}
     // A2 Retribution: +30 Energy at battle start
     sim.gainEnergy(u, 30)
     // A6 Punishment: effective EHR>40% → ATK+20% per 10% over, capped +80%
@@ -350,9 +364,6 @@ export const weltKit: KitDef = {
       const atkUp = Math.min(0.8, Math.floor((ehr - 0.4) / 0.1) * 0.2)
       sim.addBuff(u, { id: 'welt_a6', name: 'Punishment', mods: [{ stat: 'atkPct', value: atkUp }] })
     }
-  },
-  onTurnStart(_sim, u, ctx) {
-    ctx.wtHits = {}
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -379,9 +390,11 @@ export const weltKit: KitDef = {
         if (eid >= 4) wlMods.push({ stat: 'resAll', value: -0.30 })
         e6Hit(sim, u, e, { type: 'ult', mult: mult('welt', 'ult', lv.ult), toughDmg: 30, label: 'Synthetic Black Hole', split: [0.1, 0.9] }, ctx)
         if (!e.dead) {
-          // Imprison: immediate 12% delay (ult lv10) + SPD-10% for 1 turn; action-skip not modeled
-          sim.delay(e, 0.12)
-          sim.addBuff(e, { id: 'welt_imprison', name: 'Synthetic Black Hole SPD↓', mods: [{ stat: 'spdDown', value: 0.10 }], turns: 1, debuff: true })
+          // Imprison: 100% base chance, immediate 12% delay (ult lv10) + SPD-10% for 1 turn.
+          sim.applyDebuff(u, e, 1.0, () => {
+            sim.delay(e, 0.12)
+            sim.addBuff(e, { id: 'welt_imprison', name: 'Synthetic Black Hole SPD↓', mods: [{ stat: 'spdDown', value: 0.10 }], turns: 1, debuff: true })
+          }, 'Imprison', 'Imprisonment')
           // Weightless: DEF-40%, SPD-5%, attacked → 4% action delay
           sim.addBuff(e, {
             id: 'welt_weightless', name: 'Synthetic Black Hole DEF↓ SPD↓',
@@ -432,10 +445,11 @@ export const weltKit: KitDef = {
     if (!target.dead && target.side === 'enemy') {
       const wl = target.buffs.find(b => b.id === 'welt_weightless')
       if (wl) {
-        const hits = (ctx.wtHits as Record<string, number>) ?? {}
-        if ((hits[target.id] ?? 0) < 8) {
-          hits[target.id] = (hits[target.id] ?? 0) + 1
-          ctx.wtHits = hits
+        const trt = sim.rt(target)
+        const turn = sim.turnCount.get(target.id) ?? 0
+        if (trt.wtTurn !== turn) { trt.wtTurn = turn; trt.wtHits = 0 }
+        if (Number(trt.wtHits ?? 0) < 8) {
+          trt.wtHits = Number(trt.wtHits ?? 0) + 1
           sim.delay(target, wl.payload ?? 0.04)
         }
         // A2 Retribution: attacking a Weightless target → +10% DMG, stacks ×10, 2 turns
@@ -621,9 +635,9 @@ export const kafkaKit: KitDef = {
     }
   },
 
-  // A4 Plunder: enemy defeated while under Kafka's Shock → +5 Energy (own kill)
+  // A4 Plunder: enemy defeated while Shocked → +5 Energy (any Shock source)
   onKill(sim, u, victim, _ctx) {
-    if (victim.dots.some(d => d.kind === 'Shock' && (d as DoTWithSource).sourceUnit?.kitId === 'kafka')) {
+    if (victim.dots.some(d => d.kind === 'Shock')) {
       sim.gainEnergy(u, 5)
       sim.log('Kafka A4: +5 Energy (Shock kill)')
     }
@@ -632,7 +646,7 @@ export const kafkaKit: KitDef = {
   onAllyKill(sim, _killer, victim, _ctx) {
     const kafka = sim.allies('ally').find(x => x.kitId === 'kafka' && !x.dead)
     if (!kafka) return
-    if (victim.dots.some(d => d.kind === 'Shock' && (d as DoTWithSource).sourceUnit?.kitId === 'kafka')) {
+    if (victim.dots.some(d => d.kind === 'Shock')) {
       sim.gainEnergy(kafka, 5)
       sim.log('Kafka A4: +5 Energy (Shock kill)')
     }
@@ -670,6 +684,22 @@ function countDebuffs(target: Unit): number {
   return target.buffs.filter(isDebuff).length + target.dots.length
 }
 
+function bugId(stat: 'defRed' | 'spdDown' | 'atkPct'): string {
+  return stat === 'defRed' ? 'sw_bug_def' : stat === 'spdDown' ? 'sw_bug_spd' : 'sw_bug_atk'
+}
+
+/** Remove the previous implanted Weakness before re-implanting; only the latest is retained. */
+function clearImplant(sim: SimApi, sw: Unit, target: Unit): void {
+  const rt = sim.rt(sw) as KitRuntime & { swWeak?: Record<string, Elem> }
+  const oldElem = rt.swWeak?.[target.id]
+  for (const b of target.buffs.filter(b => b.id.startsWith('sw_weak_'))) sim.removeBuff(target, b.id)
+  if (!oldElem) return
+  const idx = target.weaknesses.indexOf(oldElem)
+  if (idx >= 0) target.weaknesses.splice(idx, 1)
+  if (target.weaknessTimers) delete target.weaknessTimers[oldElem]
+  delete rt.swWeak![target.id]
+}
+
 /** Talent "Awaiting System Response...": one of the 3 Bug types — ATK− (talent_a1), DEF− (talent_a2),
  *  SPD− (talent_a3). Enemy ATK is inert in sim (no enemy DMG output) → atkPct bug is decorative. */
 function bugRoll(sim: SimApi, lv: { talent: number }): { stat: 'defRed' | 'spdDown' | 'atkPct'; value: number } {
@@ -677,7 +707,7 @@ function bugRoll(sim: SimApi, lv: { talent: number }): { stat: 'defRed' | 'spdDo
   return [
     { stat: 'defRed' as const, value: mult('silverwolf', 'talent_a2', lv.talent) },
     { stat: 'spdDown' as const, value: mult('silverwolf', 'talent_a3', lv.talent) },
-    { stat: 'atkPct' as const, value: mult('silverwolf', 'talent_a1', lv.talent) },
+    { stat: 'atkPct' as const, value: -mult('silverwolf', 'talent_a1', lv.talent) },
   ][idx]
 }
 
@@ -689,7 +719,8 @@ function transferWeakness(sim: SimApi, sw: Unit, victim: Unit): void {
   const elem = map[victim.id]
   if (!elem) return
   delete map[victim.id]
-  const candidates = sim.livingEnemiesOf(sw).filter(e => e !== victim && !e.weaknesses.includes(elem))
+  if (!victim.weaknesses.includes(elem)) return
+  const candidates = sim.livingEnemiesOf(sw).filter(e => e !== victim && !map[e.id] && !e.weaknesses.includes(elem))
   if (!candidates.length) return
   candidates.sort((a, b) => (b.rank === 'elite' || b.rank === 'boss' ? 1 : 0) - (a.rank === 'elite' || a.rank === 'boss' ? 1 : 0))
   const t = candidates[0]
@@ -733,21 +764,21 @@ export const silverwolfKit: KitDef = {
       sim.hitAoe(u, { type: 'basic', elem: 'Quantum', mult: 0.8, toughDmg: 10, pierceRatio: 1, label: 'Force Quit Program' })
     },
   },
-  onStart(sim, u, ctx) {
-    const eid = (ctx.eidolon as number) ?? 0
+  onStart(sim, u, _ctx) {
     // A4: +20 Energy at battle start
     sim.gainEnergy(u, 20)
     // A6: +10% ATK per 10% EHR, up to 50%
     const ehr = (u.base.ehr ?? 0) + buffSum(u.buffs, 'ehr')
     const bonus = Math.min(0.5, Math.floor(ehr / 0.1) * 0.1)
     if (bonus > 0) sim.addBuff(u, { id: 'sw_a6', name: `A6 ATK+${Math.round(bonus * 100)}%`, mods: [{ stat: 'atkPct', value: bonus }] })
-    // E2 "Zombie Network": enemy enters combat → DMG taken +20%
-    if (eid >= 2) {
-      for (const e of sim.livingEnemiesOf(u)) {
-        sim.addBuff(e, { id: 'sw_e2', name: 'Zombie Network DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.2 }], turns: 999 })
-      }
-      sim.log('E2: enemy DMG taken +20%')
+  },
+  onWaveStart(sim, u, ctx) {
+    // E2 "Zombie Network": every enemy entering combat takes +20% DMG (initial and later waves).
+    if (((ctx.eidolon as number) ?? 0) < 2) return
+    for (const e of sim.livingEnemiesOf(u)) {
+      sim.addBuff(e, { id: 'sw_e2', name: 'Zombie Network DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.2 }], turns: 999 })
     }
+    sim.log('E2: enemy DMG taken +20%')
   },
   onTurnStart(sim, u) {
     // A4: +5 Energy when her own turn starts
@@ -764,12 +795,18 @@ export const silverwolfKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const isSw = attacker.kitId === 'silverwolf' && !attacker.dead
     if (!isSw && eid < 2) return
+    // "After every attack" / "when an enemy gets attacked": one Bug roll per target per attack.
+    const act = sim.attackAct()
+    if (ctx.swBugAct !== act) { ctx.swBugAct = act; ctx.swBugTargets = new Set<string>() }
+    const seen = ctx.swBugTargets as Set<string>
+    if (seen.has(target.id)) return
+    seen.add(target.id)
     const lv = levelsOf(ctx)
     const chance = isSw ? mult('silverwolf', 'talent', lv.talent) : 1.0
     const statOf = bugRoll(sim, lv)
     const src = isSw ? attacker : (sim.allies('ally').find(u => u.kitId === 'silverwolf' && !u.dead) ?? attacker)
     sim.applyDebuff(src, target, chance, () => {
-      sim.addBuff(target, { id: 'sw_bug', name: `Bug (${statOf.stat === 'spdDown' ? 'SPD↓' : 'DEF↓'})`, mods: [statOf], turns: 4 })
+      sim.addBuff(target, { id: bugId(statOf.stat), name: `Bug (${statOf.stat === 'spdDown' ? 'SPD↓' : statOf.stat === 'atkPct' ? 'ATK↓' : 'DEF↓'})`, mods: [statOf], turns: 4, debuff: true })
     }, 'Bug')
   },
   // Trace Generate: on any enemy Weakness break, 100% base chance to implant a random Bug
@@ -780,8 +817,19 @@ export const silverwolfKit: KitDef = {
     const lv = levelsOf(ctx)
     const statOf = bugRoll(sim, lv)
     sim.applyDebuff(sw, target, 1.0, () => {
-      sim.addBuff(target, { id: 'sw_bug', name: `Bug (${statOf.stat === 'spdDown' ? 'SPD↓' : statOf.stat === 'atkPct' ? 'ATK↓' : 'DEF↓'})`, mods: [statOf], turns: 4 })
+      sim.addBuff(target, { id: bugId(statOf.stat), name: `Bug (${statOf.stat === 'spdDown' ? 'SPD↓' : statOf.stat === 'atkPct' ? 'ATK↓' : 'DEF↓'})`, mods: [statOf], turns: 4, debuff: true })
     }, 'Bug (break)')
+  },
+  onBuffExpire(sim, target, buff, ctx) {
+    if (!buff.id.startsWith('sw_weak_')) return
+    const sw = sim.allies('ally').find(x => x.kitId === 'silverwolf' && !x.dead)
+    if (!sw) return
+    const rt = sim.rt(sw) as KitRuntime & { swWeak?: Record<string, Elem> }
+    if (rt.swWeak) delete rt.swWeak[target.id]
+    const elem = buff.id.slice('sw_weak_'.length) as Elem
+    const idx = target.weaknesses.indexOf(elem)
+    if (idx >= 0) target.weaknesses.splice(idx, 1)
+    if (target.weaknessTimers) delete target.weaknessTimers[elem]
   },
   onKill(sim, u, victim, ctx) {
     if (victim.side !== 'enemy') return
@@ -830,10 +878,10 @@ export const silverwolfKit: KitDef = {
       // Weakness implant (base chance #2, scales 0.8→1.2; one per enemy ever)
       const elem = implantElem(sim, u, primary) as Elem
       const weakChance = mult('silverwolf', 'skill_a2', lv.skill)
-      const already = primary.buffs.some(b => b.id.startsWith('sw_weak_'))
       // Skill desc 1100602: implant reduces the enemy's RES to that Type (#4) for #3 turn(s) — only when the
       // Weakness isn't already present; then (independent) further All-Type RES↓ #6 for #7 turns at #5 base chance.
-      if (!primary.weaknesses.includes(elem) && !already) {
+      if (!primary.weaknesses.includes(elem)) {
+        clearImplant(sim, u, primary)
         const turns = mult('silverwolf', 'skill_a5', lv.skill)
         sim.applyDebuff(u, primary, weakChance, () => {
           sim.applyWeakness(u, primary, elem, turns)
@@ -871,10 +919,14 @@ function refreshFightingBuff(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 
 /** adds Fighting Will stacks; A4 trace: +3 Energy per stack obtained */
 function addFighting(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
-  ctx.fighting = Math.min(4, fighting(ctx) + n)
+  const before = fighting(ctx)
+  ctx.fighting = Math.min(4, before + n)
   refreshFightingBuff(sim, u, ctx)
-  sim.gainEnergy(u, 3 * n)
-  sim.log(`Luka A4: +${3 * n} Energy`)
+  const gained = (ctx.fighting as number) - before
+  if (gained > 0) {
+    sim.gainEnergy(u, 3 * gained)
+    sim.log(`Luka A4: +${3 * gained} Energy`)
+  }
 }
 
 function consumeFighting(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
@@ -1779,10 +1831,13 @@ export const sampoKit: KitDef = {
     if (u) infectiousEnthusiasm(sim, u, victim, levelsOf(ctx), (ctx.eidolon as number) ?? 0)
   },
 
-  // A4 Spice Up: enemies carrying Wind Shear deal 15% less DMG to Sampo (one enemy acts per turn)
+  // A4 Spice Up: an enemy carrying Wind Shear deals 15% less DMG to Sampo during its turn.
   onEnemyTurnStart(sim, u, enemy, _ctx) {
     if (enemy.dots.some(d => d.kind === 'WindShear'))
       sim.addBuff(u, { id: 'sampo_a4', name: 'Spice Up', mods: [{ stat: 'mitigation', value: 0.15 }], turns: 1 })
+  },
+  onEnemyTurnEnd(sim, u, _enemy, _ctx) {
+    sim.removeBuff(u, 'sampo_a4')
   },
 }
 

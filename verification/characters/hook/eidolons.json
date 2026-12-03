@@ -373,7 +373,7 @@
     {
       "id": "hook_e4_spread_e4_e6",
       "layer": "interactions",
-      "claim": "E4: Talent Burn also hits adjacent enemies (Oil to the Flames 6 -> 8 instances).",
+      "claim": "E4: Talent trigger also applies Burn to adjacent enemies; Oil to the Flames instances remain 6.",
       "fixtures": [
         "e4",
         "e5",

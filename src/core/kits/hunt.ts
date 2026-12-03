@@ -35,9 +35,11 @@ function e1Clean(sim: SimApi, u: Unit, t: Unit): void {
  *  `label` distinguishes a paid cast, the extra-turn cast, and the free ≤50%-HP auto cast. */
 function castSheathedBlade(sim: SimApi, u: Unit, t: Unit, lv: AbilityLevels, eid: number, label: string): void {
   sim.addBuff(u, { id: 'seele_spd', name: 'Resurgence', mods: [{ stat: 'spdPct', value: 0.25 }], turns: 3, maxStacks: eid >= 2 ? 2 : 1 })
-  e1Apply(sim, u, t, eid)
-  sim.hit(u, t, { type: 'skill', mult: mult('seele', 'skill', lv.skill), toughDmg: 20, label, split: [0.2, 0.1, 0.1, 0.6] })
-  e1Clean(sim, u, t)
+  sim.hit(u, t, {
+    type: 'skill', mult: mult('seele', 'skill', lv.skill), toughDmg: 20, label, split: [0.2, 0.1, 0.1, 0.6],
+    onBeforeHit: (x) => e1Apply(sim, u, x, eid),
+    onAfterHit: (x) => e1Clean(sim, u, x),
+  })
 }
 
 export function lowestHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
@@ -64,6 +66,7 @@ export const seeleKit: KitDef = {
       const lv = levelsOf(ctx)
       const enemies = sim.livingEnemiesOf(u)
       if (!enemies.length) return
+      enterAmplification(sim, u, lv)
       sim.hit(u, sim.rngPick(enemies), { type: 'skill', mult: mult('seele', 'skill', lv.skill), elem: 'Quantum', forceCrit: true, toughDmg: 20, label: 'Phantom Illusion' })
     },
   },
@@ -117,9 +120,11 @@ export const seeleKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     const t = pickTarget(sim, u)!
-    e1Apply(sim, u, t, eid)
-    sim.hit(u, t, { type: 'basic', mult: mult('seele', 'basic', lv.basic), toughDmg: 10, label: 'Thwack', split: [0.3, 0.7] })
-    e1Clean(sim, u, t)
+    sim.hit(u, t, {
+      type: 'basic', mult: mult('seele', 'basic', lv.basic), toughDmg: 10, label: 'Thwack', split: [0.3, 0.7],
+      onBeforeHit: (x) => e1Apply(sim, u, x, eid),
+      onAfterHit: (x) => e1Clean(sim, u, x),
+    })
     sim.advance(u, 0.20)
   },
 
@@ -171,6 +176,20 @@ export const seeleKit: KitDef = {
     if (!sim.hasBuff(u, 'amplif')) enterAmplification(sim, u, levelsOf(ctx))
     if (sim.livingEnemiesOf(u).length) sim.grantExtraTurn(u)
   },
+  onAllyKill(sim, killer, victim, ctx) {
+    // E6: a Butterfly Flurry target defeated by another unit also triggers Resurgence.
+    if (!victim.buffs.some(b => b.id === 'seele_e6')) return
+    const seele = findSeele(sim)
+    if (!seele || seele.id === killer.id) return
+    const rt = sim.rt(seele)
+    if (rt.inExtraTurn) return
+    if (!sim.hasBuff(seele, 'amplif')) enterAmplification(sim, seele, levelsOf(ctx))
+    if (sim.livingEnemiesOf(seele).length) sim.grantExtraTurn(seele)
+  },
+  onUnitDeath(sim, _u, _ctx) {
+    // E6: Seele knocked down → clear Butterfly Flurry from enemies.
+    for (const e of sim.allies('enemy')) sim.removeBuff(e, 'seele_e6')
+  },
 }
 
 
@@ -217,6 +236,7 @@ decide(sim, u, ctx) {
     if (!enemies.length) return
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
+    ctx.danhengTurnAction = action.kind
     const target = manualTarget(sim, action, enemies[0])
 
     // E1: +12% CRIT Rate vs targets at ≥50% HP
@@ -280,14 +300,17 @@ decide(sim, u, ctx) {
     else if (!low && sim.hasBuff(target, 'danheng_a2')) sim.removeBuff(target, 'danheng_a2')
   },
 
-  // Talent Wild Wind: an ally's ability makes Dan Heng's next attack Wind RES PEN up
-  onAllyTurnStart(sim, ally, ctx) {
-    if (ally.id === (findDanHeng(sim)?.id)) return
+  // Talent Superiority of Reach: an ally's ability that targets Dan Heng arms his next attack
+  onAllyTargeted(sim, target, _caster, ctx) {
+    if (target.id !== findDanHeng(sim)?.id) return
     grantTalent(sim, ctx)
   },
-  onAllyUlt(sim, ally, ctx) {
-    if (ally.kind !== 'char') return
-    grantTalent(sim, ctx)
+  onTurnEnd(_sim, _u, ctx) {
+    const started = ctx.danhengTurnAction === 'basic' || ctx.danhengTurnAction === 'skill'
+    ctx.danhengTurnAction = undefined
+    if (started) return
+    const cd = Number(ctx.danhengTalentCd ?? 0)
+    if (cd > 0) ctx.danhengTalentCd = cd - 1
   },
 
   // E4: Ultimate kill → act again
@@ -299,7 +322,8 @@ decide(sim, u, ctx) {
 
 function grantTalent(sim: SimApi, ctx: KitRuntime): void {
   const dh = findDanHeng(sim)
-  if (!dh) return
+  if (!dh || Number(ctx.danhengTalentCd ?? 0) > 0) return
+  ctx.danhengTalentCd = ((ctx.eidolon as number) ?? 0) >= 2 ? 1 : 2
   sim.addBuff(dh, {
     id: 'danheng_talent', name: 'Superiority of Reach',
     mods: [{ stat: 'resPen:Wind', value: mult('danheng', 'talent', levelsOf(ctx).talent) }], turns: 1,
@@ -444,7 +468,8 @@ export const topazKit: KitDef = {
     // `eff(nb).atk` already resolves the wearer's live ATK — and `hitDigit` merges the wearer's
     // whole buff list in, which is what picks up owner atk buffs AND Numby's own direct buffs.
     // Do NOT pass `statValue` here: it would bypass the merge and ignore buffs aimed at Numby.
-    sim.hit(nb, target, { type: 'fua', mult: numbyMult, toughDmg: 10, label: 'Numby', split: [1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7] })
+    const split = wind ? [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.3] : [1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7]
+    sim.hit(nb, target, { type: 'fua', mult: numbyMult, toughDmg: 10, label: 'Numby', split })
     const trt = sim.rt(owner) as Record<string, unknown>
     if (trt.numbyTech) { sim.gainEnergy(owner, trt.numbyTech as number); trt.numbyTech = 0; sim.log('Topaz Technique: Numby first attack → +60 Energy') }
     if (fireWeak) sim.removeBuff(nb, 'topaz_a4')
@@ -1474,8 +1499,7 @@ export const archerKit: KitDef = {
       if (u.energy < ULT_COST) return
       u.energy = 0
       const t = manualTarget(sim, action, enemies[0])
-      let m = mult('archer', 'ult', lv.ult)
-      if (eid >= 4) m *= 2.5 // E4 The Unsung Life: Ultimate DMG +150%
+      const m = mult('archer', 'ult', lv.ult)
       sim.hit(u, t, { type: 'ult', mult: m, elem: 'Quantum', toughDmg: 20, label: 'Unlimited Blade Works', split: [0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.44] })
       // +2 Charge (cap #3=4)
       const cap = mult('archer', 'ult_a3', lv.ult)
@@ -1483,15 +1507,18 @@ export const archerKit: KitDef = {
       // E2: Quantum RES -20% + Quantum weakness 2t
       if (eid >= 2) {
         sim.applyWeakness(u, t, 'Quantum', 2)
-        sim.addBuff(t, { id: 'archer_e2', name: 'The Unfulfilled Happiness Quantum Taken+', mods: [{ stat: 'vuln:Quantum', value: 0.2 }], turns: 2 })
+        sim.addBuff(t, { id: 'archer_e2', name: 'The Unfulfilled Happiness Quantum RES-', mods: [{ stat: 'resRed:Quantum', value: 0.2 }], turns: 2 })
       }
       sim.log(`${u.name} UBW, Charge ${ctx.charge}`)
       return
     }
 
     if (action.kind === 'skill' && ctx.inCC && sim.sp() < 2) {
+      // Raw 101502: exit Circuit Connection when the next 2-SP Skill cannot be paid.
+      // Basic ATK is forbidden in CC, so the turn ends here instead of falling through.
       ctx.inCC = false
       ctx.ccStacks = 0
+      return
     }
     if (action.kind === 'skill' && sim.spendSp(2)) {
       // Canon 101502: every use consumes 2 SP; combo exits when SP cannot pay the next use.
@@ -1505,10 +1532,13 @@ export const archerKit: KitDef = {
       // Skill DMG boost per CC stack (cap a3, +1 E6)
       const capSt = mult('archer', 'skill_a3', lv.skill) + (eid >= 6 ? 1 : 0)
       const nStack = Math.min(capSt, ctx.ccStacks as number)
-      let m = mult('archer', 'skill', lv.skill) * (1 + mult('archer', 'skill_a2', lv.skill) * nStack)
+      const m = mult('archer', 'skill', lv.skill)
+      const ccBoost = mult('archer', 'skill_a2', lv.skill) * nStack
+      if (ccBoost > 0) sim.addBuff(u, { id: 'archer_cc', name: 'Circuit Connection Skill DMG+', mods: [{ stat: 'boost:skill', value: ccBoost }], turns: 1 })
       if (eid >= 6) sim.addBuff(u, { id: 'archer_e6d', name: 'The Endless Pilgrimage', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: 1 })
       sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'skill', mult: m, elem: 'Quantum', toughDmg: 15, label: 'Caladbolg II' })
-      if (eid >= 6) u.buffs = u.buffs.filter(b => b.id !== 'archer_e6d')
+      if (ccBoost > 0) sim.removeBuff(u, 'archer_cc')
+      if (eid >= 6) sim.removeBuff(u, 'archer_e6d')
       ctx.ccStacks = Math.min(capSt, ((ctx.ccStacks as number) ?? 0) + 1)
       ctx.ccUses = ((ctx.ccUses as number) ?? 0) + 1
       // E1: 3 Skills within one turn → +2 SP for allies
@@ -1529,9 +1559,11 @@ export const archerKit: KitDef = {
     sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('archer', 'basic', lv.basic), elem: 'Quantum', toughDmg: 10, label: 'Kanshou and Bakuya', split: [0.3, 0.35, 0.35] })
   },
 
-  onStart(sim, _u, ctx) {
+  onStart(sim, u, ctx) {
     // A2 Hero of Justice: +1 Charge at combat start
     ctx.charge = 1
+    // E4 The Unsung Life: Ultimate DMG +150% (DMG Boost, additive with other boosts)
+    if (((ctx.eidolon as number) ?? 0) >= 4) sim.addBuff(u, { id: 'archer_e4', name: 'The Unsung Life', mods: [{ stat: 'boost:ult', value: 1.5 }], turns: 999 })
     ctx.inCC = false
     ctx.ccUses = 0
     ctx.ccStacks = 0
@@ -1555,9 +1587,10 @@ export const archerKit: KitDef = {
     ctx.skillsThisTurn = 0
     // E6: turn start → recover 1 Skill Point
     if (((ctx.eidolon as number) ?? 0) >= 6) sim.gainSp(1)
-    // Circuit Connection ends when SP is insufficient for next Skill
-    if (ctx.inCC && sim.sp() < 1) {
+    // Circuit Connection ends when the next 2-SP Skill cannot be paid.
+    if (ctx.inCC && sim.sp() < 2) {
       ctx.inCC = false
+      ctx.ccStacks = 0
     }
   },
 
@@ -1575,13 +1608,14 @@ export const archerKit: KitDef = {
     const seq = sim.attackNo()
     if (ctx.eyeSeq === seq) return
     ctx.eyeSeq = seq
-    ctx.charge = (ctx.charge as number) - 1
     const lv = levelsOf(ctx)
     let t = target
     if (t.dead) {
       const ts = sim.livingEnemiesOf(archer)
+      if (!ts.length) return
       t = sim.rngPick(ts)
     }
+    ctx.charge = (ctx.charge as number) - 1
     sim.hit(archer, t, { type: 'fua', mult: mult('archer', 'talent', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Mind\'s Eye FUA' })
     sim.gainSp(1)
     sim.log(`${archer.name} Mind's Eye FUA (+1 SP), Charge ${ctx.charge}`)
@@ -1838,7 +1872,7 @@ function applyGuileless(sim: SimApi, u: Unit): void {
   else if (!low && sim.hasBuff(u, 'sushang_a1')) sim.removeBuff(u, 'sushang_a1')
 }
 
-/** Talent Dancing Blade: any enemy Weakness-Broken on field → SPD up 2 turns (re-gated each Sushang turn).
+/** Talent Dancing Blade: any enemy Weakness-Broken on field → SPD up 2 turns.
  *  `force` = E6 start stack, granted regardless of the break condition. */
 function applyDancingBlade(sim: SimApi, u: Unit, lv: AbilityLevels, eid: number, force = false): void {
   if (!force && !anyBroken(sim, u)) return
@@ -1848,6 +1882,14 @@ function applyDancingBlade(sim: SimApi, u: Unit, lv: AbilityLevels, eid: number,
     turns: mult('sushang', 'talent_a2', lv.talent),
     maxStacks: eid >= 6 ? 2 : undefined,
   })
+}
+
+/** Turn-start re-gate refreshes the duration; only a real Weakness Break adds an E6 stack. */
+function refreshDancingBlade(sim: SimApi, u: Unit, lv: AbilityLevels, eid: number): void {
+  if (!anyBroken(sim, u)) return
+  const b = u.buffs.find(x => x.id === 'sushang_db')
+  if (!b) { applyDancingBlade(sim, u, lv, eid); return }
+  b.turns = mult('sushang', 'talent_a2', lv.talent)
 }
 
 export const sushangKit: KitDef = {
@@ -1880,7 +1922,7 @@ export const sushangKit: KitDef = {
 
   onTurnStart(sim, u, ctx) {
     applyGuileless(sim, u)
-    applyDancingBlade(sim, u, levelsOf(ctx), (ctx.eidolon as number) ?? 0)
+    refreshDancingBlade(sim, u, levelsOf(ctx), (ctx.eidolon as number) ?? 0)
   },
 
   // A1 Guileless re-gate: the hit that takes her under 50% turns the aspect on.
@@ -1954,10 +1996,11 @@ export const sushangKit: KitDef = {
             const st = Math.min(MAX_SS, ((rt.ssStacks as number) ?? 0) + 1)
             rt.ssStacks = st
             const bonus = 1 + 0.02 * st
-            sim.hit(u, t, {
+            const extraDmg = sim.hit(u, t, {
           type: 'add', noSeq: true, mult: mult('sushang', 'skill_a2', lv.skill) * mult('sushang', 'ult_a3', lv.ult) * bonus,
           toughDmg: 0, label: 'Sword Stance (extra)',
             })
+            if (eid >= 2 && extraDmg > 0) sim.addBuff(u, { id: 'sushang_e2', name: 'Refine in Toil', mods: [{ stat: 'mitigation', value: 0.2 }], turns: 1 })
           }
         }
       }

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/110101-110107",
     "confidence": "interpreted",
-    "note": "Bronya (Wind, Harmony). Basic 110101 Windrider Bullet (guaranteed CRIT via trace), then self-advances via Talent Leading the Way. Skill 110102 Combat Redeployment: target ally +DMG (1 turn) and immediate action. Ultimate 110104 The Belobog March: all allies +ATK% and +CRIT DMG. A4 Battlefield: +20% DEF all allies, 2 turns. A6 Military Might: +10% DMG all allies. Energy 120."
+    "note": "Bronya (Wind, Harmony). Basic 110101 Windrider Bullet (guaranteed CRIT via trace), then self-advances via Talent Leading the Way. Skill 110102 Combat Redeployment: target ally +DMG (1 turn) and immediate action. Ultimate 110103 The Belobog March: all allies +ATK% and +CRIT DMG. A4 Battlefield: +20% DEF all allies, 2 turns. A6 Military Might: +10% DMG all allies. Energy 120."
   },
   "fixtures": [
     {
@@ -115,7 +115,7 @@
     {
       "id": "b_ult_action",
       "layer": "structure",
-      "claim": "The Belobog March (110104) fires once Energy reaches 120 (energyMax harmony.ts:16).",
+      "claim": "The Belobog March (110103) fires once Energy reaches 120 (energyMax harmony.ts:16).",
       "assertion": { "assert": "present", "of": { "type": "ABILITY_USED", "source": "Bronya", "action": "ultimate" } }
     },
     {

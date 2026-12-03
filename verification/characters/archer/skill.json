@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/101501+101502+101503 + bonus_abilities + ranks",
     "confidence": "verified",
-    "note": "Basic/Skill Kanshou and Bakuya (101501): Notes — DMG dealt in 3 hits, distribution 30/35/35. Skill Caladbolg II: Fake Spiral Sword (101502): #1 L10 = 360% of ATK; DMG increases by #2 = 100% per stack, up to #3 = 2 stacks; Notes — this Skill consumes 2 SP. Ultimate Unlimited Blade Works (101503): #1 L10 = 1000% of ATK, gains #2 = 2 Charge per cast up to #3 = 4; Notes — DMG dealt in 15 hits, distribution 4% x 14 + 44%. Energy limit 130 (standard)."
+    "note": "Basic Kanshou and Bakuya (101501): 3 hits, distribution 30/35/35. Skill Caladbolg II: Fake Spiral Sword (101502): #1 L10 = 360% of ATK; DMG dealt by Skill increases by #2 = 100% per stack, up to #3 = 2 stacks, as a DMG Boost; consumes 2 SP per use. Ultimate Unlimited Blade Works (101503): #1 L10 = 1000% of ATK, gains #2 = 2 Charge up to #3 = 4; 15 hits, distribution 4% x 14 + 44%. Energy limit sp_need = 220."
   },
   "fixtures": [
     {
@@ -129,7 +129,7 @@
         "archer-3c"
       ],
       "layer": "structure",
-      "claim": "Unlimited Blade Works (101503) is Archer's Ultimate; the fixture runs 2 UBW casts (30 hits). Only the scheduled one emits ABILITY_USED — the other auto-cast rides a Circuit Connection extra turn (grantExtraTurn actions stay ACTION/ABILITY-silent), so ABILITY_USED ultimate counts 1.",
+      "claim": "Unlimited Blade Works (101503) is Archer Ultimate; the fixture observes one scheduled ABILITY_USED ultimate (220 Energy).",
       "assertion": {
         "assert": "count",
         "of": {
@@ -328,7 +328,7 @@
         "archer-3c"
       ],
       "layer": "structure",
-      "claim": "Caladbolg II consumes 2 Skill Points per combo start (canon 101502 Notes: 'this Skill consumes 2 SP'); chained re-casts within the on-going Circuit Connection combo cast free. Solo Archer sustains 3 paying combos => 3 SP_LOSS events of n=2 = 6 SP total.",
+      "claim": "Caladbolg II consumes 2 Skill Points per use (canon 101502); solo Archer pays 3 combos = 3 SP_LOSS events of n=2 = 6 SP total.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -363,7 +363,7 @@
         "archer-3c"
       ],
       "layer": "parameters",
-      "claim": "Archer's Ultimate uses the standard Energy ladder (220 max); this rotation regenerates exactly 335 Energy (chained Skill uses pay 30 each, basics 20).",
+      "claim": "Archer Ultimate uses the standard 220 Energy ladder (sp_need 220); this rotation regenerates exactly 245 Energy.",
       "assertion": {
         "assert": "energy",
         "who": "Archer",

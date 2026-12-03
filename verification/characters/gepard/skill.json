@@ -3,9 +3,9 @@
   "slot": "skill",
   "canon": {
     "source": "dataset",
-    "ref": "characters.json#/skills/110401+110402+110403+110404 + bonus_abilities (Grit, Untold Reasons, Unshakable Faith)",
+    "ref": "characters.json#/skills/110401+110402+110403+110404 + bonus_abilities (Integrity, Commander, Grit)",
     "confidence": "verified",
-    "note": "Basic Fist of Conviction (110401) 100% total at L6 (ladder tops at 140% L10), 50/50 split. Skill Daunting Smite (110402) deals #1 = 200% (L10) Physical DMG to one enemy in a 15/35/50 three-hit split, with #2 = 65% base chance to Freeze for #3 = 1 turn; on Frozen targets deals #4 = 60% of Gepard's ATK as Additional DMG. Ultimate Bracing Astral Bulwark (110403) grants the team a Shield = #1 = 45% of Gepard's DEF + #3 = 600, lasting #2 = 3 turns; it deals no damage. Energy limit 100. BA1 Grit: at turn start, DMG taken −# = 35% of Gepard's DEF as ATK bonus... (engine: atkFlat refresh from current DEF)."
+    "note": "Basic Fist of Conviction (110401) 100% total at L6 (ladder tops at 140% L10), 50/50 split. Skill Daunting Smite (110402) deals #1 = 200% (L10) Ice DMG to one enemy in a 15/35/50 three-hit split, with #2 = 65% base chance to Freeze for #3 = 1 turn; on Frozen targets deals #4 = 60% of Gepard's ATK as Additional DMG. Ultimate Enduring Bulwark (110403) grants the team a Shield = #1 = 45% of Gepard's DEF + #3 = 600, lasting #2 = 3 turns; it deals no damage. Energy limit 100. A3 Grit: at turn start, ATK +35% of current DEF (engine: atkFlat refresh from current DEF)."
   },
   "fixtures": [
     {

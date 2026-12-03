@@ -446,6 +446,11 @@ export const gepardKit: KitDef = {
     sim.addBuff(u, { id: 'gepard_a2', name: 'Grit', mods: [{ stat: 'atkFlat', value: Math.floor(sim.effDef(u) * 0.35) }] })
   },
 
+  onUnitDeath(sim, _u, _ctx) {
+    // E4 Faith Moves Mountains is "while Gepard is in battle".
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'gepard_e4')
+  },
+
   // Frozen enemies take Gepard's Ice Additional DMG at their turn start; E2 lands on unfreeze
   onFrozenTurn(sim, target) {
     const frozen = target.dots.find(d => d.kind === 'Freeze') as DoTWithSource_gepard | undefined
@@ -458,7 +463,7 @@ export const gepardKit: KitDef = {
     sim.hit(frozen.sourceUnit, target, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
   },
 
-  onAllyHit(sim, attacker, target, _dmg, ctx) {
+  onAllyHpLoss(sim, _u, target, _amt, ctx) {
     if (target.kitId !== 'gepard') return
     if (target.hp > 0) return
     if (ctx.gepard_revived) return

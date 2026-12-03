@@ -23,8 +23,33 @@ export default (): Case[] => {
   const spBefore = sim.sp()
   sim.kits.get('natasha')!.perform(sim, n, { kind: 'skill' }, sim.rt(n))
 
+  const talent = prepareBattle({
+    team: [
+      { kitId: 'natasha', stats: { hp: 5000, atk: 1000, def: 800, spd: 100 }, eidolon: 2 },
+      { kitId: 'bronya', stats: { hp: 5000, atk: 1000, def: 800, spd: 90 } },
+      { kitId: 'seele', stats: { hp: 5000, atk: 1000, def: 800, spd: 110 } },
+    ],
+    enemy: { name: 'C27 Talent Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  talent.initBattle()
+  const tn = talent.roster.find(u => u.kitId === 'natasha')!
+  const tb = talent.roster.find(u => u.kitId === 'bronya')!
+  const ts = talent.roster.find(u => u.kitId === 'seele')!
+  tb.hp = Math.floor(tb.maxHp * 0.2)
+  tn.energy = tn.maxEnergy
+  talent.kits.get('natasha')!.perform(talent, tn, { kind: 'ult' }, talent.rt(tn))
+  const heals = talent.logger.events.filter(e => e.type === 'HEAL_APPLIED') as Array<{ target: string; payload?: { ohb?: number } }>
+  const woundedOhb = heals.find(e => e.target === tb.name)?.payload?.ohb ?? 0
+  const healthyOhb = heals.find(e => e.target === ts.name)?.payload?.ohb ?? 0
+  const beforeHot = talent.logger.events.filter(e => e.type === 'HEAL_APPLIED' && e.target === tb.name).length
+  talent.turnPrologue(tb)
+  const afterHot = talent.logger.events.filter(e => e.type === 'HEAL_APPLIED' && e.target === tb.name).length
   return [
     t.ok('Soothe: Skill dispels a debuff from the healed ally', !sim.hasBuff(ally, 'c27_debuff')),
     t.eq('Skill costs 1 Skill Point', sim.sp(), spBefore - 1),
+    t.ok('Innervation applies to a ≤30% heal target', woundedOhb > 0.1),
+    t.near('Innervation does not buff a healthy heal target', healthyOhb, 0.1, 1e-9),
+    t.ok('E2 HoT heals the low-HP ally at turn start', afterHot > beforeHot),
   ]
 }

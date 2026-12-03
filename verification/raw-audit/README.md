@@ -17,7 +17,7 @@ with raw-data checks rendered through the same `BattleLogger` used by the site.
 
 ## Status
 
-C01 March 7th is verified; the rest are `pending`. Re-verify kit by kit. When raw text
+C01 March 7th, C02 Dan Heng, C03 Himeko, C04 Welt, C05 Kafka, C06 Silver Wolf, C07 Arlan, C08 Asta, C09 Herta, C10 Saber, C11 Archer, C12 Bronya, C13 Seele, C14 Serval, C15 Gepard, C16 Natasha, C17 Pela, C18 Clara, C19 Sampo, C20 Hook, C21 Lynx, C22 Luka, C23 Topaz & Numby, C24 Qingque, C25 Tingyun, C26 Luocha, C27 Jing Yuan, C28 Blade, C29 Sushang, and C30 Yukong are verified; the rest are `pending`. Re-verify kit by kit. When raw text
 contradicts an existing spec/fixture, rewrite the spec and its trace; never keep a hybrid.
 
 ## Output format

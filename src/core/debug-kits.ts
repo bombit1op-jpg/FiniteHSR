@@ -633,7 +633,7 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
   chk(sim, 'bronya', 'base=PROG', !!kb && kb.hp === 1241 && kb.atk === 582 && kb.def === 533 && kb.spd === 99)
   chk(sim, 'bronya', 'energyMax 120', kitById('bronya')?.energyMax === 120)
   chk(sim, 'bronya', 'Ult +5 EN log', sim.logLines.some(l => /The Belobog March/.test(l) && /energy \+5/.test(l)))
-  chk(sim, 'bronya', 'E4 FUA +5 EN log', sim.logLines.some(l => /E4 Take by Surprise/.test(l) && /energy \+5/.test(l)))
+  chk(sim, 'bronya', 'E4 Take by Surprise log', sim.logLines.some(l => /E4 Take by Surprise/.test(l)))
   chk(sim, 'bronya', 'E4 FUA fired', bk('Take by Surprise (FUA)') || sim.logLines.some(l => l.includes('Take by Surprise (FUA)')))
   chk(sim, 'bronya', 'E6 dmg 2t', sim.buffLog.some(e => e.id === 'bronya_dmg' && e.turns === 2))
 }
@@ -1124,12 +1124,12 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
     'Ульт': () => sk('Ethereal Dream'),
     'Ульт (килы)': () => kills >= 1,
     'Ult +5 EN': () => sim.logLines.some(l => l.includes('Ethereal Dream (energy +5)')),
-    'Талант': [() => dhU != null && (dhU.buffs.some(b => b.id === 'danheng_talent') || sim.roster.some(u => u.kind === 'char' && u.kitId !== 'danheng' && !u.dead)), true],
+    'Талант': [() => dhU != null && dhU.buffs.some(b => b.id === 'danheng_talent'), true],
     'A2 (Evasion)': [() => live(sim, 'danheng_a2'), true],
     'A4 (SPD+)': [() => sim.buffLog.some(e => e.id === 'danheng_a4'), true],
     'A6 (slowed +40%)': [() => sim.logLines.some(l => l.includes('Dan Heng A6:')), true],
     'E1 (CRIT)': [() => live(sim, 'danheng_e1'), true],
-    'E2 (Talent CD)': () => live(sim, 'danheng_talent'), // talent cooldown collapsed to always-on (buff always present); E2 −1 turn CD = math no-op
+    'E2 (Talent CD)': () => dhU != null && Number(sim.rt(dhU).danhengTalentCd ?? 0) <= 1,
     'E4 (ульт-килл)': [() => sim.logLines.some(l => l.includes('gains an Extra Turn!')), true],
     'E6 (slow deeper)': () => Math.abs(lastVal(sim, 'danheng_slow', 'spdDown') - 0.2) < 5e-4,
     'E3': () => e33(sim, 'danheng'),
@@ -6747,7 +6747,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
 
 // ============ 64. SABER canon audit (21-09-2026) ============
 // Technique Behold the King of Knights (+35% ATK 2t, +2 CR), E2 The Lost Oath = CR GAINED this battle
-// (1% DEF-ignore each, cap 15), A2 Mana Burst re-granted on Enhanced Basic (+1 SP + immediate action)
+// (1% DEF-ignore each, cap 15), A2 Mana Burst armed on Enhanced Basic and consumed by a qualifying Skill.
 {
   const s = runBattle({
     team: [

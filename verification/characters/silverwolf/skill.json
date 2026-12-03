@@ -202,8 +202,8 @@
       "id": "sw_bug",
       "ability": "talent",
       "layer": "parameters",
-      "claim": "Talent implants Bug for 4 turns (canon 1100604 duration 3 + Trace Generate +1)",
-      "assertion": { "assert": "buff", "id": "sw_bug", "turns": 4 },
+      "claim": "Talent implants a Bug type for 4 turns (canon 1100604 duration 3 + Trace Generate +1); the three Bug types use distinct ids.",
+      "assertion": { "assert": "buff", "id": "sw_bug_def", "turns": 4 },
       "fixtures": ["solo-1e"]
     },
     {

@@ -3,9 +3,9 @@
   "slot": "skill",
   "canon": {
     "source": "dataset",
-    "ref": "characters.json#/skills/111101+111102+111103+111104 (Ice Crampon Technique basic, Greenland passive, Coconut Elementary ult, Survival Response)",
+    "ref": "characters.json#/skills/111001+111002+111003+111004+111007 (Ice Crampon Technique basic, Salted Camping Cans skill, Snowfield First Aid ult, Outdoor Survival Experience talent)",
     "confidence": "verified",
-    "note": "Basic Ice Crampon Technique (111101): single Ice hit = 50% of Lynx's Max HP (scaleStat hp). Skill Survival Response (111102): heals the lowest-HP-share ally (#4/#5) and grants lynx_sr = max-HP buff (#1% + #2 flat for #3 turns, engine flat 1429 at L6) + refunds +30 Energy; decide() only picks it while an ally is below 85% HP. Ultimate Coconut Elementary (111104): dispels one debuff per ally and heals the team (#2/#3) + refunds +15 Energy; cost 100. Talent HoT ticks at the affected ally's turn start. Traces add +28% HP (fixture hp 12800 -> engine maxHp 16384). Fixture enemies are tuned (ATK 5000 x3 / 8000 x1) so the 85% threshold is actually crossed and the Skill path runs."
+    "note": "Basic Ice Crampon Technique (111001): single Ice hit = 50% of Lynx's Max HP (scaleStat hp). Skill Salted Camping Cans (111002): heals the lowest-HP-share ally (#4/#5), grants Survival Response (max-HP buff #1% + #2 flat for #3 turns, engine flat 1429 at L6) and applies the Talent HoT; refunds +30 Energy. decide() only picks it while an ally is below 85% HP. Ultimate Snowfield First Aid (111003): dispels one debuff per ally and heals the team (#2/#3) + refunds +15 Energy; cost 100. Talent Outdoor Survival Experience (111004) HoT ticks at the affected ally's turn start. Technique Chocolate Energy Bar (111007) grants the HoT at battle start. Traces add +28% HP (fixture hp 12800 -> engine maxHp 16384). Fixture enemies are tuned (ATK 5000 x3 / 8000 x1) so the 85% threshold is actually crossed and the Skill path runs."
   },
   "fixtures": [
     {
@@ -137,10 +137,10 @@
     {
       "id": "lx_after_state",
       "layer": "interactions",
-      "claim": "Fixture end state: 11694/16384 HP, 55 Energy, 1 SP.",
-      "assertion": { "assert": "unitState", "who": "Lynx", "field": "hp", "value": 11694 },
+      "claim": "Fixture end state: 13631/16384 HP, 55 Energy, 1 SP.",
+      "assertion": { "assert": "unitState", "who": "Lynx", "field": "hp", "value": 13631 },
       "after": [
-        { "unit": "Lynx", "stat": "hp", "op": "eq", "value": 11694 },
+        { "unit": "Lynx", "stat": "hp", "op": "eq", "value": 13631 },
         { "unit": "Lynx", "stat": "energy", "op": "eq", "value": 55 },
         { "unit": "Lynx", "stat": "sp", "op": "eq", "value": 1 }
       ],

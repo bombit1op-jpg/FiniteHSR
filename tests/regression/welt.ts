@@ -34,12 +34,30 @@ export default (): Case[] => {
   talent.kits.get('welt')!.perform!(talent, w2, { kind: 'skill' }, talent.rt(w2))
   const talentHits = (talent.logger.events as Array<{ type: string; source?: string; payload?: { label?: string } }>)
     .filter(e => e.type === 'HIT_START' && e.source === 'Welt' && e.payload?.label === 'Time Distortion').length
-
+  const resisted = prepareBattle({
+    team: [{ kitId: 'welt', energyStartFrac: 1, stats: { hp: 12000, atk: 2200, def: 800, spd: 102 } }],
+    enemy: { name: 'C13 Resistant', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Imaginary'], atk: 50, effectRes: 1 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  resisted.initBattle()
+  const w3 = resisted.roster.find(u => u.kitId === 'welt')!
+  const foe3 = resisted.roster.find(u => u.side === 'enemy')!
+  w3.energy = w3.maxEnergy
+  resisted.kits.get('welt')!.perform(resisted, w3, { kind: 'ult' }, resisted.rt(w3))
+  for (let i = 0; i < 9; i++) kit.onAfterAttack!(sim, w, foe, 'skill', sim.rt(w))
+  const capped = Number(sim.rt(foe).wtHits ?? 0)
+  sim.turnCount.set(foe.id, (sim.turnCount.get(foe.id) ?? 0) + 1)
+  kit.onAfterAttack!(sim, w, foe, 'skill', sim.rt(w))
+  const reset = Number(sim.rt(foe).wtHits ?? 0)
   return [
     t.eq('Ult applies Weightless DEF reduction (Talent 40%)', mod(foe, 'welt_weightless', 'defRed'), 0.40),
     t.eq('Ult applies Weightless SPD reduction (Talent 5%)', mod(foe, 'welt_weightless', 'spdDown'), 0.05),
     t.eq('E4: Weightless enemies also get All-Type RES -30%', mod(foe, 'welt_weightless', 'resAll'), -0.30),
     t.ok('Ult applies Imprison SPD↓', foe.buffs.some(b => (b as BuffLike).id === 'welt_imprison')),
     t.eq('Talent fires on every Skill hit against a Slowed target', talentHits, 5),
+    t.ok('Ult Imprison respects Effect RES', !foe3.buffs.some(b => (b as BuffLike).id === 'welt_imprison')),
+    t.ok('Weightless still applies when Imprison is resisted', foe3.buffs.some(b => (b as BuffLike).id === 'welt_weightless')),
+    t.eq('Weightless delay caps at 8 per target per turn', capped, 8),
+    t.eq('Weightless delay cap resets on the target turn', reset, 1),
   ]
 }

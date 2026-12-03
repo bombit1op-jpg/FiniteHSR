@@ -272,16 +272,16 @@
     {
       "id": "luka_e2_energy",
       "layer": "interactions",
-      "claim": "E2 'The Enemy is Weak, I am Strong': Skill on a Physical-weak target grants +1 Fighting Will; the A4 trace adds +3 Energy per stack obtained, so Luka fires one extra ENERGY_GAIN event (count 17 -> 18).",
+      "claim": "E2 grants +1 Fighting Will on a Physical-weak Skill, but the fixture is already at the 4-stack cap, so A4 grants no extra Energy (count stays 16).",
       "fixtures": ["e2", "e3", "e4", "e5", "e6"],
-      "assertion": { "assert": "count", "of": { "type": "ENERGY_GAIN", "target": "Luka" }, "value": 18 }
+      "assertion": { "assert": "count", "of": { "type": "ENERGY_GAIN", "target": "Luka" }, "value": 16 }
     },
     {
       "id": "luka_e2_energy_locked",
       "layer": "interactions",
-      "claim": "Below E2 no extra Fighting Will: Luka's ENERGY_GAIN count stays at 17.",
+      "claim": "Below E2 no extra Fighting Will; Luka's ENERGY_GAIN count is 16 in this capped fixture.",
       "fixtures": ["e0", "e1"],
-      "assertion": { "assert": "count", "of": { "type": "ENERGY_GAIN", "target": "Luka" }, "value": 17 }
+      "assertion": { "assert": "count", "of": { "type": "ENERGY_GAIN", "target": "Luka" }, "value": 16 }
     },
     {
       "id": "luka_e3_skill",

@@ -500,6 +500,8 @@ export interface KitDef {
   afterAttackWindow?: TriggerWindow
   /** When an ally's turn begins (fires for OTHER kits, not the acting unit's) */
   onAllyTurnStart?(sim: SimApi, ally: Unit, ctx: KitRuntime): void
+  /** another ally's ability targets `target` (Dan Heng Talent trigger) */
+  onAllyTargeted?(sim: SimApi, target: Unit, caster: Unit, ctx: KitRuntime): void
   /** fired on EVERY unit's action end (ally or enemy) — canon <after any target takes action> (Hyacine Take Sky) */
   onAllyActionEnd?(sim: SimApi, actor: Unit, ctx: KitRuntime): void
   /** An ALLY MEMOSPRITE finished an action — both paths: its AV-timeline turn and an inline Extra
@@ -510,6 +512,8 @@ export interface KitDef {
   onAllyMemospriteAct?(sim: SimApi, u: Unit, summon: Unit, ctx: KitRuntime): void
   /** When an ally casts Ultimate (fires for OTHER kits) */
   onAllyUlt?(sim: SimApi, ally: Unit, ctx: KitRuntime): void
+  /** When this kit's own unit casts Ultimate (caster-side hook; `onAllyUlt` excludes self) */
+  onSelfUlt?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   /** When an ally defeats an enemy (fires for OTHER kits, not the killer's) */
   onAllyKill?(sim: SimApi, killer: Unit, victim: Unit, ctx: KitRuntime): void
   /** When the kit's own unit is defeated (owner-death cleanup: state, summons) */
@@ -564,6 +568,8 @@ export interface KitDef {
   onCycleEnd?(sim: SimApi, u: Unit, cycle: number, ctx: KitRuntime): void
   /** When a debuff is successfully applied via applyDebuff (Acheron talent triggers from any debuff) */
   onDebuffInflict?(sim: SimApi, source: Unit, target: Unit, ctx: KitRuntime): void
+  /** When a one-shot `debuffResist` buff blocks an application (Yukong A2 cooldown). */
+  onDebuffResisted?(sim: SimApi, u: Unit, buff: Buff, ctx: KitRuntime): void
   /** Aha Instant battle event: this character uses their Elation Skill 1 time (Sparxie Great Encore).
    *  Fired by Aha's turn for every Elation-Skill-capable unit, in roster (participant-ID) order. */
   onAhaInstant?(sim: SimApi, u: Unit, ctx: KitRuntime): void

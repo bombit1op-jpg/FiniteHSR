@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/1110201+1110202+1110203+1110204 + bonus_abilities + ranks",
     "confidence": "verified",
-    "note": "Basic Thwack (1110201) Quantum DMG L6 100% -> L10 140% of ATK, 2 hits 50/50. Skill Sheathed Blade (1110202) Quantum DMG #1 L6 270% -> L10 360% of ATK, 4 hits 20/10/10/60, +25% SPD for 3 turns. Skill passive: after an ALLY attacks a target whose current HP is <=50%, Seele auto-casts her Skill on it once per turn (resets at Seele's turn start); this auto cast 'does not consume Skill Points or regenerate Energy'; if the attacked target is dead she redirects onto the lowest-HP% enemy. Ultimate Butterfly Flurry (1110203) enters Amplification and deals #1 L10 720% of ATK. Talent Resurgence (1110204) #1 L10 = 80% DMG bonus for 3 turns on kill + an Extra Turn; the Extra Turn is a NORMAL turn (Skill still costs 1 SP and regens Energy) — only the <=50% Skill passive is free, and the Extra Turn is queued alongside other Ultimates/Extra Turns. Bonuses: Amplification grants Quantum RES PEN 25% (Lacerate), Basic ATK advances Seele 20% (Rippling Waves), enemy defeated by Seele grants DMG +50% for 3 turns (Nightshade)."
+    "note": "Basic Thwack (1110201) Quantum DMG L6 100% -> L10 140% of ATK, 2 hits 30/70. Skill Sheathed Blade (1110202) Quantum DMG #1 L6 270% -> L10 360% of ATK, 4 hits 20/10/10/60, +25% SPD for 3 turns. Skill passive: after an ALLY attacks a target whose current HP is <=50%, Seele auto-casts her Skill on it once per turn (resets at Seele's turn start); this auto cast 'does not consume Skill Points or regenerate Energy'; if the attacked target is dead she redirects onto the lowest-HP% enemy. Ultimate Butterfly Flurry (1110203) enters Amplification and deals #1 L10 720% of ATK. Talent Resurgence (1110204) #1 L10 = 80% DMG bonus for 3 turns on kill + an Extra Turn; the Extra Turn is a NORMAL turn (Skill still costs 1 SP and regens Energy) — only the <=50% Skill passive is free, and the Extra Turn is queued alongside other Ultimates/Extra Turns. Bonuses: Amplification grants Quantum RES PEN 25% (Lacerate), Basic ATK advances Seele 20% (Rippling Waves), enemy defeated by Seele grants DMG +50% for 3 turns (Nightshade)."
   },
   "fixtures": [
     {
@@ -163,32 +163,32 @@
     {
       "id": "se_amplif_respen",
       "layer": "interactions",
-      "claim": "While Amplification is active Seele ignores 25% of the target's Quantum RES (bonus A2).",
+      "claim": "While Amplification is active Seele ignores 25% of the target's Quantum RES (bonus Lacerate).",
       "assertion": { "assert": "buffStat", "id": "amplif", "stat": "resPen:Quantum", "value": 0.25 }
     },
     {
       "id": "se_spd_buff",
       "layer": "parameters",
-      "claim": "After Seele uses her Skill, SPD increases by 25% for 3 turns (bonus A4 Whistle).",
+      "claim": "After Seele uses her Skill, SPD increases by 25% for 3 turns (Skill 1110202).",
       "assertion": { "assert": "buff", "id": "seele_spd", "target": "Seele", "turns": 3 }
     },
     {
       "id": "se_spd_stat",
       "layer": "parameters",
-      "claim": "The post-Skill SPD bonus is +25% SPD (bonus A4 Whistle).",
+      "claim": "The post-Skill SPD bonus is +25% SPD (Skill 1110202).",
       "assertion": { "assert": "buffStat", "id": "seele_spd", "stat": "spdPct", "value": 0.25 }
     },
     {
       "id": "se_adv_count",
       "layer": "interactions",
-      "claim": "After Seele uses Basic ATK her action is Advanced Forward by 20% (bonus A4 Whistle); 2 Basic ATKs in seele1 produce 2 advances.",
+      "claim": "After Seele uses Basic ATK her action is Advanced Forward by 20% (bonus Rippling Waves); 2 Basic ATKs in seele1 produce 2 advances.",
       "assertion": { "assert": "count", "of": { "type": "ACTION_ADVANCE", "source": "Seele" }, "value": 2 },
       "fixtures": ["seele1"]
     },
     {
       "id": "se_adv_pct",
       "layer": "interactions",
-      "claim": "The Basic-ATK advance value is 20% (bonus A4 Whistle).",
+      "claim": "The Basic-ATK advance value is 20% (bonus Rippling Waves).",
       "assertion": { "assert": "present", "of": { "type": "ACTION_ADVANCE", "source": "Seele", "payload": { "pct": 0.2 } } }
     },
     {
@@ -223,14 +223,14 @@
     {
       "id": "se_nightshade_buff",
       "layer": "parameters",
-      "claim": "After an enemy is defeated by Seele she gains DMG +50% for 3 turns (bonus A1 Lingering Shrike).",
+      "claim": "After an enemy is defeated by Seele she gains DMG +50% for 3 turns (bonus Nightshade).",
       "assertion": { "assert": "buff", "id": "seele_nightshade", "target": "Seele", "turns": 3 },
       "fixtures": ["seele-kill"]
     },
     {
       "id": "se_nightshade_stat",
       "layer": "parameters",
-      "claim": "Lingering Shrike's bonus is +50% DMG (bonus A1).",
+      "claim": "Nightshade's bonus is +50% DMG.",
       "assertion": { "assert": "buffStat", "id": "seele_nightshade", "stat": "dmgAll", "value": 0.5 },
       "fixtures": ["seele-kill"]
     },

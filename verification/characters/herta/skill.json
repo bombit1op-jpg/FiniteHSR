@@ -335,7 +335,7 @@
     {
       "id": "ht_fua_triggers_once_per_attack",
       "layer": "interactions",
-      "claim": "Each qualifying attack fires at most one Follow-Up sequence; over the 4 qualifying attacks in the low-HP fixture the Talent fires exactly 3 times (the 4th Skill kills the dummy).",
+      "claim": "The Talent fires only on the hit that causes HP to fall to <=50%; once the target is already below 50%, later attacks do not re-trigger it. The low-HP fixture crosses once, so the Follow-Up fires exactly 1 time.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -343,7 +343,7 @@
           "source": "Herta",
           "label": "Fine, I'll Do It Myself!"
         },
-        "value": 3
+        "value": 1
       },
       "fixtures": [
         "lowhp-1e"

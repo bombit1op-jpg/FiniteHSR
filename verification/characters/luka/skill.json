@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/111101-111108",
     "confidence": "interpreted",
-    "note": "Luka (Physical, Nihility). Basic 111101 Direct Punch; with >=2 Fighting Will it becomes Sky-Shatter Fist (111107: 3 Direct Punches + Rising Uppercut, each punch 50% chance of an extra hit; Rising Uppercut detonates Bleed). Skill 111102 Lacerating Fist: 100% base chance to Bleed (DoT = 24% MaxHP, capped at #cap ATK, 3 turns), dispels 1 buff, +1 Fighting Will. Ultimate 111104 Coup de Grace: 100% base chance for target to take more DMG for 3 turns, +2 Fighting Will. Talent: at battle start 1 Fighting Will; A4 +3 Energy per stack gained. Energy 130."
+    "note": "Luka (Physical, Nihility). Basic 111101 Direct Punch; with >=2 Fighting Will it becomes Sky-Shatter Fist (111108: 3 Direct Punches + Rising Uppercut, each punch 50% chance of an extra hit; Rising Uppercut detonates Bleed). Skill 111102 Lacerating Fist: 100% base chance to Bleed (DoT = 24% MaxHP, capped at #cap ATK, 3 turns), dispels 1 buff, +1 Fighting Will. Ultimate 111103 Coup de Grace: 100% base chance for target to take more DMG for 3 turns, +2 Fighting Will. Talent 111104: at battle start 1 Fighting Will; A4 +3 Energy per stack actually gained. Technique 111107. Energy 130."
   },
   "fixtures": [
     {
@@ -66,7 +66,7 @@
       "id": "luka_basic_present",
       "ability": "basic",
       "layer": "structure",
-      "claim": "Basic ATK Sky-Shatter Fist (111108, Physical) is the kit's Basic and fires in the fixture.",
+      "claim": "Enhanced Basic ATK Sky-Shatter Fist (111108, Physical) fires in the fixture; Direct Punch is 111101.",
       "assertion": {
         "assert": "present",
         "of": {
@@ -90,7 +90,7 @@
     {
       "id": "l_ult_action",
       "layer": "structure",
-      "claim": "Coup de Grace (111104) fires once Energy reaches 130 (energyMax nihility.ts:821).",
+      "claim": "Coup de Grace (111103) fires once Energy reaches 130 (energyMax nihility.ts:821).",
       "assertion": { "assert": "present", "of": { "type": "ABILITY_USED", "source": "Luka", "action": "ultimate" } }
     },
     {

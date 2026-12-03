@@ -42,5 +42,45 @@ export default (): Case[] => {
 
   cases.push(t.ok('Data Collecting ignores a positive enemy buff', !talentOnPositive))
   cases.push(t.ok('Data Collecting fires on a debuffed enemy', talentOnDebuff))
+
+  // Bash is a global DMG boost vs debuffed targets, including Ultimate and DoT-only debuffs.
+  const bash = prepareBattle({
+    team: [{ kitId: 'pela', stats: { hp: 12000, atk: 2000, def: 800, spd: 110 } }],
+    enemy: foeSpec, cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  bash.initBattle()
+  const bp = bash.roster.find(u => u.kitId === 'pela')!
+  const bf = bash.roster.find(u => u.side === 'enemy')!
+  bash.applyDot(bf, { kind: 'Shock', elem: 'Lightning', baseDmg: 100, turns: 2 } as never)
+  bp.energy = bp.maxEnergy
+  const ultMark = bash.logger.events.length
+  bash.kits.get('pela')!.perform(bash, bp, { kind: 'ult' }, bash.rt(bp))
+  const ultBash = bash.logger.events.slice(ultMark).some(e => e.type === 'BUFF_APPLIED' && (e.payload as { id?: string } | undefined)?.id === 'pela_a2')
+
+  // E6 fires once per attack, not once per Basic hit.
+  const e6 = prepareBattle({
+    team: [{ kitId: 'pela', eidolon: 6, stats: { hp: 12000, atk: 2000, def: 800, spd: 110 } }],
+    enemy: foeSpec, cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e6.initBattle()
+  const ep = e6.roster.find(u => u.kitId === 'pela')!
+  const ef = e6.roster.find(u => u.side === 'enemy')!
+  e6.addBuff(ef, { id: 'pela_e6_probe', name: 'Debuff', mods: [{ stat: 'spdDown', value: 0.2 }], turns: 3, debuff: true })
+  const e6Mark = e6.logger.events.length
+  e6.kits.get('pela')!.perform(e6, ep, { kind: 'basic' }, e6.rt(ep))
+  const e6Hits = e6.logger.events.slice(e6Mark).filter(e => e.type === 'DAMAGE_DEALT' && (e.payload as { label?: string } | undefined)?.label === 'E6 Feeble Pursuit').length
+
+  const e6Skill = prepareBattle({
+    team: [{ kitId: 'pela', eidolon: 6, stats: { hp: 12000, atk: 2000, def: 800, spd: 110 } }],
+    enemy: foeSpec, cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e6Skill.initBattle()
+  const sp = e6Skill.roster.find(u => u.kitId === 'pela')!
+  const skillMark = e6Skill.logger.events.length
+  e6Skill.kits.get('pela')!.perform(e6Skill, sp, { kind: 'skill' }, e6Skill.rt(sp))
+  const e6OnSkill = e6Skill.logger.events.slice(skillMark).filter(e => e.type === 'DAMAGE_DEALT' && (e.payload as { label?: string } | undefined)?.label === 'E6 Feeble Pursuit').length
+  cases.push(t.ok('Bash applies to Ultimate vs a debuffed target', ultBash))
+  cases.push(t.eq('E6 fires once per attack, not per Basic hit', e6Hits, 1))
+  cases.push(t.eq('E6 sees the same-Skill E4 debuff', e6OnSkill, 1))
   return cases
 }

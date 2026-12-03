@@ -17,7 +17,7 @@
   "DAMAGE_DEALT|Silver Wolf|Ice Edge|Force Quit Program|basic [0.8,343,4999657,5000000,883.2]",
   "TOUGHNESS_DAMAGE|Silver Wolf|Ice Edge|-|- [1,1,10,20,30]",
   "HIT_END|Silver Wolf|Ice Edge|-|basic [343,4999657]",
-  "BUFF_APPLIED|-|Ice Edge|-|- [1,4]",
+  "DEBUFF_APPLIED|-|Ice Edge|-|- [1,4]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"
  ]

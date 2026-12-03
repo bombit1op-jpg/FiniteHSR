@@ -37,10 +37,31 @@ export default (): Case[] => {
   multiHit.kits.get('welt')!.perform!(multiHit, welt, { kind: 'skill' }, multiHit.rt(welt))
   const fuaHits = (multiHit.logger.events as Array<{ type: string; source?: string; payload?: { label?: string } }>)
     .filter(e => e.type === 'HIT_START' && e.source === 'Kafka' && e.payload?.label === 'Gentle but Cruel').length
-
+  const plunder = prepareBattle({
+    team: [
+      { kitId: 'kafka', stats: { hp: 12000, atk: 2200, def: 800, spd: 100 } },
+      { kitId: 'welt', stats: { hp: 12000, atk: 2200, def: 800, spd: 102 } },
+    ],
+    enemy: { name: 'C14 Shocked', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Lightning', 'Imaginary'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  plunder.initBattle()
+  const k2 = plunder.roster.find(u => u.kitId === 'kafka')!
+  const w2 = plunder.roster.find(u => u.kitId === 'welt')!
+  const [shock1, shock2] = plunder.roster.filter(u => u.side === 'enemy')
+  plunder.applyDot(shock1, { kind: 'Shock', elem: 'Lightning', turns: 2, baseDmg: 100, sourceUnit: w2 })
+  const beforeOwn = k2.energy
+  plunder.kill(k2, shock1)
+  const ownGain = k2.energy - beforeOwn
+  plunder.applyDot(shock2, { kind: 'Shock', elem: 'Lightning', turns: 2, baseDmg: 100, sourceUnit: w2 })
+  const beforeAlly = k2.energy
+  plunder.kill(w2, shock2)
+  const allyGain = k2.energy - beforeAlly
   return [
     t.eq('Ultimate (A6 Thorns) restores 1 triggerable Follow-Up count', afterUlt, 1),
     t.eq('Talent regains 1 triggerable Follow-Up count at Kafka turn end', afterTurnEnd, 0),
     t.eq('Talent fires once per ally attack, not per hit', fuaHits, 6),
+    t.eq('A4 Plunder grants +5 on Kafka kill of a Shock from any source', ownGain, 15),
+    t.eq('A4 Plunder grants +5 on ally kill of a Shock from any source', allyGain, 5),
   ]
 }

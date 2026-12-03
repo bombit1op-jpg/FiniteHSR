@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Archer/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 +2 Skill Points after 3 Skills in one turn (SP_GAIN 4 -> 5); E2 Ultimate -20% Quantum RES + Quantum Weakness for 2 turns (archer_e2 vuln:Quantum 0.2); E3 Skill Lv.+2 raises Caladbolg II 3.6 -> 3.96; E4 +150% Ultimate DMG (Unlimited Blade Works 0.4 -> 1.0); E5 Ult/Talent Lv.+2 raises UBW 1.0 -> 1.08; E6 +1 SP per turn and Skill ignores 20% DEF (archer_e6d defIgnore 0.2). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
+    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 +2 Skill Points after 3 Skills in one turn; E2 Ultimate -20% Quantum RES + Quantum Weakness for 2 turns (archer_e2 resRed:Quantum 0.2); E3 Skill Lv.+2 raises Caladbolg II 3.6 -> 3.96; E4 +150% Ultimate DMG as a DMG Boost (archer_e4 boost:ult 1.5); E5 Ult/Talent Lv.+2 raises UBW base first hit 0.4 -> 0.432; E6 +1 SP per turn and Skill ignores 20% DEF (archer_e6d defIgnore 0.2). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
   },
   "fixtures": [
     {
@@ -267,7 +267,7 @@
     {
       "id": "arc_e2_present",
       "layer": "interactions",
-      "claim": "E2 'The Unfulfilled Happiness': Ultimate applies -20% Quantum RES for 2 turns (archer_e2 vuln:Quantum 0.2). Present from E2.",
+      "claim": "E2 'The Unfulfilled Happiness': Ultimate applies -20% Quantum RES for 2 turns (archer_e2 resRed:Quantum 0.2). Present from E2.",
       "fixtures": [
         "e2",
         "e6"
@@ -293,14 +293,14 @@
     {
       "id": "arc_e2_stat",
       "layer": "parameters",
-      "claim": "archer_e2 carries vuln:Quantum 0.2 (canon rank 2).",
+      "claim": "archer_e2 carries resRed:Quantum 0.2 (canon rank 2).",
       "fixtures": [
         "e2"
       ],
       "assertion": {
         "assert": "buffStat",
         "id": "archer_e2",
-        "stat": "vuln:Quantum",
+        "stat": "resRed:Quantum",
         "value": 0.2
       }
     },
@@ -350,26 +350,21 @@
     {
       "id": "arc_e4_present",
       "layer": "parameters",
-      "claim": "E4 'The Unsung Life': +150% Ultimate DMG raises Unlimited Blade Works first hit 0.4 -> 1.0.",
+      "claim": "E4 The Unsung Life: archer_e4 carries boost:ult 1.5; UBW base first hit stays 0.4.",
       "fixtures": [
         "e4"
       ],
       "assertion": {
-        "assert": "payload",
-        "of": {
-          "type": "DAMAGE_DEALT",
-          "label": "Unlimited Blade Works"
-        },
-        "field": "mult",
-        "value": 1,
-        "tol": 0.01,
-        "pick": "first"
+        "assert": "buffStat",
+        "id": "archer_e4",
+        "stat": "boost:ult",
+        "value": 1.5
       }
     },
     {
       "id": "arc_e4_locked",
       "layer": "parameters",
-      "claim": "Below E4 Unlimited Blade Works first hit stays at 0.4.",
+      "claim": "Below E4 archer_e4 is absent.",
       "fixtures": [
         "e0",
         "e1",
@@ -377,21 +372,14 @@
         "e3"
       ],
       "assertion": {
-        "assert": "payload",
-        "of": {
-          "type": "DAMAGE_DEALT",
-          "label": "Unlimited Blade Works"
-        },
-        "field": "mult",
-        "value": 0.4,
-        "tol": 0.01,
-        "pick": "first"
+        "assert": "noBuff",
+        "id": "archer_e4"
       }
     },
     {
       "id": "arc_e5_present",
       "layer": "parameters",
-      "claim": "E5 'The Nameless Watch': Ult/Talent Lv.+2 raises Unlimited Blade Works first hit 1.0 -> 1.08.",
+      "claim": "E5 The Nameless Watch: Ult Lv.+2 raises UBW base first hit 0.4 -> 0.432.",
       "fixtures": [
         "e5",
         "e6"
@@ -403,7 +391,7 @@
           "label": "Unlimited Blade Works"
         },
         "field": "mult",
-        "value": 1.08,
+        "value": 0.432,
         "tol": 0.01,
         "pick": "first"
       }
@@ -411,7 +399,7 @@
     {
       "id": "arc_e5_locked",
       "layer": "parameters",
-      "claim": "Below E5 Unlimited Blade Works first hit stays at 1.0.",
+      "claim": "Below E5 UBW base first hit stays at 0.4.",
       "fixtures": [
         "e4"
       ],
@@ -422,7 +410,7 @@
           "label": "Unlimited Blade Works"
         },
         "field": "mult",
-        "value": 1,
+        "value": 0.4,
         "tol": 0.01,
         "pick": "first"
       }

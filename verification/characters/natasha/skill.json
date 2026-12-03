@@ -3,9 +3,9 @@
   "slot": "skill",
   "canon": {
     "source": "dataset",
-    "ref": "characters.json#/skills/110501+110502+110503+110504 + bonus_abilities (Healer, Recuperation, Miracle Cure)",
+    "ref": "characters.json#/skills/110501+110502+110503+110504 + bonus_abilities (Soothe, Healer, Recuperation)",
     "confidence": "verified",
-    "note": "Basic ATK 110501 Behind the Kindness 140% Physical at L10 (engine runs Basic Lv6 = 100%). Skill 110502 Love, Heal, and Choose: heals the weakest ally for #1=10.5% of Natasha's Max HP + #3=280 (L10) and applies Regeneration (HoT = #2=7.2% Max HP + #4=192 per turn) for 3 turns (A6 Recuperation +1). Ultimate 110503 Gift of Rebirth heals all allies #1=13.8% Max HP + #3=368 (L10). Talent 110504 Innervation: while any ally is at/below 30% HP, allies' Outgoing Healing +62.5%. A4 Healer: +10% Outgoing Healing. Energy limit 90."
+    "note": "Basic ATK 110501 Behind the Kindness 140% Physical at L10 (engine runs Basic Lv6 = 100%). Skill 110502 Love, Heal, and Choose: heals the weakest ally for #1=10.5% of Natasha's Max HP + #4=280 (L10) and applies Regeneration (HoT = #2=7.2% Max HP + #5=192 per turn) for 3 turns (Recuperation +1). Ultimate 110503 Gift of Rebirth heals all allies #1=13.8% Max HP + #2=368 (L10). Talent 110504 Innervation: when healing an ally at/below 30% HP, Natasha's Outgoing Healing +62.5%. Healer trace: +10% Outgoing Healing. Energy limit 90."
   },
   "golds": [],
   "fixtures": [
@@ -171,7 +171,7 @@
     {
       "id": "n_a4_healer",
       "layer": "interactions",
-      "claim": "A4 Healer grants Natasha +10% Outgoing Healing for the battle.",
+      "claim": "Healer trace grants Natasha +10% Outgoing Healing for the battle.",
       "fixtures": ["solo-battle"],
       "assertion": { "assert": "buff", "id": "natasha_a4", "target": "Natasha" }
     },

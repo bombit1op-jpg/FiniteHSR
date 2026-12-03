@@ -5,7 +5,7 @@
 import { prepareBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
 
-type Ev = { type: string; target?: string; payload?: { id?: string } }
+type Ev = { type: string; target?: string; payload?: { id?: string; label?: string } }
 
 export default (): Case[] => {
   // --- dispel + buff on the chosen ally ---
@@ -43,6 +43,46 @@ export default (): Case[] => {
   solo.kits.get('bronya')!.perform(solo, b2, { kind: 'skill' }, solo.rt(b2))
   cases.push(t.ok('solo Bronya self-casts: dispels own debuff and gains the DMG buff',
     !b2.buffs.some(b => b.id === 'probe_self_debuff') && b2.buffs.some(b => b.id === 'bronya_dmg')))
+
+  // --- E4 Take by Surprise: ally Basic on a Wind-weak enemy, once per Bronya turn, no Energy ---
+  const e4 = prepareBattle({
+    team: [
+      { kitId: 'bronya', stats: { hp: 12000, atk: 1200, def: 800, spd: 110 }, eidolon: 4 },
+      { kitId: 'sushang', stats: { hp: 12000, atk: 2000, def: 800, spd: 115 } },
+    ],
+    enemy: { name: 'C04 Wind Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Wind'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e4.initBattle()
+  const eb = e4.roster.find(u => u.kitId === 'bronya')!
+  const es = e4.roster.find(u => u.kitId === 'sushang')!
+  const ee = e4.livingEnemiesOf(eb)[0]!
+  eb.energy = 0
+  const e4Mark = e4.logger.events.length
+  e4.kits.get('bronya')!.onAfterAttack!(e4, es, ee, 'basic', e4.rt(eb))
+  e4.kits.get('bronya')!.onAfterAttack!(e4, es, ee, 'basic', e4.rt(eb))
+  const e4Hits = (e4.logger.events as Ev[]).slice(e4Mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Take by Surprise (FUA)').length
+  e4.kits.get('bronya')!.onTurnStart!(e4, eb, e4.rt(eb))
+  e4.kits.get('bronya')!.onAfterAttack!(e4, es, ee, 'basic', e4.rt(eb))
+  const e4HitsAfterTurn = (e4.logger.events as Ev[]).slice(e4Mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Take by Surprise (FUA)').length
+  cases.push(t.eq('E4 FUA fires once per Bronya turn', e4Hits, 1))
+  cases.push(t.eq('E4 FUA re-arms on Bronya turn start', e4HitsAfterTurn, 2))
+  cases.push(t.eq('E4 FUA does not grant Energy', eb.energy, 0))
+
+  // --- A6 Military Might is removed when Bronya leaves the field ---
+  const a6 = prepareBattle({
+    team: [
+      { kitId: 'bronya', stats: { hp: 12000, atk: 1200, def: 800, spd: 110 } },
+      { kitId: 'sushang', stats: { hp: 12000, atk: 2000, def: 800, spd: 115 } },
+    ],
+    enemy: { name: 'C04 A6 Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Wind'], atk: 50 },
+    cycles: 1, seed: 7,
+  })
+  a6.initBattle()
+  const ab = a6.roster.find(u => u.kitId === 'bronya')!
+  const as = a6.roster.find(u => u.kitId === 'sushang')!
+  a6.kits.get('bronya')!.onUnitDeath!(a6, ab, a6.rt(ab))
+  cases.push(t.ok('A6 Military Might drops when Bronya dies', !as.buffs.some(b => b.id === 'bronya_a6')))
 
   return cases
 }

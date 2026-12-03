@@ -9,6 +9,7 @@ import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
 import { buffSum } from '../combat/StatResolver'
 import { enemyControlImmune } from '../enemy/defense'
+import { isCrowdControlled } from '../combat/Control'
 
 const JY_EX_HPA_CAP = 30
 const JY_EX_DMG_BOOST = 2.4
@@ -130,7 +131,7 @@ export const jingyuanKit: KitDef = {
     const lrt = sim.rt(s)
     const ownerCtx = sim.rt(owner)
     // 120404: while Jing Yuan is under Crowd Control, the Lightning-Lord cannot take action.
-    if (owner.dots.some(d => d.kind === 'Freeze' || d.kind === 'Imprisonment') || owner.buffs.some(b => b.id === 'alien_dream')) {
+    if (isCrowdControlled(owner)) {
       sim.log(`${s.name} cannot act — ${owner.name} is Crowd Controlled`)
       return
     }
@@ -139,15 +140,16 @@ export const jingyuanKit: KitDef = {
     const eid = (ownerCtx.eidolon as number) ?? 0
     sim.log(`-- ${s.name} acts (${hpa} hits)`)
     if (hpa >= 6) sim.addBuff(owner, { id: 'battalia', name: 'Battalia Crush', mods: [{ stat: 'critDmg', value: 0.25 }] })
-    // E6: each LL hit → Vulnerable +12% (stacks up to 3x)
-    if (eid >= 6) {
-      for (const e of sim.livingEnemiesOf(owner))
-        sim.addBuff(e, { id: 'jy_e6', name: 'Sweep, Souls Slain DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.12 }], turns: 1, maxStacks: 3 })
-    }
     sim.hitRandom(s, hpa, {
       type: 'fua', mult: (lrt.mult as number) ?? 0.66,
       label: 'Lightning-Lord', toughDmg: 5,
+      // E6: each hit makes the hit target Vulnerable +12% (max 3 stacks) for the rest of this LL turn.
+      onAfterHit: (t) => {
+        if (eid >= 6 && !t.dead)
+          sim.addBuff(t, { id: 'jy_e6', name: 'Sweep, Souls Slain DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.12 }], turns: 1, maxStacks: 3 })
+      },
     }, eid >= 1 ? 0.50 : 0.25) // E1: adjacent gets +25% of primary mult
+    if (eid >= 6) for (const e of sim.livingEnemiesOf(owner)) sim.removeBuff(e, 'jy_e6')
     sim.removeBuff(owner, 'battalia')
     // E2: after LL, Jing Yuan B/S/U DMG +20% for 2 turns
     if (eid >= 2)
@@ -229,6 +231,15 @@ function applyBurn(sim: SimApi, u: Unit, t: Unit): void {
   }, 'Burn (Starfire)', 'Burn')
 }
 
+// A6 Benchmark: CRIT Rate+15% while Himeko is at ≥80% HP (observes DoT/loss, not just hits)
+function syncBenchmark(sim: SimApi, t: Unit): void {
+  if (t.kind !== 'char' || t.kitId !== 'himeko') return
+  const high = t.hp / t.maxHp >= 0.8
+  if (high && !sim.hasBuff(t, 'himeko_a6'))
+    sim.addBuff(t, { id: 'himeko_a6', name: 'Benchmark', mods: [{ stat: 'critRate', value: 0.15 }] })
+  else if (!high && sim.hasBuff(t, 'himeko_a6')) sim.removeBuff(t, 'himeko_a6')
+}
+
 /** Talent Victory Rush: AoE Fire Follow-Up (4 hits 20/20/20/40), consumes all Charge, E1 SPD buff. */
 function victoryRush(sim: SimApi, himeko: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
@@ -267,16 +278,11 @@ export const himekoKit: KitDef = {
     // A6 Benchmark: CRIT Rate+15% while HP ≥ 80%
     sim.addBuff(u, { id: 'himeko_a6', name: 'Benchmark', mods: [{ stat: 'critRate', value: 0.15 }] })
   },
-  onAllyHit(sim, _attacker, target, _dmg, _ctx) {
-    // A6: remove the CRIT buff when HP drops below 80%
-    if (target.kind === 'char' && target.kitId === 'himeko' && target.hp / target.maxHp < 0.8)
-      sim.removeBuff(target, 'himeko_a6')
+  onAllyHpLoss(sim, _u, target, _amount, _ctx) {
+    syncBenchmark(sim, target)
   },
-  // A6: re-apply the CRIT buff when healed back above 80%
   onAllyHeal(sim, target, _amount, _ctx) {
-    if (target.kind !== 'char' || target.kitId !== 'himeko') return
-    if (target.hp / target.maxHp >= 0.8 && !sim.hasBuff(target, 'himeko_a6'))
-      sim.addBuff(target, { id: 'himeko_a6', name: 'Benchmark', mods: [{ stat: 'critRate', value: 0.15 }] })
+    syncBenchmark(sim, target)
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -335,10 +341,11 @@ export const himekoKit: KitDef = {
         }))
         applyBurn(sim, u, e)
       }
-      // E4: Skill inflicts Weakness Break on any target (main or adjacent) → +1 extra Charge
-      if (eid >= 4 && sim.livingEnemiesOf(u).some(e => e.broken && !wasBroken.get(e.id))) {
-        ctx.charge = Math.min(MAX_CHARGE, ((ctx.charge as number) ?? 0) + 1)
-        sim.log('Himeko E4: +1 Charge (skill break)')
+      // E4: +1 extra Charge for each enemy the Skill Weakness Breaks
+      const breaks = sim.livingEnemiesOf(u).filter(e => e.broken && !wasBroken.get(e.id)).length
+      if (eid >= 4 && breaks > 0) {
+        ctx.charge = Math.min(MAX_CHARGE, ((ctx.charge as number) ?? 0) + breaks)
+        sim.log(`Himeko E4: +${breaks} Charge (skill break)`)
       }
       return
     }
@@ -466,7 +473,7 @@ export const hertaKit: KitDef = {
     }
   },
 
-  onAfterAttack(sim, attacker, target, dmgType, ctx) {
+  onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg, _tough, _ability, appliedDmg) {
     if (target.side !== 'enemy') return
     if (attacker.side !== 'ally') return
     // Talent 101304 fires ONE Follow-Up per qualifying attack: the FUA's own hits (dmgType 'fua')
@@ -474,6 +481,12 @@ export const hertaKit: KitDef = {
     // queue (the nested FUA hit resolves after it is reset), so gate on the hit type instead.
     if (dmgType === 'fua') return
     if (target.hp / target.maxHp > 0.5) return
+    // Raw 101304: the attack must CAUSE HP to fall to <=50%. Do not re-fire on an enemy that was
+    // already below 50 before this hit — only the crossing hit qualifies. `appliedDmg` is the HP
+    // the hit actually removed (DamagePipeline nonOverflow), so reconstruct the pre-hit HP.
+    // ponytail: if a hook is called without appliedDmg (manual/unit checks), fall back to old behavior.
+    const hpBefore = appliedDmg === undefined ? Number.POSITIVE_INFINITY : target.hp + appliedDmg
+    if (hpBefore / target.maxHp <= 0.5) return
     if ((ctx.herta_firing as boolean)) return
     if (ctx.herta_fuaSeq === sim.attackNo()) return
     ctx.herta_fuaSeq = sim.attackNo()
@@ -498,8 +511,8 @@ function eid_serval(ctx: KitRuntime): number {
   return (ctx.eidolon as number) ?? 0
 }
 
-function applyShock(sim: SimApi, source: Unit, target: Unit, turns: number, lv: { skill: number }): void {
-  const baseDmg = Math.floor(sim.effAtk(source) * mult('serval', 'skill_a3', lv.skill))
+function applyShock(sim: SimApi, source: Unit, target: Unit, turns: number, lv: { skill: number }, dotMult?: number): void {
+  const baseDmg = Math.floor(sim.effAtk(source) * (dotMult ?? mult('serval', 'skill_a3', lv.skill)))
   sim.applyDot(target, { kind: 'Shock', elem: 'Lightning', baseDmg, turns })
 }
 
@@ -532,8 +545,8 @@ export const servalKit: KitDef = {
       const lv = levelsOf(ctx)
       const enemies = sim.livingEnemiesOf(u)
       if (!enemies.length) return
-      sim.hit(u, sim.rngPick(enemies), { type: 'basic', mult: 0.5, elem: 'Lightning', toughDmg: 10, label: 'Good Night, Belobog' })
-      for (const e of sim.livingEnemiesOf(u)) sim.applyDebuff(u, e, 1.0, () => applyShock(sim, u, e, 3, lv), 'Shock', 'Shock')
+      hitS(sim, u, sim.rngPick(enemies), ctx, { type: 'basic', mult: 0.5, elem: 'Lightning', toughDmg: 10, label: 'Good Night, Belobog' })
+      for (const e of sim.livingEnemiesOf(u)) sim.applyDebuff(u, e, 1.0, () => applyShock(sim, u, e, 3, lv, 0.5), 'Shock', 'Shock')
     },
   },
   decide(sim, _u, ctx) {
@@ -566,9 +579,13 @@ export const servalKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const primary = manualTarget(sim, action, enemies[0])
+      const e6 = (t: Unit) => {
+        if (eid_serval(ctx) >= 6 && isShocked(t)) sim.addBuff(u, { id: 'serval_e6', name: 'This Song Rocks to Heaven!', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: Infinity } as never)
+      }
+      const e6c = () => sim.removeBuff(u, 'serval_e6')
       sim.hitBlast(u, primary,
-        { type: 'skill', mult: mult('serval', 'skill', lv.skill), elem: 'Lightning', toughDmg: 20, label: 'Lightning Whip' },
-        { type: 'skill', mult: mult('serval', 'skill_a4', lv.skill), elem: 'Lightning', toughDmg: 10, label: 'Lightning Whip (adj)' })
+        { type: 'skill', mult: mult('serval', 'skill', lv.skill), elem: 'Lightning', toughDmg: 20, label: 'Lightning Whip', onBeforeHit: e6, onAfterHit: e6c },
+        { type: 'skill', mult: mult('serval', 'skill_a4', lv.skill), elem: 'Lightning', toughDmg: 10, label: 'Lightning Whip (adj)', onBeforeHit: e6, onAfterHit: e6c })
       const baseChance = mult('serval', 'skill_a2', lv.skill) + 0.2 // A2 Rock 'n' Roll: +20% base chance
       for (const e of sim.livingEnemiesOf(u)) {
         sim.applyDebuff(u, e, baseChance, () => applyShock(sim, u, e, 2, lv), 'Shock', 'Shock')
@@ -579,13 +596,13 @@ export const servalKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     const t = manualTarget(sim, action, enemies[0])
-    sim.hit(u, t, { type: 'basic', mult: mult('serval', 'basic', lv.basic), elem: 'Lightning', toughDmg: 10, label: 'Guitar String' })
+    hitS(sim, u, t, ctx, { type: 'basic', mult: mult('serval', 'basic', lv.basic), elem: 'Lightning', toughDmg: 10, label: 'Guitar String' })
     // E1 "Echo Chamber": 60% of Basic ATK DMG to a random target adjacent to the target
     if (eid_serval(ctx) >= 1) {
       const others = sim.livingEnemiesOf(u).filter(e => e !== t)
       if (others.length) {
         const o = sim.rngPick(others)
-        sim.hit(u, o, { type: 'basic', mult: mult('serval', 'basic', lv.basic) * 0.6, elem: 'Lightning', toughDmg: 0, label: 'Echo Chamber' })
+        hitS(sim, u, o, ctx, { type: 'basic', mult: mult('serval', 'basic', lv.basic) * 0.6, elem: 'Lightning', toughDmg: 0, label: 'Echo Chamber' })
       }
     }
   },
@@ -593,6 +610,8 @@ export const servalKit: KitDef = {
   onStart(sim, u, ctx) {
     sim.gainEnergy(u, 15) // A4 "String Vibration": battle start +15 Energy
     sim.log(`A4 String Vibration (energy +15)`)
+    // E6 also applies to Serval's Shock DoT ticks, which resolve outside a hit window.
+    if (eid_serval(ctx) >= 6) sim.addBuff(u, { id: 'serval_e6_dot', name: 'This Song Rocks to Heaven! (DoT)', mods: [{ stat: 'boost:dot', value: 0.3 }], turns: 999 })
   },
 
   onKill(sim, u, ctx) {
@@ -707,6 +726,8 @@ export const qingqueKit: KitDef = {
     // canon 120102: the DMG Boost lasts "until the end of the current turn" — the stack count resets
     ctx.dmgStack = 0
     ctx.selfSufficer = false
+    // canon 120104: the Talent draws at the start of an ally's turn, including Qingque's own.
+    drawOne(sim, u, ctx, (ctx.eidolon as number) ?? 0, 'Celestial Jade')
     // canon 120104: Hidden Hand is entered only when she STARTS her turn holding 4 of one suit
     if (ctx.hidden) return
     const q = quad(hand(ctx))

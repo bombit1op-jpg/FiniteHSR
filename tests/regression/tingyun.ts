@@ -25,8 +25,24 @@ export default (): Case[] => {
   sim.kits.get('tingyun')!.perform(sim, ting, { kind: 'basic' }, sim.rt(ting))
   const sparknado = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Violet Sparknado').length
 
+  const e1 = prepareBattle({
+    team: [
+      { kitId: 'tingyun', eidolon: 1, stats: { hp: 5000, atk: 1200, def: 800, spd: 112 } },
+      { kitId: 'bronya', stats: { hp: 5000, atk: 1500, def: 800, spd: 90 } },
+    ],
+    enemy: { name: 'C31 E1 Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Lightning'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e1.initBattle()
+  const et = e1.roster.find(u => u.kitId === 'tingyun')!
+  const eb = e1.roster.find(u => u.kitId === 'bronya')!
+  e1.kits.get('tingyun')!.perform(e1, et, { kind: 'skill' }, e1.rt(et))
+  e1.kits.get('tingyun')!.onAllyUlt!(e1, eb, e1.rt(et))
+  const e1Buff = eb.buffs.find(b => b.id === 'tingyun_e1')
+
   return [
     t.ok('Skill grants Benediction to the ally', !!ben && ben.mods.some(m => m.stat === 'atkFlat' && m.value > 0)),
     t.eq('Talent Violet Sparknado fires once per (2-hit) attack', sparknado, 1),
+    t.ok('E1 triggers when the Benediction ally uses Ultimate', !!e1Buff),
   ]
 }

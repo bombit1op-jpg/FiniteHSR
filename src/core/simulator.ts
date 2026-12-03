@@ -528,6 +528,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       blocker.debuffResist!--
       if (!blocker.debuffResist) delete blocker.debuffResist
       this.log(`${target.name} RESISTS ${name} (${blocker.name})`)
+      this.kits.get(target.kitId!)?.onDebuffResisted?.(this, target, blocker, this.rt(target))
       return
     }
     const ehrTotal = effectHitRateOf(source)
@@ -1015,7 +1016,13 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   markAlliedTarget(t: Unit | 'team'): void {
     this.lastAbilityTarget = t
     const caster = this.currentActor
-    if (t && t !== 'team' && caster) this.gearMap.get(t.id)?.relicSets4?.forEach(s => s.onAllyAbility?.(this, t, caster))
+    if (!caster) return
+    if (t === 'team') {
+      for (const a of this.allies('ally')) if (a.kind === 'char') this.events.fireAllyTargeted(a, caster)
+      return
+    }
+    this.gearMap.get(t.id)?.relicSets4?.forEach(s => s.onAllyAbility?.(this, t, caster))
+    this.events.fireAllyTargeted(t, caster)
   }
 
   enemyTurn(e: Unit, tc: number): void { this.turns.enemyTurn(e, tc) }

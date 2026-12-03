@@ -5,7 +5,7 @@
     "source": "reference/hsr-data/characters.json",
     "ref": "Pela skill IDs 110601-110604",
     "confidence": "high",
-    "note": "Basic 110601: 140% ATK at L10, 2 hits 50/50 (engine Basic Lv6 = 100% total). Skill 110602 Frostbite: 210% L10, dispels 1 buff. Ult 110603 Zone of Suppression: 100% all enemies, 100% base chance Exposed (DEF -40%, 2 turns). Talent 110604 Data Collecting: +10 Energy after Pela's attack when enemy debuffed, once per attack. A4 The Secret Strategy: team EHR +10%. A2 Bash: +20% DMG vs debuffed targets, next attack. A6 Wipe Out: +20% DMG next attack after dispelling a buff. sp_need 110."
+    "note": "Basic 110601: 140% ATK at L10, 2 hits 50/50 (engine Basic Lv6 = 100% total). Skill 110602 Frostbite: 210% L10, dispels 1 buff. Ult 110603 Zone of Suppression: 100% all enemies, 100% base chance Exposed (DEF -40%, 2 turns). Talent 110604 Data Collecting: +10 Energy after Pela's attack when enemy debuffed, once per attack. The Secret Strategy trace: team EHR +10%. Bash trace: +20% DMG vs debuffed targets. Wipe Out trace: +20% DMG next attack after dispelling a buff. sp_need 110."
   },
   "fixtures": [
     {
@@ -173,7 +173,7 @@
     {
       "id": "p_a4_ehr",
       "layer": "parameters",
-      "claim": "A4 The Secret Strategy grants the team +10% Effect Hit Rate (canon A4: 10%)",
+      "claim": "The Secret Strategy trace grants the team +10% Effect Hit Rate",
       "assertion": { "assert": "buffStat", "id": "pela_a4", "stat": "ehr", "value": 0.1, "target": "Pela" }
     },
     {
@@ -200,14 +200,14 @@
     {
       "id": "p_wipe_out",
       "layer": "interactions",
-      "claim": "A6 Wipe Out grants +20% DMG (canon A6: 20%) after dispelling the enemy's positive buff",
+      "claim": "Wipe Out trace grants +20% DMG after dispelling the enemy's positive buff",
       "assertion": { "assert": "buffStat", "id": "pela_a6", "stat": "dmgAll", "value": 0.2 },
       "fixtures": ["solo-1e"]
     },
     {
       "id": "p_bash",
       "layer": "interactions",
-      "claim": "A2 Bash grants +20% DMG (canon A2: 20%) against a debuffed target (Basic while Exposed held)",
+      "claim": "Bash trace grants +20% DMG against a debuffed target (Basic while Exposed held)",
       "assertion": { "assert": "buffStat", "id": "pela_a2", "stat": "dmgAll", "value": 0.2 },
       "fixtures": ["alt-rotation"]
     },

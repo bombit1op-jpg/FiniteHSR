@@ -3,9 +3,9 @@
   "slot": "skill",
   "canon": {
     "source": "dataset",
-    "ref": "characters.json#/skills/110901+110902+110903+110904+110905+110906+110907 + bonus_abilities (Playing With Fire, Warm Blood, Hot-Blooded)",
+    "ref": "characters.json#/skills/110901+110902+110903+110904+110907+110909 + bonus_abilities (Innocence, Naivete, Playing With Fire)",
     "confidence": "verified",
-    "note": "Basic (110901) 140% at L10. Skill Hey! Remember Hook? (110902) deals #1 = 240% (L10) Fire DMG to one enemy and applies a Burn: Burn DMG = #4 = 65% of Hook's ATK at the start of each turn for #3 = 2 turns. After using Ultimate, the next Skill is enhanced (110903): Enhanced Skill (110909) hits the primary for #1 = 280% and adjacent enemies for #5 = 80%, with Oil to the Flames (110904) adding Fire DMG per #1 = 1.0×ATK ladder step against Burned targets. Ultimate Boom! Here Comes the Fire! (110905) deals #1 = 400% of ATK split 30/70. Energy limit 110. BA2 Playing With Fire: after Ultimate, action advanced by 20% and gain 5 Energy."
+    "note": "Basic (110901) 140% at L10. Skill Hey! Remember Hook? (110902) deals #1 = 240% (L10) Fire DMG to one enemy and applies a Burn: Burn DMG = #4 = 65% of Hook's ATK at the start of each turn for #3 = 2 turns. After using Ultimate, the next Skill is enhanced (110903): Enhanced Skill (110909) hits the primary for #1 = 280% and adjacent enemies for #5 = 80%, with Oil to the Flames (110904) adding Fire DMG per #1 = 1.0×ATK ladder step against Burned targets. Ultimate Boom! Here Comes the Fire! (110903) deals #1 = 400% of ATK split 30/70. Energy limit 120. Playing With Fire trace: after Ultimate, action advanced by 20% and gain 5 Energy."
   },
   "fixtures": [
     {

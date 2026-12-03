@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Saber/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 Ultimate DMG +60% (Excalibur 2.8 -> 4.48); E2 1% DEF-ignore per Core Resonance, cap 15 (saber_e2); E3 Ultimate Lv.+2/Basic Lv.+1 (Excalibur 4.48 -> 4.928); E4 Wind RES PEN +8%, +4% after each Ultimate up to 3 stacks (saber_e4); E5 Skill Lv.+2/Talent Lv.+2 (Strike Air main 0.15 -> 0.165); E6 Ultimate Wind RES PEN +20% and overflow Energy cap 200 (saber_e6_pen, ENERGY_GAIN 265 -> 550). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
+    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 Ultimate DMG +60% (Excalibur 2.8 -> 4.48); E2 1% DEF-ignore per Core Resonance, cap 15 (saber_e2); E3 Ultimate Lv.+2/Basic Lv.+1 (Excalibur 4.48 -> 4.928); E4 Wind RES PEN +8%, +4% after each Ultimate up to 3 stacks (saber_e4); E5 Skill Lv.+2/Talent Lv.+2 (Strike Air main 0.15 -> 0.165); E6 Ultimate Wind RES PEN +20% and overflow Energy cap 200 (saber_e6_pen; maxEnergy 560 at E6). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
   },
   "fixtures": [
     {

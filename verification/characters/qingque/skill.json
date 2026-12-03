@@ -345,7 +345,7 @@
       "id": "talent_draw_on_ally_turn",
       "ability": "talent",
       "layer": "interactions",
-      "claim": "Talent Celestial Jade (characters.json 120104, 'When an ally's turn starts... draws 1 tile') fires at Sushang's turn start — every other ally's turn draws a tile (erudition.ts:515 'EVERY other ally's turn start').",
+      "claim": "Talent Celestial Jade (characters.json 120104, 'When an ally's turn starts... draws 1 tile') fires at an ally's turn start, including Qingque's own.",
       "fixtures": ["team-sushang"],
       "assertion": {
         "assert": "present",
@@ -368,14 +368,15 @@
       }
     },
     {
-      "id": "empty_hand_tosses_nothing",
+      "id": "talent_draw_on_own_turn",
       "layer": "interactions",
-      "claim": "An empty-hand Enhanced Basic tosses nothing and still lands Cherry on Top! (erudition.ts:617 'has an empty hand — nothing to toss'; AGENTS §qingque: empty hand → Basic without a toss).",
+      "claim": "Talent Celestial Jade also draws at Qingque's own turn start, not only other allies' turns.",
+      "fixtures": ["base-solo"],
       "assertion": {
         "assert": "present",
         "of": {
           "type": "NOTE",
-          "log": "has an empty hand"
+          "log": "draws a .+ tile \\(Celestial Jade\\)"
         }
       }
     },

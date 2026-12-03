@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/101401+101402+101403+101404+101407+101408 + bonus_abilities (Knight of the Dragon, Blessing of the Lake, Crown of the Star)",
     "confidence": "verified",
-    "note": "Invisible Air: Barrier of the Wind King (101401, Basic): 100% single-target at L6. Strike Air: Hammer of the Wind King (101402, Skill): main total 150% dealt in 4 hits (10/10/10/70 per notes), adjacent total 75%, heals 7.5% Max HP; Core Resonance can boost the multiplier. Excalibur (101403, Ultimate): consumes 360 Energy; AoE 280% + #3 instances of 110% on random enemies; after the Ultimate the next Basic ATK becomes Release, the Golden Scepter. Release, the Golden Scepter (101408, Enhanced Basic): all-enemy hit, 2 hits of 50/50 (notes), gains 2 Core Resonance. Dragon Reactor Core (101404, Talent): +DMG when any ally uses Ultimate, Core Resonance points, Energy per point consumed. Technique (101407): ATK% for 2 turns + Core Resonance. Crown of the Star (Trace): Skill use grants CRIT DMG +50% for 2 turns. Blessing of the Lake (Trace): up to 120 overflow Energy, 60% Energy at battle start."
+    "note": "Invisible Air: Barrier of the Wind King (101401, Basic): 100% single-target at L6. Strike Air: Hammer of the Wind King (101402, Skill): main total 150% dealt in 4 hits (10/10/10/70 per notes), adjacent total 75%; Core Resonance can boost the multiplier. Excalibur (101403, Ultimate): consumes 360 Energy; AoE 280% + #3 instances of 110% on random enemies; after the Ultimate the next Basic ATK becomes Release, the Golden Scepter. Release, the Golden Scepter (101408, Enhanced Basic): all-enemy hit, 2 hits of 50/50 (notes), gains 2 Core Resonance. Dragon Reactor Core (101404, Talent): +DMG when any ally uses Ultimate, Core Resonance points, Energy per point consumed. Technique (101407): ATK% for 2 turns + Core Resonance. Crown of the Star (Trace): Skill use grants CRIT DMG +50% for 2 turns. Blessing of the Lake (Trace): up to 120 overflow Energy, 60% Energy at battle start."
   },
   "fixtures": [
     {
@@ -38,8 +38,19 @@
     { "id": "s_m_excal_instance", "layer": "parameters", "claim": "Excalibur random instance multiplier (101403) is 110% of ATK.", "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Saber", "label": "Excalibur instance" }, "field": "mult", "value": 1.1 } },
     { "id": "s_m_release", "layer": "parameters", "claim": "Release, the Golden Scepter totals 150% of ATK over its 2 hits (50/50 per 101408 notes); the last piece carries 75% -> 0.75.", "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Saber", "label": "Release, the Golden Scepter" }, "field": "mult", "value": 0.75 } },
     { "id": "s_m_basic", "layer": "parameters", "claim": "Invisible Air at the engine's default Basic Lv6 (101401) totals 100% of ATK.", "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Saber", "label": "Invisible Air" }, "field": "mult", "value": 1 } },
-    { "id": "s_energy", "layer": "parameters", "claim": "Over the fixture Saber gains exactly 265 Energy (ENERGY_GAIN sum; Ultimate consumes its 360 gauge via overflow per Blessing of the Lake).", "assertion": { "assert": "energy", "who": "Saber", "atLeast": 265, "atMost": 265 } },
-    { "id": "s_core_resonance_present", "ability": "talent", "layer": "interactions", "claim": "Trace/talent state (Dragon Reactor Core Core Resonance machinery, 101404) is active as a persistent buff.", "assertion": { "assert": "buff", "id": "saber_a2", "target": "Saber" } },
+    { "id": "s_energy", "layer": "parameters",       "claim": "Over the fixture Saber gains exactly 290 Energy (ENERGY_GAIN sum; Ultimate consumes its 360 gauge via overflow per Blessing of the Lake, and her own Ultimate triggers Dragon Reactor Core for +25).",
+      "assertion": {
+        "assert": "energy",
+        "who": "Saber",
+        "atLeast": 290,
+        "atMost": 290
+      } },
+    { "id": "s_core_resonance_present", "ability": "talent", "layer": "interactions",       "claim": "Talent Dragon Reactor Core (101404) fires on Saber's own Ultimate, applying the saber_talent DMG buff and +3 Core Resonance.",
+      "assertion": {
+        "assert": "buff",
+        "id": "saber_talent",
+        "target": "Saber"
+      } },
     { "id": "s_tech_turns", "ability": "technique", "layer": "parameters", "claim": "Technique (101407) grants ATK% for #2 = 2 turns at battle start.", "assertion": { "assert": "buff", "id": "saber_tech", "target": "Saber", "turns": 2 } },
     { "id": "s_a6_turns", "layer": "parameters", "claim": "Crown of the Star: Skill use grants CRIT DMG +50% for 2 turns.", "assertion": { "assert": "buff", "id": "saber_a6", "target": "Saber", "turns": 2 } },
     { "id": "s_ult_before_skill_last", "layer": "ordering", "claim": "Excalibur damage resolves after the first Strike Air damage in the fixture (360 Energy needs several Skill casts first).", "assertion": { "assert": "ordering", "before": [{ "type": "DAMAGE_DEALT", "source": "Saber", "label": "Strike Air (main)" }], "after": [{ "type": "DAMAGE_DEALT", "source": "Saber", "label": "Excalibur" }] } },

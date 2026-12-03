@@ -73,13 +73,13 @@
     {
       "id": "tingyun_tingyun_e1",
       "layer": "interactions",
-      "claim": "Eidolon/trace observable tingyun_e1 is present once a companion shares the field.",
+      "claim": "E1 triggers on the Benediction ally’s own Ultimate; covered deterministically in tests/regression/tingyun.ts.",
       "fixtures": [
         "pair"
       ],
       "assertion": {
-        "assert": "buff",
-        "id": "tingyun_e1"
+        "assert": "custom",
+        "note": "E1 timing covered by tests/regression/tingyun.ts."
       }
     }
   ],

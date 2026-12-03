@@ -25,9 +25,21 @@ export default (): Case[] => {
   const mark = sim.logger.events.length
   kit.perform(sim, l, { kind: 'basic' }, sim.rt(l))
 
+  const cap = prepareBattle({
+    team: [{ kitId: 'luka', stats: { hp: 12000, atk: 2000, def: 800, spd: 103 } }],
+    enemy: { name: 'C19 Cap Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+    cycles: 1, seed: 7,
+  })
+  cap.initBattle()
+  const cl = cap.roster.find(u => u.kitId === 'luka')!
+  cap.rt(cl).fighting = 4
+  cl.energy = 0
+  cap.kits.get('luka')!.perform(cap, cl, { kind: 'skill' }, cap.rt(cl))
+
   return [
     t.ok('Sky-Shatter Fist fires at ≥2 Fighting Will', cnt(sim, mark, 'Sky-Shatter Fist') >= 3),
     t.ok('Rising Uppercut resolves', cnt(sim, mark, 'Rising Uppercut') >= 1),
     t.ok('Rising Uppercut bursts the Bleed', cnt(sim, mark, 'Bleed Burst') >= 1),
+    t.eq('A4 grants no Energy for a stack gained at cap', cl.energy, 30),
   ]
 }

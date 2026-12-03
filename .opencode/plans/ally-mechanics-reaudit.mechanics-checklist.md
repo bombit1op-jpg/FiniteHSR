@@ -24,559 +24,559 @@ Kits: march7th
 ## 2. Dan Heng — The Hunt/Wind
 Kits: danheng
 
-- [ ] skill 100201 Cloudlancer Art: North Wind (Basic ATK/SingleAttack, L10)
-- [ ] skill 100202 Cloudlancer Art: Torrent (Skill/SingleAttack, L15)
-- [ ] skill 100203 Ethereal Dream (Ultimate/SingleAttack, L15)
-- [ ] skill 100204 Superiority of Reach (Talent/Enhance, L15)
-- [ ] skill 100206 Attack (null/MazeAttack, L1)
-- [ ] skill 100207 Splitting Spearhead (Technique/Enhance, L1)
-- [ ] E1 The Higher You Fly, the Harder You Fall
-- [ ] E2 Quell the Venom Octet, Quench the Vice O'Flame
-- [ ] E3 Seen and Unseen
-- [ ] E4 Roaring Dragon and Soaring Sun
-- [ ] E5 A Drop of Rain Feeds a Torrent
-- [ ] E6 The Troubled Soul Lies in Wait
-- [ ] bonus Hidden Dragon
-- [ ] bonus Faster Than Light
-- [ ] bonus High Gale
+- [x] skill 100201 Cloudlancer Art: North Wind (Basic ATK/SingleAttack, L10)
+- [x] skill 100202 Cloudlancer Art: Torrent (Skill/SingleAttack, L15)
+- [x] skill 100203 Ethereal Dream (Ultimate/SingleAttack, L15)
+- [x] skill 100204 Superiority of Reach (Talent/Enhance, L15)
+- [x] skill 100206 Attack (null/MazeAttack, L1)
+- [x] skill 100207 Splitting Spearhead (Technique/Enhance, L1)
+- [x] E1 The Higher You Fly, the Harder You Fall
+- [x] E2 Quell the Venom Octet, Quench the Vice O'Flame
+- [x] E3 Seen and Unseen
+- [x] E4 Roaring Dragon and Soaring Sun
+- [x] E5 A Drop of Rain Feeds a Torrent
+- [x] E6 The Troubled Soul Lies in Wait
+- [x] bonus Hidden Dragon
+- [x] bonus Faster Than Light
+- [x] bonus High Gale
 
 ## 3. Himeko — Erudition/Fire
 Kits: himeko
 
-- [ ] skill 100301 Sawblade Tuning (Basic ATK/SingleAttack, L10)
-- [ ] skill 100302 Molten Detonation (Skill/Blast, L15)
-- [ ] skill 100303 Heavenly Flare (Ultimate/AoEAttack, L15)
-- [ ] skill 100304 Victory Rush (Talent/AoEAttack, L15)
-- [ ] skill 100306 Attack (null/MazeAttack, L1)
-- [ ] skill 100307 Incomplete Combustion (Technique/Impair, L1)
-- [ ] E1 Childhood
-- [ ] E2 Convergence
-- [ ] E3 Poised
-- [ ] E4 Dedication
-- [ ] E5 Aspiration
-- [ ] E6 Trailblaze!
-- [ ] bonus Starfire
-- [ ] bonus Magma
-- [ ] bonus Benchmark
+- [x] skill 100301 Sawblade Tuning (Basic ATK/SingleAttack, L10)
+- [x] skill 100302 Molten Detonation (Skill/Blast, L15)
+- [x] skill 100303 Heavenly Flare (Ultimate/AoEAttack, L15)
+- [x] skill 100304 Victory Rush (Talent/AoEAttack, L15)
+- [x] skill 100306 Attack (null/MazeAttack, L1)
+- [x] skill 100307 Incomplete Combustion (Technique/Impair, L1)
+- [x] E1 Childhood
+- [x] E2 Convergence
+- [x] E3 Poised
+- [x] E4 Dedication
+- [x] E5 Aspiration
+- [x] E6 Trailblaze!
+- [x] bonus Starfire
+- [x] bonus Magma
+- [x] bonus Benchmark
 
 ## 4. Welt — Nihility/Imaginary
 Kits: welt
 
-- [ ] skill 1100401 Gravity Suppression (Basic ATK/SingleAttack, L10)
-- [ ] skill 1100402 Edge of the Void (Skill/Bounce, L15)
-- [ ] skill 1100403 Synthetic Black Hole (Ultimate/AoEAttack, L15)
-- [ ] skill 1100404 Time Distortion (Talent/Enhance, L15)
-- [ ] skill 1100406 Attack (null/MazeAttack, L1)
-- [ ] skill 1100407 Gravitational Imprisonment (Technique/Impair, L1)
-- [ ] E1 Legacy of Honor
-- [ ] E2 Conflux of Stars
-- [ ] E3 Prayer of Peace
-- [ ] E4 Appellation of Justice
-- [ ] E5 Power of Kindness
-- [ ] E6 Prospect of Glory
-- [ ] bonus Retribution
-- [ ] bonus Judgment
-- [ ] bonus Punishment
+- [x] skill 1100401 Gravity Suppression (Basic ATK/SingleAttack, L10)
+- [x] skill 1100402 Edge of the Void (Skill/Bounce, L15)
+- [x] skill 1100403 Synthetic Black Hole (Ultimate/AoEAttack, L15)
+- [x] skill 1100404 Time Distortion (Talent/Enhance, L15)
+- [x] skill 1100406 Attack (null/MazeAttack, L1)
+- [x] skill 1100407 Gravitational Imprisonment (Technique/Impair, L1)
+- [x] E1 Legacy of Honor
+- [x] E2 Conflux of Stars
+- [x] E3 Prayer of Peace
+- [x] E4 Appellation of Justice
+- [x] E5 Power of Kindness
+- [x] E6 Prospect of Glory
+- [x] bonus Retribution
+- [x] bonus Judgment
+- [x] bonus Punishment
 
 ## 5. Kafka — Nihility/Thunder
 Kits: kafka
 
-- [ ] skill 1100501 Midnight Tumult (Basic ATK/SingleAttack, L10)
-- [ ] skill 1100502 Caressing Moonlight (Skill/Blast, L15)
-- [ ] skill 1100503 Twilight Trill (Ultimate/AoEAttack, L15)
-- [ ] skill 1100504 Gentle but Cruel (Talent/SingleAttack, L15)
-- [ ] skill 1100506 Attack (null/MazeAttack, L1)
-- [ ] skill 1100507 Mercy Is Not Forgiveness (Technique/MazeAttack, L1)
-- [ ] E1 Da Capo
-- [ ] E2 Fortississimo
-- [ ] E3 Capriccio
-- [ ] E4 Recitativo
-- [ ] E5 Doloroso
-- [ ] E6 Leggiero
-- [ ] bonus Torture
-- [ ] bonus Plunder
-- [ ] bonus Thorns
+- [x] skill 1100501 Midnight Tumult (Basic ATK/SingleAttack, L10)
+- [x] skill 1100502 Caressing Moonlight (Skill/Blast, L15)
+- [x] skill 1100503 Twilight Trill (Ultimate/AoEAttack, L15)
+- [x] skill 1100504 Gentle but Cruel (Talent/SingleAttack, L15)
+- [x] skill 1100506 Attack (null/MazeAttack, L1)
+- [x] skill 1100507 Mercy Is Not Forgiveness (Technique/MazeAttack, L1)
+- [x] E1 Da Capo
+- [x] E2 Fortississimo
+- [x] E3 Capriccio
+- [x] E4 Recitativo
+- [x] E5 Doloroso
+- [x] E6 Leggiero
+- [x] bonus Torture
+- [x] bonus Plunder
+- [x] bonus Thorns
 
 ## 6. Silver Wolf — Nihility/Quantum
 Kits: silverwolf
 
-- [ ] skill 1100601 System Warning (Basic ATK/SingleAttack, L10)
-- [ ] skill 1100602 Allow Changes? (Skill/SingleAttack, L15)
-- [ ] skill 1100603 User Banned (Ultimate/AoEAttack, L15)
-- [ ] skill 1100604 Awaiting System Response... (Talent/Impair, L15)
-- [ ] skill 1100606 Attack (null/MazeAttack, L1)
-- [ ] skill 1100607 Force Quit Program (Technique/MazeAttack, L1)
-- [ ] E1 Social Engineering
-- [ ] E2 Zombie Network
-- [ ] E3 Payload
-- [ ] E4 Bounce Attack
-- [ ] E5 Brute Force Attack
-- [ ] E6 Overlay Network
-- [ ] bonus Generate
-- [ ] bonus Inject
-- [ ] bonus Side Note
+- [x] skill 1100601 System Warning (Basic ATK/SingleAttack, L10)
+- [x] skill 1100602 Allow Changes? (Skill/SingleAttack, L15)
+- [x] skill 1100603 User Banned (Ultimate/AoEAttack, L15)
+- [x] skill 1100604 Awaiting System Response... (Talent/Impair, L15)
+- [x] skill 1100606 Attack (null/MazeAttack, L1)
+- [x] skill 1100607 Force Quit Program (Technique/MazeAttack, L1)
+- [x] E1 Social Engineering
+- [x] E2 Zombie Network
+- [x] E3 Payload
+- [x] E4 Bounce Attack
+- [x] E5 Brute Force Attack
+- [x] E6 Overlay Network
+- [x] bonus Generate
+- [x] bonus Inject
+- [x] bonus Side Note
 
 ## 7. Arlan — Destruction/Thunder
 Kits: arlan
 
-- [ ] skill 100801 Lightning Rush (Basic ATK/SingleAttack, L10)
-- [ ] skill 100802 Shackle Breaker (Skill/SingleAttack, L15)
-- [ ] skill 100803 Frenzied Punishment (Ultimate/Blast, L15)
-- [ ] skill 100804 Pain and Anger (Talent/Enhance, L15)
-- [ ] skill 100806 Attack (null/MazeAttack, L1)
-- [ ] skill 100807 Swift Harvest (Technique/MazeAttack, L1)
-- [ ] E1 To the Bitter End
-- [ ] E2 Breaking Free
-- [ ] E3 Power Through
-- [ ] E4 Turn the Tables
-- [ ] E5 Hammer and Tongs
-- [ ] E6 Self-Sacrifice
-- [ ] bonus Revival
-- [ ] bonus Endurance
-- [ ] bonus Repel
+- [x] skill 100801 Lightning Rush (Basic ATK/SingleAttack, L10)
+- [x] skill 100802 Shackle Breaker (Skill/SingleAttack, L15)
+- [x] skill 100803 Frenzied Punishment (Ultimate/Blast, L15)
+- [x] skill 100804 Pain and Anger (Talent/Enhance, L15)
+- [x] skill 100806 Attack (null/MazeAttack, L1)
+- [x] skill 100807 Swift Harvest (Technique/MazeAttack, L1)
+- [x] E1 To the Bitter End
+- [x] E2 Breaking Free
+- [x] E3 Power Through
+- [x] E4 Turn the Tables
+- [x] E5 Hammer and Tongs
+- [x] E6 Self-Sacrifice
+- [x] bonus Revival
+- [x] bonus Endurance
+- [x] bonus Repel
 
 ## 8. Asta — Harmony/Fire
 Kits: asta
 
-- [ ] skill 100901 Spectrum Beam (Basic ATK/SingleAttack, L10)
-- [ ] skill 100902 Meteor Storm (Skill/Bounce, L15)
-- [ ] skill 100903 Astral Blessing (Ultimate/Support, L15)
-- [ ] skill 100904 Astrometry (Talent/Support, L15)
-- [ ] skill 100906 Attack (null/MazeAttack, L1)
-- [ ] skill 100907 Miracle Flash (Technique/MazeAttack, L1)
-- [ ] E1 Star Sings Sans Verses or Vocals
-- [ ] E2 Moon Speaks in Wax and Wane
-- [ ] E3 Meteor Showers for Wish and Want
-- [ ] E4 Aurora Basks in Beauty and Bliss
-- [ ] E5 Nebula Secludes in Runes and Riddles
-- [ ] E6 Cosmos Dreams in Calm and Comfort
-- [ ] bonus Sparks
-- [ ] bonus Ignite
-- [ ] bonus Constellation
+- [x] skill 100901 Spectrum Beam (Basic ATK/SingleAttack, L10)
+- [x] skill 100902 Meteor Storm (Skill/Bounce, L15)
+- [x] skill 100903 Astral Blessing (Ultimate/Support, L15)
+- [x] skill 100904 Astrometry (Talent/Support, L15)
+- [x] skill 100906 Attack (null/MazeAttack, L1)
+- [x] skill 100907 Miracle Flash (Technique/MazeAttack, L1)
+- [x] E1 Star Sings Sans Verses or Vocals
+- [x] E2 Moon Speaks in Wax and Wane
+- [x] E3 Meteor Showers for Wish and Want
+- [x] E4 Aurora Basks in Beauty and Bliss
+- [x] E5 Nebula Secludes in Runes and Riddles
+- [x] E6 Cosmos Dreams in Calm and Comfort
+- [x] bonus Sparks
+- [x] bonus Ignite
+- [x] bonus Constellation
 
 ## 9. Herta — Erudition/Ice
 Kits: herta
 
-- [ ] skill 101301 What Are You Looking At? (Basic ATK/SingleAttack, L10)
-- [ ] skill 101302 One-Time Offer (Skill/AoEAttack, L15)
-- [ ] skill 101303 <unbreak>It's Magic,</unbreak> <unbreak>I Added Some Magic</unbreak> (Ultimate/AoEAttack, L15)
-- [ ] skill 101304 Fine, I'll Do It Myself (Talent/AoEAttack, L15)
-- [ ] skill 101306 Attack (null/MazeAttack, L1)
-- [ ] skill 101307 It Can Still Be Optimized (Technique/Enhance, L1)
-- [ ] E1 Kick You When You're Down
-- [ ] E2 Keep the Ball Rolling
-- [ ] E3 That's the Kind of Girl I Am
-- [ ] E4 Hit Where It Hurts
-- [ ] E5 Cuss Big or Cuss Nothing
-- [ ] E6 No One Can Betray Me
-- [ ] bonus Efficiency
-- [ ] bonus Puppet
-- [ ] bonus Icing
+- [x] skill 101301 What Are You Looking At? (Basic ATK/SingleAttack, L10)
+- [x] skill 101302 One-Time Offer (Skill/AoEAttack, L15)
+- [x] skill 101303 <unbreak>It's Magic,</unbreak> <unbreak>I Added Some Magic</unbreak> (Ultimate/AoEAttack, L15)
+- [x] skill 101304 Fine, I'll Do It Myself (Talent/AoEAttack, L15)
+- [x] skill 101306 Attack (null/MazeAttack, L1)
+- [x] skill 101307 It Can Still Be Optimized (Technique/Enhance, L1)
+- [x] E1 Kick You When You're Down
+- [x] E2 Keep the Ball Rolling
+- [x] E3 That's the Kind of Girl I Am
+- [x] E4 Hit Where It Hurts
+- [x] E5 Cuss Big or Cuss Nothing
+- [x] E6 No One Can Betray Me
+- [x] bonus Efficiency
+- [x] bonus Puppet
+- [x] bonus Icing
 
 ## 10. Saber — Destruction/Wind
 Kits: saber
 
-- [ ] skill 101401 Invisible Air: Barrier of the Wind King (Basic ATK/SingleAttack, L10)
-- [ ] skill 101402 Strike Air: Hammer of the Wind King (Skill/Blast, L15)
-- [ ] skill 101403 Excalibur (Ultimate/AoEAttack, L15)
-- [ ] skill 101404 Dragon Reactor Core (Talent/Enhance, L15)
-- [ ] skill 101406 Attack (null/MazeAttack, L1)
-- [ ] skill 101407 Behold, the King of Knights (Technique/Enhance, L1)
-- [ ] skill 101408 Release, the Golden Scepter (Basic ATK/AoEAttack, L10)
-- [ ] E1 The Lost White Walls
-- [ ] E2 The Lost Oath of the Round Table
-- [ ] E3 A Wish Across Fifteen Centuries
-- [ ] E4 The Saga of Sixteen Winter Days
-- [ ] E5 The Dreamed Utopian Dawn
-- [ ] E6 The Long Fated Night
-- [ ] bonus Knight of the Dragon
-- [ ] bonus Blessing of the Lake
-- [ ] bonus Crown of the Star
+- [x] skill 101401 Invisible Air: Barrier of the Wind King (Basic ATK/SingleAttack, L10)
+- [x] skill 101402 Strike Air: Hammer of the Wind King (Skill/Blast, L15)
+- [x] skill 101403 Excalibur (Ultimate/AoEAttack, L15)
+- [x] skill 101404 Dragon Reactor Core (Talent/Enhance, L15)
+- [x] skill 101406 Attack (null/MazeAttack, L1)
+- [x] skill 101407 Behold, the King of Knights (Technique/Enhance, L1)
+- [x] skill 101408 Release, the Golden Scepter (Basic ATK/AoEAttack, L10)
+- [x] E1 The Lost White Walls
+- [x] E2 The Lost Oath of the Round Table
+- [x] E3 A Wish Across Fifteen Centuries
+- [x] E4 The Saga of Sixteen Winter Days
+- [x] E5 The Dreamed Utopian Dawn
+- [x] E6 The Long Fated Night
+- [x] bonus Knight of the Dragon
+- [x] bonus Blessing of the Lake
+- [x] bonus Crown of the Star
 
 ## 11. Archer — The Hunt/Quantum
 Kits: archer
 
-- [ ] skill 101501 Kanshou and Bakuya (Basic ATK/SingleAttack, L9)
-- [ ] skill 101502 Caladbolg II: Fake Spiral Sword (Skill/SingleAttack, L15)
-- [ ] skill 101503 Unlimited Blade Works (Ultimate/SingleAttack, L15)
-- [ ] skill 101504 Mind's Eye (True) (Talent/SingleAttack, L15)
-- [ ] skill 101506 Attack (null/MazeAttack, L1)
-- [ ] skill 101507 Clairvoyance (Technique/MazeAttack, L1)
-- [ ] skill 101509 End (Skill/Enhance, L1)
-- [ ] E1 The Unreached Dream
-- [ ] E2 The Unfulfilled Happiness
-- [ ] E3 The Untamed Will
-- [ ] E4 The Unsung Life
-- [ ] E5 The Nameless Watch
-- [ ] E6 The Endless Pilgrimage
-- [ ] bonus Projection Magecraft
-- [ ] bonus Hero of Justice
-- [ ] bonus Guardian
+- [x] skill 101501 Kanshou and Bakuya (Basic ATK/SingleAttack, L9)
+- [x] skill 101502 Caladbolg II: Fake Spiral Sword (Skill/SingleAttack, L15)
+- [x] skill 101503 Unlimited Blade Works (Ultimate/SingleAttack, L15)
+- [x] skill 101504 Mind's Eye (True) (Talent/SingleAttack, L15)
+- [x] skill 101506 Attack (null/MazeAttack, L1)
+- [x] skill 101507 Clairvoyance (Technique/MazeAttack, L1)
+- [x] skill 101509 End (Skill/Enhance, L1)
+- [x] E1 The Unreached Dream
+- [x] E2 The Unfulfilled Happiness
+- [x] E3 The Untamed Will
+- [x] E4 The Unsung Life
+- [x] E5 The Nameless Watch
+- [x] E6 The Endless Pilgrimage
+- [x] bonus Projection Magecraft
+- [x] bonus Hero of Justice
+- [x] bonus Guardian
 
 ## 12. Bronya — Harmony/Wind
 Kits: bronya
 
-- [ ] skill 110101 Windrider Bullet (Basic ATK/SingleAttack, L10)
-- [ ] skill 110102 Combat Redeployment (Skill/Support, L15)
-- [ ] skill 110103 The <unbreak>Belobog March</unbreak> (Ultimate/Support, L15)
-- [ ] skill 110104 Leading the Way (Talent/Enhance, L15)
-- [ ] skill 110106 Attack (null/MazeAttack, L1)
-- [ ] skill 110107 Banner of Command (Technique/Support, L1)
-- [ ] E1 Hone Your Strength
-- [ ] E2 Quick March
-- [ ] E3 Bombardment
-- [ ] E4 Take by Surprise
-- [ ] E5 Unstoppable
-- [ ] E6 Piercing Rainbow
-- [ ] bonus Command
-- [ ] bonus Battlefield
-- [ ] bonus Military Might
+- [x] skill 110101 Windrider Bullet (Basic ATK/SingleAttack, L10)
+- [x] skill 110102 Combat Redeployment (Skill/Support, L15)
+- [x] skill 110103 The <unbreak>Belobog March</unbreak> (Ultimate/Support, L15)
+- [x] skill 110104 Leading the Way (Talent/Enhance, L15)
+- [x] skill 110106 Attack (null/MazeAttack, L1)
+- [x] skill 110107 Banner of Command (Technique/Support, L1)
+- [x] E1 Hone Your Strength
+- [x] E2 Quick March
+- [x] E3 Bombardment
+- [x] E4 Take by Surprise
+- [x] E5 Unstoppable
+- [x] E6 Piercing Rainbow
+- [x] bonus Command
+- [x] bonus Battlefield
+- [x] bonus Military Might
 
 ## 13. Seele — The Hunt/Quantum
 Kits: seele
 
-- [ ] skill 1110201 Thwack (Basic ATK/SingleAttack, L10)
-- [ ] skill 1110202 Sheathed Blade (Skill/SingleAttack, L15)
-- [ ] skill 1110203 Butterfly Flurry (Ultimate/SingleAttack, L15)
-- [ ] skill 1110204 Resurgence (Talent/Enhance, L15)
-- [ ] skill 1110206 Attack (null/MazeAttack, L1)
-- [ ] skill 1110207 Phantom Illusion (Technique/Enhance, L1)
-- [ ] E1 Extirpating Slash
-- [ ] E2 Dancing Butterfly
-- [ ] E3 Dazzling Tumult
-- [ ] E4 Flitting Phantasm
-- [ ] E5 Piercing Shards
-- [ ] E6 Shattering Shambles
-- [ ] bonus Nightshade
-- [ ] bonus Lacerate
-- [ ] bonus Rippling Waves
+- [x] skill 1110201 Thwack (Basic ATK/SingleAttack, L10)
+- [x] skill 1110202 Sheathed Blade (Skill/SingleAttack, L15)
+- [x] skill 1110203 Butterfly Flurry (Ultimate/SingleAttack, L15)
+- [x] skill 1110204 Resurgence (Talent/Enhance, L15)
+- [x] skill 1110206 Attack (null/MazeAttack, L1)
+- [x] skill 1110207 Phantom Illusion (Technique/Enhance, L1)
+- [x] E1 Extirpating Slash
+- [x] E2 Dancing Butterfly
+- [x] E3 Dazzling Tumult
+- [x] E4 Flitting Phantasm
+- [x] E5 Piercing Shards
+- [x] E6 Shattering Shambles
+- [x] bonus Nightshade
+- [x] bonus Lacerate
+- [x] bonus Rippling Waves
 
 ## 14. Serval — Erudition/Thunder
 Kits: serval
 
-- [ ] skill 110301 Roaring Thunderclap (Basic ATK/SingleAttack, L10)
-- [ ] skill 110302 Lightning Flash (Skill/Blast, L15)
-- [ ] skill 110303 Here Comes the Mechanical Fever (Ultimate/AoEAttack, L15)
-- [ ] skill 110304 Galvanic Chords (Talent/Enhance, L15)
-- [ ] skill 110306 Attack (null/MazeAttack, L1)
-- [ ] skill 110307 Good Night, Belobog (Technique/MazeAttack, L1)
-- [ ] E1 Echo Chamber
-- [ ] E2 Encore!
-- [ ] E3 Listen, the Heartbeat of the Gears
-- [ ] E4 Make Some Noise!
-- [ ] E5 Belobog's Loudest Roar!
-- [ ] E6 This Song Rocks to Heaven!
-- [ ] bonus Rock 'n' Roll
-- [ ] bonus String Vibration
-- [ ] bonus Mania
+- [x] skill 110301 Roaring Thunderclap (Basic ATK/SingleAttack, L10)
+- [x] skill 110302 Lightning Flash (Skill/Blast, L15)
+- [x] skill 110303 Here Comes the Mechanical Fever (Ultimate/AoEAttack, L15)
+- [x] skill 110304 Galvanic Chords (Talent/Enhance, L15)
+- [x] skill 110306 Attack (null/MazeAttack, L1)
+- [x] skill 110307 Good Night, Belobog (Technique/MazeAttack, L1)
+- [x] E1 Echo Chamber
+- [x] E2 Encore!
+- [x] E3 Listen, the Heartbeat of the Gears
+- [x] E4 Make Some Noise!
+- [x] E5 Belobog's Loudest Roar!
+- [x] E6 This Song Rocks to Heaven!
+- [x] bonus Rock 'n' Roll
+- [x] bonus String Vibration
+- [x] bonus Mania
 
 ## 15. Gepard — Preservation/Ice
 Kits: gepard
 
-- [ ] skill 110401 Fist of Conviction (Basic ATK/SingleAttack, L10)
-- [ ] skill 110402 Daunting Smite (Skill/SingleAttack, L15)
-- [ ] skill 110403 Enduring Bulwark (Ultimate/Defence, L15)
-- [ ] skill 110404 Unyielding Will (Talent/Restore, L15)
-- [ ] skill 110406 Attack (null/MazeAttack, L1)
-- [ ] skill 110407 Comradery (Technique/Defence, L1)
-- [ ] E1 Due Diligence
-- [ ] E2 Lingering Cold
-- [ ] E3 Never Surrender
-- [ ] E4 Faith Moves Mountains
-- [ ] E5 Cold Iron Fist
-- [ ] E6 Unyielding Resolve
-- [ ] bonus Integrity
-- [ ] bonus Commander
-- [ ] bonus Grit
+- [x] skill 110401 Fist of Conviction (Basic ATK/SingleAttack, L10)
+- [x] skill 110402 Daunting Smite (Skill/SingleAttack, L15)
+- [x] skill 110403 Enduring Bulwark (Ultimate/Defence, L15)
+- [x] skill 110404 Unyielding Will (Talent/Restore, L15)
+- [x] skill 110406 Attack (null/MazeAttack, L1)
+- [x] skill 110407 Comradery (Technique/Defence, L1)
+- [x] E1 Due Diligence
+- [x] E2 Lingering Cold
+- [x] E3 Never Surrender
+- [x] E4 Faith Moves Mountains
+- [x] E5 Cold Iron Fist
+- [x] E6 Unyielding Resolve
+- [x] bonus Integrity
+- [x] bonus Commander
+- [x] bonus Grit
 
 ## 16. Natasha — Abundance/Physical
 Kits: natasha
 
-- [ ] skill 110501 Behind the Kindness (Basic ATK/SingleAttack, L10)
-- [ ] skill 110502 Love, Heal, and Choose (Skill/Restore, L15)
-- [ ] skill 110503 Gift of Rebirth (Ultimate/Restore, L15)
-- [ ] skill 110504 Innervation (Talent/Enhance, L15)
-- [ ] skill 110506 Attack (null/MazeAttack, L1)
-- [ ] skill 110507 Hypnosis Research (Technique/MazeAttack, L1)
-- [ ] E1 Pharmacology Expertise
-- [ ] E2 Clinical Research
-- [ ] E3 The Right Cure
-- [ ] E4 Miracle Cure
-- [ ] E5 Preventive Treatment
-- [ ] E6 Doctor's Grace
-- [ ] bonus Soothe
-- [ ] bonus Healer
-- [ ] bonus Recuperation
+- [x] skill 110501 Behind the Kindness (Basic ATK/SingleAttack, L10)
+- [x] skill 110502 Love, Heal, and Choose (Skill/Restore, L15)
+- [x] skill 110503 Gift of Rebirth (Ultimate/Restore, L15)
+- [x] skill 110504 Innervation (Talent/Enhance, L15)
+- [x] skill 110506 Attack (null/MazeAttack, L1)
+- [x] skill 110507 Hypnosis Research (Technique/MazeAttack, L1)
+- [x] E1 Pharmacology Expertise
+- [x] E2 Clinical Research
+- [x] E3 The Right Cure
+- [x] E4 Miracle Cure
+- [x] E5 Preventive Treatment
+- [x] E6 Doctor's Grace
+- [x] bonus Soothe
+- [x] bonus Healer
+- [x] bonus Recuperation
 
 ## 17. Pela — Nihility/Ice
 Kits: pela
 
-- [ ] skill 110601 Frost Shot (Basic ATK/SingleAttack, L10)
-- [ ] skill 110602 Frostbite (Skill/SingleAttack, L15)
-- [ ] skill 110603 Zone Suppression (Ultimate/AoEAttack, L15)
-- [ ] skill 110604 Data Collecting (Talent/Support, L15)
-- [ ] skill 110606 Attack (null/MazeAttack, L1)
-- [ ] skill 110607 Preemptive Strike (Technique/MazeAttack, L1)
-- [ ] E1 Victory Report
-- [ ] E2 Adamant Charge
-- [ ] E3 Suppressive Force
-- [ ] E4 Full Analysis
-- [ ] E5 Absolute Jeopardy
-- [ ] E6 Feeble Pursuit
-- [ ] bonus Bash
-- [ ] bonus The Secret Strategy
-- [ ] bonus Wipe Out
+- [x] skill 110601 Frost Shot (Basic ATK/SingleAttack, L10)
+- [x] skill 110602 Frostbite (Skill/SingleAttack, L15)
+- [x] skill 110603 Zone Suppression (Ultimate/AoEAttack, L15)
+- [x] skill 110604 Data Collecting (Talent/Support, L15)
+- [x] skill 110606 Attack (null/MazeAttack, L1)
+- [x] skill 110607 Preemptive Strike (Technique/MazeAttack, L1)
+- [x] E1 Victory Report
+- [x] E2 Adamant Charge
+- [x] E3 Suppressive Force
+- [x] E4 Full Analysis
+- [x] E5 Absolute Jeopardy
+- [x] E6 Feeble Pursuit
+- [x] bonus Bash
+- [x] bonus The Secret Strategy
+- [x] bonus Wipe Out
 
 ## 18. Clara — Destruction/Physical
 Kits: clara
 
-- [ ] skill 110701 I Want to Help (Basic ATK/SingleAttack, L10)
-- [ ] skill 110702 Svarog Watches Over You (Skill/AoEAttack, L15)
-- [ ] skill 110703 Promise, <unbreak>Not Command</unbreak> (Ultimate/Enhance, L15)
-- [ ] skill 110704 Because We're Family (Talent/SingleAttack, L15)
-- [ ] skill 110706 Attack (null/MazeAttack, L1)
-- [ ] skill 110707 A Small Price for Victory (Technique/MazeAttack, L1)
-- [ ] E1 A Tall Figure
-- [ ] E2 A Tight Embrace
-- [ ] E3 Cold Steel Armor
-- [ ] E4 Family's Warmth
-- [ ] E5 A Small Promise
-- [ ] E6 Long Company
-- [ ] bonus Kinship
-- [ ] bonus Under Protection
-- [ ] bonus Revenge
+- [x] skill 110701 I Want to Help (Basic ATK/SingleAttack, L10)
+- [x] skill 110702 Svarog Watches Over You (Skill/AoEAttack, L15)
+- [x] skill 110703 Promise, <unbreak>Not Command</unbreak> (Ultimate/Enhance, L15)
+- [x] skill 110704 Because We're Family (Talent/SingleAttack, L15)
+- [x] skill 110706 Attack (null/MazeAttack, L1)
+- [x] skill 110707 A Small Price for Victory (Technique/MazeAttack, L1)
+- [x] E1 A Tall Figure
+- [x] E2 A Tight Embrace
+- [x] E3 Cold Steel Armor
+- [x] E4 Family's Warmth
+- [x] E5 A Small Promise
+- [x] E6 Long Company
+- [x] bonus Kinship
+- [x] bonus Under Protection
+- [x] bonus Revenge
 
 ## 19. Sampo — Nihility/Wind
 Kits: sampo
 
-- [ ] skill 110801 Dazzling Blades (Basic ATK/SingleAttack, L10)
-- [ ] skill 110802 Ricochet Love (Skill/Bounce, L15)
-- [ ] skill 110803 Surprise Present (Ultimate/AoEAttack, L15)
-- [ ] skill 110804 Windtorn Dagger (Talent/Enhance, L15)
-- [ ] skill 110806 Attack (null/MazeAttack, L1)
-- [ ] skill 110807 Shining Bright (Technique/Impair, L1)
-- [ ] E1 Rising Love
-- [ ] E2 Infectious Enthusiasm
-- [ ] E3 Big Money!
-- [ ] E4 The Deeper the Love, the Stronger the Hate
-- [ ] E5 Huuuuge Money!
-- [ ] E6 Increased Spending
-- [ ] bonus Trap
-- [ ] bonus Defensive Position
-- [ ] bonus Spice Up
+- [x] skill 110801 Dazzling Blades (Basic ATK/SingleAttack, L10)
+- [x] skill 110802 Ricochet Love (Skill/Bounce, L15)
+- [x] skill 110803 Surprise Present (Ultimate/AoEAttack, L15)
+- [x] skill 110804 Windtorn Dagger (Talent/Enhance, L15)
+- [x] skill 110806 Attack (null/MazeAttack, L1)
+- [x] skill 110807 Shining Bright (Technique/Impair, L1)
+- [x] E1 Rising Love
+- [x] E2 Infectious Enthusiasm
+- [x] E3 Big Money!
+- [x] E4 The Deeper the Love, the Stronger the Hate
+- [x] E5 Huuuuge Money!
+- [x] E6 Increased Spending
+- [x] bonus Trap
+- [x] bonus Defensive Position
+- [x] bonus Spice Up
 
 ## 20. Hook — Destruction/Fire
 Kits: hook
 
-- [ ] skill 110901 Hehe! Don't Get Burned! (Basic ATK/SingleAttack, L10)
-- [ ] skill 110902 Hey! Remember Hook? (Skill/SingleAttack, L15)
-- [ ] skill 110903 Boom! <unbreak>Here Comes the Fire!</unbreak> (Ultimate/SingleAttack, L15)
-- [ ] skill 110904 Ha! Oil to the Flames! (Talent/Enhance, L15)
-- [ ] skill 110906 Attack (null/MazeAttack, L1)
-- [ ] skill 110907 Ack! Look at This Mess! (Technique/MazeAttack, L1)
-- [ ] skill 110909 Hey! Remember Hook? (Skill/Blast, L15)
-- [ ] E1 Early to Bed, Early to Rise
-- [ ] E2 Happy Tummy, Happy Body
-- [ ] E3 Don't Be Picky, Nothing's Icky
-- [ ] E4 It's Okay to Not Know
-- [ ] E5 Let the Moles' Deeds Be Known
-- [ ] E6 Always Ready to Punch and Kick
-- [ ] bonus Innocence
-- [ ] bonus Naivete
-- [ ] bonus Playing With Fire
+- [x] skill 110901 Hehe! Don't Get Burned! (Basic ATK/SingleAttack, L10)
+- [x] skill 110902 Hey! Remember Hook? (Skill/SingleAttack, L15)
+- [x] skill 110903 Boom! <unbreak>Here Comes the Fire!</unbreak> (Ultimate/SingleAttack, L15)
+- [x] skill 110904 Ha! Oil to the Flames! (Talent/Enhance, L15)
+- [x] skill 110906 Attack (null/MazeAttack, L1)
+- [x] skill 110907 Ack! Look at This Mess! (Technique/MazeAttack, L1)
+- [x] skill 110909 Hey! Remember Hook? (Skill/Blast, L15)
+- [x] E1 Early to Bed, Early to Rise
+- [x] E2 Happy Tummy, Happy Body
+- [x] E3 Don't Be Picky, Nothing's Icky
+- [x] E4 It's Okay to Not Know
+- [x] E5 Let the Moles' Deeds Be Known
+- [x] E6 Always Ready to Punch and Kick
+- [x] bonus Innocence
+- [x] bonus Naivete
+- [x] bonus Playing With Fire
 
 ## 21. Lynx — Abundance/Quantum
 Kits: lynx
 
-- [ ] skill 111001 Ice Crampon Technique (Basic ATK/SingleAttack, L10)
-- [ ] skill 111002 Salted Camping Cans (Skill/Restore, L15)
-- [ ] skill 111003 Snowfield <unbreak>First Aid</unbreak> (Ultimate/Restore, L15)
-- [ ] skill 111004 Outdoor Survival Experience (Talent/Restore, L15)
-- [ ] skill 111006 Attack (null/SingleAttack, L1)
-- [ ] skill 111007 Chocolate Energy Bar (Technique/Restore, L1)
-- [ ] E1 Morning of Snow Hike
-- [ ] E2 Noon of Portable Furnace
-- [ ] E3 Afternoon of Avalanche Beacon
-- [ ] E4 Dusk of Warm Campfire
-- [ ] E5 Night of Aurora Tea
-- [ ] E6 Dawn of Explorers' Chart
-- [ ] bonus Advance Surveying
-- [ ] bonus Exploration Techniques
-- [ ] bonus Survival in the Extreme
+- [x] skill 111001 Ice Crampon Technique (Basic ATK/SingleAttack, L10)
+- [x] skill 111002 Salted Camping Cans (Skill/Restore, L15)
+- [x] skill 111003 Snowfield <unbreak>First Aid</unbreak> (Ultimate/Restore, L15)
+- [x] skill 111004 Outdoor Survival Experience (Talent/Restore, L15)
+- [x] skill 111006 Attack (null/SingleAttack, L1)
+- [x] skill 111007 Chocolate Energy Bar (Technique/Restore, L1)
+- [x] E1 Morning of Snow Hike
+- [x] E2 Noon of Portable Furnace
+- [x] E3 Afternoon of Avalanche Beacon
+- [x] E4 Dusk of Warm Campfire
+- [x] E5 Night of Aurora Tea
+- [x] E6 Dawn of Explorers' Chart
+- [x] bonus Advance Surveying
+- [x] bonus Exploration Techniques
+- [x] bonus Survival in the Extreme
 
 ## 22. Luka — Nihility/Physical
 Kits: luka
 
-- [ ] skill 111101 Direct Punch (Basic ATK/SingleAttack, L10)
-- [ ] skill 111102 Lacerating Fist (Skill/SingleAttack, L15)
-- [ ] skill 111103 Coup de Grâce (Ultimate/SingleAttack, L15)
-- [ ] skill 111104 Flying Sparks (Talent/Enhance, L15)
-- [ ] skill 111106 Attack (null/MazeAttack, L1)
-- [ ] skill 111107 Anticipator (Technique/MazeAttack, L1)
-- [ ] skill 111108 Sky-Shatter Fist (Basic ATK/SingleAttack, L10)
-- [ ] E1 Fighting Endlessly
-- [ ] E2 The Enemy is Weak, I am Strong
-- [ ] E3 Born for the Ring
-- [ ] E4 Never Turning Back
-- [ ] E5 The Spirit of Wildfire
-- [ ] E6 A Champion's Applause
-- [ ] bonus Kinetic Overload
-- [ ] bonus Cycle Braking
-- [ ] bonus Crush Fighting Will
+- [x] skill 111101 Direct Punch (Basic ATK/SingleAttack, L10)
+- [x] skill 111102 Lacerating Fist (Skill/SingleAttack, L15)
+- [x] skill 111103 Coup de Grâce (Ultimate/SingleAttack, L15)
+- [x] skill 111104 Flying Sparks (Talent/Enhance, L15)
+- [x] skill 111106 Attack (null/MazeAttack, L1)
+- [x] skill 111107 Anticipator (Technique/MazeAttack, L1)
+- [x] skill 111108 Sky-Shatter Fist (Basic ATK/SingleAttack, L10)
+- [x] E1 Fighting Endlessly
+- [x] E2 The Enemy is Weak, I am Strong
+- [x] E3 Born for the Ring
+- [x] E4 Never Turning Back
+- [x] E5 The Spirit of Wildfire
+- [x] E6 A Champion's Applause
+- [x] bonus Kinetic Overload
+- [x] bonus Cycle Braking
+- [x] bonus Crush Fighting Will
 
 ## 23. Topaz & Numby — The Hunt/Fire
 Kits: topaz
 
-- [ ] skill 111201 Deficit... (Basic ATK/SingleAttack, L10)
-- [ ] skill 111202 Difficulty Paying? (Skill/SingleAttack, L15)
-- [ ] skill 111203 Turn a Profit! (Ultimate/Enhance, L15)
-- [ ] skill 111204 Trotter Market!? (Talent/SingleAttack, L15)
-- [ ] skill 111206 Attack (null/MazeAttack, L1)
-- [ ] skill 111207 Explicit Subsidy (Technique/Enhance, L1)
-- [ ] E1 Future Market
-- [ ] E2 Bona Fide Acquisition
-- [ ] E3 Seize the Big and Free the Small
-- [ ] E4 Agile Operation
-- [ ] E5 Inflationary Demand
-- [ ] E6 Incentive Mechanism
-- [ ] bonus Overdraft
-- [ ] bonus Financial Turmoil
-- [ ] bonus Stonks Market
+- [x] skill 111201 Deficit... (Basic ATK/SingleAttack, L10)
+- [x] skill 111202 Difficulty Paying? (Skill/SingleAttack, L15)
+- [x] skill 111203 Turn a Profit! (Ultimate/Enhance, L15)
+- [x] skill 111204 Trotter Market!? (Talent/SingleAttack, L15)
+- [x] skill 111206 Attack (null/MazeAttack, L1)
+- [x] skill 111207 Explicit Subsidy (Technique/Enhance, L1)
+- [x] E1 Future Market
+- [x] E2 Bona Fide Acquisition
+- [x] E3 Seize the Big and Free the Small
+- [x] E4 Agile Operation
+- [x] E5 Inflationary Demand
+- [x] E6 Incentive Mechanism
+- [x] bonus Overdraft
+- [x] bonus Financial Turmoil
+- [x] bonus Stonks Market
 
 ## 24. Qingque — Erudition/Quantum
 Kits: qingque
 
-- [ ] skill 120101 Flower Pick (Basic ATK/SingleAttack, L10)
-- [ ] skill 120102 A Scoop of Moon (Skill/Enhance, L15)
-- [ ] skill 120103 A Quartet? Woo-hoo! (Ultimate/AoEAttack, L15)
-- [ ] skill 120104 Celestial Jade (Talent/Enhance, L15)
-- [ ] skill 120106 Attack (null/MazeAttack, L1)
-- [ ] skill 120107 Game Solitaire (Technique/Enhance, L1)
-- [ ] skill 120108 Cherry on Top! (Basic ATK/Blast, L10)
-- [ ] E1 Rise Through the Tiles
-- [ ] E2 Sleep on the Tiles
-- [ ] E3 Read Between the Tiles
-- [ ] E4 Right on the Tiles
-- [ ] E5 Gambit for the Tiles
-- [ ] E6 Prevail Beyond the Tiles
-- [ ] bonus Tile Battle
-- [ ] bonus Bide Time
-- [ ] bonus Winning Hand
+- [x] skill 120101 Flower Pick (Basic ATK/SingleAttack, L10)
+- [x] skill 120102 A Scoop of Moon (Skill/Enhance, L15)
+- [x] skill 120103 A Quartet? Woo-hoo! (Ultimate/AoEAttack, L15)
+- [x] skill 120104 Celestial Jade (Talent/Enhance, L15)
+- [x] skill 120106 Attack (null/MazeAttack, L1)
+- [x] skill 120107 Game Solitaire (Technique/Enhance, L1)
+- [x] skill 120108 Cherry on Top! (Basic ATK/Blast, L10)
+- [x] E1 Rise Through the Tiles
+- [x] E2 Sleep on the Tiles
+- [x] E3 Read Between the Tiles
+- [x] E4 Right on the Tiles
+- [x] E5 Gambit for the Tiles
+- [x] E6 Prevail Beyond the Tiles
+- [x] bonus Tile Battle
+- [x] bonus Bide Time
+- [x] bonus Winning Hand
 
 ## 25. Tingyun — Harmony/Thunder
 Kits: tingyun
 
-- [ ] skill 120201 Dislodged (Basic ATK/SingleAttack, L10)
-- [ ] skill 120202 Soothing Melody (Skill/Support, L15)
-- [ ] skill 120203 Amidst the Rejoicing Clouds (Ultimate/Support, L15)
-- [ ] skill 120204 Violet Sparknado (Talent/Enhance, L15)
-- [ ] skill 120206 Attack (null/MazeAttack, L1)
-- [ ] skill 120207 Gentle Breeze (Technique/Support, L1)
-- [ ] E1 Windfall of Lucky Springs
-- [ ] E2 Gainfully Gives, Givingly Gains
-- [ ] E3 Halcyon Bequest
-- [ ] E4 Jovial Versatility
-- [ ] E5 Sauntering Coquette
-- [ ] E6 Peace Brings Wealth to All
-- [ ] bonus Nourished Joviality
-- [ ] bonus Knell Subdual
-- [ ] bonus Jubilant Passage
+- [x] skill 120201 Dislodged (Basic ATK/SingleAttack, L10)
+- [x] skill 120202 Soothing Melody (Skill/Support, L15)
+- [x] skill 120203 Amidst the Rejoicing Clouds (Ultimate/Support, L15)
+- [x] skill 120204 Violet Sparknado (Talent/Enhance, L15)
+- [x] skill 120206 Attack (null/MazeAttack, L1)
+- [x] skill 120207 Gentle Breeze (Technique/Support, L1)
+- [x] E1 Windfall of Lucky Springs
+- [x] E2 Gainfully Gives, Givingly Gains
+- [x] E3 Halcyon Bequest
+- [x] E4 Jovial Versatility
+- [x] E5 Sauntering Coquette
+- [x] E6 Peace Brings Wealth to All
+- [x] bonus Nourished Joviality
+- [x] bonus Knell Subdual
+- [x] bonus Jubilant Passage
 
 ## 26. Luocha — Abundance/Imaginary
 Kits: luocha
 
-- [ ] skill 120301 Thorns of the Abyss (Basic ATK/SingleAttack, L10)
-- [ ] skill 120302 Prayer of Abyss Flower (Skill/Restore, L15)
-- [ ] skill 120303 Death Wish (Ultimate/AoEAttack, L15)
-- [ ] skill 120304 Cycle of Life (Talent/Restore, L15)
-- [ ] skill 120306 Attack (null/MazeAttack, L1)
-- [ ] skill 120307 Mercy of a Fool (Technique/Restore, L1)
-- [ ] E1 Ablution of the Quick
-- [ ] E2 Bestowal From the Pure
-- [ ] E3 Surveyal by the Fool
-- [ ] E4 Heavy Lies the Crown
-- [ ] E5 Cicatrix 'Neath the Pain
-- [ ] E6 Reunion With the Dust
-- [ ] bonus Cleansing Revival
-- [ ] bonus Sanctified
-- [ ] bonus Through the Valley
+- [x] skill 120301 Thorns of the Abyss (Basic ATK/SingleAttack, L10)
+- [x] skill 120302 Prayer of Abyss Flower (Skill/Restore, L15)
+- [x] skill 120303 Death Wish (Ultimate/AoEAttack, L15)
+- [x] skill 120304 Cycle of Life (Talent/Restore, L15)
+- [x] skill 120306 Attack (null/MazeAttack, L1)
+- [x] skill 120307 Mercy of a Fool (Technique/Restore, L1)
+- [x] E1 Ablution of the Quick
+- [x] E2 Bestowal From the Pure
+- [x] E3 Surveyal by the Fool
+- [x] E4 Heavy Lies the Crown
+- [x] E5 Cicatrix 'Neath the Pain
+- [x] E6 Reunion With the Dust
+- [x] bonus Cleansing Revival
+- [x] bonus Sanctified
+- [x] bonus Through the Valley
 
 ## 27. Jing Yuan — Erudition/Thunder
 Kits: jingyuan
 
-- [ ] skill 120401 Glistening Light (Basic ATK/SingleAttack, L10)
-- [ ] skill 120402 Rifting Zenith (Skill/AoEAttack, L15)
-- [ ] skill 120403 Lightbringer (Ultimate/AoEAttack, L15)
-- [ ] skill 120404 Prana Extirpated (Talent/Bounce, L15)
-- [ ] skill 120406 Attack (null/MazeAttack, L1)
-- [ ] skill 120407 Spiritus Invocation (Technique/Enhance, L1)
-- [ ] E1 Slash, Seas Split
-- [ ] E2 Swing, Skies Squashed
-- [ ] E3 Strike, Suns Subdued
-- [ ] E4 Spin, Stars Sieged
-- [ ] E5 Stride, Spoils Seized
-- [ ] E6 Sweep, Souls Slain
-- [ ] bonus Battalia Crush
-- [ ] bonus Savant Providence
-- [ ] bonus War Marshal
+- [x] skill 120401 Glistening Light (Basic ATK/SingleAttack, L10)
+- [x] skill 120402 Rifting Zenith (Skill/AoEAttack, L15)
+- [x] skill 120403 Lightbringer (Ultimate/AoEAttack, L15)
+- [x] skill 120404 Prana Extirpated (Talent/Bounce, L15)
+- [x] skill 120406 Attack (null/MazeAttack, L1)
+- [x] skill 120407 Spiritus Invocation (Technique/Enhance, L1)
+- [x] E1 Slash, Seas Split
+- [x] E2 Swing, Skies Squashed
+- [x] E3 Strike, Suns Subdued
+- [x] E4 Spin, Stars Sieged
+- [x] E5 Stride, Spoils Seized
+- [x] E6 Sweep, Souls Slain
+- [x] bonus Battalia Crush
+- [x] bonus Savant Providence
+- [x] bonus War Marshal
 
 ## 28. Blade — Destruction/Wind
 Kits: blade
 
-- [ ] skill 1120501 Shard Sword (Basic ATK/SingleAttack, L10)
-- [ ] skill 1120502 Hellscape (Skill/Enhance, L15)
-- [ ] skill 1120503 Death Sentence (Ultimate/Blast, L15)
-- [ ] skill 1120504 Shuhu's Gift (Talent/AoEAttack, L15)
-- [ ] skill 1120506 Attack (null/MazeAttack, L1)
-- [ ] skill 1120507 Karma Wind (Technique/MazeAttack, L1)
-- [ ] skill 1120508 Forest of Swords (Basic ATK/Blast, L10)
-- [ ] E1 Blade Cuts the Deepest in Hell
-- [ ] E2 Ten Thousand Sorrows From One Broken Dream
-- [ ] E3 Hardened Blade Bleeds Coldest Shade
-- [ ] E4 Rejected by Death, Infected With Life
-- [ ] E5 Death By Ten Lords' Gaze
-- [ ] E6 Reborn Into an Empty Husk
-- [ ] bonus Vita Infinita
-- [ ] bonus Neverending Deaths
-- [ ] bonus Cyclone of Destruction
+- [x] skill 1120501 Shard Sword (Basic ATK/SingleAttack, L10)
+- [x] skill 1120502 Hellscape (Skill/Enhance, L15)
+- [x] skill 1120503 Death Sentence (Ultimate/Blast, L15)
+- [x] skill 1120504 Shuhu's Gift (Talent/AoEAttack, L15)
+- [x] skill 1120506 Attack (null/MazeAttack, L1)
+- [x] skill 1120507 Karma Wind (Technique/MazeAttack, L1)
+- [x] skill 1120508 Forest of Swords (Basic ATK/Blast, L10)
+- [x] E1 Blade Cuts the Deepest in Hell
+- [x] E2 Ten Thousand Sorrows From One Broken Dream
+- [x] E3 Hardened Blade Bleeds Coldest Shade
+- [x] E4 Rejected by Death, Infected With Life
+- [x] E5 Death By Ten Lords' Gaze
+- [x] E6 Reborn Into an Empty Husk
+- [x] bonus Vita Infinita
+- [x] bonus Neverending Deaths
+- [x] bonus Cyclone of Destruction
 
 ## 29. Sushang — The Hunt/Physical
 Kits: sushang
 
-- [ ] skill 120601 Cloudfencer Art: Starshine (Basic ATK/SingleAttack, L10)
-- [ ] skill 120602 Cloudfencer Art: Mountainfall (Skill/SingleAttack, L15)
-- [ ] skill 120603 Shape of Taixu: Dawn Herald (Ultimate/SingleAttack, L15)
-- [ ] skill 120604 Dancing Blade (Talent/Enhance, L15)
-- [ ] skill 120606 Attack (null/MazeAttack, L1)
-- [ ] skill 120607 Cloudfencer Art: Warcry (Technique/MazeAttack, L1)
-- [ ] E1 Cut With Ease
-- [ ] E2 Refine in Toil
-- [ ] E3 Rise From Fame
-- [ ] E4 Cleave With Heart
-- [ ] E5 Prevail via Taixu
-- [ ] E6 Dwell Like Water
-- [ ] bonus Guileless
-- [ ] bonus Riposte
-- [ ] bonus Vanquisher
+- [x] skill 120601 Cloudfencer Art: Starshine (Basic ATK/SingleAttack, L10)
+- [x] skill 120602 Cloudfencer Art: Mountainfall (Skill/SingleAttack, L15)
+- [x] skill 120603 Shape of Taixu: Dawn Herald (Ultimate/SingleAttack, L15)
+- [x] skill 120604 Dancing Blade (Talent/Enhance, L15)
+- [x] skill 120606 Attack (null/MazeAttack, L1)
+- [x] skill 120607 Cloudfencer Art: Warcry (Technique/MazeAttack, L1)
+- [x] E1 Cut With Ease
+- [x] E2 Refine in Toil
+- [x] E3 Rise From Fame
+- [x] E4 Cleave With Heart
+- [x] E5 Prevail via Taixu
+- [x] E6 Dwell Like Water
+- [x] bonus Guileless
+- [x] bonus Riposte
+- [x] bonus Vanquisher
 
 ## 30. Yukong — Harmony/Imaginary
 Kits: yukong
 
-- [ ] skill 120701 Arrowslinger (Basic ATK/SingleAttack, L10)
-- [ ] skill 120702 Emboldening Salvo (Skill/Support, L15)
-- [ ] skill 120703 Diving Kestrel (Ultimate/SingleAttack, L15)
-- [ ] skill 120704 Seven Layers, One Arrow (Talent/Enhance, L15)
-- [ ] skill 120706 Attack (null/MazeAttack, L1)
-- [ ] skill 120707 Windchaser (Technique/Enhance, L1)
-- [ ] E1 Aerial Marshal
-- [ ] E2 Skyward Command
-- [ ] E3 Torrential Fusillade
-- [ ] E4 Zephyrean Echoes
-- [ ] E5 August Deadshot
-- [ ] E6 Bowstring Thunderclap
-- [ ] bonus Archerion
-- [ ] bonus Bowmaster
-- [ ] bonus Majestas
+- [x] skill 120701 Arrowslinger (Basic ATK/SingleAttack, L10)
+- [x] skill 120702 Emboldening Salvo (Skill/Support, L15)
+- [x] skill 120703 Diving Kestrel (Ultimate/SingleAttack, L15)
+- [x] skill 120704 Seven Layers, One Arrow (Talent/Enhance, L15)
+- [x] skill 120706 Attack (null/MazeAttack, L1)
+- [x] skill 120707 Windchaser (Technique/Enhance, L1)
+- [x] E1 Aerial Marshal
+- [x] E2 Skyward Command
+- [x] E3 Torrential Fusillade
+- [x] E4 Zephyrean Echoes
+- [x] E5 August Deadshot
+- [x] E6 Bowstring Thunderclap
+- [x] bonus Archerion
+- [x] bonus Bowmaster
+- [x] bonus Majestas
 
 ## 31. Fu Xuan — Preservation/Quantum
 Kits: fuxuan

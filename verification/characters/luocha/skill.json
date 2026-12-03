@@ -3,9 +3,9 @@
   "slot": "skill",
   "canon": {
     "source": "dataset",
-    "ref": "characters.json#/skills/101201+101202+101203+101204 (Death Wish ult, Thorns of the Abyss basic, Abyss Flower talent, Luocha's Field)",
+    "ref": "characters.json#/skills/120301+120302+120303+120304+120307 (Thorns of the Abyss basic, Prayer of Abyss Flower skill, Death Wish ult, Cycle of Life talent, Mercy of a Fool technique)",
     "confidence": "verified",
-    "note": "Basic Thorns of the Abyss (101202): 2-content chain at 0.3/0.4. Skill (101201) is replaced by the AoE field heal (Fiends Bulk Roast) and refreshes Luocha's Field. Ultimate Death Wish (101204): ablates all buffs/debuffs, 3 hits at 2.0 against all enemies, refunds +20 Energy and re-applies the Field (luocha_zone, 2 turns). Talent Field heals allies on each enemy hit. SP economy: 4 SP_LOSS / 1 SP_GAIN; total Energy 155; ult cost 100."
+    "note": "Basic Thorns of the Abyss (120301): 3-hit chain at 0.3/0.3/0.4. Skill Prayer of Abyss Flower (120302) heals one ally and grants 1 Abyss Flower; at 2 stacks the Talent consumes them to deploy Luocha's Field (luocha_zone, 2 turns). Ultimate Death Wish (120303) dispels 1 buff per enemy, deals 2.0x ATK AoE, and grants 1 Abyss Flower. Talent Cycle of Life heals the attacking ally inside the Field, plus Sanctified side heals. SP economy: 4 SP_LOSS / 1 SP_GAIN; total Energy 155; ult cost 100."
   },
   "fixtures": [
     {
@@ -125,7 +125,7 @@
     {
       "id": "lo_skill_action",
       "layer": "structure",
-      "claim": "The 'Skill' action is the AoE field heal... 4 uses in the fixture.",
+      "claim": "The Skill action is Prayer of Abyss Flower; 4 uses in the fixture.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -245,14 +245,14 @@
     {
       "id": "lo_heal",
       "layer": "interactions",
-      "claim": "The kit heals 8 times (4 skill heals + 4 field/ult-related rolls).",
+      "claim": "The kit heals 6 times: 4 skill heals plus 2 Field heals (Field healing is once per attack).",
       "assertion": {
         "assert": "count",
         "of": {
           "type": "HEAL_APPLIED",
           "source": "Luocha"
         },
-        "value": 8
+        "value": 6
       },
       "fixtures": [
         "solo-3c"
