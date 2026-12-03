@@ -1,6 +1,6 @@
 // Kits of the Hunt path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type KitRuntime } from '../kit'
+import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import { type AbilityLevels, type AbilityType, type Unit, type DmgType, type StatKey, type Elem } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -561,15 +561,40 @@ function critSpd(sim: SimApi, u: Unit): void {
   sim.addBuff(u, { id: A6, name: 'Gentle Blade', mods: [{ stat: 'spdPct', value: 0.1 }], turns: 2 })
 }
 
+function yqHit(sim: SimApi, u: Unit, target: Unit, o: HitOpts): number {
+  let active = false
+  return sim.hit(u, target, {
+    ...o,
+    onBeforeHit: (t, i) => {
+      o.onBeforeHit?.(t, i)
+      active = sim.hasBuff(u, 'yanqing_tech') && t.side === 'enemy' && t.hp / Math.max(1, t.maxHp) >= 0.5
+      if (active) sim.addBuff(u, { id: 'yanqing_tech_bonus', name: 'The One True Sword', mods: [{ stat: 'dmgAll', value: 0.30 }], turns: Infinity })
+    },
+    onAfterHit: (t, i) => {
+      o.onAfterHit?.(t, i)
+      if (active) sim.removeBuff(u, 'yanqing_tech_bonus')
+      active = false
+    },
+  })
+}
+
+function extendE6(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  if (eid(ctx) < 6) return
+  for (const id of [SOULSTEEL, ULT]) {
+    const b = u.buffs.find(x => x.id === id)
+    if (b) sim.addBuff(u, { ...b, turns: (b.turns ?? 1) + 1 })
+  }
+}
+
 function afterHitDmg(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   const onCrit = (): void => critSpd(sim, u)
   if (eid(ctx) >= 1 && isFrozen(target)) {
-    sim.hit(u, target, { type: 'add', noSeq: true, mult: 0.6, toughDmg: 0, label: 'E1 Svelte Saber', onCrit })
+    yqHit(sim, u, target, { type: 'add', noSeq: true, mult: 0.6, toughDmg: 0, label: 'E1 Svelte Saber', onCrit })
     sim.log(`${u.name} E1 Svelte Saber`)
   }
   for (const t of sim.livingEnemiesOf(u)) {
     if (!t.weaknesses.includes('Ice')) continue
-    sim.hit(u, t, { type: 'add', noSeq: true, mult: 0.3, toughDmg: 0, label: 'A2 Icing on the Kick', onCrit })
+    yqHit(sim, u, t, { type: 'add', noSeq: true, mult: 0.3, toughDmg: 0, label: 'A2 Icing on the Kick', onCrit })
     sim.log(`${u.name} A2 Icing on the Kick`)
   }
 }
@@ -580,13 +605,13 @@ export const yanqingKit: KitDef = {
   elem: 'Ice',
   energyMax: 140,
   base: { ...PROG.yanqing.base, level: 80, critRate: 0.05, critDmg: 0.5 },
-  // 120907 "The One True Sword": Yanqing deals +30% DMG for 2 turns at battle start. Canon gates
-  // this to targets at ≥50% HP; the condition is not modelled here (ungated approximation).
+  // 120907 "The One True Sword": +30% DMG for 2 turns, gated to targets at ≥50% HP per hit.
   technique: {
     name: 'The One True Sword',
     kind: 'buff',
     apply(sim, u) {
-      sim.addBuff(u, { id: 'yanqing_tech', name: 'The One True Sword', mods: [{ stat: 'dmgAll', value: 0.30 }], turns: 2 })
+      sim.addBuff(u, { id: 'yanqing_tech', name: 'The One True Sword', mods: [], turns: 2 })
+      sim.log('Yanqing Technique: The One True Sword (+30% vs ≥50% HP)')
     },
   },
   onStart(_sim, _u, ctx) {
@@ -610,11 +635,11 @@ export const yanqingKit: KitDef = {
     sim.log(`${target.name}: Soulsteel Sync lost (took damage)`)
   },
   onKill(sim, u, _victim, ctx) {
-    if (eid(ctx) < 6) return
-    for (const id of [SOULSTEEL, ULT]) {
-      const b = u.buffs.find(x => x.id === id)
-      if (b) sim.addBuff(u, { ...b, turns: (b.turns ?? 1) + 1 })
-    }
+    extendE6(sim, u, ctx)
+  },
+  onAllyKill(sim, _killer, _victim, _ctx) {
+    const u = sim.allies('ally').find(a => a.kitId === 'yanqing' && !a.dead)
+    if (u) extendE6(sim, u, sim.rt(u))
   },
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -634,7 +659,7 @@ export const yanqingKit: KitDef = {
       if (sim.hasBuff(u, SOULSTEEL)) mods.push({ stat: 'critDmg', value: mult('yanqing', 'ult_a2', lv.ult) })
       sim.addBuff(u, { id: ULT, name: 'Amidst the Raining Bliss', mods, turns: 2 })
       const primary = manualTarget(sim, action, enemies[0])
-      sim.hit(u, primary, { type: 'ult', mult: mult('yanqing', 'ult', lv.ult), toughDmg: 15, label: 'Amidst the Raining Bliss', onCrit })
+      yqHit(sim, u, primary, { type: 'ult', mult: mult('yanqing', 'ult', lv.ult), toughDmg: 15, label: 'Amidst the Raining Bliss', onCrit })
       sim.log(`${u.name} [ULT] Amidst the Raining Bliss`)
       return
     }
@@ -643,7 +668,7 @@ export const yanqingKit: KitDef = {
       sim.gainEnergy(u, 30)
       applySoulsteel(sim, u, ctx, 2)
       const primary = manualTarget(sim, action, enemies[0])
-      sim.hit(u, primary, { type: 'skill', mult: mult('yanqing', 'skill', lv.skill), toughDmg: 20, label: 'Darting Ironthorn', split: [0.25, 0.25, 0.25, 0.25], onCrit })
+      yqHit(sim, u, primary, { type: 'skill', mult: mult('yanqing', 'skill', lv.skill), toughDmg: 20, label: 'Darting Ironthorn', split: [0.25, 0.25, 0.25, 0.25], onCrit })
       sim.log(`${u.name} [SKILL] Darting Ironthorn`)
       return
     }
@@ -651,7 +676,7 @@ export const yanqingKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     const primary = manualTarget(sim, action, enemies[0])
-    sim.hit(u, primary, { type: 'basic', mult: mult('yanqing', 'basic', lv.basic), toughDmg: 10, label: 'Frost Thorn', split: [0.5, 0.25, 0.25], onCrit })
+    yqHit(sim, u, primary, { type: 'basic', mult: mult('yanqing', 'basic', lv.basic), toughDmg: 10, label: 'Frost Thorn', split: [0.5, 0.25, 0.25], onCrit })
     sim.log(`${u.name} [BASIC] Frost Thorn`)
   },
   onAfterAttack(sim, attacker, target, _dmgType, _ctx, _dmg) {
@@ -668,8 +693,9 @@ export const yanqingKit: KitDef = {
       const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
       sim.logger.startFollowUpAttack(parentCombatActionId, { source: attacker.name, sourceId: attacker.id, abilityName: 'Soulsteel Sync FUA' })
       try {
-        sim.hit(attacker, target, { type: 'fua', mult: mult('yanqing', 'talent_a4', lv.talent), toughDmg: 10, label: 'Soulsteel Sync FUA', split: [0.3, 0.7], onCrit: () => critSpd(sim, attacker) })
+        yqHit(sim, attacker, target, { type: 'fua', mult: mult('yanqing', 'talent_a4', lv.talent), toughDmg: 10, label: 'Soulsteel Sync FUA', split: [0.3, 0.7], onCrit: () => critSpd(sim, attacker) })
         sim.log(`${attacker.name} Soulsteel Sync FUA`)
+        if (!target.dead) afterHitDmg(sim, attacker, target, ctx)
         if (!target.dead) {
           sim.applyDebuff(attacker, target, mult('yanqing', 'talent_a6', lv.talent), () => {
             sim.applyDot(target, {

@@ -167,6 +167,23 @@ function lowestHp(sim: SimApi, u: Unit): Unit | undefined {
 
 // ===== guinaifen  (was guinaifen.ts) =====
 
+function igniteBonus(sim: SimApi, u: Unit, o: HitOpts): HitOpts {
+  let active = false
+  return {
+    ...o,
+    onBeforeHit: (t, i) => {
+      o.onBeforeHit?.(t, i)
+      active = t.dots.some(d => d.kind === 'Burn')
+      if (active) sim.addBuff(u, { id: 'gui_a6', name: 'Walking on Knives', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity })
+    },
+    onAfterHit: (t, i) => {
+      o.onAfterHit?.(t, i)
+      if (active) sim.removeBuff(u, 'gui_a6')
+      active = false
+    },
+  }
+}
+
 export const guinaifenKit: KitDef = {
   id: 'guinaifen',
   name: 'Guinaifen',
@@ -185,7 +202,7 @@ export const guinaifenKit: KitDef = {
         const enemies = sim.livingEnemiesOf(u)
         if (!enemies.length) break
         const t = sim.rngPick(enemies)
-        sim.hit(u, t, { type: 'basic', mult: 0.5, elem: 'Fire', toughDmg: 10, label: 'Skill Showcase' })
+        sim.hit(u, t, igniteBonus(sim, u, { type: 'basic', mult: 0.5, elem: 'Fire', toughDmg: 10, label: 'Skill Showcase' }))
         sim.applyDebuff(u, t, 1.0, () => sim.addBuff(t, {
           id: 'firekiss', name: 'Firekiss DMG Taken+',
           mods: [{ stat: 'vulnAll', value: mult('guinaifen', 'talent', lv.talent) }],
@@ -212,28 +229,25 @@ export const guinaifenKit: KitDef = {
       u.energy = 0
       sim.log('Watch This Showstopper (energy +5)') // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
-        // A6 Walking on Knives: +20% DMG vs Burned
-        const hasBurn = e.dots.some(d => d.kind === 'Burn')
-        if (hasBurn) sim.addBuff(u, { id: 'gui_a6', name: 'Walking on Knives', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
-        sim.hit(u, e, { type: 'ult', mult: mult('guinaifen', 'ult', lv.ult), toughDmg: 20, label: 'Watch This Showstopper' })
-        if (hasBurn) sim.removeBuff(u, 'gui_a6')
-        detonateBurn(sim, u, e, mult('guinaifen', 'ult_a2', lv.ult))
+        sim.hit(u, e, igniteBonus(sim, u, { type: 'ult', mult: mult('guinaifen', 'ult', lv.ult), toughDmg: 20, label: 'Watch This Showstopper' }))
+        detonateBurn(sim, u, e, mult('guinaifen', 'ult_a2', lv.ult), lv)
       }
       return
     }
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const primary = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0]))
-      // A6 Walking on Knives: +20% DMG vs Burned
-      const hasBurnPrimary = primary.dots.some(d => d.kind === 'Burn')
-      if (hasBurnPrimary) sim.addBuff(u, { id: 'gui_a6', name: 'Walking on Knives', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
       sim.hitBlast(
         u, primary,
-        { type: 'skill', mult: mult('guinaifen', 'skill', lv.skill), toughDmg: 20, label: 'Blazing Welcome Blast' },
-        { type: 'skill', mult: mult('guinaifen', 'skill_a2', lv.skill), toughDmg: 10, label: 'Blazing Welcome Blast (adj)' },
+        igniteBonus(sim, u, { type: 'skill', mult: mult('guinaifen', 'skill', lv.skill), toughDmg: 20, label: 'Blazing Welcome Blast' }),
+        igniteBonus(sim, u, { type: 'skill', mult: mult('guinaifen', 'skill_a2', lv.skill), toughDmg: 10, label: 'Blazing Welcome Blast (adj)' }),
       )
-      if (hasBurnPrimary) sim.removeBuff(u, 'gui_a6')
-      for (const e of sim.livingEnemiesOf(u)) applyBurn(sim, u, e, lv, eid)
+      const row = sim.livingEnemiesOf(u)
+      const bi = row.indexOf(primary)
+      for (let i = 0; i < row.length; i++) {
+        if (bi >= 0 && i !== bi && Math.abs(i - bi) !== 1) continue
+        applyBurn(sim, u, row[i], lv, eid)
+      }
       // E1: 100% base chance to reduce target Eff RES by 10% for 2 turns
       if (eid >= 1)
         sim.applyDebuff(u, primary, 1.0,
@@ -243,12 +257,8 @@ export const guinaifenKit: KitDef = {
     }
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = enemies[0]
-    // A6 Walking on Knives: +20% DMG vs Burned
-    const hasBurnBasic = t.dots.some(d => d.kind === 'Burn')
-    if (hasBurnBasic) sim.addBuff(u, { id: 'gui_a6', name: 'Walking on Knives', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
-    sim.hit(u, t, { type: 'basic', mult: mult('guinaifen', 'basic', lv.basic), toughDmg: 10, label: 'Standing Ovation' })
-    if (hasBurnBasic) sim.removeBuff(u, 'gui_a6')
+    const t = manualTarget(sim, action, enemies[0])
+    sim.hit(u, t, igniteBonus(sim, u, { type: 'basic', mult: mult('guinaifen', 'basic', lv.basic), toughDmg: 10, label: 'Standing Ovation' }))
     // A2 High Poles: Basic 80% base chance to Burn
     applyBurn(sim, u, t, lv, eid, 0.80)
   },
@@ -283,10 +293,11 @@ function applyBurn(sim: SimApi, gui: Unit, target: Unit, lv: AbilityLevels, eid:
 }
 
 /** Ultimate: a Burned target instantly takes % of its pending Burn damage */
-function detonateBurn(sim: SimApi, gui: Unit, target: Unit, procFrac: number): void {
-  const burn = target.dots.find(d => d.kind === 'Burn')
+function detonateBurn(sim: SimApi, gui: Unit, target: Unit, procFrac: number, lv: AbilityLevels): void {
+  const burn = target.dots.find(d => d.kind === 'Burn') as DoTWithSource | undefined
   if (!burn || target.dead) return
-  sim.hit(gui, target, { type: 'dot', statValue: burn.baseDmg * (burn.stacks ?? 1), mult: procFrac, canCrit: false, defIgnore: burn.defIgnore, label: 'Burn Detonation', noSeq: true })
+  const dmg = sim.hit(gui, target, igniteBonus(sim, gui, { type: 'dot', statValue: burn.baseDmg * (burn.stacks ?? 1), mult: procFrac, canCrit: false, defIgnore: burn.defIgnore, label: 'Burn Detonation', noSeq: true }))
+  if (dmg > 0) firekissTick(sim, gui, target, burn.sourceUnit === gui, lv)
 }
 
 function firekissTick(sim: SimApi, gui: Unit, target: Unit, ownBurn: boolean, lv?: AbilityLevels): void {

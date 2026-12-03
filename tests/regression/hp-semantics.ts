@@ -192,8 +192,8 @@ export default (): Case[] => {
     s.rt(fx).matrixPaid = Math.round(fx.maxHp * 1.5) - 100
     const before = fx.hp
     const absorbed = s.interceptPreShieldLoss(mate, 1000, 'attack', enemyUnit)
-    cases.push(case_('P1.32.EXEC.009 Fu Xuan redirect respects Max HP cap',
-      absorbed === 100 && fx.hp === before - 100,
+    cases.push(case_('P1.32.EXEC.009 Fu Xuan redirect has no 1.5x Max HP cap',
+      absorbed === 650 && fx.hp === before - 650,
       `absorbed=${absorbed} fxHp=${fx.hp}/${before} paid=${String(s.rt(fx).matrixPaid)}`))
   }
 

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/1121202+1121203+1121204+1121209 + bonus_abilities + ranks",
     "confidence": "verified",
-    "note": "Skill Transcendent Flash (1121202) Ice DMG #1 L10 = 150% of ATK. Ultimate Florephemeral Dreamflux (1121203) Ice DMG #1 L10 = 180% of ATK, adjacent #3 = 90%. Enhanced Skill Moon On Glacial River (1121209): Notes — DMG dealt in 5 hits (10% + 10% + 10% + 20% + 50%); #1 L10 = 150% of ATK on the primary target, #3 = 75% adjacent; entering the state requires #5 = 2 Syzygy stacks, the Ultimate's entry advances the action by #6 = 100% (1121204), and the Moonlight buff grants CRIT DMG +#3 = 44% per stack (observed 5 stacks, cap #4 = 2.2) plus CRIT Rate +#7 = 50% (jingliu_spectral). Enhanced Skill does not consume Skill Points. Frost Wraith (bonus): at Syzygy cap the next attack ignores 25% of the target's DEF (_jw6). Energy limit 140."
+    "note": "All damaging abilities scale on Jingliu's Max HP. Skill Transcendent Flash (1121202) #1 L10 = 150%; Ultimate Florephemeral Dreamflux (1121203) #1 L10 = 180%, adjacent #3 = 90%. Enhanced Skill Moon On Glacial River (1121209): 5 hits (10% + 10% + 10% + 20% + 50%), #1 L10 = 150% primary, #3 = 75% adjacent. Talent 1121204 enters Spectral at #5 = 2 Syzygy plus 1 extra stack, advances action by #6 = 100%, grants CRIT Rate +#7 = 50% (jingliu_spectral), and Moonlight grants CRIT DMG +#3 = 44% per stack at L10 up to #4 = 5 stacks (2.2 total). Each ally attack received or HP consumed counts once per target; after #8 = 20 events +1 Syzygy. Syzygy reaching 0 exits only at end of the current turn. Enhanced Skill is the only available Skill in the state and costs no SP. Deathrealm: +35% Effect RES, +20% Ultimate DMG. Sword Champion: +15/+8 Energy. Frost Wraith: next attack at Syzygy cap ignores 25% of the target's DEF (_jw6). Energy limit 140."
   },
   "fixtures": [
     {
@@ -69,7 +69,7 @@
       "fixtures": ["jingliu-3c"],
       "ability": "talent",
       "layer": "structure",
-      "claim": "Talent Syzygy: the stack counter rises as allies take action — logged 'Syzygy N → M' (destruction.ts:890-915).",
+      "claim": "Talent Syzygy: the stack counter rises when allies receive DMG or consume HP — logged 'Syzygy N → M' (destruction.ts).",
       "assertion": {
         "assert": "present",
         "of": {
@@ -117,35 +117,35 @@
       "id": "jl_moon_mult",
       "fixtures": ["jingliu-3c"],
       "layer": "parameters",
-      "claim": "Moon On Glacial River's final hit is 50% of #1 = 75% of ATK at L10 (last of the 10/10/10/20/50 split).",
+      "claim": "Moon On Glacial River's final hit is 50% of #1 = 75% of Max HP at L10 (last of the 10/10/10/20/50 split).",
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Jingliu", "label": "Moon On Glacial River" }, "field": "mult", "value": 0.75, "pick": "last" }
     },
     {
       "id": "jl_moon_adj_mult",
       "fixtures": ["jingliu-3c"],
       "layer": "parameters",
-      "claim": "Moon On Glacial River's adjacent targets take #3 = 75% of ATK at L10.",
+      "claim": "Moon On Glacial River's adjacent targets take #3 = 75% of Max HP at L10.",
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Jingliu", "label": "Moon (adj)" }, "field": "mult", "value": 0.75 }
     },
     {
       "id": "jl_tf_mult",
       "fixtures": ["jingliu-3c"],
       "layer": "parameters",
-      "claim": "Transcendent Flash (1121202) #1 = 150% of ATK at L10.",
+      "claim": "Transcendent Flash (1121202) #1 = 150% of Max HP at L10.",
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Jingliu", "label": "Transcendent Flash" }, "field": "mult", "value": 1.5 }
     },
     {
       "id": "jl_dreamflux_mult",
       "fixtures": ["jingliu-3c"],
       "layer": "parameters",
-      "claim": "Florephemeral Dreamflux (1121203) #1 = 180% of ATK at L10 on the primary target.",
+      "claim": "Florephemeral Dreamflux (1121203) #1 = 180% of Max HP at L10 on the primary target.",
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Jingliu", "label": "Florephemeral Dreamflux" }, "field": "mult", "value": 1.8 }
     },
     {
       "id": "jl_dreamflux_adj",
       "fixtures": ["jingliu-3c"],
       "layer": "parameters",
-      "claim": "Florephemeral Dreamflux's adjacent targets take #3 = 90% of ATK at L10.",
+      "claim": "Florephemeral Dreamflux's adjacent targets take #3 = 90% of Max HP at L10.",
       "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Jingliu", "label": "Florephemeral (adj)" }, "field": "mult", "value": 0.9 }
     },
     {
@@ -187,7 +187,7 @@
       "id": "jl_moon_critdmg",
       "fixtures": ["jingliu-3c"],
       "layer": "parameters",
-      "claim": "1121204 #3: each Moonlight stack grants CRIT DMG +44% at L10; observed 5 stacks (cap #4) = 2.2. Enemy attacks mint their own attackSeq, so each attack received by the solo carry counts once (5 reached in the 3-cycle fixture).",
+      "claim": "1121204 #3/#4: each Moonlight stack grants CRIT DMG +44% at L10, up to 5 stacks (2.2). Ally attack and HP-loss events count once per attackNo+target.",
       "assertion": { "assert": "buffStat", "id": "jingliu_moon", "stat": "critDmg", "value": 2.2 }
     },
     {
@@ -230,9 +230,39 @@
       "id": "jl_basic_action",
       "ability": "basic",
       "layer": "structure",
-      "claim": "Basic ATK Lucent Moonglow is Jingliu's only non-Skill action: out of the Moonlight state it is chosen once the shared SP pool hits 0 (destruction.ts:820-825).",
+      "claim": "Basic ATK Lucent Moonglow is Jingliu's only non-Skill action: out of the Moonlight state it is chosen once the shared SP pool hits 0.",
       "fixtures": ["jingliu-basic"],
       "assertion": { "assert": "present", "of": { "type": "ABILITY_USED", "source": "Jingliu", "action": "basic" } }
+    },
+    {
+      "id": "jl_basic_split_first",
+      "ability": "basic",
+      "fixtures": ["jingliu-basic"],
+      "layer": "parameters",
+      "claim": "1121201 notes: Lucent Moonglow hits twice at 30% + 70%; first hit = fixture Basic L6 #1 0.5 × 0.3 = 0.15.",
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Jingliu", "label": "Lucent Moonglow" }, "field": "mult", "value": 0.15, "pick": "first" }
+    },
+    {
+      "id": "jl_basic_split_last",
+      "ability": "basic",
+      "fixtures": ["jingliu-basic"],
+      "layer": "parameters",
+      "claim": "1121201 notes: Lucent Moonglow's second hit = fixture Basic L6 #1 0.5 × 0.7 = 0.35.",
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Jingliu", "label": "Lucent Moonglow" }, "field": "mult", "value": 0.35, "pick": "last" }
+    },
+    {
+      "id": "jl_deathrealm_effres",
+      "fixtures": ["jingliu-3c"],
+      "layer": "parameters",
+      "claim": "Deathrealm: +35% Effect RES while in Spectral Transmigration (jingliu_spectral).",
+      "assertion": { "assert": "buffStat", "id": "jingliu_spectral", "stat": "effRes", "value": 0.35 }
+    },
+    {
+      "id": "jl_deathrealm_ult",
+      "fixtures": ["jingliu-3c"],
+      "layer": "parameters",
+      "claim": "Deathrealm: +20% Ultimate DMG while in Spectral Transmigration (jingliu_spectral).",
+      "assertion": { "assert": "buffStat", "id": "jingliu_spectral", "stat": "boost:ult", "value": 0.2 }
     }
   ]
 }

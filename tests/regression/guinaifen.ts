@@ -1,5 +1,5 @@
 /**
- * C06 guinaifen — per hsr-data/characters.json:
+ * C33 guinaifen — per hsr-data/characters.json:
  *   121002 Skill applies a Burn DoT (Fire, turns 2); A2 High Poles also Burns on Basic.
  *   121004 Talent: a Burn tick applies Firekiss (vuln); E4: only a Burn SHE inflicted gives +2 Energy.
  *   121003 Ult: a Burned target's Burn is detonated ('Burn Detonation').

@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "hsr-data/characters.json#/Jingliu/ranks/1..6",
     "confidence": "verified",
-    "note": "Eidolon ladder is cumulative: rank E_n grants E_1..E_n. E1 applies jingliu_e1 (critDmg +0.36 for 2 turns after attacking a debuffed/HP-drained foe) and retypes the enhanced-Skill hits to the extra DAMAGE deal labelled 'E1 Tianguan Gate'. E2 applies jingliu_e2 (dmgAll 0.8 to the enhanced state). E3 raises jingliu_spectral critRate 0.5 -> 0.52, Florephemeral Dreamflux 1.8 -> 1.98 and jingliu_moon critDmg 2.2 -> 2.42. E4 raises jingliu_moon critDmg to 3.42. E5 raises Transcendent Flash / Moon On Glacial River 1.5 -> 1.65 and the Moon adjacent multiplier 0.75 -> 0.825. E6 adds resPen:Ice to jingliu_spectral. Fixtures battle one run per rank e0..e6."
+    "note": "Eidolon ladder is cumulative: rank E_n grants E_1..E_n. E1 applies jingliu_e1 (critDmg +0.36 for 1 turn) on Ultimate or Enhanced Skill and adds one Ice hit = 80% of Max HP labelled 'E1 Tianguan Gate'. E2 applies jingliu_e2 (dmgAll 0.8) only to the next Enhanced Skill after an Ultimate. E3 raises jingliu_spectral critRate 0.5 -> 0.52, Florephemeral Dreamflux 1.8 -> 1.98 and jingliu_moon critDmg 2.2 -> 2.42. E4 adds +0.2 CRIT DMG per Moonlight stack (3.42 at 5 stacks). E5 raises Skill Lv +2 (1.5 -> 1.65, adjacent 0.75 -> 0.825) and Basic Lv +1. E6 raises the Syzygy cap by 1, grants +2 stacks on Spectral entry and adds resPen:Ice 0.3 to jingliu_spectral. Fixtures battle one run per rank e0..e6."
   },
   "fixtures": [
     {

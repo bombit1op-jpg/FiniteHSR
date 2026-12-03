@@ -3,13 +3,14 @@
   "slot": "technique",
   "canon": {
     "source": "dataset",
-    "confidence": "interpreted",
-    "note": "Technique \"Flowing Frostblade\" feeds the pre-fight pipeline (BattleEngine.applyTechniques). This spec pins activation; the technique's concrete effect is asserted in tests/golden/techniques/prefight.ts."
+    "ref": "hsr-data/characters.json#/Jingliu/skills/1121207",
+    "confidence": "verified",
+    "note": "Technique 1121207 Shine of Truth: +15 Energy, +1 Syzygy, 100% base chance to Freeze enemies for 1 turn, and Ice Additional DMG = 80% of Jingliu's Max HP at the start of each Frozen turn. Activation, Freeze and Energy are asserted here; frozen damage is asserted in tests/golden/techniques/prefight.ts."
   },
   "fixtures": [
     {
       "id": "tech-jingliu",
-      "env": "Technique activation (mode init): Jingliu alone, technique \"Flowing Frostblade\" active, seed 7",
+      "env": "Technique activation (mode init): Jingliu alone, technique \"Shine of Truth\" active, seed 7",
       "mode": "init",
       "battle": {
         "team": [
@@ -48,7 +49,7 @@
       "id": "jingliu_tech_applied",
       "ability": "technique",
       "layer": "structure",
-      "claim": "Technique \"Flowing Frostblade\" is activated at battle start (TECHNIQUE_APPLIED).",
+      "claim": "Technique 1121207 Shine of Truth is activated at battle start (TECHNIQUE_APPLIED).",
       "fixtures": [
         "tech-jingliu"
       ],
@@ -58,6 +59,37 @@
           "type": "TECHNIQUE_APPLIED",
           "source": "Jingliu"
         }
+      }
+    },
+    {
+      "id": "jingliu_tech_freeze",
+      "ability": "technique",
+      "layer": "interactions",
+      "claim": "1121207: 100% base chance to Freeze each enemy for 1 turn (DOT_APPLIED kind Freeze).",
+      "fixtures": [
+        "tech-jingliu"
+      ],
+      "assertion": {
+        "assert": "present",
+        "of": {
+          "type": "DOT_APPLIED",
+          "payload": { "kind": "Freeze" }
+        }
+      }
+    },
+    {
+      "id": "jingliu_tech_energy",
+      "ability": "technique",
+      "layer": "parameters",
+      "claim": "1121207 #6: Technique regenerates 15 Energy for Jingliu.",
+      "fixtures": [
+        "tech-jingliu"
+      ],
+      "assertion": {
+        "assert": "energy",
+        "who": "Jingliu",
+        "atLeast": 15,
+        "atMost": 15
       }
     }
   ]

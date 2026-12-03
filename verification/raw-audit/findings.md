@@ -761,6 +761,142 @@ under `Known gaps` in `.opencode/plans/ally-mechanics-reaudit.md`.
   modeled as a separate Basic hit, so on-hit effects can see it as a second
   attack.
 
+## C31 — Fu Xuan (Preservation/Quantum) — verified 2026-12-03
+
+Raw sections: `hsr-data/characters.json` skills `120801`-`120804`, `120806`,
+`120807`; ranks E1-E6; bonus abilities Taiyi, Dunjia, Liuren. Engine:
+`src/core/kits/preservation.ts` (`fuxuanKit`). Fixtures:
+`verification/characters/fuxuan/*.json`; goldens refreshed after the changes.
+
+- Energy ceiling is 135, not 120; the old spec note/claim was corrected. Talent
+  starts with 1 charge and caps at 2, matching the raw default.
+- Technique now activates Matrix **and** Knowledge for 2 turns; Skill does both
+  for 3 turns. Knowledge uses `tickOnSource` on Fu Xuan's Matrix clock, and
+  Matrix expiry/removal drops Knowledge and clamps current HP.
+- Matrix redirect no longer applies the unsupported `1.5x Max HP` cap. The
+  pre-shield loss interceptor is retained; raw explicitly says "before this DMG
+  is mitigated by any Shields".
+- E2 moved from `onAllyHit` to `onAllyHpLoss`: every ally struck by a killing
+  blow in the same action is revived to 70% Max HP, once per battle.
+- E4 now grants 5 Energy once per attacked ally per action, not per redirect
+  event.
+- E6 tally now starts on the first Matrix activation, counts every ally HP-loss
+  event (including redirects/DoTs), caps at 120% Max HP, and resets on Ultimate.
+- Liuren is implemented with a generic `onDebuffIncoming` pre-apply hook: one
+  enemy action's Crowd Control (`Control`/`Freeze`/`Entanglement`/`Imprisonment`)
+  is resisted, reset by the next Matrix activation.
+- Residual limitation: Liuren intercepts the `applyDebuff` path; a direct
+  `applyDot` CC bypass would not be seen by the hook.
+- `npm run verify -- fuxuan`: 48/48 requirements, `ALL SPECS PASSED`;
+  `tests/index.ts fuxuan` 4/4.
+
+## C32 — Yanqing (Hunt/Ice) — verified 2026-12-03
+
+Raw sections: skills `120901`-`120904`, `120906`, `120907`; ranks E1-E6; bonus
+abilities Icing on the Kick, Frost Favors the Brave, Gentle Blade. Engine:
+`src/core/kits/hunt.ts` (`yanqingKit`). Fixtures:
+`verification/characters/yanqing/*.json`; goldens refreshed.
+
+- `120907 The One True Sword` is now gated to targets at >=50% HP per hit; the
+  Technique no longer carries an unconditional +30% `dmgAll`.
+- E6 extends Soulsteel Sync/Ultimate duration on any enemy defeat via `onKill`
+  and `onAllyKill`, not only Yanqing's own kill.
+- A2/E1 additional damage now resolves after the Soulsteel FUA as well as after
+  the triggering attack.
+- Level caps raised to canon: Basic 10, Skill/Ultimate/Talent 15.
+- `npm run verify -- yanqing`: 67/67 requirements, `ALL SPECS PASSED`.
+
+## C33 — Guinaifen (Nihility/Fire) — verified 2026-12-03
+
+Raw sections: skills `121001`-`121004`, `121006`, `121007`; ranks E1-E6; bonus
+abilities High Poles, Bladed Hoop, Walking on Knives. Engine:
+`src/core/kits/nihility.ts` (`guinaifenKit`). Fixtures:
+`verification/characters/guinaifen/*.json`; goldens refreshed.
+
+- Basic now uses the selected target instead of `enemies[0]`.
+- Skill applies Burn only to the primary and its adjacent targets. The row-order
+  blast helper filters spread/distant targets.
+- A6 is applied per hit/target through `onBeforeHit`/`onAfterHit`, including
+  Technique, primary + adjacent Skill hits, Ultimate, and Burn detonation.
+- Burn detonation now triggers Firekiss and E4 energy for Guinaifen's own Burn.
+  The E4 fixture was updated to four `ENERGY_GAIN n=2` events: two Burn ticks and
+  two Ultimate detonations.
+- E6 Firekiss cap remains 4; E3/E5 caps raised to Basic 10, Skill/Ultimate/Talent
+  15. Regression header corrected from C06 to C33.
+- Project decision: A6 is not baked into Burn DoT ticks; the verified E2 fixture
+  expects the base 2003 tick at E0/E1. A6 remains a direct-damage buff.
+- `npm run verify -- guinaifen`: 62/62 requirements, `ALL SPECS PASSED`;
+  `tests/index.ts guinaifen` 4/4.
+
+## C34 — Bailu (Abundance/Lightning) — verified 2026-12-03
+
+Raw sections: skills `121101`-`121104`, `121106`, `121107`; ranks E1-E6; bonus
+abilities Qihuang Analects, Vidyadhara Ichor Lines, Aquatic Benediction. Engine:
+`src/core/kits/abundance.ts` (`bailuKit`). Fixtures:
+`verification/characters/bailu/*.json`; no golden divergence.
+
+- Revive moved to `onAllyHpLoss`, so fatal DoT/HP-loss paths revive as well as
+  direct hits. It skips Bailu herself and refuses to revive while Bailu is
+  Crowd Controlled. E6 still grants the second revive.
+- E1 now fires on natural Invigoration expiry and on removal/dispel via the new
+  generic `onAnyBuffRemoved` hook.
+- `HealingPipeline.apply` now returns the true overflow amount; Qihuang Analects
+  triggers on actual overheal, including a heal at full HP.
+- Level caps raised to Basic 10, Skill/Ultimate/Talent 15.
+- `npm run verify -- bailu`: 38/38 requirements, `ALL SPECS PASSED`.
+
+## C35 — Jingliu (Destruction/Ice) — verified 2026-12-03
+
+Raw sections: `hsr-data/characters.json` skills `1121201`, `1121202`, `1121203`,
+`1121204`, `1121206`, `1121207`, `1121209`; ranks E1–E6; `bonus_abilities`
+Deathrealm, Sword Champion, Frost Wraith. Raw `id`/`names` are null, so the kit was
+matched by `name` + `base_type` + `damage_type`. Skill `1121206` is MazeAttack
+metadata with no separate in-battle ability.
+
+Engine: `src/core/kits/destruction.ts` (`jingliuKit`), `src/core/progression.ts`.
+Fixtures: `verification/characters/jingliu/{skill,eidolons,technique}.json`
+(goldens refreshed with `--golden`). Regression: `tests/regression/jingliu.ts`
+(11 cases).
+
+### Raw → engine
+
+- Basic `1121201` L1 `0.25` → L10 `0.7` Max HP; notes give a `30% + 70%`
+  two-hit split. Engine now uses `split: [0.3, 0.7]`; fixtures use default Basic
+  L6 `0.5`, so asserted split multipliers are `0.15` first / `0.35` last.
+- Skill `1121202`, Ult `1121203`, Enhanced Skill `1121209` use existing
+  progression arrays. Talent `1121204` now uses raw-driven arrays: ally HP drain
+  `0.05`, enter advance `1`, Moonlight cap `5`, Spectral entry stacks `2`.
+- Spectral entry grants talent #5 `2` + talent #6 `1` Syzygy; E6 adds `2`
+  stacks and raises the cap by `1`; Moonlight CRIT DMG cap is `5` stacks
+  (`2.2` at L10 and `#4`).
+- Syzygy counting now covers both ally damage taken and ally HP consumption:
+  `onAllyHit` and `onAllyHpLoss` share `allyHpEvent` dedup by `attackNo` +
+  target. `drainAllies` goes through `sim.fireAllyHpLoss` only, avoiding double
+  counting.
+- Spectral exit is deferred through `jlExitPending` and `onTurnEnd`; an Ultimate
+  used before end of turn extends the state. `availability` suppresses Basic and
+  exposes Enhanced Skill while in Spectral.
+- Rank E1 is unconditional on Ult/Enhanced Skill with `1`-turn `+36%` CRIT DMG
+  and an additional `80%` Max HP Ice hit; E2 applies `+80%` only to the next
+  Enhanced Skill. E3–E6 and Deathrealm (`effRes 0.35`, `boost:ult 0.2`), Sword
+  Champion (`+15`/`+8` Energy), and Frost Wraith (`defIgnore 0.25`) match raw.
+- Technique `1121207` Shine of Truth: `+15` Energy, `+1` Syzygy, Freeze via
+  `sim.applyDot` (so `DOT_APPLIED`/`CONTROL_APPLIED` are observable), and `80%`
+  Max HP Ice Additional DMG at each Frozen enemy turn start.
+
+### Evidence
+
+- `npx tsx src/verification/index.ts jingliu`: `ALL SPECS PASSED`, 78 rows,
+  `FAIL 0 DIVERGED 0 DEVIATIONS 0`; skill 26, eidolons 49, technique 3.
+- `npm run verify`: `ALL SPECS PASSED`, 321 specs, 6375/6375 requirements;
+  roster 93/93, gear 169/169 · 32/32 · 28/28.
+- `npx tsx tests/index.ts jingliu`: 11/11; `npx tsx tests/index.ts prefight`:
+  124/124. `npx tsc --noEmit` clean; `git diff --check` clean.
+- Full `npm test` now completes with `--max-old-space-size=8192`: 4596 cases,
+  8 failures in unrelated pre-existing suites (`energy` missing
+  `docs/audit/PHASE_D.md`, `follow-up-attack` Herta FUA, `ponytail-parity` debt
+  marker, `reaction` enhanced counters). All C31-C35 targeted suites pass.
+
 ### Gap closure pass — 2026-12-03
 
 Closed from the C01–C30 gap list:

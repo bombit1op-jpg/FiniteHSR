@@ -134,7 +134,7 @@ export interface SimApi {
   /** §7 energy drain: remove up to `base` Energy (clamped at 0) through the shared resource path
    *  (enemy "drain %Max Energy" abilities). Emits ENERGY_LOSS when any is removed. */
   loseEnergy(u: Unit, base: number): void
-  heal(u: Unit, amount: number, src?: Unit): void
+  heal(u: Unit, amount: number, src?: Unit): number
   applyCorrosion(source: Unit, target: Unit, amount: number, abilityId?: string, abilityName?: string): void
   restoreCorrosion(target: Unit, amount: number, src?: Unit): number
   /** §8 typed HP mutation for cost/drain/redirect/set/restore semantics: signed delta (negative =
@@ -550,6 +550,8 @@ export interface KitDef {
   /** When one of the owner's buffs expires naturally (Fu Xuan Knowledge unwind) */
   /** When a buff is removed/dispelled (not natural expiry); used for immediate CC cleanup. */
   onBuffRemoved?(sim: SimApi, u: Unit, b: Buff, ctx: KitRuntime): void
+  /** When any unit's buff is removed/dispelled (not natural expiry). */
+  onAnyBuffRemoved?(sim: SimApi, u: Unit, b: Buff, ctx: KitRuntime): void
   /** When an ally adds a Weakness to an enemy target. */
   onWeaknessApplied?(sim: SimApi, source: Unit, target: Unit, elem: Elem, ctx: KitRuntime): void
   onBuffExpire?(sim: SimApi, u: Unit, b: Buff, ctx: KitRuntime): void
@@ -572,6 +574,8 @@ export interface KitDef {
   onDebuffInflict?(sim: SimApi, source: Unit, target: Unit, ctx: KitRuntime): void
   /** When a one-shot `debuffResist` buff blocks an application (Yukong A2 cooldown). */
   onDebuffResisted?(sim: SimApi, u: Unit, buff: Buff, ctx: KitRuntime): void
+  /** Before an enemy applies a debuff to an ally; return true to resist it. */
+  onDebuffIncoming?(sim: SimApi, u: Unit, source: Unit, target: Unit, kind: DebuffCategory | undefined, ctx: KitRuntime): boolean
   /** Aha Instant battle event: this character uses their Elation Skill 1 time (Sparxie Great Encore).
    *  Fired by Aha's turn for every Elation-Skill-capable unit, in roster (participant-ID) order. */
   onAhaInstant?(sim: SimApi, u: Unit, ctx: KitRuntime): void

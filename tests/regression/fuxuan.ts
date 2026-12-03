@@ -1,5 +1,5 @@
 /**
- * C21 fuxuan — 120802 Skill activates Matrix of Prescience + Knowledge (allies gain Max HP / CRIT);
+ * C31 fuxuan — 120802 Skill activates Matrix of Prescience + Knowledge (allies gain Max HP / CRIT);
  * when Fu Xuan is knocked down the Matrix is dispelled and Knowledge + Misfortune Avoidance end.
  */
 import { prepareBattle } from '../../src/core/battle'

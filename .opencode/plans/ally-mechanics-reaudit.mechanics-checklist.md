@@ -581,98 +581,98 @@ Kits: yukong
 ## 31. Fu Xuan — Preservation/Quantum
 Kits: fuxuan
 
-- [ ] skill 120801 Novaburst (Basic ATK/SingleAttack, L10)
-- [ ] skill 120802 Known by Stars, Shown by Hearts (Skill/Defence, L15)
-- [ ] skill 120803 Woes of Many Morphed to One (Ultimate/AoEAttack, L15)
-- [ ] skill 120804 Bleak Breeds Bliss (Talent/Restore, L15)
-- [ ] skill 120806 Attack (null/MazeAttack, L1)
-- [ ] skill 120807 Of Fortune Comes Fate (Technique/Defence, L1)
-- [ ] E1 Dominus Pacis
-- [ ] E2 Optimus Felix
-- [ ] E3 Apex Nexus
-- [ ] E4 Fortuna Stellaris
-- [ ] E5 Arbiter Primus
-- [ ] E6 Omnia Vita
-- [ ] bonus Taiyi, the Macrocosmic
-- [ ] bonus Dunjia, the Metamystic
-- [ ] bonus Liuren, the Sexagenary
+- [x] skill 120801 Novaburst (Basic ATK/SingleAttack, L10)
+- [x] skill 120802 Known by Stars, Shown by Hearts (Skill/Defence, L15)
+- [x] skill 120803 Woes of Many Morphed to One (Ultimate/AoEAttack, L15)
+- [x] skill 120804 Bleak Breeds Bliss (Talent/Restore, L15)
+- [x] skill 120806 Attack (null/MazeAttack, L1)
+- [x] skill 120807 Of Fortune Comes Fate (Technique/Defence, L1)
+- [x] E1 Dominus Pacis
+- [x] E2 Optimus Felix
+- [x] E3 Apex Nexus
+- [x] E4 Fortuna Stellaris
+- [x] E5 Arbiter Primus
+- [x] E6 Omnia Vita
+- [x] bonus Taiyi, the Macrocosmic
+- [x] bonus Dunjia, the Metamystic
+- [x] bonus Liuren, the Sexagenary
 
 ## 32. Yanqing — The Hunt/Ice
 Kits: yanqing
 
-- [ ] skill 120901 Frost Thorn (Basic ATK/SingleAttack, L10)
-- [ ] skill 120902 Darting Ironthorn (Skill/SingleAttack, L15)
-- [ ] skill 120903 Amidst the Raining Bliss (Ultimate/SingleAttack, L15)
-- [ ] skill 120904 One With the Sword (Talent/SingleAttack, L15)
-- [ ] skill 120906 Attack (null/MazeAttack, L1)
-- [ ] skill 120907 The One True Sword (Technique/Enhance, L1)
-- [ ] E1 Svelte Saber
-- [ ] E2 Supine Serenade
-- [ ] E3 Sword Savant
-- [ ] E4 Searing Sting
-- [ ] E5 Surging Strife
-- [ ] E6 Swift Swoop
-- [ ] bonus Icing on the Kick
-- [ ] bonus Frost Favors the Brave
-- [ ] bonus Gentle Blade
+- [x] skill 120901 Frost Thorn (Basic ATK/SingleAttack, L10)
+- [x] skill 120902 Darting Ironthorn (Skill/SingleAttack, L15)
+- [x] skill 120903 Amidst the Raining Bliss (Ultimate/SingleAttack, L15)
+- [x] skill 120904 One With the Sword (Talent/SingleAttack, L15)
+- [x] skill 120906 Attack (null/MazeAttack, L1)
+- [x] skill 120907 The One True Sword (Technique/Enhance, L1)
+- [x] E1 Svelte Saber
+- [x] E2 Supine Serenade
+- [x] E3 Sword Savant
+- [x] E4 Searing Sting
+- [x] E5 Surging Strife
+- [x] E6 Swift Swoop
+- [x] bonus Icing on the Kick
+- [x] bonus Frost Favors the Brave
+- [x] bonus Gentle Blade
 
 ## 33. Guinaifen — Nihility/Fire
 Kits: guinaifen
 
-- [ ] skill 121001 Standing Ovation (Basic ATK/SingleAttack, L10)
-- [ ] skill 121002 Blazing Welcome (Skill/Blast, L15)
-- [ ] skill 121003 Watch This Showstopper (Ultimate/AoEAttack, L15)
-- [ ] skill 121004 PatrAeon Benefits (Talent/Impair, L15)
-- [ ] skill 121006 Attack (null/MazeAttack, L1)
-- [ ] skill 121007 Skill Showcase (Technique/MazeAttack, L1)
-- [ ] E1 Slurping Noodles During Handstand
-- [ ] E2 Brushing Teeth While Whistling
-- [ ] E3 Smashing Boulder on Chest
-- [ ] E4 Blocking Pike with Neck
-- [ ] E5 Swallowing Sword to Stomach
-- [ ] E6 Catching Bullet with Hands
-- [ ] bonus High Poles
-- [ ] bonus Bladed Hoop
-- [ ] bonus Walking on Knives
+- [x] skill 121001 Standing Ovation (Basic ATK/SingleAttack, L10)
+- [x] skill 121002 Blazing Welcome (Skill/Blast, L15)
+- [x] skill 121003 Watch This Showstopper (Ultimate/AoEAttack, L15)
+- [x] skill 121004 PatrAeon Benefits (Talent/Impair, L15)
+- [x] skill 121006 Attack (null/MazeAttack, L1)
+- [x] skill 121007 Skill Showcase (Technique/MazeAttack, L1)
+- [x] E1 Slurping Noodles During Handstand
+- [x] E2 Brushing Teeth While Whistling
+- [x] E3 Smashing Boulder on Chest
+- [x] E4 Blocking Pike with Neck
+- [x] E5 Swallowing Sword to Stomach
+- [x] E6 Catching Bullet with Hands
+- [x] bonus High Poles
+- [x] bonus Bladed Hoop
+- [x] bonus Walking on Knives
 
 ## 34. Bailu — Abundance/Thunder
 Kits: bailu
 
-- [ ] skill 121101 Diagnostic Kick (Basic ATK/SingleAttack, L10)
-- [ ] skill 121102 Singing Among Clouds (Skill/Restore, L15)
-- [ ] skill 121103 Felicitous Thunderleap (Ultimate/Restore, L15)
-- [ ] skill 121104 Gourdful of Elixir (Talent/Restore, L15)
-- [ ] skill 121106 Attack (null/MazeAttack, L1)
-- [ ] skill 121107 Saunter in the Rain (Technique/Restore, L1)
-- [ ] E1 Ambrosial Aqua
-- [ ] E2 Sylphic Slumber
-- [ ] E3 Omniscient Opulence
-- [ ] E4 Evil Excision
-- [ ] E5 Waning Worries
-- [ ] E6 Drooling Drop of Draconic Divinity
-- [ ] bonus Qihuang Analects
-- [ ] bonus Vidyadhara Ichor Lines
-- [ ] bonus Aquatic Benediction
+- [x] skill 121101 Diagnostic Kick (Basic ATK/SingleAttack, L10)
+- [x] skill 121102 Singing Among Clouds (Skill/Restore, L15)
+- [x] skill 121103 Felicitous Thunderleap (Ultimate/Restore, L15)
+- [x] skill 121104 Gourdful of Elixir (Talent/Restore, L15)
+- [x] skill 121106 Attack (null/MazeAttack, L1)
+- [x] skill 121107 Saunter in the Rain (Technique/Restore, L1)
+- [x] E1 Ambrosial Aqua
+- [x] E2 Sylphic Slumber
+- [x] E3 Omniscient Opulence
+- [x] E4 Evil Excision
+- [x] E5 Waning Worries
+- [x] E6 Drooling Drop of Draconic Divinity
+- [x] bonus Qihuang Analects
+- [x] bonus Vidyadhara Ichor Lines
+- [x] bonus Aquatic Benediction
 
 ## 35. Jingliu — Destruction/Ice
 Kits: jingliu
 
-- [ ] skill 1121201 Lucent Moonglow (Basic ATK/SingleAttack, L10)
-- [ ] skill 1121202 Transcendent Flash (Skill/SingleAttack, L15)
-- [ ] skill 1121203 Florephemeral Dreamflux (Ultimate/Blast, L15)
-- [ ] skill 1121204 Crescent Transmigration (Talent/Enhance, L15)
-- [ ] skill 1121206 Attack (null/MazeAttack, L1)
-- [ ] skill 1121207 Shine of Truth (Technique/Impair, L1)
-- [ ] skill 1121209 Moon On Glacial River (Skill/Blast, L15)
-- [ ] E1 Moon Crashes Tianguan Gate
-- [ ] E2 Crescent Shadows Qixing Dipper
-- [ ] E3 Halfmoon Gapes Mercurial Haze
-- [ ] E4 Lunarlance Shines Skyward Dome
-- [ ] E5 Night Shades Astral Radiance
-- [ ] E6 Eclipse Hollows Corporeal Husk
-- [ ] bonus Deathrealm
-- [ ] bonus Sword Champion
-- [ ] bonus Frost Wraith
+- [x] skill 1121201 Lucent Moonglow (Basic ATK/SingleAttack, L10)
+- [x] skill 1121202 Transcendent Flash (Skill/SingleAttack, L15)
+- [x] skill 1121203 Florephemeral Dreamflux (Ultimate/Blast, L15)
+- [x] skill 1121204 Crescent Transmigration (Talent/Enhance, L15)
+- [x] skill 1121206 Attack (null/MazeAttack, L1)
+- [x] skill 1121207 Shine of Truth (Technique/Impair, L1)
+- [x] skill 1121209 Moon On Glacial River (Skill/Blast, L15)
+- [x] E1 Moon Crashes Tianguan Gate
+- [x] E2 Crescent Shadows Qixing Dipper
+- [x] E3 Halfmoon Gapes Mercurial Haze
+- [x] E4 Lunarlance Shines Skyward Dome
+- [x] E5 Night Shades Astral Radiance
+- [x] E6 Eclipse Hollows Corporeal Husk
+- [x] bonus Deathrealm
+- [x] bonus Sword Champion
+- [x] bonus Frost Wraith
 
 ## 36. Dan Heng • Imbibitor Lunae — Destruction/Imaginary
 Kits: danhengil

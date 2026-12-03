@@ -402,7 +402,17 @@ cfg: SimConfig
   removeBuff(u: Unit, id: string): void {
     const removed = u.buffs.filter(b => b.id === id)
     u.buffs = u.buffs.filter(b => b.id !== id)
-    for (const b of removed) this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
+    for (const b of removed) {
+      this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
+      this.fireAnyBuffRemoved(u, b)
+    }
+  }
+
+  private fireAnyBuffRemoved(u: Unit, b: Buff): void {
+    for (const a of this.roster) {
+      if (a.dead || !a.kitId) continue
+      this.kits.get(a.kitId)?.onAnyBuffRemoved?.(this, u, b, this.rt(a))
+    }
   }
   hasBuff(u: Unit, id: string): boolean { return u.buffs.some(b => b.id === id) }
   /** §19 current mode + ability variants for a unit (kit-derived; default = all-normal) */
@@ -453,6 +463,7 @@ cfg: SimConfig
     this.log(`${u.name} dispelled ${b.name}`)
     this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
     this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
+    this.fireAnyBuffRemoved(u, b)
     return true
   }
 
@@ -478,7 +489,7 @@ cfg: SimConfig
   gainEnergyFlat(u: Unit, base: number): void { this.res.gainEnergyFlat(u, base) }
   loseEnergy(u: Unit, base: number): void { this.res.loseEnergy(u, base) }
 
-  heal(u: Unit, amount: number, src?: Unit): void { this.heal_.apply(u, amount, src) }
+  heal(u: Unit, amount: number, src?: Unit): number { return this.heal_.apply(u, amount, src) }
   applyCorrosion(source: Unit, target: Unit, amount: number, abilityId?: string, abilityName?: string): void { this.corrosion.apply(source, target, amount, abilityId, abilityName) }
   restoreCorrosion(target: Unit, amount: number, src?: Unit): number { return this.corrosion.restore(target, amount, src) }
 
@@ -528,6 +539,12 @@ immediateTurn(t: Unit): void {
 
 applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void {
     if (target.dead) return
+    if (source.side === 'enemy' && target.side === 'ally') {
+      for (const u of this.roster) {
+        if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+        if (this.kits.get(u.kitId)?.onDebuffIncoming?.(this, u, source, target, kind, this.rt(u))) return
+      }
+    }
     // one-shot debuff block carried by a buff (Lynx E2 Survival Response): consume it and resist
     const blocker = target.buffs.find(b => (b.debuffResist ?? 0) > 0)
     if (blocker) {

@@ -4,6 +4,7 @@ import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type
 import { mult, PROG } from '../progression'
 import { isDebuff, eff, buffSum } from '../combat/StatResolver'
 import { isFieldUnit, type AbilityLevels, type Unit } from '../entities/Unit'
+import { isCrowdControlled } from '../combat/Control'
 import type { Mod } from '../effects/Buff'
 
 // ===== gallagher  (was gallagher.ts) =====
@@ -574,7 +575,7 @@ function tickHot(fx: SimApi, ctx: KitRuntime, ally: Unit): void {
   if (!h) return
   const nat = fx.allies('ally').find(a => a.kitId === 'natasha' && !a.dead)
   if (nat) healNatasha(fx, nat, ally, h.heal, ctx)
-  else fx.heal(ally, h.heal)
+  else fx.heal(ally, h.heal, nat)
   h.turns--
   if (h.turns <= 0) delete hots[ally.id]
 }
@@ -870,10 +871,33 @@ function invigorate(sim: SimApi, u: Unit, a: Unit, ctx: KitRuntime): void {
   setInvTrig(ctx, a, 0)
 }
 
-/** A2 Qihuang Analects: overheal → target Max HP +10% 2t (approx: heal reaching full HP) */
-function qihuang(sim: SimApi, a: Unit): void {
-  if (a.dead || a.hp < a.maxHp) return
+/** A2 Qihuang Analects: overheal → target Max HP +10% 2t */
+function qihuang(sim: SimApi, a: Unit, overflow: number): void {
+  if (a.dead || overflow <= 0) return
   sim.addBuff(a, { id: 'bailu_a2', name: 'Qihuang Analects', mods: [{ stat: 'hpPct', value: 0.1 }], turns: 2 })
+}
+
+function bailuRevive(sim: SimApi, target: Unit): void {
+  if (target.kind !== 'char' || target.side !== 'ally' || target.kitId === 'bailu' || target.hp > 0) return
+  const bailu = sim.allies('ally').find(u => u.kitId === 'bailu' && !u.dead)
+  if (!bailu || isCrowdControlled(bailu)) return
+  const rctx = sim.rt(bailu)
+  const used = (rctx.revives as number) ?? 0
+  const max = eid_bailu(rctx) >= 6 ? 2 : 1
+  if (used >= max) return
+  const lv = levelsOf(rctx)
+  const revPct = mult('bailu', 'talent_a3', lv.talent)
+  const revFlat = mult('bailu', 'talent_a4', lv.talent)
+  sim.revive(target, Math.floor(bailu.maxHp * revPct + revFlat), bailu)
+  rctx.revives = used + 1
+  sim.log(`${target.name} revived by Gourdful of Elixir`)
+}
+
+function invigEnergy(sim: SimApi, u: Unit, b: { id: string }, ctx: KitRuntime): void {
+  if (eid_bailu(ctx) < 1 || b.id !== 'bailu_invig' || u.dead || u.side !== 'ally') return
+  if (u.hp < u.maxHp) return
+  sim.gainEnergyFlat(u, 8)
+  sim.log(`E1 Ambrosial Aqua: ${u.name} +8 energy`)
 }
 
 export const bailuKit: KitDef = {
@@ -910,8 +934,8 @@ export const bailuKit: KitDef = {
       const healPct = mult('bailu', 'ult', lv.ult)
       const healFlat = mult('bailu', 'ult_a2', lv.ult)
       for (const a of gifts()) {
-        sim.heal(a, Math.floor(u.maxHp * healPct + healFlat), u)
-        qihuang(sim, a)
+        const overflow = sim.heal(a, Math.floor(u.maxHp * healPct + healFlat), u)
+        qihuang(sim, a, overflow)
         invigorate(sim, u, a, ctx)
       }
       // E2 Sylphic Slumber: ult → +15% Outgoing Healing 2t
@@ -927,8 +951,8 @@ export const bailuKit: KitDef = {
       const reduce = mult('bailu', 'skill_a3', lv.skill)
       const weakest = gifts().reduce((w, a) => a.hp / a.maxHp < w.hp / w.maxHp ? a : w)
       const healOne = (t: Unit, mul: number) => {
-        sim.heal(t, Math.floor((u.maxHp * healPct + healFlat) * mul), u)
-        qihuang(sim, t)
+        const overflow = sim.heal(t, Math.floor((u.maxHp * healPct + healFlat) * mul), u)
+        qihuang(sim, t, overflow)
         // E4 Evil Excision: every Skill heal → recipient +10% DMG 2t (stacks ×3)
         if (eid_bailu(ctx) >= 4) sim.addBuff(t, { id: 'bailu_e4', name: 'Evil Excision', mods: [{ stat: 'dmgAll', value: 0.1 }], turns: 2, maxStacks: 3 })
       }
@@ -954,25 +978,7 @@ export const bailuKit: KitDef = {
 
   // Talent Gourdful of Elixir: Invigorated ally hit → heal (cap talent_a5 + A4); killing blow → revive teammate
   onAllyHit(sim, _attacker, target, _dmg, ctx) {
-    if (target.kind !== 'char' || target.dead) return
-    if (target.hp <= 0) {
-      // killing-blow revive: teammates only, once per battle (E6: twice); Bailu herself NOT revived
-      if (target.kitId === 'bailu') return
-      const bailu = sim.allies('ally').find(u => u.kitId === 'bailu' && !u.dead)
-      if (!bailu) return
-      const rctx = sim.rt(bailu)
-      const used = (rctx.revives as number) ?? 0
-      const max = eid_bailu(sim.rt(bailu)) >= 6 ? 2 : 1
-      if (used < max) {
-        const lv = levelsOf(rctx)
-        const revPct = mult('bailu', 'talent_a3', lv.talent)
-        const revFlat = mult('bailu', 'talent_a4', lv.talent)
-        sim.revive(target, Math.floor(bailu.maxHp * revPct + revFlat), bailu)
-        rctx.revives = used + 1
-        sim.log(`${target.name} revived by Gourdful of Elixir`)
-      }
-      return
-    }
+    if (target.kind !== 'char' || target.dead || target.hp <= 0) return
     const inv = target.buffs.find(b => b.id === 'bailu_invig')
     if (!inv) return
     const bailu = sim.allies('ally').find(u => u.kitId === 'bailu' && !u.dead)
@@ -984,14 +990,14 @@ export const bailuKit: KitDef = {
     sim.heal(target, inv.payload as number, bailu)
     sim.log(`Invigoration heals ${target.name}`)
   },
-
+  onAllyHpLoss(sim, _u, target, _amt, _ctx) {
+    bailuRevive(sim, target)
+  },
   onBuffExpire(sim, u, b, ctx) {
-    if (eid_bailu(ctx) < 1 || b.id !== 'bailu_invig' || u.dead || u.side !== 'ally') return
-    // E1 Ambrosial Aqua: Invigoration ends on a full-HP ally → +8 Energy to them
-    if (u.hp >= u.maxHp) {
-      sim.gainEnergyFlat(u, 8)
-      sim.log(`E1 Ambrosial Aqua: ${u.name} +8 energy`)
-    }
+    invigEnergy(sim, u, b, ctx)
+  },
+  onAnyBuffRemoved(sim, u, b, ctx) {
+    invigEnergy(sim, u, b, ctx)
   },
 
   onStart(sim, _u, ctx) {

@@ -389,7 +389,7 @@
     {
       "id": "gui_e4_energy_e4_e6",
       "layer": "interactions",
-      "claim": "E4: each Burn tick regenerates 2 Energy (two ENERGY_GAIN n=2 events).",
+      "claim": "E4: each Burn damage instance regenerates 2 Energy (two Burn ticks + two Ultimate detonations = four ENERGY_GAIN n=2 events).",
       "fixtures": [
         "e4",
         "e5",
@@ -403,7 +403,7 @@
             "n": 2
           }
         },
-        "value": 2
+        "value": 4
       }
     },
     {

@@ -189,6 +189,10 @@ export const LEVEL_CAPS: Record<string, Partial<AbilityLevels>> = {
   // canon: data-лестницы 1402xx — basic 10 ур. (140201/140208), skill/ult/talent 15 ур.
   // (140202/140209, 140203, 140204); мемоспрайт-лестницы 1140201/1140203 — 10 ур.
   aglaea: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  fuxuan: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  yanqing: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  guinaifen: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  bailu: { basic: 10, skill: 15, ult: 15, talent: 15 },
 }
 
 /** per-kit ability level ceilings (pre-eidolon input caps) — the UI reads these instead of

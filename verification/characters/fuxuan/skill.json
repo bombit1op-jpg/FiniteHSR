@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/120801+120802+120803 + bonus_abilities + ranks",
     "confidence": "verified",
-    "note": "Basic Novaburst (120801) Quantum DMG = 50% of ATK at Lv6 / 70% at L10, scaling off Max HP. Skill Network of Preserving Strings (120802): team matrix; #4 L10 = Fu Xuan Max HP +6%, #5 = CRIT Rate +12% for the team, matrix lasts 3 turns. Ultimate Woes of Many Morphed to One (120803) Quantum DMG #1 L10 = 100% of Max HP to all enemies. Bonus A4: Fu Xuan Max HP +6% (Knowledge of Preserving). Energy limit 120."
+    "note": "Basic Novaburst (120801) Quantum DMG = 50% of ATK at Lv6 / 70% at L10, scaling off Max HP. Skill Network of Preserving Strings (120802): team matrix; #4 L10 = Fu Xuan Max HP +6%, #5 = CRIT Rate +12% for the team, matrix lasts 3 turns. Ultimate Woes of Many Morphed to One (120803) Quantum DMG #1 L10 = 100% of Max HP to all enemies. Bonus A4: Fu Xuan Max HP +6% (Knowledge of Preserving). Energy limit 135."
   },
   "fixtures": [
     {
@@ -134,7 +134,7 @@
     {
       "id": "fxu_energy",
       "layer": "parameters",
-      "claim": "Woes of Many Morphed to One uses the standard Energy ladder (120); this rotation regenerates exactly 208 Energy.",
+      "claim": "Woes of Many Morphed to One uses the standard Energy ladder (135); this rotation regenerates exactly 208 Energy.",
       "assertion": { "assert": "energy", "who": "Fu Xuan", "atLeast": 208, "atMost": 208 }
     },
     {

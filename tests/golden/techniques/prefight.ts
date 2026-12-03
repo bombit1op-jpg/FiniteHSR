@@ -286,7 +286,7 @@ export default () => {
     raw('Serval Technique: Shocks all enemies', svShock >= 2, `shocks=${svShock}`),
     chk('Clara Technique: self aggro buff (2 turns)', cl, { assert: 'buff', id: 'clara_tech_aggro', turns: 2 }),
     raw('Clara Technique: aggro +500%', clAggro.some(b => (b.mods ?? []).some(m => m.stat === 'aggro' && m.value === 5)), `n=${clAggro.length}`),
-    chk('Yanqing Technique: self DMG +30%', yq, { assert: 'buffStat', id: 'yanqing_tech', stat: 'dmgAll', value: 0.30 }),
+    raw('Yanqing Technique: buff active, conditional +30% vs >=50% HP', yq.buffLog.some(b => b.id === 'yanqing_tech' && (b.turns ?? 0) === 2 && (b.mods ?? []).length === 0), `n=${yq.buffLog.length}`),
     raw('Hyacine Technique: allies Max HP +20% (2 turns)', hyHp.length === 2 && hyHp.every(b => (b.turns ?? 0) === 2 && (b.mods ?? []).some(m => m.stat === 'hpPct' && Math.abs(m.value - 0.2) < 1e-9)), `n=${hyHp.length}`),
 
     raw('Argenti Technique: AoE Physical across 2 enemies', agPhys >= 2, `hits=${agPhys}`),

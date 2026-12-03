@@ -778,6 +778,7 @@ function spectralCap(ctx: Record<string, unknown>): number {
 
 function exitSpectral(sim: SimApi, u: Unit, ctx: Record<string, unknown>): void {
   ctx.jlInSpectral = false
+  ctx.jlExitPending = false
   ctx.syzygy = 0
   sim.removeBuff(u, 'jingliu_spectral')
   sim.removeBuff(u, 'jingliu_moon')
@@ -785,10 +786,10 @@ function exitSpectral(sim: SimApi, u: Unit, ctx: Record<string, unknown>): void 
 }
 
 function enterSpectral(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv: AbilityLevels): void {
-  ctx.jlInSpectral = true
-  // canon (talent 1121204): enter at ≥2 stacks with +1 extra; E6 additionally gains 2 stacks
-  ctx.syzygy = 2 + 1 + (((ctx.eidolon as number) ?? 0) >= 6 ? 2 : 0)
   const eid = (ctx.eidolon as number) ?? 0
+  ctx.jlInSpectral = true
+  // canon (talent 1121204): enter at #5 stacks with +1 extra; E6 additionally gains 2 stacks
+  ctx.syzygy = mult('jingliu', 'talent_entry', lv.talent) + 1 + (eid >= 6 ? 2 : 0)
   const mods: Mod[] = [
     { stat: 'critRate', value: mult('jingliu', 'talent_a2', lv.talent) },
     { stat: 'boost:ult', value: 0.2 }, // A2 Deathrealm: +20% Ultimate DMG while in state
@@ -796,7 +797,7 @@ function enterSpectral(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv: A
   ]
   if (eid >= 6) mods.push({ stat: 'resPen:Ice', value: 0.3 }) // E6: Ice RES PEN +30% while in state
   sim.addBuff(u, { id: 'jingliu_spectral', name: 'Spectral Transmigration', mods, turns: Infinity })
-  sim.advance(u, 1.0) // action advanced 100% on entering (talent #6)
+  sim.advance(u, mult('jingliu', 'talent_adv', lv.talent)) // action advanced 100% on entering (talent #6)
   const cap = spectralCap(ctx)
   if ((ctx.syzygy as number) >= cap) ctx.jlFrostNext = true
   sim.log(`${u.name} enters Spectral Transmigration (${ctx.syzygy}/${cap} Syzygy)`)
@@ -836,7 +837,7 @@ function allyHpEvent(sim: SimApi, u: Unit, target: Unit, ctx: Record<string, unk
   if (set.has(key)) return
   set.add(key)
   if (inSpectral(ctx)) {
-    ctx.jlMoon = Math.min(5, ((ctx.jlMoon as number) ?? 0) + 1)
+    ctx.jlMoon = Math.min(mult('jingliu', 'talent_cap', lv.talent), ((ctx.jlMoon as number) ?? 0) + 1)
     rebuildMoonlight(sim, u, ctx, lv)
   }
   ctx.jlTally = ((ctx.jlTally as number) ?? 0) + 1
@@ -848,14 +849,13 @@ function allyHpEvent(sim: SimApi, u: Unit, target: Unit, ctx: Record<string, unk
 
 // canon (talent #2): Jingliu's attacks in the state consume 5% Max HP from HER TEAMMATES (not self),
 // each above 1 HP. Each consumed ally counts as an HP-consume event.
-function drainAllies(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv: AbilityLevels): void {
+function drainAllies(sim: SimApi, u: Unit, lv: AbilityLevels): void {
   let consumed = 0
   for (const a of sim.allies('ally')) {
     if (a === u || a.kind !== 'char' || a.dead) continue
-    const lost = -sim.hpChange(a, -Math.round(a.maxHp * 0.05), 'drain')
+    const lost = -sim.hpChange(a, -Math.round(a.maxHp * mult('jingliu', 'talent_hp', lv.talent)), 'drain')
     sim.fireAllyHpLoss(a, lost)
     consumed += lost
-    allyHpEvent(sim, u, a, ctx, lv)
   }
   if (consumed > 0) sim.log(`${u.name} Spectral drain: team -5% Max HP`)
 }
@@ -885,11 +885,16 @@ export const jingliuKit: KitDef = {
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.applyDebuff(sim.allies('ally').find(a => a.kitId === 'jingliu' && !a.dead) ?? u, e, 1, () => {
           const d = { kind: 'Freeze' as const, elem: 'Ice' as const, turns: 1, baseDmg: u.maxHp * 0.8, jlFrozen: true }
-          e.dots.push(d as never)
+          sim.applyDot(e, d as never)
           sim.log(`${u.name} Technique: ${e.name} Frozen`)
         }, 'Freeze', 'Freeze')
       }
     },
+  },
+  availability(_sim, _u, ctx) {
+    return inSpectral(ctx as Record<string, unknown>)
+      ? { mode: 'spectral', variant: { basic: null, skill: 'enhanced' } }
+      : { mode: 'normal', variant: {} }
   },
   decide(sim, u, ctx) {
     // in state → the free Enhanced Skill Moon On Glacial River (a Skill action, no SP cost:
@@ -916,7 +921,11 @@ export const jingliuKit: KitDef = {
       if (eid >= 1) e1Proc(sim, u, target)
       if (eid >= 2) { rt.jlE2Next = true; sim.log(`${u.name} E2: next Enhanced Skill +80%`) }
       // canon: any Ult (in or out of state) grants 1 Syzygy; drains only in state
-      if (inSpectral(rt)) drainAllies(sim, u, rt, lv)
+      if (inSpectral(rt)) drainAllies(sim, u, lv)
+      if (rt.jlExitPending) {
+        rt.jlExitPending = false
+        sim.log(`${u.name} Spectral Transmigration extended by Ultimate`)
+      }
       gainSyzygy(sim, u, rt, lv, 1)
       return
     }
@@ -949,23 +958,35 @@ export const jingliuKit: KitDef = {
       )
       disarmFrost(sim, rt, target)
       if (eid >= 1) e1Proc(sim, u, target)
-      drainAllies(sim, u, rt, lv)
+      drainAllies(sim, u, lv)
       rt.syzygy = ((rt.syzygy as number) ?? 0) - 1
-      if ((rt.syzygy as number) <= 0) exitSpectral(sim, u, rt)
+      if ((rt.syzygy as number) <= 0) {
+        rt.jlExitPending = true
+        sim.log(`${u.name} Spectral Transmigration ends at end of turn`)
+      }
       return
     }
 
     // normal basic (out of state): Lucent Moonglow gives +1 SP (bp_add 1)
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, target, { type: 'basic', scaleStat: 'hp', mult: mult('jingliu', 'basic', lv.basic), toughDmg: 10, label: 'Lucent Moonglow' })
+    sim.hit(u, target, { type: 'basic', scaleStat: 'hp', mult: mult('jingliu', 'basic', lv.basic), toughDmg: 10, label: 'Lucent Moonglow', split: [0.3, 0.7] })
   },
 
-  // canon (talent #8): allies RECEIVING damage counts toward Syzygy — fires when an ally is hit
+  onTurnEnd(sim, u, ctx) {
+    const rt = ctx as Record<string, unknown>
+    if (rt.jlExitPending) exitSpectral(sim, u, rt)
+  },
+  // canon (talent #8): allies RECEIVING damage or consuming HP counts toward Syzygy;
+  // onAllyHit and onAllyHpLoss share the attackNo+target dedup in allyHpEvent.
   onAllyHit(sim, attacker, target, dmg, ctx) {
     if (!target || target.side !== 'ally' || target.kind !== 'char' || target.dead) return
     const u = sim.allies('ally').find(a => a.kitId === 'jingliu' && !a.dead)
     if (!u) return
+    allyHpEvent(sim, u, target, ctx as Record<string, unknown>, levelsOf_jingliu(ctx))
+  },
+  onAllyHpLoss(sim, u, target, _amt, ctx) {
+    if (!target || target.side !== 'ally' || target.kind !== 'char' || target.dead) return
     allyHpEvent(sim, u, target, ctx as Record<string, unknown>, levelsOf_jingliu(ctx))
   },
   // Technique Freeze: Ice Additional DMG = 80% of Jingliu's Max HP at the frozen enemy's turn start.

@@ -193,6 +193,50 @@ function maybeHeal(sim: any, u: any, ctx: any) {
   sim.log(`Fu Xuan Talent: HP Restore +${heal} (${ctx.talentCharges} charges left)`)
 }
 
+function fxActKey(sim: SimApi): string {
+  return `${sim.attackAct()}|${sim.attackNo()}`
+}
+
+function fxStartMatrix(sim: SimApi, u: Unit, ctx: KitRuntime, turns: number): void {
+  if (!ctx.fxTallyActive) {
+    ctx.fxTallyActive = true
+    ctx.hpLossTotal = 0
+  }
+  ctx.matrixPaid = 0
+  ctx.liurenUsed = false
+  ctx.liurenAct = ''
+  ctx.liurenSource = ''
+  sim.addBuff(u, { id: 'fx_matrix', name: 'Matrix of Prescience', mods: [], turns })
+  sim.log(`Fu Xuan: Matrix of Prescience active (${turns} turns)`)
+}
+
+function fxApplyKnowledge(sim: SimApi, u: Unit, ctx: KitRuntime, turns: number): void {
+  const lv = levelsOf_fuxuan(ctx)
+  const eid = (ctx.eidolon as number) ?? 0
+  const kHp = Math.round(u.maxHp * mult('fuxuan', 'skill_a2', lv.skill))
+  const kCrit = mult('fuxuan', 'skill_a3', lv.skill)
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a.dead) continue
+    const fresh = !sim.hasBuff(a, 'fx_knowledge')
+    const mods: Mod[] = [{ stat: 'critRate', value: kCrit }, { stat: 'hpFlat', value: kHp }]
+    if (eid >= 1) mods.push({ stat: 'critDmg', value: 0.3 })
+    sim.addBuff(a, { id: 'fx_knowledge', name: 'Knowledge of Preserving', mods, turns, sourceId: u.id, tickOnSource: true, payload: kHp })
+    if (fresh) a.hp += kHp
+    eff(a)
+  }
+  sim.log(`Fu Xuan: Knowledge of Preserving (MaxHP+${kHp}, CRIT rate +${kCrit})`)
+}
+
+function fxDropKnowledge(sim: SimApi): void {
+  for (const a of sim.allies('ally')) {
+    const had = sim.hasBuff(a, 'fx_knowledge')
+    sim.removeBuff(a, 'fx_knowledge')
+    if (!had) continue
+    eff(a)
+    a.hp = Math.min(a.hp, Math.max(1, a.maxHp))
+  }
+}
+
 export const fuxuanKit: KitDef = {
   id: 'fuxuan',
   name: 'Fu Xuan',
@@ -204,35 +248,32 @@ export const fuxuanKit: KitDef = {
     name: 'Of Fortune Comes Fate',
     kind: 'buff',
     apply(sim, u, ctx) {
-      ctx.matrixPaid = 0
-      sim.addBuff(u, { id: 'fx_matrix', name: 'Matrix of Prescience', mods: [], turns: 2 })
+      fxStartMatrix(sim, u, ctx, 2)
+      fxApplyKnowledge(sim, u, ctx, 2)
       sim.log('Fu Xuan Technique: Matrix of Prescience active (2 turns)')
     },
   },
   onStart(sim, u, ctx) {
     ctx.talentCharges = 1
     ctx.e2Used = false
+    ctx.e2Act = ''
     ctx.hpLossTotal = 0
     ctx.matrixPaid = 0
-    const eid = (ctx.eidolon as number) ?? 0
+    ctx.fxTallyActive = sim.hasBuff(u, 'fx_matrix')
+    ctx.liurenUsed = false
+    ctx.liurenAct = ''
+    ctx.liurenSource = ''
     const redirect = (t: Unit, dmg: number, _kind: LossKind, source?: Unit): number => {
       if (t.side !== 'ally' || t.kind !== 'char') return 0
       const fx = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
       if (!fx || fx === t || !sim.hasBuff(fx, 'fx_matrix')) return 0
-      const cap = Math.round(fx.maxHp * 1.5)
-      const paid = (ctx.matrixPaid as number) ?? 0
-      const transfer = Math.min(Math.round(dmg * 0.65), Math.max(0, cap - paid))
+      const transfer = Math.round(dmg * 0.65)
       if (transfer <= 0) return 0
       const actual = -sim.hpChange(fx, -transfer, 'redirect', { floor: 0 })
       if (actual <= 0) return 0
-      ctx.matrixPaid = paid + actual
-      if (eid >= 6) ctx.hpLossTotal = ((ctx.hpLossTotal as number) ?? 0) + actual
+      ctx.matrixPaid = ((ctx.matrixPaid as number) ?? 0) + actual
       sim.fireAllyHpLoss(fx, actual)
-      if (eid >= 4) {
-        sim.gainEnergy(fx, 5)
-        sim.log('Fu Xuan E4: +5 Energy')
-      }
-      sim.log(`Fu Xuan redirects ${actual} DMG from ${t.name} before Shields (Matrix cap ${ctx.matrixPaid}/${cap})`)
+      sim.log(`Fu Xuan redirects ${actual} DMG from ${t.name} before Shields (Matrix total ${ctx.matrixPaid})`)
       if (fx.hp <= 0) sim.kill(source ?? t, fx)
       else if (fx.hp <= fx.maxHp * 0.5) maybeHeal(sim, fx, ctx)
       return actual
@@ -274,9 +315,9 @@ export const fuxuanKit: KitDef = {
       sim.log('Fu Xuan Ult: Dunjia heals allies')
       ctx.talentCharges = Math.min(2, ((ctx.talentCharges as number) ?? 1) + 1)
       // E6: +200% of tally of team HP lost (cap 120% of Max HP), then tally resets
-      if (eid >= 6 && ((ctx.hpLossTotal as number) ?? 0) > 0) {
+      if (eid >= 6) {
         const tally = Math.min((ctx.hpLossTotal as number) ?? 0, u.maxHp * 1.2)
-        sim.hitAoe(u, { type: 'ult', scaleStat: 'hp', flat: Math.round(2 * tally), canCrit: false, label: 'Omnia Vita' })
+        if (tally > 0) sim.hitAoe(u, { type: 'ult', scaleStat: 'hp', flat: Math.round(2 * tally), canCrit: false, label: 'Omnia Vita' })
         ctx.hpLossTotal = 0
       }
       sim.log(`Fu Xuan Ult: talent charges ${ctx.talentCharges}/2`)
@@ -290,21 +331,9 @@ export const fuxuanKit: KitDef = {
         sim.gainEnergy(u, 20)
         sim.log('Fu Xuan A2: +20 extra Energy')
       }
-      ctx.matrixPaid = 0
-      sim.addBuff(u, { id: 'fx_matrix', name: 'Matrix of Prescience', mods: [], turns: 3 })
-      // Knowledge: MaxHP +#% of Fu Xuan Max HP (applied once per application), CRIT Rate +#
-      const kHp = Math.round(u.maxHp * mult('fuxuan', 'skill_a2', lv.skill))
-      const kCrit = mult('fuxuan', 'skill_a3', lv.skill)
-      for (const a of sim.allies('ally')) {
-        if (a.kind !== 'char' || a.dead) continue
-        const fresh = !sim.hasBuff(a, 'fx_knowledge')
-        const mods: Mod[] = [{ stat: 'critRate', value: kCrit }, { stat: 'hpFlat', value: kHp }]
-        if (eid >= 1) mods.push({ stat: 'critDmg', value: 0.3 })
-        sim.addBuff(a, { id: 'fx_knowledge', name: 'Woes of Many Morphed to One', mods, turns: 3, payload: kHp })
-        if (fresh) a.hp += kHp // Knowledge also raises current HP on first application
-        eff(a) // recompute maxHp so the hpFlat boost is live (StatResolver owns the value)
-      }
-      sim.log(`Fu Xuan Skill: Matrix + Knowledge (MaxHP+${kHp}, CRIT rate +${kCrit})`)
+      fxStartMatrix(sim, u, ctx, 3)
+      fxApplyKnowledge(sim, u, ctx, 3)
+      sim.log('Fu Xuan Skill: Matrix of Prescience')
       return
     }
 
@@ -318,36 +347,62 @@ export const fuxuanKit: KitDef = {
     if (u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
   },
 
-  onAllyHit(sim, _attacker, target, dmg, ctx) {
+  onDebuffIncoming(sim, u, source, target, kind, ctx) {
+    if (!sim.hasBuff(u, 'fx_matrix') || target.side !== 'ally' || target.kind !== 'char') return false
+    if (!['Control', 'Freeze', 'Entanglement', 'Imprisonment'].includes(kind ?? '')) return false
+    const act = fxActKey(sim)
+    if (ctx.liurenUsed && ctx.liurenAct === act && ctx.liurenSource === source.id) return true
+    if (ctx.liurenUsed) return false
+    ctx.liurenUsed = true
+    ctx.liurenAct = act
+    ctx.liurenSource = source.id
+    sim.log(`Fu Xuan A2 Liuren: ${source.name}'s Crowd Control resisted by the team`)
+    return true
+  },
+  onAllyHit(sim, _attacker, target, _dmg, ctx) {
     const u = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
     if (!u) return
-    const eid = (ctx.eidolon as number) ?? 0
-    const matrix = sim.hasBuff(u, 'fx_matrix')
-    // E2: killing blow on an ally under Matrix instead restores 70% Max HP (once per battle)
-    if (eid >= 2 && !ctx.e2Used && matrix && target.kind === 'char' && target.hp <= 0) {
-      ctx.e2Used = true
-      sim.revive(target, Math.round(target.maxHp * 0.7), u)
-      sim.log(`Fu Xuan E2: ${target.name} saved at 70% HP`)
-      return
-    }
     if (target.kind !== 'char' || target.hp <= 0) return
-    // E6 tally: total HP lost by all team members (incl. Fu Xuan's own hits)
-    if (eid >= 6) { ctx.hpLossTotal = ((ctx.hpLossTotal as number) ?? 0) + dmg; sim.log('Fu Xuan E6 tally +DMG') }
-    // Talent HP Restore triggers the moment Fu Xuan's HP falls to ≤50% (not only on her turn)
+    const matrix = sim.hasBuff(u, 'fx_matrix')
+    if ((ctx.eidolon as number) >= 4 && matrix && target !== u) {
+      const key = `${fxActKey(sim)}|${target.id}`
+      if (ctx.e4Key !== key) {
+        ctx.e4Key = key
+        sim.gainEnergy(u, 5)
+        sim.log(`Fu Xuan E4: +5 Energy (${target.name} attacked)`)
+      }
+    }
     if (target === u && matrix && u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
+  },
+  onAllyHpLoss(sim, _u, target, amt, ctx) {
+    const u = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
+    if (!u || target.side !== 'ally' || target.kind !== 'char') return
+    if (ctx.fxTallyActive && amt > 0) ctx.hpLossTotal = ((ctx.hpLossTotal as number) ?? 0) + amt
+    const matrix = sim.hasBuff(u, 'fx_matrix')
+    if ((ctx.eidolon as number) < 2 || target.hp > 0 || !matrix) return
+    const act = fxActKey(sim)
+    if (!ctx.e2Used) {
+      ctx.e2Used = true
+      ctx.e2Act = act
+    }
+    if (ctx.e2Act !== act) return
+    sim.revive(target, Math.round(target.maxHp * 0.7), u)
+    sim.log(`Fu Xuan E2: ${target.name} saved at 70% HP`)
   },
   // 120802: when Fu Xuan is knocked down the Matrix is dispelled, which also ends Knowledge; the
   // Talent's Misfortune Avoidance only applies "while Fu Xuan is active". Remove all three.
   onUnitDeath(sim, u) {
     if (u.kitId !== 'fuxuan') return
     sim.removeBuff(u, 'fx_matrix')
-    for (const a of sim.allies('ally')) {
-      sim.removeBuff(a, 'fx_knowledge')
-      sim.removeBuff(a, 'fx_ma')
-    }
+    fxDropKnowledge(sim)
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'fx_ma')
   },
   // Knowledge's Max HP is carried by its hpFlat mod; drop the current-HP grant and clamp when it ends
   onBuffExpire(sim, target, b, _ctx) {
+    if (b.id === 'fx_matrix') {
+      fxDropKnowledge(sim)
+      return
+    }
     if (b.id !== 'fx_knowledge') return
     const k = b.payload ?? 0
     eff(target) // buff still present here: maxHp includes the boost

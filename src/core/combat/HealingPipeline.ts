@@ -34,8 +34,8 @@ export class HealingPipeline {
     }
   }
 
-  apply(u: Unit, amount: number, src?: Unit): void {
-    if (isTrueSummon(u) || u.kind === 'timer') return
+  apply(u: Unit, amount: number, src?: Unit): number {
+    if (isTrueSummon(u) || u.kind === 'timer') return 0
     const healer = src ?? this.s.currentActor
     // Healing Boost Multiplier = 1 + OHB_Healer + IHB_Target − IHR_Target (canon formula, hsr-data
     // combat_mechanics.json "Healing"). OHB and IHB stack ADDITIVELY, not multiplicatively; the
@@ -49,8 +49,9 @@ export class HealingPipeline {
     const requested = Math.round(amount * mult)
     this.s.logger.emit({ type: 'HEAL_CALCULATED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { base: Math.round(amount), requested, mult, ohb, ihb } })
     u.hp = Math.min(u.maxHp, u.hp + requested)
-    if (u.hp > before) this.s.events.fireAllyHeal(u, u.hp - before, healer)
-    this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: u.hp - before, requested, applied: u.hp - before, hp: u.hp, maxHp: u.maxHp, ohb, ihb } })
+    const applied = u.hp - before
+    if (u.hp > before) this.s.events.fireAllyHeal(u, applied, healer)
+    this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: applied, requested, applied, hp: u.hp, maxHp: u.maxHp, ohb, ihb } })
     this.s.corrosion.onHeal(u, healer)
     // the acting ally healed someone else -> fire their gear hook (Goddess Gentle Rain)
     if (healer && healer.side === 'ally' && healer !== u) {
@@ -60,5 +61,6 @@ export class HealingPipeline {
       if (gearOwner.kind === 'char')
         this.s.gearMap.get(gearOwner.id)?.relicSets4?.forEach(s => s.onAllyHeal?.(this.s, gearOwner))
     }
+    return Math.max(0, requested - applied)
   }
 }
