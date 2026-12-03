@@ -380,6 +380,9 @@ export const bladeKit: KitDef = {
   onBuffExpire(sim, u, _b, ctx) {
     releasePendingFua(sim, u, ctx)
   },
+  onBuffRemoved(sim, u, _b, ctx) {
+    releasePendingFua(sim, u, ctx)
+  },
   // 1120502 note: the first enhanced Basic under the Skill's Extra Turn does not consume Hellscape.
   onTurnEnd(_sim, u, ctx) {
     if (ctx.hellscapeFresh) {

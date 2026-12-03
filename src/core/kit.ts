@@ -214,7 +214,7 @@ export interface SimApi {
   rt(u: Unit): KitRuntime
 
   /** immediate extra action without consuming the timeline slot (Seele) */
-  grantExtraTurn(u: Unit, allowUlt?: boolean): void
+  grantExtraTurn(u: Unit, allowUlt?: boolean, queued?: boolean): void
   /** §P5 cross-kit action deferral: re-issue an ALREADY-DECIDED action at the current point of the
    *  timeline, classified as an Extra Turn (`ctx.extraRelease`) without granting a further timeline
    *  action. Distinct from `grantExtraTurn`, whose self-granted Extra Turns carry kit-specific
@@ -548,6 +548,8 @@ export interface KitDef {
    *  after `fireAllyHpLoss`; canon 140704 (Castorice Newbud) is fed from here. */
   onAllyHpLoss?(sim: SimApi, u: Unit, target: Unit, amt: number, ctx: KitRuntime): void
   /** When one of the owner's buffs expires naturally (Fu Xuan Knowledge unwind) */
+  /** When a buff is removed/dispelled (not natural expiry); used for immediate CC cleanup. */
+  onBuffRemoved?(sim: SimApi, u: Unit, b: Buff, ctx: KitRuntime): void
   /** When an ally adds a Weakness to an enemy target. */
   onWeaknessApplied?(sim: SimApi, source: Unit, target: Unit, elem: Elem, ctx: KitRuntime): void
   onBuffExpire?(sim: SimApi, u: Unit, b: Buff, ctx: KitRuntime): void

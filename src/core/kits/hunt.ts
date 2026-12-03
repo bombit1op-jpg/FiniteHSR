@@ -174,7 +174,7 @@ export const seeleKit: KitDef = {
     // Resurgence: Amplification + extra turn, but not from kills during the extra turn
     if (rt.inExtraTurn) return
     if (!sim.hasBuff(u, 'amplif')) enterAmplification(sim, u, levelsOf(ctx))
-    if (sim.livingEnemiesOf(u).length) sim.grantExtraTurn(u)
+    if (sim.livingEnemiesOf(u).length) sim.grantExtraTurn(u, false, true)
   },
   onAllyKill(sim, killer, victim, ctx) {
     // E6: a Butterfly Flurry target defeated by another unit also triggers Resurgence.
@@ -184,7 +184,7 @@ export const seeleKit: KitDef = {
     const rt = sim.rt(seele)
     if (rt.inExtraTurn) return
     if (!sim.hasBuff(seele, 'amplif')) enterAmplification(sim, seele, levelsOf(ctx))
-    if (sim.livingEnemiesOf(seele).length) sim.grantExtraTurn(seele)
+    if (sim.livingEnemiesOf(seele).length) sim.grantExtraTurn(seele, false, true)
   },
   onUnitDeath(sim, _u, _ctx) {
     // E6: Seele knocked down → clear Butterfly Flurry from enemies.
@@ -1546,7 +1546,7 @@ export const archerKit: KitDef = {
       // current turn does not end while CC active (up to #5 active uses)
       const maxUses = mult('archer', 'skill_a5', lv.skill)
       if (ctx.inCC && (ctx.ccUses as number) < maxUses && sim.sp() >= 2) {
-        sim.grantExtraTurn(u, true)
+        sim.grantExtraTurn(u, true, true)
         sim.log(`${u.name} CC Chain (${ctx.ccUses}/${maxUses}, stack ${ctx.ccStacks})`)
       } else {
         ctx.inCC = false

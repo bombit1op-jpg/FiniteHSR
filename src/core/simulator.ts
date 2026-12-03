@@ -67,6 +67,7 @@ export class Simulator implements SimApi {
   /** battle state — av/wave/cycle, attack identity, actor/target, damage accounting (L87);
    *  all fields below are exposed through thin get/set accessors (see "BattleState accessors") */
   readonly state = new BattleState()
+  private extraQueue: Array<{ u: Unit; allowUlt: boolean }> = []
   /** current attack sequence number (for once-per-attack gates) */
   attackNo(): number { return this.state.attackSeq }
   /** current activation identity — stable across a mid-chain dmg-type switch, unlike attackNo() */
@@ -398,7 +399,11 @@ cfg: SimConfig
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED); kits must not push into
    *  `unit.dots` directly or the events go missing. */
   applyDot(target: Unit, dot: DoTWithSource): DoTWithSource { return this.dots.apply(target, dot) }
-  removeBuff(u: Unit, id: string): void { u.buffs = u.buffs.filter(b => b.id !== id) }
+  removeBuff(u: Unit, id: string): void {
+    const removed = u.buffs.filter(b => b.id === id)
+    u.buffs = u.buffs.filter(b => b.id !== id)
+    for (const b of removed) this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
+  }
   hasBuff(u: Unit, id: string): boolean { return u.buffs.some(b => b.id === id) }
   /** §19 current mode + ability variants for a unit (kit-derived; default = all-normal) */
   availableAbilities(u: Unit): AvailabilityState {
@@ -447,6 +452,7 @@ cfg: SimConfig
     })
     this.log(`${u.name} dispelled ${b.name}`)
     this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
+    this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
     return true
   }
 
@@ -668,8 +674,13 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     return this.roster.filter(u => u.side === 'enemy' && !u.dead && (u.wave ?? 1) === this.wave)
   }
 
-  /** immediate extra action without consuming timeline slot */
-  grantExtraTurn(u: Unit, allowUlt = false): void {
+  /** Extra action without consuming a timeline slot. `queued` defers it to the current action end,
+   *  matching the Ultimate/Extra Turn queue for Resurgence/Circuit/Qingque chains. */
+  grantExtraTurn(u: Unit, allowUlt = false, queued = false): void {
+    if (queued) {
+      this.extraQueue.push({ u, allowUlt })
+      return
+    }
     if (u.dead) {
       this.cancelExtraTurn(u, 'unit_dead')
       return
@@ -711,6 +722,14 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       if (pushed) this.logger.popActionContext()
       this.currentActor = prevActor
       ctx.inExtraTurn = prevInExtra
+    }
+  }
+
+  /** Resolve queued Extra Turns at the end of the current action. */
+  drainExtraTurns(): void {
+    while (this.extraQueue.length) {
+      const next = this.extraQueue.shift()!
+      this.grantExtraTurn(next.u, next.allowUlt)
     }
   }
 

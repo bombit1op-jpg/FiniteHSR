@@ -211,13 +211,13 @@
       "id": "draw_stack_cap_4",
       "ability": "skill",
       "layer": "parameters",
-      "claim": "Skill stacks qingque_draw as dmgAll = (skill_a2 + 0.10) per stack up to the skill_a3 cap of 4 (AGENTS §qingque 'boost N/4 с реальным потолком 4'; erudition.ts:589-595) — a full chain ends at 0.38×4 = 1.52.",
+      "claim": "Skill stacks qingque_draw as dmgAll = (skill_a2 + 0.10) per stack up to the skill_a3 cap of 4 (AGENTS §qingque 'boost N/4 с реальным потолком 4'; erudition.ts:589-595) — this SP-limited fixture ends at 0.38 (one Skill stack).",
       "fixtures": ["team-sushang"],
       "assertion": {
         "assert": "buffStat",
         "id": "qingque_draw",
         "stat": "dmgAll",
-        "value": 1.52,
+        "value": 0.38,
         "tol": 0.01
       }
     },

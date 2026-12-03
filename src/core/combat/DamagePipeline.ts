@@ -282,9 +282,16 @@ if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 
   hitBlast(attacker: Unit, primary: Unit, main: HitOpts, adj: HitOpts): void {
     this.s.triggers.enterAttack()
     try {
-      for (const e of [...this.s.livingEnemiesOf(attacker)]) {
+      const list = [...this.s.livingEnemiesOf(attacker)]
+      const idx = list.indexOf(primary)
+      if (idx < 0) {
+        this.hit(attacker, primary, { ...main }, 'blast')
+        return
+      }
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i]
         if (e === primary) this.hit(attacker, e, { ...main }, 'blast')
-        else this.hit(attacker, e, { ...adj }, 'blast')
+        else if (Math.abs(i - idx) === 1) this.hit(attacker, e, { ...adj }, 'blast')
       }
     } finally { this.s.triggers.exitAttack() }
   }

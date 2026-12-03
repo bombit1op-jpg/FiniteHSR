@@ -86,6 +86,7 @@ const p = this.turnPrologue(u)
     if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
     if (p === 'frozen') return
     this.dispatchTurn(u)
+    this.s.drainExtraTurns()
     this.endTick(u)
   }
 
@@ -188,6 +189,7 @@ const p = this.turnPrologue(u)
     // nested immediateTurn (Bronya skill) resolves via auto AI — sync kits can't await prompts
     if (u.kind === 'char') await this.charTurnI(u)
     else this.dispatchTurn(u)
+    this.s.drainExtraTurns()
     this.endTick(u)
   }
 
