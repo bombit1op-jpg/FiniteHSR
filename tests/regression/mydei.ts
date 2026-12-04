@@ -3,6 +3,7 @@
  * (`characters.json` `sp_base` 30). The HP cost is not an Energy amount.
  */
 import { prepareBattle } from '../../src/core/battle'
+import { eff, isDebuff } from '../../src/core/combat/StatResolver'
 import { t, type Case } from '../suites'
 
 const setup = () => {
@@ -32,6 +33,22 @@ export default (): Case[] => {
     m.energy = 0
     kit.perform(sim, m, { kind: 'skill', targetId: sim.livingEnemiesOf(m)[0].id }, sim.rt(m))
     cases.push(t.eq('Kingslayer Be King restores 30 Energy', m.energy, 30))
+  }
+
+  {
+    // Vendetta is a self-state, not a debuff: the DEF 0 component must not let HuoHuo/other
+    // dispels remove the Max-HP buff.
+    const { sim, m, kit } = setup()
+    const preMax = eff(m).hp
+    const foe = sim.livingEnemiesOf(m)[0]
+    kit.onAllyHit!(sim, foe, m, Math.ceil(m.maxHp * 1.1), sim.rt(m))
+    const vend = m.buffs.find(b => b.id === 'mydei_vend')
+    cases.push(t.ok('Vendetta Max HP is +50% of the current Max HP', eff(m).hp === Math.round(preMax * 1.5), `${preMax} -> ${eff(m).hp}`))
+    cases.push(t.ok('Vendetta is a buff, so allied dispels cannot remove it', !!vend && !isDebuff(vend), vend ? `debuff=${isDebuff(vend)}` : 'missing'))
+    const maxBefore = eff(m).hp
+    sim.dispel(m, m)
+    cases.push(t.ok('Dispel leaves Vendetta and its Max HP intact',
+      !!m.buffs.find(b => b.id === 'mydei_vend') && eff(m).hp === maxBefore, `hp=${eff(m).hp}`))
   }
 
   return cases

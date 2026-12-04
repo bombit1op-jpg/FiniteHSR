@@ -68,5 +68,13 @@ export default (): Case[] => {
   delayed.immediateAction(su)
   cases.push(t.ok('Immediate action zeroes a delayed AV', delayedAv > 0 && su.av === 0, `before=${delayedAv.toFixed(1)} after=${su.av}`))
 
+  // Before ACTION_START the current turn is already the AV-0 action: the advance must not queue
+  // a second consecutive turn (Mydei entering Vendetta during his turn-start heal).
+  su.av = 0
+  delayed.currentActor = su
+  delayed.immediateAction(su)
+  cases.push(t.ok('Immediate action before ACTION_START does not queue a second turn',
+    delayed.rt(su).pendingAdvancePct === undefined, `pending=${String(delayed.rt(su).pendingAdvancePct)}`))
+
   return cases
 }

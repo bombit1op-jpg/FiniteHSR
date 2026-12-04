@@ -285,8 +285,11 @@ cfg: SimConfig
     if (u.dead) return
     // Action Advance 100% ignores Action Delay: the next action's AV is 0, never a delayed value.
     if (this.currentActor?.id === u.id) {
-      // Own-turn advance lands on the NEXT action: an AV write during the current turn is wiped
-      // by the end-of-turn rebase (TurnManager.endTick consumes `pendingAdvancePct`).
+      // Before ACTION_START the unit's current turn is still the "next action" and already sits at
+      // AV 0, so the advance is consumed by that turn. Queueing it would add a second turn.
+      if (!this.logger.getActionContext()) return
+      // Inside an already-started action, the next action is a real later turn: land the advance
+      // on it (an AV write now would be wiped by the end-of-turn rebase).
       const rt = this.rt(u)
       rt.pendingAdvancePct = Math.max(1, (rt.pendingAdvancePct as number) ?? 0)
       this.logger.emit({ type: 'ACTION_ADVANCE', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { pct: 1, av: 0 } })

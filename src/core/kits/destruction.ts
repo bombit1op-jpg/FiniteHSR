@@ -2253,7 +2253,7 @@ function enterVendetta(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     { stat: 'controlRes', value: 1 },
   ]
   if (eid >= 4) mods.push({ stat: 'critDmg', value: 0.30 }) // E4: +30% CRIT DMG in Vendetta
-  sim.addBuff(u, { id: 'mydei_vend', name: 'Vendetta', mods: mods as any, turns: Infinity })
+  sim.addBuff(u, { id: 'mydei_vend', name: 'Vendetta', mods: mods as any, turns: Infinity, debuff: false })
   sim.announceState(u, 'Vendetta', true)
   // E2: during Vendetta Mydei DMG ignores 15% of enemy DEF → defIgnore is a defender-side debuff
   if (eid >= 2) {

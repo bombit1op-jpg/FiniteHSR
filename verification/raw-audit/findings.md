@@ -2332,6 +2332,12 @@ Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
 - Skill `140402` and Enhanced Skill `140409` restore the raw flat **30 Energy**
   (`sp_base`); previously the HP cost (thousands of HP) was used as the Energy
   gain, which refilled most of the Ultimate gauge.
+- Vendetta's `defPct: -1` made the engine classify the stance as a debuff, so
+  allied dispels could remove `mydei_vend` and drop the +50% Max HP mid-fight.
+  It is now an explicit buff.
+- Entering Vendetta before the unit's `ACTION_START` no longer queues a second
+  consecutive turn: the current turn is already the AV-0 action the advance
+  applies to.
 - The next Godslayer now attacks the enemy designated by the latest Ultimate
   instead of always the lowest-HP enemy.
 - Godslayer now locks Charge accumulation for its resolution and reads the raw
