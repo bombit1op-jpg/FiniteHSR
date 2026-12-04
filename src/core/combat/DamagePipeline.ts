@@ -198,6 +198,12 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     const applied = target.side === 'enemy' ? routeEnemyDamage(this.s, target, r.dmg) : absorbWithShields(this.s, target, r.dmg)
     const hpBefore = target.hp
     target.hp -= applied
+    // Enemy abilities resolve through DamagePipeline.hit, not TurnManager.enemyHit. Surface the
+    // same hit/HP-loss hooks so Counter kits (Clara/Yunli) and HP-loss passives react to them.
+    if (attacker.side === 'enemy' && target.side === 'ally' && target.kind === 'char') {
+      this.s.fireAllyHit(attacker, target, applied)
+      this.s.fireAllyHpLoss(target, Math.min(applied, hpBefore))
+    }
     if (L.on) {
       L.beginDamage()
       // §15/§16 damage-trace attribution: `attackType` is the damage TYPE; the pressed ABILITY

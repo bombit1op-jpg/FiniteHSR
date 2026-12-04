@@ -880,9 +880,9 @@ export const argentiKit: KitDef = {
     },
   },
   onStart(sim, u, ctx) {
+    // E4 Trumpet's Dedication: +2 stacks at battle start. Piety is applied by onTurnStart
+    // (including the first turn) — doing it here too double-counted the first stack.
     ctx.apotheosis = ((ctx.eidolon as number) ?? 0) >= 4 ? 2 : 0
-    // Trace Piety: +1 stack at start of turn (first turn)
-    ctx.apotheosis = Math.min(apotheosisCap((ctx.eidolon as number) ?? 0), (ctx.apotheosis as number) + 1)
   },
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }

@@ -87,8 +87,9 @@ export const fireflyKit: KitDef = {
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
-    // CC: preferred skill is the blast (Deathstar); basic (single) only under SP pressure
-    if (sim.availableAbilities(u).mode === 'complete_combustion') return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
+    // CC: preferred skill is the blast (Deathstar); E1 makes the Enhanced Skill free.
+    if (sim.availableAbilities(u).mode === 'complete_combustion')
+      return { kind: ((ctx.eidolon as number) ?? 0) >= 1 || sim.sp() >= 1 ? 'skill' : 'basic' }
     return decideByPattern(sim, u, ctx)
   },
   perform(sim, u, action, ctx) {
@@ -136,16 +137,18 @@ export const fireflyKit: KitDef = {
       // Enhanced Skill: restores 25% max HP (flat)
       sim.heal(u, u.maxHp * 0.25, u)
       const be = Math.min(3.6, sim.effBe(u))
-      // 1131009: "Adds Fire Weakness to one designated enemy AND ITS ADJACENT TARGETS, lasting for 2 turns"
-      // (Blast = all other living; the timed weakness expires at the end of the target's turns)
-      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Fire', 2)
+      // 1131009: Fire Weakness on the designated enemy and its adjacent targets, 2 turns.
+      const list = sim.livingEnemiesOf(u)
+      const ti = list.findIndex(e => e.id === t.id)
+      for (const e of [list[ti - 1], list[ti], list[ti + 1]]) {
+        if (e && !e.dead) sim.applyWeakness(u, e, 'Fire', 2)
+      }
       // Enhanced Skill: (#5 × BE + #1%) to primary, (#6 × BE + #2%) to adjacent, BE capped at #7=360%
       const eMain = mult('firefly', 'skill_en', lv.skill)
       const adjBase = mult('firefly', 'skill_en_a2', lv.skill)
-      // E1: 15% DEF ignore on enhanced skill
+      // E1: the enhanced Skill ignores 15% DEF (attacker stat; enemy-side defIgnore is unread).
       if (eid >= 1) {
-        for (const e of sim.livingEnemiesOf(u))
-          sim.addBuff(e, { id: 'ff_e1_def', name: 'In Reddened Chrysalis, I Once Rest DEF↓', mods: [{ stat: 'defIgnore', value: 0.15 }], turns: 1 })
+        sim.addBuff(u, { id: 'ff_e1_def', name: 'In Reddened Chrysalis, I Once Rest', mods: [{ stat: 'defIgnore', value: 0.15 }], turns: 1 })
       }
       ccAttack(
         sim, u, t,
@@ -153,16 +156,14 @@ export const fireflyKit: KitDef = {
         { type: 'skill', mult: 0.1 * be + adjBase, toughDmg: 15, label: 'Deathstar Overload (adj)' },
         ctx,
       )
-      if (eid >= 1) {
-        for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'ff_e1_def')
-      }
+      if (eid >= 1) sim.removeBuff(u, 'ff_e1_def')
     } else {
       // Skill: consumes #2=40% HP, regens #3=65% of max energy (#1=250% ATK DMG)
       sim.hpChange(u, -u.maxHp * 0.40, 'cost')
       refreshFfMit(sim, u)
       u.energy = Math.min(u.maxEnergy, u.energy + u.maxEnergy * mult('firefly', 'skill', lv.skill))
-      // self-advance 25% fires mid-own-turn → lost per rule (own AV already 0); kept only for manual/out-of-turn shape
-      sim.advance(u, 0.25)
+      // advance the NEXT action by 25% (applied after this turn's AV rebase)
+      sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 0.25)
       sim.hit(u, t, { type: 'skill', mult: mult('firefly', 'skill_a2', lv.skill), toughDmg: 20, label: 'Order: Aerial Bombardment', split: [0.4, 0.6] })
     }
   },
@@ -184,6 +185,18 @@ export const fireflyKit: KitDef = {
   },
   onBreak(sim, breaker, _victim, ctx) {
     if (breaker.kitId !== 'firefly') return
+    if (sim.availableAbilities(breaker).mode === 'complete_combustion') {
+      // Module α: a CC-state Weakness Break delays the countdown by 10%, up to 3 times.
+      const rt = sim.rt(breaker) as { ffBreakDelays?: number }
+      if ((rt.ffBreakDelays ?? 0) < 3) {
+        const timer = sim.find(`cctimer_${breaker.id}`)
+        if (timer) {
+          sim.delay(timer, 0.10)
+          rt.ffBreakDelays = (rt.ffBreakDelays ?? 0) + 1
+          sim.log('Module α: Complete Combustion countdown delayed 10%')
+        }
+      }
+    }
     if (((ctx.eidolon as number) ?? 0) < 2) return
     if (sim.availableAbilities(breaker).mode !== 'complete_combustion') return
     const rt = sim.rt(breaker)
@@ -211,12 +224,13 @@ function enterCc(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv: Ability
   // E6: +20% Fire RES PEN while in Complete Combustion
   if (eid >= 6) mods.push({ stat: 'resPen:Fire', value: 0.20 })
   sim.addBuff(u, { id: 'cc_state', name: 'Complete Combustion', mods })
+  ;(sim.rt(u) as { ffBreakDelays?: number }).ffBreakDelays = 0
   sim.removeBuff(u, 'ff_mit') // cc_state pins mitigation to max, so drop the HP-scaled copy
   ctx.prevSpd = u.base.spd
   sim.setSpeedDynamic(u, u.base.spd + ccSpd)
-  // ult action advance 100%: own-turn cast in auto → lost per rule (own AV already 0);
-  // applies on manual/out-of-turn ults only (same as DHIL E2)
-  sim.advance(u, 1.0)
+  // Ult action advance 100%: own-turn casts defer to endTick, out-of-turn casts apply now.
+  if (sim.ultCastOutOfTurn()) sim.advance(u, 1.0)
+  else sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 1.0)
   sim.log(`${u.name}: CC action advance 100%`)
   sim.scheduleCountdown(u, { id: `cctimer_${u.id}`, name: 'CC Countdown', side: 'ally', elem: 'Fire', spd: 70 })
   sim.log(`${u.name} enters COMPLETE COMBUSTION`)
@@ -236,8 +250,11 @@ function ccAttack(sim: SimApi, u: Unit, primary: Unit, main: Parameters<SimApi['
   const m = { ...main, wbeBonus: wbe, pierceRatio: 0.55 }
   const wasBroken = primary.broken
   if (adj) {
-    for (const e of [...sim.livingEnemiesOf(u)]) {
-      if (e === primary) sim.hit(u, e, m)
+    const list = sim.livingEnemiesOf(u)
+    const idx = list.findIndex(e => e.id === primary.id)
+    for (const e of [list[idx - 1], list[idx], list[idx + 1]]) {
+      if (!e || e.dead) continue
+      if (e.id === primary.id) sim.hit(u, e, m)
       else sim.hit(u, e, { ...adj, wbeBonus: wbe, pierceRatio: 0.55 })
     }
   } else {
@@ -526,8 +543,8 @@ export const danhengilKit: KitDef = {
     sim.log('Dan Heng IL A2: +15 Energy')
     // A4 Aqua Reign: CC RES +35%
     sim.addBuff(u, { id: 'dhl_a4', name: 'Aqua Reign', mods: [{ stat: 'controlRes', value: 0.35 }], turns: Infinity })
-    // A6 Jolt Anew: +24% CRIT DMG vs Imaginary-weak enemies (always-on in sim)
-    sim.addBuff(u, { id: 'dhl_a6', name: 'Jolt Anew', mods: [{ stat: 'critDmg', value: 0.24 }] })
+    // A6 Jolt Anew: +24% CRIT DMG only vs Imaginary-Weak enemies.
+    sim.addBuff(u, { id: 'dhl_a6', name: 'Jolt Anew', mods: [{ stat: 'critDmgVsWeak:Imaginary', value: 0.24 }] })
   },
   decide(sim, _u, ctx) {
     // enhance up to 3 (free), then unleash the enhanced basic
@@ -552,13 +569,11 @@ export const danhengilKit: KitDef = {
       // gain 2 Squama (E2: +1), cap 3
       ctx.squama = Math.min(3, squama + 2 + (eid >= 2 ? 1 : 0))
       // +5 energy from castUlt
-      // E2 (post-ult 100% action advance): real sim.advance. In auto mode DHIL ults at his own
-      // turn start (charTurn) — his AV is already 0, so the advance is inert and endTick re-arms
-      // him at baseAV (player rule: advance during a regular turn is lost; DHIL has no
-      // "turn does not end" extra-turn chain like Qingque/Archer/Blade/Seele to make it stick).
-      // Manual/out-of-turn ults (castUlt outOfTurn via outOfTurnUlts) DO pull his next action.
+      // E2 post-Ult 100% advance. On his own turn it must land on the NEXT action after endTick
+      // rebases AV; an out-of-turn Ult advances immediately.
       if (eid >= 2) {
-        sim.advance(u, 1.0)
+        if (sim.ultCastOutOfTurn()) sim.advance(u, 1.0)
+        else sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 1.0)
         sim.log('Dan Heng IL E2: action advance 100%')
       }
       sim.log(`Dan Heng IL Ult: Squama ${(ctx.squama as number)}/3`)
@@ -587,8 +602,15 @@ export const danhengilKit: KitDef = {
     if (stage >= 2) main.onBeforeHit = (_target, hitIndex) => { if (hitIndex >= 4) gainDhlOutroar(sim, u, lv, eid) }
     if (stage >= 2) {
       const adjSlot = stage === 2 ? 'basic_en_a2_adj' : 'basic_en_a3_adj'
-      const adj: { type: 'basic'; mult: number; toughDmg: number; label: string; split?: number[] } = { type: 'basic', mult: mult('danhengil', adjSlot, lv.basic), toughDmg: 7.5, label: `${st.label} (adj)` }
-      if (stage === 3) adj.split = [0.25, 0.25, 0.25, 0.25]
+      const adj: HitOpts = {
+        type: 'basic', mult: mult('danhengil', adjSlot, lv.basic), toughDmg: 7.5, label: `${st.label} (adj)`,
+        // Adjacent hits start from the fourth hit: every one of them adds Outroar before and
+        // Righteous Heart after the hit.
+        onBeforeHit: () => gainDhlOutroar(sim, u, lv, eid),
+        onAfterHit: () => gainDhlHeart(sim, u, lv, eid),
+      }
+      if (stage === 2) adj.split = [0.5, 0.5]
+      else adj.split = [0.25, 0.25, 0.25, 0.25]
       sim.hitBlast(u, enemies[0], main, adj)
     } else {
       sim.hit(u, enemies[0], main)
@@ -1429,9 +1451,11 @@ export const claraKit: KitDef = {
     const rt = sim.rt(clara)
     const eid = (ctx.eidolon as number) ?? 0
     const claraTarget = target.kitId === 'clara'
-    const key = `${attacker.id}:${sim.turnCount.get(attacker.id) ?? 0}`
-    const alreadyCountered = claraTarget && ctx.claraCounterSeq === key
-    if (claraTarget) ctx.claraCounterSeq = key
+    // One Counter per enemy attack, even when an AoE hits several allies. The follow-up that
+    // resolves the Counter mints its own attack identity, so use the enclosing action id.
+    const actionId = sim.logger.getActionContext()?.combatActionId
+    const key = actionId ?? `${attacker.id}:${sim.turnCount.get(attacker.id) ?? 0}`
+    const alreadyCountered = ctx.claraCounterSeq === key
 
     // E4 Family's Warmth: after Clara is hit, DMG taken -30% until her next turn
     if (claraTarget && eid >= 4) {
@@ -1444,11 +1468,23 @@ export const claraKit: KitDef = {
     if (alreadyCountered) return
     // Enhanced counter (ult): ANY ally attacked → immediate Counter, consumes one charge of the window
     if (consumeWindow(rt, 'clara_counter')) {
+      ctx.claraCounterSeq = key
+      ctx.claraE6Seq = key
       fireCounter(sim, clara, attacker, true, ctx, false)
     }
-    // Normal counter: Clara herself hit; E6: other allies hit → 50% fixed-chance Counter as well
-    else if (claraTarget || (eid >= 6 && sim.rng() < 0.5)) {
+    // Normal counter: Clara herself hit.
+    else if (claraTarget) {
+      ctx.claraCounterSeq = key
       fireCounter(sim, clara, attacker, false, ctx)
+    }
+    // E6: another ally was hit → one 50% roll per enemy attack, and only if Clara's own
+    // Counter has not already fired this attack.
+    else if (eid >= 6 && ctx.claraE6Seq !== key) {
+      ctx.claraE6Seq = key
+      if (sim.rng() < 0.5) {
+        ctx.claraCounterSeq = key
+        fireCounter(sim, clara, attacker, false, ctx)
+      }
     }
   },
   decide(sim, u, _ctx) {
@@ -1956,9 +1992,12 @@ function launchCounter(sim: SimApi, yunli: Unit, target: Unit, ctx: KitRuntime, 
       sim.addBuff(yunli, { id: 'yunli_e6', name: 'Walk in Blade, Talk in Zither', mods: [{ stat: 'critRate', value: 0.15 }, { stat: 'resPen:Physical', value: 0.2 }], turns: 1 })
     const main = mult('yunli', 'ult', lv.ult) * intuitMult(eid)
     const adj = mult('yunli', 'ult_a2', lv.ult) * intuitMult(eid)
+    // A1 Fiery Wheel: after a fallback Intuit: Slash, the next Slash becomes Cull.
+    const fiery = rt.yunliFiery === true
+    const useCull = !fallback || fiery
     sim.hitBlast(yunli, target, mk(main, 'Intuit: Slash', 'ult', ['fua']), mk(adj, 'Intuit: Slash (adj)', 'ult', ['fua']))
     // Intuit: Cull — #4 extra hits of #7% each, random single (E1 +3 hits)
-    if (!fallback) {
+    if (useCull) {
       const cullHits = eid >= 1 ? 9 : 6
       const cullMult = mult('yunli', 'ult_a3', lv.ult) * intuitMult(eid)
       for (let i = 0; i < cullHits; i++) {
@@ -1968,13 +2007,14 @@ function launchCounter(sim: SimApi, yunli: Unit, target: Unit, ctx: KitRuntime, 
         sim.hit(yunli, r, mk(cullMult, 'Intuit: Cull (hit)', 'ult', ['fua']))
       }
     }
+    if (fallback) rt.yunliFiery = !useCull
     disarmWindow(rt, 'yunli_parry')
     sim.removeBuff(yunli, 'yunli_parry_dr') // A2 20% mitigation is active only while Parry is
     sim.removeBuff(yunli, 'yunli_intuit_cd')
     if (eid >= 6) sim.removeBuff(yunli, 'yunli_e6')
     // E4: after Intuit → Effect RES +50% 1t
     if (eid >= 4) sim.addBuff(yunli, { id: 'yunli_e4', name: 'Artisan\'s Ironsong', mods: [{ stat: 'effRes', value: 0.5 }], turns: 1 })
-    sim.log(`${yunli.name} Intuit: Slash${fallback ? '' : ' + Cull'} (spent Parry)`)
+    sim.log(`${yunli.name} Intuit: Slash${useCull ? ' + Cull' : ''} (spent Parry${fallback ? ', Fiery Wheel' : ''})`)
     return
   }
   // Base Talent Flashforge counter, +15 Energy
@@ -2091,6 +2131,8 @@ export const yunliKit: KitDef = {
   onEnemyTurnStart(sim, u, enemy, ctx) {
     const rt = sim.rt(u)
     if (!windowArmed(rt, 'yunli_parry')) return
+    // E6 needs the enemy to actively use an ability; an action-locked skipped turn is not one.
+    if (enemy.buffs.some(b => b.actionLock === true)) return
     if (((ctx.eidolon as number) ?? 0) >= 6) {
       sim.log(`${u.name} E6: enemy turn → Intuit: Cull`)
       launchCounter(sim, u, enemy, ctx)

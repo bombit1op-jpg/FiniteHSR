@@ -21,7 +21,8 @@ Auto-Battle is unlocked during Simulated Universe: First Closed Beta, but may be
   - This usually influences Basic ATKs to a greater extent than Skills.
 - Blast abilities favor enemies with adjacent targets on both sides.
 - Ultimates are used immediately when available (except healing Ultimates).
-  - Auto-Battle will not use Ultimates at 0 AV even if available, instead waiting for an ally or enemy to start their turn.
+  - At battle start, a character entering the fight at full Energy casts their Ultimate before the first scheduled action.
+  - The same pre-turn window applies before every later scheduled action.
 - Single Target Ultimates favor enemies whose current HP percentage is between 20% and 80%.
 - Healing Ultimates are not used until an ally reaches 50% current HP.
 - Skills and Ultimates which summon Memosprites are used immediately when available.

@@ -257,7 +257,7 @@ export const sparkleKit: KitDef = {
       }
       // E6: CD boost spreads to all allies with Cipher
       if (eid >= 6) {
-        for (const a of chars) if (a.id !== target.id && sim.hasBuff(a, 'cipher_dmg')) applyCd(a)
+        for (const a of chars) if (a.id !== target.id && sim.hasBuff(a, 'sparkle_cipher')) applyCd(a)
       }
       // E1 Suspension of Disbelief: SPD+15% for 2 turns after skill
       if (eid >= 1) sim.addBuff(u, { id: 'sod_spd', name: 'Suspension of Disbelief', mods: [{ stat: 'spdPct', value: 0.15 }], turns: 2 })
@@ -267,7 +267,7 @@ export const sparkleKit: KitDef = {
     sim.gainEnergy(u, 20)
     // A2 Almanac: Basic ATK additionally regenerates 10 Energy
     sim.gainEnergy(u, 10)
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('sparkle', 'basic', lv.basic), toughDmg: 10, label: 'Monodrama' })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('sparkle', 'basic', lv.basic), toughDmg: 10, label: 'Monodrama' })
   },
   // Ultimate Mask: consume recorded overflow to refill SP until max at each ally turn start
   onAllyTurnStart(sim, ally, _ctx) {
@@ -1875,8 +1875,10 @@ function applyZoneBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     sim.addBuff(a, { id: 'rm_field', name: 'Petals to Stream, Repose in Dream', mods: [{ stat: 'resPenAll', value: resPen }], turns: ctx.zoneTurns as number, provenance: { sourceKind: 'ability', abilityId: '130303', abilityName: 'Petals to Stream, Repose in Dream', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   }
   if (eid >= 1)
-    for (const e of sim.livingEnemiesOf(u))
-      sim.addBuff(e, { id: 'rm_e1', name: 'Neuronic Embroidery DEF↓', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: ctx.zoneTurns as number, provenance: { sourceKind: 'passive', abilityId: 'rm_e1', abilityName: 'Neuronic Embroidery', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+    for (const a of sim.allies('ally')) {
+      if (a.kind !== 'char' || a.dead) continue
+      sim.addBuff(a, { id: 'rm_e1', name: 'Neuronic Embroidery DEF ignore', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: ctx.zoneTurns as number, provenance: { sourceKind: 'passive', abilityId: 'rm_e1', abilityName: 'Neuronic Embroidery', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+    }
 }
 
 export const ruanmeiKit: KitDef = {
@@ -1966,8 +1968,7 @@ export const ruanmeiKit: KitDef = {
       ctx.zoneTurns = (ctx.zoneTurns as number) - 1
       if ((ctx.zoneTurns as number) <= 0) {
         ctx.fieldActive = false
-        for (const a of sim.allies('ally')) sim.removeBuff(a, 'rm_field')
-        for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'rm_e1')
+        for (const a of sim.allies('ally')) { sim.removeBuff(a, 'rm_field'); sim.removeBuff(a, 'rm_e1') }
         sim.log(`${u.name} Zone ends`)
       }
     }
@@ -2004,6 +2005,15 @@ export const ruanmeiKit: KitDef = {
     const bdmg = Math.floor(computeBreakDamage({ attacker: u, target: e, elem: 'Ice', kind: 'break' }) * mult(ID, 'ult_a5', lv.ult))
     sim.applyTargetBreak(u, e, bdmg, 'Thanatoplum Rebloom')
     sim.log(`${u.name} Thanatoplum Rebloom triggers on ${e.name}`)
+  },
+
+  onUnitDeath(sim, u, ctx) {
+    // "while Ruan Mei is on the field" auras and the Zone end with her.
+    ctx.fieldActive = false
+    for (const a of sim.allies('ally')) {
+      for (const id of ['rm_field', 'rm_e1', 'rm_talent_spd', 'rm_e2', 'rm_a2_be']) sim.removeBuff(a, id)
+    }
+    sim.log(`${u.name} leaves the field: Zone and auras removed`)
   },
 }
 
@@ -2150,7 +2160,7 @@ export const robinKit: KitDef = {
     // basic — Wingflip White Noise (3-hit)
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const e = lowestHpEnemy(sim, u)
+    const e = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? u)
     if (e) sim.hit(u, e, { type: 'basic', mult: mult('robin', 'basic', lv.basic), toughDmg: 10, label: 'Wingflip White Noise', split: [0.33, 0.33, 0.34] })
   },
 }

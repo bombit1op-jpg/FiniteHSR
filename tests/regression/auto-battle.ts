@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { autoDecide } from '../../src/core/autoai'
+import { autoDecide, autoPickUlts, autoTargetAction } from '../../src/core/autoai'
 import { runBattle, type EnemySpec, type TeamSpec } from '../../src/core/battle'
 import type { Unit } from '../../src/core/entities/Unit'
 import type { Action, KitDef, KitRuntime, SimApi } from '../../src/core/kit'
@@ -16,6 +16,7 @@ type Ev = {
   type: string
   sourceId?: string
   actionCategory?: string
+  time?: number
   payload?: Record<string, unknown>
 }
 
@@ -34,7 +35,7 @@ const enemy: EnemySpec = {
 const mkUnit = (kitId: string): Unit => ({
   kitId, id: kitId, kind: 'char', side: 'ally', dead: false, hp: 100, maxHp: 100,
   base: { level: 80, hp: 100, atk: 1000, def: 500, spd: 100 },
-  buffs: [], energy: 0, maxEnergy: 100,
+  buffs: [], dots: [], energy: 0, maxEnergy: 100,
 } as unknown as Unit)
 
 const mkKit = (id: string, extra: Partial<KitDef> = {}): KitDef => ({
@@ -48,7 +49,11 @@ const mkKit = (id: string, extra: Partial<KitDef> = {}): KitDef => ({
 const fakeSim = (allies: Unit[], sp = 1): SimApi => ({
   sp: () => sp,
   allies: (side: 'ally' | 'enemy' | 'neutral') => side === 'ally' ? allies : [],
+  livingEnemiesOf: () => [],
   effAtk: (u: Unit) => u.base.atk,
+  rng: () => 0.5,
+  hasBuff: (u: Unit, id: string) => u.buffs.some(b => b.id === id),
+  rt: () => ({}),
 } as unknown as SimApi)
 
 const probeTeam = (kitId: string, extra: Partial<TeamSpec> = {}): TeamSpec[] => [{
@@ -97,10 +102,11 @@ export default function (): Case[] {
   const supportActor = mkUnit('sparkle')
   const supportSim = fakeSim([dps, supportActor])
   const supportCtx = { skillPattern: 'auto', mainDpsId: 'seele' } as KitRuntime
-  const supportChoice = autoDecide(supportSim, supportActor, supportCtx, mkKit('sparkle'))
+  const supportKit = mkKit('sparkle', { decide: () => ({ kind: 'skill' }) as Action })
+  const supportChoice = autoDecide(supportSim, supportActor, supportCtx, supportKit)
   dps.buffs = [{ id: 'probe_buff', name: 'Probe Buff' } as never]
-  const supportDelegates = autoDecide(supportSim, supportActor, supportCtx, mkKit('sparkle')) === undefined
-  const dpsDelegates = autoDecide(supportSim, dps, { skillPattern: 'auto' } as KitRuntime, mkKit('seele')) === undefined
+  const supportDelegates = autoDecide(supportSim, supportActor, supportCtx, supportKit)?.kind === 'skill'
+  const dpsDelegates = autoDecide(supportSim, dps, { skillPattern: 'auto' } as KitRuntime, mkKit('seele'))?.kind === 'skill'
   const manualPattern = autoDecide(sustainSim, sustainActor, { skillPattern: 'rotation' } as KitRuntime, mkKit('gallagher')) === undefined
   const spEconomyChoice = autoDecide(supportSim, supportActor, {
     skillPattern: 'auto', mainDpsId: 'seele', strategy: { spEconomy: true },
@@ -138,6 +144,83 @@ export default function (): Case[] {
   const readyOpen = gateSim.turns.canUltimate(readyKit, ready)
   const gateOk = fullReady && !fullNotReady && halfReady && !readyBlocked && readyOpen
 
+  const rankAlly = (kitId: string, hp = 100): Unit => {
+    const u = mkUnit(kitId); u.hp = hp; return u
+  }
+  const rankSim = (allies: Unit[]) => ({
+    allies: (side: string) => side === 'ally' ? allies : [],
+    rt: () => ({}),
+  } as unknown as SimApi)
+  const ranked = autoPickUlts(rankSim([rankAlly('seele'), rankAlly('kafka'), rankAlly('tribbie')]),
+    [rankAlly('seele'), rankAlly('kafka'), rankAlly('tribbie')]).map(u => u.kitId).join(',')
+  const healFull = autoPickUlts(rankSim([rankAlly('bailu'), rankAlly('seele')]), [rankAlly('bailu')]).length === 0
+  const healLow = autoPickUlts(rankSim([rankAlly('bailu'), rankAlly('seele', 40)]), [rankAlly('bailu')]).length === 1
+  const priorityOk = ranked === 'tribbie,kafka,seele' && healFull && healLow
+
+  const enemyUnit = (hp: number, weakness: boolean, id: string): Unit => {
+    const e = mkUnit('enemy')
+    e.id = id; e.side = 'enemy'; e.hp = hp; e.maxHp = 1000; e.toughness = 10; e.maxToughness = 10
+    e.weaknesses = weakness ? ['Quantum'] : []
+    return e
+  }
+  const targetSim = (enemies: Unit[]) => ({
+    livingEnemiesOf: () => enemies, rt: () => ({}),
+  } as unknown as SimApi)
+  const actor = mkUnit('seele'); actor.elem = 'Quantum'
+  const weak = enemyUnit(900, true, 'weak')
+  const low = enemyUnit(100, false, 'low')
+  const basicTarget = autoTargetAction(targetSim([low, weak]), actor, { kind: 'basic' })
+  const ultTarget = autoTargetAction(targetSim([enemyUnit(100, false, 'low'), enemyUnit(500, false, 'mid')]), actor, { kind: 'ult' })
+  const targetIdOf = (a: Action): string | undefined => 'targetId' in a ? a.targetId : undefined
+  const targetOk = targetIdOf(basicTarget) === 'weak' && targetIdOf(ultTarget) === 'mid'
+
+  const qingSkill = autoDecide(fakeSim([actor]), actor, { skillPattern: 'auto', hand: [3, 0, 1] } as KitRuntime,
+    mkKit('qingque', { decide: () => ({ kind: 'skill' }) as Action }))
+  const qingBasic = autoDecide(fakeSim([actor]), actor, { skillPattern: 'auto', hand: [1, 0, 1] } as KitRuntime,
+    mkKit('qingque', { decide: () => ({ kind: 'skill' }) as Action }))
+  const seeleRuleSkill = autoDecide(fakeSim([healthyAlly, actor]), actor, { skillPattern: 'auto' } as KitRuntime,
+    mkKit('seele'))
+  actor.buffs = [{ id: 'seele_spd', name: 'Resurgence' } as never]
+  const seeleRuleBasic = autoDecide(fakeSim([actor]), actor, { skillPattern: 'auto' } as KitRuntime, mkKit('seele'))
+  const ruleOk = qingSkill?.kind === 'skill' && qingBasic?.kind === 'basic' &&
+    seeleRuleSkill?.kind === 'skill' && seeleRuleBasic?.kind === 'basic'
+
+  const ting = mkUnit('tingyun'); ting.id = 'ting'
+  const tingFull = mkUnit('seele'); tingFull.id = 'full'; tingFull.energy = tingFull.maxEnergy
+  const tingLow = mkUnit('seele'); tingLow.id = 'low'; tingLow.energy = 0
+  const tingTarget = autoTargetAction(fakeSim([ting, tingFull, tingLow]), ting, { kind: 'ult' })
+  const tingOk = targetIdOf(tingTarget) === 'low'
+
+  const huntAlly = mkUnit('danheng'); huntAlly.id = 'hunt'; huntAlly.base.path = 'Hunt'; huntAlly.base.spd = 120
+  const destAlly = mkUnit('blade'); destAlly.id = 'dest'; destAlly.base.path = 'Destruction'; destAlly.base.spd = 90
+  const m7 = mkUnit('march7th_the_hunt'); m7.id = 'm7'
+  const m7Target = autoTargetAction(fakeSim([m7, huntAlly, destAlly]), m7, { kind: 'skill' })
+  const m7Ok = targetIdOf(m7Target) === 'hunt'
+
+  const blastEnemies = [enemyUnit(500, false, 'e1'), enemyUnit(500, false, 'e2'), enemyUnit(500, false, 'e3')]
+  const servalActor = mkUnit('serval'); servalActor.elem = 'Lightning'
+  const servalTarget = autoTargetAction(targetSim(blastEnemies), servalActor, { kind: 'skill' })
+  const seeleTarget = autoTargetAction(targetSim(blastEnemies), actor, { kind: 'basic' })
+  const blastOk = targetIdOf(servalTarget) === 'e2' && targetIdOf(seeleTarget) === 'e1'
+
+  const autoUltBattle = runBattle({
+    team: probeTeam('seele', { energyStartFrac: 1 }), enemy, cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  const evs = events(autoUltBattle)
+  const seeleId = unitId(autoUltBattle, 'seele')
+  const energyLoss = evs.findIndex(e => e.type === 'ENERGY_LOSS' && e.sourceId === seeleId)
+  const firstStart = evs.find(e => e.type === 'ACTION_START')
+  const autoUltBeforeTurn = energyLoss >= 0 && firstStart?.sourceId === seeleId && actionKind(firstStart) === 'ultimate'
+  const autoUltAtBattleStart = firstStart?.time === 0 && firstStart?.sourceId === seeleId && actionKind(firstStart) === 'ultimate'
+
+  const combo = new Simulator({ cycles: 1, seed: 7, log: { debug: 5 } })
+  const comboKit = mkKit('probe_combo')
+  combo.kits.set(comboKit.id, comboKit)
+  const comboUnit = combo.addChar(comboKit.id, 'Combo Probe', {}, 1)
+  combo.charTurn(comboUnit)
+  const comboKinds = started(combo, comboUnit.id).map(actionKind)
+  const ultKeepsTurn = comboKinds.includes('ultimate') && comboKinds.includes('basic')
+
   const autoUlt = turnEvent({ energy: 1 })
   const notReady = turnEvent({ energy: 0.99 })
   const held = turnEvent({ energy: 1, hold: true })
@@ -155,6 +238,14 @@ export default function (): Case[] {
     check('P1.07.EXEC.002', wiringOk, `seele=${seeleSkill}/${seeleBasic} rotation=${rotationKind}`),
     check('P1.07.EXEC.003', gateOk, `full=${fullReady}/${fullNotReady} half=${halfReady} ready=${readyBlocked}/${readyOpen}`),
     check('P1.07.EXEC.004', ultGateOk, `auto=${actionKind(autoUlt)} low=${actionKind(notReady)} hold=${actionKind(held)} extra=${actionKind(extra)} explicit=${actionKind(explicit)}`),
+    check('P1.07.EXEC.005', priorityOk, `order=${ranked} healFull=${healFull} healLow=${healLow}`),
+    check('P1.07.EXEC.006', targetOk, `basic=${String(targetIdOf(basicTarget))} ult=${String(targetIdOf(ultTarget))}`),
+    check('P1.07.EXEC.007', autoUltBeforeTurn, `energyLoss=${energyLoss} first=${String(firstStart?.sourceId)}/${actionKind(firstStart)}`),
+    check('P1.07.EXEC.012', autoUltAtBattleStart, `time=${String(firstStart?.time)} first=${String(firstStart?.sourceId)}/${actionKind(firstStart)}`),
+    check('P1.07.EXEC.008', ruleOk, `qing=${String(qingSkill?.kind)}/${String(qingBasic?.kind)} seele=${String(seeleRuleSkill?.kind)}/${String(seeleRuleBasic?.kind)}`),
+    check('P1.07.EXEC.009', tingOk && m7Ok, `ting=${String(targetIdOf(tingTarget))} m7=${String(targetIdOf(m7Target))}`),
+    check('P1.07.EXEC.010', blastOk, `serval=${String(targetIdOf(servalTarget))} seele=${String(targetIdOf(seeleTarget))}`),
+    check('P1.07.EXEC.011', ultKeepsTurn, `kinds=${comboKinds.join(',')}`),
     check('P1.07.LOG.001', logOk, `category=${String(autoUlt?.actionCategory)} action=${actionKind(autoUlt)} extra=${String(autoUlt?.payload?.extra)}`),
   ]
 }

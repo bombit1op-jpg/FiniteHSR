@@ -30,6 +30,7 @@ export interface CombatHitRecord {
   element: string
   attackType: string
   traceId?: string
+  label?: string
   breakdown?: {
     stat: number
     mult: number
@@ -199,6 +200,17 @@ export interface CombatEffectSummary {
     element: string
     breakDamage: number
   }>
+  /** Break / Super Break HP damage instances, separate from the Break STATE entries above. */
+  breakDamage?: Array<{
+    targetId: string
+    targetName: string
+    element: string
+    amount: number
+    kind: 'break' | 'superbreak'
+    label: string
+    sourceId?: string
+    sourceName?: string
+  }>
   other: Array<{
     type: EventType
     targetId: string
@@ -270,6 +282,7 @@ function effectTargetIds(effects: CombatEffectSummary): string[] {
     ...effects.shields.map(e => e.targetId),
     ...effects.heals.map(e => e.targetId),
     ...effects.breaks.map(e => e.targetId),
+    ...(effects.breakDamage ?? []).map(e => e.targetId),
   ].filter((id): id is string => !!id))]
 }
 
@@ -304,17 +317,62 @@ export function aggregateCombatActions(
   snapshots: StateSnapshot[]
 ): CombatActionRecord[] {
   const eventsByCombatAction = new Map<string, BattleEvent[]>()
-  let techniqueKey: string | undefined
+  const orphanDots = new Map<string, BattleEvent[]>()
   for (const e of events) {
-    if (e.type === 'TECHNIQUE_APPLIED') techniqueKey = `technique:${e.eventId}`
-    else if (techniqueKey && (e.combatActionId || TECHNIQUE_BOUNDARY_EVENTS.has(e.type))) techniqueKey = undefined
-    const key = e.combatActionId ?? techniqueKey
+    if (e.type !== 'DOT_TICK' || e.combatActionId) continue
+    const key = `dot:${e.targetId ?? e.target ?? 'unknown'}:${e.turn ?? e.time}`
+    const group = orphanDots.get(key) ?? []
+    group.push(e)
+    orphanDots.set(key, group)
+  }
+  let techniqueKey: string | undefined
+  const techniqueBySource = new Map<string, string>()
+  for (const e of events) {
+    if (e.type === 'TECHNIQUE_APPLIED') {
+      const source = e.sourceId ?? `event:${e.eventId}`
+      techniqueKey = `technique:${source}`
+      if (e.sourceId) techniqueBySource.set(e.sourceId, techniqueKey)
+    } else if (techniqueKey && (e.combatActionId || TECHNIQUE_BOUNDARY_EVENTS.has(e.type))) {
+      techniqueKey = undefined
+      techniqueBySource.clear()
+    }
+    // Multiple pre-fight Techniques can be active at once. Wave-start effects from an earlier
+    // Technique have no combatActionId, so route them by their SOURCE instead of dumping them
+    // into whichever Technique happened to be applied last.
+    const eventTechnique = techniqueKey
+      ? (e.sourceId ? techniqueBySource.get(e.sourceId) ?? techniqueKey : techniqueKey)
+      : undefined
+    const dotKey = !e.combatActionId && !techniqueKey && e.type === 'DOT_TICK'
+      ? `dot:${e.targetId ?? e.target ?? 'unknown'}:${e.turn ?? e.time}`
+      : undefined
+    const key = e.combatActionId ?? eventTechnique ?? dotKey
     if (!key) continue
-    const event = techniqueKey && SHIELD_ATTACK_EVENTS.has(e.type) && !e.attackId
-      ? { ...e, attackId: `${techniqueKey}:attack` }
-      : e
     const bucket = eventsByCombatAction.get(key) ?? []
-    bucket.push(event)
+    if (dotKey) {
+      const group = orphanDots.get(dotKey)
+      if (!group) continue
+      for (const tick of group) {
+        const kind = String(tick.payload.kind ?? tick.payload.name ?? 'DoT')
+        const amount = Math.max(0, Number(tick.payload.amount ?? 0) || 0)
+        bucket.push({
+          ...tick,
+          type: 'DAMAGE_DEALT',
+          attackType: 'dot',
+          attackId: `${dotKey}:attack`,
+          combatActionId: dotKey,
+          payload: { ...tick.payload, amount, label: `DoT ${kind}`, abilityName: 'DoT' },
+        })
+      }
+      for (const tick of group) bucket.push({ ...tick, combatActionId: dotKey })
+      orphanDots.delete(dotKey)
+    } else if (eventTechnique) {
+      const event = SHIELD_ATTACK_EVENTS.has(e.type) && !e.attackId
+        ? { ...e, attackId: `${eventTechnique}:attack` }
+        : e
+      bucket.push(event)
+    } else {
+      bucket.push(e)
+    }
     eventsByCombatAction.set(key, bucket)
   }
 
@@ -491,7 +549,11 @@ function categorizeTags(
     String(e.payload.action ?? ''),
     String(e.provenance?.abilityName ?? ''),
   ])].join(' ').toLowerCase()
-  const followUp = events.some(e => e.actionCategory === 'followUpAttack' || e.payload.actionKind === 'followUpAttack')
+  const followUp = events.some(e =>
+    e.actionCategory === 'followUpAttack' ||
+    e.payload.actionKind === 'followUpAttack' ||
+    e.attackType === 'fua' ||
+    (Array.isArray(e.payload.tags) && e.payload.tags.includes('fua')))
   const counter = events.some(e =>
     e.payload.counter === true || e.payload.counterAttack === true || e.payload.isCounter === true) ||
     /counter(?:attack)?/.test(text)
@@ -547,7 +609,10 @@ function hasMeaningfulContent(events: BattleEvent[]): boolean {
 }
 
 const ATTACK_EVENTS = new Set<BattleEvent['type']>(['HIT_START', 'HIT_END', 'DAMAGE_CALCULATED', 'DAMAGE_DEALT'])
-const SHIELD_ATTACK_EVENTS = new Set<BattleEvent['type']>(['HIT_START', 'HIT_END', 'DAMAGE_CALCULATED', 'DAMAGE_DEALT', 'SHIELD_ABSORBED'])
+const SHIELD_ATTACK_EVENTS = new Set<BattleEvent['type']>([
+  'HIT_START', 'HIT_END', 'DAMAGE_CALCULATED', 'DAMAGE_DEALT', 'SHIELD_ABSORBED',
+  'BREAK_DAMAGE', 'SUPERBREAK',
+])
 const TECHNIQUE_BOUNDARY_EVENTS = new Set<BattleEvent['type']>(['ACTION_START', 'ABILITY_USED', 'ACTION_END', 'BATTLE_START', 'BATTLE_END', 'WAVE_START', 'WAVE_END', 'STATE_SNAPSHOT'])
 
 /** Only real attackIds become attacks; action-level and effect events stay on the action record. */
@@ -580,7 +645,9 @@ function buildAttackRecord(
     targetIds,
     targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? 'Unknown'),
     hits: buildHits(attackEvents, sim),
-    totalDamage: attackEvents.reduce((sum, e) => sum + (e.type === 'DAMAGE_DEALT' ? Number(e.payload.amount ?? 0) : 0), 0),
+    totalDamage: attackEvents.reduce((sum, e) => sum
+      + (e.type === 'DAMAGE_DEALT' || e.type === 'BREAK_DAMAGE' || e.type === 'SUPERBREAK'
+        ? Number(e.payload.amount ?? 0) : 0), 0),
     shieldDamage: attackEvents.reduce((sum, e) => sum + (e.type === 'SHIELD_ABSORBED' ? Number(e.payload.amount ?? 0) : 0), 0),
     abilityId: ((abilityEvent.payload.abilityId ?? abilityEvent.payload.ability_id) as string | undefined) ?? actionAbility.abilityId,
     abilityName: resolvedName,
@@ -601,6 +668,26 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
       pendingShield.set(targetId, (pendingShield.get(targetId) ?? 0) + Number(e.payload.amount ?? 0))
       continue
     }
+    if (e.type === 'BREAK_DAMAGE' || e.type === 'SUPERBREAK') {
+      const targetId = e.targetId ?? ''
+      const targetUnit = targetId ? sim.roster.find(u => u.id === targetId) : undefined
+      const payload = e.payload as Record<string, unknown>
+      const amount = Math.round(Number(payload.amount) || 0)
+      if (amount <= 0) continue
+      const superbreak = e.type === 'SUPERBREAK' || payload.bucket === 'superbreak'
+      hits.push({
+        hitIndex: hits.length,
+        targetId,
+        targetName: targetUnit?.name ?? e.target ?? 'Unknown',
+        damage: amount,
+        shieldDamage: 0,
+        crit: false,
+        element: e.element ?? 'Physical',
+        attackType: superbreak ? 'superbreak' : 'break',
+        label: typeof payload.label === 'string' ? payload.label : (superbreak ? 'Super Break' : 'Break DMG'),
+      })
+      continue
+    }
     if (e.type !== 'DAMAGE_DEALT') continue
 
     const targetId = e.targetId ?? ''
@@ -618,6 +705,7 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
       element: e.element ?? 'Physical',
       attackType: e.attackType ?? 'unknown',
       traceId: e.traceId,
+      label: typeof payload.label === 'string' ? payload.label : undefined,
       breakdown: breakdown ? {
         stat: breakdown.stat,
         mult: breakdown.mult,
@@ -682,6 +770,7 @@ function buildEffectsSummary(
     energyChanges: [],
     spChanges: [],
     breaks: [],
+    breakDamage: [],
     other: [],
   }
 
@@ -902,6 +991,23 @@ function buildEffectsSummary(
           targetName,
           delta: -Math.abs(payload.n ?? payload.amount ?? 0),
           reason: payload.reason ?? 'sp_loss',
+        })
+        break
+      }
+      case 'BREAK_DAMAGE':
+      case 'SUPERBREAK': {
+        const amount = Math.max(0, Number(payload.amount ?? 0) || 0)
+        if (amount <= 0) break
+        const superbreak = e.type === 'SUPERBREAK' || payload.bucket === 'superbreak'
+        summary.breakDamage!.push({
+          targetId,
+          targetName,
+          element: e.element ?? payload.element ?? 'Physical',
+          amount,
+          kind: superbreak ? 'superbreak' : 'break',
+          label: String(payload.label ?? (superbreak ? 'Super Break' : 'Break DMG')),
+          sourceId,
+          sourceName,
         })
         break
       }

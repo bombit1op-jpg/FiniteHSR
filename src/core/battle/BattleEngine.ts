@@ -118,6 +118,9 @@ export class BattleEngine {
 
   start(): void {
     this.initBattle()
+    // Battle-start Ult window: a character entering the fight at full Energy casts before the
+    // first scheduled action (user-facing auto behavior).
+    this.s.turns.autoOutOfTurnUlts(this.s.roster.filter(u => !u.dead), true)
     this.s.loop()
   }
 
@@ -189,10 +192,17 @@ export class BattleEngine {
       this.syncCycle()
       // Aha takes action on his own timeline; his SPD follows the team's Elation chars in real time
       if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
-      // before `next.av = 0`: payload.av is the AV the unit actually waited, i.e. `delta`
-      this.s.logger.emit({ type: 'ACTION_SCHEDULED', target: next.name, targetId: next.id, payload: { kind: next.kind, side: next.side, av: Number(next.av.toFixed(3)), time: this.s.avElapsed, waited: Number(delta.toFixed(3)) } })
       next.av = 0
+      // Auto-Battle: ready Ultimates fire when someone's turn starts, never at 0 AV.
+      if (delta > 0) this.s.turns.autoOutOfTurnUlts(alive)
+      // An out-of-turn Ultimate may advance another unit to 0 AV. Re-check the order so that
+      // unit acts before the previously scheduled `next` instead of being skipped this tick.
+      const afterUlt = this.s.queue.next(this.s.roster.filter(u => !u.dead))
+      if (afterUlt && afterUlt.id !== next.id) continue
+      this.s.logger.emit({ type: 'ACTION_SCHEDULED', target: next.name, targetId: next.id, payload: { kind: next.kind, side: next.side, av: 0, time: this.s.avElapsed, waited: Number(delta.toFixed(3)) } })
       this.s.takeTurn(next)
+      // energy gained during the action: fire at the same AV, not at the next turn.
+      this.s.turns.autoOutOfTurnUlts(alive)
     }
   }
 
@@ -225,6 +235,9 @@ export class BattleEngine {
       next.av = 0
 
       await this.s.outOfTurnUlts(alive, next)
+      // Same reorder rule as the auto loop: an out-of-turn Ult may advance another unit to 0 AV.
+      const afterUlt = this.s.queue.next(this.s.roster.filter(u => !u.dead))
+      if (afterUlt && afterUlt.id !== next.id) continue
       await this.s.takeTurnI(next)
     }
   }

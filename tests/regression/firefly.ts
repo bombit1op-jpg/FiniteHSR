@@ -5,7 +5,7 @@
  *   E1: the Enhanced Skill costs no SP (usable at 0 SP).
  *   E2: at most one extra turn per SAM turn (resets at her turn start).
  */
-import { prepareBattle } from '../../src/core/battle'
+import { prepareBattle, runBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
 
 type Ev = { type: string; payload?: { label?: string } }
@@ -47,10 +47,12 @@ export default (): Case[] => {
   sim.addBuff(ff, { id: 'cc_state', name: 'Complete Combustion', mods: [] })
   while (sim.sp() > 0) sim.spendSp(1)
   const spBefore = sim.sp()
+  const choice = kit.decide(sim, ff, sim.rt(ff))
   const mark = sim.logger.events.length
   kit.perform(sim, ff, { kind: 'skill' }, sim.rt(ff))
   const deathstar = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Deathstar Overload').length
   cases.push(t.ok('E1 Enhanced Skill fires at 0 SP and spends none', deathstar > 0 && sim.sp() === spBefore, `hits=${deathstar} sp=${sim.sp()}`))
+  cases.push(t.eq('E1 makes auto choose the free Enhanced Skill at 0 SP', choice.kind, 'skill'))
 
   // --- E2: at most one extra turn per turn ---
   sim.rt(ff).ffE2Used = false
@@ -59,6 +61,21 @@ export default (): Case[] => {
   kit.onBreak!(sim, ff, foe, sim.rt(ff))
   const afterTurn = (sim.logger.events as Ev[]).filter(e => e.type === 'EXTRA_TURN' && (e as { target?: string }).target === ff.name).length
   cases.push(t.eq('E2 grants at most one extra turn per turn', afterTurn - beforeTurn, 1))
+
+  // Out-of-turn Ult: the 100% advance must pull Firefly's next action immediately.
+  const auto = runBattle({
+    team: [{ kitId: 'firefly', eidolon: 2, energyStartFrac: 1, stats: { spd: 150, hp: 8000, atk: 2000 } }],
+    enemy: { name: 'C03 Auto Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Fire'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  const autoFf = auto.roster.find(u => u.kitId === 'firefly')!
+  const starts = auto.logger.events.filter(e => e.type === 'ACTION_START' && e.sourceId === autoFf.id)
+  const ultIdx = starts.findIndex(e => (e.payload as { action?: string }).action === 'ultimate')
+  const ult = starts[ultIdx]
+  const next = starts[ultIdx + 1]
+  cases.push(t.ok('Ultimate 100% advance pulls the immediate next Firefly action',
+    !!ult && !!next && Math.abs(next.time - ult.time) < 1e-9,
+    `ult=${ult?.time ?? 'missing'} next=${next?.time ?? 'missing'}`))
 
   return cases
 }

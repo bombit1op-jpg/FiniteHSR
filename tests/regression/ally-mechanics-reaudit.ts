@@ -218,6 +218,31 @@ export default (): Case[] => {
     cases.push(t.ok('C92.EXEC.001 Skill summons Summer Songbirds', !!bird))
     kit.perform(sim, r, { kind: 'skill' }, sim.rt(r))
     cases.push(t.ok('C92.EXEC.002 12 Vibes = 3 Songbirds = Fever state', sim.rt(r).fever === true))
+
+    const adv = prepareBattle({ team: [mate('robin_summeretto'), mate('clara')], enemy: foe(['Physical']), cycles: 1, seed: 7, log: { debug: 5 } })
+    adv.initBattle()
+    const ar = adv.roster.find(u => u.kitId === 'robin_summeretto')!
+    const ac = adv.roster.find(u => u.kitId === 'clara')!
+    ac.av = 111.1
+    adv.kits.get('robin_summeretto')!.perform(adv, ar, { kind: 'ult' }, adv.rt(ar))
+    cases.push(t.ok('C92.EXEC.003 Ult advances the designated ally by 100%', ac.av === 0, `av=${ac.av}`))
+
+    // End-to-end order: Clara acts, Robin ults out of turn, Clara must get the next real turn.
+    const seq = prepareBattle({ team: [mate('robin_summeretto'), mate('clara')], enemy: foe(['Physical']), cycles: 1, seed: 7, log: { debug: 5 } })
+    seq.initBattle()
+    const sr = seq.roster.find(u => u.kitId === 'robin_summeretto')!
+    const sc = seq.roster.find(u => u.kitId === 'clara')!
+    seq.turns.takeTurn(sc)
+    sr.energy = sr.maxEnergy
+    seq.turns.autoOutOfTurnUlts(seq.roster.filter(u => !u.dead))
+    const next = seq.queue.next(seq.roster.filter(u => !u.dead))!
+    const mark = seq.logger.events.length
+    seq.turns.takeTurn(next)
+    const starts = (seq.logger.events as Array<{ type: string; sourceId?: string; payload?: { extra?: boolean } }>)
+      .slice(mark).filter(e => e.type === 'ACTION_START' && e.sourceId === next.id)
+    cases.push(t.ok('C92.EXEC.004 advanced Clara takes the next real turn after Robin Ult',
+      next.id === sc.id && starts[0]?.payload?.extra !== true,
+      `next=${next.name} starts=${JSON.stringify(starts.map(e => e.payload?.extra))}`))
   }
 
   // ---------------- C70 anaxa Sublimation action lock ----------------

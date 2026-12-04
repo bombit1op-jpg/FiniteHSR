@@ -180,7 +180,7 @@ if (target.toughness <= 0) {
     target.hp -= amount
     this.s.account(attacker, label, amount, bucket, attacker.elem)
     this.s.log(`${attacker.name} ${label} → ${target.name}: ${amount}`)
-    this.s.logger.emit({ type: 'BREAK_DAMAGE', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, payload: { amount, label, bucket, hpAfter: target.hp } })
+    this.s.logger.emit({ type: 'BREAK_DAMAGE', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: attacker.elem, payload: { amount, label, bucket, hpAfter: target.hp } })
     if (target.hp <= 0) this.s.kill(attacker, target)
     return amount
   }

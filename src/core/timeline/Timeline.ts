@@ -16,9 +16,11 @@ export function baseAv(u: Unit): number {
   return BASE_AV / Math.max(1, eff(u).spd)
 }
 
-/** Action Advance: cut remaining AV by pct of a base-action-value slice, never below 0. */
+/** Action Advance: cut remaining AV by pct of a base-action-value slice, never below 0.
+ *  A 100% advance is immediate in canon: it must consume all remaining AV even after a delay
+ *  pushed the unit beyond one base action value. */
 export function advance(u: Unit, pct: number): void {
-  u.av = Math.max(0, u.av - baseAv(u) * pct)
+  u.av = pct >= 1 ? 0 : Math.max(0, u.av - baseAv(u) * pct)
 }
 
 /** Action Delay: push remaining AV back by pct of a base-action-value slice. */

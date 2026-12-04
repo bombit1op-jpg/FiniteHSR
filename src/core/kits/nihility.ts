@@ -505,7 +505,7 @@ function detonateDots(sim: SimApi, kafka: Unit, target: Unit, frac: number): voi
   if (target.dead) return
   for (const d of [...target.dots]) {
     if (!DETONABLE.includes(d.kind)) continue
-    sim.hit(kafka, target, { type: 'dot', statValue: d.baseDmg * (d.stacks ?? 1), mult: frac, canCrit: false, defIgnore: d.defIgnore, label: 'DoT Detonation', noSeq: true })
+    sim.hit(kafka, target, { type: 'dot', statValue: d.baseDmg * (d.stacks ?? 1), mult: frac, canCrit: false, defIgnore: d.defIgnore, elem: d.elem, label: 'DoT Detonation', noSeq: true })
     if (target.dead) break
   }
 }
@@ -1137,7 +1137,7 @@ function refreshE1(sim: SimApi, t: Unit, ctx: KitRuntime): void {
   for (const [kind, el] of pairs) {
     const id = `bs_e1_${el}`
     if (inArcana || t.dots.some(d => d.kind === kind))
-      sim.addBuff(t, { id, name: `Seven Pillars of Wisdom RES↓ ${el} 25%`, mods: [{ stat: `vuln:${el}`, value: 0.25 }], turns: 999 })
+      sim.addBuff(t, { id, name: `Seven Pillars of Wisdom RES↓ ${el} 25%`, mods: [{ stat: `resRed:${el}`, value: 0.25 }], turns: 999 })
     else sim.removeBuff(t, id)
   }
 }
@@ -1187,6 +1187,16 @@ export const blackswanKit: KitDef = {
       for (const e of sim.livingEnemiesOf(u))
         sim.applyDebuff(u, e, 1.0, () => addStacks(sim, u, e, ctx, 30, 'Weep Not For Me, My Lamb Arcana ×30'), 'Weep Not For Me, My Lamb Arcana ×30')
   },
+  onWaveStart(sim, u, ctx) {
+    // A4/E2 "on combat entry" also covers enemies that enter in later waves.
+    if (sim.wave <= 1) return
+    for (const e of sim.livingEnemiesOf(u)) {
+      sim.applyDebuff(u, e, 1.0, () => defRed(sim, u, e, ctx), 'Goblet\'s Dredges DEF↓')
+      sim.applyDebuff(u, e, 0.65, () => addStacks(sim, u, e, ctx, 1, 'Goblet\'s Dredges Arcana'), 'Goblet\'s Dredges Arcana')
+      if (eid(ctx) >= 2)
+        sim.applyDebuff(u, e, 1.0, () => addStacks(sim, u, e, ctx, 30, 'Weep Not For Me, My Lamb Arcana ×30'), 'Weep Not For Me, My Lamb Arcana ×30')
+    }
+  },
   perform(sim, u, action, ctx) {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
@@ -1222,7 +1232,7 @@ export const blackswanKit: KitDef = {
         { type: 'skill', mult: mult('blackswan', 'skill', lv.skill), toughDmg: 20, label: 'Decadence, False Twilight' },
         { type: 'skill', mult: mult('blackswan', 'skill', lv.skill), toughDmg: 10, label: 'Decadence, False Twilight (adj)' },
       )
-      for (const e of sim.livingEnemiesOf(u)) {
+      for (const e of blastTargets(sim, u, primary)) {
         if (e.dead) continue
         sim.applyDebuff(u, e, 1.0, () => defRed(sim, u, e, ctx), 'Decadence, False Twilight DEF↓')
         sim.applyDebuff(u, e, 0.65, () => addStacks(sim, u, e, ctx, 5, "Viscera's Disquiet Arcana ×5"), "Viscera's Disquiet Arcana ×5")
@@ -1252,14 +1262,10 @@ export const blackswanKit: KitDef = {
     if (!bs) return
     const lv = levelsOf(ctx)
     if (dot.kind === 'Arcana') {
-      // E4: at the start of that enemy's turn (this tick) while Epiphany → +8 Energy
-      if (eid(ctx) >= 4 && sim.hasBuff(target, 'bs_epiphany')) {
-        sim.gainEnergy(bs, 8)
-        sim.log('Black Swan E4: +8 Energy')
-      }
-      // splash: adjacent targets take 1 Wind DoT instance (#5)
-      for (const e of sim.livingEnemiesOf(bs)) {
-        if (e.id === target.id || e.dead) continue
+      // splash: only adjacent targets take 1 Wind DoT instance (#5)
+      const list = sim.livingEnemiesOf(bs)
+      const ti = list.findIndex(e => e.id === target.id)
+      for (const e of [list[ti - 1], list[ti + 1]].filter((e): e is Unit => !!e && !e.dead)) {
         if (e.dots.some(d => d.kind === 'WindShear' && (d as DoTWithSource_blackswan).sourceUnit?.kitId === 'blackswan')) continue
         sim.applyDot(e, { kind: 'WindShear', elem: 'Wind', turns: 1, baseDmg: Math.floor(sim.effAtk(bs) * mult('blackswan', 'talent_a4', lv.talent)), sourceUnit: bs } as DoTWithSource_blackswan)
       }
@@ -1293,6 +1299,13 @@ export const blackswanKit: KitDef = {
   },
   onBuffExpire(sim, _u, b, ctx) {
     if (b.id === 'bs_epiphany') (ctx.ephIds as Set<string> | undefined)?.delete(_u.id)
+  },
+  onEnemyTurnStart(sim, u, e, ctx) {
+    // E4: at the start of every turn while Epiphany is active, regardless of an Arcana tick.
+    if (eid(ctx) >= 4 && sim.hasBuff(e, 'bs_epiphany')) {
+      sim.gainEnergy(u, 8)
+      sim.log('Black Swan E4: +8 Energy (start of Epiphany target turn)')
+    }
   },
   // E1 (RES↓ per DoT) + E6 (teammates attacking → Arcana proc)
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
@@ -1598,6 +1611,8 @@ export const fugueKit: KitDef = {
   },
   onStart(sim, u) {
     sim.addBuff(u, { id: 'fugue_a2', name: 'Sylvan Enigma', mods: [{ stat: 'be', value: 0.30 }], turns: Infinity })
+    if (((sim.rt(u).eidolon as number) ?? 0) >= 6)
+      sim.addBuff(u, { id: 'fugue_e6_wbe', name: 'Clairvoyance of Boom and Doom', mods: [{ stat: 'wbe', value: 0.50 }], turns: Infinity })
   },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
@@ -1610,6 +1625,14 @@ export const fugueKit: KitDef = {
     // Torrid Scorch duration decreases at start of Fugue's every turn
     const rt = sim.rt(u) as { scorch?: number }
     if (typeof rt.scorch === 'number') rt.scorch = Math.max(0, rt.scorch - 1)
+  },
+  onBuffExpire(sim, u, b) {
+    // Raw note: Foxian Prayer and Torrid Scorch are removed together if either ends naturally.
+    if (b.id === 'fox_prayer') {
+      for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'fugue_scorch')
+    } else if (b.id === 'fugue_scorch') {
+      for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.removeBuff(a, 'fox_prayer')
+    }
   },
   onUnitDeath(sim, u) {
     // no Cloudflame Luster bars without their source: dead Fugue drops the exo bars (no re-Break)
@@ -1631,9 +1654,13 @@ export const fugueKit: KitDef = {
         sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: um, toughDmg: 30, label: 'Solar Splendor', split: [0.6, 0.1, 0.1, 0.1, 0.1] })
       }
       sim.log(`${u.name} Ult: Solar Splendor AoE ×${um.toFixed(2)}`)
-      // E2: after ult, advance all allies by 24% (self excluded: own advance mid-own-turn would be lost per rule)
+      // E2: after ult, advance all allies by 24% (self advance lands on her next action).
       if (eid >= 2) {
-        for (const a of sim.allies(u.side)) if (a.kind === 'char' && a.id !== u.id) sim.advance(a, 0.24)
+        for (const a of sim.allies(u.side)) {
+          if (a.kind !== 'char' || a.dead) continue
+          if (a.id === u.id) sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 0.24)
+          else sim.advance(a, 0.24)
+        }
         sim.log('Fugue E2: advance all allies 24%')
       }
       return
@@ -1664,17 +1691,18 @@ export const fugueKit: KitDef = {
       return
     }
 
-    sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const target = sim.livingEnemiesOf(u)[0]
+    const target = manualTarget(sim, action, sim.livingEnemiesOf(u)[0])
     const rt = sim.rt(u) as { scorch?: number }
     if ((rt.scorch ?? 0) > 0) {
       // 122508 "Fiery Caress": enhanced Basic ATK while in Torrid Scorch — single + adjacent Blast.
+      // It cannot recover SP.
       sim.hitBlast(u, target,
         { type: 'basic', elem: 'Fire', mult: mult('fugue', 'basic', lv.basic), toughDmg: 10, label: 'Fiery Caress' },
         { type: 'basic', elem: 'Fire', mult: mult('fugue', 'basic_a2', lv.basic), toughDmg: 10, label: 'Fiery Caress (adj)' })
       sim.log(`${u.name} Basic: Fiery Caress (single+adjacent)`)
     } else {
+      sim.gainSp(1)
       sim.hit(u, target, { type: 'basic', elem: 'Fire', mult: mult('fugue', 'basic', lv.basic), toughDmg: 10, label: 'Radiant Streak' })
     }
   },
@@ -1682,6 +1710,8 @@ export const fugueKit: KitDef = {
   onBreak(sim, breaker, victim, ctx) {
     const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'fugue' && !a.dead)
     if (!u || breaker.side !== 'ally' || victim.side !== 'enemy') return
+    // A1 Verdantia Renaissance: ally Weakness Break additionally delays the victim by 15%.
+    sim.delay(victim, 0.15)
     const eid = (ctx.eidolon as number) ?? 0
     if (eid >= 2) sim.gainEnergy(u, 3)
     const be = sim.effBe(u) >= 2.2 ? 0.18 : 0.06
@@ -1878,6 +1908,8 @@ function applyRoast(sim: SimApi, jq: Unit, target: Unit, n: number, ctx: KitRunt
   } else {
     sim.addBuff(target, { id: 'jq_roast', name: 'Ashen Roast', mods, turns: 2, debuff: true, maxStacks: cap, stacks: 1 })
   }
+  // E6 death-transfer needs the stack count after Lifecycle.kill clears buffs.
+  sim.rt(target).jqRoast = next
   // Burned: Fire DoT #6 of ATK per turn, 2 turns (E2 ×300%)
   const dotMult = mult('jiaoqiu', 'talent_a3', lv.talent) * (eid >= 2 ? 4 : 1)
   const burn = target.dots.find(d => d.kind === 'Burn') as DoTWithSource | undefined
@@ -1889,6 +1921,22 @@ function applyRoast(sim: SimApi, jq: Unit, target: Unit, n: number, ctx: KitRunt
     sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: sim.effAtk(jq) * dotMult, sourceUnit: jq } as unknown as DoTWithSource)
   }
   sim.log(`${jq.name} Ashen Roast ${next}/${cap} on ${target.name}`)
+}
+
+/** E6 Nonamorphic Pyrobind: a defeated roast target passes its stacks to the lowest-roast enemy. */
+function transferRoast(sim: SimApi, jq: Unit, victim: Unit, ctx: KitRuntime): void {
+  if (((ctx.eidolon as number) ?? 0) < 6) return
+  const stacks = (sim.rt(victim).jqRoast as number) ?? 0
+  if (stacks <= 0) return
+  const living = sim.livingEnemiesOf(jq).filter(e => !e.dead && e.id !== victim.id)
+  if (!living.length) return
+  const target = living.reduce((m, e) => {
+    const ms = e.buffs.find(b => b.id === 'jq_roast')?.stacks ?? ((sim.rt(e).jqRoast as number) ?? 0)
+    const mm = m.buffs.find(b => b.id === 'jq_roast')?.stacks ?? ((sim.rt(m).jqRoast as number) ?? 0)
+    return ms < mm ? e : m
+  }, living[0])
+  applyRoast(sim, jq, target, stacks, ctx)
+  sim.log(`${jq.name} E6: transfers ${stacks} Ashen Roast stack(s) from ${victim.name} to ${target.name}`)
 }
 
 function applyZoneBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -2011,6 +2059,19 @@ export const jiaoqiuKit: KitDef = {
       applyRoast(sim, u, e, Math.max(0, max - cur), ctx)
     }
   },
+
+  onAnyBuffRemoved(sim, u, b) {
+    if (b.id === 'jq_roast') sim.rt(u).jqRoast = 0
+  },
+
+  onKill(sim, u, victim, ctx) {
+    transferRoast(sim, u, victim, ctx)
+  },
+  onAllyKill(sim, _killer, victim, _ctx) {
+    const jq = sim.allies('ally').find(a => a.kitId === 'jiaoqiu' && !a.dead)
+    if (jq) transferRoast(sim, jq, victim, sim.rt(jq))
+  },
+
   onUnitDeath(sim, _u, ctx) {
     ctx.zone = false
     ctx.zoneTurns = 0
@@ -2051,6 +2112,18 @@ function setCK(sim: SimApi, e: Unit, stacks: number): void {
   const clamped = Math.max(0, Math.min(CK_MAX, stacks))
   sim.removeBuff(e, 'crimson_knot')
   if (clamped > 0) sim.addBuff(e, { id: 'crimson_knot', name: 'Crimson Knot', mods: [], stacks: clamped, turns: Infinity, debuff: true })
+  sim.rt(e).achCk = clamped
+}
+
+/** Talent: defeated/removed enemy transfers Crimson Knot to the most-stacked living enemy. */
+function transferCrimsonKnot(sim: SimApi, acheron: Unit, victim: Unit): void {
+  const stacks = (sim.rt(victim).achCk as number) ?? 0
+  if (stacks <= 0) return
+  const living = sim.livingEnemiesOf(acheron).filter(e => e.id !== victim.id && !e.dead)
+  if (!living.length) return
+  const target = living.reduce((m, e) => ckOf(e) > ckOf(m) ? e : m, living[0])
+  setCK(sim, target, ckOf(target) + stacks)
+  sim.log(`${acheron.name}: Crimson Knot ${stacks} transfers to ${target.name}`)
 }
 
 /** Count Nihility allies other than Acheron (for The Abyss). */
@@ -2174,8 +2247,8 @@ export const acheronKit: KitDef = {
       for (const e of enemies) sim.addBuff(e, { id: 'ach_e4', name: 'Shrined Fire for Mirrored Soul Ult Taken+', mods: [{ stat: 'vulnType:ult', value: 0.08 }], turns: Infinity, debuff: true })
       ctx.e4Applied = true
     }
-    // E1: critRate vs debuffed enemies — flattened always-on (sim has no per-target crit gate)
-    if (eid >= 1) sim.addBuff(u, { id: 'ach_e1', name: 'Silenced Sky Spake Sooth', mods: [{ stat: 'critRate', value: 0.18 }], turns: Infinity })
+    // E1: +18% CRIT Rate only vs enemies carrying a debuff.
+    if (eid >= 1) sim.addBuff(u, { id: 'ach_e1', name: 'Silenced Sky Spake Sooth', mods: [{ stat: 'critRateVsDebuffed', value: 0.18 }], turns: Infinity })
     ctx.abyssMult = abyssMult(sim, u, eid)
     ctx.thunderCore = 0
   },
@@ -2220,15 +2293,25 @@ export const acheronKit: KitDef = {
       sim.rt(u).sd = 0
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       performUlt(sim, u, ctx, manualTarget(sim, action, enemies[0]))
+      // Quadrivalent Ascendance: after the Ultimate, +1 SD and +1 CK on a random enemy.
+      if (ctx.achTech) {
+        gainSD(sim, u, 1)
+        const living = sim.livingEnemiesOf(u)
+        if (living.length) {
+          const t = sim.rngPick(living)
+          setCK(sim, t, ckOf(t) + 1)
+        }
+      }
       return
     }
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
       const target = manualTarget(sim, action, enemies[0])
-      // Skill: Blast +1 SD +1 CK on main target
+      const e6 = eid(ctx) >= 6
+      // E6: Basic/Skill count as Ultimate DMG and pierce Toughness.
       sim.hitBlast(u, target,
-        { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill', lv.skill) * abyss, toughDmg: 15, label: 'Octobolt Flash', split: [0.1, 0.1, 0.1, 0.7] },
-        { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill_a2', lv.skill) * abyss, toughDmg: 5, label: 'Octobolt Flash (adj)' },
+        { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill', lv.skill) * abyss, toughDmg: 15, label: 'Octobolt Flash', split: [0.1, 0.1, 0.1, 0.7], ...(e6 ? { also: ['ult'], pierceRatio: 1 } : {}) },
+        { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill_a2', lv.skill) * abyss, toughDmg: 5, label: 'Octobolt Flash (adj)', ...(e6 ? { also: ['ult'], pierceRatio: 1 } : {}) },
       )
       gainSD(sim, u, 1)
       setCK(sim, target, ckOf(target) + mult('acheron', 'skill_a3', lv.skill))
@@ -2236,8 +2319,17 @@ export const acheronKit: KitDef = {
     }
 
     // Basic: single +1 SD
-    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', elem: 'Lightning', mult: mult('acheron', 'basic', lv.basic) * abyss, toughDmg: 10, label: 'Trilateral Wiltcross' })
+    const e6 = eid(ctx) >= 6
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', elem: 'Lightning', mult: mult('acheron', 'basic', lv.basic) * abyss, toughDmg: 10, label: 'Trilateral Wiltcross', ...(e6 ? { also: ['ult'], pierceRatio: 1 } : {}) })
     gainSD(sim, u, 1)
+  },
+
+  onKill(sim, u, victim, _ctx) {
+    if (victim.side === 'enemy') transferCrimsonKnot(sim, u, victim)
+  },
+  onAllyKill(sim, _killer, victim, _ctx) {
+    const u = sim.allies('ally').find(a => a.kitId === 'acheron' && !a.dead)
+    if (u && victim.side === 'enemy') transferCrimsonKnot(sim, u, victim)
   },
 
   // Talent: debuff application by any unit → +1 SD +1 CK on most-stacked enemy

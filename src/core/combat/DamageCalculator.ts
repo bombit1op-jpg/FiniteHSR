@@ -103,13 +103,16 @@ export function dealDamage(ctx: DmgContext, rng: () => number): DmgResult {
 
   const vsBrokenM = ctx.scaleStat === 'atk' && target.broken ? 1 + sumMods(attacker.buffs, 'atkPctVsBroken') : 1
   const baseDmg = ctx.statValue * ctx.mult * vsBrokenM + (ctx.flat ?? 0)
+  const critRateBonus = target.buffs.some(b => b.debuff) ? sumMods(attacker.buffs, 'critRateVsDebuffed') : 0
+  const critDmgBonus = target.weaknesses.includes(ctx.elem) ? sumMods(attacker.buffs, `critDmgVsWeak:${ctx.elem}`) : 0
 
   let critMult = 1
   let isCrit = false
   if (ctx.canCrit !== false) {
-    if (ctx.forceCrit || (() => { const cr = eff(attacker).critRate; return rng() < Math.min(1, Math.max(0, cr)) })()) {
+    if (ctx.forceCrit || (() => { const cr = eff(attacker).critRate + critRateBonus; return rng() < Math.min(1, Math.max(0, cr)) })()) {
       isCrit = true
       critMult = 1 + eff(attacker).critDmg // critDmg stored as 1.0 = +100%
+        + critDmgBonus
         + sumModsTypes(attacker.buffs, 'critDmg', ctx.type, ctx.also)
         + sumModsTypes(target.buffs, 'critDmgTaken', ctx.type, ctx.also)
     }
@@ -131,8 +134,8 @@ export function dealDamage(ctx: DmgContext, rng: () => number): DmgResult {
       who: a.name, foe: target.name, kind: 'dmg', elem: ctx.elem, type: ctx.type,
       whoId: a.id, foeId: target.id, atkLvl: a.base.level, foeLvl: target.base.level, stat: ctx.statValue, mult: ctx.mult, flat: ctx.flat ?? 0,
       vsBroken: vsBrokenM, noBoost: !!ctx.noDmgBoost,
-      critRate: eff(a).critRate, critDmg: eff(a).critDmg,
-      critBonus: sumModsTypes(a.buffs, 'critDmg', ctx.type, ctx.also) + sumModsTypes(target.buffs, 'critDmgTaken', ctx.type, ctx.also),
+      critRate: eff(a).critRate + critRateBonus, critDmg: eff(a).critDmg,
+      critBonus: critDmgBonus + sumModsTypes(a.buffs, 'critDmg', ctx.type, ctx.also) + sumModsTypes(target.buffs, 'critDmgTaken', ctx.type, ctx.also),
       crit: isCrit,
       boost: buffSum3(a.buffs, `boost:${ctx.type}`, `dmg:${ctx.elem}`, 'dmgAll') + (ctx.also ? ctx.also.reduce((s, t) => s + sumMods(a.buffs, `boost:${t}`), 0) : 0),
       weaken: sumMods(a.buffs, 'weaken'),

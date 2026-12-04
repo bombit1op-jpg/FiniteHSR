@@ -37,6 +37,19 @@ export default (): Case[] => {
   multiHit.kits.get('welt')!.perform!(multiHit, welt, { kind: 'skill' }, multiHit.rt(welt))
   const fuaHits = (multiHit.logger.events as Array<{ type: string; source?: string; payload?: { label?: string } }>)
     .filter(e => e.type === 'HIT_START' && e.source === 'Kafka' && e.payload?.label === 'Gentle but Cruel').length
+  const detonate = prepareBattle({
+    team: [{ kitId: 'kafka', stats: { hp: 12000, atk: 2200, def: 800, spd: 100 } }],
+    enemy: { name: 'C14 Burn', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Fire'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  detonate.initBattle()
+  const k3 = detonate.roster.find(u => u.kitId === 'kafka')!
+  const foe3 = detonate.roster.find(u => u.side === 'enemy')!
+  detonate.applyDot(foe3, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 100, sourceUnit: k3 })
+  detonate.kits.get('kafka')!.perform!(detonate, k3, { kind: 'skill' }, detonate.rt(k3))
+  const detonationElems = (detonate.logger.events as Array<{ type: string; element?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'DoT Detonation')
+    .map(e => e.element)
   const plunder = prepareBattle({
     team: [
       { kitId: 'kafka', stats: { hp: 12000, atk: 2200, def: 800, spd: 100 } },
@@ -61,6 +74,7 @@ export default (): Case[] => {
     t.eq('Ultimate (A6 Thorns) restores 1 triggerable Follow-Up count', afterUlt, 1),
     t.eq('Talent regains 1 triggerable Follow-Up count at Kafka turn end', afterTurnEnd, 0),
     t.eq('Talent fires once per ally attack, not per hit', fuaHits, 6),
+    t.eq('DoT Detonation keeps the source DoT element', detonationElems.join(','), 'Fire'),
     t.eq('A4 Plunder grants +5 on Kafka kill of a Shock from any source', ownGain, 15),
     t.eq('A4 Plunder grants +5 on ally kill of a Shock from any source', allyGain, 5),
   ]

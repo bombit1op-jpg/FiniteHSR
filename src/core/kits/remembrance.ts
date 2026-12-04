@@ -2002,6 +2002,35 @@ function summonDemi(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   return dU
 }
 
+// Cyrene "This Ode, to All Lives" — one Ode per Chrysos Heir. `long` = "Effective for the
+// entire battle"; the rest are "One-time effect" (Sky/Earth have consumable/attack-limited text).
+const ODE_BY_KIT: Record<string, { name: string; long: boolean }> = {
+  tribbie: { name: 'Ode to Passage', long: true },
+  phainon: { name: 'Ode to Worldbearing', long: true },
+  evernight: { name: 'Ode to Time', long: true },
+  cerydra: { name: 'Ode to Law', long: true },
+  cipher: { name: 'Ode to Trickery', long: true },
+  trailblazer_remembrance: { name: 'Ode to Genesis', long: true },
+  castorice: { name: 'Ode to Life and Death', long: true },
+  aglaea: { name: 'Ode to Romance', long: false },
+  mydei: { name: 'Ode to Strife', long: false },
+  anaxa: { name: 'Ode to Reason', long: false },
+  hysilens: { name: 'Ode to Ocean', long: false },
+  hyacine: { name: 'Ode to Sky', long: false },
+  danhengperman: { name: 'Ode to Earth', long: false },
+}
+const ODE_DAMAGE_PATHS = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'Elation'])
+
+/** Auto-Battle "This Ode" target: long Odes first, then one-time; Chrysos Heir, damage path, ATK. */
+function odeTargetScore(sim: SimApi, a: Unit, applied: Set<string>): number {
+  const ode = a.kitId ? ODE_BY_KIT[a.kitId] : undefined
+  let s = eff(a).atk / 1000
+  if (ode) s += ode.long ? 13 : 5
+  if (applied.has(a.id)) s -= 30
+  if (ODE_DAMAGE_PATHS.has(a.base.path ?? '')) s += 2
+  return s
+}
+
 /** Demiurge turn: first act = This Ode, to All Lives (ally buff); later = Minuet + Ode to Ego. */
 function demiurgeTurn(sim: SimApi, demi: Unit): void {
   const owner = sim.find(sim.rt(demi).ownerId as string) ?? demi
@@ -2019,16 +2048,18 @@ function demiurgeTurn(sim: SimApi, demi: Unit): void {
     rt.cyFirstOde = true
     const allies = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== owner.id)
     if (allies.length) {
-      const target = allies.reduce((m, a) => (eff(a).atk > eff(m).atk ? a : m), allies[0])
+      const applied = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
+      const target = allies.reduce((m, a) => (odeTargetScore(sim, a, applied) > odeTargetScore(sim, m, applied) ? a : m), allies[0])
       const mods: Array<{ stat: 'dmgAll'; value: number }> = [{ stat: 'dmgAll', value: mult('cyrene', 'mem_skill_en_a2', lv.skill) }]
       const turns = mult('cyrene', 'mem_skill_en_a3', lv.skill)
-      sim.addBuff(target, { id: 'cy_ode', name: 'This Ode, to All Lives', mods, turns })
+      const odeName = (target.kitId && ODE_BY_KIT[target.kitId]?.name) ?? 'This Ode, to All Lives'
+      sim.addBuff(target, { id: 'cy_ode', name: odeName, mods, turns })
       // canon: buff also applies to the target's memosprite
-      for (const s of sim.allies('ally')) if (s.kind === 'summon' && sim.rt(s).ownerId === target.id) sim.addBuff(s, { id: 'cy_ode', name: 'This Ode, to All Lives', mods, turns })
+      for (const s of sim.allies('ally')) if (s.kind === 'summon' && sim.rt(s).ownerId === target.id) sim.addBuff(s, { id: 'cy_ode', name: odeName, mods, turns })
       const odeSet = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
       rt.cyOdeSet = odeSet
       odeSet.add(target.id)
-      sim.log(`-- Demiurge casts This Ode on ${target.name} (+${(mods[0].value * 100).toFixed(0)}% DMG, ${turns} turns)`)
+      sim.log(`-- Demiurge casts ${odeName} on ${target.name} (+${(mods[0].value * 100).toFixed(0)}% DMG, ${turns} turns)`)
     } else sim.log('-- Demiurge: no ally for This Ode')
     return
   }
@@ -2764,13 +2795,14 @@ function castUlt(sim: SimApi, u: Unit, ctx: KitRuntime, action: Action): void {
     return
   }
   sim.markAlliedTarget(target)
+  const avBefore = target.av
   sim.advance(target, mult(PID, 'ult', lv.ult))
   const en = Math.round(target.maxEnergy * mult(PID, 'ult_a3', lv.ult))
   target.energy = Math.min(target.maxEnergy, target.energy + en)
   rt.guestId = target.id
   rt.guestTurns = 2
   sim.addBuff(target, { id: GUEST, name: 'Special Guest', sourceId: u.id, mods: [], turns: 2 })
-  sim.log(`${u.name} uses Ascend That Rhapsody in Blue: ${target.name} is the Special Guest (+${en} Energy, advance ${(mult(PID, 'ult', lv.ult) * 100).toFixed(0)}%)`)
+  sim.log(`${u.name} uses Ascend That Rhapsody in Blue: ${target.name} is the Special Guest (+${en} Energy, advance ${(mult(PID, 'ult', lv.ult) * 100).toFixed(0)}%: AV ${avBefore.toFixed(2)} → ${target.av.toFixed(2)})`)
 }
 
 function endFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {

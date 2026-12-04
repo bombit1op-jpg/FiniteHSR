@@ -21,7 +21,7 @@ export default async () => {
   const { store } = await import('../../src/ui/store')
   const { PartyStore } = await import('../../src/ui/partyStore')
   const { KITS, KIT_PATH } = await import('../../src/core/kits')
-  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, supportSummaryParts } = await import('../../src/ui/simulationPanel')
+  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, supportSummaryParts, damageRows } = await import('../../src/ui/simulationPanel')
   const { runBattle, ENEMY_PRESETS, presetTeam } = await import('../../src/core/battle')
   const { aggregateCombatActions, collectSnapshots } = await import('../../src/ui/combatActionView')
   const { isDebuff } = await import('../../src/core/combat/StatResolver')
@@ -246,6 +246,11 @@ export default async () => {
     { type: 'HIT_START', attackId, target: enemy.name, targetId: enemy.id, payload: { abilityName } },
     { type: 'DAMAGE_DEALT', attackId, target: enemy.name, targetId: enemy.id, payload: { amount: 100, abilityName } },
   ]
+  const breakDamageAction = taggedAction('probe_break_damage', 18, { action: 'skill', abilityName: 'Break Skill' }, 'attack', [
+    ...taggedAttackTail('probe_break_damage_atk', 'Break Skill'),
+    { type: 'BREAK_DAMAGE', attackId: 'probe_break_damage_atk', target: enemy.name, targetId: enemy.id, element: 'Fire', payload: { amount: 321, label: 'Weakness Break', bucket: 'break' } },
+    { type: 'SUPERBREAK', attackId: 'probe_break_damage_atk', target: enemy.name, targetId: enemy.id, element: 'Fire', payload: { amount: 654, toughnessReduced: 10, abilityMult: 1 } },
+  ])
   const seeleTags = taggedAction('probe_tag_extra', 10, { action: 'skill', abilityName: 'Seele Skill' }, 'attack', [
     ...taggedAttackTail('probe_tag_extra_atk', 'Seele Skill'),
     { type: 'EXTRA_TURN', payload: {} },
@@ -286,6 +291,12 @@ export default async () => {
     { eventId: -3, time: 0, turn: 0, actionId: 0, type: 'TECHNIQUE_APPLIED', source: allyA.name, sourceId: allyA.id, payload: { technique: 'Probe Technique' }, provenance: { sourceKind: 'technique' } },
   ] as any, sim, [])[0]?.category
   const effectAllyB = allies[1] ?? allies[0]
+  const multiSourceTechnique = aggregateCombatActions([
+    { eventId: -110, time: 0, turn: 0, actionId: 0, type: 'TECHNIQUE_APPLIED', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { technique: 'Quadrivalent Ascendance' } },
+    { eventId: -111, time: 0, turn: 0, actionId: 0, type: 'TECHNIQUE_APPLIED', source: probeAllyB.name, sourceId: probeAllyB.id, payload: { technique: 'Earthrend' } },
+    { eventId: -112, time: 0, turn: 0, actionId: 0, type: 'DAMAGE_DEALT', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeEnemy.name, targetId: probeEnemy.id, element: 'Lightning', payload: { amount: 123, label: 'Quadrivalent Ascendance' } },
+    { eventId: -113, time: 0, turn: 0, actionId: 0, type: 'SHIELD_APPLIED', source: probeAllyB.name, sourceId: probeAllyB.id, target: probeAllyA.name, targetId: probeAllyA.id, payload: { id: 'probe_tech_shield', name: 'Earthrend Shield', amount: 55 } },
+  ] as any, sim, [])
   const techniqueEffects = aggregateCombatActions([
     { eventId: -30, time: 0, turn: 0, actionId: 0, type: 'TECHNIQUE_APPLIED', source: allyA.name, sourceId: allyA.id, payload: { technique: 'Probe Effects' }, provenance: { sourceKind: 'technique' } },
     { eventId: -31, time: 0, turn: 0, actionId: 0, type: 'TARGET_SELECTED', source: allyA.name, sourceId: allyA.id, target: allyA.name, targetId: allyA.id, payload: {} },
@@ -486,6 +497,10 @@ export default async () => {
   renderEffectSummary(syntheticAction, sim, effectHost, allyB.id)
   renderEffectSummary(syntheticAction, sim, enemyEffectHost, enemy.id)
   renderEffectSummary(syntheticAction, sim, allEffectsHost)
+  const breakDamageHost = doc.createElement('div')
+  doc.body.append(breakDamageHost)
+  renderEffectSummary(breakDamageAction, sim, breakDamageHost)
+  const breakDamageText = breakDamageHost.textContent ?? ''
   const stackBefore = JSON.parse(JSON.stringify(stateSnapshot)) as typeof stateSnapshot
   const stackAfter = JSON.parse(JSON.stringify(stateSnapshot)) as typeof stateSnapshot
   stackBefore.units[allyB.id].buffs.push({ id: 'refund_stack', name: 'Refund Stack', stacks: 1, turns: 2, mods: [] } as any)
@@ -593,6 +608,20 @@ export default async () => {
     { eventId: -301, time: 0, turn: 0, actionId: 300, type: 'ENERGY_GAIN', source: allyA.name, sourceId: allyA.id, target: allyA.name, targetId: allyA.id, payload: { n: 30, reason: 'Probe' }, combatActionId: 'probe_energy' },
     { eventId: -302, time: 0, turn: 0, actionId: 300, type: 'ENERGY_LOSS', source: allyA.name, sourceId: allyA.id, target: allyA.name, targetId: allyA.id, payload: { amount: 12, reason: 'Probe' }, combatActionId: 'probe_energy' },
   ] as any, sim, [])[0]
+  const orphanDotTickAction = aggregateCombatActions([
+    { eventId: -310, time: 1, turn: 1, actionId: 310, type: 'DOT_TICK', source: allyA.name, sourceId: allyA.id, target: enemy.name, targetId: enemy.id, element: 'Lightning', payload: { kind: 'Shock', name: 'Shock', amount: 4321 } },
+    { eventId: -313, time: 2, turn: 1, actionId: 310, type: 'DOT_TICK', source: allyA.name, sourceId: allyA.id, target: enemy.name, targetId: enemy.id, element: 'Fire', payload: { kind: 'Burn', name: 'Burn', amount: 1234 } },
+  ] as any, sim, [])[0]
+  const detonationHitAction = aggregateCombatActions([
+    { eventId: -311, time: 1, turn: 1, actionId: 311, type: 'ACTION_START', source: allyA.name, sourceId: allyA.id, payload: { action: 'skill' }, actionCategory: 'attack', combatActionId: 'probe_detonation' },
+    { eventId: -312, time: 1, turn: 1, actionId: 311, type: 'DAMAGE_DEALT', source: allyA.name, sourceId: allyA.id, target: enemy.name, targetId: enemy.id, element: 'Fire', attackId: 'probe_detonation_atk', attackType: 'dot', payload: { amount: 987, label: 'DoT Detonation' }, combatActionId: 'probe_detonation' },
+    { eventId: -314, time: 1, turn: 1, actionId: 311, type: 'DAMAGE_DEALT', source: allyA.name, sourceId: allyA.id, target: enemy.name, targetId: enemy.id, element: 'Wind', attackId: 'probe_detonation_atk', attackType: 'dot', payload: { amount: 654, label: 'DoT Detonation' }, combatActionId: 'probe_detonation' },
+  ] as any, sim, [])[0]
+  const enemyAccount = `ENEMY ${enemy.name}`
+  const enemyAccountBefore = sim.accounts.get(enemyAccount)?.total ?? 0
+  sim.accounts.set(enemyAccount, { total: enemyAccountBefore + 777, bySkill: { Attack: enemyAccountBefore + 777 } })
+  const damageRowsWithEnemy = damageRows(sim)
+  const enemyDamageRow = damageRowsWithEnemy.find(row => row.sourceId === enemy.id)
 
   uiStore.patchSlot(firstSlot.id, {
     coneId: 'secret_vow', si: 3, eidolon: 2,
@@ -628,6 +657,29 @@ export default async () => {
     && coneSi?.textContent === 'S3'
     && relicRow.querySelectorAll('.gearBadge').length === 3
     && setLabels === 0
+
+  const gearHost = doc.createElement('div')
+  doc.body.append(gearHost)
+  const gearStore = new PartyStore()
+  const gearSlot = gearStore.active!.slots[0]
+  gearStore.patchSlot(gearSlot.id, {
+    kitId: 'firefly', coneId: 'whereabouts', si: 1,
+    relic1: 'iron_cavalry', relic2: 'iron_cavalry', planar: 'kalpagni', pieces: [],
+  })
+  initSimulationPanel(gearHost, gearStore).refresh()
+  const autoConeTitle = gearHost.querySelector('.simSlotCone .gearBadge')?.getAttribute('title') ?? ''
+  const autoRelicTitles = [...gearHost.querySelectorAll('.simSlotRelics .gearBadge')].map(n => n.getAttribute('title') ?? '')
+  gearStore.patchSlot(gearSlot.id, {
+    pieces: [
+      { slot: 'head', setId: 'musketeer', main: 'hpFlat', subs: [] },
+      { slot: 'hands', setId: 'musketeer', main: 'atkFlat', subs: [] },
+      { slot: 'body', setId: 'musketeer', main: 'critRate', subs: [] },
+      { slot: 'feet', setId: 'musketeer', main: 'spd', subs: [] },
+      { slot: 'sphere', setId: 'kalpagni', main: 'dmg:Fire', subs: [] },
+      { slot: 'rope', setId: 'kalpagni', main: 'atkPct', subs: [] },
+    ],
+  })
+  const changedRelicTitles = [...gearHost.querySelectorAll('.simSlotRelics .gearBadge')].map(n => n.getAttribute('title') ?? '')
 
   for (const row of store.getState().team) store.dispatch({ type: 'team/remove', id: row.id })
   for (const row of originalTeam) store.dispatch({ type: 'team/add', row })
@@ -680,6 +732,14 @@ export default async () => {
     raw('active party summary shows name element and path', summaryMetaOk, `${nameNode?.textContent ?? 'missing'} | ${metaTitles.join('/')}`),
     raw('active party summary places portrait outside name and shows Eidolon', summaryPortraitOk, `width=${portraitImg?.getAttribute('width')} eidolon=${eidolonNode?.textContent ?? 'missing'}`),
     raw('active party summary shows 48px cone S3 without set captions', summaryGearOk, `${coneSi?.textContent ?? 'missing'} | labels=${setLabels}`),
+    raw('simulation summary sees auto-assigned cone and sets',
+      autoConeTitle.includes('Whereabouts') && autoRelicTitles.some(t => t.includes('Iron Cavalry'))
+      && autoRelicTitles.some(t => t.includes('Kalpagni')),
+      `cone=${autoConeTitle} relics=${autoRelicTitles.join('|')}`),
+    raw('simulation summary updates after per-piece set changes',
+      changedRelicTitles.some(t => t.includes('Musketeer')) && changedRelicTitles.some(t => t.includes('Kalpagni'))
+      && !changedRelicTitles.some(t => t.includes('Iron Cavalry')),
+      changedRelicTitles.join('|')),
     raw('Memosprite source uses own icon', (rowsNamed('ATK Up', memoSpriteHost)[0]?.querySelector('.simInspectorEffectSourceIcon img')?.getAttribute('src') ?? '').includes('Memosprite.png'), rowsNamed('ATK Up', memoSpriteHost)[0]?.querySelector('.simInspectorEffectSourceIcon img')?.getAttribute('src') ?? ''),
     raw('effect source from stable sourceId not acting unit', sourceOf(rowsNamed('ATK Up')[0]).includes(allyA.name) && !sourceOf(rowsNamed('ATK Up')[0]).includes(allyB.name), `${sourceOf(rowsNamed('ATK Up')[0])} | actor=${allyB.name}`),
     raw('effect row shows recipient', targetOf(rowsNamed('ATK Up')[0]).includes(allyB.name), `${targetOf(rowsNamed('ATK Up')[0])} | ${textOf(rowsNamed('ATK Up')[0]).slice(0, 120)}`),
@@ -738,6 +798,12 @@ export default async () => {
     raw('combat log drops system filter', ![...uiHost.querySelectorAll<HTMLOptionElement>('.simLogFilter option')].some(o => o.value === 'system'), 'system filter'),
     raw('combat log drops system rows', !cards.some(c => c.classList.contains('system')), `systemCards=${cards.filter(c => c.classList.contains('system')).length}`),
     raw('technique events keep damage healing and SP in one action', techniqueEffects?.category === 'technique' && techniqueEffects?.totalDamage === 333 && techniqueEffects?.effects.heals.some(h => h.amount === 222) === true && techniqueEffects?.spDelta === 1, `category=${techniqueEffects?.category} dmg=${techniqueEffects?.totalDamage} heals=${techniqueEffects?.effects.heals.length} sp=${techniqueEffects?.spDelta}`),
+    raw('wave-start technique damage stays with its own source',
+      multiSourceTechnique.length === 2
+      && multiSourceTechnique.find(a => a.sourceId === probeAllyA.id)?.totalDamage === 123
+      && multiSourceTechnique.find(a => a.sourceId === probeAllyB.id)?.totalDamage === 0
+      && multiSourceTechnique.some(a => a.sourceId === probeAllyB.id && a.effects.shields.length === 1),
+      multiSourceTechnique.map(a => `${a.sourceName}:${a.abilityName}:${a.totalDamage}`).join('|')),
     raw('technique target selection populates Targets', techniqueEffects?.targetIds.includes(allyA.id) === true, `targets=${techniqueEffects?.targetIds.join(',')}`),
     raw('energy gain payload uses n field', energyProbeAction?.effects.energyChanges.some(c => c.delta === 30) === true && energyProbeAction?.effects.energyChanges.some(c => c.delta === -12) === true, JSON.stringify(energyProbeAction?.effects.energyChanges ?? [])),
     raw('summons created during an attack are not shown as targets', summonAfterHitAction?.targetIds.includes(enemy.id) === true && summonAfterHitAction?.targetIds.includes('probe_late_summon') === false, `targets=${summonAfterHitAction?.targetIds.join(',')}`),
@@ -763,9 +829,22 @@ export default async () => {
       && dotBreakTags?.tags.join(',') === 'effect,dot,breakRestore',
       `seele=${seeleTags?.tags.join(',')} dragon=${souldragonTags?.tags.join(',')} yunli=${yunliTags?.tags.join(',')} castorice=${castoriceTags?.tags.join(',')} dot=${dotBreakTags?.tags.join(',')}`),
     raw('action cards render mechanic tag badges', tagBadges.length > 0 && cards.length > 0 && cards.every(c => !!c.querySelector('.simActionTags') && !!c.querySelector('.simActionTag')), `badges=${tagBadges.length} multi=${multiTagCards.length} cards=${cards.length}`),
+    raw('break and superbreak damage become damage hits',
+      breakDamageAction?.totalDamage === 1075
+      && breakDamageAction?.attacks[0]?.hits.map((h: any) => `${h.attackType}:${h.damage}:${h.label ?? ''}`).join('|') === 'unknown:100:|break:321:Weakness Break|superbreak:654:Super Break',
+      `total=${breakDamageAction?.totalDamage} hits=${breakDamageAction?.attacks[0]?.hits.map((h: any) => `${h.attackType}:${h.damage}:${h.label ?? ''}`).join('|')}`),
+    raw('break damage split into elements and inspector section',
+      damageElementParts(breakDamageAction!).map(p => `${p.element}:${p.amount}`).join('|') === 'Fire:975|Physical:100'
+      && breakDamageAction?.effects.breakDamage?.map((e: any) => `${e.kind}:${e.amount}`).join('|') === 'break:321|superbreak:654'
+      && !breakDamageAction?.effects.other.some((e: any) => e.type === 'BREAK_DAMAGE' || e.type === 'SUPERBREAK')
+      && breakDamageText.includes('Урон слома') && breakDamageText.includes('Weakness Break') && breakDamageText.includes('654'),
+      `parts=${damageElementParts(breakDamageAction!).map(p => `${p.element}:${p.amount}`).join('|')} effects=${breakDamageAction?.effects.breakDamage?.map((e: any) => `${e.kind}:${e.amount}`).join('|')} text=${breakDamageText.slice(0, 220)}`),
     raw('full HP heal stays visible with requested amount', fullHpHealText.includes('777 HP') && fullHpHealParts.length === 1 && fullHpHealParts[0].amount === 777, `${fullHpHealText} | ${JSON.stringify(fullHpHealParts)}`),
     raw('shield applied via buff and event counted once', shieldDedupeAction?.effects.shields.length === 1 && shieldDedupeAction?.effects.buffs.length === 0, JSON.stringify(shieldDedupeAction?.effects.shields ?? [])),
     raw('DOT_APPLIED uses top-level element and payload kind', dotTopLevelAction?.effects.dots[0]?.id === 'Burn' && dotTopLevelAction?.effects.dots[0]?.name === 'Burn' && dotTopLevelAction?.effects.dots[0]?.element === 'Fire' && dotTopLevelAction?.effects.dots[0]?.damage === 77, JSON.stringify(dotTopLevelAction?.effects.dots ?? [])),
+    raw('orphan DoT ticks become one ordered damage action', orphanDotTickAction?.category === 'attack' && orphanDotTickAction?.tags.includes('dot') === true && orphanDotTickAction?.totalDamage === 5555 && orphanDotTickAction?.attacks[0]?.abilityName === 'DoT' && orphanDotTickAction?.attacks[0]?.hits.map(h => h.label).join('|') === 'DoT Shock|DoT Burn', `${orphanDotTickAction?.category} ${orphanDotTickAction?.tags.join(',')} dmg=${orphanDotTickAction?.totalDamage} ability=${orphanDotTickAction?.attacks[0]?.abilityName} labels=${orphanDotTickAction?.attacks[0]?.hits.map(h => h.label).join('|')}`),
+    raw('DoT detonation hit keeps its label and element split', detonationHitAction?.attacks[0]?.hits[0]?.label === 'DoT Detonation' && detonationHitAction?.attacks[0]?.hits[0]?.damage === 987 && detonationHitAction?.attacks[0]?.hits[0]?.attackType === 'dot' && damageElementParts(detonationHitAction!).map(p => p.element).join('|') === 'Fire|Wind', JSON.stringify({ hits: detonationHitAction?.attacks[0]?.hits ?? [], parts: detonationHitAction ? damageElementParts(detonationHitAction) : [] })),
+    raw('damage rows include enemy direct damage', !!enemyDamageRow && enemyDamageRow.damage >= 777, JSON.stringify({ row: enemyDamageRow, rows: damageRowsWithEnemy.map(r => `${r.name}:${r.damage}`) })),
     raw('control, tick, and expiration recorded', controlStateAction?.effects.controls.length === 1 && controlStateAction?.effects.ticks[0]?.amount === 55 && controlStateAction?.effects.removals.some((r: any) => r.kind === 'debuff' && r.id === 'Freeze'), JSON.stringify({ controls: controlStateAction?.effects.controls, ticks: controlStateAction?.effects.ticks, removals: controlStateAction?.effects.removals })),
     raw('effect inspector separates before after and changes', hostText(effectHost).includes('Состояние до действия') && hostText(effectHost).includes('Состояние после действия') && hostText(effectHost).includes('Изменения за действие'), hostText(effectHost).slice(0, 220)),
     raw('action inspector shows before and after stats', actionInspectorText.includes('Характеристики до действия') && actionInspectorText.includes('Характеристики после действия'), actionInspectorText.slice(0, 220)),

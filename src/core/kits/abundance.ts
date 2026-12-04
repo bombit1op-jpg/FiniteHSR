@@ -42,7 +42,7 @@ export const gallagherKit: KitDef = {
       sim.addBuff(u, { id: 'gallagher_e1', name: 'Salty Dog', mods: [{ stat: 'effRes', value: 0.50 }] })
     }
     if (eid >= 6)
-      sim.addBuff(u, { id: 'gallagher_e6', name: 'Blood and Sand', mods: [{ stat: 'be', value: 0.20 }] })
+      sim.addBuff(u, { id: 'gallagher_e6', name: 'Blood and Sand', mods: [{ stat: 'be', value: 0.20 }, { stat: 'wbe', value: 0.20 }] })
   },
   decide(sim, u, ctx) {
     // Ult (130103) enhances next Basic into Nectar Blitz — the extra turn after Ult
@@ -59,13 +59,12 @@ export const gallagherKit: KitDef = {
   perform(sim, u, action, ctx) {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    const e6wbe = eid >= 6 ? 0.2 : 0
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
       sim.log(`${u.name} Ult: Champagne Etiquette (energy +5)`) // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
-        sim.hit(u, e, { type: 'ult', mult: mult('gallagher', 'ult', lv.ult), toughDmg: 20, label: 'Champagne Etiquette', wbeBonus: e6wbe })
+        sim.hit(u, e, { type: 'ult', mult: mult('gallagher', 'ult', lv.ult), toughDmg: 20, label: 'Champagne Etiquette' })
         // Besotted: target takes more Break DMG; attacking allies heal flat amount
         const turns = eid >= 4 ? 3 : 2
         sim.applyDebuff(u, e, 1.0, () => {
@@ -111,14 +110,14 @@ export const gallagherKit: KitDef = {
     sim.gainEnergy(u, 20)
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
-    const t = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
+    const t = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0]))
     if (ctx.nectarReady) {
       ctx.nectarReady = false
       const target = t
       // Nectar Blitz: 3 hits (25/15/60), tough 30 (no weakness-ignore — raw 130108 has no pierce clause)
       sim.hit(u, target, {
         type: 'basic', mult: mult('gallagher', 'basic_en', lv.basic),
-        toughDmg: 30, label: 'Nectar Blitz', wbeBonus: e6wbe, split: [0.25, 0.15, 0.6],
+        toughDmg: 30, label: 'Nectar Blitz', split: [0.25, 0.15, 0.6],
       })
       // 130108: reduces the target's ATK by #2% for #3 = 2 turns
       if (!target.dead)
@@ -134,8 +133,8 @@ export const gallagherKit: KitDef = {
       }
     } else {
       // basic dealt in 2 hits (50% + 50%)
-      sim.hit(u, t, { type: 'basic', mult: mult('gallagher', 'basic', lv.basic) * 0.5, toughDmg: 5, label: 'Corkage Fee', wbeBonus: e6wbe })
-      if (!t.dead) sim.hit(u, t, { type: 'basic', mult: mult('gallagher', 'basic', lv.basic) * 0.5, toughDmg: 5, label: 'Corkage Fee', wbeBonus: e6wbe })
+      sim.hit(u, t, { type: 'basic', mult: mult('gallagher', 'basic', lv.basic) * 0.5, toughDmg: 5, label: 'Corkage Fee' })
+      if (!t.dead) sim.hit(u, t, { type: 'basic', mult: mult('gallagher', 'basic', lv.basic) * 0.5, toughDmg: 5, label: 'Corkage Fee' })
     }
   },
 
@@ -298,21 +297,22 @@ export const huohuoKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const allies = sim.allies(u.side).filter(a => a.kind === 'char' && !a.dead)
-      const target = allies.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), allies[0])
+      const fallback = allies.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), allies[0])
+      const target = manualTarget(sim, action, fallback)
       sim.markAlliedTarget(target)
       // 1121702: dispels #5 = 1 debuff from the designated ally
       sim.dispel(target, u)
       const eid2 = (ctx.eidolon as number) ?? 0
-      // Skill heal: #1% MaxHP + #2 (target), #3% MaxHP + #4 (adjacent); E4 scales by missing HP
+      // Skill heal: #1% MaxHP + #2 (target), #3% MaxHP + #4 (adjacent); E4 scales per recipient.
       const skillHealTarget = Math.round((eff(u).hp * mult('huohuo', 'skill', lv.skill) + [160,256,328,400,448,496,532,568,604,640][Math.min(lv.skill - 1, 9)]) * e4Mul(target, eid2))
-      const skillHealAdj = Math.round((eff(u).hp * mult('huohuo', 'skill_a2', lv.skill) + [128,204.8,262.4,320,358.4,396.8,425.6,454.4,483.2,512][Math.min(lv.skill - 1, 9)]) * e4Mul(target, eid2))
+      const skillHealAdj = eff(u).hp * mult('huohuo', 'skill_a2', lv.skill) + [128,204.8,262.4,320,358.4,396.8,425.6,454.4,483.2,512][Math.min(lv.skill - 1, 9)]
       healWithE6(sim, u, target, skillHealTarget, eid2)
-      for (const a of allies) {
-        if (a.id !== target.id) healWithE6(sim, u, a, skillHealAdj, eid2)
-      }
+      const ti = allies.findIndex(a => a.id === target.id)
+      const adjacent = [allies[ti - 1], allies[ti + 1]].filter((a): a is Unit => !!a)
+      for (const a of adjacent) healWithE6(sim, u, a, Math.round(skillHealAdj * e4Mul(a, eid2)), eid2)
       // Talent: Skill also grants/refreshes Divine Provision (resets trigger counter)
       grantDivineProvision(sim, u, eid2, 3)
-      sim.log(`Huohuo Skill: heals ${target.name} +${skillHealTarget}, all +${skillHealAdj}`)
+      sim.log(`Huohuo Skill: heals ${target.name} +${skillHealTarget}, adjacent ${adjacent.map(a => a.name).join('/') || 'none'}`)
       return
     }
 
@@ -1031,51 +1031,79 @@ function fuyuanOf(sim: SimApi, u: Unit): Unit | undefined {
   return sim.find(`fy_${u.id}`)
 }
 
-/** Fuyuan Follow-Up ATK: Fire AoE + extra single + heal all + count decrement. */
-function fuyuanAct(sim: SimApi, fy: Unit, owner: Unit, ctx: KitRuntime): void {
+/** Fuyuan random hit target: prioritizes Fire-weak enemies that still have Toughness. */
+function fuyuanTarget(sim: SimApi, owner: Unit): Unit | undefined {
+  const list = sim.livingEnemiesOf(owner)
+  if (!list.length) return undefined
+  const preferred = list.filter(e => e.toughness > 0 && e.weaknesses.includes('Fire'))
+  return sim.rngPick(preferred.length ? preferred : list)
+}
+
+/** Fuyuan action: Fire AoE + extra single + dispel/heal + count decrement.
+ *  `nested` wraps the whole action in a follow-up context (Ember's Echo).
+ *  On Fuyuan's own summon turn the turn context already exists, so damage and heal
+ *  stay in one action instead of splitting into heal + FUA actions. */
+function fuyuanAct(sim: SimApi, fy: Unit, owner: Unit, ctx: KitRuntime, nested = true): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const rt = sim.rt(owner)
-  fy.base.atk = sim.effAtk(owner) // Fuyuan ATK mirrors Lingsha's current ATK
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: fy.name, sourceId: fy.id, abilityName: 'Fuyuan Follow-Up' })
-  try {
+  const run = (): void => {
+    fy.base.atk = sim.effAtk(owner) // Fuyuan ATK mirrors Lingsha's current ATK
     sim.hitAoe(fy, { type: 'fua', mult: mult('lingsha', 'talent', lv.talent), elem: 'Fire', toughDmg: 10, label: 'Fuyuan Follow-Up' })
-    // Extra single-target hit (#8), prioritizes broken/fire-weak — random here
-    const list = sim.livingEnemiesOf(owner)
-    if (list.length)
-      sim.hit(fy, sim.rngPick(list), { type: 'fua', mult: mult('lingsha', 'talent_a2', lv.talent), elem: 'Fire', toughDmg: 5, label: 'Fuyuan random hit' })
+    // Extra single-target hit (#8), prioritizes unbroken Fire-weak targets.
+    const extra = fuyuanTarget(sim, owner)
+    if (extra)
+      sim.hit(fy, extra, { type: 'fua', mult: mult('lingsha', 'talent_a2', lv.talent), elem: 'Fire', toughDmg: 5, label: 'Fuyuan random hit' })
     // E6: +4 extra hits of 50% ATK + All-RES reduction
     if (eid >= 6) {
       for (let i = 0; i < 4; i++) {
-        const l2 = sim.livingEnemiesOf(owner)
-        if (!l2.length) break
-        sim.hit(fy, sim.rngPick(l2), { type: 'fua', mult: 0.5, elem: 'Fire', toughDmg: 5, label: 'Fuyuan E6 hit' })
+        const t = fuyuanTarget(sim, owner)
+        if (!t) break
+        sim.hit(fy, t, { type: 'fua', mult: 0.5, elem: 'Fire', toughDmg: 5, label: 'Fuyuan E6 hit' })
       }
     }
+    // Dispel 1 debuff from all allies (#6), then heal all (#3% ATK + #4 flat)
+    for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, owner)
+    healAllies(sim, owner, mult('lingsha', 'talent_a3', lv.talent), mult('lingsha', 'talent_a4', lv.talent), fy)
+    // E4: heal lowest-HP ally 40% ATK
+    if (eid >= 4) {
+      const chars = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead)
+      if (chars.length) {
+        const lowest = chars.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), chars[0])
+        sim.heal(lowest, Math.floor(sim.effAtk(owner) * 0.4), fy)
+      }
+    }
+    // consume 1 action count; at 0 → disappears
+    rt.fuyuanCount = (rt.fuyuanCount as number) - 1
+    sim.log(`Fuyuan acts (count ${rt.fuyuanCount})`)
+    if ((rt.fuyuanCount as number) <= 0) {
+      sim.unregisterUnit(fy.id)
+      sim.rt(owner).fuyuanCount = 0
+      clearE6Res(sim, owner)
+      sim.log(`${owner.name} Fuyuan disappears`)
+    }
+  }
+  if (!nested) { run(); return }
+  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
+  sim.logger.startFollowUpAttack(parentCombatActionId, { source: fy.name, sourceId: fy.id, abilityName: 'Fuyuan Follow-Up' })
+  try {
+    run()
   } finally {
     sim.logger.endFollowUpAttack()
   }
-  // Dispel 1 debuff from all allies (#6), then heal all (#3% ATK + #4 flat)
-  for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, owner)
-  healAllies(sim, owner, mult('lingsha', 'talent_a3', lv.talent), mult('lingsha', 'talent_a4', lv.talent), fy)
-  // E4: heal lowest-HP ally 40% ATK
-  if (eid >= 4) {
-    const chars = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead)
-    if (chars.length) {
-      const lowest = chars.reduce((m, a) => (a.hp / a.maxHp < m.hp / m.maxHp ? a : m), chars[0])
-      sim.heal(lowest, Math.floor(sim.effAtk(owner) * 0.4), fy)
-    }
-  }
-  // consume 1 action count; at 0 → disappears
-  rt.fuyuanCount = (rt.fuyuanCount as number) - 1
-  sim.log(`Fuyuan acts (count ${rt.fuyuanCount})`)
-  if ((rt.fuyuanCount as number) <= 0) {
-    sim.unregisterUnit(fy.id)
-    sim.rt(owner).fuyuanCount = 0
-    clearE6Res(sim, owner)
-    sim.log(`${owner.name} Fuyuan disappears`)
-  }
+}
+
+/** A3 Ember's Echo: ally HP loss while someone is at ≤60% → Fuyuan acts, 2-turn cooldown. */
+function emberEcho(sim: SimApi, lingsha: Unit, ctx: KitRuntime): void {
+  const rt = sim.rt(lingsha)
+  if ((rt.emberCd as number) > 0) return
+  const fy = fuyuanOf(sim, lingsha)
+  if (!fy) return
+  const inDanger = sim.allies('ally').some(a => a.kind === 'char' && !a.dead && a.hp / a.maxHp <= 0.6)
+  if (!inDanger) return
+  fuyuanAct(sim, fy, lingsha, ctx)
+  rt.emberCd = 2
+  sim.log(`${lingsha.name} Ember's Echo → Fuyuan FUA`)
 }
 
 function summonFuyuan(sim: SimApi, u: Unit, ctx: KitRuntime, count: number): Unit {
@@ -1195,24 +1223,24 @@ export const lingshaKit: KitDef = {
   // Fuyuan's own turn → Follow-Up ATK (Talent). It shares Lingsha's buffs + stats through the
   // per-hit merge, so there is no crit/ATK snapshot to refresh.
   onSummonTurn(sim, fy, owner, ctx) {
-    fuyuanAct(sim, fy, owner, ctx)
+    fuyuanAct(sim, fy, owner, ctx, false)
   },
 
-  // A3 Ember's Echo: any ally takes DMG/HP loss AND any ally ≤60% HP → Fuyuan FUA once per 2 turns (no count consumed).
+  // A3 Ember's Echo: any ally takes DMG/HP loss AND any ally ≤60% HP → Fuyuan FUA once per 2 turns.
   onAllyHit(sim, _attacker, target, _dmg, ctx) {
-    const lingsha = sim.allies('ally').find(u => u.kitId === 'lingsha' && !u.dead)
-    if (!lingsha) return
     if (target.kind !== 'char' || target.dead) return
-    const rt = sim.rt(lingsha)
-    if ((rt.emberCd as number) > 0) { rt.emberCd = (rt.emberCd as number) - 1; return }
-    const fy = fuyuanOf(sim, lingsha)
-    if (!fy) return
-    const inDanger = sim.allies('ally').some(a => a.kind === 'char' && !a.dead && a.hp / a.maxHp <= 0.6)
-    if (inDanger) {
-      fuyuanAct(sim, fy, lingsha, ctx)
-      rt.emberCd = 2
-      sim.log(`${lingsha.name} Ember's Echo → Fuyuan FUA`)
-    }
+    const lingsha = sim.allies('ally').find(u => u.kitId === 'lingsha' && !u.dead)
+    if (lingsha) emberEcho(sim, lingsha, ctx)
+  },
+  onAllyHpLoss(sim, u, target, _amount, ctx) {
+    if (target.kind !== 'char' || target.dead) return
+    emberEcho(sim, u, ctx)
+  },
+  onTurnStart(sim, u, ctx) {
+    if (((ctx.emberCd as number) ?? 0) > 0) ctx.emberCd = (ctx.emberCd as number) - 1
+  },
+  onWaveStart(sim, u, ctx) {
+    if (fuyuanOf(sim, u)) applyE6Res(sim, u, ctx)
   },
 }
 

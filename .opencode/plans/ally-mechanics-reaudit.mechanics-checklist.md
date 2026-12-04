@@ -677,418 +677,418 @@ Kits: jingliu
 ## 36. Dan Heng • Imbibitor Lunae — Destruction/Imaginary
 Kits: danhengil
 
-- [ ] skill 121301 Beneficent Lotus (Basic ATK/SingleAttack, L10)
-- [ ] skill 121302 Dracore Libre (Skill/Enhance, L15)
-- [ ] skill 121303 Azure's Aqua Ablutes All (Ultimate/Blast, L15)
-- [ ] skill 121304 Righteous Heart (Talent/Enhance, L15)
-- [ ] skill 121306 Attack (null/MazeAttack, L1)
-- [ ] skill 121307 Heaven-Quelling Prismadrakon (Technique/Enhance, L1)
-- [ ] skill 121308 Transcendence (Basic ATK/SingleAttack, L10)
-- [ ] skill 121309 Cancel (Skill/Enhance, L1)
-- [ ] skill 121310 Divine Spear (Basic ATK/Blast, L10)
-- [ ] skill 121312 Fulgurant Leap (Basic ATK/Blast, L10)
-- [ ] E1 Tethered to Sky
-- [ ] E2 Imperium On Cloud Nine
-- [ ] E3 Clothed in Clouds
-- [ ] E4 Zephyr's Bliss
-- [ ] E5 Fall is the Pride
-- [ ] E6 Reign, Returned
-- [ ] bonus Star Veil
-- [ ] bonus Aqua Reign
-- [ ] bonus Jolt Anew
+- [x] skill 121301 Beneficent Lotus (Basic ATK/SingleAttack, L10)
+- [x] skill 121302 Dracore Libre (Skill/Enhance, L15)
+- [x] skill 121303 Azure's Aqua Ablutes All (Ultimate/Blast, L15)
+- [x] skill 121304 Righteous Heart (Talent/Enhance, L15)
+- [x] skill 121306 Attack (null/MazeAttack, L1)
+- [x] skill 121307 Heaven-Quelling Prismadrakon (Technique/Enhance, L1)
+- [x] skill 121308 Transcendence (Basic ATK/SingleAttack, L10)
+- [x] skill 121309 Cancel (Skill/Enhance, L1)
+- [x] skill 121310 Divine Spear (Basic ATK/Blast, L10)
+- [x] skill 121312 Fulgurant Leap (Basic ATK/Blast, L10)
+- [x] E1 Tethered to Sky
+- [x] E2 Imperium On Cloud Nine
+- [x] E3 Clothed in Clouds
+- [x] E4 Zephyr's Bliss
+- [x] E5 Fall is the Pride
+- [x] E6 Reign, Returned
+- [x] bonus Star Veil
+- [x] bonus Aqua Reign
+- [x] bonus Jolt Anew
 
 ## 37. Xueyi — Destruction/Quantum
 Kits: xueyi
 
-- [ ] skill 121401 Mara-Sunder Awl (Basic ATK/SingleAttack, L10)
-- [ ] skill 121402 Iniquity Obliteration (Skill/Blast, L15)
-- [ ] skill 121403 Divine Castigation (Ultimate/SingleAttack, L15)
-- [ ] skill 121404 Karmic Perpetuation (Talent/Bounce, L15)
-- [ ] skill 121406 Attack (null/MazeAttack, L1)
-- [ ] skill 121407 Summary Execution (Technique/MazeAttack, L1)
-- [ ] E1 Dvesha, Inhibited
-- [ ] E2 Klesha, Breached
-- [ ] E3 Duḥkha, Ceased
-- [ ] E4 Karma, Severed
-- [ ] E5 Deva, Enthralled
-- [ ] E6 Saṃsāra, Mastered
-- [ ] bonus Clairvoyant Loom
-- [ ] bonus Intrepid Rollerbearings
-- [ ] bonus Perspicacious Mainframe
+- [x] skill 121401 Mara-Sunder Awl (Basic ATK/SingleAttack, L10)
+- [x] skill 121402 Iniquity Obliteration (Skill/Blast, L15)
+- [x] skill 121403 Divine Castigation (Ultimate/SingleAttack, L15)
+- [x] skill 121404 Karmic Perpetuation (Talent/Bounce, L15)
+- [x] skill 121406 Attack (null/MazeAttack, L1)
+- [x] skill 121407 Summary Execution (Technique/MazeAttack, L1)
+- [x] E1 Dvesha, Inhibited
+- [x] E2 Klesha, Breached
+- [x] E3 Duḥkha, Ceased
+- [x] E4 Karma, Severed
+- [x] E5 Deva, Enthralled
+- [x] E6 Saṃsāra, Mastered
+- [x] bonus Clairvoyant Loom
+- [x] bonus Intrepid Rollerbearings
+- [x] bonus Perspicacious Mainframe
 
 ## 38. Hanya — Harmony/Physical
 Kits: hanya
 
-- [ ] skill 121501 Oracle Brush (Basic ATK/SingleAttack, L10)
-- [ ] skill 121502 Samsara, Locked (Skill/SingleAttack, L15)
-- [ ] skill 121503 Ten-Lords' Decree, All Shall Obey (Ultimate/Enhance, L15)
-- [ ] skill 121504 Sanction (Talent/Support, L15)
-- [ ] skill 121506 Attack (null/MazeAttack, L1)
-- [ ] skill 121507 Netherworld Judgment (Technique/MazeAttack, L1)
-- [ ] E1 One Heart
-- [ ] E2 Two Views
-- [ ] E3 Three Temptations
-- [ ] E4 Four Truths
-- [ ] E5 Five Skandhas
-- [ ] E6 Six Reverences
-- [ ] bonus Scrivener
-- [ ] bonus Netherworld
-- [ ] bonus Reanimated
+- [x] skill 121501 Oracle Brush (Basic ATK/SingleAttack, L10)
+- [x] skill 121502 Samsara, Locked (Skill/SingleAttack, L15)
+- [x] skill 121503 Ten-Lords' Decree, All Shall Obey (Ultimate/Enhance, L15)
+- [x] skill 121504 Sanction (Talent/Support, L15)
+- [x] skill 121506 Attack (null/MazeAttack, L1)
+- [x] skill 121507 Netherworld Judgment (Technique/MazeAttack, L1)
+- [x] E1 One Heart
+- [x] E2 Two Views
+- [x] E3 Three Temptations
+- [x] E4 Four Truths
+- [x] E5 Five Skandhas
+- [x] E6 Six Reverences
+- [x] bonus Scrivener
+- [x] bonus Netherworld
+- [x] bonus Reanimated
 
 ## 39. Huohuo — Abundance/Wind
 Kits: huohuo
 
-- [ ] skill 1121701 Banner: Stormcaller (Basic ATK/SingleAttack, L10)
-- [ ] skill 1121702 Talisman: Protection (Skill/Restore, L15)
-- [ ] skill 1121703 Tail: Spiritual Domination (Ultimate/Support, L15)
-- [ ] skill 1121704 Possession: Ethereal Metaflow (Talent/Restore, L15)
-- [ ] skill 1121706 Attack (null/MazeAttack, L1)
-- [ ] skill 1121707 Fiend: Impeachment of Evil (Technique/Impair, L1)
-- [ ] E1 Anchored to Vessel, Specters Nestled
-- [ ] E2 Sealed in Tail, Wraith Subdued
-- [ ] E3 Cursed by Fate, Moths to Flame
-- [ ] E4 Tied in Life, Bound to Strife
-- [ ] E5 Mandated by Edict, Evils Evicted
-- [ ] E6 Woven Together, Cohere Forever
-- [ ] bonus Fearful to Act
-- [ ] bonus The Cursed One
-- [ ] bonus Stress Reaction to Horror
+- [x] skill 1121701 Banner: Stormcaller (Basic ATK/SingleAttack, L10)
+- [x] skill 1121702 Talisman: Protection (Skill/Restore, L15)
+- [x] skill 1121703 Tail: Spiritual Domination (Ultimate/Support, L15)
+- [x] skill 1121704 Possession: Ethereal Metaflow (Talent/Restore, L15)
+- [x] skill 1121706 Attack (null/MazeAttack, L1)
+- [x] skill 1121707 Fiend: Impeachment of Evil (Technique/Impair, L1)
+- [x] E1 Anchored to Vessel, Specters Nestled
+- [x] E2 Sealed in Tail, Wraith Subdued
+- [x] E3 Cursed by Fate, Moths to Flame
+- [x] E4 Tied in Life, Bound to Strife
+- [x] E5 Mandated by Edict, Evils Evicted
+- [x] E6 Woven Together, Cohere Forever
+- [x] bonus Fearful to Act
+- [x] bonus The Cursed One
+- [x] bonus Stress Reaction to Horror
 
 ## 40. Jiaoqiu — Nihility/Fire
 Kits: jiaoqiu
 
-- [ ] skill 121801 Heart Afire (Basic ATK/SingleAttack, L10)
-- [ ] skill 121802 Scorch Onslaught (Skill/Blast, L15)
-- [ ] skill 121803 Pyrograph Arcanum (Ultimate/AoEAttack, L15)
-- [ ] skill 121804 Quartet Finesse, Octave Finery (Talent/Impair, L15)
-- [ ] skill 121806 Attack (null/MazeAttack, L1)
-- [ ] skill 121807 Fiery Queller (Technique/Impair, L1)
-- [ ] E1 Pentapathic Transference
-- [ ] E2 From Savor Comes Suffer
-- [ ] E3 Flavored Euphony Reigns Supreme
-- [ ] E4 Leisure In, Luster Out
-- [ ] E5 Duel in Dawn, Dash in Dusk
-- [ ] E6 Nonamorphic Pyrobind
-- [ ] bonus Pyre Cleanse
-- [ ] bonus Hearth Kindle
-- [ ] bonus Seared Scent
+- [x] skill 121801 Heart Afire (Basic ATK/SingleAttack, L10)
+- [x] skill 121802 Scorch Onslaught (Skill/Blast, L15)
+- [x] skill 121803 Pyrograph Arcanum (Ultimate/AoEAttack, L15)
+- [x] skill 121804 Quartet Finesse, Octave Finery (Talent/Impair, L15)
+- [x] skill 121806 Attack (null/MazeAttack, L1)
+- [x] skill 121807 Fiery Queller (Technique/Impair, L1)
+- [x] E1 Pentapathic Transference
+- [x] E2 From Savor Comes Suffer
+- [x] E3 Flavored Euphony Reigns Supreme
+- [x] E4 Leisure In, Luster Out
+- [x] E5 Duel in Dawn, Dash in Dusk
+- [x] E6 Nonamorphic Pyrobind
+- [x] bonus Pyre Cleanse
+- [x] bonus Hearth Kindle
+- [x] bonus Seared Scent
 
 ## 41. Feixiao — The Hunt/Wind
 Kits: feixiao
 
-- [ ] skill 122001 Boltsunder (Basic ATK/SingleAttack, L10)
-- [ ] skill 122002 Waraxe (Skill/SingleAttack, L15)
-- [ ] skill 122003 Terrasplit (Ultimate/SingleAttack, L15)
-- [ ] skill 122004 Thunderhunt (Talent/SingleAttack, L15)
-- [ ] skill 122006 Attack (null/MazeAttack, L1)
-- [ ] skill 122007 Stormborn (Technique/Enhance, L1)
-- [ ] skill 122008 Boltsunder Blitz (Ultimate/SingleAttack, L15)
-- [ ] skill 122009 Waraxe Skyward (Ultimate/SingleAttack, L15)
-- [ ] skill 122014 Terrasplit (Ultimate/SingleAttack, L15)
-- [ ] E1 Skyward I Quell
-- [ ] E2 Moonward I Wish
-- [ ] E3 Starward I Bode
-- [ ] E4 Stormward I Hear
-- [ ] E5 Heavenward I Leap
-- [ ] E6 Homeward I Near
-- [ ] bonus Heavenpath
-- [ ] bonus Formshift
-- [ ] bonus Boltcatch
+- [x] skill 122001 Boltsunder (Basic ATK/SingleAttack, L10)
+- [x] skill 122002 Waraxe (Skill/SingleAttack, L15)
+- [x] skill 122003 Terrasplit (Ultimate/SingleAttack, L15)
+- [x] skill 122004 Thunderhunt (Talent/SingleAttack, L15)
+- [x] skill 122006 Attack (null/MazeAttack, L1)
+- [x] skill 122007 Stormborn (Technique/Enhance, L1)
+- [x] skill 122008 Boltsunder Blitz (Ultimate/SingleAttack, L15)
+- [x] skill 122009 Waraxe Skyward (Ultimate/SingleAttack, L15)
+- [x] skill 122014 Terrasplit (Ultimate/SingleAttack, L15)
+- [x] E1 Skyward I Quell
+- [x] E2 Moonward I Wish
+- [x] E3 Starward I Bode
+- [x] E4 Stormward I Hear
+- [x] E5 Heavenward I Leap
+- [x] E6 Homeward I Near
+- [x] bonus Heavenpath
+- [x] bonus Formshift
+- [x] bonus Boltcatch
 
 ## 42. Yunli — Destruction/Physical
 Kits: yunli
 
-- [ ] skill 122101 Galespin Summersault (Basic ATK/SingleAttack, L10)
-- [ ] skill 122102 Bladeborne Quake (Skill/Blast, L15)
-- [ ] skill 122103 Earthbind, Etherbreak (Ultimate/Enhance, L15)
-- [ ] skill 122104 Flashforge (Talent/Blast, L15)
-- [ ] skill 122106 Attack (null/MazeAttack, L1)
-- [ ] skill 122107 Posterior Precedence (Technique/Enhance, L1)
-- [ ] E1 Weathered Blade Does Not Sully
-- [ ] E2 First Luster Breaks Dawn
-- [ ] E3 Mastlength Twirls Mountweight
-- [ ] E4 Artisan's Ironsong
-- [ ] E5 Blade of Old Outlasts All
-- [ ] E6 Walk in Blade, Talk in Zither
-- [ ] bonus Fiery Wheel
-- [ ] bonus Demon Quell
-- [ ] bonus True Sunder
+- [x] skill 122101 Galespin Summersault (Basic ATK/SingleAttack, L10)
+- [x] skill 122102 Bladeborne Quake (Skill/Blast, L15)
+- [x] skill 122103 Earthbind, Etherbreak (Ultimate/Enhance, L15)
+- [x] skill 122104 Flashforge (Talent/Blast, L15)
+- [x] skill 122106 Attack (null/MazeAttack, L1)
+- [x] skill 122107 Posterior Precedence (Technique/Enhance, L1)
+- [x] E1 Weathered Blade Does Not Sully
+- [x] E2 First Luster Breaks Dawn
+- [x] E3 Mastlength Twirls Mountweight
+- [x] E4 Artisan's Ironsong
+- [x] E5 Blade of Old Outlasts All
+- [x] E6 Walk in Blade, Talk in Zither
+- [x] bonus Fiery Wheel
+- [x] bonus Demon Quell
+- [x] bonus True Sunder
 
 ## 43. Lingsha — Abundance/Fire
 Kits: lingsha
 
-- [ ] skill 122201 Votive Incense (Basic ATK/SingleAttack, L10)
-- [ ] skill 122202 Smoke and Splendor (Skill/AoEAttack, L15)
-- [ ] skill 122203 Dripping Mistscape (Ultimate/AoEAttack, L15)
-- [ ] skill 122204 Mistdance Manifest (Talent/AoEAttack, L15)
-- [ ] skill 122206 Attack (null/SingleAttack, L1)
-- [ ] skill 122207 Wisps of Aurora (Technique/Support, L1)
-- [ ] E1 Bloom on Vileward Bouquet
-- [ ] E2 Leisure in Carmine Smokeveil
-- [ ] E3 Shine of Floral Wick
-- [ ] E4 Redolence from Canopied Banquet
-- [ ] E5 Poise Atop Twists and Turns
-- [ ] E6 Arcadia Under Deep Seclusion
-- [ ] bonus Vermilion Waft
-- [ ] bonus Sylvan Smoke
-- [ ] bonus Ember's Echo
+- [x] skill 122201 Votive Incense (Basic ATK/SingleAttack, L10)
+- [x] skill 122202 Smoke and Splendor (Skill/AoEAttack, L15)
+- [x] skill 122203 Dripping Mistscape (Ultimate/AoEAttack, L15)
+- [x] skill 122204 Mistdance Manifest (Talent/AoEAttack, L15)
+- [x] skill 122206 Attack (null/SingleAttack, L1)
+- [x] skill 122207 Wisps of Aurora (Technique/Support, L1)
+- [x] E1 Bloom on Vileward Bouquet
+- [x] E2 Leisure in Carmine Smokeveil
+- [x] E3 Shine of Floral Wick
+- [x] E4 Redolence from Canopied Banquet
+- [x] E5 Poise Atop Twists and Turns
+- [x] E6 Arcadia Under Deep Seclusion
+- [x] bonus Vermilion Waft
+- [x] bonus Sylvan Smoke
+- [x] bonus Ember's Echo
 
 ## 44. Moze — The Hunt/Thunder
 Kits: moze
 
-- [ ] skill 122301 Hurlthorn (Basic ATK/SingleAttack, L10)
-- [ ] skill 122302 Fleetwinged Raid (Skill/SingleAttack, L15)
-- [ ] skill 122303 <unbreak>Dash In,</unbreak> <unbreak>Gash Out</unbreak> (Ultimate/SingleAttack, L15)
-- [ ] skill 122304 Cascading Featherblade (Talent/SingleAttack, L15)
-- [ ] skill 122306 Attack (null/MazeAttack, L1)
-- [ ] skill 122307 Bated Wings (Technique/Enhance, L1)
-- [ ] E1 Oathkeeper
-- [ ] E2 Wrathbearer
-- [ ] E3 Deathchaser
-- [ ] E4 Heathprowler
-- [ ] E5 Truthbender
-- [ ] E6 Faithbinder
-- [ ] bonus Nightfeather
-- [ ] bonus Daggerhold
-- [ ] bonus Vengewise
+- [x] skill 122301 Hurlthorn (Basic ATK/SingleAttack, L10)
+- [x] skill 122302 Fleetwinged Raid (Skill/SingleAttack, L15)
+- [x] skill 122303 <unbreak>Dash In,</unbreak> <unbreak>Gash Out</unbreak> (Ultimate/SingleAttack, L15)
+- [x] skill 122304 Cascading Featherblade (Talent/SingleAttack, L15)
+- [x] skill 122306 Attack (null/MazeAttack, L1)
+- [x] skill 122307 Bated Wings (Technique/Enhance, L1)
+- [x] E1 Oathkeeper
+- [x] E2 Wrathbearer
+- [x] E3 Deathchaser
+- [x] E4 Heathprowler
+- [x] E5 Truthbender
+- [x] E6 Faithbinder
+- [x] bonus Nightfeather
+- [x] bonus Daggerhold
+- [x] bonus Vengewise
 
 ## 45. March 7th — The Hunt/Imaginary
 Kits: march7th_the_hunt
 
-- [ ] skill 122401 My Sword Zaps Demons (Basic ATK/SingleAttack, L10)
-- [ ] skill 122402 Master, It's Tea Time! (Skill/Support, L15)
-- [ ] skill 122403 <unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak> (Ultimate/SingleAttack, L15)
-- [ ] skill 122404 Master, I've Ascended! (Talent/Enhance, L15)
-- [ ] skill 122406 Attack (null/MazeAttack, L1)
-- [ ] skill 122407 Feast in One Go (Technique/Enhance, L1)
-- [ ] skill 122408 Brows Be Smitten, Heart Be Bitten (Basic ATK/SingleAttack, L10)
-- [ ] E1 My Sword Stirs Starlight
-- [ ] E2 Blade Dances on Waves' Fight
-- [ ] E3 Sharp Wit in Martial Might
-- [ ] E4 Being Fabulous Never Frights
-- [ ] E5 Sword Delights, Sugar Blights
-- [ ] E6 Me, the Best Girl in Sight
-- [ ] bonus Swan Soar
-- [ ] bonus Filigree
-- [ ] bonus Tide Tamer
+- [x] skill 122401 My Sword Zaps Demons (Basic ATK/SingleAttack, L10)
+- [x] skill 122402 Master, It's Tea Time! (Skill/Support, L15)
+- [x] skill 122403 <unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak> (Ultimate/SingleAttack, L15)
+- [x] skill 122404 Master, I've Ascended! (Talent/Enhance, L15)
+- [x] skill 122406 Attack (null/MazeAttack, L1)
+- [x] skill 122407 Feast in One Go (Technique/Enhance, L1)
+- [x] skill 122408 Brows Be Smitten, Heart Be Bitten (Basic ATK/SingleAttack, L10)
+- [x] E1 My Sword Stirs Starlight
+- [x] E2 Blade Dances on Waves' Fight
+- [x] E3 Sharp Wit in Martial Might
+- [x] E4 Being Fabulous Never Frights
+- [x] E5 Sword Delights, Sugar Blights
+- [x] E6 Me, the Best Girl in Sight
+- [x] bonus Swan Soar
+- [x] bonus Filigree
+- [x] bonus Tide Tamer
 
 ## 46. Fugue — Nihility/Fire
 Kits: fugue
 
-- [ ] skill 122501 Radiant Streak (Basic ATK/SingleAttack, L10)
-- [ ] skill 122502 Virtue Beckons Bliss (Skill/Support, L15)
-- [ ] skill 122503 Solar Splendor Shines Upon All (Ultimate/AoEAttack, L15)
-- [ ] skill 122504 Fortune Follows Where Virtue Spreads (Talent/Impair, L15)
-- [ ] skill 122506 Attack (null/MazeAttack, L1)
-- [ ] skill 122507 Percipient Shine (Technique/Impair, L1)
-- [ ] skill 122508 Fiery Caress (Basic ATK/Blast, L10)
-- [ ] E1 Earthbound I Was, Cloudward I Be
-- [ ] E2 Beatitude Dawns for the Worthy
-- [ ] E3 Verity Weaves Thoughts to Blade
-- [ ] E4 Bereft of Form, Which Name to Bear
-- [ ] E5 Colored Cloud Rains Fortune
-- [ ] E6 Clairvoyance of Boom and Doom
-- [ ] bonus Verdantia Renaissance
-- [ ] bonus Sylvan Enigma
-- [ ] bonus Phecda Primordia
+- [x] skill 122501 Radiant Streak (Basic ATK/SingleAttack, L10)
+- [x] skill 122502 Virtue Beckons Bliss (Skill/Support, L15)
+- [x] skill 122503 Solar Splendor Shines Upon All (Ultimate/AoEAttack, L15)
+- [x] skill 122504 Fortune Follows Where Virtue Spreads (Talent/Impair, L15)
+- [x] skill 122506 Attack (null/MazeAttack, L1)
+- [x] skill 122507 Percipient Shine (Technique/Impair, L1)
+- [x] skill 122508 Fiery Caress (Basic ATK/Blast, L10)
+- [x] E1 Earthbound I Was, Cloudward I Be
+- [x] E2 Beatitude Dawns for the Worthy
+- [x] E3 Verity Weaves Thoughts to Blade
+- [x] E4 Bereft of Form, Which Name to Bear
+- [x] E5 Colored Cloud Rains Fortune
+- [x] E6 Clairvoyance of Boom and Doom
+- [x] bonus Verdantia Renaissance
+- [x] bonus Sylvan Enigma
+- [x] bonus Phecda Primordia
 
 ## 47. Gallagher — Abundance/Fire
 Kits: gallagher
 
-- [ ] skill 130101 Corkage Fee (Basic ATK/SingleAttack, L10)
-- [ ] skill 130102 Special Brew (Skill/Restore, L15)
-- [ ] skill 130103 Champagne Etiquette (Ultimate/AoEAttack, L15)
-- [ ] skill 130104 Tipsy Tussle (Talent/Restore, L15)
-- [ ] skill 130106 Attack (null/MazeAttack, L1)
-- [ ] skill 130107 Artisan Elixir (Technique/MazeAttack, L1)
-- [ ] skill 130108 Nectar Blitz (Basic ATK/SingleAttack, L10)
-- [ ] E1 Salty Dog
-- [ ] E2 Lion's Tail
-- [ ] E3 Corpse Reviver
-- [ ] E4 Last Word
-- [ ] E5 Death in the Afternoon
-- [ ] E6 Blood and Sand
-- [ ] bonus Novel Concoction
-- [ ] bonus Organic Yeast
-- [ ] bonus Bottoms Up
+- [x] skill 130101 Corkage Fee (Basic ATK/SingleAttack, L10)
+- [x] skill 130102 Special Brew (Skill/Restore, L15)
+- [x] skill 130103 Champagne Etiquette (Ultimate/AoEAttack, L15)
+- [x] skill 130104 Tipsy Tussle (Talent/Restore, L15)
+- [x] skill 130106 Attack (null/MazeAttack, L1)
+- [x] skill 130107 Artisan Elixir (Technique/MazeAttack, L1)
+- [x] skill 130108 Nectar Blitz (Basic ATK/SingleAttack, L10)
+- [x] E1 Salty Dog
+- [x] E2 Lion's Tail
+- [x] E3 Corpse Reviver
+- [x] E4 Last Word
+- [x] E5 Death in the Afternoon
+- [x] E6 Blood and Sand
+- [x] bonus Novel Concoction
+- [x] bonus Organic Yeast
+- [x] bonus Bottoms Up
 
 ## 48. Argenti — Erudition/Physical
 Kits: argenti
 
-- [ ] skill 130201 Fleeting Fragrance (Basic ATK/SingleAttack, L10)
-- [ ] skill 130202 Justice, Hereby Blooms (Skill/AoEAttack, L15)
-- [ ] skill 130203 For In This Garden, Supreme Beauty Bestows (Ultimate/AoEAttack, L15)
-- [ ] skill 130204 Sublime Object (Talent/Enhance, L15)
-- [ ] skill 130206 Attack (null/MazeAttack, L1)
-- [ ] skill 130207 Manifesto of Purest Virtue (Technique/Impair, L1)
-- [ ] skill 130214 Merit Bestowed in "My" Garden (Ultimate/AoEAttack, L15)
-- [ ] E1 A Lacuna in Kingdom of Aesthetics
-- [ ] E2 Agate's Humility
-- [ ] E3 Thorny Road's Glory
-- [ ] E4 Trumpet's Dedication
-- [ ] E5 Snow, From Somewhere in Cosmos
-- [ ] E6 "Your" Resplendence
-- [ ] bonus Piety
-- [ ] bonus Generosity
-- [ ] bonus Courage
+- [x] skill 130201 Fleeting Fragrance (Basic ATK/SingleAttack, L10)
+- [x] skill 130202 Justice, Hereby Blooms (Skill/AoEAttack, L15)
+- [x] skill 130203 For In This Garden, Supreme Beauty Bestows (Ultimate/AoEAttack, L15)
+- [x] skill 130204 Sublime Object (Talent/Enhance, L15)
+- [x] skill 130206 Attack (null/MazeAttack, L1)
+- [x] skill 130207 Manifesto of Purest Virtue (Technique/Impair, L1)
+- [x] skill 130214 Merit Bestowed in "My" Garden (Ultimate/AoEAttack, L15)
+- [x] E1 A Lacuna in Kingdom of Aesthetics
+- [x] E2 Agate's Humility
+- [x] E3 Thorny Road's Glory
+- [x] E4 Trumpet's Dedication
+- [x] E5 Snow, From Somewhere in Cosmos
+- [x] E6 "Your" Resplendence
+- [x] bonus Piety
+- [x] bonus Generosity
+- [x] bonus Courage
 
 ## 49. Ruan Mei — Harmony/Ice
 Kits: ruanmei
 
-- [ ] skill 130301 Threading Fragrance (Basic ATK/SingleAttack, L10)
-- [ ] skill 130302 String Sings Slow Swirls (Skill/Support, L15)
-- [ ] skill 130303 Petals to Stream, Repose in Dream (Ultimate/Support, L15)
-- [ ] skill 130304 Somatotypical Helix (Talent/Support, L15)
-- [ ] skill 130306 Attack (null/MazeAttack, L1)
-- [ ] skill 130307 Silken Serenade (Technique/Enhance, L1)
-- [ ] E1 Neuronic Embroidery
-- [ ] E2 Reedside Promenade
-- [ ] E3 Viridescent Pirouette
-- [ ] E4 Chatoyant Éclat
-- [ ] E5 Languid Barrette
-- [ ] E6 Sash Cascade
-- [ ] bonus Inert Respiration
-- [ ] bonus Days Wane, Thoughts Wax
-- [ ] bonus Candle Lights on Still Waters
+- [x] skill 130301 Threading Fragrance (Basic ATK/SingleAttack, L10)
+- [x] skill 130302 String Sings Slow Swirls (Skill/Support, L15)
+- [x] skill 130303 Petals to Stream, Repose in Dream (Ultimate/Support, L15)
+- [x] skill 130304 Somatotypical Helix (Talent/Support, L15)
+- [x] skill 130306 Attack (null/MazeAttack, L1)
+- [x] skill 130307 Silken Serenade (Technique/Enhance, L1)
+- [x] E1 Neuronic Embroidery
+- [x] E2 Reedside Promenade
+- [x] E3 Viridescent Pirouette
+- [x] E4 Chatoyant Éclat
+- [x] E5 Languid Barrette
+- [x] E6 Sash Cascade
+- [x] bonus Inert Respiration
+- [x] bonus Days Wane, Thoughts Wax
+- [x] bonus Candle Lights on Still Waters
 
 ## 50. Aventurine — Preservation/Imaginary
 Kits: aventurine
 
-- [ ] skill 130401 Straight Bet (Basic ATK/SingleAttack, L10)
-- [ ] skill 130402 Cornerstone Deluxe (Skill/Defence, L15)
-- [ ] skill 130403 Roulette Shark (Ultimate/SingleAttack, L15)
-- [ ] skill 130404 Shot Loaded Right (Talent/Bounce, L15)
-- [ ] skill 130406 Attack (null/MazeAttack, L1)
-- [ ] skill 130407 The Red or the Black (Technique/Defence, L1)
-- [ ] E1 Prisoner's Dilemma
-- [ ] E2 Bounded Rationality
-- [ ] E3 Droprate Maxing
-- [ ] E4 Unexpected Hanging Paradox
-- [ ] E5 Ambiguity Aversion
-- [ ] E6 Stag Hunt Game
-- [ ] bonus Leverage
-- [ ] bonus Hot Hand
-- [ ] bonus Bingo!
+- [x] skill 130401 Straight Bet (Basic ATK/SingleAttack, L10)
+- [x] skill 130402 Cornerstone Deluxe (Skill/Defence, L15)
+- [x] skill 130403 Roulette Shark (Ultimate/SingleAttack, L15)
+- [x] skill 130404 Shot Loaded Right (Talent/Bounce, L15)
+- [x] skill 130406 Attack (null/MazeAttack, L1)
+- [x] skill 130407 The Red or the Black (Technique/Defence, L1)
+- [x] E1 Prisoner's Dilemma
+- [x] E2 Bounded Rationality
+- [x] E3 Droprate Maxing
+- [x] E4 Unexpected Hanging Paradox
+- [x] E5 Ambiguity Aversion
+- [x] E6 Stag Hunt Game
+- [x] bonus Leverage
+- [x] bonus Hot Hand
+- [x] bonus Bingo!
 
 ## 51. Dr. Ratio — The Hunt/Imaginary
 Kits: dr_ratio
 
-- [ ] skill 130501 Mind is Might (Basic ATK/SingleAttack, L10)
-- [ ] skill 130502 Intellectual Midwifery (Skill/SingleAttack, L15)
-- [ ] skill 130503 Syllogistic Paradox (Ultimate/SingleAttack, L15)
-- [ ] skill 130504 Cogito, Ergo Sum (Talent/SingleAttack, L15)
-- [ ] skill 130506 Attack (null/MazeAttack, L1)
-- [ ] skill 130507 Mold of Idolatry (Technique/Impair, L1)
-- [ ] E1 Pride Comes Before a Fall
-- [ ] E2 The Divine Is in the Details
-- [ ] E3 Know Thyself
-- [ ] E4 Ignorance Is Blight
-- [ ] E5 Sic Itur Ad Astra
-- [ ] E6 Vincit Omnia Veritas
-- [ ] bonus Summation
-- [ ] bonus Inference
-- [ ] bonus Deduction
+- [x] skill 130501 Mind is Might (Basic ATK/SingleAttack, L10)
+- [x] skill 130502 Intellectual Midwifery (Skill/SingleAttack, L15)
+- [x] skill 130503 Syllogistic Paradox (Ultimate/SingleAttack, L15)
+- [x] skill 130504 Cogito, Ergo Sum (Talent/SingleAttack, L15)
+- [x] skill 130506 Attack (null/MazeAttack, L1)
+- [x] skill 130507 Mold of Idolatry (Technique/Impair, L1)
+- [x] E1 Pride Comes Before a Fall
+- [x] E2 The Divine Is in the Details
+- [x] E3 Know Thyself
+- [x] E4 Ignorance Is Blight
+- [x] E5 Sic Itur Ad Astra
+- [x] E6 Vincit Omnia Veritas
+- [x] bonus Summation
+- [x] bonus Inference
+- [x] bonus Deduction
 
 ## 52. Sparkle — Harmony/Quantum
 Kits: sparkle
 
-- [ ] skill 1130601 Monodrama (Basic ATK/SingleAttack, L10)
-- [ ] skill 1130602 Dreamdiver (Skill/Support, L15)
-- [ ] skill 1130603 The Hero with a Thousand Faces (Ultimate/Support, L15)
-- [ ] skill 1130604 Red Herring (Talent/Support, L15)
-- [ ] skill 1130606 Attack (null/MazeAttack, L1)
-- [ ] skill 1130607 Unreliable Narrator (Technique/Support, L1)
-- [ ] E1 Suspension of Disbelief
-- [ ] E2 Purely Fictitious
-- [ ] E3 Pipedream
-- [ ] E4 Life Is a Gamble
-- [ ] E5 Parallax Truth
-- [ ] E6 Narrative Polysemy
-- [ ] bonus Almanac
-- [ ] bonus Artificial Flower
-- [ ] bonus Nocturne
+- [x] skill 1130601 Monodrama (Basic ATK/SingleAttack, L10)
+- [x] skill 1130602 Dreamdiver (Skill/Support, L15)
+- [x] skill 1130603 The Hero with a Thousand Faces (Ultimate/Support, L15)
+- [x] skill 1130604 Red Herring (Talent/Support, L15)
+- [x] skill 1130606 Attack (null/MazeAttack, L1)
+- [x] skill 1130607 Unreliable Narrator (Technique/Support, L1)
+- [x] E1 Suspension of Disbelief
+- [x] E2 Purely Fictitious
+- [x] E3 Pipedream
+- [x] E4 Life Is a Gamble
+- [x] E5 Parallax Truth
+- [x] E6 Narrative Polysemy
+- [x] bonus Almanac
+- [x] bonus Artificial Flower
+- [x] bonus Nocturne
 
 ## 53. Black Swan — Nihility/Wind
 Kits: blackswan
 
-- [ ] skill 1130701 Percipience, Silent Dawn (Basic ATK/SingleAttack, L10)
-- [ ] skill 1130702 Decadence, False Twilight (Skill/Blast, L15)
-- [ ] skill 1130703 Bliss of Otherworld's Embrace (Ultimate/AoEAttack, L15)
-- [ ] skill 1130704 Loom of Fate's Caprice (Talent/Impair, L15)
-- [ ] skill 1130706 Attack (null/MazeAttack, L1)
-- [ ] skill 1130707 From Façade to Vérité (Technique/Enhance, L1)
-- [ ] E1 Seven Pillars of Wisdom
-- [ ] E2 Weep Not For Me, My Lamb
-- [ ] E3 As Above, So Below
-- [ ] E4 In Tears We Gift
-- [ ] E5 Linnutee Flyway
-- [ ] E6 Pantheon Merciful, Masses Pitiful
-- [ ] bonus Viscera's Disquiet
-- [ ] bonus Goblet's Dredges
-- [ ] bonus Candleflame's Portent
+- [x] skill 1130701 Percipience, Silent Dawn (Basic ATK/SingleAttack, L10)
+- [x] skill 1130702 Decadence, False Twilight (Skill/Blast, L15)
+- [x] skill 1130703 Bliss of Otherworld's Embrace (Ultimate/AoEAttack, L15)
+- [x] skill 1130704 Loom of Fate's Caprice (Talent/Impair, L15)
+- [x] skill 1130706 Attack (null/MazeAttack, L1)
+- [x] skill 1130707 From Façade to Vérité (Technique/Enhance, L1)
+- [x] E1 Seven Pillars of Wisdom
+- [x] E2 Weep Not For Me, My Lamb
+- [x] E3 As Above, So Below
+- [x] E4 In Tears We Gift
+- [x] E5 Linnutee Flyway
+- [x] E6 Pantheon Merciful, Masses Pitiful
+- [x] bonus Viscera's Disquiet
+- [x] bonus Goblet's Dredges
+- [x] bonus Candleflame's Portent
 
 ## 54. Acheron — Nihility/Thunder
 Kits: acheron
 
-- [ ] skill 130801 Trilateral Wiltcross (Basic ATK/SingleAttack, L10)
-- [ ] skill 130802 Octobolt Flash (Skill/Blast, L15)
-- [ ] skill 130803 Slashed Dream Cries in Red (Ultimate/AoEAttack, L15)
-- [ ] skill 130804 Atop Rainleaf Hangs Oneness (Talent/Enhance, L15)
-- [ ] skill 130806 Attack (null/MazeAttack, L1)
-- [ ] skill 130807 Quadrivalent Ascendance (Technique/MazeAttack, L1)
-- [ ] skill 130814 Rainblade (Ultimate/AoEAttack, L15)
-- [ ] skill 130815 Rainblade (Ultimate/AoEAttack, L15)
-- [ ] skill 130816 Rainblade (Ultimate/AoEAttack, L15)
-- [ ] skill 130817 Stygian Resurge (Ultimate/AoEAttack, L15)
-- [ ] E1 Silenced Sky Spake Sooth
-- [ ] E2 Mute Thunder in Still Tempest
-- [ ] E3 Frost Bites in Death
-- [ ] E4 Shrined Fire for Mirrored Soul
-- [ ] E5 Strewn Souls on Erased Earths
-- [ ] E6 Apocalypse, the Emancipator
-- [ ] bonus Red Oni
-- [ ] bonus The Abyss
-- [ ] bonus Thunder Core
+- [x] skill 130801 Trilateral Wiltcross (Basic ATK/SingleAttack, L10)
+- [x] skill 130802 Octobolt Flash (Skill/Blast, L15)
+- [x] skill 130803 Slashed Dream Cries in Red (Ultimate/AoEAttack, L15)
+- [x] skill 130804 Atop Rainleaf Hangs Oneness (Talent/Enhance, L15)
+- [x] skill 130806 Attack (null/MazeAttack, L1)
+- [x] skill 130807 Quadrivalent Ascendance (Technique/MazeAttack, L1)
+- [x] skill 130814 Rainblade (Ultimate/AoEAttack, L15)
+- [x] skill 130815 Rainblade (Ultimate/AoEAttack, L15)
+- [x] skill 130816 Rainblade (Ultimate/AoEAttack, L15)
+- [x] skill 130817 Stygian Resurge (Ultimate/AoEAttack, L15)
+- [x] E1 Silenced Sky Spake Sooth
+- [x] E2 Mute Thunder in Still Tempest
+- [x] E3 Frost Bites in Death
+- [x] E4 Shrined Fire for Mirrored Soul
+- [x] E5 Strewn Souls on Erased Earths
+- [x] E6 Apocalypse, the Emancipator
+- [x] bonus Red Oni
+- [x] bonus The Abyss
+- [x] bonus Thunder Core
 
 ## 55. Robin — Harmony/Physical
 Kits: robin
 
-- [ ] skill 130901 Wingflip White Noise (Basic ATK/SingleAttack, L10)
-- [ ] skill 130902 Pinion's Aria (Skill/Support, L15)
-- [ ] skill 130903 Vox Harmonique, Opus Cosmique (Ultimate/Support, L15)
-- [ ] skill 130904 Tonal Resonance (Talent/Support, L15)
-- [ ] skill 130906 Attack (null/MazeAttack, L1)
-- [ ] skill 130907 Overture of Inebriation (Technique/Support, L1)
-- [ ] E1 Land of Smiles
-- [ ] E2 Afternoon Tea For Two
-- [ ] E3 Inverted Tuning
-- [ ] E4 Raindrop Key
-- [ ] E5 Lonestar's Lament
-- [ ] E6 Moonless Midnight
-- [ ] bonus Coloratura Cadenza
-- [ ] bonus Impromptu Flourish
-- [ ] bonus Sequential Passage
+- [x] skill 130901 Wingflip White Noise (Basic ATK/SingleAttack, L10)
+- [x] skill 130902 Pinion's Aria (Skill/Support, L15)
+- [x] skill 130903 Vox Harmonique, Opus Cosmique (Ultimate/Support, L15)
+- [x] skill 130904 Tonal Resonance (Talent/Support, L15)
+- [x] skill 130906 Attack (null/MazeAttack, L1)
+- [x] skill 130907 Overture of Inebriation (Technique/Support, L1)
+- [x] E1 Land of Smiles
+- [x] E2 Afternoon Tea For Two
+- [x] E3 Inverted Tuning
+- [x] E4 Raindrop Key
+- [x] E5 Lonestar's Lament
+- [x] E6 Moonless Midnight
+- [x] bonus Coloratura Cadenza
+- [x] bonus Impromptu Flourish
+- [x] bonus Sequential Passage
 
 ## 56. Firefly — Destruction/Fire
 Kits: firefly
 
-- [ ] skill 1131001 Order: Flare Propulsion (Basic ATK/SingleAttack, L10)
-- [ ] skill 1131002 Order: Aerial Bombardment (Skill/SingleAttack, L15)
-- [ ] skill 1131003 Fyrefly Type-IV: Complete Combustion (Ultimate/Enhance, L15)
-- [ ] skill 1131004 Chrysalid Pyronexus (Talent/Defence, L15)
-- [ ] skill 1131006 Attack (null/MazeAttack, L1)
-- [ ] skill 1131007 Δ Order: Meteoric Incineration (Technique/MazeAttack, L1)
-- [ ] skill 1131008 Fyrefly Type-IV: Pyrogenic Decimation (Basic ATK/SingleAttack, L10)
-- [ ] skill 1131009 Fyrefly Type-IV: Deathstar Overload (Skill/Blast, L15)
-- [ ] E1 In Reddened Chrysalis, I Once Rest
-- [ ] E2 From Shattered Sky, I Free Fall
-- [ ] E3 Amidst Silenced Stars, I Deep Sleep
-- [ ] E4 Upon Lighted Fyrefly, I Soon Gaze
-- [ ] E5 From Undreamt Night, I Thence Shine
-- [ ] E6 In Finalized Morrow, I Full Bloom
-- [ ] bonus Module α: Antilag Outburst
-- [ ] bonus Module β: Autoreactive Armor
-- [ ] bonus Module γ: Core Overload
+- [x] skill 1131001 Order: Flare Propulsion (Basic ATK/SingleAttack, L10)
+- [x] skill 1131002 Order: Aerial Bombardment (Skill/SingleAttack, L15)
+- [x] skill 1131003 Fyrefly Type-IV: Complete Combustion (Ultimate/Enhance, L15)
+- [x] skill 1131004 Chrysalid Pyronexus (Talent/Defence, L15)
+- [x] skill 1131006 Attack (null/MazeAttack, L1)
+- [x] skill 1131007 Δ Order: Meteoric Incineration (Technique/MazeAttack, L1)
+- [x] skill 1131008 Fyrefly Type-IV: Pyrogenic Decimation (Basic ATK/SingleAttack, L10)
+- [x] skill 1131009 Fyrefly Type-IV: Deathstar Overload (Skill/Blast, L15)
+- [x] E1 In Reddened Chrysalis, I Once Rest
+- [x] E2 From Shattered Sky, I Free Fall
+- [x] E3 Amidst Silenced Stars, I Deep Sleep
+- [x] E4 Upon Lighted Fyrefly, I Soon Gaze
+- [x] E5 From Undreamt Night, I Thence Shine
+- [x] E6 In Finalized Morrow, I Full Bloom
+- [x] bonus Module α: Antilag Outburst
+- [x] bonus Module β: Autoreactive Armor
+- [x] bonus Module γ: Core Overload
 
 ## 57. Misha — Destruction/Ice
 Kits: misha

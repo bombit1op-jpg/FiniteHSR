@@ -4,7 +4,7 @@ import { computeDotDamage } from '../combat/DamageCalculator'
 import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
 import { elationHit, isElation, type CBStack } from '../../core/elation'
-import { autoDecide } from '../../core/autoai'
+import { autoDecide, autoPickUlts, autoTargetAction } from '../../core/autoai'
 import type { Action, KitDef, KitRuntime } from '../../core/kit'
 import { aggroWeight, type DoTWithSource, type EnemyExt, type Simulator } from '../../core/simulator'
 import { tickOverride } from '../combat/TargetOverride'
@@ -29,6 +29,22 @@ export class TurnManager {
     const picked = await this.s.io!.pickUlts(ready, this.s.view(next.id))
     for (const p of picked) {
       if (p.dead || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) { this.s.logger.emit({ type: 'ACTION_CANCELLED', source: p.name, sourceId: p.id, payload: { reason: p.dead ? 'died' : 'not_ready', action: 'ult_out_of_turn' } }); continue }
+      this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)
+    }
+  }
+
+  /** Auto-mode ult window: same point as the manual window, no IO.
+   *  `ignoreHold` is used for the battle-start window: entering at full Energy casts immediately. */
+  autoOutOfTurnUlts(alive: Unit[], ignoreHold = false): void {
+    if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) return
+    const ready = alive.filter(u => {
+      if (u.kind !== 'char' || u.dead || !u.kitId) return false
+      const kit = this.s.kits.get(u.kitId)!
+      return this.canUltimate(kit, u) && (ignoreHold || !kit.holdUlt?.(this.s, u, this.s.rt(u)))
+    })
+    for (const p of autoPickUlts(this.s, ready)) {
+      if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) break
+      if (p.dead || this.departed(p) || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) continue
       this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)
     }
   }
@@ -246,6 +262,13 @@ const p = this.turnPrologue(u)
     }
     if (u.dead) return
     if (u.av <= 0) u.av = this.s.baseAv(u)
+    // own-turn action advance lands on the NEXT action; kits set this instead of calling
+    // sim.advance during their own turn (end-of-turn AV rebase would wipe it).
+    const pending = this.s.rt(u).pendingAdvancePct as number | undefined
+    if (pending && pending > 0) {
+      delete this.s.rt(u).pendingAdvancePct
+      this.s.advance(u, pending)
+    }
   }
 
   private tickDots(u: Unit): void {
@@ -380,20 +403,24 @@ if (u.side === 'ally') {
     const isExtra = !!ctx.inExtraTurn
 
     const holdUlt = kit.holdUlt ? kit.holdUlt(this.s, u, ctx) : false
-    // canon 30-09-2026: a turn is ONE action. The Ultimate REPLACES that action instead of stacking
-    // on top of a Basic/Skill, and energy reaching max mid-action does not buy an extra action
-    // either (the Ult fires at the start of the NEXT turn; an explicitly granted Extra Turn is a
-    // separate action and still goes through here with isExtra set).
+    // HSR Ultimate contract: an Ultimate does not replace the unit's normal action. It resolves
+    // immediately when ready, then the unit still performs its Basic/Skill for the turn.
+    let ultThisTurn = false
     if (this.canUltimate(kit, u) && !isExtra && !holdUlt) {
+      ultThisTurn = true
       this.s.logger.turnStart(u.name, 'ultimate', { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra }, u.id)
       this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
       this.castUlt(kit, u, ctx, false)
       this.s.logger.turnEnd(u.name, 'ultimate', u.id)
-    } else if (!u.dead) {
-      const chosen = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
+    }
+    if (!u.dead) {
+      let chosen = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
+      // An Ultimate already resolved this turn must not be chosen a second time.
+      if (ultThisTurn && chosen.kind === 'ult') chosen = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
+      const targeted = autoTargetAction(this.s, u, chosen)
       // §P4: a granted Assist Skill replaces the actor's own ability for this turn (Himeko • Nova
       // Talent 151004 — an ally may spend its turn using the Assist Skill instead of acting).
-      const action: Action = chosen.kind !== 'ult' && this.s.events.assistOffered(u) ? { kind: 'assist' } : chosen
+      const action: Action = targeted.kind !== 'ult' && this.s.events.assistOffered(u) ? { kind: 'assist' } : targeted
       if (action.kind === 'ult') {
         // ready-but-not-auto window (isExtra/holdUlt): decide picked the Ult itself — route
         // through castUlt so ENERGY_LOSS/refund/onAfterUlt/onAllyUlt match the auto path
@@ -401,6 +428,16 @@ if (u.side === 'ally') {
         this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
         this.castUlt(kit, u, ctx, false)
         this.s.logger.turnEnd(u.name, 'ultimate', u.id)
+        // The Ultimate does not consume the turn: resolve the unit's normal action now.
+        let normal = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
+        if (normal.kind === 'ult') normal = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
+        const normalAction = autoTargetAction(this.s, u, normal)
+        const normalLabel = normalAction.kind === 'skill' ? 'SKILL' : normalAction.kind === 'enhance' ? 'ENHANCE' : 'BASIC'
+        this.s.logger.turnStart(u.name, normalAction.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp() }, u.id)
+        this.s.log(`>>> ${u.name} [${normalLabel}] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
+        this.s.performAbility(kit, u, normalAction, ctx)
+        if (normalAction.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
+        this.s.logger.turnEnd(u.name, normalAction.kind, u.id)
       } else {
         const label = action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : action.kind === 'assist' ? 'ASSIST' : 'BASIC'
         this.s.logger.turnStart(u.name, action.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp() }, u.id)
@@ -440,6 +477,9 @@ if (u.side === 'ally') {
         sourceId: u.id,
         abilityName: kit.name,
       })
+      const ultPayload = { action: 'ultimate', actionKind: 'ultimate', extra: true, hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy }
+      this.s.logger.emit({ type: 'ACTION_START', source: u.name, sourceId: u.id, payload: ultPayload })
+      this.s.logger.emit({ type: 'ABILITY_USED', source: u.name, sourceId: u.id, payload: ultPayload })
     }
 
     try {
@@ -447,6 +487,7 @@ if (u.side === 'ally') {
     } finally {
       this.s.lastUltOutOfTurn = false
       if (outOfTurn) {
+        this.s.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: 'ultimate' } })
         this.s.logger.popActionContext()
       }
     }

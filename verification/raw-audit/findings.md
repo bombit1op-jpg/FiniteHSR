@@ -110,6 +110,10 @@ under `Known gaps` in `.opencode/plans/ally-mechanics-reaudit.md`.
 - Remaining core gap: `DamagePipeline.hitBlast` hits every living enemy, not
   primary + adjacent; Kafka Skill detonation also loops every living enemy.
   Positional blast targeting is not modeled in the core.
+- Known gap: Kafka Talent FUA does not trigger after a Summon attack
+  (`Souldragon`/Bondmate). Current `onAfterAttack` filters `attacker.kind !== 'char'`;
+  raw `1100504` says "teammate", so decide whether Bondmate/memosprite actions count
+  as a teammate attack.
 
 ### C06 — Silver Wolf (Nihility/Quantum) — verified 2026-12-03
 
@@ -979,3 +983,919 @@ Remaining architecture / raw ambiguity:
   now OOMs at ~4 GB after the autoai self-check; targeted suites pass.
   `tsc --noEmit` clean. Full `debug-kits` remains blocked by a pre-existing
   `aglaea` crash at `src/core/debug-kits.ts:2488`.
+
+## C36 — Dan Heng • Imbibitor Lunae (Destruction/Imaginary) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `121301`, `121302`, `121303`,
+`121304`, `121306`, `121307`, `121308`, `121309`, `121310`, `121312`; ranks E1–E6;
+bonus Star Veil/Aqua Reign/Jolt Anew.
+
+Engine: `src/core/kits/destruction.ts` (`danhengilKit`). Regression:
+`tests/regression/danhengil.ts` (3/3).
+
+### Raw → engine
+
+- Beneficent Lotus `121301` L10 = `140%` ATK, 2 hits `30% + 70%`; engine split matches.
+- Transcendence `121308` L10 = `364%` ATK, 3 hits `33/33/34`; engine stage split matches.
+- Divine Spear `121310` L10 = `532%` main / `84%` adjacent; main 5 hits `20%` each,
+  adjacent 2 hits `50% + 50%`.
+- Fulgurant Leap `121312` L10 = `700%` main / `252%` adjacent; main 7 hits
+  `14.2×6 + 14.8`; adjacent 4 hits `25%` each.
+- Ultimate `121303` L10 = `300%` main / `140%` adjacent, 3 hits `30/30/40`,
+  grants `2` Squama (E2 `+1`), cap `3`.
+- Talent `121304` L10 = `10%` DMG per Righteous Heart, max `6`; E1 raises the cap
+  by `4` and gives an extra stack per hit.
+- Dracore Libre `121302` L10 = `12%` CRIT DMG per Outroar, max `4`, starting from
+  the fourth hit; E4 extends the duration to the end of the next turn.
+- Star Veil `+15` Energy at battle start; Aqua Reign `+35%` control RES; Jolt Anew
+  `+24%` CRIT DMG against Imaginary-weak targets.
+
+### Fixed
+
+- Divine Spear adjacent damage was a single hit. Added the raw `50% + 50%` split.
+- Adjacent Divine Spear/Fulgurant hits now also receive Outroar-before-hit and
+  Righteous Heart-after-hit callbacks, matching the raw “every hit” wording.
+  This changes the old recorded trace.
+
+### Remaining gaps
+
+- A6 Jolt Anew is still modelled as an unconditional permanent `+24%` CRIT DMG
+  buff (`dhl_a6`). Raw gates it on the target having Imaginary Weakness; the
+  damage pipeline has no target-conditional attacker CRIT DMG hook yet.
+- E2 “action advances by 100%” after the Ultimate is inert when the Ultimate is
+  cast during Dan Heng's own turn; out-of-turn casts advance normally.
+- `npm run verify -- danhengil` is currently stale for auto-battle reasons
+  (`6/5` enhance actions, `135` vs expected `105` Energy), not all DHIL-raw
+  mismatches. The trace also predates the adjacent-hit fix. Existing goldens were
+  not refreshed.
+
+## C37 — Xueyi (Destruction/Quantum) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `121401`, `121402`, `121403`,
+`121404`, `121406`, `121407`; ranks E1–E6; bonus Clairvoyant Loom/Intrepid
+Rollerbearings/Perspicacious Mainframe.
+
+Engine: `src/core/kits/destruction.ts` (`xueyiKit`). Regression:
+`tests/regression/xueyi.ts` (targeted suite).
+
+### Raw → engine
+
+- Basic `121401` L10 = `140%` ATK, 2 hits `40% + 60%`; engine split matches.
+- Skill `121402` L10 = `140%` main / `70%` adjacent; engine Blast multipliers match.
+- Ultimate `121403` L10 = `250%` ATK, 3-hit ultimate boost per 10 Toughness
+  (`15%` per 10, cap `60%` at 40 Toughness); engine uses `ult_a2` / `ult_a3`.
+- Talent `121404` L10 = 3 Follow-Up hits at `90%` ATK each; Karma max `8`,
+  `1` per `10` own Toughness damage and `1` per teammate attack.
+- Technique `121407` = `80%` ATK Quantum AoE; engine matches.
+- E1 `+40%` Follow-Up DMG; E2 Follow-Up pierces Weakness, Quantum Break, heals
+  `5%` Max HP; E4 Ultimate grants `+40%` Break Effect for 2 turns; E6 lowers Karma
+  cap to `6`.
+- A1 Clairvoyant Loom = `+100%` Break Effect as DMG, cap `+240%`; A2 `+10%`
+  Ultimate DMG vs target at `>=50%` Toughness; A3 tallies overflow up to `6`.
+
+### Fixed
+
+- No code change required in this pass: the engine already matched the raw
+  multipliers, Karma/FUA flow, E2 pierce/break/heal, E4 Break Effect, E6 Karma
+  cap, A2 toughness gate, and A3 overflow tally.
+
+### Remaining gaps
+
+- A1 Clairvoyant Loom is snapshotted at battle start from `sim.effBe(u)`.
+  Raw says “equal to 100% of Break Effect”, so later BE changes (notably E4's
+  `+40%` on Ultimate) should update the DMG bonus. The engine has no dynamic
+  BE→DMG stat resolver, so this remains a model simplification.
+- Follow-Up Karma gain from teammate attacks is counted per attack/hit with
+  toughness reduction; raw text does not spell out multi-target granularity.
+
+## C38 — Hanya (Harmony/Physical) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `121501`, `121502`, `121503`,
+`121504`, `121506`, `121507`; ranks E1–E6; bonus Scrivener/Netherworld/Reanimated.
+
+Engine: `src/core/kits/harmony.ts` (`hanyaKit`). No dedicated regression suite was
+found for Hanya; behavior is covered indirectly by multi-kit fixtures.
+
+### Raw → engine
+
+- Basic `121501` L10 = `140%` ATK; engine matches.
+- Skill `121502` L10 = `240%` ATK + Burden; Burden recovers 1 SP every 2 qualifying
+  ally abilities and expires after `2` recoveries; engine uses `skill_a2` stacks
+  and `payload` parity.
+- Ultimate `121503` L10 = target ATK `+60%`, SPD `+20%` of Hanya SPD, `2` turns;
+  engine uses `ult_a3` duration and E4 adds 1 turn.
+- Talent `121504` L10 = `+30%` DMG for 2 turns when an ally uses Basic/Skill/Ultimate
+  on a Burden target; E6 adds `+10%`.
+- Technique `121507` applies Burden to a random enemy after entering combat;
+  engine also applies `50%` ATK damage before combat.
+- E1 `+15%` Hanya advance on an Ultimate-holder kill, once per turn; E2 Skill
+  `+20%` SPD for 1 turn; E4 Ultimate duration `+1`; E6 Talent `+10%`.
+- A1 Scrivener `+10%` ATK for triggering ally; A2 Netherworld `+1` SP if a
+  Burden target dies with trigger count `<=1`; A3 Reanimated `+2` Energy to Hanya.
+
+### Fixed
+
+- No code change required in this pass. The engine already matches the raw
+  multipliers, Burden stacks/expiry, SP parity, A1/A2/A3 hooks, and E1/E2/E4/E6.
+
+### Remaining gaps
+
+- Sanction is added from `onAfterAttack`, so the attack that first applies the
+  buff is not amplified by its own `+30%`. Raw wording can be read as applying
+  to that same attack; no pre-hit buff hook exists.
+- Technique `121507` carries no raw damage parameter. The engine's `50%` ATK hit
+  is a project convention, not a value present in the raw skill text.
+- Raw “once per turn” for E1 is interpreted as Hanya's own turn (`advThisTurn`
+  reset in `onTurnStart`); the source does not explicitly say whose turn.
+
+## C39 — Huohuo (Abundance/Wind) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `1121701`, `1121702`, `1121703`,
+`1121704`, `1121706`, `1121707`; ranks E1–E6; bonus Fearful to Act/The Cursed
+One/Stress Reaction to Horror.
+
+Engine: `src/core/kits/abundance.ts` (`huohuoKit`). Regression: `huohuo.ts`
+(2/2).
+
+### Raw → engine
+
+- Basic `1121701` scales from Max HP, 4 hits `20/20/20/40`; engine matches.
+- Skill `1121702` L10 = target `24%` Max HP + `640`, adjacent `19.2%` Max HP +
+  `512`, dispels `1` debuff from the designated ally; only adjacent allies are
+  healed by the secondary component.
+- Ultimate `1121703` L10 = `20%` Max-Energy regen and `40%` ATK for 2 turns to
+  all allies except Huohuo.
+- Talent `1121704` L10 = `4.5%` Max HP + `120`, max 6 triggers, heals the
+  triggering ally + lowest-HP ally + allies at `≤50%` HP, dispels 1 debuff.
+- Technique `1121707`: 100% base chance, ATK `−25%` for 2 turns on all enemies.
+- E1 adds 1 Divine Provision turn, `+20%` Outgoing Healing, `+12%` SPD to all
+  allies while active; E2 revive to `50%` HP twice per battle; E4 up to `+80%`
+  healing at low HP; E6 healed ally `+50%` DMG for 2 turns.
+- A2/A6: `+30` Energy + Divine Provision at battle start; Talent trigger gives
+  Huohuo `+1` Energy. A4: `+35%` control RES and `+24%` ATK for allies with
+  Max Energy `≥160` during the Ultimate.
+
+### Fixed
+
+- Skill did not honor the action target: it always selected the lowest-HP ally.
+  It now uses `manualTarget(action, lowestHP)` so Auto-Battle/UI target choice
+  reaches the kit.
+- Skill's secondary heal hit every other ally. It now heals only the designated
+  target's immediate party neighbors, per raw “adjacent” wording.
+- Adjacent skill healing now applies E4's missing-HP multiplier per recipient
+  instead of reusing the primary target's ratio.
+
+### Remaining gaps
+
+- Talent dispels a debuff only from the triggering ally. Raw says the dispel
+  applies to “that target”; whether the lowest-HP and `≤50%` recipients should
+  each be dispelled is not explicit.
+- Ultimate note: if used during an ally's turn, that ally's buff duration must
+  not tick down at the end of that same turn. The engine has no per-ally
+  “skip next duration tick” marker for `tailwind`.
+- `npm run verify -- huohuo` is stale after the Auto-Battle changes: it expects
+  Skill spam and has no `manualTarget` skill target, while current auto policy
+  chooses Basic above 80% HP. Not a Huohuo raw mismatch.
+
+## C40 — Jiaoqiu (Nihility/Fire) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `121801`, `121802`, `121803`,
+`121804`, `121806`, `121807`; ranks E1–E6; bonus Pyre Cleanse/Hearth
+Kindle/Seared Scent.
+
+Engine: `src/core/kits/nihility.ts` (`jiaoqiuKit`). New regression:
+`tests/regression/jiaoqiu.ts` (1/1).
+
+### Raw → engine
+
+- Basic `121801` L10 = `140%` ATK Fire; engine matches.
+- Skill `121802` L10 = `150%` primary / `90%` adjacent, 100% base chance for
+  1 Ashen Roast on the primary; engine Blast + `skill_a3` roll match.
+- Ultimate `121803` L10 = `100%` AoE, sets every enemy's Ashen Roast to the
+  battlefield max, Zone `3` turns, ult DMG taken `+15%`, Zone action roast `60%`
+  chance up to `6` times; engine matches.
+- Talent `121804` L10 = 100% roast chance, `+15%` DMG taken at 1 stack and
+  `+5%` per extra stack, cap `5`, 2 turns, plus Burn DoT `1.8×` ATK.
+- Technique `121807` = `100%` ATK AoE + 100% chance of 1 roast; engine matches.
+- E1 `+40%` ally DMG to roast targets and `+1` stack on Talent inflict; E2 Burn
+  multiplier `×4`; E4 Zone enemy ATK `−15%`; E6 cap `9`, `−3%` All-Type RES per
+  stack, defeated roast target transfers stacks to the lowest-roast enemy.
+- A1 `+15` Energy start; A2 EHR over 80% → `+60%` ATK per 15%, cap `+240%`;
+  A3 Zone entry roast at the active maximum, minimum 1.
+
+### Fixed
+
+- E6 stack transfer on defeat was missing. Added a pre-death stack mirror on
+  each target (`rt.jqRoast`), cleared when Ashen Roast is removed, and an
+  `onKill`/`onAllyKill` transfer to the living enemy with the fewest stacks.
+- Added `tests/regression/jiaoqiu.ts` covering the transfer.
+
+### Remaining gaps
+
+- Ashen Roast “ignores the target's Burn RES”: engine applies Burn directly
+  through `applyDot` rather than a Burn-resistance roll, so this is satisfied by
+  construction but not represented as an explicit resistance exception.
+- The raw E6 transfer wording does not say whether the transferred stacks are
+  added to the recipient's existing stacks or replace them; engine adds them.
+
+### Post-audit FUA identity fix — 2026-12-04
+
+- Topaz Basic/Skill were tagged only with `also: ['fua']`; downstream kit hooks
+  that gate on the incoming attack type saw `basic`/`skill`, not `fua`. Both now
+  set `afterAttackType: 'fua'` while keeping their original damage type.
+- The action log only added the `bonusAttack` tag from
+  `actionCategory/actionKind`; it ignored damage-level `fua`. The UI aggregator
+  now also reads `attackType === 'fua'` and `payload.tags` containing `fua`.
+  Topaz Skill and Numby turns therefore show `Бонус-атака`.
+- Clara's Svarog Counter was rechecked through a real battle loop and through
+  `aggregateCombatActions`: it is a `bonusAttack` + `counter` action with
+  `attackType: 'fua'`. Added `tests/ui/fua-tags.ts` to keep Topaz/Numby/Clara
+  identity covered.
+- Root cause for missing Clara counters on enemy abilities: enemy ability
+  attack/blast/AoE/bounce effects resolve through `DamagePipeline.hit`, while
+  `fireAllyHit`/`fireAllyHpLoss` were wired only into `TurnManager.enemyHit`.
+  DamagePipeline now fires both hooks for enemy→ally-character damage, so
+  Clara/Yunli counters and HP-loss passives react to real enemy abilities too.
+  `tests/regression/clara.ts` now covers the DamagePipeline path (5/5).
+- Clara E6 could fire several Svarog Counters when one enemy AoE hit several
+  allies. Counter dedup is now keyed by the enclosing enemy action, with a
+  separate once-per-attack E6 roll; Clara's own hit still gets her normal Counter
+  if the E6 roll fails, but at most one Counter resolves per enemy attack.
+- Action Advance 100% used `av -= baseAv`, which left residual AV when the unit
+  had been delayed beyond one base turn. `Timeline.advance` now makes `pct >= 1`
+  set AV to 0 (immediate), matching “advances by 100%”. This fixes Robin •
+  Summeretto's Ascend That Rhapsody in Blue advancing the designated ally.
+  `tests/regression/ally-mechanics-reaudit.ts` C92 covers it.
+- `BattleEngine.loop` now re-reads the timeline after the pre-turn out-of-turn
+  Ultimate window. If an Ultimate advanced another unit to 0 AV, that unit gets
+  the current action instead of the previously chosen `next` acting first.
+  This covers the “Robin ult after Clara's action → Clara should act next” case.
+- Turn contract corrected: an Ultimate no longer replaces the unit's normal
+  action. `charTurn` resolves a ready Ultimate first, then still performs the
+  Basic/Skill for that turn (and a kit-decided Ultimate does the same).
+  `tests/regression/auto-battle.ts` P1.07.EXEC.011 pins `ultimate + basic` in
+  one turn.
+
+## C42 — Yunli (Destruction/Physical) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `122101`, `122102`, `122103`,
+`122104`, `122106`, `122107`; ranks E1–E6; bonus Fiery Wheel/Demon Quell/True
+Sunder.
+
+Engine: `src/core/kits/destruction.ts` (`yunliKit`). No dedicated regression suite
+was found.
+
+### Raw → engine
+
+- Basic `122101` L10 = `140%` ATK; engine matches.
+- Skill `122102` L10 = `120%` primary / `60%` adjacent and heals `30%` ATK + `200`;
+  engine Blast + heal match.
+- Ultimate `122103` costs `120`, max pool `240`; Parry/Taunt, next Counter CRIT DMG
+  `+100%`, Intuit Slash/Cull, 6 Cull extra hits (`9` at E1), each `72%` ATK.
+- Talent `122104` L10 = Counter `120%` primary / `60%` adjacent + `15` Energy.
+- Technique `122107` = Intuit Cull at `+80%` DMG on battle entry.
+- E1 Intuit `+20%` and `+3` Cull hits; E2 Counter ignores `20%` DEF; E4 Effect RES
+  `+50%` after Intuit; E6 enemy active ability triggers Cull while Parry is up and
+  Intuit gets `+15%` CRIT Rate / `20%` Physical RES PEN.
+- A1 Fiery Wheel: a used Intuit Slash makes the next Slash become Cull; A2 Demon
+  Quell Parry mitigation `20%` + CC resist; A3 True Sunder Counter `+30%` ATK 1t.
+
+### Fixed
+
+- A1 Fiery Wheel was missing. `launchCounter` now tracks a per-Yunli “next Slash
+  becomes Cull” flag, consumes it on the fallback Simulated/Ultimate Slash, and
+  leaves it intact when a Talent-triggered Cull occurs instead.
+- Enemy ability damage now routes through the same `onAllyHit`/HP-loss hooks as
+  normal enemy attacks, so Yunli's Talent Counter also fires against ability hits
+  that use `DamagePipeline.hit`.
+
+### Remaining gaps
+
+- E6 is hooked at `onEnemyTurnStart`, not at the moment an enemy “actively uses
+  an ability”. A skipped/CC-locked enemy turn can still trigger the Cull in the
+  current model.
+- E2 is represented as a target `defIgnore` buff for one turn; whether the raw
+  intended a Counter-only DEF shred versus a general debuff is not explicit in
+  the dataset.
+
+## C43 — Lingsha (Abundance/Fire) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `122201`, `122202`, `122203`,
+`122204`, `122206`, `122207`; ranks E1–E6; bonus Vermilion Waft/Sylvan
+Smoke/Ember's Echo.
+
+Engine: `src/core/kits/abundance.ts` (`lingshaKit`). No dedicated regression suite
+was found.
+
+### Raw → engine
+
+- Basic `122201` L10 = `140%` ATK + A2 `10` Energy; engine matches.
+- Skill `122202` L10 = `80%` AoE, heal `14%` ATK + `420`, Fuyuan advance `20%`;
+  engine matches.
+- Ultimate `122203` L10 = `150%` AoE, heal `12%` ATK + `360`, Befog `+25%` Break
+  DMG for 2 turns, Fuyuan advance `100%`; engine matches.
+- Talent `122204`: Fuyuan SPD `90`, initial count `3`, cap `5`; on action,
+  `75%` AoE + `75%` random single, dispel 1 debuff from all allies, heal `12%`
+  ATK + `360`; E4 lowest-HP `40%` ATK.
+- Technique `122207`: summon Fuyuan + Befog all enemies for 2 turns; engine.
+- E1 WBE `+50%` and Break DEF `−20%`; E2 Ultimate `+40%` Break Effect 3t; E6
+  Fuyuan on field → enemy All-Type RES `−20%`, four extra `50%` ATK hits with
+  `5` Toughness each on Fire-weak/unbroken priority.
+- A1 Vermilion Waft = ATK `25%`/OHB `10%` of Break Effect caps `50%`/`20%`;
+  A2 Basic `+10` Energy; A3 Ember's Echo Fuyuan FUA on ally HP loss at `≤60%`,
+  once per 2 turns.
+
+### Fixed
+
+- Fuyuan's extra single hit and E6 extra hits chose uniformly random enemies.
+  They now prioritize targets with Toughness `>0` and Fire Weakness, matching
+  both Talent/E6 notes.
+- E6 All-Type RES was applied only when Fuyuan was summoned. `onWaveStart` now
+  reapplies it to newly spawned enemies while Fuyuan is alive.
+- Ember's Echo only listened to `onAllyHit` and decremented its cooldown on every
+  ally hit. It now also listens to `onAllyHpLoss`, and the cooldown ticks on
+  Lingsha's own turn start.
+
+### Remaining gaps
+
+- A1 Vermilion Waft is snapshotted at battle start from the current Break Effect.
+  Raw describes a conversion of Break Effect, so later BE changes should update
+  the ATK/OHB share; the engine has no dynamic BE→ATK/OHB resolver.
+- Technique `122207` summons Fuyuan with engine count `2`; raw does not state a
+  count for the Technique summon, while the Talent initial count is `3`.
+- “Prioritizes targets with Toughness >0 and Fire Weakness” falls back to a
+  uniform random enemy when none qualify; raw does not define the fallback.
+
+## C44 — Moze (The Hunt/Thunder) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `122301`, `122302`, `122303`,
+`122304`, `122306`, `122307`; ranks E1–E6; bonus Nightfeather/Daggerhold/Vengewise.
+
+Engine: `src/core/kits/hunt.ts` (`mozeKit`). Regression: `tests/regression/moze.ts`.
+
+### Raw → engine
+
+- Basic `122301` L10 = `140%` ATK; engine matches after target fix.
+- Skill `122302` L10 = `150%` ATK, 3 hits `15/15/70`, Charge `9`; engine matches.
+- Ultimate `122303` L10 = `270%` ATK + one Talent FUA; engine uses `talent` FUA
+  after the ultimate hit, retargeting if the chosen enemy died.
+- Talent `122304` L10 = `30%` Additional DMG on Prey, consume 1 Charge, every
+  `3` Charge → 1 FUA at `160%` ATK over 6 hits (`8×5 + 60`); engine matches.
+- E1 `+20` Energy start and `+2` Energy per Additional; E2 Prey takes `+40%`
+  CRIT DMG from allies; E4 Ultimate `+30%` DMG for 2t; E6 FUA multiplier `+25%`.
+- A1 Nightfeather: +1 SP after Talent FUA, once per turn; A2 Daggerhold:
+  `+20%` advance when Departed ends and `+30%` at wave start; A3 Vengewise:
+  Ultimate counts as FUA and Prey takes `+25%` FUA DMG.
+- Technique `122307` = `+30%` DMG for 2t at battle start.
+
+### Fixed
+
+- Moze's Basic ignored the action target and always hit `enemies[0]`; now uses
+  `manualTarget`, so Auto-Battle/UI target choice reaches the kit.
+
+### Remaining gaps
+
+- E4 is added after the Ultimate hit, so the Ultimate itself does not receive
+  its own `+30%`. Raw wording can be read either way.
+- Talent Prey triggers filter `attacker.kind === 'char'`; memosprite/summon
+  attacks do not count as “ally” attacks for Moze's Additional/FUA cascade.
+- E2 is modeled as a target-side `critDmgTaken` buff on the Prey; numerically
+  equivalent for ally attacks, but not an attacker-conditional stat.
+
+## C45 — March 7th • The Hunt (The Hunt/Imaginary) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `122401`, `122402`, `122403`,
+`122404`, `122406`, `122407`, `122408`; ranks E1–E6; bonus Swan Soar/Filigree/
+Tide Tamer.
+
+Engine: `src/core/kits/hunt.ts` (`march7thTheHuntKit`). Regression:
+`march7th.ts` + `march7th-technique.ts` (18/18).
+
+### Raw → engine
+
+- Basic `122401` L10 = `140%` ATK, 2 hits `40/60`, +1 Charge; engine matches.
+- Skill `122402` L10 = Shifu SPD `+10%`; striker Paths add `20%` ATK Additional
+  per Basic/Enhanced hit, support Paths add `100%` Toughness Reduction.
+- Ultimate `122403` L10 = `240%` ATK, next Enhanced Basic `+2` initial hits and
+  `+20%` extra-hit chance.
+- Talent `122404` L10 = 7 Charge, Ascended DMG `+80%`, cap `10`; Enhanced
+  Basic consumes 7 Charge and locks Skill.
+- Enhanced Basic `122408` L10 = 3 initial hits at `112%` ATK, `60%` chance for
+  up to 3 extra hits.
+- E1 Shifu on field → March `+10%` SPD; E2 Shifu Basic/Skill → `60%` FUA +
+  Path effect +1 Charge once per turn; E4 turn-start `+5` Energy; E6 next
+  Enhanced Basic `+50%` CRIT DMG.
+- A1 Swan Soar = `25%` advance at battle start; A2 Filigree = can reduce
+  Toughness through Shifu's Type and trigger Imaginary Break; A3 Tide Tamer =
+  Shifu `+60%` CRIT DMG / `+36%` Break Effect 2t after Enhanced Basic.
+
+### Fixed
+
+- Ultimate, Basic, and Enhanced Basic ignored the action target and always hit
+  `enemies[0]`. They now use `manualTarget`, so Auto-Battle/UI target choice is
+  honored.
+- `shifuOf` no longer returns a dead Shifu, and `onAllyDeath` refreshes E1
+  immediately when Shifu dies instead of waiting for March's next turn.
+
+### Remaining gaps
+
+- E2’s “once per turn” gate uses the global `sim.battleTurn`, not an explicit
+  Shifu-turn or March-turn ownership model.
+- Enhanced Basic’s extra-hit loop makes independent `60%` rolls up to 3; raw
+  does not state whether the additional hits are independent or one capped roll.
+- A2 Filigree is represented by `pierceRatio` when the target is weak to
+  Shifu’s Type; the Imaginary Break itself follows the engine’s normal Break
+  element, not a dedicated Filigree break object.
+
+## C46 — Fugue (Nihility/Fire) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `122501`, `122502`, `122503`,
+`122504`, `122506`, `122507`, `122508`; ranks E1–E6; bonus Verdantia
+Renaissance/Sylvan Enigma/Phecda Primordia.
+
+Engine: `src/core/kits/nihility.ts` (`fugueKit`). Verification:
+`fugue / skill` and `fugue / eidolons` fixtures.
+
+### Raw → engine
+
+- Basic `122501` L10 = `140%` ATK; Enhanced Basic `122508` = `140%` primary /
+  `70%` adjacent, cannot recover SP.
+- Skill `122502` L10 = Foxian Prayer `+30%` Break Effect / weakless Toughness
+  `50%`, Torrid Scorch `3` turns, 100% base chance for DEF `−18%` for 2 turns.
+- Ultimate `122503` L10 = `200%` AoE, 5 hits `60/10/10/10/10`, ignores Weakness
+  for Toughness, Fire Break. E2 advances allies 24% and grants 3 Energy on
+  enemy Weakness Break.
+- Talent `122504` = Cloudflame Luster `40%` Max Toughness exo bar, re-Break
+  when emptied, and Super Break conversion `100%` of the attack's Toughness
+  reduction.
+- E1 Foxian Prayer `+50%` WBE; E4 `+20%` Break DMG; E6 Fugue `+50%` WBE and
+  Foxian Prayer on all allies while Torrid Scorch is active.
+- A1 Verdantia Renaissance: ally Weakness Break delays victim `15%`;
+  A2 Sylvan Enigma `+30%` Break Effect and first Skill restores 1 SP;
+  A3 Phecda Primordia ally Break Effect stacks on Break.
+
+### Fixed
+
+- `Fiery Caress` used the same unconditional `sim.gainSp(1)` as Radiant
+  Streak. SP recovery now happens only on the non-enhanced Basic, matching
+  “Enhanced Basic ATK cannot recover Skill Points.”
+- Basic/Enhanced Basic ignored `action.targetId`; now use `manualTarget`.
+- A1 Verdantia Renaissance delay was missing from `onBreak`; ally breaks now
+  delay the victim by 15%.
+- E6’s own `+50%` Weakness Break Efficiency was missing; added a permanent
+  self `wbe` buff at battle start.
+
+### Remaining gaps
+
+- E2 excludes Fugue herself from the 24% advance because advancing during her
+  own turn would be wiped; raw says “all allies,” which may include her.
+- Foxian Prayer and Torrid Scorch are tracked separately (`fox_prayer` buff
+  turns vs `rt.scorch`); if one is removed early, the other is not always
+  removed immediately, although the raw notes say either removal clears both.
+- Ultimate Toughness reduction uses a flat `30` per enemy; raw gives hit
+  distribution but not an explicit total toughness number in the dataset.
+
+## C47 — Gallagher (Abundance/Fire) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `130101`, `130102`, `130103`,
+`130104`, `130106`, `130107`, `130108`; ranks E1–E6; bonus Novel
+Concoction/Organic Yeast/Bottoms Up.
+
+Engine: `src/core/kits/abundance.ts` (`gallagherKit`). Regression:
+`tests/regression/gallagher.ts` (3/3).
+
+### Raw → engine
+
+- Basic `130101` L10 = `140%` ATK, 2 hits `50/50`; engine matches.
+- Skill `130102` L10 = flat heal `1600`, plus Novel Concoction `50%` of Break
+  Effect capped at `75%`.
+- Ultimate `130103` L10 = `150%` AoE, Besotted `2` turns (E4 `3`), next Basic
+  enhanced to Nectar Blitz.
+- Talent `130104` L10 = Besotted `+12%` Break DMG taken and attacking ally
+  healed `640`.
+- Technique `130107` = Besotted `2` turns + `50%` ATK AoE.
+- Nectar Blitz `130108` = `350%` ATK over 3 hits `25/15/60`, target ATK `−19%`
+  for 2 turns.
+- E1 `+20` Energy / `+50%` Effect RES at battle start; E2 Skill dispels 1 debuff
+  and grants `+30%` Effect RES 2t; E6 `+20%` Break Effect and `+20%` WBE.
+- A1 healing bonus from Break Effect; A2 Ultimate advances Gallagher `100%`;
+  A3 Nectar Blitz on Besotted also heals teammates.
+
+### Fixed
+
+- E6 only granted `+20%` Break Effect in the persistent stat layer; the `+20%`
+  WBE was only passed as a per-hit `wbeBonus`. It now lives as a proper `wbe`
+  buff, with the per-hit duplicate removed.
+- Gallagher Basic/Nectar Blitz ignored `action.targetId`; they now use
+  `manualTarget`, so UI/Auto-Battle target choice is honored.
+
+### Remaining gaps
+
+- A2 “advances action by 100%” is modeled as `grantExtraTurn`, not a pure AV
+  advance, because an advance during Gallagher's own turn would be wiped by
+  end-of-turn rebasing.
+- Besotted is one shared buff id; reapplying from Technique/Ultimate refreshes
+  the same state rather than tracking separate sources.
+- The Talent heal uses Gallagher's Outgoing-Healing bonus and flat payload; raw
+  does not specify whether the 640 is affected by the target's Incoming Healing.
+
+## C48 — Argenti (Erudition/Physical) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `130201`, `130202`, `130203`,
+`130204`, `130206`, `130207`, `130214`; ranks E1–E6; bonus
+Piety/Generosity/Courage.
+
+Engine: `src/core/kits/erudition.ts` (`argentiKit`). No dedicated regression
+suite was found.
+
+### Raw → engine
+
+- Basic `130201` L10 = `140%` ATK; engine matches.
+- Skill `130202` L10 = `120%` AoE.
+- Ultimate `130203` costs `90`, L10 `160%` AoE. Enhanced `130214` costs `180`,
+  `280%` AoE + six `95%` random hits.
+- Talent `130204` L10 = `+3` Energy and one Apotheosis stack per enemy hit,
+  CRIT Rate `+2.5%` per stack, cap `10` (E4 cap `12`).
+- Technique `130207` = `80%` ATK AoE + `15` Energy at battle start.
+- E1 Apotheosis also gives `+4%` CRIT DMG per stack; E2 3+ enemies → `+40%` ATK
+  1t after Ultimate; E4 starts with 2 Apotheosis and cap +2; E6 Ultimate ignores
+  `30%` DEF.
+- A1 Piety `+1` Apotheosis at turn start; A2 Generosity `+2` Energy on enemy
+  entry; A3 Courage `+15%` DMG to enemies at `≤50%` HP.
+
+### Fixed
+
+- Piety was applied both in `onStart` and in `onTurnStart`, giving Argenti one
+  extra Apotheosis stack before his first turn. `onStart` now only seeds E4’s
+  battle-start 2 stacks; Piety is applied at turn start.
+
+### Remaining gaps
+
+- Apotheosis CRIT Rate / E1 CRIT DMG buffs are refreshed at turn start; stacks
+  gained mid-action do not retroactively change the current attack’s CRIT stats.
+- Technique Daze (enemies not actively attacking before combat) is not modeled;
+  only the battle-start AoE and Energy are applied.
+- E2 is added after the Ultimate’s damage, so the Ultimate itself does not gain
+  its own `+40%` ATK.
+
+## C49 — Ruan Mei (Harmony/Ice) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `130301`, `130302`, `130303`,
+`130304`, `130306`, `130307`; ranks E1–E6; bonus Inert
+Respiration/Days Wane/Candle Lights.
+
+Engine: `src/core/kits/harmony.ts` (`ruanmeiKit`). Verification:
+`ruanmei / skill` fixtures.
+
+### Raw → engine
+
+- Basic `130301` L10 = `140%` ATK.
+- Skill `130302` L10 = ally DMG `+32%` and WBE `+50%` for 3 turns; A3 Candle
+  Lights adds up to `+36%` from Break Effect over 120%.
+- Ultimate `130303` L10 = Zone 2 turns, `+25%` All-Type RES PEN, Thanatoplum
+  Rebloom on attacks; E6 adds 1 turn and `+200%` Talent Break multiplier.
+- Talent `130304` L10 = teammates `+10%` SPD and ally Break deals `120%` of Ruan
+  Mei Ice Break DMG.
+- Technique `130307` auto-triggers the Skill for free and grants its Energy.
+- E1 Zone → allies ignore 20% DEF; E2 allies `+40%` ATK vs Broken; E4 Break →
+  Ruan Mei `+100%` Break Effect 3t.
+- A1 all allies `+20%` Break Effect; A2 `+5` Energy at turn start; A3 Candle
+  Lights as above.
+
+### Fixed
+
+- E1’s `20%` DEF ignore was attached to **enemy** buffs (`rm_e1` on targets),
+  where `defMultiplier` never reads it. It is now an ally `defIgnore` buff while
+  the Zone is active and is cleared with the Zone.
+
+### Remaining gaps
+
+- Overtone’s `rm_overtone_*` buffs expire on the ally turn clock while
+  `ctx.overtoneTurns` ticks on Ruan Mei’s turn; the two can desync by one turn.
+- Technique’s SU/DU-only weakness/Toughness clauses are intentionally not
+  modeled.
+- Zone removal on Ruan Mei’s death is handled only by normal buff expiry; there
+  is no dedicated owner-death cleanup hook for `rm_field` / `rm_e1`.
+
+## C50 — Aventurine (Preservation/Imaginary) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `130401`, `130402`, `130403`,
+`130404`, `130406`, `130407`; ranks E1–E6; bonus Leverage/Hot Hand/Bingo!.
+
+Engine: `src/core/kits/preservation.ts` (`aventurineKit`). Verification:
+`aventurine / skill` fixtures.
+
+### Raw → engine
+
+- Basic `130401` scales from DEF and deals `140%` DEF; E2 reduces target All-RES
+  `12%` for 3 turns.
+- Skill `130402` L10 = shield `24%` DEF + `320` for 3 turns, repeated grants
+  stack up to `200%` of the Skill shield.
+- Ultimate `130403` L10 = random `1..7` Blind Bet, Unnerved `+15%` CRIT DMG taken
+  for 3 turns, `270%` DEF Imaginary damage.
+- Talent `130404` L10 = FW Effect RES `+50%`, `+1` Blind Bet on attacked FW
+  allies (Aventurine gets an extra `+1`), 7 Blind Bet → 7 hits of `25%` DEF,
+  Toughness `10/3` each, cap `10`.
+- E1 Ult shields allies and gives FW `+20%` CRIT DMG; E4 FUA first gives
+  `+40%` DEF 2t and `+3` hits; E6 `+50%` DMG per shielded teammate, cap `150%`.
+- A1 Leverage: `+2%` CRIT per 100 DEF above 1600, cap `48%`; A2 Hot Hand
+  battle-start shield; A3 Bingo `7.2%` DEF + `96` shield after Talent FUA.
+
+### Fixed
+
+- No code change required in this pass; multipliers, Blind Bet flow, FW
+  stacking, E2/E4/E6, and A1/A2/A3 matched the raw data.
+
+### Remaining gaps
+
+- A1 Leverage is snapshotted at battle start from `eff(u).def`; later DEF buffs
+  (Technique, Skill, E4) do not update the CRIT Rate share.
+- Talent’s “resist Crowd Control” once every 2 turns is modeled only as FW
+  Effect RES; no explicit CC immunity/cooldown state exists.
+- E6 is refreshed on Aventurine’s turn start; shield gains/losses between turns
+  do not immediately change the damage bonus.
+
+## C51 — Dr. Ratio (The Hunt/Imaginary) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `130501`, `130502`, `130503`,
+`130504`, `130506`, `130507`; ranks E1–E6; bonus Summation/Inference/Deduction.
+
+Engine: `src/core/kits/hunt.ts` (`dr_ratioKit`). Verification:
+`dr_ratio / eidolons` fixtures.
+
+### Raw → engine
+
+- Basic `130501` L10 = `140%` ATK.
+- Skill `130502` L10 = `150%` ATK; Summation `+2.5%` CR / `+5%` CD per target
+  debuff, cap 6; Inference 100% base chance `−10%` Effect RES 2t.
+- Ultimate `130503` L10 = `240%` ATK, Wiseman’s Folly 2 triggers (E6 3).
+- Talent `130504` L10 = Skill FUA chance `40% + 20%` per debuff, `270%` ATK FUA,
+  random retarget if the original target dies.
+- E1 Summation cap +4 and 4 battle-start stacks; E2 FUA per-debuff Additional
+  `20%` ATK max 4; E4 FUA `+15` Energy; E6 Wiseman +1 and FUA `+50%`.
+- A1 Summation; A2 Inference; A3 Deduction `+10%` per debuff at `≥3`, cap `50%`.
+
+### Fixed
+
+- `debuffCount` used a narrow stat allowlist, missing `debuff: true` states and
+  negative `resAll` / `atkPct`. It now counts the explicit debuff flag plus the
+  existing stat patterns, so Summation/Inference/E2/Deduction and Wiseman
+  targeting see the full debuff count.
+
+### Remaining gaps
+
+- “Debuff” is still inferred from `buff.debuff` plus selected stat shapes; a
+  future debuff that marks neither will be missed.
+- Deduction is applied as a temporary `dmgAll` buff around each damage action,
+  not as a permanent per-target conditional stat.
+- Wiseman’s Folly consumes one charge per ally attack, but the engine does not
+  model the exact “most recent Ultimate target” replacement ordering beyond the
+  stored target id.
+
+## C52 — Sparkle (Harmony/Quantum) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `1130601`, `1130602`,
+`1130603`, `1130604`, `1130606`, `1130607`; ranks E1–E6; bonus
+Almanac/Artificial Flower/Nocturne.
+
+Engine: `src/core/kits/harmony.ts` (`sparkleKit`). Regression:
+`tests/regression/sparkle.ts` (4/4).
+
+### Raw → engine
+
+- Basic `1130601` L10 = `140%` ATK; A1 Almanac adds `+10` Energy.
+- Skill `1130602` L10 = target CRIT DMG `24%` of Sparkle CD + `45%` for 2t,
+  advance `50%`; self does not advance.
+- Ultimate `1130603` L10 = recover `6` SP (E4 `7`), overflow Mask cap `10`,
+  Cipher 3t.
+- Talent `1130604` L10 = max SP `+2` (E4 `+3`), Figment `+4%` DMG taken per
+  consumed SP, 2t, cap 3.
+- Technique `1130607` = `+3` SP / `+20` Energy.
+- E1 Cipher `+40%` ATK and Sparkle `+15%` SPD; E2 Figment `−10%` DEF per stack;
+  E4 Ult `+1` SP and max SP `+1`; E6 Skill CD `+30%` of Sparkle CD and spreads
+  the CD boost to all Cipher allies.
+- A2 Artificial Flower: 3+ SP in one turn makes the next Skill free; A3 Nocturne
+  all allies `+45%` ATK and CD holders `+10%` RES PEN.
+
+### Fixed
+
+- E6’s Cipher spread checked the stale marker `cipher_dmg`; it now checks
+  `sparkle_cipher`, so Skill CD bonus actually spreads to Cipher allies.
+- Basic now uses `manualTarget` instead of always hitting the first enemy.
+
+### Remaining gaps
+
+- Figment is a shared enemy debuff refreshed by SP spends; the engine does not
+  distinguish separate Figment instances from different skill/ult applications.
+- E6’s Ult spread copies the Skill CD buff from one holder to Cipher allies, but
+  the exact “single ally who benefits” choice when several holders exist is
+  implementation-defined.
+- Damage-taken Figment and E2 DEF reduction are stored as target debuffs, not as
+  attacker-conditional Sparkle auras.
+
+## C53 — Black Swan (Nihility/Wind) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `1130701`, `1130702`,
+`1130703`, `1130704`, `1130706`, `1130707`; ranks E1–E6; bonus Viscera’s
+Disquiet/Goblet’s Dredges/Candleflame’s Portent.
+
+Engine: `src/core/kits/nihility.ts` (`blackswanKit`). Regression:
+`blackswan.ts` + DoT suites (26/26).
+
+### Raw → engine
+
+- Basic `1130701` L10 = `140%` ATK.
+- Skill `1130702` L10 = `90%` primary/adjacent, 100% base chance DEF `−20.8%`
+  for 3 turns.
+- Ultimate `1130703` L10 = `120%` AoE, Epiphany `+25%` DMG taken, 2 turns;
+  Arcana infliction gets a `50%` extra-stack chance and does not halve during
+  Epiphany.
+- Talent `1130704` L10 = Arcana `240%` ATK + `12%` per stack, cap 50, Wind DoT,
+  ignores 20% DEF, adjacent splash at `180%` ATK.
+- Technique `1130707` = 150% base chance, chained at 50% per success.
+- E1 DoT-state RES `−25%` per corresponding element; E2 entering enemies get 30
+  Arcana; E4 Epiphany `+20%` DMG taken and `+8` Energy on Arcana turn/kill; E6
+  cap `+30`, teammate attacks 65% 1 Arcana, inflicts one extra stack.
+- A1 Black Swan attacks → 65% 5 Arcana; A2/A3 DEF shred and EHR→DMG aura.
+
+### Fixed
+
+- E1 used a `vuln` increase, but raw says the corresponding RES is reduced.
+  It now applies `resRed:<elem>` `25%`.
+- Skill applied A1/Goblet Arcana/DEF shred to **all** living enemies; now only
+  the primary and adjacent Blast targets.
+- Arcana’s adjacent splash applied Wind DoT to every other enemy; now only the
+  two adjacent enemies around the Arcana target.
+
+### Remaining gaps
+
+- Arcana is one DoT kind; “also considered Wind Shear/Bleed/Burn/Shock” is
+  approximated in E1 only, not as synthetic DoT statuses for other checks.
+- A2/E2 combat-entry Arcana and A6 EHR→DMG are applied only at battle start /
+  onStart, not to later-wave enemies dynamically.
+- E4’s “start of every turn” Energy is tied to an Arcana tick; an Epiphany target
+  without Arcana does not grant it.
+
+## C54 — Acheron (Nihility/Thunder) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `130801`, `130802`, `130803`,
+`130804`, `130806`, `130807`, `130814`, `130815`, `130816`, `130817`; ranks
+E1–E6; bonus Red Oni/The Abyss/Thunder Core.
+
+Engine: `src/core/kits/nihility.ts` (`acheronKit`). Verification:
+`acheron / skill`, `acheron / eidolons`, `acheron / technique`.
+
+### Raw → engine
+
+- Basic `130801` L10 = `140%` ATK, +1 SD.
+- Skill `130802` L10 = `160%` main / `60%` adjacent, 4 hits `10/10/10/70`,
+  +1 SD, +1 CK.
+- Ultimate `130803` = 3 Rainblade + Stygian Resurge; CK removal bursts,
+  All-Type RES down during the Ult.
+- Talent `130804` L10 = SD cap `9`; debuff infliction by any unit → +1 SD/CK;
+  defeated enemy CK transfers to the most-stacked enemy.
+- Technique `130807` = 200% ATK wave-start AoE, Toughness pierce; after Ult,
+  +1 SD +1 CK.
+- E1 `+18%` CRIT Rate vs debuffed; E2 `+1` SD/CK at turn start and lowers Abyss
+  requirement; E4 enemies take `+8%` Ult DMG; E6 `+20%` Ult RES PEN, Basic/Skill
+  count as Ult DMG and pierce Toughness.
+- A1 Red Oni 5 SD/CK start; A2 The Abyss `115%/160%`; A3 Thunder Core.
+
+### Fixed
+
+- Crimson Knot transfer on enemy death was missing. `setCK` now mirrors stacks
+  into `rt.achCk` and `onKill`/`onAllyKill` transfer them to the most-stacked
+  living enemy.
+- Quadrivalent Ascendance’s post-Ult `+1 SD +1 CK` was missing; added behind
+  `ctx.achTech`.
+- E6 Basic/Skill now carry `also: ['ult']` and `pierceRatio: 1`, matching
+  “considered Ultimate DMG and reduce Toughness regardless of Weakness.”
+
+### Remaining gaps
+
+- E1 `+18%` CRIT Rate is flattened as always-on, not gated on the target being
+  debuffed.
+- A3 Thunder Core stack refresh/expiry uses a 3-turn buff; the dataset does not
+  state the exact turn ownership.
+- Technique’s overworld instant-kill / no-enemy clause is not modeled.
+
+## C55 — Robin (Harmony/Physical) — reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `130901`, `130902`, `130903`,
+`130904`, `130906`, `130907`; ranks E1–E6; bonus Coloratura
+Cadenza/Impromptu Flourish/Sequential Passage.
+
+Engine: `src/core/kits/harmony.ts` (`robinKit`). Verification:
+`robin` fixtures.
+
+### Raw → engine
+
+- Basic `130901` L10 = `140%` ATK, 3 hits `33/33/34`.
+- Skill `130902` L10 = team DMG `+50%` for 3 turns, ticking on Robin.
+- Ultimate `130903` L10 = Concerto, ATK `+22.8%` of Robin ATK + `200`, ally
+  immediate actions, Additional DMG `120%` ATK with fixed `100%` CRIT / `150%`
+  CRIT DMG, SPD-90 countdown.
+- Talent `130904` L10 = team CRIT DMG `+20%`, Robin `+2` Energy per ally attack.
+- Technique `130907` = `+5` Energy at each wave; A1 advance `25%`; A2 FUA CRIT
+  DMG `+25%`; A3 Skill `+5` Energy.
+- E1 Concerto RES PEN `24%`; E2 SPD `16%` and Talent +1 Energy; E4 CC dispel +
+  Effect RES `50%`; E6 first 8 Additional DMG procs gain `+450%` CRIT DMG.
+
+### Fixed
+
+- Basic now uses `manualTarget` instead of always lowest-HP enemy.
+
+### Remaining gaps
+
+- Concerto Additional DMG uses the first hit’s target for a multi-target attack
+  rather than a random enemy hit by that attack.
+- Robin’s Concerto CC immunity is a no-op because the sim has no ally CC state
+  to suppress.
+- Technique’s overworld dimension/taunt behavior is not modeled; only the
+  per-wave Energy is applied.
+
+## C56 - Firefly (Destruction/Fire) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `1131001`, `1131002`,
+`1131003`, `1131004`, `1131006`, `1131007`, `1131008`, `1131009`; ranks
+E1-E6; bonus Module alpha/beta/gamma.
+
+Engine: `src/core/kits/destruction.ts` (`fireflyKit`). Verification:
+`firefly`, `break-effect`.
+
+### Raw -> engine
+
+- Basic `1131001` L10 = `140%` ATK, +20 Energy.
+- Skill `1131002` L10 = consume `40%` max HP, deal `200%` ATK, restore
+  `65%` max Energy, advance next action `25%`.
+- Ultimate `1131003` L10 = Complete Combustion: enhanced Basic/Skill,
+  `+20%` Break DMG, SPD `+60`, countdown SPD `70`, +5 Energy.
+- Talent `1131004` L10 = HP-scaled DMG reduction, `+30%` at low HP;
+  dispel all debuffs when Energy reaches max.
+- Enhanced Basic `1131008` L10 = `#1` ATK Fire DMG, heal `20%` max HP,
+  no Energy.
+- Enhanced Skill `1131009` L10 = main `#5 x BE + #1%`, adjacent
+  `#6 x BE + #2%`, BE cap `360%`, heal `25%` max HP, Fire Weakness on
+  primary and adjacent for 2 turns.
+- Technique `1131007` = wave-start Fire Weakness for 2 turns + `200%` ATK AoE.
+- E1 Enhanced Skill free and ignores `15%` DEF; E2 extra turn on CC
+  kill/break; E4 `+50%` Effect RES in CC; E6 `+50%` WBE, `+20%` Fire RES PEN.
+- Modules: alpha `+25%` BE in CC + countdown delay; beta Super Break vs
+  broken; gamma BE from ATK above 1800.
+
+### Fixed
+
+- Enhanced Skill applied Fire Weakness to every living enemy. Now only the
+  primary and its adjacent enemies, matching Blast.
+- `ccAttack` applied adjacent damage to every non-primary enemy. Now only
+  the primary and immediate neighbours.
+- E1 `15%` DEF ignore was attached to enemy targets, where the damage
+  pipeline does not read it. Moved to Firefly's attacker buff for the attack.
+- Module alpha countdown delay on a CC-state Weakness Break was missing.
+  Added `10%` delay, capped at 3 per Complete Combustion.
+
+### Remaining gaps
+
+- Skill `25%` action advance is applied during Firefly's own turn, so it is
+  lost when the timeline resets her AV. Raw advances the next action.
+- E2 extra-turn gate is approximated with a per-turn flag; nested extra-turn
+  and kill-vs-break source ordering are not independently tracked.
+- Technique overworld behaviour is not modeled; only wave-start Weakness and
+  AoE damage are applied.
+## Gap-closure pass - 2026-12-04
+
+Closed the concrete gaps that had a direct engine fix:
+
+- C36 DHIL: A6 is now a real target-conditional `critDmgVsWeak:Imaginary`
+  bonus instead of always-on CRIT DMG. E2 and any own-turn 100% advance now
+  defer to `pendingAdvancePct` and land on the next action after AV rebase.
+- C42 Yunli E6 no longer triggers on an action-locked enemy turn that is
+  skipped before an ability is used.
+- C46 Fugue: E2 now advances Fugue herself too (deferred to her next action).
+  Foxian Prayer and Torrid Scorch are removed together when either expires.
+- C49 Ruan Mei: death now removes the Zone, E1 DEF ignore, Talent SPD, A2 BE,
+  and E2 ATK auras.
+- C53 Black Swan: E4 start-of-turn Energy now fires for any Epiphany target,
+  not only on an Arcana tick. A4/E2 entry effects re-apply to enemies in later
+  waves.
+- C54 Acheron: E1 is now `critRateVsDebuffed`, real conditional CRIT Rate.
+- C56 Firefly: Enhanced Skill Blast no longer hits every living enemy; E1 DEF
+  ignore sits on the attacker; Module alpha countdown delay is implemented;
+  the 25% next-action advance is deferred and lands after AV rebase.
+
+### Remaining structural gaps
+
+These need a broader model change or the raw text is ambiguous; they stay
+documented rather than silently approximated further:
+
+- Dynamic Break-Effect-to-DMG/stat conversions: Xueyi A1, Lingsha A1.
+- Attacker-conditional stats not yet generalized: Aventurine A1 snapshot,
+  Dr. Ratio Deduction model, Sparkle target-side auras.
+- Buff duration ownership: Huohuo Tailwind same-turn tick, Ruan Mei Overtone
+  source/holder desync.
+- Ambiguous raw ordering: Hanya Sanction same attack, Moze/Argenti E4/E2
+  self-buff timing, March 7th enhanced-hit roll model.
+- Multi-instance/source fidelity: Sparkle Figment instances, Fugue Besotted
+  shared source, Black Swan synthetic DoT statuses.
+- System not present: ally CC immunity (Robin Concerto), overworld-only
+  Technique clauses, SU/DU-only clauses, Aventurine CC cooldown.

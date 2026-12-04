@@ -562,7 +562,17 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   // --- 6 relic/planar piece editors (SAME widget as the battle page).
     // `persistPieces` fires on every mutation (incl. the split) → store + live restat.
     const persistPieces = () => {
-      patch({ pieces: view.pieces.map(pieceOf) })
+      const pieceRows = view.pieces.map(pieceOf)
+      const relicRows = pieceRows.filter(p => p.slot !== 'sphere' && p.slot !== 'rope' && !!p.setId)
+      const relicIds = [...new Set(relicRows.map(p => p.setId))]
+      const primary = relicRows.find(p => p.slot === 'head')?.setId ?? relicIds[0] ?? ''
+      const secondary = relicIds.find(id => id !== primary) ?? primary
+      const planar = pieceRows.find(p => p.slot === 'sphere')?.setId
+        ?? pieceRows.find(p => p.slot === 'rope')?.setId
+        ?? ''
+      // Keep the row-level plan in sync with the per-piece editors: the simulation summary
+      // reads relic1/relic2/planar and must not keep showing the auto-set after a manual change.
+      patch({ pieces: pieceRows, relic1: primary, relic2: secondary, planar })
       view.refresh()
     }
     const pieces = buildPieceEditors(persistPieces, () => liveRow().kitId)

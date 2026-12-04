@@ -308,6 +308,29 @@ export function supportSummaryParts(action: CombatActionRecord): Array<{ label: 
   ]
 }
 
+export interface DamageRow {
+  name: string
+  damage: number
+  sourceId?: string
+}
+
+export function damageRows(sim: Simulator): DamageRow[] {
+  const rows = new Map<string, DamageRow>()
+  for (const [id, damage] of sim.ownerDamage) {
+    rows.set(id, { name: sim.roster.find(u => u.id === id)?.name ?? id, damage, sourceId: id })
+  }
+  for (const [account, value] of sim.accounts) {
+    if (!account.startsWith('ENEMY ')) continue
+    const name = account.slice('ENEMY '.length)
+    const unit = sim.roster.find(u => u.side === 'enemy' && u.name === name)
+    const key = unit?.id ?? `enemy:${name}`
+    const row = rows.get(key)
+    if (row) row.damage += value.total
+    else rows.set(key, { name, damage: value.total, sourceId: unit?.id })
+  }
+  return [...rows.values()].filter(row => row.damage > 0)
+}
+
 export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string }> {
   const byElement = new Map<string, number>()
   for (const hit of action.attacks.flatMap(a => a.hits)) {
@@ -998,11 +1021,18 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
             slotEl.append(coneRow)
           }
 
-          if (slot.relic1 || slot.relic2 || slot.planar) {
+          const pieceRows = slot.pieces ?? []
+          const relicPieceIds = [...new Set(pieceRows
+            .filter(p => p.slot !== 'sphere' && p.slot !== 'rope' && !!p.setId)
+            .map(p => p.setId))]
+          const relicIds = relicPieceIds.length ? relicPieceIds : [slot.relic1, slot.relic2].filter(Boolean)
+          const planarPieceId = pieceRows.find(p => p.slot === 'sphere')?.setId
+            ?? pieceRows.find(p => p.slot === 'rope')?.setId
+          const planarIds = planarPieceId ? [planarPieceId] : (slot.planar ? [slot.planar] : [])
+          if (relicIds.length || planarIds.length) {
             const relicsEl = el('div', 'simSlotRelics')
-            if (slot.relic1) relicsEl.append(gearBadge('relic', slot.relic1))
-            if (slot.relic2) relicsEl.append(gearBadge('relic', slot.relic2))
-            if (slot.planar) relicsEl.append(gearBadge('planar', slot.planar))
+            for (const id of [...new Set(relicIds)]) relicsEl.append(gearBadge('relic', id))
+            for (const id of [...new Set(planarIds)]) relicsEl.append(gearBadge('planar', id))
             slotEl.append(relicsEl)
           }
         }
@@ -1200,26 +1230,23 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     thead.innerHTML = '<tr><th>Персонаж</th><th>Урон</th><th>Доля</th><th>Действий</th></tr>'
     dmgTable.append(thead)
     const tbody = el('tbody')
-    const totalDmg = [...sim.ownerDamage.values()].reduce((a, b) => a + b, 0)
-    for (const [ownerId, dmg] of sim.ownerDamage) {
-      const unit = sim.roster.find(u => u.id === ownerId)
-      const name = unit?.name ?? ownerId
-      const row = el('tr')
+    const rows = damageRows(sim)
+    const totalDmg = rows.reduce((sum, row) => sum + row.damage, 0)
+    for (const row of rows) {
+      const tr = el('tr')
       const nameCell = el('td')
-      nameCell.textContent = name
+      nameCell.textContent = row.name
       const dmgCell = el('td')
-      dmgCell.textContent = Math.round(dmg).toLocaleString()
+      dmgCell.textContent = Math.round(row.damage).toLocaleString()
       const shareCell = el('td')
-      shareCell.textContent = totalDmg > 0 ? ((dmg / totalDmg) * 100).toFixed(1) + '%' : '0%'
-      // Action count from CombatActionRecord
-      let actionCount = 0
-      for (const action of combatActions) {
-        if (action.sourceId === ownerId) actionCount++
-      }
+      shareCell.textContent = totalDmg > 0 ? ((row.damage / totalDmg) * 100).toFixed(1) + '%' : '0%'
+      const actionCount = row.sourceId
+        ? combatActions.filter(action => action.sourceId === row.sourceId).length
+        : combatActions.filter(action => action.sourceName === row.name).length
       const attacksCell = el('td')
       attacksCell.textContent = actionCount.toString()
-      row.append(nameCell, dmgCell, shareCell, attacksCell)
-      tbody.append(row)
+      tr.append(nameCell, dmgCell, shareCell, attacksCell)
+      tbody.append(tr)
     }
     dmgTable.append(tbody)
     dmgSection.append(dmgTable)
@@ -1286,7 +1313,9 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const hitEl = el('div', 'simInspectorHit')
       const header = el('div', 'simInspectorHitHeader')
       const target = el('span', 'simInspectorHitTarget')
-      target.textContent = (sim.roster.find(u => u.id === hit.targetId)?.name ?? hit.targetName) || hit.targetId
+      const targetName = (sim.roster.find(u => u.id === hit.targetId)?.name ?? hit.targetName) || hit.targetId
+      const labelledHit = (hit.attackType === 'dot' || hit.attackType === 'break' || hit.attackType === 'superbreak') && hit.label
+      target.textContent = labelledHit ? `${hit.label} · ${targetName}` : targetName
       const damage = el('span', 'simInspectorHitDamage')
       damage.textContent = hit.damage.toLocaleString()
       if (hit.shieldDamage > 0) {
@@ -1986,6 +2015,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       addEffectSection('Дебаффы', debuffRows.filter(e => !isNeutralEffect(e) && inScope(e)), 'debuff', true)
       addEffectSection('Щиты', shieldRows.filter(inScope), 'shield')
       addEffectSection('Тики DoT', (action.effects.ticks ?? []).filter(inScope), 'dot')
+      const breakDamageRows = (action.effects.breakDamage ?? []).map(e => ({ ...e, id: e.kind, name: e.label }))
+      addEffectSection('Урон слома', breakDamageRows.filter(inScope), 'neutral')
       addEffectSection('Урон по щитам', action.effects.shieldDamage.filter(inScope), 'shield')
       addEffectSection('Лечение', action.effects.heals.filter(inScope), 'buff')
       addEffectSection('Снятие эффектов', action.effects.removals.filter(inScope), 'removal')

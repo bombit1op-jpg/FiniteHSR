@@ -427,7 +427,7 @@ export const topazKit: KitDef = {
       // PoD = most recent target; skill DMG counts as a Follow-up ATK (E1/advance gates see it via Topaz kitId)
       // 111202 Notes: 7 hits of 1/7, or 8 hits 10%x7+30% while Numby is in Windfall Bonanza
       const wind = sim.rt(nb).numby
-      sim.hit(u, target, { type: 'skill', also: ['fua'], mult: mult('topaz', 'skill', lv.skill), toughDmg: 10, label: 'Difficulty Paying?', split: wind ? [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.3] : [1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7] })
+      sim.hit(u, target, { type: 'skill', also: ['fua'], afterAttackType: 'fua', mult: mult('topaz', 'skill', lv.skill), toughDmg: 10, label: 'Difficulty Paying?', split: wind ? [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.3] : [1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7] })
       if (fw) sim.removeBuff(u, 'topaz_a4')
       return
     }
@@ -437,7 +437,7 @@ export const topazKit: KitDef = {
     const fwBasic = target.weaknesses.includes('Fire')
     if (fwBasic) sim.addBuff(u, { id: 'topaz_a4', name: 'Financial Turmoil', mods: [{ stat: 'dmgAll', value: 0.15 }], turns: 99 })
     // A2 Overdraft: Basic ATK counts as a Follow-up ATK
-    sim.hit(u, target, { type: 'basic', also: ['fua'], mult: mult('topaz', 'basic', lv.basic), toughDmg: 10, label: 'Deficit...' })
+    sim.hit(u, target, { type: 'basic', also: ['fua'], afterAttackType: 'fua', mult: mult('topaz', 'basic', lv.basic), toughDmg: 10, label: 'Deficit...' })
     if (fwBasic) sim.removeBuff(u, 'topaz_a4')
   },
 
@@ -833,25 +833,28 @@ export const feixiaoKit: KitDef = {
       if ((rt.aureus ?? 0) < AUREUS_ULT_COST) return
       rt.aureus = (rt.aureus ?? 0) - AUREUS_ULT_COST
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
-      const target = enemies[0]
+      const target = manualTarget(sim, action, enemies[0])
       // E6 Homeward: Ultimate DMG applies 20% All-Type RES PEN. resFactor reads PEN from the
       // ATTACKER, so it must sit on Feixiao (not the target) and only for the Ult's hits.
       if (eid >= 6) sim.addBuff(u, { id: 'feixiao_e6_respen', name: 'Homeward I Near (Ult RES PEN)', mods: [{ stat: 'resPenAll', value: 0.2 }], turns: Infinity })
-      // E1: each Blitz/Skyward adds one stack (+10% of the original) "used at the end" of the Ult.
+      // E1: each Blitz/Skyward adds one stack (+10% Ultimate DMG), up to 5, and later Ultimate
+      // hits of this action use the accumulated stacks.
       let stacks = 0
       for (let i = 0; i < 6; i++) {
         // Canon 122003: the mid-ult strike switches by target state — Waraxe Skyward (122009, single
         // hit) while intact, Boltsunder Blitz (122008, 2 hits 10%+90%) while Broken. Both carry the
-        // same base 36% ATK and the +15% conditional (applies either way), so the mult is fixed.
+        // same base 36% ATK and the +30% conditional (applies either way), so the mult is fixed.
         const blitzMult = mult('feixiao', 'blitz', lv.ult) + mult('feixiao', 'blitz_a2', lv.ult)
         const broken = target.broken
         const strike = broken ? 'Boltsunder Blitz' : 'Waraxe Skyward'
         sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: blitzMult, toughDmg: 5, pierceRatio: 1, wbeBonus: 1, label: strike, ...(broken ? { split: [0.1, 0.9] } : {}) })
-        stacks = Math.min(5, stacks + 1)
+        if (eid >= 1 && stacks < 5) {
+          stacks++
+          sim.addBuff(u, { id: 'feixiao_e1_ult', name: 'Skyward I Quell', mods: [{ stat: 'boost:ult', value: 0.1 }], turns: 1, stacks: 1, maxStacks: 5 })
+        }
       }
-      // E1 bonus is applied to the FINAL Ultimate DMG only (not stacked onto each strike).
-      const e1Terrasplit = eid >= 1 ? 1 + stacks * 0.1 : 1
-      sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: mult('feixiao', 'ult', lv.ult) * e1Terrasplit, toughDmg: 10, pierceRatio: 1, wbeBonus: 1, label: 'Terrasplit' })
+      sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: mult('feixiao', 'ult', lv.ult), toughDmg: 10, pierceRatio: 1, wbeBonus: 1, label: 'Terrasplit' })
+      if (eid >= 1) sim.removeBuff(u, 'feixiao_e1_ult')
       if (eid >= 6) sim.removeBuff(u, 'feixiao_e6_respen')
       sim.log(`${u.name} Ult: Terrasplit (+6 Blitz, E1 stacks ${stacks})`)
       return
@@ -932,9 +935,12 @@ function debuffCount(_sim: SimApi, target: Unit): number {
   // real debuff count on the target: DoT statuses + negative buffs + broken state
   let n = target.dots.length
   n += target.buffs.filter(b =>
+    b.debuff === true ||
     b.mods.some(m =>
       m.stat === 'defRed' || m.stat === 'spdDown' || m.stat === 'weaken' ||
       m.stat === 'dotVuln' || m.stat === 'vulnAll' || m.stat.startsWith('vuln:') || m.stat.startsWith('vulnType:') ||
+      (m.stat === 'resAll' && m.value < 0) || m.stat.startsWith('resRed:') ||
+      (m.stat === 'atkPct' && m.value < 0) ||
       (m.stat === 'effRes' && m.value < 0)))
     .length
   if (target.broken) n += 1
@@ -1224,7 +1230,7 @@ export const mozeKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', elem: 'Lightning', mult: mult('moze', 'basic', lv.basic), toughDmg: 10, label: 'Hurlthorn' })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', elem: 'Lightning', mult: mult('moze', 'basic', lv.basic), toughDmg: 10, label: 'Hurlthorn' })
   },
 
   // Talent: any ally (incl. Moze's own basic/skill) attacking Prey → Additional DMG +1 Charge spent
@@ -2075,7 +2081,7 @@ function shifuOf(sim: SimApi, m: Unit): Unit | undefined {
   const id = sim.rt(m).shifuId as string | undefined
   if (!id) return undefined
   const s = sim.find(id)
-  return s && s.kind === 'char' ? s : undefined
+  return s && s.kind === 'char' && !s.dead ? s : undefined
 }
 
 function chargeOf(sim: SimApi, m: Unit): number {
@@ -2209,6 +2215,10 @@ export const march7thTheHuntKit: KitDef = {
     if (((ctx.eidolon as number) ?? 0) >= 4) sim.gainEnergy(u, 5)
     refreshE1(sim, u)
   },
+  onAllyDeath(sim, ally, ctx) {
+    const m = sim.allies('ally').find(x => x.kitId === PID && !x.dead)
+    if (m && ally.id === (sim.rt(m).shifuId as string | undefined)) refreshE1(sim, m)
+  },
 
   decide(sim, u, ctx) {
     const rt = sim.rt(u)
@@ -2224,7 +2234,7 @@ export const march7thTheHuntKit: KitDef = {
     const lv = levelsOf(ctx)
     const rt = sim.rt(u)
     const eid = (ctx.eidolon as number) ?? 0
-    const target = enemies[0]
+    const target = manualTarget(sim, action, enemies[0])
 
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return

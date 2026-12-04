@@ -43,10 +43,24 @@ export default (): Case[] => {
   c2.energy = c2.maxEnergy
   k2.perform(ult, c2, { kind: 'ult' }, ult.rt(c2))
   k2.onAllyHit!(ult, f2, b2, 100, ult.rt(c2))
+
+  const abilityHit = prepareBattle({
+    team: [{ kitId: 'clara', stats: { hp: 20000, atk: 1500, def: 1500, spd: 90 } }],
+    enemy: { name: 'C18 Ability Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  abilityHit.initBattle()
+  const c3 = abilityHit.roster.find(u => u.kitId === 'clara')!
+  const f3 = abilityHit.livingEnemiesOf(c3)[0]
+  const beforeAbility = counterCount(abilityHit)
+  abilityHit.hit(f3, c3, { type: 'basic', mult: 1, elem: 'Physical' })
+  const abilityCounter = counterCount(abilityHit) > beforeAbility
+
   return [
     t.eq('one Counter per enemy attack on Clara', normal, 1),
     t.ok('normal Counter applies Mark of Counter', marked),
     t.eq('Ultimate enhanced Counter fires', counterCount(ult), 1),
     t.ok('enhanced Counter does not apply Mark of Counter', !ult.hasBuff(f2, 'clara_mark')),
+    t.ok('enemy ability hit through DamagePipeline triggers Counter', abilityCounter),
   ]
 }

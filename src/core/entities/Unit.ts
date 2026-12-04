@@ -36,6 +36,8 @@ export type StatKey =
   | 'dmgAll' | `dmg:${Elem}` | `boost:${DmgType}`
   | 'finalDmgBoost' // final multiplicative DMG bonus, applied AFTER the boost pool and DEF/RES/vuln/mitigation. Separate from `dmgAll`, so it multiplies instead of adding. Canonical counterpart: `StatKey.FINAL_DMG_BOOST` in hsr-optimizer. Currently only written by Anaxa E6 — the other reference writers are either ordinary boosts here or already folded into their own multiplier (Himeko Nova E2 → `ctx.mult`).
   | 'atkPctVsBroken' // ATK bonus applied only to hits vs Weakness-Broken targets (Ruan Mei E2)
+  | `critDmgVsWeak:${Elem}` // CRIT DMG bonus only vs targets Weak to this element (DHIL A6)
+  | 'critRateVsDebuffed' // CRIT Rate bonus only vs targets carrying any debuff (Acheron E1)
   | 'resPenAll' | `resPen:${Elem}`
   | 'defIgnore'
   | 'weaken'
