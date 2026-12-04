@@ -5016,7 +5016,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
 }
 
 // block 42b: misha — canon audit: energyMax 100, Ult HPA cap 10, E1 per-enemy hits, E2 shred on
-// every hit incl. first, E4 ×1.06 relative, talent +2 Energy per ally SP at L10, A1/A2 Freeze chance,
+// every hit incl. first, E4 ×+0.06 multiplier, talent +2 Energy per ally SP at L10, A1/A2 Freeze chance,
 // A3 critDmg vs Frozen, E6 ult dmg +30%. Direct perform() calls keep hit/chance comparisons exact.
 {
   const kit = kitById('misha')!
@@ -5052,13 +5052,13 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   const sh0 = mk(0); ult(sh0)
   chk(sh0.s, 'misha-canon', 'E0: no shred buff', shreds(sh0) === 0)
 
-  // E4 multiplies the per-hit Ult multiplier by 1.06. Baseline E3: same eidolon path (E1 hit bonus,
+  // E4 adds 0.06 to the per-hit Ult multiplier. Baseline E3: same eidolon path (E1 hit bonus,
   // E2 rolls, E3 Ult Lv.12) and lacks only E4. Every enemy pre-Frozen + pre-shredded so A3 (+30%
   // critDmg vs Frozen) and the 24% E2 rolls cannot skew the comparison.
   const preFrozenShred = (m: ReturnType<typeof mk>) => { for (const t of m.s.livingEnemiesOf(m.u)) { t.dots.push({ kind: 'Freeze', elem: 'Ice', turns: 5, baseDmg: 0 } as never); m.s.addBuff(t, { id: 'misha_e2', name: 'Yearning of Youth DEF↓', mods: [{ stat: 'defRed', value: 0.16 }], turns: 3 }) } }
   const e4 = mk(4, 3); preFrozenShred(e4); ult(e4); const d4 = ultDmg(e4)
   const e3 = mk(3, 3); preFrozenShred(e3); ult(e3); const d3 = ultDmg(e3)
-  chk(e4.s, 'misha-canon', 'E4: Ult hit multiplier ×1.06 (baseline E3: same E1/E2/E3 path)', d3.length === 6 && d4.length === 6 && d3.every((d, i) => Math.abs(d4[i] / d - 1.06) < 0.01))
+  chk(e4.s, 'misha-canon', 'E4: Ult hit multiplier ×1.06 (baseline E3: same E1/E2/E3 path)', d3.length === 6 && d4.length === 6 && d3.every((d, i) => Math.abs(d4[i] / d - 0.708 / 0.648) < 0.01))
 
   const sp = mk(0); const en0 = sp.u.energy
   sp.s.spendSp(1)

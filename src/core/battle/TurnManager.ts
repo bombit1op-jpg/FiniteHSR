@@ -172,9 +172,16 @@ const p = this.turnPrologue(u)
     }
 
     if (u.side === 'enemy' && u.broken) {
-      u.broken = false
-      this.s.refillToughness(u)
-      this.s.log(`.. ${u.name} recovered from Weakness Break`)
+      let keepBroken = false
+      for (const a of this.s.roster) {
+        if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
+        if (this.s.kits.get(a.kitId)?.onEnemyBreakRecover?.(this.s, a, u, this.s.rt(a))) keepBroken = true
+      }
+      if (!keepBroken) {
+        u.broken = false
+        this.s.refillToughness(u)
+        this.s.log(`.. ${u.name} recovered from Weakness Break`)
+      }
     }
     return 'go'
   }
@@ -433,14 +440,14 @@ if (u.side === 'ally') {
         if (normal.kind === 'ult') normal = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
         const normalAction = autoTargetAction(this.s, u, normal)
         const normalLabel = normalAction.kind === 'skill' ? 'SKILL' : normalAction.kind === 'enhance' ? 'ENHANCE' : 'BASIC'
-        this.s.logger.turnStart(u.name, normalAction.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp() }, u.id)
+        this.s.logger.turnStart(u.name, normalAction.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp(), ...(normalAction.abilityName ? { abilityName: normalAction.abilityName } : {}), ...(normalAction.abilityId ? { abilityId: normalAction.abilityId } : {}) }, u.id)
         this.s.log(`>>> ${u.name} [${normalLabel}] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
         this.s.performAbility(kit, u, normalAction, ctx)
         if (normalAction.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
         this.s.logger.turnEnd(u.name, normalAction.kind, u.id)
       } else {
         const label = action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : action.kind === 'assist' ? 'ASSIST' : 'BASIC'
-        this.s.logger.turnStart(u.name, action.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp() }, u.id)
+        this.s.logger.turnStart(u.name, action.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp(), ...(action.abilityName ? { abilityName: action.abilityName } : {}), ...(action.abilityId ? { abilityId: action.abilityId } : {}) }, u.id)
         this.s.log(`>>> ${u.name} [${label}] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
         this.s.performAbility(kit, u, action, ctx)
         if (action.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
@@ -786,6 +793,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     const ownerKit = this.s.kits.get(owner.kitId!)
     // Summons own their turn via their kit's onSummonTurn (Lightning-Lord, Numby, Garmentmaker, ...).
     if (ownerKit?.onSummonTurn) {
+      this.s.fireAllyMemospriteTurnStart(s)
       this.s.logger.turnStart(s.name, 'ability', { kind: s.kind, owner: owner.name, ownerId: ctx.ownerId }, s.id)
       ownerKit.onSummonTurn(this.s, s, owner, this.s.rt(owner))
       this.s.fireAllyMemospriteAct(s)

@@ -975,7 +975,7 @@ export const tribbieKit: KitDef = {
       // A2: while Zone, Tribbie MaxHP +9% of sum of all allies' MaxHP
       const sum = sim.allies('ally').filter(a => a.kind === 'char').reduce((s, a) => s + a.maxHp, 0)
       sim.removeBuff(u, 'tri_a2')
-      sim.addBuff(u, { id: 'tri_a2', name: 'Lamb Outside the Wall...', mods: [{ stat: 'hpFlat', value: sum * 0.09 }], turns: Infinity } as never)
+      sim.addBuff(u, { id: 'tri_a2', name: 'Glass Ball with Wings!', mods: [{ stat: 'hpFlat', value: sum * 0.09 }], turns: Infinity } as never)
       if (eid >= 6) talentFua(sim, u, ctx)
       sim.log(`${u.name} Ultimate: Zone (${rt.zone} turns)`)
       return
@@ -990,7 +990,7 @@ export const tribbieKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = lowestHp(sim, u)!
+    const t = manualTarget(sim, action, lowestHp(sim, u) ?? enemies[0])
     sim.hitBlast(u, t,
       { type: 'basic', elem: 'Quantum', mult: mult('tribbie', 'basic', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'Hundred Rockets' },
       { type: 'basic', elem: 'Quantum', mult: mult('tribbie', 'basic_en', lv.basic), scaleStat: 'hp', toughDmg: 5, label: 'Hundred Rockets (adj)' })
@@ -1028,9 +1028,9 @@ export const tribbieKit: KitDef = {
     const rt = sim.rt(u)
     const inZone = (rt.zone as number) > 0
     const eid = (ctx.eidolon as number) ?? 0
-    const carriesNuminosity = !!attacker.buffs?.some(b => b.id === 'tri_respen')
+    // E1 only requires the Zone (140301 rank 1); Numinosity is an E4 condition, not an E1 one.
     const trueDmg = (t: Unit, d: number): void => {
-      if (eid >= 1 && inZone && d > 0 && t.side === 'enemy' && !t.dead && carriesNuminosity)
+      if (eid >= 1 && inZone && d > 0 && t.side === 'enemy' && !t.dead)
         sim.trueDamage(attacker, t, d * 0.24)
     }
 
@@ -1041,7 +1041,8 @@ export const tribbieKit: KitDef = {
     if (target && target.side === 'enemy' && !target.dead && !hitIds.includes(target.id)) {
       hitIds.push(target.id)
       rt.zoneTgt = hitIds
-      sim.gainEnergy(u, 1.5) // A6: 1.5 Energy per target hit, once per attack
+      // A6 "Pebble at Crossroads?": only OTHER ally targets, not Tribbie's own hits.
+      if (attacker !== u) sim.gainEnergy(u, 1.5) // 1.5 Energy per target hit, once per attack
       if (inZone) {
         const lv = levelsOf(ctx)
         const instances = eid >= 2 ? 2 : 1 // E2: "further deals 1 instance"
@@ -1068,7 +1069,7 @@ export const tribbieKit: KitDef = {
     if (!u || attacker !== u || !dmg || target.side !== 'enemy' || target.dead) return
     const rt = sim.rt(u)
     if ((rt.zone as number) <= 0 || ((ctx.eidolon as number) ?? 0) < 1) return
-    if (attacker.buffs?.some(b => b.id === 'tri_respen')) sim.trueDamage(attacker, target, dmg * 0.24)
+    sim.trueDamage(attacker, target, dmg * 0.24)
   },
 
   // A new turn of an ally = a new attack: drop the per-attack target set (extra turns too).
@@ -1129,13 +1130,20 @@ function techniqueMysteries(sim: SimApi, u: Unit, t: Unit, rt: KitRuntime): void
   sim.log(`Sunday Technique: ${t.name} DMG dealt +50% (2 turns)`)
 }
 
-function pickTarget(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
-  // support Sunday: buff the main DPS first (declared or strongest), else strongest living ally
-  const main = mainDpsOf(sim, ctx)
-  if (main && main.kind === 'char' && main.id !== u.id && !main.dead) return main
+function pickTarget(sim: SimApi, u: Unit, ctx: KitRuntime, targetId?: string): Unit | undefined {
+  const chosen = targetId ? sim.find(targetId) : undefined
+  if (chosen && chosen.side === 'ally' && chosen.kind === 'char' && chosen.id !== u.id && !chosen.dead) return chosen
+  // A declared main DPS wins; otherwise prefer damage-oriented Paths over raw ATK.
+  if (ctx.mainDpsId) {
+    const main = mainDpsOf(sim, ctx)
+    if (main && main.kind === 'char' && main.id !== u.id && !main.dead) return main
+  }
   const allies = sim.allies(u.side).filter(a => a.kind === 'char' && a.id !== u.id && !a.dead)
   if (!allies.length) return undefined
-  return allies.reduce((m, a) => (sim.effAtk(a) + sim.effCritDmg(a) > sim.effAtk(m) + sim.effCritDmg(m) ? a : m), allies[0])
+  const dmgPaths = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'Elation'])
+  const damage = allies.filter(a => dmgPaths.has(a.base.path ?? ''))
+  const pool = damage.length ? damage : allies
+  return pool.reduce((m, a) => (sim.effAtk(a) + sim.effCritDmg(a) > sim.effAtk(m) + sim.effCritDmg(m) ? a : m), pool[0])
 }
 
 export const sundayKit: KitDef = {
@@ -1177,7 +1185,7 @@ export const sundayKit: KitDef = {
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
-      const t = pickTarget(sim, u, ctx)
+      const t = pickTarget(sim, u, ctx, action.targetId)
       if (!t) return
       sim.markAlliedTarget(t)
       techniqueMysteries(sim, u, t, rt)
@@ -1191,7 +1199,7 @@ export const sundayKit: KitDef = {
       const en = Math.max(40, mult('sunday', 'ult', lv.ult) * t.maxEnergy)
       if (eid >= 2 && !rt.e2First) { rt.e2First = true; sim.gainSp(2); sim.log('Sunday E2: +2 SP (first ult)') }
       const cd = sim.effCritDmg(u) * mult('sunday', 'ult_a2', lv.ult) + mult('sunday', 'ult_a3', lv.ult)
-      t.energy = Math.min(t.maxEnergy, t.energy + en)
+      sim.gainEnergyFlat(t, en)
       for (const a of targetAndSummon(sim, t))
         sim.addBuff(a, { id: 'beatified', name: 'The Beatified', mods: [{ stat: 'critDmg', value: cd }, { stat: 'dmgAll', value: eid >= 2 ? 0.30 : 0 }], turns: 3, sourceId: u.id, tickOnSource: true })
       // E6: ult also applies the Talent CRIT Rate boost (CR overflow → CD)
@@ -1253,7 +1261,7 @@ export const sundayKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, sim.livingEnemiesOf(u)[0], { type: 'basic', mult: mult('sunday', 'basic', lv.basic), toughDmg: 10, label: 'Gleaming Admonition' })
+    sim.hit(u, manualTarget(sim, action, sim.livingEnemiesOf(u)[0]), { type: 'basic', mult: mult('sunday', 'basic', lv.basic), toughDmg: 10, label: 'Gleaming Admonition' })
   },
 }
 
@@ -1994,10 +2002,10 @@ export const ruanmeiKit: KitDef = {
     }
   },
 
-  onEnemyTurnStart(sim, u, e, ctx) {
-    // Thanatoplum Rebloom: a marked enemy just recovered from Weakness Break this turn
+  onEnemyBreakRecover(sim, u, e, ctx) {
+    // Thanatoplum Rebloom: trigger before the enemy restores Toughness; true keeps it Broken.
     const set = (ctx.rebloom as string[]) ?? []
-    if (!set.includes(e.id)) return
+    if (!set.includes(e.id)) return false
     ctx.rebloom = set.filter(x => x !== e.id)
     const lv = levelsOf(ctx)
     // delay by #3% of RM's Break Effect + #4%; Break DMG = #5% of her Ice Break DMG
@@ -2005,6 +2013,7 @@ export const ruanmeiKit: KitDef = {
     const bdmg = Math.floor(computeBreakDamage({ attacker: u, target: e, elem: 'Ice', kind: 'break' }) * mult(ID, 'ult_a5', lv.ult))
     sim.applyTargetBreak(u, e, bdmg, 'Thanatoplum Rebloom')
     sim.log(`${u.name} Thanatoplum Rebloom triggers on ${e.name}`)
+    return true
   },
 
   onUnitDeath(sim, u, ctx) {

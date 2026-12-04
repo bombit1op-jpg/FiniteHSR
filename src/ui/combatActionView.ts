@@ -15,7 +15,7 @@ import { abilityName as abilityDisplayName } from '../core/abilityNames'
 
 export type CombatActionCategory =
   | 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate'
-  | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'system'
+  | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'system'
 
 export type CombatActionTag = Exclude<CombatActionCategory, 'system'>
   | 'counter' | 'dot' | 'breakRestore'
@@ -236,6 +236,10 @@ export interface CombatActionRecord {
 
   sourceId?: string
   sourceName: string
+  /** all units that dealt damage in this action (joint attacks have more than one) */
+  sourceIds?: string[]
+  /** display names parallel to `sourceIds` (kept after a summon leaves the roster) */
+  sourceNames?: string[]
 
   abilityId?: string
   abilityName: string
@@ -316,9 +320,37 @@ export function aggregateCombatActions(
   sim: Simulator,
   snapshots: StateSnapshot[]
 ): CombatActionRecord[] {
+  const REMOVAL_EVENTS = new Set<EventType>(['DEATH', 'SUMMON_DESPAWNED'])
+  const rawRemoval = events.filter(e =>
+    e.type === 'DEATH' ||
+    (e.type === 'SUMMON_DESPAWNED' && String(e.payload.kind ?? 'summon') !== 'timer'))
+  // A killed summon gets both DEATH and SUMMON_DESPAWNED; show one "Исчезновение" card, not two.
+  const despawnedIds = new Set(rawRemoval.filter(e => e.type === 'SUMMON_DESPAWNED').map(e => e.targetId).filter((id): id is string => !!id))
+  const removalEvents = rawRemoval.filter(e => !(e.type === 'DEATH' && !!e.targetId && despawnedIds.has(e.targetId)))
+  const groupedEvents = events.filter(e => !REMOVAL_EVENTS.has(e.type))
+  // Keep id→name for units that leave the roster before the log is rendered.
+  const namesById = new Map<string, string>()
+  for (const e of events) {
+    if (e.sourceId && e.source) namesById.set(e.sourceId, e.source)
+    if (e.targetId && e.target) namesById.set(e.targetId, e.target)
+  }
+  // Turn-start heals (HuoHuo Talent) fire before the actor's ACTION_START, so they have no
+  // combatActionId. Attach each orphan heal to the next action so it appears on that card.
+  const orphanHealAction = new Map<number, string>()
+  for (let i = 0; i < groupedEvents.length; i++) {
+    const e = groupedEvents[i]
+    if (e.type !== 'HEAL_APPLIED' || e.combatActionId) continue
+    for (let j = i + 1; j < groupedEvents.length; j++) {
+      const next = groupedEvents[j]
+      if (next.type === 'ACTION_START' && next.combatActionId) {
+        orphanHealAction.set(e.eventId, next.combatActionId)
+        break
+      }
+    }
+  }
   const eventsByCombatAction = new Map<string, BattleEvent[]>()
   const orphanDots = new Map<string, BattleEvent[]>()
-  for (const e of events) {
+  for (const e of groupedEvents) {
     if (e.type !== 'DOT_TICK' || e.combatActionId) continue
     const key = `dot:${e.targetId ?? e.target ?? 'unknown'}:${e.turn ?? e.time}`
     const group = orphanDots.get(key) ?? []
@@ -327,7 +359,7 @@ export function aggregateCombatActions(
   }
   let techniqueKey: string | undefined
   const techniqueBySource = new Map<string, string>()
-  for (const e of events) {
+  for (const e of groupedEvents) {
     if (e.type === 'TECHNIQUE_APPLIED') {
       const source = e.sourceId ?? `event:${e.eventId}`
       techniqueKey = `technique:${source}`
@@ -345,7 +377,7 @@ export function aggregateCombatActions(
     const dotKey = !e.combatActionId && !techniqueKey && e.type === 'DOT_TICK'
       ? `dot:${e.targetId ?? e.target ?? 'unknown'}:${e.turn ?? e.time}`
       : undefined
-    const key = e.combatActionId ?? eventTechnique ?? dotKey
+    const key = e.combatActionId ?? orphanHealAction.get(e.eventId) ?? eventTechnique ?? dotKey
     if (!key) continue
     const bucket = eventsByCombatAction.get(key) ?? []
     if (dotKey) {
@@ -378,16 +410,39 @@ export function aggregateCombatActions(
 
   const actions: CombatActionRecord[] = []
   for (const [combatActionId, actionEvents] of eventsByCombatAction) {
-    const boundary = actionEvents.find(e => e.type === 'ACTION_START') ?? actionEvents[0]
+    const boundary = actionEvents.find(e => e.type === 'ACTION_START')
+      ?? actionEvents.find(e => e.type === 'EXTRA_TURN')
+      ?? actionEvents[0]
     if (!boundary) continue
-    const abilityEvent = actionEvents.find(e => e.type === 'ABILITY_USED' || e.type === 'TECHNIQUE_APPLIED') ?? boundary
+    // Prefer the event carrying an explicit ability name (ACTION_START/EXTRA_TURN); ABILITY_USED
+    // often only repeats the action slot and would resolve to the kit's default Basic name.
+    const namedEvent = actionEvents.find(e => typeof e.payload.abilityName === 'string' && !!e.payload.abilityName)
+    const abilityEvent = namedEvent
+      ?? actionEvents.find(e => e.type === 'ABILITY_USED' || e.type === 'TECHNIQUE_APPLIED' || e.type === 'EXTRA_TURN')
+      ?? boundary
     const sourceId = boundary.sourceId ?? actionEvents.find(e => e.sourceId)?.sourceId
     const sourceUnit = sourceId ? sim.roster.find(u => u.id === sourceId) : undefined
     const baseCategory = categorizeAction(actionEvents, sourceUnit)
     const abilityId = (abilityEvent.payload.abilityId ?? abilityEvent.payload.ability_id) as string | undefined
     const abilitySlot = (abilityEvent.payload.slot ?? abilityEvent.payload.abilitySlot ??
       (abilityEvent.type === 'TECHNIQUE_APPLIED' ? 'technique' : undefined)) as string | undefined
-    const abilityName = resolveAbilityName(abilityNameOf(abilityEvent), abilityId, abilitySlot, sourceUnit, sim)
+    const resolvedAbilityName = resolveAbilityName(abilityNameOf(abilityEvent), abilityId, abilitySlot, sourceUnit, sim)
+    // Multi-stage abilities (Mydei skill levels, enhanced Basics/Skills, alternate Ultimates)
+    // share one ability slot. When the action did not carry an explicit name, the first real
+    // attack's hit label names the actual variant; use it instead of the slot's base name.
+    const NON_ATTACKER_TYPES = new Set(['add', 'dot', 'break', 'superbreak', 'true', 'elation'])
+    const actionKind = String(abilityEvent.payload.action ?? abilityEvent.payload.actionKind ?? '').toLowerCase()
+    const hitNameOf = (attackType: string | undefined): string | undefined => {
+      const label = actionEvents.find(e => e.type === 'DAMAGE_DEALT' && e.attackType === attackType)?.payload.label
+      return typeof label === 'string' ? hitAbilityName(label) : undefined
+    }
+    const ownType = actionKind === 'basic' || actionKind === 'skill' || actionKind === 'ult' ? actionKind : undefined
+    const hitVariant = (ownType ? hitNameOf(ownType) : undefined)
+      // A skill that fell through to its Basic because the SP spend failed still names the Basic.
+      ?? (actionKind === 'skill' ? hitNameOf('basic') : undefined)
+    const abilityName = !namedEvent && hitVariant && differentAbilityName(resolvedAbilityName, hitVariant)
+      ? hitVariant
+      : resolvedAbilityName
     const ability = { abilityId, abilityName, abilitySlot }
     const rawAttacks = [...groupEventsByAttack(actionEvents)]
       .map(([attackId, attackEvents]) => buildAttackRecord(attackEvents, attackId, sim, baseCategory, ability))
@@ -401,6 +456,16 @@ export function aggregateCombatActions(
     const tags = categorizeTags(actionEvents, category, abilityName, hasRealAttack)
 
     const sourceName = sourceUnit?.name ?? boundary.source ?? 'Unknown'
+    // Joint attacks (Aglaea + Garmentmaker, ...) carry two damage sources inside one action.
+    // Exclude damage riders (Tribbie Zone additional, DoT, break) — they are not attackers.
+    const damageSourceIds = [...new Set(actionEvents
+      .filter(e => e.type === 'DAMAGE_DEALT' || e.type === 'HIT_START')
+      .filter(e => !NON_ATTACKER_TYPES.has(e.attackType ?? ''))
+      .map(e => e.sourceId)
+      .filter((id): id is string => !!id))]
+    const sourceIds = damageSourceIds.length ? damageSourceIds : (sourceId ? [sourceId] : [])
+    const sourceNames = sourceIds.map(id =>
+      sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? id)
     const effects = buildEffectsSummary(actionEvents, sim)
     const effectTargets = effectTargetIds(effects)
     const attackTargetIds = attacksArray.flatMap(a => a.targetIds)
@@ -430,6 +495,8 @@ export function aggregateCombatActions(
       tags,
       sourceId,
       sourceName,
+      sourceIds,
+      sourceNames,
       abilityId,
       abilityName,
       abilitySlot,
@@ -437,7 +504,7 @@ export function aggregateCombatActions(
       turn: boundary.turn,
       actionId: boundary.actionId,
       targetIds,
-      targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? 'Unknown'),
+      targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? 'Unknown'),
       attacks: attacksArray,
       totalDamage: attacksArray.reduce((sum, a) => sum + a.totalDamage, 0),
       shieldDamage: actionEvents.reduce((sum, e) => sum + (e.type === 'SHIELD_ABSORBED' ? Number(e.payload.amount ?? 0) : 0), 0),
@@ -450,6 +517,44 @@ export function aggregateCombatActions(
       afterSnapshot,
       provenance: actionEvents.find(e => e.provenance)?.provenance,
       isOutOfTurn: actionEvents.some(e => e.payload.extra === true || e.payload.outOfTurn === true) || category === 'extraTurn',
+    })
+  }
+
+  // Death / summon-despawn happen inside another action's event stream; surface them as their
+  // own gray timeline entries instead of hiding them in the parent card's event count.
+  for (const e of removalEvents) {
+    const isDeath = e.type === 'DEATH'
+    const targetId = e.targetId ?? ''
+    const targetName = e.target ?? (targetId ? sim.roster.find(u => u.id === targetId)?.name : undefined) ?? 'Unknown'
+    // Attribute the card to the unit that died/disappeared, not to the killer/timer owner.
+    const sourceId = targetId
+    const sourceName = targetName
+    actions.push({
+      id: `removal:${e.eventId}`,
+      combatActionId: `removal:${e.eventId}`,
+      order: 0,
+      category: 'death',
+      tags: ['death'],
+      sourceId,
+      sourceName,
+      sourceIds: sourceId ? [sourceId] : [],
+      sourceNames: sourceName ? [sourceName] : [],
+      abilityName: isDeath ? `Смерть: ${targetName}` : `Исчезновение: ${targetName}`,
+      av: e.time,
+      turn: e.turn,
+      actionId: e.actionId,
+      targetIds: targetId ? [targetId] : [],
+      targetNames: targetId ? [targetName] : [],
+      attacks: [],
+      totalDamage: 0,
+      shieldDamage: 0,
+      toughnessDamage: 0,
+      toughnessDamageByTarget: [],
+      spDelta: 0,
+      effects: buildEffectsSummary([e], sim),
+      events: [e],
+      provenance: e.provenance,
+      isOutOfTurn: true,
     })
   }
 
@@ -486,6 +591,25 @@ function isGenericAbilityName(value: unknown): boolean {
   return GENERIC_ABILITY_SLOTS.has(normalizeAbilitySlot(value))
 }
 
+/** Trim per-hit qualifiers from a hit label so it can stand in for the action's ability name. */
+function hitAbilityName(label: string | undefined): string | undefined {
+  if (!label) return undefined
+  const base = label
+    .replace(/\s*\([^()]*\)\s*$/, '')
+    .replace(/\s+(?:main|adj|adjacent|final|aoe)$/i, '')
+    .trim()
+  if (!base || isGenericAbilityName(base)) return undefined
+  if (/^(attack|basic atk|normal attack|enhanced basic|skill|ultimate|ability)$/i.test(base)) return undefined
+  return base
+}
+
+/** Neither name is a prefix of the other: the hit label names a different ability variant. */
+function differentAbilityName(current: string, candidate: string): boolean {
+  const a = current.trim().toLowerCase()
+  const b = candidate.trim().toLowerCase()
+  return !!a && !!b && !a.startsWith(b) && !b.startsWith(a)
+}
+
 function resolveAbilityName(
   raw: string,
   abilityId: string | undefined,
@@ -506,26 +630,36 @@ function resolveAbilityName(
   return text
 }
 
+function isAllySummonCreated(e: BattleEvent): boolean {
+  return e.type === 'SUMMON_CREATED'
+    && String(e.payload.kind ?? 'summon') !== 'timer'
+    && e.payload.side === 'ally'
+}
+
 function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; side?: string; sharesOwnerBuffs?: boolean }): CombatActionCategory {
   const explicit = events.find(e => e.actionCategory)?.actionCategory
     ?? events.find(e => typeof e.payload.actionKind === 'string')?.payload.actionKind as string | undefined
   if (explicit) {
     if (explicit === 'followUpAttack') return 'bonusAttack'
     if (explicit === 'attack' && sourceUnit?.side === 'enemy') return 'enemyAttack'
-    if (explicit === 'attack' || explicit === 'extraTurn' || explicit === 'ultimate' || explicit === 'bonusAttack' ||
+    // An ally "attack" action is only an attack when it actually contains attack events;
+    // a buff/heal Skill otherwise falls through to `effect`.
+    if (explicit !== 'attack' && (explicit === 'extraTurn' || explicit === 'ultimate' || explicit === 'bonusAttack' ||
         explicit === 'enemyAttack' || explicit === 'technique' || explicit === 'summon' || explicit === 'timer' ||
-        explicit === 'effect' || explicit === 'system') return explicit
+        explicit === 'effect' || explicit === 'system')) return explicit
   }
 
   if (events.some(e => e.type === 'TECHNIQUE_APPLIED')) return 'technique'
   if (sourceUnit?.kind === 'timer') return 'timer'
-  if (sourceUnit?.kind === 'summon' && sourceUnit.sharesOwnerBuffs === true) return 'summon'
+  const hasAttack = events.some(e => ATTACK_EVENTS.has(e.type))
+  // A summon's own attacking turn is an attack, not a summon cast; "Призыв" belongs to the
+  // SUMMON_CREATED action only.
+  if (sourceUnit?.kind === 'summon' && sourceUnit.sharesOwnerBuffs === true && !hasAttack) return 'summon'
 
   const ability = events.find(e => e.type === 'ABILITY_USED') ?? events[0]
   if (ability && (ability.payload.action === 'ult' || ability.payload.actionKind === 'ult')) return 'ultimate'
-  if (events.some(e => e.type === 'EXTRA_TURN' || e.payload.extra === true || e.payload.outOfTurn === true)) return 'extraTurn'
-  const hasAttack = events.some(e => ATTACK_EVENTS.has(e.type))
-  if (events.some(e => e.type === 'SUMMON_CREATED') && !hasAttack) return 'summon'
+  const hasSummonCreated = events.some(isAllySummonCreated)
+  if (hasSummonCreated && !hasAttack) return 'summon'
   if (sourceUnit?.side === 'enemy' && (hasAttack || events.some(e => e.type === 'ABILITY_USED' || e.type === 'ACTION_START'))) return 'enemyAttack'
   if (hasAttack) return 'attack'
   return hasMeaningfulContent(events) ? 'effect' : 'system'
@@ -562,14 +696,14 @@ function categorizeTags(
     e.payload.breakRestore === true || e.payload.restoreToughness === true ||
     e.payload.toughnessRestore === true || e.payload.reason === 'break_restore') ||
     /(?:break|weakness)[^|]{0,24}(?:restore|recover)|(?:restore|recover)[^|]{0,24}(?:toughness|break)/.test(text)
-  const summon = category === 'summon' ||
-    (!hasRealAttack && category !== 'attack' && events.some(e => e.type === 'SUMMON_CREATED'))
+  const summon = events.some(isAllySummonCreated)
   const ultimate = events.some(e =>
     e.payload.action === 'ult' || e.payload.actionKind === 'ult' ||
     e.payload.actionKind === 'ultimate' || e.payload.ult === true ||
     e.provenance?.abilitySlot === 'ult') || /\bult(?:imate)?\b/.test(text)
-  const extraTurn = events.some(e =>
-    e.type === 'EXTRA_TURN' || (e.payload.extra === true && !followUp) || e.payload.outOfTurn === true)
+  // "Доп.Ход" marks an action that IS the extra turn. Merely granting/advancing a turn
+  // (Sunday Skill, Ultimate "immediately takes action") must not add it.
+  const extraTurn = category === 'extraTurn'
   const effect = hasMeaningfulContent(events) ||
     events.some(e => e.type === 'BUFF_EXPIRED' || e.type === 'DEBUFF_EXPIRED' || e.type === 'DISPELLED')
   if (hasRealAttack && category !== 'enemyAttack') tags.add('attack')

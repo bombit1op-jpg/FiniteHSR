@@ -233,6 +233,10 @@ When multiple Ultimates are ready to be used at the same time, higher priority U
 
 - Skill is very likely to be used with 3 or 4 identical tiles, less likely to be used 2 identical tiles, and avoided if there are no identical tiles.
 
+#### Robin • Summeretto
+
+- Ultimate favors characters of damage-oriented Paths (Destruction, The Hunt, Erudition, Nihility, Elation); it falls back to other allies only when no damage-oriented character is present.
+
 #### Seele
 
 - Skill is more likely to be used if the SPD buff from Skill is not active.

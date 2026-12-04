@@ -683,6 +683,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   fireCycle(kind: 'start' | 'end', cycle: number): void { this.events.fireCycle(kind, cycle) }
   fireFrozenTurn(u: Unit): void { this.events.fireFrozenTurn(u) }
   fireAllyActionEnd(actor: Unit): void { this.events.fireAllyActionEnd(actor) }
+  fireAllyMemospriteTurnStart(summon: Unit): void { this.events.fireAllyMemospriteTurnStart(summon) }
   fireAllyMemospriteAct(summon: Unit): void { this.events.fireAllyMemospriteAct(summon) }
   fireBuffExpire(u: Unit, b: Buff): void { this.events.fireBuffExpire(u, b) }
   fireBuffApplied(u: Unit, b: Buff, src?: Unit): void { this.events.fireBuffApplied(u, b, src) }
@@ -709,6 +710,8 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     try {
       this.currentActor = u
       ctx.inExtraTurn = true
+      const kit = this.kits.get(u.kitId!)!
+      const action = kit.decide(this, u, ctx)
       const parentActionId = this.logger.getActionContext()?.combatActionId
       const ids = this.logger.nextActionIds('extraTurn', parentActionId)
       const actionId = this.logger.beginAction()
@@ -718,17 +721,22 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
         actionId,
         actionCategory: 'extraTurn',
         parentActionId: ids.parentActionId,
-        provenance: { sourceKind: 'ability', abilityName: 'Extra Turn', triggeredByUnitId: u.id, triggeredByUnitName: u.name },
+        provenance: { sourceKind: 'ability', abilityName: action.abilityName ?? 'Extra Turn', triggeredByUnitId: u.id, triggeredByUnitName: u.name },
         source: u.name,
         sourceId: u.id,
-        abilityName: 'Extra Turn',
+        abilityName: action.abilityName ?? 'Extra Turn',
       })
       pushed = true
       this.log(`>> ${u.name} gains an Extra Turn!`)
-      this.logger.emit({ type: 'EXTRA_TURN', target: u.name, targetId: u.id, sourceId: u.id, payload: { extra: true, ability: 'Extra Turn' } })
+      this.logger.emit({
+        type: 'EXTRA_TURN', target: u.name, targetId: u.id, sourceId: u.id,
+        payload: {
+          extra: true, ability: 'Extra Turn', action: action.kind,
+          ...(action.abilityName ? { abilityName: action.abilityName } : {}),
+          ...(action.abilityId ? { abilityId: action.abilityId } : {}),
+        },
+      })
 
-      const kit = this.kits.get(u.kitId!)!
-      const action = kit.decide(this, u, ctx)
       if (action.kind === 'ult') {
         this.performAbility(kit, u, allowUlt ? action : { kind: 'basic' }, ctx)
       } else if (!allowUlt || !this.turns.activateAllyUlt(u)) {

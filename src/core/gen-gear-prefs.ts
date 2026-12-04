@@ -93,6 +93,17 @@ for (const s of [...RELIC_SETS, ...PLANAR_SETS]) refSetToOurs.set(norm(s.name), 
 const refConeToOurs = new Map<string, string>()
 for (const c of LIGHT_CONES) refConeToOurs.set(norm(c.name), c.id)
 
+// ---------- Raw dataset recommendations (fallback for kits the reference leaves empty) ----------
+type RawChar = {
+  name: string
+  base_type?: string
+  relics?: { set4?: string[]; set2?: string[] }
+  lightcones?: string[]
+}
+const rawChars = JSON.parse(fs.readFileSync(path.join('hsr-data', 'characters.json'), 'utf8')) as RawChar[]
+const rawByNamePath = new Map<string, RawChar>()
+for (const c of rawChars) rawByNamePath.set(`${norm(c.name)}|${norm(c.base_type ?? '')}`, c)
+
 // ---------- Parse a character config ----------
 function extractSets(src: string, field: string): string[] {
   // Search every simulation-like block for `<field>: [ ... ]`
@@ -169,6 +180,13 @@ const NAME_PATH_TO_SLUG: Record<string, Record<string, string>> = {
 }
 
 const result: Record<string, Abs> = {}
+const FALLBACK_PREFS: Record<string, PrefSets> = {
+  // Not present in the raw dataset and empty in Fribbels; same Elation DPS plan as Sparxie.
+  trailblazer_elation: {
+    relics: ['magical_girl', 'eagle'],
+    ornaments: ['tengoku', 'punklorde', 'rutilant', 'izumo', 'sigonia', 'arcadia'],
+  },
+}
 const unmatched: string[] = []
 for (const a of abstracts) {
   let slug: string | undefined
@@ -180,6 +198,24 @@ for (const a of abstracts) {
     slug = NAME_PATH_TO_SLUG[key]?.[a.path] ?? byName.get(key)
   }
   if (!slug) { unmatched.push(`${a.id}=${a.name}${a.path ? ' (' + a.path + ')' : ''}`); continue }
+  // Fribbels leaves some supports with empty relicSets/ornamentSets and no default cone in the
+  // conditional tree. Fall back to the raw dataset's per-character recommendations.
+  const raw = rawByNamePath.get(`${norm(a.name)}|${norm(a.path)}`)
+  if (raw) {
+    if (!a.relics.length) a.relics = (raw.relics?.set4 ?? []).map(n => refSetToOurs.get(norm(n))).filter((id): id is string => !!id)
+    if (!a.ornaments.length) a.ornaments = (raw.relics?.set2 ?? []).map(n => refSetToOurs.get(norm(n))).filter((id): id is string => !!id)
+    if (!a.signature) {
+      const rawCone = (raw.lightcones ?? [])
+        .map(n => refConeToOurs.get(norm(n)))
+        .find((id): id is string => !!id)
+      if (rawCone) a.signature = rawCone
+    }
+  }
+  const fb = FALLBACK_PREFS[slug]
+  if (fb) {
+    if (!a.relics.length) a.relics = [...fb.relics]
+    if (!a.ornaments.length) a.ornaments = [...fb.ornaments]
+  }
   result[slug] = a
 }
 

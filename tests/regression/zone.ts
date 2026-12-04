@@ -194,5 +194,20 @@ export default (): Case[] => {
       foeBuffs: mbFoe.buffs.map(x => x.id),
     })))
 
+  const rm = make([{ kitId: 'ruanmei' }])
+  const ruan = unitOf(rm, 'ruanmei')
+  const rmFoe = rm.livingEnemiesOf(ruan)[0]
+  rmFoe.broken = true
+  rmFoe.toughness = 0
+  ;(rtOf(rm, ruan) as { rebloom?: string[] }).rebloom = [rmFoe.id]
+  rm.turns.turnPrologue(rmFoe)
+  cases.push(case_('P1.55 A7 Thanatoplum Rebloom keeps the enemy Broken instead of refilling Toughness',
+    rmFoe.broken === true && rmFoe.toughness === 0 && rm.logLines.some(l => l.includes('Thanatoplum Rebloom')),
+    JSON.stringify({ broken: rmFoe.broken, toughness: rmFoe.toughness, max: rmFoe.maxToughness })))
+  rm.turns.turnPrologue(rmFoe)
+  cases.push(case_('P1.55 A7 next recovery refills Toughness after Rebloom is consumed',
+    !rmFoe.broken && rmFoe.toughness === rmFoe.maxToughness,
+    JSON.stringify({ broken: rmFoe.broken, toughness: rmFoe.toughness, max: rmFoe.maxToughness })))
+
   return cases
 }

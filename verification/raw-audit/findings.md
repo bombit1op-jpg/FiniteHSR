@@ -991,7 +991,7 @@ Raw sections: `hsr-data/characters.json` skills `121301`, `121302`, `121303`,
 bonus Star Veil/Aqua Reign/Jolt Anew.
 
 Engine: `src/core/kits/destruction.ts` (`danhengilKit`). Regression:
-`tests/regression/danhengil.ts` (3/3).
+`tests/regression/danhengil.ts` (7/7).
 
 ### Raw → engine
 
@@ -1007,6 +1007,9 @@ Engine: `src/core/kits/destruction.ts` (`danhengilKit`). Regression:
   by `4` and gives an extra stack per hit.
 - Dracore Libre `121302` L10 = `12%` CRIT DMG per Outroar, max `4`, starting from
   the fourth hit; E4 extends the duration to the end of the next turn.
+- Dracore Libre is a same-turn Basic stage selection `0-3`, not a separate turn
+  action. Stage N costs N SP; Squama Sacrosancta pays as an SP equivalent.
+  Stage 0 is Beneficent Lotus and restores `+1` SP.
 - Star Veil `+15` Energy at battle start; Aqua Reign `+35%` control RES; Jolt Anew
   `+24%` CRIT DMG against Imaginary-weak targets.
 
@@ -1016,18 +1019,24 @@ Engine: `src/core/kits/destruction.ts` (`danhengilKit`). Regression:
 - Adjacent Divine Spear/Fulgurant hits now also receive Outroar-before-hit and
   Righteous Heart-after-hit callbacks, matching the raw “every hit” wording.
   This changes the old recorded trace.
+- Dracore Libre no longer consumes a turn as a separate `enhance` action. Each
+  Basic action selects stage `0-3` from `SP + Squama`; the stage is clamped so
+  an unaffordable enhanced Basic cannot deal free damage. Stage `0` is the
+  normal Beneficent Lotus and restores `+1` SP.
+- Squama-equivalent spending follows the same SP-spend hooks as real SP,
+  including DHIL's EX counter.
+- A6 now uses `critDmgVsWeak:Imaginary`; E2 uses `pendingAdvancePct` so the
+  100% advance lands on the next action after AV rebase.
 
 ### Remaining gaps
 
-- A6 Jolt Anew is still modelled as an unconditional permanent `+24%` CRIT DMG
-  buff (`dhl_a6`). Raw gates it on the target having Imaginary Weakness; the
-  damage pipeline has no target-conditional attacker CRIT DMG hook yet.
-- E2 “action advances by 100%” after the Ultimate is inert when the Ultimate is
-  cast during Dan Heng's own turn; out-of-turn casts advance normally.
-- `npm run verify -- danhengil` is currently stale for auto-battle reasons
-  (`6/5` enhance actions, `135` vs expected `105` Energy), not all DHIL-raw
-  mismatches. The trace also predates the adjacent-hit fix. Existing goldens were
-  not refreshed.
+- The runtime supports stages `0-3`, but the auto-decider always picks the
+  highest affordable stage; there is no explicit action-payload field for a
+  manual stage choice.
+- Technique overworld movement is not modelled; only the battle-start AoE and
+  `+1` Squama are applied.
+- `npm run verify -- danhengil`: 57/57 requirements, `ALL SPECS PASSED`;
+  goldens refreshed.
 
 ## C37 — Xueyi (Destruction/Quantum) — reaudited 2026-12-04
 
@@ -1567,6 +1576,11 @@ Engine: `src/core/kits/harmony.ts` (`ruanmeiKit`). Verification:
 - E1’s `20%` DEF ignore was attached to **enemy** buffs (`rm_e1` on targets),
   where `defMultiplier` never reads it. It is now an ally `defIgnore` buff while
   the Zone is active and is cleared with the Zone.
+- Thanatoplum Rebloom now runs through a pre-recovery hook before
+  `refillToughness`; a marked enemy stays Broken for that recovery attempt
+  instead of restoring its Toughness bar, and the delayed action/Break DMG still
+  resolves. `tests/regression/zone.ts` pins both the block and the next-turn
+  recovery.
 
 ### Remaining gaps
 
@@ -1862,6 +1876,473 @@ Engine: `src/core/kits/destruction.ts` (`fireflyKit`). Verification:
   and kill-vs-break source ordering are not independently tracked.
 - Technique overworld behaviour is not modeled; only wave-start Weakness and
   AoE damage are applied.
+## C57 - Misha (Destruction/Ice) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `131201`, `131202`, `131203`,
+`131204`, `131206`, `131207`; ranks E1-E6; bonus Release, Interlock,
+Transmission.
+
+Engine: `src/core/kits/destruction.ts` (`mishaKit`), `src/core/battle.ts`
+(level caps), and `ResourceSystem` -> `mishaOnSpSpend`. Fixtures:
+`verification/characters/misha/*.json`; goldens refreshed.
+
+### Raw -> engine
+
+- Basic `131201`: `100%` at L6, `140%` at L10.
+- Skill `131202`: primary `200%`, adjacent `80%`, and `+1` next-Ultimate hit.
+- Ultimate `131203`: 3 base hits; each hit `60%` at L10; 20% base Freeze;
+  Frozen Additional DMG `30%` ATK; cap 10 hits.
+- Talent `131204`: every ally SP spend gives `+1` next-Ultimate hit and
+  `2` Energy at L10.
+- E1 adds `+1` hit per living enemy (max `+5`); E2 rolls DEF `-16%` before each
+  hit; E4 adds `+0.06` to each Ultimate hit multiplier; E6 gives `+30%` DMG
+  until turn end and refunds 1 SP on the next Skill.
+- Bonus: Release `+80%` first-hit Freeze chance; Interlock `+60%` EHR during
+  the Ultimate; Transmission `+30%` CRIT DMG against Frozen targets.
+
+### Fixed
+
+- Skill Blast was hitting every living enemy. It now hits the primary and only
+  its two positional neighbours; the A3 per-target CRIT DMG gate is preserved.
+- E4 was implemented as `x1.06`; raw increases the multiplier by 6 percentage
+  points, so it is now `+0.06` (`0.648 -> 0.708`).
+- Verification annotations were corrected: Basic L10 is `140%` (not a 100%
+  ceiling), Skill `#3` is an Ultimate hit (not a Skill Point), Ultimate `#1`
+  is the base hit count (not `300%`), and Talent L10 Energy is `2` (not `1`).
+- Added `misha` level caps: Basic 10, Skill/Ultimate/Talent 15.
+- Verified the existing ally-SP hook: 5 SP spends in the fixture now produce
+  the correct +5 talent hits and `+2` Energy each; fixture energy is `249`.
+- Split E1 verification by fixture because E6's SP refund changes the rotation:
+  e0 `10`, e1 `16`, e2-e5 `18`, e6 `27` random hits.
+
+### Evidence
+
+- `npm run verify -- misha`: `ALL SPECS PASSED`, 63 rows, `PASS 63 FAIL 0
+  DIVERGED 0 DEVIATIONS 0`.
+- `npx tsc --noEmit`: clean.
+
+### Remaining gaps
+
+- Technique overworld Dream Prison and the "only one Dimension Effect" limit
+  are not modeled; only the next-Ultimate `+2` hits are applied.
+- E1's fixture hit totals depend on the rotation/RNG (documented per rung),
+  not on a closed-form hit count.
+
+## C58 - Sunday (Harmony/Imaginary) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `131301`, `131302`, `131303`,
+`131304`, `131306`, `131307`; ranks E1-E6; bonus Rest Day's Longing, Exalted
+Sweep, Haven in Palm.
+
+Engine: `src/core/kits/harmony.ts` (`sundayKit`), `src/core/battle.ts`
+(level caps). Verification: `npm run verify -- sunday` 51/51; regression:
+`tests/regression/sunday.ts` (5/5).
+
+### Raw -> engine
+
+- Skill `131302`: target + summon immediate action, `+30%` DMG (`+50%` with a
+  summon) for 2 turns; Harmony-path targets do not get the immediate action.
+- Ultimate `131303`: restores `20%` of the target's Max Energy (min `40`),
+  applies The Beatified to the latest target + summon for 3 source-ticked turns,
+  CRIT DMG `30% of Sunday's CD + 12%` at L10.
+- Talent `131304`: Skill grants `+20%` CRIT Rate for 3 turns; E6 makes it
+  stackable to 3 and adds one turn, with CR overflow converted to CRIT DMG at
+  `2%` per `1%` over 100%.
+- E1 `16%/40%` DEF ignore for target/summon; E2 first-Ult `+2 SP` and Beatified
+  `+30%` DMG; E4 `+8` Energy at turn start; E6 also applies Talent on Ultimate.
+- A2 `+25` Energy at battle start; A3 Skill dispels one debuff; Technique makes
+  the first ally-target ability grant `+50%` DMG for 2 turns.
+
+### Fixed
+
+- Skill/Ult/Basic target selection now honors the action target, then declared
+  main DPS, then damage-oriented Paths before raw ATK. This prevents a
+  high-ATK Preservation tank from stealing Sunday's buff from DHIL.
+- Ultimate energy now goes through `sim.gainEnergyFlat`, so it emits
+  `ENERGY_GAIN` instead of silently mutating `t.energy`.
+- Added Sunday level caps: Basic 10, Skill/Ultimate/Talent 15.
+- Regression now pins E6 stack cap 3 and the CR-overflow-to-CRIT-DMG conversion.
+
+### Remaining gaps
+
+- Technique-specific overworld behavior is not modeled; only the first
+  ally-target ability buff is applied.
+- The `sunday_cr2cd` overflow buff refreshes on reapplication; it does not
+  independently track separate overflow sources beyond the live CR value.
+
+## C59 - Jade (Erudition/Quantum) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `131401`, `131402`, `131403`,
+`131404`, `131406`, `131407`; ranks E1-E6; bonus Reverse Repo, Collateral
+Ticket, Asset Forfeiture.
+
+Engine: `src/core/kits/erudition.ts` (`jadeKit`), `src/core/battle.ts`
+(level caps). Regression: `tests/regression/hp-semantics.ts` covers the Debt
+Collector HP cost hook; `npm run verify -- jade` remains affected by the pulled
+baseline's stale auto-action/energy fixtures.
+
+### Raw -> engine
+
+- Basic `131401`: Blast main + adjacent.
+- Skill `131402`: designates the Debt Collector, SPD +30, 3 turns; the
+  Collector consumes 2% Max HP per attack and triggers one Quantum Additional
+  DMG per enemy target hit.
+- Talent `131404`: Charge `+1` per enemy target hit; at 8, launch the 5-hit AoE
+  FUA and gain 5 Pawned Asset.
+- Ultimate `131403`: AoE, enhances the next 2 Talent FUAs; enhanced FUA uses
+  the `10/10/10/10/60` split.
+- E1 `+32%` FUA and +2/+1 Charge at 1/2 targets hit; E2 CRIT Rate at 15 Pawn;
+  E4 12% DEF ignore; E6 Quantum RES PEN while a Collector exists.
+
+### Fixed
+
+- Charge and Acquisition Surety now use **actual distinct targets hit**, not
+  `livingEnemiesOf()` or the old `fua/ult = all enemies` proxy.
+- Basic Charge uses the real Blast target count (primary + adjacent), and
+  enhanced Talent FUA uses the correct `10/10/10/10/60` split.
+- Debt Collector is cleared when the Collector or Jade dies; no orphan SPD buff
+  or permanently blocked Skill.
+- Skill target selection honors the action target, then declared main DPS, then
+  damage-oriented Paths.
+- Added Jade caps: Basic 10, Skill/Ultimate/Talent 15.
+
+### Remaining gaps
+
+- Jade's `verify` fixture values predate the pulled auto-battle changes (`8`
+  skills, `2` Ultimates, extra Collector turns); the stale requirement rows are
+  not yet re-baselined. The generic post-Ult `+5 Energy` event is also absent in
+  the pulled fixture state and remains to be reconciled.
+
+## C60 - Boothill (The Hunt/Physical) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `131501`, `131502`, `131503`,
+`131504`, `131506`, `131507`, `131508`; ranks E1-E6; bonus Ghost Load, Above
+Snakes, Point Blank.
+
+Engine: `src/core/kits/hunt.ts` (`boothillKit`), `src/core/battle.ts`
+(level caps). Regression: `aggro` 10/10, `state-clauses` 11/11; `verify
+boothill` is affected by the pulled baseline's stale action/energy fixtures.
+
+### Raw -> engine
+
+- Basic `131501`: 2 hits `30/70`; Enhanced Basic `131508`: 6 hits, target
+  locked to the Standoff enemy, no SP recovery.
+- Skill `131502`: Standoff, Taunt, +15% DMG taken by the target, +15% taken by
+  Boothill from that target, 2 turns, no Energy, Extra Turn.
+- Talent `131504`: Pocket Trickshot increases Enhanced Basic Toughness damage;
+  broken targets take 20/20/60 Break DMG shares; E6 adds 40% main and 70%
+  adjacent.
+- Ultimate `131503`: Physical Weakness 2t, 2 hits `20/80`, delay 40%.
+- E1: +1 Trick at start and 16% DEF ignore on Boothill's damage.
+- E2: Trick in Standoff → +1 SP, +30% BE 2t, once per turn.
+- E4: Standoff target +12% vuln and Boothill's stance offset.
+- A2 Above Snakes: 30% mitigation from non-Standoff sources.
+- A6 Ghost Load: CR/CD from Break Effect, capped 30%/150%.
+- Technique: first Skill applies Physical Weakness 2t.
+
+### Fixed
+
+- E1 DEF ignore was attached to the enemy target, where the damage pipeline
+  cannot read it. It is now an attacker-side `bh_e1` buff on Boothill.
+- Normal Basic now honors `action.targetId`; it no longer always hits
+  `enemies[0]`.
+- Added Boothill level caps: Basic 10, Skill/Ultimate/Talent 15.
+
+### Remaining gaps
+
+- Standoff vulnerability and the stance/Above Snakes mitigation are still
+  global buffs; the engine lacks source-conditional `vuln`/`mitigation` gates,
+  so damage from non-Standoff enemies and allies is only approximated.
+- Talent Break DMG ignores the raw `16x base Toughness` cap because
+  `computeBreakDamage` has no per-call Max-Toughness override.
+- `verify boothill` action counts remain stale after the pulled auto-battle
+  changes; targeted aggro/state regressions pass.
+
+## C61 - Rappa (Erudition/Imaginary) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `131701`, `131702`, `131703`,
+`131704`, `131706`, `131707`, `131708`, `131710`, `131712`, `131718`; ranks
+E1-E6; bonus Sky High, Sea Echo, Withered Leaf.
+
+Engine: `src/core/kits/erudition.ts` (`rappaKit`), `src/core/progression.ts`,
+`src/core/battle.ts` (level caps). `verify rappa` remains stale after the pulled
+auto-battle changes.
+
+### Raw -> engine
+
+- Skill `131702`: AoE, 2 hits `50/50`.
+- Ultimate `131703`: Sealform, WBE `50%`, BE `30%`, 3 Chroma Ink, immediate
+  Extra Turn; Enhanced Basic consumes Ink and exiting grants E1 `+20 Energy`.
+- Enhanced Basic `131718`: first two hits main+adjacent, third hit all enemies;
+  E2 boosts primary Toughness of the first two Enhanced Basics by 50%.
+- Talent `131704`: Charge on breaks, 3rd Petalblade hit converts Charge into
+  ignore-weakness Break DMG; E6 adds 5 Charge at start and after the 3rd hit.
+- Technique: 30 ignore-weakness Toughness and 200% Imaginary Break DMG.
+
+### Fixed
+
+- Enhanced Basic Rappa base array now matches raw `131718` (`60% -> 132%`),
+  replacing the inflated `150% -> 330%` ladder.
+- Enhanced Basic and normal Basic now honor `action.targetId` instead of always
+  selecting the lowest-HP enemy.
+- E2 primary-Toughness boost is now limited to the first two Enhanced Basics of
+  each Sealform and uses the raw `+50%` (30 -> 45), not a permanent `+10`.
+- Added Rappa level caps: Basic 10, Skill/Ultimate/Talent 15.
+
+### Remaining gaps
+
+- Enhanced Basic is still flattened into one main+adjacent Blast hit; the raw
+  third all-enemy hit and its separate Toughness event are not modeled.
+- A2 Sea Echo checks the target's broken state before the hit; break-on-hit
+  ordering is not independently verified.
+- `verify rappa` action/damage rows predate the pulled auto-battle changes and
+  were not blindly re-baselined.
+
+## C62 - The Dahlia (Nihility/Fire) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `132101`, `132102`, `132103`,
+`132104`, `132106`, `132107`; ranks E1-E6; bonus Yet Another Funeral /
+Lament, Lost Soul / Outgrow the Old, Espouse the New.
+
+Engine: `src/core/kits/nihility.ts` (`the_dahliaKit`), `src/core/battle.ts`
+(level caps). Focused checks: `tests/regression/ally-mechanics-reaudit.ts`
+(C62.*).
+
+### Raw -> engine
+
+- Basic `132101`: 140% ATK Fire, single target.
+- Skill `132102`: Zone 3 turns, WBE +50%, 2 hits `50/50` Blast.
+- Ultimate `132103`: Wilt (DEF -23%, both partners' Weakness types) for 4
+  turns, 360% ATK distributed evenly, Toughness also distributed.
+- Talent `132104`: 35 Energy at combat start, Dance Partner = highest-BE
+  teammate; partner attacking a Broken enemy converts Toughness into Super
+  Break; the other partner's attack triggers a 5-instance (E4 +5) random Fire
+  FUA, once per turn.
+- E1: Super Break conversion for all allies, partner +40%; partner attacks
+  deal 25% Max Toughness (10-300) once per enemy until a killing blow.
+- E2: enemies All-Type RES -20%, Wilt on entry.
+- E4: FUA +5 instances; after FUA all enemies take +12% DMG for 2 turns.
+- E6: Dance Partners +150% Break Effect; FUA advances both partners 20%.
+
+### Fixed
+
+- E1's 25% Max-Toughness drain was gated on the target already being Broken
+  and only fired for the teammate partner. It now fires for both Dance
+  Partners on any attacked enemy, once per enemy until a killing blow.
+- E1's partner boost is now a multiplicative +40% on the Super Break
+  multiplier instead of an absolute +0.4.
+- E6's +150% Break Effect now lands on both Dance Partners (previously the
+  teammate only).
+- The Dance Partner is now re-picked (highest-BE living teammate, with the E6
+  buff) when the current partner dies; the Skill Zone is dispelled when The
+  Dahlia herself dies.
+- Added level caps: Basic 10, Skill/Ultimate/Talent 15.
+
+### Remaining gaps
+
+- The Technique's "combat-triggering Toughness Reduction converts into one
+  60% Super Break" clause is not modeled; the Technique only deploys the
+  Zone.
+- Zone duration is tracked in `rt.dahlZone` while the visible `dahl_zone`
+  buffs are permanent; any path that removes the buffs without the counter
+  (or vice versa) can desync them.
+- `verify the_dahlia` still reports `dahl_energy_sum` 173 vs 163. The audit
+  edits do not touch Energy generation, so this row is a stale baseline from
+  the pulled auto-battle changes (`ca62619`), not re-baselined here.
+
+## C63 - The Herta (Erudition/Ice) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `140101`, `140102`, `140103`,
+`140104`, `140106`, `140107`, `140109`; ranks E1-E6; bonus Aloofly Honest /
+Message From Beyond the Veil / Starved Landscape of Vacua.
+
+Engine: `src/core/kits/erudition.ts` (`theHertaKit`), `src/core/battle.ts`
+(level caps). Focused checks: C63.* in `ally-mechanics-reaudit.ts`;
+`verify the_herta` 51/51 requirement rows.
+
+### Raw -> engine
+
+- Basic `140101`: 140% ATK Ice, single target.
+- Skill `140102`: Blast, three waves of main + adjacent, +1 Interpretation on
+  the designated enemy.
+- Enhanced Skill `140109`: consumes 1 Inspiration, same three Blast waves,
+  then a final AoE whose multiplier grows by 10%/5% (4%/2% per stack without
+  2+ Erudition) per Interpretation stack.
+- Ultimate `140103`: rearranges Interpretation numbers (elites first), AoE
+  250% ATK +1% per Answer stack + E6 140/250/400%, self ATK +100% for 3
+  turns, +1 Inspiration, immediate Extra Turn.
+- Talent `140104`: +1 Interpretation on entry, +25 stacks on wave start
+  (elite-first), reset primary to 1 (E1: 15) after Enhanced Skill, transfer
+  on death.
+- A1: +1 Interpretation on a hit target and 3 fixed Energy per target hit
+  (cap 5); at 42 effective stacks, +50% Ice DMG.
+- A2 (Message): 2+ Erudition -> +80% ally CRIT DMG, A1 counts >=3 targets,
+  extra stacks to the highest-Interpretation target.
+- A6: +1 Answer per Interpretation inflicted (cap 99); Ultimate +1% per
+  stack.
+
+### Fixed
+
+- Skill and Enhanced Skill were hitting every living enemy. Both are Blast
+  (`type_name: Blast`) and now resolve three main+adjacent waves via
+  `hitBlast`; the Enhanced Skill still ends with a true all-enemy AoE.
+- The Ultimate now actually rearranges Interpretation stacks, giving the
+  highest counts to Elite/Boss targets.
+- E1's "top Interpretation among primary + adjacent" no longer counts
+  non-adjacent enemies.
+- Added level caps: Basic 10, Skill/Ultimate/Talent 15.
+
+### Remaining gaps
+
+- A1 applies +1 Interpretation only to the first target of an attack (the
+  per-attack guard in `onAfterAttack`), while its Energy grant counts up to 5
+  hit targets. Per-target stack application for AoE allies is not modeled.
+- `Message From Beyond the Veil` extra stacks are applied after the attack and
+  choose the live highest-stack target, not strictly "among the hit targets".
+- Interpretation transfer on death picks a random Elite when several exist
+  instead of the highest-vulnerability/deterministic rule.
+
+## C64 - Aglaea (Remembrance/Lightning) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `140201`, `140202`, `140203`,
+`140204`, `140206`, `140207`, `140208`, `140209`; memosprite `1140201`,
+`1140203`, `1140205`, `1140206`; ranks E1-E6; bonus The Myopic's Doom /
+Last Thread of Fate / The Speeding Sol.
+
+Engine: `src/core/kits/remembrance.ts` (`aglaeaKit`), level caps already
+present. `verify aglaea` 61/61; `tests/regression/aglaea.ts` 5/5.
+
+### Raw -> engine
+
+- Basic `140201`: 3 hits `20/20/60`.
+- Skill `140202`: heals Garmentmaker by 25-62.5% of its Max HP; summons it when
+  absent and grants an immediate action.
+- Ultimate `140203`: summons/restores Garmentmaker, Supreme Stance, SPD boost
+  per stack (10-17.5%), SPD-100 countdown, immediate action.
+- Enhanced Basic `140208`: joint Blast, Aglaea 4x25% + Garmentmaker 1 hit,
+  no SP recovery.
+- Talent `140204`: GM SPD = 35% of Aglaea SPD, Max HP = 44-77% + 180-990,
+  Seam Stitch Additional DMG 12-39% ATK.
+- Memosprite talents: SPD +44-63.8 per stitched hit (6 stacks, E4 7),
+  +100% action advance on summon, +20 Energy on disappear.
+- E1: stitched target takes +15% DMG and gives +20 Energy on hit.
+- E2: 14% DEF ignore, 3 stacks, reset when another unit acts.
+- E4: SPD-stack cap +1, Aglaea's attacks also grant GM a stack.
+- E6: Lightning RES PEN +20% in Supreme; Joint ATK +10/30/60% at
+  SPD >160/240/320.
+
+### Fixed
+
+- Normal Basic now honors `action.targetId` instead of always hitting the
+  lowest-HP enemy.
+
+### Remaining gaps
+
+- E2 stacks are applied only on attacks; the raw condition is "when Aglaea or
+  Garmentmaker takes action", so a pure Skill (heal) does not add a stack.
+- Supreme Stance uses the generic extra-turn + countdown model; the countdown's
+  own SPD-100 lane is approximated through `scheduleCountdown`.
+- Retention of one SPD stack (A2) is tracked on Aglaea's runtime and reapplied
+  on re-summon, but there is no separate per-GM stack entity for traces/logs.
+
+## C65 - Tribbie (Harmony/Quantum) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `140301`, `140302`, `140303`,
+`140304`, `140306`, `140307`; ranks E1-E6; bonus Lamb Outside the Wall... /
+Glass Ball with Wings! / Pebble at Crossroads?.
+
+Engine: `src/core/kits/harmony.ts` (`tribbieKit`). `verify tribbie`
+requirement rows are partially stale after the pulled auto-battle changes;
+`tests/regression/tribbie.ts` 2/2.
+
+### Raw -> engine
+
+- Basic `140301`: Blast, 42% Max HP main / 21% adjacent.
+- Skill `140302`: Numinosity 3 turns, allies All-Type RES PEN 30%.
+- Ultimate `140303`: Zone 2 turns, 37.5% Max HP AoE, enemies take +37.5% DMG;
+  after any ally attacks, one Quantum Additional DMG per target hit at 15% Max
+  HP to the highest-HP hit target.
+- Talent `140304`: after another ally's Ultimate -> AoE FUA, once per
+  character, reset by Tribbie's Ultimate.
+- A1: after FUA, Tribbie +72% DMG for 3 turns, 3 stacks.
+- A2: while Zone, Tribbie Max HP +9% of the sum of ally Max HP.
+- A6: +30 Energy at battle start; 1.5 Energy per target hit by other allies.
+- E1: 24% True DMG to targets that took Zone Additional DMG.
+- E2: Zone Additional DMG x1.2 and one extra instance.
+- E4: allies ignore 18% DEF during Numinosity.
+- E6: Talent FUA after her own Ultimate, FUA DMG +729%.
+
+### Fixed
+
+- Basic now honors `action.targetId` instead of always hitting the lowest-HP
+  enemy.
+- The Zone Max-HP buff is labeled `Glass Ball with Wings!` (it was carrying
+  the A1 name).
+
+### Remaining gaps
+
+- E1 True DMG is computed as 24% of each hit that lands on the Zone-marked
+  target, not 24% of the whole attack's total DMG.
+- Zone Additional DMG fires during the hit that adds the target and picks the
+  highest-HP target "so far"; the raw resolves it after the attack over all
+  hit targets.
+- A6 Energy dedups per distinct target per attack, while the raw wording is
+  "for each target hit".
+- `verify tribbie` has 10 stale action/energy/state rows (skill cast count
+  5 vs 4, Ultimate 9 vs 6 hits, 305 vs 272.5 Energy) from the pulled
+  auto-battle baseline; not re-baselined here.
+
+## C66 - Mydei (Destruction/Imaginary) - reaudited 2026-12-04
+
+Raw sections: `hsr-data/characters.json` skills `140401`, `140402`, `140403`,
+`140404`, `140407`, `140409`, `140411`; ranks E1-E6; bonus Earth and Water /
+Thirty Tyrants / Bloodied Chiton.
+
+Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
+(level caps). `verify mydei` 48/48 requirement rows.
+
+### Raw -> engine
+
+- Basic `140401`: 70% Max HP Imaginary.
+- Skill `140402`: free, costs 50% current HP, Blast `112.5% / 62.5%` Max HP.
+- Kingslayer `140409`: free, costs 35% current HP, Blast `137.5% / 82.5%`,
+  auto-used at the start of every Vendetta turn.
+- Ult `140403`: heals 22.5% Max HP, +20 Charge, Blast `192% / 120%`, Taunt
+  the target and adjacent for 2 turns; next Godslayer prioritizes the
+  designated target.
+- Talent `140404`: 1 Charge per 1% HP lost (cap 200); 100 -> Vendetta (heal
+  30%, Advance 100%, Max HP +50%, DEF 0); 150 Charge in Vendetta -> extra
+  Godslayer (2x50% hits, E1 all enemies +30% primary).
+- A1 Earth and Water: a killing blow in Vendetta does not exit Vendetta,
+  3 times per battle.
+- A2 Thirty Tyrants: Crowd Control immunity in Vendetta.
+- A3 Bloodied Chiton: per 100 Max HP over 4000 -> CRIT Rate +1.2%, Charge
+  from enemy DMG +2.5%, Incoming Healing +0.75% (cap 4000 excess).
+- E2: 15% DEF ignore in Vendetta; 40% of healing converts to Charge (tally
+  40, reset after any unit acts).
+- E4: +30% CRIT DMG in Vendetta, heal 10% Max HP after enemy attacks.
+- E6: enter Vendetta at battle start; Godslayer threshold 100.
+
+### Fixed
+
+- A1 was implementing the base Talent's "exit Vendetta" behaviour. It now
+  keeps Vendetta (and the `mydei_vend` / E2 DEF-ignore state) while still
+  clearing Charge and restoring 50% Max HP, with 3 triggers per battle.
+- The next Godslayer now attacks the enemy designated by the latest Ultimate
+  instead of always the lowest-HP enemy.
+- Added level caps: Basic 10, Skill/Ultimate/Talent 15.
+
+### Remaining gaps
+
+- "While this ability is in use, Charge cannot be accumulated" is only
+  partially enforced: `godslaying` is set when the extra turn is granted but
+  cleared at the start of `doGodslayer`, so Charge gained during its resolution
+  is not blocked.
+- The Godslayer threshold is hardcoded (150 / E6 100) instead of reading
+  `skill_en2_a3`; the raw parameter is 150, so E6 is the only override.
+- Taunt on adjacent targets follows roster-index adjacency, not the enemy
+  formation's actual neighbour model.
+
 ## Gap-closure pass - 2026-12-04
 
 Closed the concrete gaps that had a direct engine fix:

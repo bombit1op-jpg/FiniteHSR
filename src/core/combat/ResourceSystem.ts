@@ -62,6 +62,7 @@ export class ResourceSystem {
     if (!Number.isFinite(n) || n <= 0) return false
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool, equivalent: resource } })
     this.onSpSpent(n)
+    dhilOnSpSpend(this.s, n)
     return true
   }
 

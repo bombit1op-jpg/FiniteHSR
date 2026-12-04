@@ -76,6 +76,7 @@ export function renderSupportLog(action: CombatActionRecord): HTMLElement | unde
   }
   for (const h of action.effects.heals) {
     const amount = Math.max(0, Number(h.requested ?? h.amount) || 0)
+    if (amount <= 0) continue
     const key = `heal|${h.sourceId ?? h.sourceName ?? ''}|${h.targetId}|${Math.round(amount)}|${h.id}`
     if (seen.has(key)) continue
     seen.add(key)
@@ -231,12 +232,16 @@ export function renderActionTargets(action: CombatActionRecord, sim: Simulator):
     row.append(label)
     for (const id of group.ids) {
       const unit = sim.roster.find(u => u.id === id)
-      if (!unit) continue
-      const iconUrl = unit.side === 'ally' ? unitIconUrl(unit, sim) : enemyIconUrl(unit.name)
+      const fallbackName = action.targetNames[action.targetIds.indexOf(id)]
+      const name = unit?.name ?? fallbackName
+      const iconUrl = unit
+        ? (unit.side === 'ally' ? unitIconUrl(unit, sim) : enemyIconUrl(unit.name))
+        : (name ? summonIconUrl(name) : undefined)
+      if (!iconUrl || !name) continue
       const targetEl = el('span', 'simActionTarget')
-      targetEl.append(iconNode(iconUrl, unit.name, {
+      targetEl.append(iconNode(iconUrl, name, {
         cls: 'simActionTargetIcon', size: 24, fit: 'contain',
-        fallbackText: safeInitial(unit.name), tint: unit.side === 'ally' ? '#7fb3ff' : '#f5d76e', title: unit.name,
+        fallbackText: safeInitial(name), tint: unit?.side === 'ally' ? '#7fb3ff' : '#f5d76e', title: name,
       }))
       if (group.role === 'attack') {
         const toughness = (action.toughnessDamageByTarget ?? []).find(record => record.targetId === id)?.damage ?? 0
@@ -317,16 +322,10 @@ export interface DamageRow {
 export function damageRows(sim: Simulator): DamageRow[] {
   const rows = new Map<string, DamageRow>()
   for (const [id, damage] of sim.ownerDamage) {
-    rows.set(id, { name: sim.roster.find(u => u.id === id)?.name ?? id, damage, sourceId: id })
-  }
-  for (const [account, value] of sim.accounts) {
-    if (!account.startsWith('ENEMY ')) continue
-    const name = account.slice('ENEMY '.length)
-    const unit = sim.roster.find(u => u.side === 'enemy' && u.name === name)
-    const key = unit?.id ?? `enemy:${name}`
-    const row = rows.get(key)
-    if (row) row.damage += value.total
-    else rows.set(key, { name, damage: value.total, sourceId: unit?.id })
+    const unit = sim.roster.find(u => u.id === id)
+    // The table is ally-character damage only; enemy units and their summons are not player stats.
+    if (!unit || unit.side !== 'ally' || unit.kind !== 'char') continue
+    rows.set(id, { name: unit.name, damage, sourceId: id })
   }
   return [...rows.values()].filter(row => row.damage > 0)
 }
@@ -352,6 +351,63 @@ export function damageDisplay(action: CombatActionRecord, fallbackElement?: stri
     color: parts[0]?.color ?? (fallbackKey === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[fallbackKey] ?? '#f2c94c')),
     elation: action.attacks.some(a => a.hits.some(h => h.attackType === 'elation')),
   }
+}
+
+let combatLogCopyHandler: ((event: ClipboardEvent) => void) | undefined
+
+const COPY_TAG_TEXT: Record<string, string> = {
+  attack: 'Атака', bonusAttack: 'Бонус-атака', extraTurn: 'Доп.Ход', ultimate: 'Ультимейт',
+  enemyAttack: 'Атака врага', technique: 'Техника', summon: 'Призыв', timer: 'Таймер',
+  effect: 'Эффект', counter: 'Контратака', dot: 'DoT', breakRestore: 'Восстановление из пробития', death: 'Смерть',
+}
+
+/** Plain-text version of the visible action cards for clipboard copy (no visual changes). */
+export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulator): string {
+  const blocks: string[] = []
+  for (const action of actions) {
+    const lines: string[] = []
+    lines.push(`№${action.order} | AV ${action.av.toFixed(1)} | ACT ${action.turn} | ${action.abilityName}`)
+    const sourceName = action.sourceIds?.length
+      ? action.sourceIds.map(id => sim.roster.find(u => u.id === id)?.name).filter(Boolean).join(' + ')
+      : action.sourceName
+    lines.push(sourceName || action.sourceName)
+
+    const snap = (action.beforeSnapshot ?? action.afterSnapshot)?.units[action.sourceId ?? '']
+    if (snap) {
+      const vitals: string[] = [`HP ${Math.round(snap.hp)}/${Math.round(snap.maxHp)}`]
+      if (snap.maxEnergy > 0) vitals.push(`EN ${Math.round(snap.energy)}/${Math.round(snap.maxEnergy)}`)
+      if (snap.maxToughness > 0) vitals.push(`Tgh ${Math.round(snap.toughness)}/${Math.round(snap.maxToughness)}`)
+      const teamSnap = action.afterSnapshot ?? action.beforeSnapshot
+      if (teamSnap) vitals.push(`ОД ${teamSnap.sp}/${teamSnap.maxSp}`)
+      lines.push(vitals.join(' | '))
+    }
+
+    if (action.targetNames.length) lines.push(`Цели: ${action.targetNames.join(', ')}`)
+    const sourceElem = action.sourceId ? sim.roster.find(u => u.id === action.sourceId)?.elem : undefined
+    const parts = damageElementParts(action, sourceElem)
+    lines.push(`Урон: ${parts.length
+      ? parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}`).join(' / ')
+      : (action.totalDamage > 0 ? Math.round(action.totalDamage).toLocaleString() : '—')}`)
+    if (action.toughnessDamage > 0) lines.push(`Tgh: ${Math.round(action.toughnessDamage).toLocaleString()}`)
+
+    const hits = action.attacks.flatMap(a => a.hits)
+    const crit = hits.filter(h => h.crit).length
+    const broken = hits.some(h => h.breakdown?.broken)
+    lines.push(`${hits.length} попад.${crit ? ` (${crit} крит)` : ''}${broken ? ' | Пробитие' : ''}`)
+
+    const support = supportSummaryParts(action)
+    if (support.length) lines.push(support.map(s => `${s.label}: ${Math.round(s.amount).toLocaleString()}`).join(' / '))
+
+    const effectCount = [
+      ...action.effects.buffs, ...action.effects.debuffs, ...action.effects.dots,
+      ...action.effects.shields, ...action.effects.shieldDamage, ...action.effects.heals,
+    ].filter(effect => !isNeutralEffect(effect)).length
+    const eventCount = loggableOtherEvents(action).length
+    lines.push(`${effectCount} эфф.${eventCount ? ` · ${eventCount} событий` : ''}`)
+    lines.push(`[${action.tags.map(tag => COPY_TAG_TEXT[tag] ?? tag).join(', ')}]`)
+    blocks.push(lines.join('\n'))
+  }
+  return blocks.length ? blocks.join('\n\n') + '\n' : ''
 }
 
 function actionEntityKind(action: CombatActionRecord): keyof typeof ACTION_ENTITY_COLORS | undefined {
@@ -1163,9 +1219,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         })
       })
 
-      loading.remove()
       if (result) {
+        // Let the loading state paint before the heavy log aggregation/DOM build.
+        await new Promise(r => requestAnimationFrame(r))
+        loading.remove()
         renderResults(result, currentParty)
+      } else {
+        loading.remove()
       }
       runBtn.disabled = false
       runBtn.textContent = 'Запустить симуляцию'
@@ -1198,7 +1258,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     summary.append(resultBadge)
 
     const stats = el('div', 'simStats')
-    const totalDamage = [...sim.ownerDamage.values()].reduce((a, b) => a + b, 0)
+    const damageTableRows = damageRows(sim)
+    const totalDamage = damageTableRows.reduce((sum, row) => sum + row.damage, 0)
     const dmgPerAv = sim.avElapsed > 0 ? totalDamage / sim.avElapsed : 0
     const statsData = [
       ['Общий урон', Math.round(totalDamage).toLocaleString()],
@@ -1224,14 +1285,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     resultsContainer.append(summary)
 
     // Damage by character (owner)
-    const dmgSection = section('Урон по персонажам')
+    const dmgSection = section('Урон союзных персонажей')
     const dmgTable = el('table', 'simDmgTable')
     const thead = el('thead')
     thead.innerHTML = '<tr><th>Персонаж</th><th>Урон</th><th>Доля</th><th>Действий</th></tr>'
     dmgTable.append(thead)
     const tbody = el('tbody')
-    const rows = damageRows(sim)
-    const totalDmg = rows.reduce((sum, row) => sum + row.damage, 0)
+    const rows = damageTableRows
+    const totalDmg = totalDamage
     for (const row of rows) {
       const tr = el('tr')
       const nameCell = el('td')
@@ -1258,25 +1319,35 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     logSection.append(logContainer)
     resultsContainer.append(logSection)
 
-    // Debug Trace (collapsed)
+    // Debug Trace (collapsed): building debugTrace() is expensive, so defer it until expanded/copied.
     const traceSection = section('Технический trace')
     const traceHead = el('div', 'simTraceHead')
     const copyBtn = el('button', 'simTraceCopyBtn') as HTMLButtonElement
     copyBtn.type = 'button'
     copyBtn.textContent = 'Копировать trace'
+    const traceContainer = el('div', 'simTraceContainer')
+    let traceText = ''
+    const buildTrace = (): string => {
+      if (traceText) return traceText
+      traceText = sim.logger.debugTrace()
+      const traceEl = el('pre', 'simTrace')
+      traceEl.textContent = traceText
+      traceContainer.replaceChildren(traceEl)
+      return traceText
+    }
     copyBtn.onclick = async () => {
-      await navigator.clipboard.writeText(traceSummary)
+      await navigator.clipboard.writeText(buildTrace())
       copyBtn.textContent = 'Скопировано'
       setTimeout(() => { copyBtn.textContent = 'Копировать trace' }, 1200)
     }
     traceHead.append(traceSection.querySelector('h2')!, copyBtn)
     traceSection.prepend(traceHead)
-    const traceContainer = el('div', 'simTraceContainer')
-    const traceSummary = sim.logger.debugTrace()
-    const traceEl = el('pre', 'simTrace')
-    traceEl.textContent = traceSummary
-    traceContainer.append(traceEl)
-    traceSection.append(traceContainer)
+    const traceDetails = el('details', 'simTraceDetails')
+    const traceSummary = el('summary')
+    traceSummary.textContent = 'Показать trace'
+    traceDetails.append(traceSummary, traceContainer)
+    traceDetails.addEventListener('toggle', () => { if (traceDetails.open) buildTrace() })
+    traceSection.append(traceDetails)
     resultsContainer.append(traceSection)
   }
 
@@ -1301,11 +1372,51 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     inspectorPane.append(inspectorPanel)
     workspace.append(inspectorPane)
 
+    let timelineObserver: IntersectionObserver | undefined
     function applyFilters(): void {
+      timelineObserver?.disconnect()
+      timelineObserver = undefined
       timeline.innerHTML = ''
-      for (const action of combatActions) {
-        const actionEl = createActionCard(action, sim, () => selectAction(action))
-        timeline.append(actionEl)
+      if (combatActions.length === 0) return
+
+      const PAGE = 80
+      let rendered = 0
+      const sentinel = el('div', 'simLogLoadMore')
+      const moreBtn = el('button', 'simLogClearBtn') as HTMLButtonElement
+      moreBtn.type = 'button'
+      moreBtn.style.display = 'block'
+      moreBtn.style.margin = '10px auto'
+      sentinel.append(moreBtn)
+
+      const renderPage = (): void => {
+        if (rendered >= combatActions.length) return
+        const end = Math.min(combatActions.length, rendered + PAGE)
+        const frag = document.createDocumentFragment()
+        for (; rendered < end; rendered++) {
+          const action = combatActions[rendered]
+          frag.append(createActionCard(action, sim, () => selectAction(action)))
+        }
+        timeline.insertBefore(frag, sentinel)
+        if (rendered >= combatActions.length) {
+          sentinel.remove()
+          timelineObserver?.disconnect()
+          timelineObserver = undefined
+        } else {
+          moreBtn.textContent = `Показать ещё ${combatActions.length - rendered}`
+        }
+      }
+
+      moreBtn.onclick = () => renderPage()
+      timeline.append(sentinel)
+      if (typeof IntersectionObserver !== 'undefined') {
+        timelineObserver = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) renderPage()
+        }, { root: timeline, rootMargin: '400px' })
+        timelineObserver.observe(sentinel)
+        renderPage()
+      } else {
+        // Non-browser/test environment: no observer — render the whole timeline eagerly.
+        while (rendered < combatActions.length) renderPage()
       }
     }
 
@@ -1408,9 +1519,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       card.style.cursor = 'pointer'
 
       const sourceUnit = action.sourceId ? sim.roster.find(u => u.id === action.sourceId) : undefined
-      const sourceIcon = sourceUnit
-        ? (sourceUnit.side === 'ally' ? unitIconUrl(sourceUnit, sim) : enemyIconUrl(sourceUnit.name))
-        : undefined
       const abilityIcon = abilityIconUrl(action.abilityName || action.abilityId || '')
 
       const header = el('div', 'simActionHeader')
@@ -1448,14 +1556,27 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       header.append(meta)
 
       const sourceDiv = el('div', 'simActionSource')
-      if (sourceIcon) {
-        const iconSpan = el('span', 'simActionSourceIcon')
-        iconSpan.append(iconNode(sourceIcon, action.sourceName, { cls: 'simActionIcon', size: 32, fit: 'contain', fallbackText: safeInitial(action.sourceName), tint: '#7fb3ff', title: action.sourceName }))
-        sourceDiv.append(iconSpan)
+      const attributedIds = action.sourceIds?.length ? action.sourceIds : (action.sourceId ? [action.sourceId] : [])
+      const attributed = attributedIds.map((id, i) => {
+        const unit = sim.roster.find(u => u.id === id)
+        const name = action.sourceNames?.[i] ?? unit?.name ?? id
+        return { unit, name }
+      })
+      const iconWrap = el('span', 'simActionSourceIcon')
+      iconWrap.style.display = 'inline-flex'
+      iconWrap.style.gap = '2px'
+      for (const { unit, name } of attributed) {
+        const url = unit
+          ? (unit.side === 'ally' ? unitIconUrl(unit, sim) : enemyIconUrl(unit.name))
+          : summonIconUrl(name)
+        if (!url) continue
+        iconWrap.append(iconNode(url, name, { cls: 'simActionIcon', size: 32, fit: 'contain', fallbackText: safeInitial(name), tint: '#7fb3ff', title: name }))
       }
+      if (iconWrap.childElementCount > 0) sourceDiv.append(iconWrap)
       const sourceInfo = el('div', 'simActionSourceInfo')
       const sourceName = el('span', 'simActionSourceName')
-      sourceName.textContent = action.sourceName
+      // Joint attacks have more than one damage source; show both names, not only the action owner.
+      sourceName.textContent = attributed.length ? attributed.map(entry => entry.name).join(' + ') : action.sourceName
       sourceInfo.append(sourceName)
       const vitals = createActionVitals(action, sourceUnit)
       if (vitals) sourceInfo.append(vitals)
@@ -1550,16 +1671,22 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const hitSummary = el('summary')
         hitSummary.textContent = `${totalDamage.toLocaleString()} урона${totalShieldDamage > 0 ? ` · ${totalShieldDamage.toLocaleString()} по щиту` : ''}`
         details.append(hitSummary)
-        for (const attack of action.attacks) {
-          if (attack.hits.length === 0) continue
-          const attackBlock = el('div', 'simActionAttack')
-          const attackTitle = el('div', 'simActionAttackTitle')
-          attackTitle.textContent = `${attack.abilityName} · ${attack.hits.length} попад. · ${attack.totalDamage.toLocaleString()}${attack.shieldDamage > 0 ? ` · ${floorDisplay(attack.shieldDamage).toLocaleString()} по щиту` : ''}`
-          attackBlock.append(attackTitle)
-          for (const hit of attack.hits) attackBlock.append(createHitEl(hit, sim))
-          details.append(attackBlock)
-        }
         details.onclick = e => e.stopPropagation()
+        // Hits are the bulk of the log DOM (up to dozens per action); build them only on first open.
+        let hitsBuilt = false
+        details.addEventListener('toggle', () => {
+          if (!details.open || hitsBuilt) return
+          hitsBuilt = true
+          for (const attack of action.attacks) {
+            if (attack.hits.length === 0) continue
+            const attackBlock = el('div', 'simActionAttack')
+            const attackTitle = el('div', 'simActionAttackTitle')
+            attackTitle.textContent = `${attack.abilityName} · ${attack.hits.length} попад. · ${attack.totalDamage.toLocaleString()}${attack.shieldDamage > 0 ? ` · ${floorDisplay(attack.shieldDamage).toLocaleString()} по щиту` : ''}`
+            attackBlock.append(attackTitle)
+            for (const hit of attack.hits) attackBlock.append(createHitEl(hit, sim))
+            details.append(attackBlock)
+          }
+        })
         card.append(details)
       }
       const supportLog = renderSupportLog(action)
@@ -1584,6 +1711,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         summon: '#e879f9',
         timer: '#0ea5e9',
         effect: '#8b5cf6',
+        death: '#6b7280',
       }
       return colors[category] || '#6b7280'
     }
@@ -1598,6 +1726,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       summon: 'Призыв',
       timer: 'Таймер',
       effect: 'Эффект',
+      death: 'Смерть',
     }
 
     const tagLabels: Record<CombatActionTag, string> = {
@@ -1613,6 +1742,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       counter: 'Контратака',
       dot: 'DoT',
       breakRestore: 'Восстановление из пробития',
+      death: 'Смерть',
     }
 
     const tagColors: Record<CombatActionTag, string> = {
@@ -1628,6 +1758,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       counter: '#fb7185',
       dot: '#84cc16',
       breakRestore: '#facc15',
+      death: '#6b7280',
     }
 
     function selectAction(action: CombatActionRecord): void {
@@ -2136,6 +2267,23 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
     // Initial render
     applyFilters()
+
+    // Copying the rendered log should produce the structured text version below, not the
+    // concatenated DOM fragments the browser would otherwise put on the clipboard.
+    if (combatLogCopyHandler) document.removeEventListener('copy', combatLogCopyHandler)
+    combatLogCopyHandler = (event: ClipboardEvent) => {
+      const selection = globalThis.getSelection?.()
+      if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return
+      const range = selection.getRangeAt(0)
+      if (!container.contains(range.commonAncestorContainer)) return
+      const cards = [...timeline.querySelectorAll<HTMLElement>('.simCombatActionCard')]
+      const selectedIds = new Set(cards.filter(card => range.intersectsNode(card)).map(card => card.dataset.actionId))
+      const selected = combatActions.filter(action => selectedIds.has(action.combatActionId))
+      if (!selected.length) return
+      event.clipboardData?.setData('text/plain', formatCombatLogText(selected, sim))
+      event.preventDefault()
+    }
+    document.addEventListener('copy', combatLogCopyHandler)
   }
 
   _renderBuilder()

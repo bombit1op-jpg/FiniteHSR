@@ -197,6 +197,12 @@ export default function (): Case[] {
   const m7Target = autoTargetAction(fakeSim([m7, huntAlly, destAlly]), m7, { kind: 'skill' })
   const m7Ok = targetIdOf(m7Target) === 'hunt'
 
+  const robin = mkUnit('robin_summeretto'); robin.id = 'robin'
+  const dhil = mkUnit('danhengil'); dhil.id = 'dhil'; dhil.base.path = 'Destruction'; dhil.base.atk = 2000
+  const dhpt = mkUnit('danhengperman'); dhpt.id = 'dhpt'; dhpt.base.path = 'Preservation'; dhpt.base.atk = 9000
+  const robinTarget = autoTargetAction(fakeSim([robin, dhil, dhpt]), robin, { kind: 'ult' })
+  const robinOk = targetIdOf(robinTarget) === 'dhil'
+
   const blastEnemies = [enemyUnit(500, false, 'e1'), enemyUnit(500, false, 'e2'), enemyUnit(500, false, 'e3')]
   const servalActor = mkUnit('serval'); servalActor.elem = 'Lightning'
   const servalTarget = autoTargetAction(targetSim(blastEnemies), servalActor, { kind: 'skill' })
@@ -245,6 +251,7 @@ export default function (): Case[] {
     check('P1.07.EXEC.008', ruleOk, `qing=${String(qingSkill?.kind)}/${String(qingBasic?.kind)} seele=${String(seeleRuleSkill?.kind)}/${String(seeleRuleBasic?.kind)}`),
     check('P1.07.EXEC.009', tingOk && m7Ok, `ting=${String(targetIdOf(tingTarget))} m7=${String(targetIdOf(m7Target))}`),
     check('P1.07.EXEC.010', blastOk, `serval=${String(targetIdOf(servalTarget))} seele=${String(targetIdOf(seeleTarget))}`),
+    check('P1.07.EXEC.013', robinOk, `robin=${String(targetIdOf(robinTarget))} (expected dhil over higher-ATK Preservation)`),
     check('P1.07.EXEC.011', ultKeepsTurn, `kinds=${comboKinds.join(',')}`),
     check('P1.07.LOG.001', logOk, `category=${String(autoUlt?.actionCategory)} action=${actionKind(autoUlt)} extra=${String(autoUlt?.payload?.extra)}`),
   ]

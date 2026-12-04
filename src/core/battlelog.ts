@@ -949,20 +949,34 @@ units[u.id] = {
 
   // ---------- §30 DEBUG TRACE
 
-  /** Full technical trace: why it happened (§30, §42). */
-  debugTrace(): string {
+  /** Full technical trace: why it happened (§30, §42).
+   *  Compact by default: one line per event. `STATE_SNAPSHOT` keeps only `hash` + `diff`
+   *  (the full state lives in the inspector / states.jsonl), and `DAMAGE_DEALT` drops the
+   *  multiplier-chain `breakdown` already carried by the paired `DAMAGE_CALCULATED` event. */
+  debugTrace(opts: { full?: boolean } = {}): string {
     const out: string[] = []
     for (const e of this.events) {
-      out.push(THIN)
-      out.push(`${this.prefix(e)} ${e.type}`)
-      out.push(THIN)
-      if (e.source) out.push(`actor=${e.source}`)
-      if (e.target) out.push(`target=${e.target}`)
-      if (e.attackType) out.push(`type=${e.attackType}`)
-      if (e.element) out.push(`element=${e.element}`)
-      for (const [k, v] of Object.entries(e.payload)) out.push(`${k}=${flat(v)}`)
-      if (e.raw) out.push(`log=${e.raw}`)
-      out.push('')
+      const meta: string[] = []
+      if (e.source) meta.push(`actor=${e.source}`)
+      if (e.target) meta.push(`target=${e.target}`)
+      if (e.attackType) meta.push(`type=${e.attackType}`)
+      if (e.element) meta.push(`element=${e.element}`)
+
+      if (!opts.full && e.type === 'STATE_SNAPSHOT') {
+        const p = e.payload as { hash?: string; diff?: string[] }
+        if (p.hash) meta.push(`hash=${p.hash}`)
+        if (p.diff?.length) meta.push(`diff=${p.diff.join('; ')}`)
+        out.push(`${this.prefix(e)} STATE_SNAPSHOT ${meta.join(' ')}`)
+        continue
+      }
+
+      for (const [k, v] of Object.entries(e.payload)) {
+        if (v === undefined) continue
+        if (!opts.full && k === 'breakdown' && e.type === 'DAMAGE_DEALT') continue
+        meta.push(`${k}=${flat(v)}`)
+      }
+      if (e.raw) meta.push(`log=${e.raw}`)
+      out.push(`${this.prefix(e)} ${e.type} ${meta.join(' ')}`)
     }
     return out.join('\n')
   }

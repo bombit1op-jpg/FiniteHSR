@@ -193,6 +193,15 @@ export const LEVEL_CAPS: Record<string, Partial<AbilityLevels>> = {
   yanqing: { basic: 10, skill: 15, ult: 15, talent: 15 },
   guinaifen: { basic: 10, skill: 15, ult: 15, talent: 15 },
   bailu: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  misha: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  sunday: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  jade: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  boothill: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  rappa: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  the_dahlia: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  the_herta: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  tribbie: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  mydei: { basic: 10, skill: 15, ult: 15, talent: 15 },
 }
 
 /** per-kit ability level ceilings (pre-eidolon input caps) — the UI reads these instead of

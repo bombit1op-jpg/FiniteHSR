@@ -27,6 +27,24 @@ export default () => {
   const legacyPreview = charFinalStats(legacy)
   const noErr = charFinalStats(toTeamSpec(row('s6', 'seele')))
   const coneErr = charFinalStats(toTeamSpec(row('s7', 'bronya', { coneId: 'bbibo', si: 1 })))
+  // legacy set-only gear (relic1/relic2/planar, no piece rows) must materialize the same six
+  // pieces the party preview shows, so simulation applies their mains as well as the set bonuses
+  const legacyGear = toTeamSpec(row('g1', 'seele', { relic1: 'musketeer', relic2: 'musketeer', planar: 'sss' }))
+  const legacyGearPieces = legacyGear.gear?.pieces ?? []
+  const legacyGearStats = charFinalStats(legacyGear)
+  const bareStats = charFinalStats(toTeamSpec(row('g2', 'seele')))
+  // partially-saved builds (e.g. four cavern pieces persisted, planar still only shorthand)
+  // must also gain the missing sphere/rope from the legacy fields
+  const partialGear = toTeamSpec(row('g3', 'seele', {
+    relic1: 'musketeer', relic2: 'musketeer', planar: 'sss',
+    pieces: [
+      { slot: 'head', setId: 'musketeer', main: 'hpFlat', subs: [] },
+      { slot: 'hands', setId: 'musketeer', main: 'atkFlat', subs: [] },
+      { slot: 'body', setId: 'musketeer', main: 'atkPct', subs: [] },
+      { slot: 'feet', setId: 'musketeer', main: 'spd', subs: [] },
+    ],
+  }))
+  const partialPieces = partialGear.gear?.pieces ?? []
 
   const rows = [row('e1', 'seele', { traces: false, energyStartFrac: 0.75 }), row('e2', 'pela', { energyStartFrac: 0 })]
   for (const r of rows) store.dispatch({ type: 'team/add', row: r })
@@ -48,5 +66,16 @@ export default () => {
       `${cleanPreview?.atk}/${legacyPreview?.atk} atk, ${cleanPreview?.spd}/${legacyPreview?.spd} spd`),
     raw('ERR displays as a total from the 100% base', noErr?.err === 1, String(noErr?.err)),
     raw('ERR total includes the cone bonus (bbibo S1 +10%)', Math.abs((coneErr?.err ?? 0) - 1.1) < 1e-9, String(coneErr?.err)),
+    raw('legacy set-only gear materializes all six piece rows for the engine', legacyGearPieces.length === 6
+      && new Set(legacyGearPieces.map(p => p.slot)).size === 6
+      && legacyGearPieces.every(p => !!p.setId && !!p.main),
+      JSON.stringify(legacyGearPieces.map(p => [p.slot, p.setId, p.main]))),
+    raw('legacy set-only gear piece mains reach final stats (not just set bonuses)', !!legacyGearStats && !!bareStats
+      && legacyGearStats.hp > bareStats.hp && legacyGearStats.atk > bareStats.atk,
+      `${bareStats?.hp}/${legacyGearStats?.hp} hp, ${bareStats?.atk}/${legacyGearStats?.atk} atk`),
+    raw('partial piece builds gain the missing planar pieces from shorthand', partialPieces.length === 6
+      && partialPieces.some(p => p.slot === 'sphere' && p.setId === 'sss')
+      && partialPieces.some(p => p.slot === 'rope' && p.setId === 'sss'),
+      JSON.stringify(partialPieces.map(p => [p.slot, p.setId]))),
   ]
 }

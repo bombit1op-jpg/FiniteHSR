@@ -399,6 +399,20 @@ export function gearOfRow(tr: TeamRowState): GearConfig | undefined {
       subs: p.subs.filter(s => s.stat && s.rolls > 0).map(s => ({ stat: s.stat, tier: s.tier, rolls: s.rolls, spread: s.spread })),
     })
   }
+  // Legacy set shorthand (`relic1`/`relic2`/`planar`) has no per-piece rows. The party preview
+  // already resolves recommended mains for those slots, so materialize the missing slots here;
+  // otherwise simulation would apply only the saved pieces and drop the rest of the preview build.
+  const savedSlots = new Set(tr.pieces.map(p => p.slot))
+  if (tr.kitId) {
+    for (const [slot] of SLOT_TITLES) {
+      if (savedSlots.has(slot)) continue
+      const planar = slot === 'sphere' || slot === 'rope'
+      const setId = planar ? tr.planar : (slot === 'head' || slot === 'hands' ? tr.relic1 : tr.relic2)
+      if (!setId) continue
+      const main = getRecommendedMainStat(tr.kitId, slot) ?? SLOT_MAINS[slot]?.[0] ?? ''
+      pieces.push({ setId, slot, main, subs: [] })
+    }
+  }
   const sets = [tr.relic1, tr.relic2].filter(Boolean)
   if (!tr.coneId && !sets.length && !tr.planar && !pieces.length) return undefined
   return {

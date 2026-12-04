@@ -865,10 +865,13 @@ export const feixiaoKit: KitDef = {
       // A3 Boltcatch: Skill → ATK +48% 3t
       sim.addBuff(u, { id: 'feixiao_boltcatch', name: 'Boltcatch', mods: [{ stat: 'atkPct', value: 0.48 }], turns: 3 })
       if (sim.spendSp(1)) {
+        // Waraxe's extra Talent FUA occupies the once-per-turn Talent trigger; teammate FUAs
+        // caused by the Skill's hits must not launch a second Feixiao FUA in the same turn.
+        ;(sim.rt(u) as FxRt).fuaThisTurn = true
         sim.hit(u, primary, { type: 'skill', mult: mult('feixiao', 'skill', lv.skill), elem: 'Wind', toughDmg: 20, label: 'Waraxe', split: [0.34, 0.33, 0.33] })
         // Skill Waraxe: immediately launches 1 extra instance of Talent's FUA against the target
         const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-        sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Waraxe' })
+        sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Thunderhunt FUA (Skill extra)' })
         try {
           thunderhuntFua(sim, u, ctx, primary, true)
         } finally {
@@ -1393,7 +1396,10 @@ export const boothillKit: KitDef = {
     ctx.tricks = eid >= 1 ? 1 : 0
     ctx.e2BattleTurn = -1
     applyGhost(sim, u)
-    if (eid >= 1) sim.log('E1: +1 Pocket Trickshot at battle start')
+    if (eid >= 1) {
+      sim.addBuff(u, { id: 'bh_e1', name: "Dusty Trail's Lone Star DEF Ignore", mods: [{ stat: 'defIgnore', value: 0.16 }], turns: Infinity })
+      sim.log('E1: +1 Pocket Trickshot at battle start (16% DEF ignore)')
+    }
   },
 
   onTurnStart(sim, u, ctx) {
@@ -1415,7 +1421,6 @@ export const boothillKit: KitDef = {
 
   perform(sim, u, action, ctx) {
     const lv = levelsOf(ctx)
-    const eid = (ctx.eidolon as number) ?? 0
     const rt = sim.rt(u)
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
@@ -1428,7 +1433,6 @@ export const boothillKit: KitDef = {
       sim.hit(u, target, { type: 'ult', elem: 'Physical', mult: mult('boothill', 'ult', lv.ult), toughDmg: 15, label: "Dust Devil's Sunset Rodeo", split: [0.2, 0.8] })
       const delayPct = mult('boothill', 'ult_a2', lv.ult)
       sim.delay(target, delayPct)
-      if (eid >= 1) sim.addBuff(target, { id: 'bh_e1', name: 'Dusty Trail\'s Lone Star DEF↓', mods: [{ stat: 'defIgnore', value: 0.16 }], turns: 2, debuff: true })
       sim.log(`${u.name} delays ${target.name} by ${Math.round(delayPct * 100)}%`)
       return
     }
@@ -1451,7 +1455,6 @@ export const boothillKit: KitDef = {
         const toughMul = 1 + 0.5 * ((rt.tricks as number) ?? 0)
         sim.hit(u, st, { type: 'basic', elem: 'Physical', mult: en, toughDmg: 30 * toughMul, label: 'Fanning the Hammer', split: [1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6] })
         sim.gainEnergy(u, 30)
-        if (eid >= 1) sim.addBuff(st, { id: 'bh_e1', name: 'Dusty Trail\'s Lone Star DEF↓', mods: [{ stat: 'defIgnore', value: 0.16 }], turns: 2, debuff: true })
         // Talent: extra Break DMG vs Weakness-Broken target
         if (st.broken) talentBreak(sim, u, st, ctx)
         return
@@ -1460,9 +1463,8 @@ export const boothillKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const target = enemies[0]
+    const target = manualTarget(sim, action, enemies[0])
     sim.hit(u, target, { type: 'basic', elem: 'Physical', mult: mult('boothill', 'basic', lv.basic), toughDmg: 10, label: 'Skullcrush Spurs', split: [0.3, 0.7] })
-    if (eid >= 1) sim.addBuff(target, { id: 'bh_e1', name: 'Dusty Trail\'s Lone Star DEF↓', mods: [{ stat: 'defIgnore', value: 0.16 }], turns: 2, debuff: true })
   },
 
   // standoff target breaks → Pocket Trickshot + Standoff dispels
@@ -2181,9 +2183,17 @@ function e2FollowUp(sim: SimApi, m: Unit, ctx: KitRuntime, attacker: Unit, targe
   rt.e2Turn = sim.battleTurn
   const primary = target && target.side === 'enemy' && !target.dead ? target : sim.livingEnemiesOf(m)[0]
   if (!primary) return
-  sim.hit(m, primary, { type: 'fua', mult: 0.6, label: 'Blade Dances on Waves Fight (Shifu FUA)' })
-  shifuEffect(sim, m, ctx, primary, 1)
-  addCharge(sim, m, ctx, 1)
+  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
+  sim.logger.startFollowUpAttack(parentCombatActionId, {
+    source: m.name, sourceId: m.id, abilityName: 'Blade Dances on Waves\' Fight',
+  })
+  try {
+    sim.hit(m, primary, { type: 'fua', mult: 0.6, label: 'Blade Dances on Waves Fight (Shifu FUA)' })
+    shifuEffect(sim, m, ctx, primary, 1)
+    addCharge(sim, m, ctx, 1)
+  } finally {
+    sim.logger.endFollowUpAttack()
+  }
 }
 
 export const march7thTheHuntKit: KitDef = {

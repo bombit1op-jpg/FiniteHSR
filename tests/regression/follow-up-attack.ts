@@ -165,6 +165,19 @@ export default function (): Case[] {
     fxStarts.length === 1 && fxHits.length > 0 && fxHits.every(e => e.targetId === fxFoes[1]!.id),
     `starts=${fxStarts.length} targets=${JSON.stringify(fxHits.map(e => e.targetId))}`))
 
+  const fxCombo = mk([
+    { kitId: 'feixiao', stats, skillPriority: 1 },
+    { kitId: 'march7th_the_hunt', stats, eidolon: 2 },
+  ], mob({ hp: 1e9, count: 1 }))
+  const comboFox = unitOf(fxCombo, 'feixiao')
+  const comboMarch = unitOf(fxCombo, 'march7th_the_hunt')
+  const comboBoss = foesOf(fxCombo)[0]!
+  fxCombo.kits.get('march7th_the_hunt')!.perform!(fxCombo, comboMarch, { kind: 'skill', targetId: comboFox.id } as never, fxCombo.rt(comboMarch))
+  const comboAt = fxCombo.logger.events.length
+  fxCombo.kits.get('feixiao')!.perform!(fxCombo, comboFox, { kind: 'skill', targetId: comboBoss.id } as never, fxCombo.rt(comboFox))
+  const comboFxStarts = fuaStarts(eventsSince(fxCombo, comboAt), comboFox.id)
+  cases.push(t.eq('P1.30.EXEC.014 — Waraxe extra FUA occupies the once-per-turn Talent trigger', comboFxStarts.length, 1))
+
   const podless = topazBasicDamage(false)
   const podded = topazBasicDamage(true)
   cases.push(t.ok('P1.30.EXEC.004 — Topaz Basic counts as FUA for Proof of Debt',

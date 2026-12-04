@@ -299,6 +299,10 @@ function pickAllyTarget(sim: SimApi, actor: Unit, action: Action): Unit | undefi
     const cc = candidates.filter(isCrowdControlled)
     if (cc.length) candidates = cc
   }
+  if (actor.kitId === 'robin_summeretto' && action.kind === 'ult') {
+    const damage = candidates.filter(a => DAMAGE_PATHS.has(a.base.path ?? ''))
+    if (damage.length) candidates = damage
+  }
   let best = candidates[0]
   let bestScore = -Infinity
   for (const a of candidates) {

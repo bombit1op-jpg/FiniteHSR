@@ -2677,6 +2677,28 @@ function partnerOf(sim: SimApi, u: Unit): Unit | undefined {
   return sim.allies('ally').find(a => a.id === id && !a.dead)
 }
 
+/** Talent: the Dance Partner is the teammate with the highest Break Effect.
+ *  Re-picked whenever there is no other Dance Partner on the field. E6 adds +150% BE
+ *  to both partners. */
+function assignPartner(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const eid = eid_the_dahlia(ctx)
+  const rt = sim.rt(u)
+  let best: Unit | undefined
+  let bestBe = -1
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a === u || a.dead) continue
+    const b = sim.effBe(a)
+    if (b > bestBe) { bestBe = b; best = a }
+  }
+  rt.dahlPartnerId = best?.id
+  if (!best) return
+  if (eid >= 6) {
+    for (const p of [u, best])
+      sim.addBuff(p, { id: 'dahl_e6', name: 'And Yet, Always, Deathly Beautiful', mods: [{ stat: 'be', value: 1.5 }], turns: Infinity })
+  }
+  sim.log(`${u.name} dances with ${best.name} (BE ${Math.round(bestBe * 100)}%)`)
+}
+
 /** Wilt: DEF down and implant the Weakness types of both Dance Partners. */
 function dahliaWilt(sim: SimApi, u: Unit, ctx: KitRuntime, e: Unit, turns: number): void {
   const lv = levelsOf(ctx)
@@ -2757,19 +2779,8 @@ export const the_dahliaKit: KitDef = {
         sim.addBuff(a, { id: 'dahl_a0', name: 'Yet Another Funeral', mods: [{ stat: 'be', value: beStat }], turns: 1 })
       }
     }
-    // Dance Partner = highest-BE teammate (re-picked at battle start)
-    let best: Unit | undefined
-    let bestBe = -1
-    for (const a of sim.allies('ally')) {
-      if (a.kind !== 'char' || a === u || a.dead) continue
-      const b = sim.effBe(a)
-      if (b > bestBe) { bestBe = b; best = a }
-    }
-    if (best) {
-      rt.dahlPartnerId = best.id
-      sim.log(`${u.name} dances with ${best.name} (BE ${Math.round(bestBe * 100)}%)`)
-      if (eid_the_dahlia(ctx) >= 6) sim.addBuff(best, { id: 'dahl_e6', name: 'And Yet, Always, Deathly Beautiful', mods: [{ stat: 'be', value: 1.5 }], turns: Infinity })
-    }
+    // Dance Partner = highest-BE teammate (re-picked at battle start and on break-up)
+    assignPartner(sim, u, ctx)
     rt.dahlFuaTurn = -1
     rt.dahlConvSeq = -1
     rt.dahlFuaSeq = -1
@@ -2876,19 +2887,20 @@ export const the_dahliaKit: KitDef = {
     const isPartner = attacker === u || attacker.id === rt.dahlPartnerId
 
     // Talent: Dance Partner attacking a Weakness-Broken enemy converts this attack's toughness
-    // reduction into Super Break. E1: holds for ALL allies, partner gets +40% extra.
+    // reduction into Super Break. E1: holds for ALL allies, partner gets a +40% boost.
     if (target.broken && (isPartner || e2 >= 1) && rt.dahlConvSeq !== seq) {
       rt.dahlConvSeq = seq
-      const bonus = e2 >= 1 && attacker.id === rt.dahlPartnerId ? 0.4 : 0
+      const boost = e2 >= 1 && attacker.id === rt.dahlPartnerId ? 1.4 : 1
       const sbTough = atkToughRed ?? 0
-      if (sbTough > 0) sim.superBreak(attacker, target, sbTough, mult('the_dahlia', 'talent_a5', levelsOf(ctx).talent) + bonus)
-      // E1: partner attacks also drain 25% of Max Toughness (min 10, max 300), once per enemy till death
-      if (e2 >= 1 && attacker.id === rt.dahlPartnerId && target.maxToughness > 0) {
-        const set = rt.dahlToughIds as Set<string>
-        if (!set.has(target.id)) {
-          set.add(target.id)
-          sim.applyToughness(attacker, target, 'Fire', Math.max(10, Math.min(300, 0.25 * target.maxToughness)), 0)
-        }
+      if (sbTough > 0) sim.superBreak(attacker, target, sbTough, mult('the_dahlia', 'talent_a5', levelsOf(ctx).talent) * boost)
+    }
+    // E1: after a Dance Partner attacks, additionally deals 25% Max Toughness (10-300),
+    // once per enemy until it receives a killing blow. Not gated on the target being Broken.
+    if (e2 >= 1 && isPartner && target.maxToughness > 0) {
+      const set = rt.dahlToughIds as Set<string>
+      if (!set.has(target.id)) {
+        set.add(target.id)
+        sim.applyToughness(attacker, target, 'Fire', Math.max(10, Math.min(300, 0.25 * target.maxToughness)), 0)
       }
     }
 
@@ -2928,6 +2940,20 @@ export const the_dahliaKit: KitDef = {
       if (p) sim.advance(p, 0.2)
       sim.log(`${u.name} E6: advance self 20%${p ? `, partner ${p.name} 20% (mid-turn → lost)` : ''}`)
     }
+  },
+
+  onAllyDeath(sim, ally, ctx) {
+    const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'the_dahlia' && !a.dead)
+    if (!u || sim.rt(u).dahlPartnerId !== ally.id) return
+    assignPartner(sim, u, ctx)
+  },
+
+  onUnitDeath(sim, u, ctx) {
+    // The Skill's Zone is a field owned by The Dahlia: it ends when she is defeated.
+    if (((ctx.dahlZone as number) ?? 0) <= 0) return
+    ctx.dahlZone = 0
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'dahl_zone')
+    sim.log(`${u.name}: Zone ends (owner defeated)`)
   },
 
   onKill(sim, _u, victim, ctx) {

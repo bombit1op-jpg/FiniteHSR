@@ -29,7 +29,13 @@ const TRAILBLAZE_COMPANIONS = new Set([
 
 export const isTrailblazeCompanion = (kitId: string | undefined): boolean => kitId !== undefined && TRAILBLAZE_COMPANIONS.has(kitId)
 
-export type Action = { kind: 'basic'; targetId?: string } | { kind: 'skill'; targetId?: string } | { kind: 'ult'; targetId?: string } | { kind: 'enhance' } | { kind: 'assist' }
+export type Action = { targetId?: string; abilityName?: string; abilityId?: string } & (
+  | { kind: 'basic' }
+  | { kind: 'skill' }
+  | { kind: 'ult' }
+  | { kind: 'enhance' }
+  | { kind: 'assist' }
+)
 
 export interface TerritorySpec {
   id: string
@@ -504,6 +510,8 @@ export interface KitDef {
   onAllyTargeted?(sim: SimApi, target: Unit, caster: Unit, ctx: KitRuntime): void
   /** fired on EVERY unit's action end (ally or enemy) — canon <after any target takes action> (Hyacine Take Sky) */
   onAllyActionEnd?(sim: SimApi, actor: Unit, ctx: KitRuntime): void
+  /** When an ally memosprite starts its AV-timeline turn (before the owner's onSummonTurn). */
+  onAllyMemospriteTurnStart?(sim: SimApi, u: Unit, summon: Unit, ctx: KitRuntime): void
   /** An ALLY MEMOSPRITE finished an action — both paths: its AV-timeline turn and an inline Extra
    *  Turn. Broadcast to EVERY living ally char kit; `u` is the listening char, `summon` the acting
    *  memosprite (Evernight A1 "when Evernight or an ally memosprite uses an ability", TB Remembrance
@@ -526,6 +534,8 @@ export interface KitDef {
   onAllyHit?(sim: SimApi, attacker: Unit, target: Unit, dmg: number, ctx: KitRuntime): void
   /** When a unit's action is skipped because it is Frozen (fires for ALL kits) */
   onFrozenTurn?(sim: SimApi, u: Unit, ctx: KitRuntime): void
+  /** Before a broken enemy recovers at turn start; return true to keep it Broken. */
+  onEnemyBreakRecover?(sim: SimApi, u: Unit, enemy: Unit, ctx: KitRuntime): boolean
   /**
    * When a DoT on an enemy deals its tick damage. Fires for EVERY living ally char kit, not just the
    * DoT source's: `attacker` is the DoT's own source (may be another kit or a breaker), `owner` is the

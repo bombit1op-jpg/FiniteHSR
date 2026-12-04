@@ -11,6 +11,19 @@ import { gallagherKit, huohuoKit, luochaKit, natashaKit, lynxKit, bailuKit, ling
 
 export const KITS: KitDef[] = [seeleKit, jingyuanKit, fireflyKit, bronyaKit, pelaKit, guinaifenKit, sparkleKit, gallagherKit, huohuoKit, march7thKit, danhengKit, himekoKit, weltKit, kafkaKit, silverwolfKit, luochaKit, yukongKit, bladeKit, lukaKit, danhengilKit, fuxuanKit, astaKit, arlanKit, hertaKit, servalKit, gepardKit, natashaKit, lynxKit, topazKit, jingliuKit, tingyunKit, blackswanKit, sparxieKit, yao_guangKit, aglaeaKit, hyacineKit, tribbieKit, sundayKit, danhengpermanKit, cipherKit, cerydraKit, castoriceKit, phainonKit, aventurineKit, fugueKit, claraKit, sampoKit, hookKit, qingqueKit, yanqingKit, bailuKit, xueyiKit, hanyaKit, mishaKit, jiaoqiuKit, feixiaoKit, yunliKit, lingshaKit, argentiKit, ruanmeiKit, dr_ratioKit, mozeKit, acheronKit, robinKit, jadeKit, boothillKit, rappaKit, the_hertaKit, mydeiKit, anaxaKit, hysilensKit, evernightKit, cyreneKit, saberKit, archerKit, rinKit, gilgameshKit, trailblazerPreservationKit, trailblazerHarmonyKit, trailblazerRemembranceKit, trailblazerDestructionKit, trailblazerElationKit, pearlKit, ashveilKit, the_dahliaKit, sushangKit, evanesciaKit, mortenaxBladeKit, aventurineWaveflairKit, himekoNovaKit, silverWolfLv999Kit, robinSummerettoKit, march7thTheHuntKit]
 
+/** 4★ characters + every Trailblazer path: new party slots default to E6. */
+const LOW_RARITY_KITS = new Set([
+  'march7th', 'danheng', 'arlan', 'asta', 'herta', 'serval', 'natasha', 'pela', 'sampo',
+  'hook', 'lynx', 'luka', 'qingque', 'tingyun', 'sushang', 'yukong', 'guinaifen', 'xueyi',
+  'hanya', 'moze', 'march7th_the_hunt', 'gallagher', 'misha',
+  'trailblazer_preservation', 'trailblazer_harmony', 'trailblazer_remembrance',
+  'trailblazer_destruction', 'trailblazer_elation',
+])
+
+export function defaultEidolonFor(kitId: string): number {
+  return LOW_RARITY_KITS.has(kitId) ? 6 : 0
+}
+
 export function kitById(id: string): KitDef | undefined {
   return KITS.find(k => k.id === id)
 }

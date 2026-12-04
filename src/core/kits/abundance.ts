@@ -210,7 +210,10 @@ function expireDivineProv(sim: SimApi, u: Unit): void {
 // shared Talent path (ally turn start OR ally Ult): heal target + lowest-HP ally + all allies ≤50% HP
 function divineProc(sim: SimApi, hh: Unit, ally: Unit): void {
   const hhCtx = sim.rt(hh)
-  if (((hhCtx.divineProvTriggers as number) ?? 0) >= ((hhCtx.divineProvMax as number) ?? 6)) return
+  if (((hhCtx.divineProvTriggers as number) ?? 0) >= ((hhCtx.divineProvMax as number) ?? 6)) {
+    sim.log(`Huohuo Talent: Divine Provision trigger limit (${(hhCtx.divineProvMax as number) ?? 6}) reached`)
+    return
+  }
   const lv = levelsOf_huohuo(hhCtx)
   const eid = (hhCtx.eidolon as number) ?? 0
   const amount = talentHeal(sim, hh, lv, ally, eid)
@@ -261,6 +264,8 @@ export const huohuoKit: KitDef = {
   onTurnStart(sim, u, ctx) {
     // Divine Provision duration decreases by 1 turn at the start of Huohuo's turn
     if (u.kitId !== 'huohuo' || u.dead || !sim.hasBuff(u, 'divine_prov')) return
+    // HuoHuo herself is an ally target: her own turn start also triggers the Talent.
+    divineProc(sim, u, u)
     const t = ((ctx.divineProvTurns as number) ?? 3) - 1
     if (t <= 0) expireDivineProv(sim, u)
     else ctx.divineProvTurns = t
@@ -319,7 +324,7 @@ export const huohuoKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     // 1121701: DMG scales off Huohuo's Max HP (not ATK), 4 hits 20/20/20/40
-    sim.hit(u, enemies[0], { type: 'basic', elem: 'Wind', scaleStat: 'hp', statValue: eff(u).hp, mult: mult('huohuo', 'basic', lv.basic), toughDmg: 10, label: 'Hwaa!', split: [0.2, 0.2, 0.2, 0.4] })
+    sim.hit(u, enemies[0], { type: 'basic', elem: 'Wind', scaleStat: 'hp', statValue: eff(u).hp, mult: mult('huohuo', 'basic', lv.basic), toughDmg: 10, label: 'Banner: Stormcaller', split: [0.2, 0.2, 0.2, 0.4] })
   },
 
   // Talent: Divine Provision heals ally at start of their turn
@@ -331,12 +336,30 @@ export const huohuoKit: KitDef = {
     divineProc(sim, hh, ally)
   },
 
+  // Talent: her own Ultimate is also an ally target using their Ultimate.
+  onSelfUlt(sim, u, _ctx) {
+    if (!sim.hasBuff(u, 'divine_prov')) return
+    divineProc(sim, u, u)
+  },
+
+  // Talent: an ally memosprite's own turn is also an "ally target's turn starts".
+  onAllyMemospriteTurnStart(sim, _u, summon, _ctx) {
+    if (summon.dead) return
+    const hh = sim.allies('ally').find(u => u.kitId === 'huohuo' && !u.dead)
+    if (!hh) return
+    if (!sim.hasBuff(hh, 'divine_prov')) return
+    divineProc(sim, hh, summon)
+  },
+
   // Talent: heal ally when they use Ultimate
   onAllyUlt(sim, ally, _ctx) {
     if (ally.dead) return
     const hh = sim.allies('ally').find(u => u.kitId === 'huohuo' && !u.dead)
     if (!hh) return
-    if (!sim.hasBuff(hh, 'divine_prov')) return
+    if (!sim.hasBuff(hh, 'divine_prov')) {
+      sim.log('Huohuo Talent: Divine Provision inactive — no heal')
+      return
+    }
     divineProc(sim, hh, ally)
   },
 

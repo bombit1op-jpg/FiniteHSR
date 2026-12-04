@@ -8,7 +8,7 @@ import { prepareBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
 
 type Ev = { type: string; source?: string; target?: string; payload?: { label?: string; frac?: number; amount?: number } }
-type BuffLike = { id: string; turns?: number; mods: Array<{ stat: string; value: number }> }
+type BuffLike = { id: string; turns?: number; stacks?: number; mods: Array<{ stat: string; value: number }> }
 const modOf = (b: BuffLike | undefined, stat: string): number | undefined => b?.mods.find(m => m.stat === stat)?.value
 
 const foe = (weak: string[] = ['Physical']) => ({
@@ -88,8 +88,11 @@ export default (): Case[] => {
     kit.perform(sim, m, { kind: 'skill' }, sim.rt(m))
     let mark = sim.logger.events.length
     kit.onAfterAttack!(sim, bronya, boss, 'basic', sim.rt(m), 100, 10, 'basic')
-    const fua = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Blade Dances on Waves Fight (Shifu FUA)')
+    const slice = (sim.logger.events as Array<Ev & { sourceId?: string; action?: string }>).slice(mark)
+    const fua = slice.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Blade Dances on Waves Fight (Shifu FUA)')
+    const marchAction = slice.find(e => e.type === 'ACTION_START' && e.sourceId === m.id)
     cases.push(t.ok('C93.TRG.001 E2 launches the Shifu Follow-Up ATK', fua.length > 0, `${fua.length}`))
+    cases.push(t.ok('C93.LOG.001 Shifu FUA is a separate Follow-Up action', !!marchAction, JSON.stringify(marchAction)))
   }
 
   // ---------------- C87 evanescia E2 conversion ----------------
@@ -243,6 +246,22 @@ export default (): Case[] => {
     cases.push(t.ok('C92.EXEC.004 advanced Clara takes the next real turn after Robin Ult',
       next.id === sc.id && starts[0]?.payload?.extra !== true,
       `next=${next.name} starts=${JSON.stringify(starts.map(e => e.payload?.extra))}`))
+
+    const pick = prepareBattle({
+      team: [
+        mate('robin_summeretto'),
+        { kitId: 'danhengperman', stats: { hp: 12000, atk: 9000, def: 900, spd: 110 } },
+        { kitId: 'danhengil', stats: { hp: 12000, atk: 2000, def: 900, spd: 110 } },
+      ],
+      enemy: foe(['Physical']), cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    pick.initBattle()
+    const pr = pick.roster.find(u => u.kitId === 'robin_summeretto')!
+    const pdhil = pick.roster.find(u => u.kitId === 'danhengil')!
+    pr.energy = pr.maxEnergy
+    pick.turns.autoOutOfTurnUlts(pick.roster.filter(u => !u.dead))
+    cases.push(t.ok('C92.EXEC.005 out-of-turn Rhapsody prefers a damage-path guest over higher-ATK Preservation',
+      pick.rt(pr).guestId === pdhil.id, `guest=${String(pick.rt(pr).guestId)} dhil=${pdhil.id}`))
   }
 
   // ---------------- C70 anaxa Sublimation action lock ----------------
@@ -312,6 +331,218 @@ export default (): Case[] => {
     const evs = (sim.logger.events as Ev[]).slice(mark)
     cases.push(t.ok('C91.EXEC.005 wave start grants the resume Extra Turn', evs.some(e => e.type === 'EXTRA_TURN')))
     cases.push(t.ok('C91.EXEC.006 resume finishes the Bonus Stage sequence', r.swPaused === false))
+  }
+
+  // ---------------- C63 the_herta ----------------
+  {
+    const mk = (eid = 0, count = 1) => {
+      const sim = prepareBattle({ team: [mate('the_herta', eid)], enemy: { ...foe(['Ice']), count }, cycles: 1, seed: 7, log: { debug: 5 } })
+      sim.initBattle()
+      const u = sim.roster.find(x => x.kitId === 'the_herta')!
+      return { sim, u, kit: sim.kits.get('the_herta')! }
+    }
+
+    // Basic/Skill honor the designated target, not the auto lowest/highest-HP pick.
+    {
+      const { sim, u, kit } = mk(0, 2)
+      const [high, low] = sim.roster.filter(x => x.side === 'enemy' && !x.dead)
+      high.hp = high.maxHp
+      low.hp = Math.floor(low.maxHp * 0.5)
+      let mark = sim.logger.events.length
+      kit.perform(sim, u, { kind: 'basic', targetId: high.id }, sim.rt(u))
+      const basic = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Did You Get It')
+      cases.push(t.ok('C63.EXEC.001 Basic honors the designated target', basic.length === 1 && basic[0].target === high.name, basic.map(e => e.target).join(',')))
+
+      mark = sim.logger.events.length
+      kit.perform(sim, u, { kind: 'skill', targetId: low.id }, sim.rt(u))
+      const mainHit = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Big Brain Energy (1/3)')
+      cases.push(t.ok('C63.EXEC.002 Skill honors the designated target', mainHit.length === 1 && mainHit[0].target === low.name, mainHit.map(e => e.target).join(',')))
+    }
+
+    // Talent multiplier increase belongs to the final AoE only (#1 primary / #2 others), not the blasts.
+    {
+      const { sim, u, kit } = mk(0, 1)
+      u.energy = u.maxEnergy
+      // The Ultimate immediately grants an Extra Turn; that turn consumes the Inspiration and
+      // resolves the Enhanced Skill ("Hear Me Out"), so capture the whole ult phase.
+      const mark = sim.logger.events.length
+      kit.perform(sim, u, { kind: 'ult' }, sim.rt(u))
+      const dmg = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && typeof (e.payload as { mult?: number } | undefined)?.mult === 'number')
+      const multOf = (label: string) => (dmg.find(e => e.payload?.label === label)?.payload as { mult: number } | undefined)?.mult
+      cases.push(t.eq('C63.STAT.001 three Hear Me Out blasts stay at skill_en', [multOf('Hear Me Out (1/3)'), multOf('Hear Me Out (2/3)'), multOf('Hear Me Out (3/3)')], [0.8, 0.8, 0.8]))
+      cases.push(t.near('C63.STAT.002 Talent boosts only the final AoE', multOf('Hear Me Out (final AoE)') ?? 0, 2.64, 1e-6))
+    }
+
+    // E1 counts 50% of the top target, so 28 primary stacks reach the 42 threshold (Aloofly Honest fires).
+    {
+      const e0 = mk(0, 1)
+      e0.u.energy = e0.u.maxEnergy
+      e0.kit.perform(e0.sim, e0.u, { kind: 'ult' }, e0.sim.rt(e0.u))
+      e0.kit.perform(e0.sim, e0.u, { kind: 'skill' }, e0.sim.rt(e0.u))
+      cases.push(t.ok('C63.STAT.003 E0 below 42 does not trigger Aloofly Honest', !hasBuff(e0.u, 'th_full')))
+
+      const e1 = mk(1, 1)
+      e1.u.energy = e1.u.maxEnergy
+      e1.kit.perform(e1.sim, e1.u, { kind: 'ult' }, e1.sim.rt(e1.u))
+      e1.kit.perform(e1.sim, e1.u, { kind: 'skill' }, e1.sim.rt(e1.u))
+      cases.push(t.eq('C63.STAT.004 E1 effective 42 triggers Aloofly Honest +50% Ice DMG', modOf(hasBuff(e1.u, 'th_full'), 'dmg:Ice'), 0.5))
+    }
+
+    // Talent: Interpretation transfers when a different unit lands the kill.
+    {
+      const sim = prepareBattle({ team: [mate('the_herta'), mate('bronya')], enemy: { ...foe(['Ice']), count: 2 }, cycles: 1, seed: 7, log: { debug: 5 } })
+      sim.initBattle()
+      const u = sim.roster.find(x => x.kitId === 'the_herta')!
+      const bronya = sim.roster.find(x => x.kitId === 'bronya')!
+      const kit = sim.kits.get('the_herta')!
+      const [first, second] = sim.roster.filter(x => x.side === 'enemy' && !x.dead)
+      kit.perform(sim, u, { kind: 'basic', targetId: first.id }, sim.rt(u))
+      const seeded = hasBuff(first, 'th_interpretation')?.stacks ?? 0
+      const before = hasBuff(second, 'th_interpretation')?.stacks ?? 0
+      sim.kill(bronya, first)
+      const after = hasBuff(second, 'th_interpretation')?.stacks ?? 0
+      cases.push(t.ok('C63.TRG.001 an ally kill transfers Interpretation', seeded > 0 && after === before + seeded, `seeded=${seeded} before=${before} after=${after}`))
+    }
+  }
+
+  // ---------------- C62 the_dahlia ----------------
+  {
+    const sim = prepareBattle({ team: [mate('the_dahlia', 6), mate('bronya')], enemy: foe(['Fire']), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const d = sim.roster.find(u => u.kitId === 'the_dahlia')!
+    const partner = sim.roster.find(u => u.id === sim.rt(d).dahlPartnerId)!
+    cases.push(t.eq('C62.STAT.001 E6 gives +150% Break Effect to The Dahlia', modOf(hasBuff(d, 'dahl_e6'), 'be'), 1.5))
+    cases.push(t.eq('C62.STAT.002 E6 gives +150% Break Effect to the Dance Partner', modOf(hasBuff(partner, 'dahl_e6'), 'be'), 1.5))
+  }
+  {
+    const sim = prepareBattle({ team: [mate('the_dahlia', 1), mate('bronya')], enemy: foe(['Fire']), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const d = sim.roster.find(u => u.kitId === 'the_dahlia')!
+    const bronya = sim.roster.find(u => u.kitId === 'bronya')!
+    const boss = sim.roster.find(u => u.side === 'enemy' && !u.dead)!
+    const kit = sim.kits.get('the_dahlia')!
+    const t0 = boss.toughness
+    kit.onAfterAttack!(sim, bronya, boss, 'basic', sim.rt(d), 100, 30, 'basic')
+    cases.push(t.ok('C62.EXEC.001 E1 partner attack drains 25% Max Toughness even when not Broken',
+      !boss.broken && t0 - boss.toughness >= 250, `${t0} -> ${boss.toughness}`))
+    const t1 = boss.toughness
+    kit.onAfterAttack!(sim, bronya, boss, 'basic', sim.rt(d), 100, 30, 'basic')
+    cases.push(t.eq('C62.EXEC.002 E1 toughness drain is once per enemy until a killing blow', boss.toughness, t1))
+  }
+  {
+    const sim = prepareBattle({ team: [mate('the_dahlia', 6), mate('bronya'), mate('clara')], enemy: foe(['Fire']), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const d = sim.roster.find(u => u.kitId === 'the_dahlia')!
+    const kit = sim.kits.get('the_dahlia')!
+    const oldPartner = sim.roster.find(u => u.id === sim.rt(d).dahlPartnerId)!
+    const next = sim.roster.find(u => u.side === 'ally' && u.kind === 'char' && u !== d && u !== oldPartner)!
+    oldPartner.dead = true
+    kit.onAllyDeath!(sim, oldPartner, sim.rt(d))
+    cases.push(t.ok('C62.LIFE.001 losing the partner re-picks the highest-BE living teammate',
+      sim.rt(d).dahlPartnerId === next.id && !!hasBuff(next, 'dahl_e6'), `${sim.rt(d).dahlPartnerId} vs ${next.id}`))
+  }
+
+  // ---------------- C63 the_herta ----------------
+  {
+    // Basic/Skill are Blast: 3 waves of main+adjacent, never the far enemy.
+    const sim = prepareBattle({ team: [mate('the_herta')], enemy: { ...foe(['Ice']), count: 4 }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const u = sim.roster.find(x => x.kitId === 'the_herta')!
+    const kit = sim.kits.get('the_herta')!
+    const enemies = sim.roster.filter(x => x.side === 'enemy' && !x.dead)
+    const mark = sim.logger.events.length
+    kit.perform(sim, u, { kind: 'skill', targetId: enemies[1].id }, sim.rt(u))
+    const hits = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && (e.payload?.label ?? '').startsWith('Big Brain Energy'))
+    const hitTargets = new Set(hits.map(e => e.target))
+    cases.push(t.eq('C63.HIT.001 Skill is Blast: 3 waves x (main + 2 adjacent)', hits.length, 9))
+    cases.push(t.ok('C63.HIT.002 far enemy is outside the blast', hitTargets.size === 3 && !hitTargets.has(enemies[3].name), [...hitTargets].join(',')))
+  }
+  {
+    // Ult moves the highest Interpretation numbers to Elite-level targets.
+    const sim = prepareBattle({ team: [mate('the_herta')], enemy: { ...foe(['Ice']), count: 2 }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const u = sim.roster.find(x => x.kitId === 'the_herta')!
+    const kit = sim.kits.get('the_herta')!
+    const [primary, elite] = sim.roster.filter(x => x.side === 'enemy' && !x.dead)
+    primary.hp = primary.maxHp
+    elite.hp = Math.floor(elite.maxHp * 0.5)
+    ;(primary as { rank?: string }).rank = 'mob'
+    ;(elite as { rank?: string }).rank = 'elite'
+    const seed = (target: typeof primary, n: number): void => {
+      sim.removeBuff(target, 'th_interpretation')
+      sim.addBuff(target, { id: 'th_interpretation', name: 'Hand Them Over', mods: [], turns: Infinity, stacks: n, maxStacks: 42, debuff: true } as never)
+    }
+    seed(primary, 10)
+    seed(elite, 3)
+    u.energy = u.maxEnergy
+    kit.perform(sim, u, { kind: 'ult' }, sim.rt(u))
+    cases.push(t.eq('C63.ULT.001 Ult moves the highest Interpretation stack count to the Elite', hasBuff(elite, 'th_interpretation')?.stacks, 10))
+    cases.push(t.ok('C63.ULT.002 non-Elite primary was reset by the extra-turn Enhanced Skill', (hasBuff(primary, 'th_interpretation')?.stacks ?? 0) <= 1, `${hasBuff(primary, 'th_interpretation')?.stacks}`))
+  }
+
+  // ---------------- C64 aglaea ----------------
+  {
+    const sim = prepareBattle({ team: [mate('aglaea')], enemy: { ...foe(['Lightning']), count: 2 }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const u = sim.roster.find(x => x.kitId === 'aglaea')!
+    const kit = sim.kits.get('aglaea')!
+    const enemies = sim.roster.filter(x => x.side === 'enemy' && !x.dead)
+    enemies[0].hp = Math.floor(enemies[0].maxHp * 0.5)
+    const designated = enemies[1]
+    const mark = sim.logger.events.length
+    kit.perform(sim, u, { kind: 'basic', targetId: designated.id }, sim.rt(u))
+    const hits = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Thorned Nectar')
+    cases.push(t.ok('C64.EXEC.001 Basic honors the designated target', hits.length === 3 && hits.every(e => e.target === designated.name), hits.map(e => e.target).join(',')))
+  }
+
+  // ---------------- C65 tribbie ----------------
+  {
+    const sim = prepareBattle({ team: [mate('tribbie')], enemy: { ...foe(['Quantum']), count: 3 }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const u = sim.roster.find(x => x.kitId === 'tribbie')!
+    const kit = sim.kits.get('tribbie')!
+    const enemies = sim.roster.filter(x => x.side === 'enemy' && !x.dead)
+    enemies[2].hp = Math.floor(enemies[2].maxHp * 0.3)
+    const designated = enemies[0]
+    const mark = sim.logger.events.length
+    kit.perform(sim, u, { kind: 'basic', targetId: designated.id }, sim.rt(u))
+    const hits = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && (e.payload?.label ?? '').startsWith('Hundred Rockets'))
+    cases.push(t.ok('C65.EXEC.001 Basic honors the designated target instead of the lowest-HP enemy',
+      hits.some(e => e.payload?.label === 'Hundred Rockets' && e.target === designated.name) && !hits.some(e => e.target === enemies[2].name),
+      hits.map(e => `${e.payload?.label}:${e.target}`).join(',')))
+  }
+
+  // ---------------- C66 mydei ----------------
+  {
+    const sim = prepareBattle({ team: [mate('mydei')], enemy: { ...foe(['Imaginary']), count: 3 }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const m = sim.roster.find(x => x.kitId === 'mydei')!
+    const kit = sim.kits.get('mydei')!
+    const enemies = sim.roster.filter(x => x.side === 'enemy' && !x.dead)
+    const designated = enemies[1]
+    m.energy = m.maxEnergy
+    kit.perform(sim, m, { kind: 'ult', targetId: designated.id }, sim.rt(m))
+    const rt = sim.rt(m)
+    rt.mydeiVendetta = true
+    rt.mydeiCharge = 150
+    rt.godslaying = true
+    rt.inExtraTurn = true
+    const mark = sim.logger.events.length
+    kit.perform(sim, m, { kind: 'skill' }, rt)
+    rt.inExtraTurn = false
+    const main = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Godslayer Be God (1/2)')
+    cases.push(t.ok('C66.EXEC.001 Ult-designated enemy is prioritized by the next Godslayer', main.length === 1 && main[0].target === designated.name, main.map(e => e.target).join(',')))
+  }
+  {
+    const sim = prepareBattle({ team: [mate('mydei', 6)], enemy: foe(['Imaginary']), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const m = sim.roster.find(x => x.kitId === 'mydei')!
+    const boss = sim.roster.find(x => x.side === 'enemy' && !x.dead)!
+    const rt = sim.rt(m)
+    sim.life.interceptLoss(m, m.hp + 1000, 'attack', boss)
+    cases.push(t.ok('C66.LIFE.001 A1 keeps Vendetta on a killing blow', rt.mydeiVendetta === true && !!hasBuff(m, 'mydei_vend'), `vendetta=${rt.mydeiVendetta}`))
+    cases.push(t.ok('C66.LIFE.002 A1 clears Charge and restores 50% Max HP', rt.mydeiCharge === 0 && m.hp >= Math.round(m.maxHp * 0.49), `hp=${m.hp}/${m.maxHp} charge=${rt.mydeiCharge}`))
+    cases.push(t.eq('C66.LIFE.003 A1 has 3 triggers per battle', rt.mydeiRevives, 2))
   }
 
   return cases

@@ -10,7 +10,7 @@
  * Container ids are distinct from the player page's singletons (`team`, `run`, …): the party tab
  * must not clone any control that already has exactly one canonical instance in `#panel-player`.
  */
-import { KITS, KIT_PATH } from '../core/kits'
+import { KITS, KIT_PATH, defaultEidolonFor } from '../core/kits'
 import type { TeamSpec } from '../core/battle'
 import { resolveLevels, EIDOLON_LV, LEVEL_CAPS } from '../core/battle'
 import type { AbilityLevels } from '../core/entities/Unit'
@@ -284,7 +284,18 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       const chosen = await openCharacterPicker({ exclude: filteredExclude, current: row.kitId || undefined })
       if (chosen === null) return
       if (chosen === '') { clearSlot(row.id); render(); return }
-      patch({ kitId: chosen, eidolon: Math.min(liveRow().eidolon ?? 0, 6), ex: false, ...starterGear(chosen), pieces: [], techniqueUses: 0 })
+      const pickedKit = KITS.find(k => k.id === chosen)
+      patch({
+        kitId: chosen,
+        // 4★ / Trailblazer start at E6; 5★ stay at the stored value.
+        eidolon: defaultEidolonFor(chosen),
+        ex: false,
+        ...starterGear(chosen),
+        pieces: [],
+        // Every kit Technique starts enabled; resolvePreCombat drops mutually exclusive ones.
+        techniqueUses: pickedKit?.technique ? (pickedKit.technique.maxUses ?? 1) : 0,
+      })
+      pruneTechniques()
       render()
     }
     portrait.onclick = pickChar

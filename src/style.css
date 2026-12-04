@@ -1458,6 +1458,12 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #
 .simCombatActionCard.system { border-left-color: #6b7280; }
 .simCombatActionCard.timer { border-left-color: #14b8a6; }
 .simCombatActionCard.summon { border-left-color: #e879f9; }
+.simCombatActionCard.death {
+  border-left-color: #6b7280;
+  background: #171a1c;
+  color: #9ca3af;
+}
+.simCombatActionCard.death:hover { background: #1f2326; border-color: #4b5563; }
 
 .simActionHeader {
   display: flex;

@@ -974,6 +974,7 @@ export const argentiKit: KitDef = {
 const CHARGE_NEED = 8 // talent Charge cost per Follow-Up ATK
 const CHARGE_MAX = 40
 const PAWN_MAX = 50
+const JADE_DMG_PATHS = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'Elation'])
 
 function liveJade(sim: SimApi): Unit | undefined {
   return sim.allies('ally').find(u => u.kitId === 'jade' && !u.dead)
@@ -1003,7 +1004,7 @@ function gainPawn(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
 
 function jadeCharge(sim: SimApi, u: Unit, n: number): void {
   const rt = sim.rt(u)
-  rt.charge = Math.min(CHARGE_MAX, ((rt.charge as number) ?? 0) + n)
+  rt.charge = Math.max(0, Math.min(CHARGE_MAX, ((rt.charge as number) ?? 0) + n))
 }
 
 /** Talent Follow-Up ATK: 5 hits flattened to one Quantum AoE; does not generate Charge. */
@@ -1013,13 +1014,14 @@ function fireJadeFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const rt = sim.rt(u)
   let fuaMult = mult('jade', 'talent', lv.talent)
   if (eid >= 1) fuaMult *= 1.32 // E1 Altruism?: FUA DMG +32%
-  const enhanced = (rt.enh as number) ?? 0 > 0
+  const enhanced = ((rt.enh as number) ?? 0) > 0
   if (enhanced) {
     fuaMult += mult('jade', 'ult_a2', lv.ult) // Vow of the Deep enhancement (+DMG)
     rt.enh = (rt.enh as number) - 1
   }
   sim.hitAoe(u, {
-    type: 'fua', elem: 'Quantum', mult: fuaMult, toughDmg: 5, split: [0.15, 0.15, 0.15, 0.15, 0.4],
+    type: 'fua', elem: 'Quantum', mult: fuaMult, toughDmg: 5,
+    split: enhanced ? [0.1, 0.1, 0.1, 0.1, 0.6] : [0.15, 0.15, 0.15, 0.15, 0.4],
     label: enhanced ? 'Fang of Flare Flaying (Enhanced)' : 'Fang of Flare Flaying',
   })
   sim.gainEnergy(u, 10) // talent sp_base
@@ -1099,6 +1101,16 @@ export const jadeKit: KitDef = {
       if ((rt.debt as number) <= 0) clearDebt(sim, u, ctx)
     }
   },
+  onAllyDeath(sim, ally) {
+    const jade = liveJade(sim)
+    if (!jade) return
+    const rt = sim.rt(jade)
+    if (rt.debtId === ally.id) clearDebt(sim, jade, sim.rt(jade))
+  },
+  onUnitDeath(sim, u, ctx) {
+    if (u.kitId !== 'jade') return
+    clearDebt(sim, u, ctx)
+  },
   // A2 Reverse Repo pt2: Debt Collector turn start → +3 Pawned Asset
   onAllyTurnStart(sim, ally, ctx) {
     const jade = liveJade(sim)
@@ -1118,28 +1130,32 @@ export const jadeKit: KitDef = {
     if (attacker === jade || dmgType === 'add') return
     const collector = collectorUnit(sim, jade)
     if (!collector || attacker.id !== collector.id) return
-    // gate once per attack (multi-hit shares the same attackNo)
+    // Count distinct targets, not living enemies: a single-target FUA still hits one target,
+    // while a multi-hit attack must not charge on every hit.
     const seq = sim.attackNo()
-    if (rt.lastSeq === seq) return
-    rt.lastSeq = seq
-
-    // Talent Charge: 1 per enemy target hit (proxy: AoE-class hits all, single-class hits 1)
-    const nEnemies = sim.livingEnemiesOf(jade).length
-    const hits = dmgType === 'ult' || dmgType === 'fua' ? nEnemies : 1
-    jadeCharge(sim, jade, hits)
-    // E1: after collector hits 2/1 enemies → +1/+2 extra Charge
+    if (rt.jadeSeq !== seq) {
+      rt.jadeSeq = seq
+      rt.jadeSeen = [] as string[]
+      rt.jadeE1 = 0
+      rt.jadeCostPaid = false
+    }
+    const seen = rt.jadeSeen as string[]
+    if (seen.includes(target.id)) return
+    seen.push(target.id)
+    jadeCharge(sim, jade, 1)
+    // E1: the target-count bonus is 2/1/0 for 1/2/3+ targets. Adjust incrementally.
     if (eid >= 1) {
-      if (nEnemies === 1) jadeCharge(sim, jade, 2)
-      else if (nEnemies === 2) jadeCharge(sim, jade, 1)
+      const desired = seen.length === 1 ? 2 : seen.length === 2 ? 1 : 0
+      jadeCharge(sim, jade, desired - ((rt.jadeE1 as number) ?? 0))
+      rt.jadeE1 = desired
     }
-    sim.log(`${collector.name} Debt Collector attack → Jade +${hits} Charge`)
+    sim.log(`${collector.name} Debt Collector attack → Jade +1 Charge (${seen.length} target(s))`)
 
-    // Acquisition Surety: Quantum Additional DMG per enemy hit + consumes DC HP (2% Max HP, floor 1)
+    // Acquisition Surety: one Quantum Additional DMG per target hit.
     const addMult = mult('jade', 'skill', levelsOf(ctx).skill)
-    for (const en of [...sim.livingEnemiesOf(jade)]) {
-      sim.hit(jade, en, { type: 'add', noSeq: true, elem: 'Quantum', mult: addMult, toughDmg: 0, label: 'Acquisition Surety (Additional)' })
-    }
-    if (collector.kind === 'char') {
+    sim.hit(jade, target, { type: 'add', noSeq: true, elem: 'Quantum', mult: addMult, toughDmg: 0, label: 'Acquisition Surety (Additional)' })
+    if (!rt.jadeCostPaid && collector.kind === 'char') {
+      rt.jadeCostPaid = true
       const amount = Math.min(Math.round(0.02 * collector.maxHp), Math.max(0, collector.hp - 1))
       const actual = -sim.hpChange(collector, -amount, 'cost')
       sim.fireAllyHpLoss(collector, actual)
@@ -1176,13 +1192,16 @@ export const jadeKit: KitDef = {
       if (rt.debtId) return // collector exists → Skill unusable (guard; decide prevents)
       // a teammate should carry the Debt (Jade-as-collector is the no-teammate fallback)
       const picked = action.targetId ? sim.find(action.targetId) : undefined
-      let ally = picked && picked.side === u.side && picked.kind === 'char' && !picked.dead ? picked : mainDpsOf(sim, ctx)
+      let ally = picked && picked.side === u.side && picked.kind === 'char' && !picked.dead ? picked : undefined
+      if (!ally && ctx.mainDpsId) {
+        const main = mainDpsOf(sim, ctx)
+        if (main && main.kind === 'char' && main.id !== u.id && !main.dead) ally = main
+      }
       if (!ally || ally.id === u.id) {
-        ally = undefined
-        let bestAtk = 0
-        for (const a of sim.allies('ally')) {
-          if (a.kind === 'char' && !a.dead && a.id !== u.id && sim.effAtk(a) > bestAtk) { bestAtk = sim.effAtk(a); ally = a }
-        }
+        const candidates = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== u.id)
+        const damage = candidates.filter(a => JADE_DMG_PATHS.has(a.base.path ?? ''))
+        const pool = damage.length ? damage : candidates
+        ally = pool.length ? pool.reduce((m, a) => (sim.effAtk(a) > sim.effAtk(m) ? a : m)) : undefined
       }
       if (ally) {
         setDebt(sim, u, ctx, ally)
@@ -1196,12 +1215,15 @@ export const jadeKit: KitDef = {
     // basic — Lash of Riches (Blast: main + adjacent to all other enemies in the pack)
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const e = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? sim.livingEnemiesOf(u)[0])
+    const row = [...sim.livingEnemiesOf(u)]
+    const e = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? row[0])
     if (e) {
+      const bi = row.indexOf(e)
+      const hits = bi < 0 ? 1 : row.filter((_, i) => i === bi || Math.abs(i - bi) === 1).length
       sim.hitBlast(u, e,
         { type: 'basic', elem: 'Quantum', mult: mult('jade', 'basic', lv.basic), toughDmg: 10, label: 'Lash of Riches' },
         { type: 'basic', elem: 'Quantum', mult: mult('jade', 'basic_a2', lv.basic), toughDmg: 5, label: 'Lash of Riches (adj)' })
-      jadeCharge(sim, u, sim.livingEnemiesOf(u).length)
+      jadeCharge(sim, u, hits)
       checkFua(sim, u, ctx)
     }
   },
@@ -1230,6 +1252,7 @@ function enterSeal(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   const rt = sim.rt(u)
   rt.ink = INK
+  rt.e2SealHits = 0
   const mods: Array<{ stat: string; value: number }> = [
     { stat: 'wbe', value: mult('rappa', 'ult', lv.ult) },
     { stat: 'be', value: mult('rappa', 'ult_a2', lv.ult) },
@@ -1337,12 +1360,15 @@ export const rappaKit: KitDef = {
       return
     }
 
-    const primary = lowestHpEnemy(sim, u)
+    const primary = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? sim.livingEnemiesOf(u)[0])
     if (!primary) return
 
     if ((rt.ink as number) > 0) {
-      // Enhanced Basic Ningu: Demonbane Petalblade — Blast, 3 hits flattened to 1 (main+adj)
-      const mainTough = 30 + (eid >= 2 ? 10 : 0) // E2: first-2-hit +50% vs designated enemy ≈ 2/3 of hits boosted
+      // Enhanced Basic Ningu: Demonbane Petalblade — Blast, 3 hits flattened to one
+      // main+adj pair; the third all-enemy hit is documented as a remaining gap.
+      const e2Hits = (rt.e2SealHits as number) ?? 0
+      const mainTough = eid >= 2 && e2Hits < 2 ? 45 : 30
+      if (eid >= 2) rt.e2SealHits = e2Hits + 1
       const wasBroken = primary.broken
       sim.hitBlast(u, primary,
         { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en', lv.basic), toughDmg: mainTough, label: 'Ningu: Demonbane Petalblade' },
@@ -1403,6 +1429,8 @@ function setInterpretation(sim: SimApi, target: Unit, n: number): void {
     maxStacks: MAX_INTERPRETATION,
     debuff: true,
   } as never)
+  // kill() clears buffs before onKill/onAllyKill, so the transfer source must survive on the runtime.
+  sim.rt(target).thInterp = n
 }
 
 function addInterpretation(sim: SimApi, herta: Unit, target: Unit, n: number, withAnswer = true): void {
@@ -1447,6 +1475,28 @@ function alooflyTargets(sim: SimApi, attacker: Unit, dmgType: string | undefined
   else n = 1
   if (msg) n = Math.max(3, n)
   return Math.min(5, n)
+}
+
+/** Ultimate: rearrange the Interpretation stack numbers among enemies, giving the
+ *  highest values to Elite-level targets and above (140103). */
+function rearrangeInterpretation(sim: SimApi, u: Unit): void {
+  const enemies = sim.livingEnemiesOf(u)
+  if (enemies.length < 2) return
+  const weight = (e: Unit): number => (e.rank === 'boss' ? 2 : e.rank === 'elite' ? 1 : 0)
+  const stacks = enemies.map(e => interpretationStacks(e)).sort((a, b) => b - a)
+  const order = enemies
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => weight(b.e) - weight(a.e) || a.i - b.i)
+    .map(x => x.e)
+  order.forEach((e, i) => {
+    const n = stacks[i]
+    if (n > 0) setInterpretation(sim, e, n)
+    else {
+      sim.removeBuff(e, INTERPRETATION_ID)
+      sim.rt(e).thInterp = 0
+    }
+  })
+  sim.log(`${u.name} Ult: rearranged Interpretation (${stacks.join('/')})`)
 }
 
 export const the_hertaKit: KitDef = {
@@ -1523,17 +1573,11 @@ export const the_hertaKit: KitDef = {
     const msg = (rt.thMsg as boolean) ?? false
     const msgMult = msg ? 2 : 1
 
-    // capture pre-hit Interpretation so a kill transfers the stacks (buffs are cleared on kill)
-    const hitAndTransfer = (e: Unit, o: Parameters<SimApi['hit']>[2]): number => {
-      const pre = interpretationStacks(e)
-      const dmg = sim.hit(u, e, o)
-      if (e.dead && pre > 0) transferInterpretation(sim, u, pre)
-      return dmg
-    }
-
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy) return
       u.energy = 0
+      // 140103: rearrange Interpretation numbers, elites first
+      rearrangeInterpretation(sim, u)
       // rearrange Interpretation among enemies (flatten: transfer-on-kill covers the migration)
       const ultMult = mult('the_herta', 'ult', lv.ult)
       // Starved Landscape: +1% per Answer stack (cap 99)
@@ -1542,7 +1586,7 @@ export const the_hertaKit: KitDef = {
       const e6Add = eid >= 6 ? (enemies.length >= 3 ? 1.4 : enemies.length === 2 ? 2.5 : 4.0) : 0
       const total = ultMult + answerBonus + e6Add
       for (const e of enemies) {
-        hitAndTransfer(e, {
+        sim.hit(u, e, {
           type: 'ult', elem: 'Ice', mult: total,
           toughDmg: 10,
           label: e6Add > 0 ? 'Told Ya! Magic Happens (E6)' : 'Told Ya! Magic Happens',
@@ -1567,7 +1611,7 @@ export const the_hertaKit: KitDef = {
 
       const insp = u.buffs.find(b => b.id === INSPIRATION_ID)
       const hasInspiration = insp && (insp.stacks ?? 0) >= 1
-      const main = enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0])
+      const main = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0]))
 
       if (hasInspiration) {
         // Enhanced Skill "Hear Me Out": consume 1 Inspiration
@@ -1581,34 +1625,38 @@ export const the_hertaKit: KitDef = {
         const enA3 = mult('the_herta', 'skill_en_a3', lv.skill)
         const perPrimary = mult('the_herta', 'talent', lv.talent) * msgMult      // +/stack vs primary
         const perOther = mult('the_herta', 'talent_a2', lv.talent) * msgMult     // +/stack vs others
+        // The Skill inflicts +1 Interpretation on the designated enemy before the final AoE.
+        addInterpretation(sim, u, main, 1)
         const primaryStacks = interpretationStacks(main)
-        // E1: count 50% of the target with the most stacks among primary + other targets
+        // E1: count 50% of the target with the most stacks among primary + adjacent
         let primaryEff = primaryStacks
         if (eid >= 1) {
+          const list = sim.livingEnemiesOf(u)
+          const idx = list.findIndex(e => e.id === main.id)
           let top = primaryStacks
-          for (const e of enemies) if (e.id !== main.id) top = Math.max(top, interpretationStacks(e))
+          for (let i = 0; i < list.length; i++) {
+            if (list[i].id === main.id) continue
+            if (idx < 0 || Math.abs(i - idx) === 1) top = Math.max(top, interpretationStacks(list[i]))
+          }
           primaryEff += Math.round(top * 0.5)
         }
-        // Aloofly Honest: primary at full 42 → The Herta Ice DMG +50% until this attack ends
-        if (primaryStacks >= MAX_INTERPRETATION) {
+        // Aloofly Honest: effective count (E1 included) at full 42 → The Herta Ice DMG +50% until this attack ends
+        if (primaryEff >= MAX_INTERPRETATION) {
           sim.addBuff(u, { id: 'th_full', name: 'Aloofly Honest', mods: [{ stat: 'dmg:Ice', value: 0.5 }], turns: 1 } as never)
           sim.log(`${u.name} Enhanced: primary at 42 Interpretation → Ice DMG +50%`)
         }
-        // +1 Interpretation on the designated enemy (once, not per blast)
-        addInterpretation(sim, u, main, 1)
-        // 3 blast waves: main per-stack boost, others take their own stacks
+        // 3 Blast waves: main + adjacent only (140109 is a Blast Skill, not an AoE).
         for (let i = 0; i < 3; i++) {
           if (main.dead) break
-          for (const e of sim.livingEnemiesOf(u)) {
-            if (e.dead) continue
-            const m = e === main ? enMult + perPrimary * primaryEff : enMult + perOther * interpretationStacks(e)
-            hitAndTransfer(e, { type: 'skill', elem: 'Ice', mult: m, toughDmg: e === main ? 10 : 5, label: `Hear Me Out (${i + 1}/3)${e === main ? '' : ' (adj)'}` })
-          }
+          sim.hitBlast(u, main,
+            { type: 'skill', elem: 'Ice', mult: enMult, toughDmg: 10, label: `Hear Me Out (${i + 1}/3)` },
+            { type: 'skill', elem: 'Ice', mult: enMult, toughDmg: 5, label: `Hear Me Out (${i + 1}/3) (adj)` })
         }
-        // final AoE, per-target stack boost
+        // final AoE: Talent raises the primary by #1/stack and other targets by #2/stack.
         for (const e of sim.livingEnemiesOf(u)) {
           if (e.dead) continue
-          hitAndTransfer(e, { type: 'skill', elem: 'Ice', mult: enA3 + perOther * interpretationStacks(e), toughDmg: 0, label: 'Hear Me Out (final AoE)' })
+          const m = e === main ? enA3 + perPrimary * primaryEff : enA3 + perOther * interpretationStacks(e)
+          sim.hit(u, e, { type: 'skill', elem: 'Ice', mult: m, toughDmg: 0, label: 'Hear Me Out (final AoE)' })
         }
         // reset the designated target's Interpretation (E1 → 15)
         if (!main.dead) setInterpretation(sim, main, eid >= 1 ? 15 : 1)
@@ -1616,17 +1664,16 @@ export const the_hertaKit: KitDef = {
         if (eid >= 2) sim.advance(u, 0.35)
         sim.log(`${u.name} Enhanced Skill: 3×Blast + AoE, stacks=${primaryStacks}, Answer=${Math.min((rt.thAnswer as number) ?? 0, 99)}`)
       } else {
-        // Normal Skill "Big Brain Energy": 3 waves, +1 Interpretation on the designated enemy (once)
+        // Normal Skill "Big Brain Energy": 3 Blast waves, +1 Interpretation on the designated enemy (once)
         const skMult = mult('the_herta', 'skill', lv.skill)
         addInterpretation(sim, u, main, 1)
         for (let i = 0; i < 3; i++) {
           if (main.dead) break
-          for (const e of sim.livingEnemiesOf(u)) {
-            if (e.dead) continue
-            hitAndTransfer(e, { type: 'skill', elem: 'Ice', mult: skMult, toughDmg: e === main ? 10 : 5, label: `Big Brain Energy (${i + 1}/3)${e === main ? '' : ' (adj)'}` })
-          }
+          sim.hitBlast(u, main,
+            { type: 'skill', elem: 'Ice', mult: skMult, toughDmg: 10, label: `Big Brain Energy (${i + 1}/3)` },
+            { type: 'skill', elem: 'Ice', mult: skMult, toughDmg: 5, label: `Big Brain Energy (${i + 1}/3) (adj)` })
         }
-        sim.log(`${u.name} Skill: 3×AoE (flat)` + (msg ? ', [Message 2×]' : ''))
+        sim.log(`${u.name} Skill: 3×Blast` + (msg ? ', [Message 2×]' : ''))
       }
       return
     }
@@ -1634,8 +1681,8 @@ export const the_hertaKit: KitDef = {
     // Basic "Did You Get It"
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
-    hitAndTransfer(t, { type: 'basic', elem: 'Ice', mult: mult('the_herta', 'basic', lv.basic), toughDmg: 10, label: 'Did You Get It' })
+    const t = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0]))
+    sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('the_herta', 'basic', lv.basic), toughDmg: 10, label: 'Did You Get It' })
   },
 
   // Aloofly Honest: when any ally hits an enemy → +1 Interpretation on it + 3 fixed Energy per target hit (cap 5)
@@ -1652,16 +1699,42 @@ export const the_hertaKit: KitDef = {
       sim.gainEnergyFlat(herta, 3 * n)
       sim.log(`Aloofly Honest: ${attacker.name} attacked → Interpretation +1, +${3 * n} Energy`)
     }
-    // Message From Beyond the Veil: after The Herta attacks, apply more stacks to the highest-stack hit target
-    if (attacker === herta && msg) {
+    // Message From Beyond the Veil: after any ally attacks, add stacks to the highest-stack target
+    // (1, or 3 when the attacker follows Erudition); a capped top target yields to the next-highest.
+    if (msg) {
       const live = sim.livingEnemiesOf(herta)
       if (live.length) {
         let top = live[0]
         for (const e of live) if (interpretationStacks(e) > interpretationStacks(top)) top = e
-        const extra = 1 + 2 // Erudition attacker: 1 + 2 extra
+        if (interpretationStacks(top) >= MAX_INTERPRETATION) {
+          let next: Unit | undefined
+          for (const e of live) {
+            const s = interpretationStacks(e)
+            if (s >= MAX_INTERPRETATION) continue
+            if (!next || s > interpretationStacks(next)) next = e
+          }
+          if (next) top = next
+        }
+        const extra = attacker.base.path === 'Erudition' ? 1 + 2 : 1
         addInterpretation(sim, herta, top, extra)
       }
     }
+  },
+
+  // Talent: defeated Interpretation transfers to a survivor regardless of which unit landed the kill.
+  onKill(sim, u, victim) {
+    const n = (sim.rt(victim).thInterp as number) ?? 0
+    if (victim.side !== 'enemy' || n <= 0) return
+    sim.rt(victim).thInterp = 0
+    transferInterpretation(sim, u, n)
+  },
+  onAllyKill(sim, _killer, victim) {
+    const herta = theHerta(sim)
+    if (!herta) return
+    const n = (sim.rt(victim).thInterp as number) ?? 0
+    if (victim.side !== 'enemy' || n <= 0) return
+    sim.rt(victim).thInterp = 0
+    transferInterpretation(sim, herta, n)
   },
 }
 

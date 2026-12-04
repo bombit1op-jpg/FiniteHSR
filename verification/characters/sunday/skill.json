@@ -145,8 +145,8 @@
     {
       "id": "su_ult_energy_regen",
       "layer": "parameters",
-      "claim": "The Beatified regenerates Energy to its target (harmony.ts:1009-1012, min 40). NOTE: the engine sets t.energy directly (no ENERGY_GAIN event), so the nominal amount is asserted from the cast log.",
-      "assertion": { "assert": "present", "of": { "type": "NOTE", "log": "Sunday Ult on Sushang: \\+\\d+ energy" } }
+      "claim": "The Beatified regenerates Energy to its target through the shared resource path (min 40; observable as ENERGY_GAIN on Sushang).",
+      "assertion": { "assert": "present", "of": { "type": "ENERGY_GAIN", "target": "Sushang" } }
     },
     {
       "id": "su_skill_before_dmg",

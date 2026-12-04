@@ -38,11 +38,12 @@ function refreshGm(sim: SimApi, u: Unit, gm: Unit, ctx: KitRuntime): void {
   gm.maxHp = ghp
   gm.hp = Math.max(1, Math.round(ghp * ratio))
   if (gm.base.spd !== newSpd) sim.setSpeedDynamic(gm, newSpd)
-  gm.base.atk = eu.atk
   // eu is buff-INCLUSIVE, but GM carries its own copies of the same buffs (Brocade,
-  // Hero CRIT DMG, Sunday crit rate). Writing eu into base and then letting eff(gm)
-  // add them again double-counts the overlap — it reached critDmg 548%. Subtract the
-  // overlap; gear main-stat critDmg still arrives via the mirror since GM doesn't hold it.
+  // Hero CRIT DMG, Sunday crit rate, and The Myopic's Doom's atkFlat). Writing eu into
+  // base and then letting eff(gm) add them again double-counts the overlap — it reached
+  // critDmg 548% and inflated GM ATK by a full Myopic term every Supreme action. Subtract
+  // the overlap; gear main-stat critDmg still arrives via the mirror since GM doesn't hold it.
+  gm.base.atk = eu.atk - buffSum(gm.buffs, 'atkFlat')
   gm.base.critRate = eu.critRate - buffSum(gm.buffs, 'critRate')
   gm.base.critDmg = eu.critDmg - buffSum(gm.buffs, 'critDmg')
   gm.base.level = u.base.level
@@ -184,7 +185,11 @@ function jointAtk(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   if (gm) {
     refreshGm(sim, u, gm, ctx)
     const gmMul = 1 + (eid >= 6 && rt.supreme === true ? jointE6Bonus(gm) : 0)
-    sim.hitBlast(gm, target,
+    // Aglaea resolves first; if her part killed the primary, Garmentmaker's part must still
+    // land — retarget the Blast to a living enemy instead of hitting a dead unit for 0 events.
+    const gmTarget = target.dead ? (sim.livingEnemiesOf(u)[0] ?? target) : target
+    if (gmTarget !== target) sim.log(`-- Joint ATK: primary defeated, Garmentmaker retargets ${gmTarget.name}`)
+    sim.hitBlast(gm, gmTarget,
       { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a3', lv.basic) * gmMul, toughDmg: 10, label: 'Joint ATK (main)' },
       { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic_en_a4', lv.basic) * gmMul, toughDmg: 5, label: 'Joint ATK (adj)' })
     // Joint ATK is Aglaea AND Garmentmaker attacking together, so GM's own "attacked an
@@ -227,7 +232,7 @@ export const aglaeaKit: KitDef = {
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
     const rt = sim.rt(u)
-    if (rt.supreme === true) return { kind: 'basic' }
+    if (rt.supreme === true) return { kind: 'basic', abilityName: 'Slash by a Thousandfold Kiss', abilityId: '140208' }
     // Skill is the only SP sink; its 140202 branch is identical whether or not GM is
     // present (summon vs restore-HP), so one SP>=1 gate covers both.
     if (sim.sp() >= 1) return { kind: 'skill' }
@@ -275,8 +280,10 @@ export const aglaeaKit: KitDef = {
       const gm = summonGm(sim, u, ctx)
       if (gm) {
         const heal = gm.maxHp * mult('aglaea', 'skill', lv.skill)
+        const before = gm.hp
         sim.heal(gm, heal, u)
-        sim.log(`${u.name} Skill: Garmentmaker regains ${heal.toFixed(0)} HP`)
+        const gained = Math.max(0, gm.hp - before)
+        sim.log(`${u.name} Skill: Garmentmaker regains ${gained.toFixed(0)} HP`)
         // "If absent, summons GM and makes this unit immediately take action"
         if (absent) { sim.grantExtraTurn(u); sim.log(`${u.name} Skill: GM summoned — immediate action`) }
       }
@@ -285,7 +292,7 @@ export const aglaeaKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, EN_BASIC)
-    const t = lowestHp(sim, u)!
+    const t = manualTarget(sim, action, lowestHp(sim, u) ?? enemies[0])
     if (garmentmakerOf(sim, u)) stitch(sim, u, t, ctx)
     sim.hit(u, t, { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic', lv.basic), toughDmg: 10, label: 'Thorned Nectar', split: [0.2, 0.2, 0.6] })
     if (eid >= 2) e2DefIgnore(sim, t)
@@ -301,36 +308,31 @@ export const aglaeaKit: KitDef = {
     // Memosprite Skill "Thorned Snare": #1 of GM ATK to primary, #2 to adjacent.
     // toughDmg from `show_stance_list` [30, 0, 15] — the Blast's hidden toughness data.
     // 1140201.notes: primary 5 hits 30/30/10/10/20, adjacent 3 hits 25/25/50.
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: gm.name, sourceId: gm.id, abilityName: 'Thorned Snare' })
-    try {
-      sim.hitBlast(gm, target,
-        { type: 'fua', elem: 'Lightning', mult: mult('aglaea', 'mem_skill', lv.skill), toughDmg: 30, memoSkill: true, label: 'Thorned Snare', split: [0.3, 0.3, 0.1, 0.1, 0.2] },
-        { type: 'fua', elem: 'Lightning', mult: mult('aglaea', 'mem_skill_a2', lv.skill), toughDmg: 15, memoSkill: true, label: 'Thorned Snare (adj)', split: [0.25, 0.25, 0.5] })
-      if (sim.hasBuff(target, 'gm_stitch')) {
-        const stacks = Math.min(gmSpdMax(eid), ((sim.rt(owner).supStacks as number) ?? 0) + 1)
-        setGmSpdStacks(sim, gm, owner, ctx, stacks)
-        sim.log(`-- ${gm.name} acts (Thorned Snare); SPD stacks ${stacks}/${gmSpdMax(eid)}`)
-      } else {
-        sim.log(`-- ${gm.name} acts (Thorned Snare)`)
-      }
-      if (eid >= 2) e2DefIgnore(sim, target)
-    } finally {
-      sim.logger.endFollowUpAttack()
+    // This is Garmentmaker's own summon-turn Skill, not a Follow-Up ATK: do not open a nested
+    // FUA action (it split one attack into two UI cards and mislabeled it "Бонус-атака").
+    sim.hitBlast(gm, target,
+      { type: 'skill', elem: 'Lightning', mult: mult('aglaea', 'mem_skill', lv.skill), toughDmg: 30, memoSkill: true, label: 'Thorned Snare', split: [0.3, 0.3, 0.1, 0.1, 0.2] },
+      { type: 'skill', elem: 'Lightning', mult: mult('aglaea', 'mem_skill_a2', lv.skill), toughDmg: 15, memoSkill: true, label: 'Thorned Snare (adj)', split: [0.25, 0.25, 0.5] })
+    if (sim.hasBuff(target, 'gm_stitch')) {
+      const stacks = Math.min(gmSpdMax(eid), ((sim.rt(owner).supStacks as number) ?? 0) + 1)
+      setGmSpdStacks(sim, gm, owner, ctx, stacks)
+      sim.log(`-- ${gm.name} acts (Thorned Snare); SPD stacks ${stacks}/${gmSpdMax(eid)}`)
+    } else {
+      sim.log(`-- ${gm.name} acts (Thorned Snare)`)
     }
+    if (eid >= 2) e2DefIgnore(sim, target)
   },
 
   // Supreme Stance countdown expired → Garmentmaker self-destructs, Supreme ends, +20 Energy.
-  onCcEnd(sim, u, ctx) {
-    const eid = (ctx.eidolon as number) ?? 0
+  onCcEnd(sim, u, _ctx) {
     const rt = sim.rt(u)
     const gm = garmentmakerOf(sim, u)
     const gmSpd = gm ? eff(gm).spd : 0
     if (gm) {
-      // Trace "Last Thread of Fate" (E2): up to 1 SPD-boost stack retained on disappear.
-      // E0/E1 have no trace, so the stack count drops to 0.
+      // Bonus Ability "Last Thread of Fate" (A4, not an Eidolon): up to 1 SPD-boost
+      // stack is retained on disappear and reapplied on re-summon (see summonGm).
       const cur = (rt.supStacks as number) ?? 0
-      rt.supStacks = eid >= 2 ? Math.min(cur, 1) : 0
+      rt.supStacks = Math.min(cur, 1)
       const retained = (rt.supStacks as number) ?? 0
       if (retained > 0) sim.log(`${u.name} Last Thread of Fate: retained ${retained} GM SPD stack`)
       sim.fireMemospriteDisappear(u)
@@ -343,7 +345,6 @@ export const aglaeaKit: KitDef = {
     // Memosprite Talent "Bloom of Drying Grass": GM disappears → +20 Energy
     sim.gainEnergy(u, 20)
     sim.log(`${u.name} Supreme Stance ends; Garmentmaker vanished (SPD was ${gmSpd.toFixed(0)})`)
-    if (eid < 6) return
   },
 
   // Rosy-Fingered Seam Stitch + E1/E4/E2 riders, firing for ALL ally attacks (guard inside).
@@ -2788,8 +2789,11 @@ function castUlt(sim: SimApi, u: Unit, ctx: KitRuntime, action: Action): void {
   // "Ascend That Rhapsody in Blue": advance the designated ally + a slice of their Max Energy,
   // and make them the Special Guest (2 Vibes per attack, 2 turns).
   const cands = sim.allies(u.side).filter(a => a.kind === 'char' && !a.dead && a.id !== u.id)
-  const strongest = cands.length ? cands.reduce((m, a) => (sim.effAtk(a) > sim.effAtk(m) ? a : m)) : u
-  const target = cands.length ? manualTarget(sim, action, strongest) : undefined
+  const damagePaths = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'Elation'])
+  const damageCands = cands.filter(a => damagePaths.has(a.base.path ?? ''))
+  const pool = damageCands.length ? damageCands : cands
+  const strongest = pool.length ? pool.reduce((m, a) => (sim.effAtk(a) > sim.effAtk(m) ? a : m)) : u
+  const target = pool.length ? manualTarget(sim, action, strongest) : undefined
   if (!target) {
     sim.log(`${u.name} uses Ascend That Rhapsody in Blue (no ally target)`)
     return

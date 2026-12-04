@@ -3,9 +3,9 @@
   "slot": "skill",
   "canon": {
     "source": "dataset",
-    "ref": "characters.json#/skills/121001+121002+121003+121004 (Hwaa! basic, Dread of the Abyss skill, Ablution of the Abyss ult, Sealform talent)",
+    "ref": "characters.json#/skills/121001+121002+121003+121004 (Banner: Stormcaller basic, Dread of the Abyss skill, Ablution of the Abyss ult, Sealform talent)",
     "confidence": "verified",
-    "note": "Basic Hwaa! (121001): 4-hit chain (0.2/0.2/0.2/0.2-per-stage... engine 0.2/0.4). Skill (121002) heals all allies and is conditional on team HP (needs damage taken) -> refunds +30 Energy. Ultimate Ablution of the Abyss (121003) dispels debuffs, applies divine_prov (permanent, Infinity) to the team and refunds +20 Energy; cost 140. Talent Sealform triggers extra heals when an ally falls below half HP. Traces add +28% HP (fixture hp 12800 -> engine maxHp 16384). Fixture numbers are measured on the primary fixture (seed 7, 3 enemies)."
+    "note": "Basic Banner: Stormcaller (121001): 4-hit chain (0.2/0.2/0.2/0.2-per-stage... engine 0.2/0.4). Skill (121002) heals all allies and is conditional on team HP (needs damage taken) -> refunds +30 Energy. Ultimate Ablution of the Abyss (121003) dispels debuffs, applies divine_prov (permanent, Infinity) to the team and refunds +20 Energy; cost 140. Talent Sealform triggers extra heals when an ally falls below half HP. Traces add +28% HP (fixture hp 12800 -> engine maxHp 16384). Fixture numbers are measured on the primary fixture (seed 7, 3 enemies)."
   },
   "fixtures": [
     {
@@ -50,13 +50,13 @@
       "id": "huohuo_basic_present",
       "ability": "basic",
       "layer": "structure",
-      "claim": "Basic ATK Hwaa! is the kit's Basic and fires in the fixture.",
+      "claim": "Basic ATK Banner: Stormcaller is the kit's Basic and fires in the fixture.",
       "assertion": {
         "assert": "present",
         "of": {
           "type": "HIT_START",
           "source": "Huohuo",
-          "label": "Hwaa!",
+          "label": "Banner: Stormcaller",
           "attackType": "basic"
         }
       },
@@ -76,15 +76,15 @@
     {
       "id": "hh_basic_hits",
       "layer": "structure",
-      "claim": "Hwaa! (121001) is a 4-hit Basic (3 casts = 12 hits, 0.2/0.4 chain).",
-      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Huohuo", "label": "Hwaa!" }, "value": 12 },
+      "claim": "Banner: Stormcaller (121001) is a 4-hit Basic (3 casts = 12 hits, 0.2/0.4 chain).",
+      "assertion": { "assert": "count", "of": { "type": "HIT_START", "source": "Huohuo", "label": "Banner: Stormcaller" }, "value": 12 },
       "fixtures": ["solo-3c"]
     },
     {
       "id": "hh_basic_mult",
       "layer": "parameters",
-      "claim": "Hwaa! deals DMG scaled off Huohuo's MAX HP (not ATK), first split hit 0.2 of the total HP-scaling.",
-      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Huohuo", "label": "Hwaa!" }, "field": "scaleStat", "value": "hp", "pick": "first" },
+      "claim": "Banner: Stormcaller deals DMG scaled off Huohuo's MAX HP (not ATK), first split hit 0.2 of the total HP-scaling.",
+      "assertion": { "assert": "payload", "of": { "type": "DAMAGE_DEALT", "source": "Huohuo", "label": "Banner: Stormcaller" }, "field": "scaleStat", "value": "hp", "pick": "first" },
       "fixtures": ["solo-3c"]
     },
     {

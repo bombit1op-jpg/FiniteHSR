@@ -8,7 +8,7 @@ import {
 import { validateCollection, loadCollection, PARTIES_KEY, PartyStore } from '../../src/ui/partyStore'
 import { initPartyPanel } from '../../src/ui/partyPanel'
 import { collect } from '../../src/ui/team'
-import { KITS } from '../../src/core/kits'
+import { KITS, defaultEidolonFor } from '../../src/core/kits'
 import { store } from '../../src/ui/store'
 import type { TeamRowState } from '../../src/ui/store'
 
@@ -252,8 +252,28 @@ export default async () => {
   cases.push(raw('character pick installs signature S1 and set-only starter gear', picked.kitId === 'kafka'
     && picked.coneId === 'patience' && picked.si === 1
     && picked.relic1 === 'prisoner' && picked.relic2 === 'prisoner' && picked.planar === 'revelry'
-    && picked.pieces.length === 0 && picked.techniqueUses === 0,
-  `${picked.kitId} ${picked.coneId} S${picked.si} ${picked.relic1}/${picked.relic2}/${picked.planar} pieces=${picked.pieces.length}`))
+    && picked.pieces.length === 0 && picked.techniqueUses === 1 && picked.eidolon === 0,
+  `${picked.kitId} ${picked.coneId} S${picked.si} ${picked.relic1}/${picked.relic2}/${picked.planar} pieces=${picked.pieces.length} tech=${picked.techniqueUses} E${picked.eidolon}`))
+  cases.push(raw('4★ and Trailblazer default to E6', defaultEidolonFor('asta') === 6
+    && defaultEidolonFor('march7th_the_hunt') === 6 && defaultEidolonFor('trailblazer_harmony') === 6
+    && defaultEidolonFor('kafka') === 0,
+  `asta=${defaultEidolonFor('asta')} tb=${defaultEidolonFor('trailblazer_harmony')} kafka=${defaultEidolonFor('kafka')}`))
+
+  // picking a 4★ in the mounted card wires the same defaults into the store (E6 + Technique on)
+  {
+    const cardB = host.querySelectorAll<HTMLElement>('.partyCard')[1]!
+    const portraitB = cardB.querySelector<HTMLElement>('.charPortrait')!
+    const pickB = portraitB.onclick?.call(portraitB, new Event('click') as never) as Promise<void> | undefined
+    const overlayB = doc.querySelector<HTMLElement>('.pickerOverlay')!
+    const astaBtn = [...overlayB.querySelectorAll<HTMLElement>('.pickerCharIcon')]
+      .find(b => b.dataset.kitId === 'herta')!
+    astaBtn.click()
+    await pickB
+    const pickedB = pStore.active!.slots.find(s => s.id === 'r2')!
+    cases.push(raw('4★ picked card starts at E6 with its Technique enabled',
+      pickedB.kitId === 'herta' && pickedB.eidolon === 6 && pickedB.techniqueUses === 1,
+      `${pickedB.kitId} E${pickedB.eidolon} tech=${pickedB.techniqueUses}`))
+  }
 
   // collect() must not carry empty slots into the engine
   const setup = collect()

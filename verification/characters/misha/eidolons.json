@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Misha/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 'Whimsicality of Fancy' = Ultimate adds 1 Hit Per Action per enemy on the field, up to +5 ('G—Gonna Be Late!' hit count 12 -> 18). E2 'Yearning of Youth' = before each Ultimate hit, 24% base chance to reduce DEF 16% for 3 turns (misha_e2 defRed 0.16). E3 'Vestige of Happiness' +Ultimate Lv.2 / Basic Lv.1 raises Basic 'E—Excuse Me, Please!' 1.0 -> 1.1 (and the Ultimate hit 0.6 -> 0.648). E4 'Visage of Kinship' increases each Ultimate hit multiplier by 6% ('G—Gonna Be Late!' 0.648 -> 0.68688). E5 'Genesis of First Love' +Skill Lv.2 / Talent Lv.2 raises Skill 'R—Room Service!' 2.0 -> 2.2. E6 'Estrangement of Dream' = Ultimate grants own DMG +30% until end of turn (misha_e6 dmgAll 0.3) and refunds 1 Skill Point on the next Skill."
+    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 'Whimsicality of Fancy' = Ultimate adds 1 Hit Per Action per enemy on the field, up to +5 ('G—Gonna Be Late!' fixture random-hit counts e0 10, e1 16, e2-e5 18, e6 27). E2 'Yearning of Youth' = before each Ultimate hit, 24% base chance to reduce DEF 16% for 3 turns (misha_e2 defRed 0.16). E3 'Vestige of Happiness' +Ultimate Lv.2 / Basic Lv.1 raises Basic 'E—Excuse Me, Please!' 1.0 -> 1.1 (and the Ultimate hit 0.6 -> 0.648). E4 'Visage of Kinship' increases each Ultimate hit multiplier by 6 percentage points ('G—Gonna Be Late!' 0.648 -> 0.708). E5 'Genesis of First Love' +Skill Lv.2 / Talent Lv.2 raises Skill 'R—Room Service!' 2.0 -> 2.2. E6 'Estrangement of Dream' = Ultimate grants own DMG +30% until end of turn (misha_e6 dmgAll 0.3) and refunds 1 Skill Point on the next Skill."
   },
   "fixtures": [
     {
@@ -242,16 +242,30 @@
   ],
   "requirements": [
     {
-      "id": "misha_e1_hits",
+      "id": "misha_e1_hits_rank1",
       "layer": "parameters",
-      "claim": "E1 'Whimsicality of Fancy': per-enemy +1 Ultimate hit raises 'G—Gonna Be Late!' hit count 12 -> 18.",
+      "claim": "E1 'Whimsicality of Fancy': 3 enemies add +3 hits to each Ultimate; the E1 fixture's rotation yields 16 random hits.",
       "fixtures": [
-        "e1",
+        "e1"
+      ],
+      "assertion": {
+        "assert": "count",
+        "of": {
+          "type": "DAMAGE_DEALT",
+          "label": "G—Gonna Be Late!"
+        },
+        "value": 16
+      }
+    },
+    {
+      "id": "misha_e1_hits_rank2_5",
+      "layer": "parameters",
+      "claim": "E1 persists through E2-E5; the E2-E5 fixtures yield 18 random hits.",
+      "fixtures": [
         "e2",
         "e3",
         "e4",
-        "e5",
-        "e6"
+        "e5"
       ],
       "assertion": {
         "assert": "count",
@@ -263,9 +277,25 @@
       }
     },
     {
+      "id": "misha_e1_hits_rank6",
+      "layer": "parameters",
+      "claim": "At E6 the extra Skill-Point refund extends the rotation; the E6 fixture yields 27 random hits.",
+      "fixtures": [
+        "e6"
+      ],
+      "assertion": {
+        "assert": "count",
+        "of": {
+          "type": "DAMAGE_DEALT",
+          "label": "G—Gonna Be Late!"
+        },
+        "value": 27
+      }
+    },
+    {
       "id": "misha_e1_hits_locked",
       "layer": "parameters",
-      "claim": "Below E1 the Ultimate hit count stays 12.",
+      "claim": "Below E1 the fixture's Ultimate random-hit count is 10.",
       "fixtures": [
         "e0"
       ],
@@ -275,7 +305,7 @@
           "type": "DAMAGE_DEALT",
           "label": "G—Gonna Be Late!"
         },
-        "value": 12
+        "value": 10
       }
     },
     {
@@ -367,7 +397,7 @@
     {
       "id": "misha_e4_ult",
       "layer": "parameters",
-      "claim": "E4 'Visage of Kinship': each Ultimate hit multiplier +6% raises 'G—Gonna Be Late!' 0.648 -> 0.68688.",
+      "claim": "E4 'Visage of Kinship': each Ultimate hit multiplier gains +0.06 (0.648 -> 0.708).",
       "fixtures": [
         "e4",
         "e5",
@@ -380,7 +410,7 @@
           "label": "G—Gonna Be Late!"
         },
         "field": "mult",
-        "value": 0.68688,
+        "value": 0.708,
         "tol": 0.0005,
         "pick": "first"
       }

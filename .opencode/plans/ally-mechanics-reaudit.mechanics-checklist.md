@@ -1093,207 +1093,207 @@ Kits: firefly
 ## 57. Misha — Destruction/Ice
 Kits: misha
 
-- [ ] skill 131201 E—Excuse Me, Please! (Basic ATK/SingleAttack, L10)
-- [ ] skill 131202 R—Room Service! (Skill/Blast, L15)
-- [ ] skill 131203 G—Gonna Be Late! (Ultimate/Bounce, L15)
-- [ ] skill 131204 Horological Escapement (Talent/Enhance, L15)
-- [ ] skill 131206 Attack (null/MazeAttack, L1)
-- [ ] skill 131207 Wait, You Are So Beautiful! (Technique/Impair, L1)
-- [ ] E1 Whimsicality of Fancy
-- [ ] E2 Yearning of Youth
-- [ ] E3 Vestige of Happiness
-- [ ] E4 Visage of Kinship
-- [ ] E5 Genesis of First Love
-- [ ] E6 Estrangement of Dream
-- [ ] bonus Release
-- [ ] bonus Interlock
-- [ ] bonus Transmission
+- [x] skill 131201 E—Excuse Me, Please! (Basic ATK/SingleAttack, L10)
+- [x] skill 131202 R—Room Service! (Skill/Blast, L15)
+- [x] skill 131203 G—Gonna Be Late! (Ultimate/Bounce, L15)
+- [x] skill 131204 Horological Escapement (Talent/Enhance, L15)
+- [x] skill 131206 Attack (null/MazeAttack, L1)
+- [x] skill 131207 Wait, You Are So Beautiful! (Technique/Impair, L1)
+- [x] E1 Whimsicality of Fancy
+- [x] E2 Yearning of Youth
+- [x] E3 Vestige of Happiness
+- [x] E4 Visage of Kinship
+- [x] E5 Genesis of First Love
+- [x] E6 Estrangement of Dream
+- [x] bonus Release
+- [x] bonus Interlock
+- [x] bonus Transmission
 
 ## 58. Sunday — Harmony/Imaginary
 Kits: sunday
 
-- [ ] skill 131301 Gleaming Admonition (Basic ATK/SingleAttack, L10)
-- [ ] skill 131302 Benison of Paper and Rites (Skill/Support, L15)
-- [ ] skill 131303 Ode to <unbreak>Caress and Cicatrix</unbreak> (Ultimate/Support, L15)
-- [ ] skill 131304 The Sorrowing Body (Talent/Support, L15)
-- [ ] skill 131306 Attack (null/MazeAttack, L1)
-- [ ] skill 131307 The Glorious Mysteries (Technique/Support, L1)
-- [ ] E1 Millennium's Quietus
-- [ ] E2 Faith Outstrips Frailty
-- [ ] E3 Hermitage of Thorns
-- [ ] E4 Sculpture's Preamble
-- [ ] E5 Paper Raft in Silver Bay
-- [ ] E6 Dawn of Sidereal Cacophony
-- [ ] bonus Rest Day's Longing
-- [ ] bonus Exalted Sweep
-- [ ] bonus Haven in Palm
+- [x] skill 131301 Gleaming Admonition (Basic ATK/SingleAttack, L10)
+- [x] skill 131302 Benison of Paper and Rites (Skill/Support, L15)
+- [x] skill 131303 Ode to <unbreak>Caress and Cicatrix</unbreak> (Ultimate/Support, L15)
+- [x] skill 131304 The Sorrowing Body (Talent/Support, L15)
+- [x] skill 131306 Attack (null/MazeAttack, L1)
+- [x] skill 131307 The Glorious Mysteries (Technique/Support, L1)
+- [x] E1 Millennium's Quietus
+- [x] E2 Faith Outstrips Frailty
+- [x] E3 Hermitage of Thorns
+- [x] E4 Sculpture's Preamble
+- [x] E5 Paper Raft in Silver Bay
+- [x] E6 Dawn of Sidereal Cacophony
+- [x] bonus Rest Day's Longing
+- [x] bonus Exalted Sweep
+- [x] bonus Haven in Palm
 
 ## 59. Jade — Erudition/Quantum
 Kits: jade
 
-- [ ] skill 131401 Lash of Riches (Basic ATK/Blast, L10)
-- [ ] skill 131402 Acquisition Surety (Skill/Support, L15)
-- [ ] skill 131403 Vow of the Deep (Ultimate/AoEAttack, L15)
-- [ ] skill 131404 Fang of Flare Flaying (Talent/AoEAttack, L15)
-- [ ] skill 131406 Attack (null/MazeAttack, L1)
-- [ ] skill 131407 Visionary Predation (Technique/Impair, L1)
-- [ ] E1 Altruism? Nevertheless Tradable
-- [ ] E2 Morality? Herein Authenticated
-- [ ] E3 Honesty? Soon Mortgaged
-- [ ] E4 Sincerity? Put Option Only
-- [ ] E5 Hope? Hitherto Forfeited
-- [ ] E6 Equity? Pending Sponsorship
-- [ ] bonus Reverse Repo
-- [ ] bonus Collateral Ticket
-- [ ] bonus Asset Forfeiture
+- [x] skill 131401 Lash of Riches (Basic ATK/Blast, L10)
+- [x] skill 131402 Acquisition Surety (Skill/Support, L15)
+- [x] skill 131403 Vow of the Deep (Ultimate/AoEAttack, L15)
+- [x] skill 131404 Fang of Flare Flaying (Talent/AoEAttack, L15)
+- [x] skill 131406 Attack (null/MazeAttack, L1)
+- [x] skill 131407 Visionary Predation (Technique/Impair, L1)
+- [x] E1 Altruism? Nevertheless Tradable
+- [x] E2 Morality? Herein Authenticated
+- [x] E3 Honesty? Soon Mortgaged
+- [x] E4 Sincerity? Put Option Only
+- [x] E5 Hope? Hitherto Forfeited
+- [x] E6 Equity? Pending Sponsorship
+- [x] bonus Reverse Repo
+- [x] bonus Collateral Ticket
+- [x] bonus Asset Forfeiture
 
 ## 60. Boothill — The Hunt/Physical
 Kits: boothill
 
-- [ ] skill 131501 Skullcrush Spurs (Basic ATK/SingleAttack, L10)
-- [ ] skill 131502 Sizzlin' Tango (Skill/Impair, L15)
-- [ ] skill 131503 Dust Devil's Sunset Rodeo (Ultimate/SingleAttack, L15)
-- [ ] skill 131504 Five Peas in a Pod (Talent/Enhance, L15)
-- [ ] skill 131506 Attack (null/MazeAttack, L1)
-- [ ] skill 131507 3-9× Smile (Technique/Enhance, L1)
-- [ ] skill 131508 Fanning the Hammer (Basic ATK/SingleAttack, L10)
-- [ ] E1 Dusty Trail's Lone Star
-- [ ] E2 Milestonemonger
-- [ ] E3 Marble Orchard's Guard
-- [ ] E4 Cold Cuts Chef
-- [ ] E5 Stump Speech
-- [ ] E6 Crowbar Hotel's Raccoon
-- [ ] bonus Ghost Load
-- [ ] bonus Above Snakes
-- [ ] bonus Point Blank
+- [x] skill 131501 Skullcrush Spurs (Basic ATK/SingleAttack, L10)
+- [x] skill 131502 Sizzlin' Tango (Skill/Impair, L15)
+- [x] skill 131503 Dust Devil's Sunset Rodeo (Ultimate/SingleAttack, L15)
+- [x] skill 131504 Five Peas in a Pod (Talent/Enhance, L15)
+- [x] skill 131506 Attack (null/MazeAttack, L1)
+- [x] skill 131507 3-9× Smile (Technique/Enhance, L1)
+- [x] skill 131508 Fanning the Hammer (Basic ATK/SingleAttack, L10)
+- [x] E1 Dusty Trail's Lone Star
+- [x] E2 Milestonemonger
+- [x] E3 Marble Orchard's Guard
+- [x] E4 Cold Cuts Chef
+- [x] E5 Stump Speech
+- [x] E6 Crowbar Hotel's Raccoon
+- [x] bonus Ghost Load
+- [x] bonus Above Snakes
+- [x] bonus Point Blank
 
 ## 61. Rappa — Erudition/Imaginary
 Kits: rappa
 
-- [ ] skill 131701 Ninjutsu: Rise Above Tumbles (Basic ATK/SingleAttack, L10)
-- [ ] skill 131702 Ninja Strike: Rooted Resolute (Skill/AoEAttack, L15)
-- [ ] skill 131703 Nindō Supreme: Aishiteru (Ultimate/Enhance, L15)
-- [ ] skill 131704 Ninja Tech: Endurance Gauge (Talent/Enhance, L15)
-- [ ] skill 131706 Attack (null/MazeAttack, L1)
-- [ ] skill 131707 Ninja Dash: By Leaps and Bounds (Technique/Enhance, L1)
-- [ ] skill 131708 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)
-- [ ] skill 131710 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)
-- [ ] skill 131712 Ningu: Demonbane Petalblade (Basic ATK/AoEAttack, L10)
-- [ ] skill 131718 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)
-- [ ] E1 Returned Is the Revenant With No Ferry Toll
-- [ ] E2 Free Is the Mind Enlightened by Haikus
-- [ ] E3 Many Are the Shrines That Repel No Hell
-- [ ] E4 Lost Is the Nindō Devoured by Time
-- [ ] E5 Steady Is The Ranger With Unerring Arrows
-- [ ] E6 Righteous Is the Wrath That Spares No Evil
-- [ ] bonus Ninjutsu Inscription: Sky High
-- [ ] bonus Ninjutsu Inscription: Sea Echo
-- [ ] bonus Ninjutsu Inscription: Withered Leaf
+- [x] skill 131701 Ninjutsu: Rise Above Tumbles (Basic ATK/SingleAttack, L10)
+- [x] skill 131702 Ninja Strike: Rooted Resolute (Skill/AoEAttack, L15)
+- [x] skill 131703 Nindō Supreme: Aishiteru (Ultimate/Enhance, L15)
+- [x] skill 131704 Ninja Tech: Endurance Gauge (Talent/Enhance, L15)
+- [x] skill 131706 Attack (null/MazeAttack, L1)
+- [x] skill 131707 Ninja Dash: By Leaps and Bounds (Technique/Enhance, L1)
+- [x] skill 131708 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)
+- [x] skill 131710 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)
+- [x] skill 131712 Ningu: Demonbane Petalblade (Basic ATK/AoEAttack, L10)
+- [x] skill 131718 Ningu: Demonbane Petalblade (Basic ATK/Blast, L10)
+- [x] E1 Returned Is the Revenant With No Ferry Toll
+- [x] E2 Free Is the Mind Enlightened by Haikus
+- [x] E3 Many Are the Shrines That Repel No Hell
+- [x] E4 Lost Is the Nindō Devoured by Time
+- [x] E5 Steady Is The Ranger With Unerring Arrows
+- [x] E6 Righteous Is the Wrath That Spares No Evil
+- [x] bonus Ninjutsu Inscription: Sky High
+- [x] bonus Ninjutsu Inscription: Sea Echo
+- [x] bonus Ninjutsu Inscription: Withered Leaf
 
 ## 62. The Dahlia — Nihility/Fire
 Kits: the_dahlia
 
-- [ ] skill 132101 Fiddle... Fissured Memory (Basic ATK/SingleAttack, L10)
-- [ ] skill 132102 Lick... Enkindled Betrayal (Skill/Blast, L15)
-- [ ] skill 132103 Wallow... <unbreak>Entombed Ash</unbreak> (Ultimate/AoEAttack, L15)
-- [ ] skill 132104 Who's Afraid of Constance? (Talent/Bounce, L15)
-- [ ] skill 132106 Attack (null/MazeAttack, L1)
-- [ ] skill 132107 The Heart Makes the Finest Tomb (Technique/Impair, L1)
-- [ ] E1 When a Bud Readies to Bloom
-- [ ] E2 Fresh, Ethereal, and Beloved
-- [ ] E3 Pity Its Petals Thin as Mist
-- [ ] E4 Pity Its Heart Gnawed by Worms
-- [ ] E5 Fallen, Decayed, and Despised
-- [ ] E6 And Yet, Always, Deathly Beautiful
-- [ ] bonus Yet Another Funeral
-- [ ] bonus Lament, Lost Soul
-- [ ] bonus Outgrow the Old, Espouse the New
+- [x] skill 132101 Fiddle... Fissured Memory (Basic ATK/SingleAttack, L10)
+- [x] skill 132102 Lick... Enkindled Betrayal (Skill/Blast, L15)
+- [x] skill 132103 Wallow... <unbreak>Entombed Ash</unbreak> (Ultimate/AoEAttack, L15)
+- [x] skill 132104 Who's Afraid of Constance? (Talent/Bounce, L15)
+- [x] skill 132106 Attack (null/MazeAttack, L1)
+- [x] skill 132107 The Heart Makes the Finest Tomb (Technique/Impair, L1)
+- [x] E1 When a Bud Readies to Bloom
+- [x] E2 Fresh, Ethereal, and Beloved
+- [x] E3 Pity Its Petals Thin as Mist
+- [x] E4 Pity Its Heart Gnawed by Worms
+- [x] E5 Fallen, Decayed, and Despised
+- [x] E6 And Yet, Always, Deathly Beautiful
+- [x] bonus Yet Another Funeral
+- [x] bonus Lament, Lost Soul
+- [x] bonus Outgrow the Old, Espouse the New
 
 ## 63. The Herta — Erudition/Ice
 Kits: the_herta
 
-- [ ] skill 140101 Did You Get It (Basic ATK/SingleAttack, L10)
-- [ ] skill 140102 Big Brain Energy (Skill/Blast, L15)
-- [ ] skill 140103 <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> (Ultimate/AoEAttack, L15)
-- [ ] skill 140104 Hand Them Over (Talent/Enhance, L15)
-- [ ] skill 140106 Attack (null/MazeAttack, L1)
-- [ ] skill 140107 Vibe Checker (Technique/Enhance, L1)
-- [ ] skill 140109 Hear Me Out (Skill/AoEAttack, L15)
-- [ ] E1 Night at Shorefall
-- [ ] E2 Wind Through Keyhole
-- [ ] E3 Door into Summer
-- [ ] E4 The Sixteenth Key
-- [ ] E5 Bitter Pill of Truth
-- [ ] E6 Sweet Lure of Answer
-- [ ] bonus Aloofly Honest
-- [ ] bonus Message From Beyond the Veil
-- [ ] bonus Starved Landscape of Vacua
+- [x] skill 140101 Did You Get It (Basic ATK/SingleAttack, L10)
+- [x] skill 140102 Big Brain Energy (Skill/Blast, L15)
+- [x] skill 140103 <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> (Ultimate/AoEAttack, L15)
+- [x] skill 140104 Hand Them Over (Talent/Enhance, L15)
+- [x] skill 140106 Attack (null/MazeAttack, L1)
+- [x] skill 140107 Vibe Checker (Technique/Enhance, L1)
+- [x] skill 140109 Hear Me Out (Skill/AoEAttack, L15)
+- [x] E1 Night at Shorefall
+- [x] E2 Wind Through Keyhole
+- [x] E3 Door into Summer
+- [x] E4 The Sixteenth Key
+- [x] E5 Bitter Pill of Truth
+- [x] E6 Sweet Lure of Answer
+- [x] bonus Aloofly Honest
+- [x] bonus Message From Beyond the Veil
+- [x] bonus Starved Landscape of Vacua
 
 ## 64. Aglaea — Remembrance/Thunder
 Kits: aglaea
 
-- [ ] skill 140201 Thorned Nectar (Basic ATK/SingleAttack, L10)
-- [ ] skill 140202 Rise, Exalted Renown (Skill/Summon, L15)
-- [ ] skill 140203 Dance, <unbreak>Destined Weaveress</unbreak> (Ultimate/Enhance, L15)
-- [ ] skill 140204 Rosy-Fingered (Talent/Enhance, L15)
-- [ ] skill 140206 Attack (null/MazeAttack, L1)
-- [ ] skill 140207 Meteoric Sunder (Technique/MazeAttack, L1)
-- [ ] skill 140208 Slash by a Thousandfold Kiss (Basic ATK/Blast, L10)
-- [ ] skill 140209 Rise, Exalted Renown (Skill/Restore, L15)
-- [ ] E1 Drift at the Whim of Venus
-- [ ] E2 Sail on the Raft of Eyelids
-- [ ] E3 Bequeath in the Coalescence of Dew
-- [ ] E4 Flicker Below the Surface of Marble
-- [ ] E5 Weave Under the Shroud of Woe
-- [ ] E6 Fluctuate in the Tapestry of Fates
-- [ ] bonus The Myopic's Doom
-- [ ] bonus Last Thread of Fate
-- [ ] bonus The Speeding Sol
-- [ ] memo 1140201 Thorned Snare (Memosprite Skill/Blast, L10)
-- [ ] memo 1140203 A Body Brewed by Tears (Memosprite Talent/Enhance, L10)
-- [ ] memo 1140205 The Speeding Summer (Memosprite Talent/Enhance, L10)
-- [ ] memo 1140206 Bloom of Drying Grass (Memosprite Talent/Enhance, L10)
-- [ ] memo lifecycle Garmentmaker
+- [x] skill 140201 Thorned Nectar (Basic ATK/SingleAttack, L10)
+- [x] skill 140202 Rise, Exalted Renown (Skill/Summon, L15)
+- [x] skill 140203 Dance, <unbreak>Destined Weaveress</unbreak> (Ultimate/Enhance, L15)
+- [x] skill 140204 Rosy-Fingered (Talent/Enhance, L15)
+- [x] skill 140206 Attack (null/MazeAttack, L1)
+- [x] skill 140207 Meteoric Sunder (Technique/MazeAttack, L1)
+- [x] skill 140208 Slash by a Thousandfold Kiss (Basic ATK/Blast, L10)
+- [x] skill 140209 Rise, Exalted Renown (Skill/Restore, L15)
+- [x] E1 Drift at the Whim of Venus
+- [x] E2 Sail on the Raft of Eyelids
+- [x] E3 Bequeath in the Coalescence of Dew
+- [x] E4 Flicker Below the Surface of Marble
+- [x] E5 Weave Under the Shroud of Woe
+- [x] E6 Fluctuate in the Tapestry of Fates
+- [x] bonus The Myopic's Doom
+- [x] bonus Last Thread of Fate
+- [x] bonus The Speeding Sol
+- [x] memo 1140201 Thorned Snare (Memosprite Skill/Blast, L10)
+- [x] memo 1140203 A Body Brewed by Tears (Memosprite Talent/Enhance, L10)
+- [x] memo 1140205 The Speeding Summer (Memosprite Talent/Enhance, L10)
+- [x] memo 1140206 Bloom of Drying Grass (Memosprite Talent/Enhance, L10)
+- [x] memo lifecycle Garmentmaker
 
 ## 65. Tribbie — Harmony/Quantum
 Kits: tribbie
 
-- [ ] skill 140301 Hundred Rockets (Basic ATK/Blast, L10)
-- [ ] skill 140302 Where'd the Gifts Go (Skill/Support, L15)
-- [ ] skill 140303 Guess Who Lives Here (Ultimate/AoEAttack, L15)
-- [ ] skill 140304 Busy as Tribbie (Talent/AoEAttack, L15)
-- [ ] skill 140306 Attack (null/MazeAttack, L1)
-- [ ] skill 140307 If You're Happy and You Know It (Technique/Enhance, L1)
-- [ ] E1 Rite of Sugar Scoop
-- [ ] E2 Guide of Dream Tour
-- [ ] E3 Trove of Morning Glow
-- [ ] E4 Peace of Empathy Bond
-- [ ] E5 Clock of Wonder Origin
-- [ ] E6 Morrow of Star Shine
-- [ ] bonus Lamb Outside the Wall...
-- [ ] bonus Glass Ball with Wings!
-- [ ] bonus Pebble at Crossroads?
+- [x] skill 140301 Hundred Rockets (Basic ATK/Blast, L10)
+- [x] skill 140302 Where'd the Gifts Go (Skill/Support, L15)
+- [x] skill 140303 Guess Who Lives Here (Ultimate/AoEAttack, L15)
+- [x] skill 140304 Busy as Tribbie (Talent/AoEAttack, L15)
+- [x] skill 140306 Attack (null/MazeAttack, L1)
+- [x] skill 140307 If You're Happy and You Know It (Technique/Enhance, L1)
+- [x] E1 Rite of Sugar Scoop
+- [x] E2 Guide of Dream Tour
+- [x] E3 Trove of Morning Glow
+- [x] E4 Peace of Empathy Bond
+- [x] E5 Clock of Wonder Origin
+- [x] E6 Morrow of Star Shine
+- [x] bonus Lamb Outside the Wall...
+- [x] bonus Glass Ball with Wings!
+- [x] bonus Pebble at Crossroads?
 
 ## 66. Mydei — Destruction/Imaginary
 Kits: mydei
 
-- [ ] skill 140401 Vow of Voyage (Basic ATK/SingleAttack, L10)
-- [ ] skill 140402 Deaths are Legion, Regrets are None (Skill/Blast, L15)
-- [ ] skill 140403 Throne of Bones (Ultimate/Blast, L15)
-- [ ] skill 140404 Blood for Blood (Talent/Enhance, L15)
-- [ ] skill 140406 Attack (null/MazeAttack, L1)
-- [ ] skill 140407 Cage of Broken Lance (Technique/Impair, L1)
-- [ ] skill 140409 Kingslayer Be King (Skill/Blast, L15)
-- [ ] skill 140411 Godslayer Be God (Skill/Blast, L15)
-- [ ] E1 Frost Hones Spine of Steel
-- [ ] E2 Strife Beholds Cry of Dead
-- [ ] E3 Honor Exalts Feast of Faith
-- [ ] E4 Siren Jolts the Laconic Lion
-- [ ] E5 War Chisels Flesh of Flame
-- [ ] E6 Legacy Scales Mound of Blood
-- [ ] bonus Earth and Water
-- [ ] bonus Thirty Tyrants
-- [ ] bonus Bloodied Chiton
+- [x] skill 140401 Vow of Voyage (Basic ATK/SingleAttack, L10)
+- [x] skill 140402 Deaths are Legion, Regrets are None (Skill/Blast, L15)
+- [x] skill 140403 Throne of Bones (Ultimate/Blast, L15)
+- [x] skill 140404 Blood for Blood (Talent/Enhance, L15)
+- [x] skill 140406 Attack (null/MazeAttack, L1)
+- [x] skill 140407 Cage of Broken Lance (Technique/Impair, L1)
+- [x] skill 140409 Kingslayer Be King (Skill/Blast, L15)
+- [x] skill 140411 Godslayer Be God (Skill/Blast, L15)
+- [x] E1 Frost Hones Spine of Steel
+- [x] E2 Strife Beholds Cry of Dead
+- [x] E3 Honor Exalts Feast of Faith
+- [x] E4 Siren Jolts the Laconic Lion
+- [x] E5 War Chisels Flesh of Flame
+- [x] E6 Legacy Scales Mound of Blood
+- [x] bonus Earth and Water
+- [x] bonus Thirty Tyrants
+- [x] bonus Bloodied Chiton
 
 ## 67. Anaxa — Erudition/Wind
 Kits: anaxa

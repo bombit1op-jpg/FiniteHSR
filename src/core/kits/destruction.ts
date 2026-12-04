@@ -590,15 +590,18 @@ export const danhengilKit: KitDef = {
     sim.addBuff(u, { id: 'dhl_a6', name: 'Jolt Anew', mods: [{ stat: 'critDmgVsWeak:Imaginary', value: 0.24 }] })
   },
   decide(sim, _u, ctx) {
-    // enhance up to 3 (free), then unleash the enhanced basic
-    return { kind: ((ctx.stage as number) ?? 0) < 3 ? 'enhance' : 'basic' }
+    // Dracore Libre is a same-turn Basic selection, not a separate action: pick the
+    // strongest stage this turn can afford (Squama counts as an SP equivalent).
+    const squama = (ctx.squama as number) ?? 0
+    ctx.stage = Math.min(3, sim.sp() + squama)
+    return { kind: 'basic' }
   },
   perform(sim, u, action, ctx) {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
     const lv = levelsOf_danhengil(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    const stage = Math.min(3, (ctx.stage as number) ?? 0)
+    const requested = Math.min(3, (ctx.stage as number) ?? 0)
     const squama = (ctx.squama as number) ?? 0
 
     if (action.kind === 'ult') {
@@ -624,14 +627,15 @@ export const danhengilKit: KitDef = {
     }
 
     if (action.kind === 'enhance') {
-      // Dracore Libre: enhance Basic, no SP consumed, not a Skill, 0 Energy (canon sp_base None)
-      const nu = Math.min(3, stage + 1)
+      // Legacy/manual Dracore press: still same-turn, does not finalize the action.
+      const nu = Math.min(3, requested + 1)
       ctx.stage = nu
       sim.log(`Dracore Libre: basic enhanced to stage ${nu}`)
       return
     }
 
-    // basic (any stage) — enhanced stages consume SP (1/2/3 per stage), Squama offsets it
+    // Enhanced Basic stage 0-3: Squama is spent as an SP equivalent before real SP.
+    const stage = Math.min(requested, sim.sp() + squama)
     if (stage > 0) {
       const cost = stage
       const use = Math.min(squama, cost)
@@ -640,6 +644,7 @@ export const danhengilKit: KitDef = {
       if (cost - use > 0) sim.spendSp(cost - use)
     }
     const st = STAGES[stage]
+    if (stage > 0) sim.log(`Dan Heng IL: Dracore Libre stage ${stage} -> ${st.label}`)
     const main: HitOpts = { type: 'basic', mult: mult('danhengil', st.slot, lv.basic), toughDmg: 15, label: st.label, onAfterHit: () => gainDhlHeart(sim, u, lv, eid) }
     if (st.split) main.split = st.split
     if (stage >= 2) main.onBeforeHit = (_target, hitIndex) => { if (hitIndex >= 4) gainDhlOutroar(sim, u, lv, eid) }
@@ -1933,9 +1938,9 @@ export const mishaKit: KitDef = {
       // E1 Whimsicality: +1 hit per enemy (max +5)
       const e1Bonus = eid_misha(ctx) >= 1 ? Math.min(5, sim.livingEnemiesOf(u).length) : 0
       const total = Math.min(3 + hits + e1Bonus, 10) // base 3 + skill/talent extra + E1, cap 10
-      // E4 Visage of Kinship: Ult hit DMG multiplier +6% (relative)
+      // E4 Visage of Kinship: Ult hit DMG multiplier +6 percentage points
       let m = mult('misha', 'ult', lv.ult)
-      if (eid_misha(ctx) >= 4) m *= 1.06
+      if (eid_misha(ctx) >= 4) m += 0.06
       const freezeChance = mult('misha', 'ult_a2', lv.ult)
       const frozenDmg = mult('misha', 'ult_a3', lv.ult)
       // E6 Estrangement of Dream: ult → own DMG+30% until end of turn + next Skill free SP
@@ -1979,7 +1984,12 @@ export const mishaKit: KitDef = {
       // dropped it for frozen adj targets). Same loop shape as Simulator.hitBlast.
       const main: HitOpts = { type: 'skill', mult: mult('misha', 'skill', lv.skill), elem: 'Ice', toughDmg: 20, label: 'R—Room Service! (main)' }
       const adj: HitOpts = { type: 'skill', mult: mult('misha', 'skill_a2', lv.skill), elem: 'Ice', toughDmg: 10, label: 'R—Room Service! (adj)' }
-      for (const e of [...sim.livingEnemiesOf(u)]) hitFrozen(sim, u, e, e === t ? main : adj)
+      const row = [...sim.livingEnemiesOf(u)]
+      const bi = row.indexOf(t)
+      for (let i = 0; i < row.length; i++) {
+        if (bi >= 0 && i !== bi && Math.abs(i - bi) !== 1) continue
+        hitFrozen(sim, u, row[i], i === bi ? main : adj)
+      }
       // skill → +1 hit to next ult
       ctx.ultHits = ((ctx.ultHits as number) ?? 0) + mult('misha', 'skill_a3', lv.skill)
       return
@@ -2303,7 +2313,12 @@ function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const mainMult = mult('mydei', 'skill_en2', lv.skill) * (eid >= 1 ? 1.3 : 1)
   const adjMult = mult('mydei', 'skill_en2_a2', lv.skill)
   const enemies = sim.livingEnemiesOf(u)
-  const primary = lowestHpEnemy(sim, u) ?? enemies[0]
+  const stored = rt.mydeiGodTarget as string | undefined
+  const designated = stored ? sim.find(stored) : undefined
+  const primary = designated && designated.side === 'enemy' && !designated.dead
+    ? designated
+    : (lowestHpEnemy(sim, u) ?? enemies[0])
+  rt.mydeiGodTarget = undefined
   if (eid >= 1) {
     // E1: deals the primary-target multiplier to ALL enemies, in 2×50% hits
     for (const e of enemies) {
@@ -2323,6 +2338,7 @@ function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 
 /** Ultimate: Throne of Bones — heal self, +20 Charge, Blast, Taunts the target and adjacent for #4 turns. */
 function doUlt(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?: string }): void {
+  const rt = sim.rt(u)
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
@@ -2330,6 +2346,7 @@ function doUlt(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?: strin
   const heal = Math.round(u.maxHp * mult('mydei', 'ult_a3', lv.ult))
   sim.heal(u, heal, u)
   const primary = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
+  rt.mydeiGodTarget = primary.id // next Godslayer prioritizes this designated enemy
   sim.hitBlast(u, primary,
     { type: 'ult', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'ult', lv.ult), toughDmg: 30, label: 'Throne of Bones (main)' },
     { type: 'ult', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'ult_a2', lv.ult), toughDmg: 15, label: 'Throne of Bones (adj)' })
@@ -2396,13 +2413,12 @@ export const mydeiKit: KitDef = {
       if (t.hp - dmg > 0 || (rt.mydeiRevives as number) <= 0) return 0
       rt.mydeiRevives = (rt.mydeiRevives as number) - 1
       rt.mydeiCharge = 0
-      rt.mydeiVendetta = false
       rt.godslaying = false
-      sim.removeBuff(t, 'mydei_vend')
-      for (const e of sim.livingEnemiesOf(t)) sim.removeBuff(e, 'mydei_e2_def')
+      // A1 "Earth and Water": Mydei does NOT exit Vendetta on a killing blow (3× per battle);
+      // only the base Talent's Charge clear and the 50% Max HP restore apply.
       const restore = Math.round(t.maxHp * 0.5)
       sim.revive(t, restore, source ?? t)
-      sim.log(`Mydei (A1 Earth and Water): survives killing blow — Vendetta ends, Charge cleared, HP restored to ${restore} (revives left ${rt.mydeiRevives})`)
+      sim.log(`Mydei (A1 Earth and Water): survives killing blow — Vendetta continues, Charge cleared, HP restored to ${restore} (revives left ${rt.mydeiRevives})`)
       return dmg
     })
   },

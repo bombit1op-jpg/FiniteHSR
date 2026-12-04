@@ -21,7 +21,7 @@ export default async () => {
   const { store } = await import('../../src/ui/store')
   const { PartyStore } = await import('../../src/ui/partyStore')
   const { KITS, KIT_PATH } = await import('../../src/core/kits')
-  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, supportSummaryParts, damageRows } = await import('../../src/ui/simulationPanel')
+  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, supportSummaryParts, damageRows, formatCombatLogText } = await import('../../src/ui/simulationPanel')
   const { runBattle, ENEMY_PRESETS, presetTeam } = await import('../../src/core/battle')
   const { aggregateCombatActions, collectSnapshots } = await import('../../src/ui/combatActionView')
   const { isDebuff } = await import('../../src/core/combat/StatResolver')
@@ -42,6 +42,7 @@ export default async () => {
   })
   const snapshots = collectSnapshots(sim.logger)
   const actions = aggregateCombatActions(sim.logger.events, sim, snapshots)
+  const plainLog = formatCombatLogText(actions, sim)
   const hiddenSystemAction = aggregateCombatActions([
     { eventId: -5, time: 0, turn: 0, actionId: 0, type: 'ACTION_START', source: 'System', payload: {}, combatActionId: 'probe_system' },
   ] as any, sim, [])[0]
@@ -50,7 +51,7 @@ export default async () => {
     { eventId: -41, time: 0, turn: 0, actionId: 1, type: 'ABILITY_USED', source: sim.roster.find(u => u.side === 'ally')!.name, sourceId: sim.roster.find(u => u.side === 'ally')!.id, attackId: 'probe_summon_after_hit_atk', payload: { action: 'skill', abilityName: 'Probe AoE' }, combatActionId: 'probe_summon_after_hit' },
     { eventId: -42, time: 0, turn: 0, actionId: 1, type: 'HIT_START', source: sim.roster.find(u => u.side === 'ally')!.name, sourceId: sim.roster.find(u => u.side === 'ally')!.id, target: sim.roster.find(u => u.side === 'enemy')!.name, targetId: sim.roster.find(u => u.side === 'enemy')!.id, attackId: 'probe_summon_after_hit_atk', payload: { abilityName: 'Probe AoE' }, combatActionId: 'probe_summon_after_hit' },
     { eventId: -43, time: 0, turn: 0, actionId: 1, type: 'DAMAGE_DEALT', source: sim.roster.find(u => u.side === 'ally')!.name, sourceId: sim.roster.find(u => u.side === 'ally')!.id, target: sim.roster.find(u => u.side === 'enemy')!.name, targetId: sim.roster.find(u => u.side === 'enemy')!.id, attackId: 'probe_summon_after_hit_atk', payload: { amount: 100, abilityName: 'Probe AoE' }, combatActionId: 'probe_summon_after_hit' },
-    { eventId: -44, time: 0, turn: 0, actionId: 1, type: 'SUMMON_CREATED', source: sim.roster.find(u => u.side === 'ally')!.name, sourceId: sim.roster.find(u => u.side === 'ally')!.id, target: 'Late Summon', targetId: 'probe_late_summon', payload: { kind: 'summon', name: 'Late Summon' }, combatActionId: 'probe_summon_after_hit' },
+    { eventId: -44, time: 0, turn: 0, actionId: 1, type: 'SUMMON_CREATED', source: sim.roster.find(u => u.side === 'ally')!.name, sourceId: sim.roster.find(u => u.side === 'ally')!.id, target: 'Late Summon', targetId: 'probe_late_summon', payload: { kind: 'summon', name: 'Late Summon', side: 'ally' }, combatActionId: 'probe_summon_after_hit' },
   ] as any, sim, [])[0]
   const probeEnemy = sim.roster.find(u => u.side === 'enemy')!
   const probeEnemy2 = { ...probeEnemy, id: 'probe_enemy_2', name: 'Probe Enemy 2' } as any
@@ -79,6 +80,32 @@ export default async () => {
     { eventId: -70, time: 0, turn: 0, actionId: 4, type: 'ACTION_START', source: probeMemo.name, sourceId: probeMemo.id, payload: { action: 'skill', abilityName: 'Memo Skill' }, combatActionId: 'probe_memo_action' },
     { eventId: -71, time: 0, turn: 0, actionId: 4, type: 'ABILITY_USED', source: probeMemo.name, sourceId: probeMemo.id, payload: { action: 'skill', abilityName: 'Memo Skill' }, combatActionId: 'probe_memo_action' },
     { eventId: -72, time: 0, turn: 0, actionId: 4, type: 'BUFF_APPLIED', source: probeMemo.name, sourceId: probeMemo.id, target: probeAllyA.name, targetId: probeAllyA.id, payload: { id: 'memo_buff', name: 'Memo Buff', mods: [] }, combatActionId: 'probe_memo_action' },
+  ] as any, sim, [])[0]
+  const variantLabelAction = aggregateCombatActions([
+    { eventId: -130, time: 0, turn: 0, actionId: 10, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill' }, actionCategory: 'attack', combatActionId: 'probe_variant_label' },
+    { eventId: -131, time: 0, turn: 0, actionId: 10, type: 'ABILITY_USED', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill' }, combatActionId: 'probe_variant_label' },
+    { eventId: -132, time: 0, turn: 0, actionId: 10, type: 'DAMAGE_DEALT', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeEnemy.name, targetId: probeEnemy.id, attackId: 'probe_variant_label_atk', attackType: 'skill', payload: { amount: 100, label: 'Kingslayer Be King (main)' }, combatActionId: 'probe_variant_label' },
+  ] as any, sim, [])[0]
+  const skillFallbackLabel = aggregateCombatActions([
+    { eventId: -133, time: 0, turn: 0, actionId: 11, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill' }, actionCategory: 'attack', combatActionId: 'probe_skill_fallback' },
+    { eventId: -134, time: 0, turn: 0, actionId: 11, type: 'ABILITY_USED', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill' }, combatActionId: 'probe_skill_fallback' },
+    { eventId: -135, time: 0, turn: 0, actionId: 11, type: 'DAMAGE_DEALT', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeEnemy.name, targetId: probeEnemy.id, attackId: 'probe_skill_fallback_atk', attackType: 'basic', payload: { amount: 100, label: 'Banner: Stormcaller' }, combatActionId: 'probe_skill_fallback' },
+  ] as any, sim, [])[0]
+  const jointSourceAction = aggregateCombatActions([
+    { eventId: -120, time: 0, turn: 0, actionId: 9, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill', abilityName: 'Joint ATK' }, actionCategory: 'attack', combatActionId: 'probe_joint_sources' },
+    { eventId: -121, time: 0, turn: 0, actionId: 9, type: 'DAMAGE_DEALT', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeEnemy.name, targetId: probeEnemy.id, attackId: 'probe_joint_atk', attackType: 'skill', payload: { amount: 100 }, combatActionId: 'probe_joint_sources' },
+    { eventId: -122, time: 0, turn: 0, actionId: 9, type: 'DAMAGE_DEALT', source: 'Probe B', sourceId: 'probe_ally_b', target: probeEnemy.name, targetId: probeEnemy.id, attackId: 'probe_joint_atk', attackType: 'skill', payload: { amount: 100 }, combatActionId: 'probe_joint_sources' },
+    { eventId: -123, time: 0, turn: 0, actionId: 9, type: 'DAMAGE_DEALT', source: 'Rider', sourceId: 'probe_rider', target: probeEnemy.name, targetId: probeEnemy.id, attackId: 'probe_joint_atk', attackType: 'add', payload: { amount: 10 }, combatActionId: 'probe_joint_sources' },
+  ] as any, sim, [])[0]
+  const removalActions = aggregateCombatActions([
+    { eventId: -140, time: 5, turn: 0, actionId: 11, type: 'DEATH', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeEnemy.name, targetId: probeEnemy.id, payload: { side: 'enemy', kind: 'enemy', hp: 0 } },
+    { eventId: -141, time: 6, turn: 0, actionId: 11, type: 'SUMMON_DESPAWNED', source: probeAllyA.name, sourceId: probeAllyA.id, target: 'Probe Minion', targetId: 'probe_minion', payload: { kind: 'summon', side: 'ally', hp: 0 } },
+    { eventId: -143, time: 6, turn: 0, actionId: 11, type: 'DEATH', source: probeAllyA.name, sourceId: probeAllyA.id, target: 'Probe Minion', targetId: 'probe_minion', payload: { side: 'ally', kind: 'summon', hp: 0 } },
+    { eventId: -142, time: 7, turn: 0, actionId: 11, type: 'SUMMON_DESPAWNED', source: probeAllyA.name, sourceId: probeAllyA.id, target: 'Probe Countdown', targetId: 'probe_countdown', payload: { kind: 'timer', side: 'ally', hp: 0 } },
+  ] as any, sim, [])
+  const turnStartHealAction = aggregateCombatActions([
+    { eventId: -150, time: 7, turn: 0, actionId: 12, type: 'HEAL_APPLIED', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeAllyA.name, targetId: probeAllyA.id, payload: { id: 'huohuo_talent', name: 'Divine Provision', amount: 123 } },
+    { eventId: -151, time: 7, turn: 0, actionId: 12, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill' }, actionCategory: 'attack', combatActionId: 'probe_turn_heal' },
   ] as any, sim, [])[0]
   sim.roster.splice(sim.roster.indexOf(probeMemo), 1)
   const eventLogAction = aggregateCombatActions([
@@ -127,11 +154,12 @@ export default async () => {
   const uiRunBtn = uiHost.querySelector<HTMLButtonElement>('.simRunBtn')!
   await uiRunBtn.onclick?.call(uiRunBtn, undefined as unknown as PointerEvent)
   const traceCopyBtn = uiHost.querySelector<HTMLButtonElement>('.simTraceCopyBtn')!
-  const traceText = uiHost.querySelector('.simTrace')?.textContent ?? ''
   const copied: string[] = []
   const originalNavigator = Object.getOwnPropertyDescriptor(g, 'navigator')
   Object.defineProperty(g, 'navigator', { configurable: true, value: { clipboard: { writeText: async (text: string) => { copied.push(text) } } } })
   await traceCopyBtn.onclick?.call(traceCopyBtn, undefined as unknown as PointerEvent)
+  // The trace is built lazily on copy/open; read it after invoking the copy action.
+  const traceText = uiHost.querySelector('.simTrace')?.textContent ?? ''
   if (originalNavigator) Object.defineProperty(g, 'navigator', originalNavigator)
 
   const deltaHost = doc.createElement('div')
@@ -201,6 +229,11 @@ export default async () => {
     .map(label => label.textContent ?? '')
   const shieldBadges = [...uiHost.querySelectorAll<HTMLElement>('.simActionShieldDamage')]
     .map(badge => badge.textContent ?? '')
+  // Hit rows are lazy: open every hit <details> so the hit-level assertions can see them.
+  for (const details of uiHost.querySelectorAll<HTMLDetailsElement>('.simActionHits')) {
+    details.open = true
+    details.dispatchEvent(new Event('toggle'))
+  }
   const shieldHitLabels = [...uiHost.querySelectorAll<HTMLElement>('.simInspectorHitShieldDamage')]
     .map(label => label.textContent ?? '')
 
@@ -254,6 +287,11 @@ export default async () => {
   const seeleTags = taggedAction('probe_tag_extra', 10, { action: 'skill', abilityName: 'Seele Skill' }, 'attack', [
     ...taggedAttackTail('probe_tag_extra_atk', 'Seele Skill'),
     { type: 'EXTRA_TURN', payload: {} },
+    { type: 'SUMMON_CREATED', target: 'Dragonfish', targetId: 'probe_enemy_summon', payload: { kind: 'summon', side: 'enemy' } },
+  ])
+  const grantedExtraTags = taggedAction('probe_tag_extra_action', 19, { action: 'skill', abilityName: 'Extra Turn' }, 'extraTurn', [])
+  const ultGrantTags = taggedAction('probe_tag_ult_extra', 20, { action: 'ult', abilityName: 'Ult That Advances' }, 'ultimate', [
+    { type: 'EXTRA_TURN', payload: {} },
   ])
   const souldragonTags = taggedAction('probe_tag_bonus', 11, { action: 'skill', abilityName: 'Souldragon Strike' }, 'followUpAttack',
     taggedAttackTail('probe_tag_bonus_atk', 'Souldragon Strike'))
@@ -262,7 +300,10 @@ export default async () => {
     { type: 'BUFF_APPLIED', target: allyA.name, targetId: allyA.id, payload: { id: 'yunli_buff', name: 'Enhanced Counter' } },
   ])
   const castoriceTags = taggedAction('probe_tag_summon', 13, { action: 'ult', abilityName: 'Castorice Ult' }, undefined, [
-    { type: 'SUMMON_CREATED', target: 'Pollux', targetId: 'probe_tag_pollux', payload: { kind: 'summon', name: 'Pollux' } },
+    { type: 'SUMMON_CREATED', target: 'Pollux', targetId: 'probe_tag_pollux', payload: { kind: 'summon', name: 'Pollux', side: 'ally' } },
+  ])
+  const countdownTags = taggedAction('probe_tag_countdown', 21, { action: 'ult', abilityName: 'Countdown Ult' }, 'ultimate', [
+    { type: 'SUMMON_CREATED', target: 'Supreme Countdown', targetId: 'probe_tag_timer', payload: { kind: 'timer', name: 'Supreme Countdown', side: 'ally' } },
   ])
   const dotBreakTags = taggedAction('probe_tag_dot', 14, { action: 'skill', abilityName: 'Break Restore' }, 'effect', [
     { type: 'DOT_APPLIED', target: enemy.name, targetId: enemy.id, payload: { kind: 'Bleed', name: 'Bleed' } },
@@ -324,7 +365,7 @@ export default async () => {
   const dhShieldTargets = new Set(dhTechnique?.effects.shields.map(s => s.targetId) ?? [])
   const dhSupportRows = dhTechnique ? [...(renderSupportLog(dhTechnique)?.querySelectorAll('.simActionSupportRow') ?? [])] : []
   const summonCategory = aggregateCombatActions([
-    { eventId: -4, time: 0, turn: 0, actionId: 0, type: 'SUMMON_CREATED', source: allyA.name, sourceId: allyA.id, target: 'Souldragon', targetId: 'probe_summon', payload: { kind: 'summon', name: 'Souldragon' }, combatActionId: 'probe_summon' },
+    { eventId: -4, time: 0, turn: 0, actionId: 0, type: 'SUMMON_CREATED', source: allyA.name, sourceId: allyA.id, target: 'Souldragon', targetId: 'probe_summon', payload: { kind: 'summon', name: 'Souldragon', side: 'ally' }, combatActionId: 'probe_summon' },
   ] as any, sim, [])[0]?.category
   const shieldHitAction = aggregateCombatActions([
     { eventId: -6, time: 0, turn: 0, actionId: 0, type: 'ACTION_START', source: enemy.name, sourceId: enemy.id, payload: { action: 'attack' }, actionCategory: 'attack', combatActionId: 'probe_shield_hit' },
@@ -622,6 +663,7 @@ export default async () => {
   sim.accounts.set(enemyAccount, { total: enemyAccountBefore + 777, bySkill: { Attack: enemyAccountBefore + 777 } })
   const damageRowsWithEnemy = damageRows(sim)
   const enemyDamageRow = damageRowsWithEnemy.find(row => row.sourceId === enemy.id)
+  const allyDamageRow = damageRowsWithEnemy.find(row => row.sourceId === allyA.id)
 
   uiStore.patchSlot(firstSlot.id, {
     coneId: 'secret_vow', si: 3, eidolon: 2,
@@ -717,6 +759,7 @@ export default async () => {
     raw('summons excluded from enemy targets', targetPick.targets[0]?.id === 'char_probe', targetPick.targets.map(t => t.id).join(',')),
     raw('memosprite stays targetable while true summon excluded', memoSpritePick.targets.some(t => t.id === 'memo_probe') && !memoSpritePick.targets.some(t => t.id === 'summon_probe'), memoSpritePick.targets.map(t => t.id).join(',')),
     raw('support log shows heal and shield with source target amount', supportText.includes(`${allyA.name} → ${allyB.name}: 500 щит`) && supportText.includes(`${allyA.name} → ${allyB.name}: 350 HP`), supportText),
+    raw('turn-start heal attaches to the next ally action', supportSummaryParts(turnStartHealAction as any).some(p => p.label === 'Лечение' && p.amount === 123), JSON.stringify(supportSummaryParts(turnStartHealAction as any))),
     raw('shield values floor decimals in effects and support', /Значение:\s*500(?!\.)/.test(textOf(shieldEffectRow)) && !textOf(shieldEffectRow).includes('500.75') && !supportText.includes('500.75') && supportParts[1]?.amount === 500, `${textOf(shieldEffectRow)} | ${supportText} | ${JSON.stringify(supportParts)}`),
     raw('snapshot carries summon ownership flag', Object.values(stateSnapshot.units).every(u => 'sharesOwnerBuffs' in u), Object.values(stateSnapshot.units).map(u => `${u.id}:${u.sharesOwnerBuffs}`).join(',')),
     raw('vitals hide true summon HP/EN and memosprite EN', trueSummonVitalLabels.join(',') === 'ОД' && memoSpriteVitalLabels.join(',') === 'HP,ОД' && charVitalLabels.join(',') === 'HP,EN,ОД', `${trueSummonVitalLabels.join(',')} | ${memoSpriteVitalLabels.join(',')} | ${charVitalLabels.join(',')}`),
@@ -794,6 +837,7 @@ export default async () => {
     raw('hit rows show shield damage', shieldHitLabels.some(text => /\+[\d,]+\s+щит/.test(text)), shieldHitLabels.join(',') || 'none'),
     raw('empty system actions hidden from log', hiddenSystemAction === undefined, String(hiddenSystemAction?.category)),
     raw('combat log drops category headers', uiHost.querySelectorAll('.simLogCategoryHeader').length === 0, `headers=${uiHost.querySelectorAll('.simLogCategoryHeader').length}`),
+    raw('plain-text combat log copy is structured', plainLog.startsWith('№1 | AV') && plainLog.includes('Урон:') && plainLog.includes('\n\n') && !plainLog.includes('<'), plainLog.slice(0, 120)),
     raw('combat log drops filter and search bar', !uiHost.querySelector('.simLogFilterBar') && !uiHost.querySelector('.simLogSearch'), `filterBar=${!!uiHost.querySelector('.simLogFilterBar')} search=${!!uiHost.querySelector('.simLogSearch')}`),
     raw('combat log drops system filter', ![...uiHost.querySelectorAll<HTMLOptionElement>('.simLogFilter option')].some(o => o.value === 'system'), 'system filter'),
     raw('combat log drops system rows', !cards.some(c => c.classList.contains('system')), `systemCards=${cards.filter(c => c.classList.contains('system')).length}`),
@@ -809,8 +853,23 @@ export default async () => {
     raw('summons created during an attack are not shown as targets', summonAfterHitAction?.targetIds.includes(enemy.id) === true && summonAfterHitAction?.targetIds.includes('probe_late_summon') === false, `targets=${summonAfterHitAction?.targetIds.join(',')}`),
     raw('effect actions show effect recipients as targets', effectTargetsAction?.targetIds.includes(probeAllyB.id) === true && effectTargetsAction?.targetIds.includes(probeAllyA.id) === true, `targets=${effectTargetsAction?.targetIds.join(',')}`),
     raw('multi-target toughness follows target order', multiToughnessAction?.targetIds.join(',') === `${probeEnemy.id},${probeEnemy2.id}` && multiToughnessAction?.toughnessDamageByTarget.map(t => `${t.targetId}:${t.damage}`).join(',') === `${probeEnemy.id}:12,${probeEnemy2.id}:10`, `targets=${multiToughnessAction?.targetIds.join(',')} tgh=${multiToughnessAction?.toughnessDamageByTarget.map(t => `${t.targetId}:${t.damage}`).join(',')}`),
-    raw('summons created during an attack do not add summon tag', summonAfterHitAction?.tags.includes('summon') === false, `tags=${summonAfterHitAction?.tags.join(',')}`),
+    raw('summons created during an attack still add the summon tag', summonAfterHitAction?.tags.includes('summon') === true, `tags=${summonAfterHitAction?.tags.join(',')}`),
+    raw('joint action sourceIds include attackers but not damage riders',
+      jointSourceAction?.sourceIds?.join(',') === `${probeAllyA.id},probe_ally_b`,
+      `sourceIds=${jointSourceAction?.sourceIds?.join(',')}`),
+    raw('joint action keeps source names after a summon leaves the roster',
+      jointSourceAction?.sourceNames?.join(',') === `${probeAllyA.name},Probe B`,
+      `sourceNames=${jointSourceAction?.sourceNames?.join(',')}`),
+    raw('multi-stage skill label uses the hit variant, not the base slot name',
+      variantLabelAction?.abilityName === 'Kingslayer Be King',
+      `name=${variantLabelAction?.abilityName}`),
+    raw('skill that fell through to Basic is labeled by the Basic hit', skillFallbackLabel?.abilityName === 'Banner: Stormcaller', `name=${skillFallbackLabel?.abilityName}`),
     raw('memosprite action is not categorized as summon', memoSpriteAction?.category === 'effect' && memoSpriteAction?.tags.includes('summon') === false, `category=${memoSpriteAction?.category} tags=${memoSpriteAction?.tags.join(',')}`),
+    raw('death and summon despawn become separate death actions', removalActions.length === 2
+      && removalActions.every(a => a.category === 'death' && a.tags.includes('death'))
+      && removalActions[0].sourceName === probeEnemy.name
+      && removalActions[0].abilityName.startsWith('Смерть:') && removalActions[1].abilityName.startsWith('Исчезновение:'),
+      removalActions.map(a => `${a.category}:${a.sourceName}:${a.abilityName}`).join(' | ')),
     raw('notes and phase events visible in event log', eventLogText.includes('Заметка: Sanction Mode') && eventLogText.includes('Фаза: phase: phase_2'), eventLogText),
     raw('kill energy reason retained', onKillEnergyAction?.effects.energyChanges[0]?.reason === 'on_kill', JSON.stringify(onKillEnergyAction?.effects.energyChanges ?? [])),
     raw('energy gain rendered as labeled log', energyLogText.includes('Energy Gain: +10 EN') && energyLogText.includes('убийство'), energyLogText),
@@ -822,12 +881,15 @@ export default async () => {
     raw('Gatekeeper sanction summons Dragonfish', dragonfish.length === 2 && dragonfish.every(u => !u.dead), `${dragonfish.map(u => u.name).join(',')} before=${enemyCountBeforeSanction}`),
     raw('Summer Songbirds summoned at full HP', !!robinBird && robinBird.hp === robinBird.maxHp, robinBird ? `${robinBird.hp}/${robinBird.maxHp}` : 'missing'),
     raw('combat actions carry multiple mechanic tags',
-      seeleTags?.tags.join(',') === 'attack,extraTurn'
+      seeleTags?.tags.join(',') === 'attack'
+      && grantedExtraTags?.tags.join(',') === 'extraTurn'
+      && ultGrantTags?.tags.join(',') === 'ultimate'
       && souldragonTags?.tags.join(',') === 'attack,bonusAttack'
       && yunliTags?.tags.join(',') === 'effect,ultimate,attack,bonusAttack,counter'
       && castoriceTags?.tags.join(',') === 'ultimate,summon'
+      && countdownTags?.tags.join(',') === 'ultimate'
       && dotBreakTags?.tags.join(',') === 'effect,dot,breakRestore',
-      `seele=${seeleTags?.tags.join(',')} dragon=${souldragonTags?.tags.join(',')} yunli=${yunliTags?.tags.join(',')} castorice=${castoriceTags?.tags.join(',')} dot=${dotBreakTags?.tags.join(',')}`),
+      `seele=${seeleTags?.tags.join(',')} dragon=${souldragonTags?.tags.join(',')} yunli=${yunliTags?.tags.join(',')} castorice=${castoriceTags?.tags.join(',')} countdown=${countdownTags?.tags.join(',')} dot=${dotBreakTags?.tags.join(',')}`),
     raw('action cards render mechanic tag badges', tagBadges.length > 0 && cards.length > 0 && cards.every(c => !!c.querySelector('.simActionTags') && !!c.querySelector('.simActionTag')), `badges=${tagBadges.length} multi=${multiTagCards.length} cards=${cards.length}`),
     raw('break and superbreak damage become damage hits',
       breakDamageAction?.totalDamage === 1075
@@ -844,7 +906,7 @@ export default async () => {
     raw('DOT_APPLIED uses top-level element and payload kind', dotTopLevelAction?.effects.dots[0]?.id === 'Burn' && dotTopLevelAction?.effects.dots[0]?.name === 'Burn' && dotTopLevelAction?.effects.dots[0]?.element === 'Fire' && dotTopLevelAction?.effects.dots[0]?.damage === 77, JSON.stringify(dotTopLevelAction?.effects.dots ?? [])),
     raw('orphan DoT ticks become one ordered damage action', orphanDotTickAction?.category === 'attack' && orphanDotTickAction?.tags.includes('dot') === true && orphanDotTickAction?.totalDamage === 5555 && orphanDotTickAction?.attacks[0]?.abilityName === 'DoT' && orphanDotTickAction?.attacks[0]?.hits.map(h => h.label).join('|') === 'DoT Shock|DoT Burn', `${orphanDotTickAction?.category} ${orphanDotTickAction?.tags.join(',')} dmg=${orphanDotTickAction?.totalDamage} ability=${orphanDotTickAction?.attacks[0]?.abilityName} labels=${orphanDotTickAction?.attacks[0]?.hits.map(h => h.label).join('|')}`),
     raw('DoT detonation hit keeps its label and element split', detonationHitAction?.attacks[0]?.hits[0]?.label === 'DoT Detonation' && detonationHitAction?.attacks[0]?.hits[0]?.damage === 987 && detonationHitAction?.attacks[0]?.hits[0]?.attackType === 'dot' && damageElementParts(detonationHitAction!).map(p => p.element).join('|') === 'Fire|Wind', JSON.stringify({ hits: detonationHitAction?.attacks[0]?.hits ?? [], parts: detonationHitAction ? damageElementParts(detonationHitAction) : [] })),
-    raw('damage rows include enemy direct damage', !!enemyDamageRow && enemyDamageRow.damage >= 777, JSON.stringify({ row: enemyDamageRow, rows: damageRowsWithEnemy.map(r => `${r.name}:${r.damage}`) })),
+    raw('damage rows exclude enemy damage and keep ally rows', !enemyDamageRow && !!allyDamageRow, JSON.stringify({ row: enemyDamageRow, ally: allyDamageRow, rows: damageRowsWithEnemy.map(r => `${r.name}:${r.damage}`) })),
     raw('control, tick, and expiration recorded', controlStateAction?.effects.controls.length === 1 && controlStateAction?.effects.ticks[0]?.amount === 55 && controlStateAction?.effects.removals.some((r: any) => r.kind === 'debuff' && r.id === 'Freeze'), JSON.stringify({ controls: controlStateAction?.effects.controls, ticks: controlStateAction?.effects.ticks, removals: controlStateAction?.effects.removals })),
     raw('effect inspector separates before after and changes', hostText(effectHost).includes('Состояние до действия') && hostText(effectHost).includes('Состояние после действия') && hostText(effectHost).includes('Изменения за действие'), hostText(effectHost).slice(0, 220)),
     raw('action inspector shows before and after stats', actionInspectorText.includes('Характеристики до действия') && actionInspectorText.includes('Характеристики после действия'), actionInspectorText.slice(0, 220)),

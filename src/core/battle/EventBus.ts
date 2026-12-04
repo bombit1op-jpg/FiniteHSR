@@ -274,6 +274,21 @@ const g = this.s.gearMap.get(u.id)
    *  BOTH must fire: the AV-timeline turn (summonTurn) and the inline Extra Turn (grantExtraTurn, which
    *  bypasses endTick). `sharesOwnerBuffs` marks a true summon (Numby, Lightning-Lord, Souldragon,
    *  Fuyuan), not a memosprite, so it is filtered out here. */
+  /** Begin an ally memosprite's AV-timeline turn (HuoHuo Talent "ally target's turn starts"). */
+  fireAllyMemospriteTurnStart(summon: Unit): void {
+    if (summon.side !== 'ally' || summon.kind !== 'summon' || summon.sharesOwnerBuffs) return
+    const prevActor = this.s.currentActor
+    this.s.currentActor = summon
+    try {
+      for (const u of this.listeners()) {
+        if (!u.kitId) continue
+        this.s.kits.get(u.kitId)?.onAllyMemospriteTurnStart?.(this.s, u, summon, this.s.rt(u))
+      }
+    } finally {
+      this.s.currentActor = prevActor
+    }
+  }
+
   fireAllyMemospriteAct(summon: Unit): void {
     if (summon.side !== 'ally' || summon.kind !== 'summon' || summon.sharesOwnerBuffs) return
     const prevActor = this.s.currentActor
