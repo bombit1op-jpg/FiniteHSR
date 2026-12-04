@@ -2329,6 +2329,9 @@ Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
 - A1 now matches the raw Talent: on a killing blow Mydei clears Charge, **exits
   Vendetta** (removing the Max-HP/DEF buff and E2 DEF-ignore), restores 50% Max
   HP, with 3 triggers per battle.
+- Skill `140402` and Enhanced Skill `140409` restore the raw flat **30 Energy**
+  (`sp_base`); previously the HP cost (thousands of HP) was used as the Energy
+  gain, which refilled most of the Ultimate gauge.
 - The next Godslayer now attacks the enemy designated by the latest Ultimate
   instead of always the lowest-HP enemy.
 - Godslayer now locks Charge accumulation for its resolution and reads the raw

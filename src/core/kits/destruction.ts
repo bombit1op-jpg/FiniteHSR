@@ -2290,7 +2290,8 @@ function doLegion(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?: st
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
-  sim.gainEnergy(u, selfHpCost_mydei(sim, u, ctx, mult('mydei', 'skill_a3', lv.skill)))
+  selfHpCost_mydei(sim, u, ctx, mult('mydei', 'skill_a3', lv.skill))
+  sim.gainEnergy(u, 30)
   const primary = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
   sim.hitBlast(u, primary,
     { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'skill', lv.skill), toughDmg: 20, label: 'Deaths are Legion (main)' },
@@ -2303,7 +2304,8 @@ function doKingslayer(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
-  sim.gainEnergy(u, selfHpCost_mydei(sim, u, ctx, mult('mydei', 'skill_en_a3', lv.skill)))
+  selfHpCost_mydei(sim, u, ctx, mult('mydei', 'skill_en_a3', lv.skill))
+  sim.gainEnergy(u, 30)
   const primary = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
   sim.hitBlast(u, primary,
     { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mult('mydei', 'skill_en', lv.skill), toughDmg: 20, label: 'Kingslayer Be King (main)' },
