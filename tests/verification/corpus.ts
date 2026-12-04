@@ -18,7 +18,7 @@ const SPEC_LINE = /^(\S+) \/ (\S+)\s+PASS (\d+)\s+FAIL (\d+)\s+DIVERGED (\d+)/gm
 
 export default function (): Case[] {
   const cli = join(REPO_ROOT, 'src', 'verification', 'index.ts')
-  const r = spawnSync(process.execPath, ['--import', 'tsx', cli], {
+  const r = spawnSync(process.execPath, ['--max-old-space-size=12288', '--import', 'tsx', cli], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     env: process.env,

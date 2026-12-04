@@ -78,6 +78,12 @@ export interface SimApi {
    *  attack) so once-per-attack gates (`attackNo()`) dedup within one enemy action instead of leaking
    *  a stale sequence. Emits no logger attack (an enemy default attack has no HIT/DAMAGE events). */
   mintEnemyAttack(e: Unit): void
+  /** Emit a structured state-transition event (`STAT_CHANGED` with `state`/`active`) for the log. */
+  announceState(u: Unit, state: string, active: boolean): void
+  /** Canon "immediately take action": Action Advance 100% that ignores Action Delay (AV → 0).
+   *  When the unit is already the current actor its AV is 0 already, so queue an extra action
+   *  after the current one instead of losing the advance to the end-of-turn rebase. */
+  immediateAction(u: Unit): void
   /** legacy pretty line + optional structured event (mirrors `Simulator.log`); used by engine
    *  reactions (enemy passives) so a state change is both human- and machine-observable. */
   log(msg: string, evt?: { type: EventType; source?: string; target?: string; sourceId?: string; targetId?: string; ownerId?: string; payload?: Record<string, unknown> }): void

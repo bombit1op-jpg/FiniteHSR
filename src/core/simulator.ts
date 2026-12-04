@@ -278,6 +278,22 @@ cfg: SimConfig
    *  `evt` is the optional structured payload (§5): it feeds the combat/debug/JSONL views only.
    *  Without it the line still becomes a NOTE event (§13), so free text survives into the
    *  combat/debug/JSONL views instead of living only in `logLines`. */
+  announceState(u: Unit, state: string, active: boolean): void {
+    this.logger.emit({ type: 'STAT_CHANGED', source: u.name, sourceId: u.id, payload: { state, active } })
+  }
+  immediateAction(u: Unit): void {
+    if (u.dead) return
+    // Action Advance 100% ignores Action Delay: the next action's AV is 0, never a delayed value.
+    if (this.currentActor?.id === u.id) {
+      // Own-turn advance lands on the NEXT action: an AV write during the current turn is wiped
+      // by the end-of-turn rebase (TurnManager.endTick consumes `pendingAdvancePct`).
+      const rt = this.rt(u)
+      rt.pendingAdvancePct = Math.max(1, (rt.pendingAdvancePct as number) ?? 0)
+      this.logger.emit({ type: 'ACTION_ADVANCE', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { pct: 1, av: 0 } })
+      return
+    }
+    this.advance(u, 1.0)
+  }
   log(msg: string, evt?: { type: EventType; source?: string; target?: string; sourceId?: string; targetId?: string; ownerId?: string; payload?: Record<string, unknown> }): void {
     this.logLines.push(`[${this.avElapsed.toFixed(1)}] ${msg}`)
     this.logger.emit(evt

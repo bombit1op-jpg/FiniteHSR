@@ -2061,6 +2061,7 @@ function exitConcerto(sim: SimApi, u: Unit): void {
   if (!rt.concerto) return
   rt.concerto = false
   for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.removeBuff(a, CONCERTO_ID)
+  sim.announceState(u, 'Concerto', false)
   sim.log(`${u.name} exits the Concerto state`)
 }
 
@@ -2143,6 +2144,7 @@ export const robinKit: KitDef = {
       rt.energySeq = undefined
       sim.markAlliedTarget('team')
       concertoBuffs(sim, u, ctx)
+      sim.announceState(u, 'Concerto', true)
       // countdown: own fixed SPD 90; when its turn begins Robin exits and acts immediately
       sim.scheduleCountdown(u, { id: `robintimer_${u.id}`, name: 'Concerto Countdown', side: 'ally', elem: 'Physical', spd: 90, weaknesses: ['Physical'] })
       sim.log(`${u.name} enters the Concerto state`)

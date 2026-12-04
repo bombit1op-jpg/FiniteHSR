@@ -1548,6 +1548,7 @@ function enterGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   // E2 "extends the duration of all buffs on this unit by 1 turn"
   if (((ctx.eidolon as number) ?? 0) >= 2) extendOwnBuffs(u, 'Godmode: ON!', sim)
   zoneBuff(sim, u, true)
+  sim.announceState(u, 'Godmode Player', true)
   sim.log(`${u.name} enters Godmode Player (${r.swEnhanced} Enhanced Basic uses)`)
 }
 
@@ -1567,6 +1568,7 @@ function exitGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   r.swE2Marks = 0
   if (keep > 0) applyMmr(sim, u, r, lv)
   else sim.removeBuff(u, 'sw_mmr')
+  sim.announceState(u, 'Godmode Player', false)
   sim.log(`${u.name} exits Godmode Player (Hidden MMR ${keep > 0 ? `-> ${keep}` : 'cleared'})`)
 }
 

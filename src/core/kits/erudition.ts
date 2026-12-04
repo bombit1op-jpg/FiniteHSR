@@ -742,6 +742,7 @@ export const qingqueKit: KitDef = {
       turns: Infinity,
     })
     sim.log(`${u.name}: Hidden Hand (4 ${SUITS[q]} tiles) ${handTag(h4)}`)
+    sim.announceState(u, 'Hidden Hand', true)
   },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -836,6 +837,7 @@ export const qingqueKit: KitDef = {
       }
       sim.removeBuff(u, 'qingque_hidden_hand')
       ctx.hidden = false
+      sim.announceState(u, 'Hidden Hand', false)
       if (!u.buffs.find(b => b.id === 'qingque_winning_hand')) {
         sim.addBuff(u, { id: 'qingque_winning_hand', name: 'Winning Hand', mods: [{ stat: 'spdPct', value: 0.1 }], turns: 1 })
       }
@@ -1264,6 +1266,7 @@ function enterSeal(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     if (eid >= 4 && !a.dead) sim.addBuff(a, { id: 'rap_e4', name: 'Lost Is the Nindō Devoured by Time', mods: [{ stat: 'spdPct', value: 0.12 }], turns: Infinity })
   }
   sim.log(`${u.name} enters SEALFORM (WBE+50%, BE+${Math.round(mult('rappa', 'ult_a2', lv.ult) * 100)}%)`)
+  sim.announceState(u, 'Sealform', true)
 }
 
 function exitSeal(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -1277,6 +1280,7 @@ function exitSeal(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     sim.gainEnergy(u, 20)
     sim.log('E1: +20 Energy on Sealform exit')
   }
+  sim.announceState(u, 'Sealform', false)
   sim.log(`${u.name} exits Sealform`)
 }
 
@@ -1601,7 +1605,7 @@ export const the_hertaKit: KitDef = {
       }
       sim.log(`${u.name} Ult: AoE Ice ×${total.toFixed(3)}, ATK+${Math.round(mult('the_herta', 'ult_a4', lv.ult) * 100)}%, Answer=${Math.min((rt.thAnswer as number) ?? 0, 99)}`)
       // immediately takes action
-      sim.grantExtraTurn(u)
+      sim.immediateAction(u)
       return
     }
 
@@ -2264,6 +2268,8 @@ function setProtocol(sim: SimApi, u: Unit, ctx: KitRuntime, which: 'verdict' | '
     }
   }
   sim.log(`${u.name}: Companion Protocol: ${which === 'verdict' ? 'Verdict' : 'Decimation'}`)
+  if (prev) sim.announceState(u, `Companion Protocol: ${prev === 'verdict' ? 'Verdict' : 'Decimation'}`, false)
+  sim.announceState(u, `Companion Protocol: ${which === 'verdict' ? 'Verdict' : 'Decimation'}`, true)
 }
 
 /** Assist Skill "Trailblaze, By Your Side" (151022). `byNova` picks her own branch (params #4/#5/#6,

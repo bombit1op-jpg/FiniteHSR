@@ -2312,10 +2312,10 @@ Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
   the target and adjacent for 2 turns; next Godslayer prioritizes the
   designated target.
 - Talent `140404`: 1 Charge per 1% HP lost (cap 200); 100 -> Vendetta (heal
-  30%, Advance 100%, Max HP +50%, DEF 0); 150 Charge in Vendetta -> extra
+  25% at L10, Advance 100%, Max HP +50%, DEF 0); 150 Charge in Vendetta -> extra
   Godslayer (2x50% hits, E1 all enemies +30% primary).
-- A1 Earth and Water: a killing blow in Vendetta does not exit Vendetta,
-  3 times per battle.
+- A1 Earth and Water: a killing blow in Vendetta clears Charge, exits
+  Vendetta, and restores 50% Max HP; 3 times per battle.
 - A2 Thirty Tyrants: Crowd Control immunity in Vendetta.
 - A3 Bloodied Chiton: per 100 Max HP over 4000 -> CRIT Rate +1.2%, Charge
   from enemy DMG +2.5%, Incoming Healing +0.75% (cap 4000 excess).
@@ -2326,9 +2326,9 @@ Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
 
 ### Fixed
 
-- A1 was implementing the base Talent's "exit Vendetta" behaviour. It now
-  keeps Vendetta (and the `mydei_vend` / E2 DEF-ignore state) while still
-  clearing Charge and restoring 50% Max HP, with 3 triggers per battle.
+- A1 now matches the raw Talent: on a killing blow Mydei clears Charge, **exits
+  Vendetta** (removing the Max-HP/DEF buff and E2 DEF-ignore), restores 50% Max
+  HP, with 3 triggers per battle.
 - The next Godslayer now attacks the enemy designated by the latest Ultimate
   instead of always the lowest-HP enemy.
 - Godslayer now locks Charge accumulation for its resolution and reads the raw

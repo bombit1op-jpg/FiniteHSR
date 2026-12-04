@@ -1295,6 +1295,7 @@ function setStandoff(sim: SimApi, u: Unit, ctx: KitRuntime, target: Unit): void 
   const rt = sim.rt(u)
   rt.standoffId = target.id
   rt.standoffTurns = 2
+  sim.announceState(u, 'Standoff', true)
   sim.addTargetOverride(target, u, Infinity)
   const vuln = mult('boothill', 'skill', lv.skill) + (eid >= 4 ? 0.12 : 0)
   sim.addBuff(target, { id: 'bh_standoff', name: `Sizzlin' Tango DMG+${Math.round(vuln * 100)}%`, mods: [{ stat: 'vulnAll', value: vuln }], turns: Infinity, debuff: true })
@@ -1315,6 +1316,7 @@ function clearStandoff(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.removeTargetOverridesFrom(u.id)
   rt.standoffId = undefined
   rt.standoffTurns = 0
+  sim.announceState(u, 'Standoff', false)
   sim.log('Standoff over')
 }
 
@@ -1552,6 +1554,7 @@ export const archerKit: KitDef = {
       // Basic ATK is forbidden in CC, so the turn ends here instead of falling through.
       ctx.inCC = false
       ctx.ccStacks = 0
+      sim.announceState(u, 'Circuit Connection', false)
       return
     }
     if (action.kind === 'skill' && sim.spendSp(2)) {
@@ -1560,6 +1563,7 @@ export const archerKit: KitDef = {
         ctx.inCC = true
         ctx.ccUses = 0
         ctx.ccStacks = 0
+        sim.announceState(u, 'Circuit Connection', true)
       }
       sim.gainEnergy(u, 30)
       ctx.skillsThisTurn = ((ctx.skillsThisTurn as number) ?? 0) + 1
@@ -1584,6 +1588,7 @@ export const archerKit: KitDef = {
         sim.log(`${u.name} CC Chain (${ctx.ccUses}/${maxUses}, stack ${ctx.ccStacks})`)
       } else {
         ctx.inCC = false
+        sim.announceState(u, 'Circuit Connection', false)
       }
       return
     }
@@ -1625,12 +1630,13 @@ export const archerKit: KitDef = {
     if (ctx.inCC && sim.sp() < 2) {
       ctx.inCC = false
       ctx.ccStacks = 0
+      sim.announceState(u, 'Circuit Connection', false)
     }
   },
 
   // Circuit Connection also exits when all enemies in a wave are defeated.
   onWaveEnd(sim, _u, ctx) {
-    if (ctx.inCC) { ctx.inCC = false; ctx.ccStacks = 0 }
+    if (ctx.inCC) { ctx.inCC = false; ctx.ccStacks = 0; sim.announceState(_u, 'Circuit Connection', false) }
   },
 
   // Talent Mind's Eye (True): teammates attack → consume 1 Charge, FUA on the primary target +1 SP (once per attack)
@@ -1996,7 +2002,7 @@ export const sushangKit: KitDef = {
         mods: [{ stat: 'atkPct', value: mult('sushang', 'ult_a4', lv.ult) }],
         turns,
       })
-      sim.grantExtraTurn(u) // Dawn Herald: Sushang immediately takes action
+      sim.immediateAction(u) // Dawn Herald: Sushang immediately takes action
       sim.log(`${u.name} Dawn Herald (energy +5)`)
       return
     }

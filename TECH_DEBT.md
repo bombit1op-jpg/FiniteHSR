@@ -38,7 +38,7 @@ and historical `docs/audit/*`. `.opencode/plans/reports/` is frozen by user dire
   C91 SW LV.999 wave-carried resumable Bonus Stage; C85 Dahlia A3 SPD subject.
 - [ ] No CI gate enforces that every raw skill/eidolon/bonus has a raw-derived spec
   requirement. Current coverage is kit-level, not raw-item-level.
-- [x] `npm test` OOM at the default 4 GB heap is fixed: `test`/`verify` scripts now run Node with `--max-old-space-size=12288`.
+- [x] `npm test` OOM at the default 4 GB heap is fixed: `test`/`verify` now run `node --max-old-space-size=12288 --import tsx ...` (the `tsx` CLI strips memory flags from its child, so `--import tsx` is required).
 
 ## P4 — content / coverage
 

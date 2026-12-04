@@ -233,6 +233,7 @@ function enterCc(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv: Ability
   else sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 1.0)
   sim.log(`${u.name}: CC action advance 100%`)
   sim.scheduleCountdown(u, { id: `cctimer_${u.id}`, name: 'CC Countdown', side: 'ally', elem: 'Fire', spd: 70 })
+  sim.announceState(u, 'Complete Combustion', true)
   sim.log(`${u.name} enters COMPLETE COMBUSTION`)
 }
 
@@ -241,6 +242,7 @@ function exitCc(sim: SimApi, u: Unit): void {
   const prev = sim.rt(u).prevSpd as number | undefined
   if (prev) sim.setSpeedDynamic(u, prev)
   refreshFfMit(sim, u) // restore HP-scaled DMG reduction now that CC no longer pins it
+  sim.announceState(u, 'Complete Combustion', false)
   sim.log(`${u.name} exits Complete Combustion`)
 }
 
@@ -452,6 +454,7 @@ export const bladeKit: KitDef = {
           mods, turns: 3,
         })
         ctx.hellscapeFresh = true
+        sim.announceState(u, 'Hellscape', true)
         sim.log(`${u.name} enters Hellscape (3 turns) + Extra Turn`)
         // canon: "Using this Skill does not end the current turn" — grants an Extra Turn
         sim.grantExtraTurn(u)
@@ -852,6 +855,7 @@ function exitSpectral(sim: SimApi, u: Unit, ctx: Record<string, unknown>): void 
   ctx.syzygy = 0
   sim.removeBuff(u, 'jingliu_spectral')
   sim.removeBuff(u, 'jingliu_moon')
+  sim.announceState(u, 'Spectral Transmigration', false)
   sim.log(`${u.name} leaves Spectral Transmigration`)
 }
 
@@ -870,6 +874,7 @@ function enterSpectral(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv: A
   sim.advance(u, mult('jingliu', 'talent_adv', lv.talent)) // action advanced 100% on entering (talent #6)
   const cap = spectralCap(ctx)
   if ((ctx.syzygy as number) >= cap) ctx.jlFrostNext = true
+  sim.announceState(u, 'Spectral Transmigration', true)
   sim.log(`${u.name} enters Spectral Transmigration (${ctx.syzygy}/${cap} Syzygy)`)
 }
 
@@ -1190,8 +1195,8 @@ function soulscorch(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   // while Soulscorch, Khaslana takes 75% reduced DMG
   sim.removeBuff(kh, 'ph_ss')
   sim.addBuff(kh, { id: 'ph_ss', name: 'Soulscorch Edict', mods: [{ stat: 'mitigation', value: 0.75 }], turns: Infinity })
-  // all living enemies immediately take action (advance to the top of the timeline)
-  for (const e of sim.livingEnemiesOf(owner)) sim.advance(e, 1.0)
+  // all living enemies immediately take action (Action Advance 100%, ignores Delay)
+  for (const e of sim.livingEnemiesOf(owner)) sim.immediateAction(e)
   sim.log(`Khaslana: Soulscorch Edict (+${nEn} Scourge, ${rt.ssStacks} SS — enemies advance)`)
 }
 
@@ -2062,6 +2067,7 @@ function launchCounter(sim: SimApi, yunli: Unit, target: Unit, ctx: KitRuntime, 
     }
     if (fallback) rt.yunliFiery = !useCull
     disarmWindow(rt, 'yunli_parry')
+    sim.announceState(yunli, 'Parry', false)
     sim.removeBuff(yunli, 'yunli_parry_dr') // A2 20% mitigation is active only while Parry is
     sim.removeBuff(yunli, 'yunli_intuit_cd')
     if (eid >= 6) sim.removeBuff(yunli, 'yunli_e6')
@@ -2126,6 +2132,7 @@ export const yunliKit: KitDef = {
       if (u.energy < ULT_COST) return
       u.energy -= ULT_COST
       armWindow(rt, 'yunli_parry', 1)
+      sim.announceState(u, 'Parry', true)
       for (const e of enemies) sim.addTargetOverride(e, u, Infinity)
       sim.log(`${u.name} Ult: Taunt all enemies until Parry ends`)
       // A2 Demon Quell: while Parry active, DMG taken −20%. The Parry lasts until the END of the
@@ -2175,6 +2182,7 @@ export const yunliKit: KitDef = {
     if (!windowArmed(rt, 'yunli_parry')) return
     sim.log(`${u.name} Parry window ends untriggered → Intuit: Slash`)
     disarmWindow(rt, 'yunli_parry')
+    sim.announceState(u, 'Parry', false)
     sim.removeBuff(u, 'yunli_parry_dr')
     const enemies = sim.livingEnemiesOf(u)
     if (enemies.length) launchCounter(sim, u, sim.rngPick(enemies), ctx, true)
@@ -2238,7 +2246,7 @@ function enterVendetta(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const preMax = eff(u).hp
   const heal = Math.round(preMax * mult('mydei', 'talent', lv.talent))
   sim.heal(u, heal, u)
-  sim.advance(u, 1.0)
+  sim.immediateAction(u)
   const mods: Array<{ stat: string; value: number }> = [
     { stat: 'hpFlat', value: Math.round(preMax * mult('mydei', 'talent_a5', lv.talent)) },
     { stat: 'defPct', value: -1 },
@@ -2246,7 +2254,7 @@ function enterVendetta(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   ]
   if (eid >= 4) mods.push({ stat: 'critDmg', value: 0.30 }) // E4: +30% CRIT DMG in Vendetta
   sim.addBuff(u, { id: 'mydei_vend', name: 'Vendetta', mods: mods as any, turns: Infinity })
-  sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, sourceId: u.id, payload: { state: 'Vendetta', active: true } })
+  sim.announceState(u, 'Vendetta', true)
   // E2: during Vendetta Mydei DMG ignores 15% of enemy DEF → defIgnore is a defender-side debuff
   if (eid >= 2) {
     for (const e of sim.livingEnemiesOf(u))
@@ -2419,11 +2427,14 @@ export const mydeiKit: KitDef = {
       rt.mydeiRevives = (rt.mydeiRevives as number) - 1
       rt.mydeiCharge = 0
       rt.godslaying = false
-      // A1 "Earth and Water": Mydei does NOT exit Vendetta on a killing blow (3× per battle);
-      // only the base Talent's Charge clear and the 50% Max HP restore apply.
-      const restore = Math.round(t.maxHp * 0.5)
+      // A1 "Earth and Water": clears Charge, EXITS Vendetta, restores 50% Max HP (3× per battle).
+      rt.mydeiVendetta = false
+      sim.removeBuff(t, 'mydei_vend')
+      for (const e of sim.livingEnemiesOf(t)) sim.removeBuff(e, 'mydei_e2_def')
+      sim.announceState(t, 'Vendetta', false)
+      const restore = Math.round(eff(t).hp * 0.5)
       sim.revive(t, restore, source ?? t)
-      sim.log(`Mydei (A1 Earth and Water): survives killing blow — Vendetta continues, Charge cleared, HP restored to ${restore} (revives left ${rt.mydeiRevives})`)
+      sim.log(`Mydei (A1 Earth and Water): survives killing blow — exits Vendetta, Charge cleared, HP restored to ${restore} (revives left ${rt.mydeiRevives})`)
       return dmg
     })
   },
@@ -2723,6 +2734,7 @@ function setInterest(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   // Piqued: first time Interest reaches talent_a2 threshold (10) → can only use Skill for the rest of the battle
   if (!ctx.piqued && (ctx.interest as number) >= mult('gilgamesh', 'talent_a2', 15)) {
     ctx.piqued = true
+    sim.announceState(u, 'Interest Piqued!', true)
     sim.log(`${u.name}: Interest Piqued! (can only use Skill)`)
   }
 }

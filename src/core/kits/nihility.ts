@@ -3133,6 +3133,7 @@ function zoneOn(sim: SimApi, m: Unit, ctx: KitRuntime): void {
   }
   // countdown unit: fixed SPD (ult_a5), dispels the Zone when its turn starts
   sim.scheduleCountdown(m, { id: `${TIMER_ID}${m.id}`, name: 'Infinite Fury Countdown', side: m.side, elem: 'Fire', spd: mult(MB, 'ult_a5', lv.ult), weaknesses: ['Fire'] })
+  sim.announceState(m, 'Infinite Fury', true)
   sim.log(`${m.name} deploys the Zone and enters Infinite Fury`)
 }
 
@@ -3155,6 +3156,7 @@ function zoneOff(sim: SimApi, m: Unit, why: string): void {
     sim.log(`A0 Bone, Hardened ad Nauseam: Energy regenerated to 75%`)
   }
   rt.mbEnergy = m.energy
+  sim.announceState(m, 'Infinite Fury', false)
   sim.log(`${m.name} exits Infinite Fury (${why})`)
 }
 

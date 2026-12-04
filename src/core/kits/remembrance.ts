@@ -254,7 +254,7 @@ export const aglaeaKit: KitDef = {
       const gm = summonGm(sim, u, ctx)
       if (gm && gm.hp < gm.maxHp) sim.heal(gm, gm.maxHp - gm.hp, u) // already on field → restore HP to max
       rt.supreme = true
-      sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, sourceId: u.id, payload: { state: 'Supreme Stance', active: true } })
+      sim.announceState(u, 'Supreme Stance', true)
       refreshSupSpd(sim, u, ctx)
       refreshMyopic(sim, u, ctx)
       if (eid >= 6) {
@@ -263,8 +263,9 @@ export const aglaeaKit: KitDef = {
       }
       summonCountdown(sim, u)
       sim.log(`${u.name} Ultimate: Supreme Stance (Joint ATK, countdown SPD 100)`)
-      // "immediately takes action" → a Joint ATK right now
+      // "immediately takes action" → a Joint ATK right now (inline, same action chain)
       sim.grantExtraTurn(u)
+      sim.log(`${u.name} Ult: Supreme Stance — immediate action`)
       return
     }
 
@@ -340,7 +341,7 @@ export const aglaeaKit: KitDef = {
       sim.unregisterUnit(gm.id)
     }
     rt.supreme = false
-    sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, sourceId: u.id, payload: { state: 'Supreme Stance', active: false } })
+    sim.announceState(u, 'Supreme Stance', false)
     sim.removeBuff(u, 'aglaea_sup_spd')
     sim.removeBuff(u, 'aglaea_myopic')
     sim.removeBuff(u, 'aglaea_e6')
@@ -676,6 +677,8 @@ export const hyacineKit: KitDef = {
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
       healAlliesExceptIca(sim, u, Math.round(eff(u).hp * mult('hyacine', 'ult', lv.ult)) + Math.round(mult('hyacine', 'ult_flat', lv.ult)), ica ? Math.round(eff(u).hp * mult('hyacine', 'ult_a2', lv.ult)) + Math.round(mult('hyacine', 'ult_a2_flat', lv.ult)) : 0, ctx)
       rt.afterRain = mult('hyacine', 'ult_turns', lv.ult)
+      if (((rt.afterRainBefore as number) ?? 0) <= 0) sim.announceState(u, 'After Rain', true)
+      rt.afterRainBefore = rt.afterRain
       applyAfterRainHp(sim, u, ctx, eid)
       if (ica) refreshIca(sim, u, ica, ctx)
       refreshTempestuous(sim, u, ica, ctx)
@@ -735,7 +738,12 @@ export const hyacineKit: KitDef = {
     const rt = sim.rt(u)
     if ((rt.afterRain as number) > 0) {
       rt.afterRain = (rt.afterRain as number) - 1
-      if ((rt.afterRain as number) <= 0) { clearAfterRainHp(sim, u); sim.log(`${u.name} After Rain ends`) }
+      if ((rt.afterRain as number) <= 0) {
+        clearAfterRainHp(sim, u)
+        rt.afterRainBefore = 0
+        sim.announceState(u, 'After Rain', false)
+        sim.log(`${u.name} After Rain ends`)
+      }
     }
     refreshTempestuous(sim, u, icaOf(sim, u), ctx)
   },
@@ -1754,7 +1762,10 @@ export const evernightKit: KitDef = {
     const eve = eveyOf(sim, u)
     if (eve) sim.removeBuff(eve, 'ev_dr_atk')
     for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'ev_dr_vuln')
-    if (rt.drLogged !== true) sim.log('Darkest Riddle ends')
+    if (rt.drLogged !== true) {
+      sim.log('Darkest Riddle ends')
+      sim.announceState(u, 'Darkest Riddle', false)
+    }
     rt.drLogged = true
   } else {
     rt.drLogged = false
@@ -1805,6 +1816,7 @@ export const evernightKit: KitDef = {
       for (const e of enemies)
         sim.addBuff(e, { id: 'ev_dr_vuln', name: 'O Wakeful World, Goodnight DMG Taken+', mods: [{ stat: 'vulnAll', value: mult('evernight', 'ult_a4', lv.ult) }], turns: Infinity })
       sim.log(`${u.name} Ultimate: O Wakeful World, Goodnight (Darkest Riddle Charge ${rt.darkestRiddle})`)
+      sim.announceState(u, 'Darkest Riddle', true)
       a0Ability(sim, u, ctx)
       a1Ability(sim, u, ctx)
       return
@@ -2218,6 +2230,7 @@ export const cyreneKit: KitDef = {
       // 141503 "...and activates all teammates' Ultimates" — REAL (was a log-only flatten): a READY ally
       // casts its Ultimate right here, inside Verse ◦ Vow ∞, without waiting for its own turn. The
       // gate is the sim's own auto-ult readiness (energy == max), so an ally at 0 Energy is skipped.
+      sim.announceState(u, 'Ripples of Past Reverie', true)
       sim.log(`${u.name} Ultimate: Ripples of Past Reverie (CRIT +${(cr * 100).toFixed(1)}%, Zone permanent); activates all teammates' Ultimates`)
       for (const a of sim.allies('ally')) {
         if (a === u || a.kind !== 'char' || a.dead) continue
@@ -2762,6 +2775,7 @@ function startFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   refreshFeverMods(sim, u, ctx)
   armCountdown(sim, u, ctx)
   sim.log(`${u.name} enters the Fever state — Zone deployed, Summer Songbirds join the Action Order`)
+  sim.announceState(u, 'Fever', true)
   // E6: first Fever of the battle → fixed 140 Energy
   if (((ctx.eidolon as number) ?? 0) >= 6 && rt.e6Fever !== true) {
     rt.e6Fever = true
@@ -2816,6 +2830,7 @@ function endFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (rt.fever !== true) return
   rt.fever = false
   rt.vibes = 0
+  sim.announceState(u, 'Fever', false)
   disarmCountdown(sim, u)
   const b = birdsOf(sim, u)
   if (b) {
@@ -3125,6 +3140,7 @@ export const robinSummerettoKit: KitDef = {
     if (b) sim.unregisterUnit(b.id)
     disarmCountdown(sim, u)
     sim.rt(u).fever = false
+    sim.announceState(u, 'Fever', false)
     for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.removeBuff(a, ZONE)
     for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, MEMBER)
   },

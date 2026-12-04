@@ -599,8 +599,14 @@ export function aggregateCombatActions(
 
   actions.sort((a, b) => {
     if (a.av !== b.av) return a.av - b.av
-    const aFirstEventId = a.events[0]?.eventId ?? 0
-    const bFirstEventId = b.events[0]?.eventId ?? 0
+    // Orphan heals (turn-start HuoHuo triggers) are attached to the next action of the healed
+    // unit and carry an OLD eventId, so sorting on events[0] moved a whole action ahead of
+    // state cards it depends on. The boundary actionId is the chronological key.
+    if (a.actionId !== b.actionId) return a.actionId - b.actionId
+    const boundaryId = (x: CombatActionRecord): number =>
+      x.events.find(e => e.type === 'ACTION_START')?.eventId ?? x.events[0]?.eventId ?? 0
+    const aFirstEventId = boundaryId(a)
+    const bFirstEventId = boundaryId(b)
     if (aFirstEventId !== bFirstEventId) return aFirstEventId - bFirstEventId
     return a.id.localeCompare(b.id)
   })
