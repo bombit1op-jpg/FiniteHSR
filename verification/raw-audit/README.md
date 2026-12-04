@@ -6,7 +6,8 @@ Verification suite for ally kits. Raw data wins over every fixture, trace, or no
 
 - `.opencode/plans/self-verification-protocol.md` — mandatory workflow, edge-case matrix,
   log taxonomy, exit criteria.
-- `AGENTS.md §0.2` — short binding rules.
+- `.opencode/plans/ally-mechanics-reaudit.md` — per-character re-audit plan and status.
+- `AGENTS.md §2` — short binding rules.
 - `verification/raw-audit/manifest.json` — machine list of raw sections (98 sections /
   93 unique kits; five Trailblazer kits have two sections each).
 

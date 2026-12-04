@@ -1,7 +1,7 @@
 # Self-verification protocol — mechanics, interactions, and logs
 
 Status: **mandatory** for every engine / kit / gear / UI-log change.
-This file is the operational checklist behind `AGENTS.md §0.2`. It exists because
+This file is the operational checklist behind `AGENTS.md §2`. It exists because
 "targeted tests are green" is not evidence that a mechanic is correct.
 
 ## 1. Non-negotiables

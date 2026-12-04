@@ -5,7 +5,7 @@ description: Use for any engine, kit, gear, resource, timeline, or combat-log ch
 
 # Mechanics verification
 
-Mandatory companion to `AGENTS.md §0.2` and `.opencode/plans/self-verification-protocol.md`.
+Mandatory companion to `AGENTS.md §2` and `.opencode/plans/self-verification-protocol.md`.
 
 ## When this applies
 

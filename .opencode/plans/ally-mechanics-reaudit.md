@@ -1,0 +1,173 @@
+# Ally mechanics re-audit plan
+
+Status 2026-12-05. This plan supersedes the deleted one-off audit plans and checklists.
+It uses the mandatory protocol in `.opencode/plans/self-verification-protocol.md`,
+`AGENTS.md §2`, skill `mechanics-verification`, and command `/audit-mechanics`.
+
+## Scope
+
+Only ally characters and their gear/trigger/buff/damage/timeline/log interactions.
+Enemies are read-only targets for ally probes.
+
+Source of truth is raw data first: `hsr-data/characters.json`, `hsr-data/data/*.json`.
+Old fixtures, traces, checkmarks, and reports are not proof.
+
+## Non-negotiable method
+
+For every kit, generate your own deterministic battle log and check:
+
+1. raw fields and expected values before opening engine code;
+2. E0/E1/E2/E4/E6, min/L10/L15 skill levels;
+3. solo, 3-target, 4-character team;
+4. multi-wave, kill/revive, dispel/death cleanup;
+5. state enter/refresh/exit; summon/memosprite lifecycle;
+6. delay/advance/extra turn/out-of-turn ultimate;
+7. 0/full resources and cap boundaries;
+8. event types, source/target/owner attribution, card category/tag, same-AV order;
+9. one regression that fails on old code;
+10. `tsc`, focused tests, `verify <kit>`, UI tests, full suite failure-set diff;
+11. findings update with expected/actual/root cause/check id.
+
+A kit is not "verified" because a previous checklist said so.
+
+## Status legend
+
+- `rechecked <date>` — rerun under this protocol after the fix pass.
+- `pass-1 (needs recheck)` — old audit pass exists, but it is not accepted as proof;
+  rerun on touch and in the scheduled batches.
+- `pending` — never audited under the current protocol.
+
+## Priority batches
+
+1. **State/timeline/HP/log regressions that already surfaced**
+   C66 Mydei, C64 Aglaea, C39 HuoHuo, C56 Firefly, C61 Rappa, C65 Tribbie, C55 Robin.
+2. **Transformation / state-machine kits**
+   C35 Jingliu, C76 Cyrene, C72 Hysilens, C74 Evernight, C69 Castorice, C70 Phainon.
+3. **Memosprite/summon-heavy kits**
+   C64 Aglaea, C74 Evernight, C76 Cyrene, C95/C96 Remembrance Trailblazer,
+   plus all `memosprite` sections in the table.
+4. **Resource/Ultimate edge cases**
+   Acheron, Castorice, Cyrene, Feixiao, Phainon, Silver Wolf LV.999, Yunli, Argenti,
+   Evanescia, and every `ultConsumption:'none'` / threshold kit.
+5. **Remaining pass-1 kits** in index order.
+6. **Pending C67-C98** in index order, then cross-kit interactions.
+
+## Cross-kit matrix
+
+After per-kit checks:
+
+- natural partners (energy, SPD, CRIT, debuff, dispel, shield, FUA, summon);
+- buff/debuff ownership and dispel interaction;
+- action advance/delay ordering with multiple units at AV 0;
+- joint attacks and summon ownership;
+- death/revive cleanup of buffs, zones, summons, countdowns;
+- multi-wave persistence;
+- gear/set/cone hooks on the same event;
+- combat-log cards, attribution, icons, same-AV ordering.
+
+## Per-character checklist
+
+Manifest: `verification/raw-audit/manifest.json` (98 raw sections / 93 unique kits).
+Update the status column only after the protocol's exit criteria are met.
+
+| ID | Character | Path | Kits | Status |
+|---|---|---|---|---|
+| C01 | March 7th | Preservation/Ice | 1 | pass-1 (needs recheck) |
+| C02 | Dan Heng | The Hunt/Wind | 1 | pass-1 (needs recheck) |
+| C03 | Himeko | Erudition/Fire | 1 | pass-1 (needs recheck) |
+| C04 | Welt | Nihility/Imaginary | 1 | pass-1 (needs recheck) |
+| C05 | Kafka | Nihility/Thunder | 1 | pass-1 (needs recheck) |
+| C06 | Silver Wolf | Nihility/Quantum | 1 | pass-1 (needs recheck) |
+| C07 | Arlan | Destruction/Thunder | 1 | pass-1 (needs recheck) |
+| C08 | Asta | Harmony/Fire | 1 | pass-1 (needs recheck) |
+| C09 | Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
+| C10 | Saber | Destruction/Wind | 1 | pass-1 (needs recheck) |
+| C11 | Archer | The Hunt/Quantum | 1 | pass-1 (needs recheck) |
+| C12 | Bronya | Harmony/Wind | 1 | pass-1 (needs recheck) |
+| C13 | Seele | The Hunt/Quantum | 1 | pass-1 (needs recheck) |
+| C14 | Serval | Erudition/Thunder | 1 | pass-1 (needs recheck) |
+| C15 | Gepard | Preservation/Ice | 1 | pass-1 (needs recheck) |
+| C16 | Natasha | Abundance/Physical | 1 | pass-1 (needs recheck) |
+| C17 | Pela | Nihility/Ice | 1 | pass-1 (needs recheck) |
+| C18 | Clara | Destruction/Physical | 1 | pass-1 (needs recheck) |
+| C19 | Sampo | Nihility/Wind | 1 | pass-1 (needs recheck) |
+| C20 | Hook | Destruction/Fire | 1 | pass-1 (needs recheck) |
+| C21 | Lynx | Abundance/Quantum | 1 | pass-1 (needs recheck) |
+| C22 | Luka | Nihility/Physical | 1 | pass-1 (needs recheck) |
+| C23 | Topaz & Numby | The Hunt/Fire | 1 | pass-1 (needs recheck) |
+| C24 | Qingque | Erudition/Quantum | 1 | pass-1 (needs recheck) |
+| C25 | Tingyun | Harmony/Thunder | 1 | pass-1 (needs recheck) |
+| C26 | Luocha | Abundance/Imaginary | 1 | pass-1 (needs recheck) |
+| C27 | Jing Yuan | Erudition/Thunder | 1 | pass-1 (needs recheck) |
+| C28 | Blade | Destruction/Wind | 1 | pass-1 (needs recheck) |
+| C29 | Sushang | The Hunt/Physical | 1 | pass-1 (needs recheck) |
+| C30 | Yukong | Harmony/Imaginary | 1 | pass-1 (needs recheck) |
+| C31 | Fu Xuan | Preservation/Quantum | 1 | pass-1 (needs recheck) |
+| C32 | Yanqing | The Hunt/Ice | 1 | pass-1 (needs recheck) |
+| C33 | Guinaifen | Nihility/Fire | 1 | pass-1 (needs recheck) |
+| C34 | Bailu | Abundance/Thunder | 1 | pass-1 (needs recheck) |
+| C35 | Jingliu | Destruction/Ice | 1 | pass-1 (needs recheck) |
+| C36 | Dan Heng • Imbibitor Lunae | Destruction/Imaginary | 1 | pass-1 (needs recheck) |
+| C37 | Xueyi | Destruction/Quantum | 1 | pass-1 (needs recheck) |
+| C38 | Hanya | Harmony/Physical | 1 | pass-1 (needs recheck) |
+| C39 | Huohuo | Abundance/Wind | 1 | pass-1 (needs recheck) |
+| C40 | Jiaoqiu | Nihility/Fire | 1 | pass-1 (needs recheck) |
+| C41 | Feixiao | The Hunt/Wind | 1 | pass-1 (needs recheck) |
+| C42 | Yunli | Destruction/Physical | 1 | pass-1 (needs recheck) |
+| C43 | Lingsha | Abundance/Fire | 1 | pass-1 (needs recheck) |
+| C44 | Moze | The Hunt/Thunder | 1 | pass-1 (needs recheck) |
+| C45 | March 7th | The Hunt/Imaginary | 1 | pass-1 (needs recheck) |
+| C46 | Fugue | Nihility/Fire | 1 | pass-1 (needs recheck) |
+| C47 | Gallagher | Abundance/Fire | 1 | pass-1 (needs recheck) |
+| C48 | Argenti | Erudition/Physical | 1 | pass-1 (needs recheck) |
+| C49 | Ruan Mei | Harmony/Ice | 1 | pass-1 (needs recheck) |
+| C50 | Aventurine | Preservation/Imaginary | 1 | pass-1 (needs recheck) |
+| C51 | Dr. Ratio | The Hunt/Imaginary | 1 | pass-1 (needs recheck) |
+| C52 | Sparkle | Harmony/Quantum | 1 | pass-1 (needs recheck) |
+| C53 | Black Swan | Nihility/Wind | 1 | pass-1 (needs recheck) |
+| C54 | Acheron | Nihility/Thunder | 1 | pass-1 (needs recheck) |
+| C55 | Robin | Harmony/Physical | 1 | pass-1 (needs recheck) |
+| C56 | Firefly | Destruction/Fire | 1 | pass-1 (needs recheck) |
+| C57 | Misha | Destruction/Ice | 1 | pass-1 (needs recheck) |
+| C58 | Sunday | Harmony/Imaginary | 1 | pass-1 (needs recheck) |
+| C59 | Jade | Erudition/Quantum | 1 | pass-1 (needs recheck) |
+| C60 | Boothill | The Hunt/Physical | 1 | pass-1 (needs recheck) |
+| C61 | Rappa | Erudition/Imaginary | 1 | pass-1 (needs recheck) |
+| C62 | The Dahlia | Nihility/Fire | 1 | pass-1 (needs recheck) |
+| C63 | The Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
+| C64 | Aglaea | Remembrance/Thunder | 1 | pass-1 (needs recheck) |
+| C65 | Tribbie | Harmony/Quantum | 1 | pass-1 (needs recheck) |
+| C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-05 |
+| C67 | Anaxa | Erudition/Wind | 1 | pending |
+| C68 | Cipher | Nihility/Quantum | 1 | pending |
+| C69 | Castorice | Remembrance/Quantum | 1 | pending |
+| C70 | Phainon | Destruction/Physical | 1 | pending |
+| C71 | Hyacine | Remembrance/Wind | 1 | pending |
+| C72 | Hysilens | Nihility/Physical | 1 | pending |
+| C73 | Cerydra | Harmony/Wind | 1 | pending |
+| C74 | Evernight | Remembrance/Ice | 1 | pending |
+| C75 | Dan Heng • Permansor Terrae | Preservation/Physical | 1 | pending |
+| C76 | Cyrene | Remembrance/Ice | 1 | pending |
+| C77 | Sparxie | Elation/Fire | 1 | pending |
+| C78 | Yao Guang | Elation/Physical | 1 | pending |
+| C79 | Pearl | Elation/Ice | 1 | pending |
+| C80 | Ashveil | The Hunt/Thunder | 1 | pending |
+| C81 | Evanescia | Elation/Physical | 1 | pending |
+| C82 | Silver Wolf LV.<unbreak>999</unbreak> | Elation/Imaginary | 1 | pending |
+| C83 | Mortenax Blade | Nihility/Fire | 1 | pending |
+| C84 | Rin Tohsaka | Erudition/Quantum | 1 | pending |
+| C85 | Gilgamesh | Destruction/Thunder | 1 | pending |
+| C86 | Himeko • Nova | Erudition/Fire | 1 | pending |
+| C87 | Robin • Summeretto | Remembrance/Wind | 1 | pending |
+| C88 | Aventurine • Waveflair | Elation/Quantum | 1 | pending |
+| C89 | {NICKNAME} | Destruction/Physical | 1 | pending |
+| C90 | {NICKNAME} | Destruction/Physical | 1 | pending |
+| C91 | {NICKNAME} | Preservation/Fire | 1 | pending |
+| C92 | {NICKNAME} | Preservation/Fire | 1 | pending |
+| C93 | {NICKNAME} | Harmony/Imaginary | 1 | pending |
+| C94 | {NICKNAME} | Harmony/Imaginary | 1 | pending |
+| C95 | {NICKNAME} | Remembrance/Ice | 1 | pending |
+| C96 | {NICKNAME} | Remembrance/Ice | 1 | pending |
+| C97 | {NICKNAME} | Elation/Thunder | 1 | pending |
+| C98 | {NICKNAME} | Elation/Thunder | 1 | pending |
+

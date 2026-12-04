@@ -12,11 +12,12 @@ The old one-off audit plans/reports were deleted on 2026-12-05; verification now
   588 eidolon, 294 bonus, 53 memosprite, 8 lifecycle). Five Trailblazer kits have two raw
   sections each. Machine list is `verification/raw-audit/manifest.json`. C01-C66 were audited;
   later bug-fix passes add regressions. C67-C98 remain `pending`. Every re-check follows
-  `.opencode/plans/self-verification-protocol.md`.
+  `.opencode/plans/self-verification-protocol.md`; per-character status is in
+  `.opencode/plans/ally-mechanics-reaudit.md`.
 - [ ] Replace expected-key traces with readable `BattleLogger` output (`combatLog()`,
   `damageBreakdown()`, `errorLog()`) as each kit moves to `verification/raw-audit`.
-- [ ] Sync the mechanics checklist after the C01–C93 reaudit: C01 is checked, the remaining
-  kits are still unchecked. Do not write into `.opencode/plans/reports/`.
+- [ ] Sync per-character status after each audit: update `.opencode/plans/ally-mechanics-reaudit.md`
+  and `verification/raw-audit/findings.md`; do not keep separate checklist copies.
 
 ## P2 — docs / process
 
@@ -51,5 +52,4 @@ The old one-off audit plans/reports were deleted on 2026-12-05; verification now
 
 ## Frozen / non-debt
 
-- `.opencode/plans/reports/` — read-only, per user directive.
 - `verification/golden/` — 286 recent traces only; delete as kits move to `verification/raw-audit`.
