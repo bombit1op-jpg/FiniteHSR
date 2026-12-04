@@ -1464,6 +1464,7 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #
   color: #9ca3af;
 }
 .simCombatActionCard.death:hover { background: #1f2326; border-color: #4b5563; }
+.simCombatActionCard.state { border-left-color: #38bdf8; background: #0f1b22; }
 
 .simActionHeader {
   display: flex;

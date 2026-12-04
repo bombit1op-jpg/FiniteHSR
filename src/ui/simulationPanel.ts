@@ -358,7 +358,7 @@ let combatLogCopyHandler: ((event: ClipboardEvent) => void) | undefined
 const COPY_TAG_TEXT: Record<string, string> = {
   attack: 'Атака', bonusAttack: 'Бонус-атака', extraTurn: 'Доп.Ход', ultimate: 'Ультимейт',
   enemyAttack: 'Атака врага', technique: 'Техника', summon: 'Призыв', timer: 'Таймер',
-  effect: 'Эффект', counter: 'Контратака', dot: 'DoT', breakRestore: 'Восстановление из пробития', death: 'Смерть',
+  effect: 'Эффект', counter: 'Контратака', dot: 'DoT', breakRestore: 'Восстановление из пробития', death: 'Смерть', state: 'Состояние',
 }
 
 /** Plain-text version of the visible action cards for clipboard copy (no visual changes). */
@@ -1712,6 +1712,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         timer: '#0ea5e9',
         effect: '#8b5cf6',
         death: '#6b7280',
+        state: '#38bdf8',
       }
       return colors[category] || '#6b7280'
     }
@@ -1727,6 +1728,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       timer: 'Таймер',
       effect: 'Эффект',
       death: 'Смерть',
+      state: 'Состояние',
     }
 
     const tagLabels: Record<CombatActionTag, string> = {
@@ -1743,6 +1745,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       dot: 'DoT',
       breakRestore: 'Восстановление из пробития',
       death: 'Смерть',
+      state: 'Состояние',
     }
 
     const tagColors: Record<CombatActionTag, string> = {
@@ -1759,6 +1762,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       dot: '#84cc16',
       breakRestore: '#facc15',
       death: '#6b7280',
+      state: '#38bdf8',
     }
 
     function selectAction(action: CombatActionRecord): void {

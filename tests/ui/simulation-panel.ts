@@ -107,6 +107,9 @@ export default async () => {
     { eventId: -150, time: 7, turn: 0, actionId: 12, type: 'HEAL_APPLIED', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeAllyA.name, targetId: probeAllyA.id, payload: { id: 'huohuo_talent', name: 'Divine Provision', amount: 123 } },
     { eventId: -151, time: 7, turn: 0, actionId: 12, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'skill' }, actionCategory: 'attack', combatActionId: 'probe_turn_heal' },
   ] as any, sim, [])[0]
+  const stateActions = aggregateCombatActions([
+    { eventId: -160, time: 8, turn: 0, actionId: 12, type: 'STAT_CHANGED', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { state: 'Vendetta', active: true } },
+  ] as any, sim, [])
   sim.roster.splice(sim.roster.indexOf(probeMemo), 1)
   const eventLogAction = aggregateCombatActions([
     { eventId: -80, time: 0, turn: 0, actionId: 5, type: 'ACTION_START', source: probeEnemy.name, sourceId: probeEnemy.id, payload: { action: 'state' }, combatActionId: 'probe_event_log' },
@@ -870,6 +873,10 @@ export default async () => {
       && removalActions[0].sourceName === probeEnemy.name
       && removalActions[0].abilityName.startsWith('Смерть:') && removalActions[1].abilityName.startsWith('Исчезновение:'),
       removalActions.map(a => `${a.category}:${a.sourceName}:${a.abilityName}`).join(' | ')),
+    raw('state transitions become timeline cards', stateActions.length === 1
+      && stateActions[0].category === 'state' && stateActions[0].tags.includes('state')
+      && stateActions[0].abilityName.includes('Vendetta'),
+      stateActions.map(a => `${a.category}:${a.abilityName}`).join(' | ')),
     raw('notes and phase events visible in event log', eventLogText.includes('Заметка: Sanction Mode') && eventLogText.includes('Фаза: phase: phase_2'), eventLogText),
     raw('kill energy reason retained', onKillEnergyAction?.effects.energyChanges[0]?.reason === 'on_kill', JSON.stringify(onKillEnergyAction?.effects.energyChanges ?? [])),
     raw('energy gain rendered as labeled log', energyLogText.includes('Energy Gain: +10 EN') && energyLogText.includes('убийство'), energyLogText),

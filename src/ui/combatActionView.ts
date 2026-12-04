@@ -15,7 +15,7 @@ import { abilityName as abilityDisplayName } from '../core/abilityNames'
 
 export type CombatActionCategory =
   | 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate'
-  | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'system'
+  | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'state' | 'system'
 
 export type CombatActionTag = Exclude<CombatActionCategory, 'system'>
   | 'counter' | 'dot' | 'breakRestore'
@@ -327,7 +327,9 @@ export function aggregateCombatActions(
   // A killed summon gets both DEATH and SUMMON_DESPAWNED; show one "Исчезновение" card, not two.
   const despawnedIds = new Set(rawRemoval.filter(e => e.type === 'SUMMON_DESPAWNED').map(e => e.targetId).filter((id): id is string => !!id))
   const removalEvents = rawRemoval.filter(e => !(e.type === 'DEATH' && !!e.targetId && despawnedIds.has(e.targetId)))
-  const groupedEvents = events.filter(e => !REMOVAL_EVENTS.has(e.type))
+  const stateEvents = events.filter(e => e.type === 'STAT_CHANGED' && typeof e.payload.state === 'string')
+  const stateIds = new Set(stateEvents.map(e => e.eventId))
+  const groupedEvents = events.filter(e => !REMOVAL_EVENTS.has(e.type) && !stateIds.has(e.eventId))
   // Keep id→name for units that leave the roster before the log is rendered.
   const namesById = new Map<string, string>()
   for (const e of events) {
@@ -550,6 +552,38 @@ export function aggregateCombatActions(
       actionId: e.actionId,
       targetIds: targetId ? [targetId] : [],
       targetNames: targetId ? [targetName] : [],
+      attacks: [],
+      totalDamage: 0,
+      shieldDamage: 0,
+      toughnessDamage: 0,
+      toughnessDamageByTarget: [],
+      spDelta: 0,
+      effects: buildEffectsSummary([e], sim),
+      events: [e],
+      provenance: e.provenance,
+      isOutOfTurn: true,
+    })
+  }
+
+  for (const e of stateEvents) {
+    const state = String(e.payload.state)
+    const active = e.payload.active !== false
+    const sourceId = e.sourceId
+    const sourceName = e.source ?? (sourceId ? sim.roster.find(u => u.id === sourceId)?.name ?? namesById.get(sourceId) : undefined) ?? 'Unknown'
+    actions.push({
+      id: `state:${e.eventId}`,
+      combatActionId: `state:${e.eventId}`,
+      order: 0,
+      category: 'state',
+      tags: ['state'],
+      sourceId,
+      sourceName,
+      abilityName: `${active ? 'Вход в состояние' : 'Выход из состояния'}: ${state}`,
+      av: e.time,
+      turn: e.turn,
+      actionId: e.actionId,
+      targetIds: sourceId ? [sourceId] : [],
+      targetNames: sourceId ? [sourceName] : [],
       attacks: [],
       totalDamage: 0,
       shieldDamage: 0,

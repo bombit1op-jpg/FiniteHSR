@@ -254,6 +254,7 @@ export const aglaeaKit: KitDef = {
       const gm = summonGm(sim, u, ctx)
       if (gm && gm.hp < gm.maxHp) sim.heal(gm, gm.maxHp - gm.hp, u) // already on field → restore HP to max
       rt.supreme = true
+      sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, sourceId: u.id, payload: { state: 'Supreme Stance', active: true } })
       refreshSupSpd(sim, u, ctx)
       refreshMyopic(sim, u, ctx)
       if (eid >= 6) {
@@ -339,6 +340,7 @@ export const aglaeaKit: KitDef = {
       sim.unregisterUnit(gm.id)
     }
     rt.supreme = false
+    sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, sourceId: u.id, payload: { state: 'Supreme Stance', active: false } })
     sim.removeBuff(u, 'aglaea_sup_spd')
     sim.removeBuff(u, 'aglaea_myopic')
     sim.removeBuff(u, 'aglaea_e6')
