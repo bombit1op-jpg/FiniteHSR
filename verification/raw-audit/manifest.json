@@ -1,7 +1,7 @@
 {
  "source": "hsr-data/characters.json",
- "masterList": ".opencode/plans/ally-mechanics-reaudit.mechanics-checklist.md",
- "generatedFrom": "D:/.WORK/FiniteHSR/.opencode/plans/ally-mechanics-reaudit.mechanics-checklist.md",
+ "masterList": ".opencode/plans/self-verification-protocol.md",
+ "generatedFrom": "hsr-data/characters.json",
  "characters": [
   {
    "index": 1,

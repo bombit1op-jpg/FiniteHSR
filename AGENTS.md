@@ -78,6 +78,62 @@ PartyStore → store.team (TeamRowState[]) → toTeamSpec → TeamSpec → prepa
 
 
 
+## 0.2 Mandatory self-verification (no user-supplied logs)
+
+Это правило важнее скорости. Агент сам создаёт логи, сам ищет краевые случаи и сам
+доказывает корректность. Пользователь не должен быть первым тестировщиком.
+
+Полный протокол: `.opencode/plans/self-verification-protocol.md`.
+Операционная инструкция: skill `mechanics-verification`, command `/audit-mechanics`.
+
+### 0.2.1 Обязательный цикл
+
+1. **Raw first.** Прочитать точные поля `skills`, `levels`, `param_list`, `ranks`,
+   `bonus_abilities`, memosprite skills, `sp_base`. Сначала выписать ожидаемое
+   поведение: значение, тайминг, цель, длительность, владелец, тип события, тип карточки.
+2. **Сам сгенерировать лог.** `runBattle`/`prepareBattle`/lab harness, фиксированный seed.
+   Не просить лог у пользователя и не считать один удачный сценарий доказательством.
+3. **Пройти матрицу.** E0/E1/E2/E4/E6; min/L10/L15; solo/3 цели/команда из 4;
+   несколько волн; 0/полные ресурсы; delay/advance/extra turn; вход/refresh/выход из
+   состояния; dispel/death/revive; summon/memosprite lifecycle; enemy attack/break/control.
+4. **Проверить семантику лога**, а не только числа:
+   - self-state → `STAT_CHANGED {state, active}` + buff с `debuff:false`;
+   - enemy control/DoT → `DEBUFF_APPLIED`/`DOT_APPLIED`/`CONTROL_APPLIED`;
+   - Action Advance 100% → `ACTION_ADVANCE`; real extra action → `EXTRA_TURN`;
+   - HP cost / HP loss / damage / heal — разные события;
+   - правильные `sourceId`/`targetId`/`ownerId` и category/tag карточки;
+   - стабильный порядок при одинаковом AV по identity действия.
+5. **Увидеть падающий probe до фикса.** Исправлять общий корень, а не один вызов.
+6. **Добавить регрессию**, которая падает на старом коде и проходит после фикса.
+7. **Прогнать**: `tsc`, focused tests, `verify <kit>`, UI tests, полный `npm test`.
+   Сравнивать **набор** падений, а не только количество.
+8. **Записать** expected/actual/root cause/check id в `verification/raw-audit/findings.md`.
+9. Только после этого отвечать «готово». Всё непроверенное перечислить явно.
+
+### 0.2.2 Запрещено
+
+- «Наверное работает» и один happy-path как доказательство.
+- `NOTE` вместо state/resource/timeline события.
+- Классифицировать self-buff как debuff из-за одного отрицательного мода.
+- Давать `EXTRA_TURN` там, где raw говорит advance action 100%.
+- Прямо менять HP/energy/SP/Charge в обход resource API.
+- Удалять неудобную регрессию или прятать новое падение за тем же общим числом.
+- Начинать фикс, не прочитав raw и не сгенерировав лог.
+
+### 0.2.3 Известные классы багов — проверять отдельно
+
+- self-buff с `defPct:-1`/`spdDown` ошибочно помечен debuff и снимается диспелом;
+- advance 100% до `ACTION_START` ставит `pendingAdvancePct` и даёт два хода подряд;
+- стоимость HP передана в `gainEnergy` вместо raw `sp_base`;
+- orphan heal прикреплён к следующему действию со старым eventId и ломает сортировку;
+- state transition только в `NOTE`, без state-карточки;
+- summon/dead unit потерял source/target name или icon.
+
+Критерии завершения — §8 протокола. Если хотя бы один пункт не проверен, сказать это
+прямо, а не выдавать задачу за verified.
+
+---
+
 ## 1. Source of Truth
 
 Используй источники в следующем порядке.

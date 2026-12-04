@@ -48,9 +48,10 @@ showing 0 `HEAL_APPLIED` events.
 
 ## C02–C30 — verified 2026-12-03
 
-These sections are checked off in the master checklist. Engine/spec mismatches
-found so far are fixed; remaining core gaps are listed per character and mirrored
-under `Known gaps` in `.opencode/plans/ally-mechanics-reaudit.md`.
+These sections were checked off in the old master checklist (deleted 2026-12-05).
+Engine/spec mismatches found so far are fixed; later re-checks follow
+`.opencode/plans/self-verification-protocol.md`. Remaining core gaps stay listed per
+character below.
 
 ### C02 — Dan Heng (The Hunt/Wind) — verified 2026-12-03
 

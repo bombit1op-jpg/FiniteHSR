@@ -68,7 +68,7 @@ run from the core/CLI for determinism and inspection.
     ├── docs/               # combat_mechanics/, enemies/, audit reports, sources
     ├── public/             # Portraits and icons used by the UI
     ├── debug/lab/          # Lab harness and checks
-    ├── .opencode/plans/    # Working plans and per-item audit reports
+    ├── .opencode/plans/    # Mandatory verification protocol
     ├── index.html          # Vite entry
     ├── package.json
     └── tsconfig.json
