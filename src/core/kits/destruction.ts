@@ -2232,16 +2232,19 @@ function enterVendetta(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   rt.mydeiVendetta = true
   rt.mydeiCharge = Math.max(0, (rt.mydeiCharge as number) - 100)
-  const heal = Math.round(u.maxHp * mult('mydei', 'talent', lv.talent))
+  sim.removeBuff(u, 'mydei_vend')
+  // "Max HP increases by 50% of the CURRENT Max HP" — snapshot after existing HP% buffs
+  // and apply it as a flat amount, not another additive base-HP percentage.
+  const preMax = eff(u).hp
+  const heal = Math.round(preMax * mult('mydei', 'talent', lv.talent))
   sim.heal(u, heal, u)
   sim.advance(u, 1.0)
   const mods: Array<{ stat: string; value: number }> = [
-    { stat: 'hpPct', value: mult('mydei', 'talent_a5', lv.talent) },
+    { stat: 'hpFlat', value: Math.round(preMax * mult('mydei', 'talent_a5', lv.talent)) },
     { stat: 'defPct', value: -1 },
     { stat: 'controlRes', value: 1 },
   ]
   if (eid >= 4) mods.push({ stat: 'critDmg', value: 0.30 }) // E4: +30% CRIT DMG in Vendetta
-  sim.removeBuff(u, 'mydei_vend')
   sim.addBuff(u, { id: 'mydei_vend', name: 'Vendetta', mods: mods as any, turns: Infinity })
   // E2: during Vendetta Mydei DMG ignores 15% of enemy DEF → defIgnore is a defender-side debuff
   if (eid >= 2) {

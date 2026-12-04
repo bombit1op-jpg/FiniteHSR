@@ -84,9 +84,14 @@ const ENEMY_ICON_ALIAS: Record<string, string> = {
 export function enemyIconUrl(name: string): string | undefined {
   const base = name.trim()
   const match = /^(.*?)\s*#(\d+)$/.exec(base)
+  const unnumbered = (match ? match[1] : base).trim()
   const numbered = match ? `${match[1]} (${match[2]})` : base
-  const key = ENEMY_ICON_ALIAS[numbered] ?? ENEMY_ICON_ALIAS[base] ?? numbered
-  return ENEMIES_ICONS[key] ?? ENEMIES_ICONS[base]
+  const key = ENEMY_ICON_ALIAS[numbered] ?? ENEMY_ICON_ALIAS[unnumbered] ?? numbered
+  const dash = (s: string): string => s.replace(/:\s+/g, '- ')
+  return ENEMIES_ICONS[key]
+    ?? ENEMIES_ICONS[unnumbered]
+    ?? ENEMIES_ICONS[dash(key)]
+    ?? ENEMIES_ICONS[dash(unnumbered)]
 }
 
 /** display-name keys of the stat/mechanic icon set (`public/icons/stats`) */
