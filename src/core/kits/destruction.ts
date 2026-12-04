@@ -519,6 +519,48 @@ function gainDhlOutroar(sim: SimApi, u: Unit, lv: AbilityLevels, eid: number): v
   })
 }
 
+/** EX "Moonset Stills the Deep" raw constants. */
+const DHL_EX_SP = 5
+const DHL_EX_MULT = 5.0
+const DHL_EX_HITS = 6
+const DHL_EX_BOOST = 2.4
+const DHL_EX_TURNS = 3
+
+function dhlSquamaCap(ctx: KitRuntime): number {
+  return ctx.ex === true ? 4 : 3
+}
+
+/** EX trigger: every 5 ally SP spent → Basic-typed FUA + 3-turn self DMG boost. */
+export function dhilOnSpSpend(sim: SimApi, n = 1): void {
+  const u = sim.allies('ally').find(a => a.kitId === 'danhengil' && !a.dead)
+  if (!u) return
+  const ctx = sim.rt(u)
+  if (ctx.ex !== true) return
+  ctx.dhlExSp = ((ctx.dhlExSp as number) ?? 0) + n
+  while ((ctx.dhlExSp as number) >= DHL_EX_SP) {
+    ctx.dhlExSp = (ctx.dhlExSp as number) - DHL_EX_SP
+    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
+    sim.logger.startFollowUpAttack(parentCombatActionId, {
+      source: u.name, sourceId: u.id, abilityName: 'Moonset Stills the Deep',
+    })
+    try {
+      sim.addBuff(u, {
+        id: 'dhl_ex_dmg', name: 'Moonset Stills the Deep',
+        mods: [{ stat: 'dmgAll', value: DHL_EX_BOOST }], turns: DHL_EX_TURNS,
+      })
+      sim.hitAoe(u, {
+        type: 'fua', also: ['basic'], elem: 'Imaginary', mult: DHL_EX_MULT, toughDmg: 20,
+        label: 'Moonset Stills the Deep',
+        split: Array.from({ length: DHL_EX_HITS }, () => 1 / DHL_EX_HITS),
+      })
+      ctx.squama = Math.min(dhlSquamaCap(ctx), ((ctx.squama as number) ?? 0) + 1)
+      sim.log(`${u.name} EX: Moonset Stills the Deep (Squama ${ctx.squama}/${dhlSquamaCap(ctx)})`)
+    } finally {
+      sim.logger.endFollowUpAttack()
+    }
+  }
+}
+
 export const danhengilKit: KitDef = {
   id: 'danhengil',
   name: 'Dan Heng • Imbibitor Lunae',
@@ -531,13 +573,14 @@ export const danhengilKit: KitDef = {
     kind: 'attack',
     apply(sim, u, ctx) {
       sim.hitAoe(u, { type: 'basic', elem: 'Imaginary', mult: 1.2, toughDmg: 20, label: 'Heaven-Quelling Prismadrakon' })
-      ctx.squama = Math.min(3, ((ctx.squama as number) ?? 0) + 1)
-      sim.log(`${u.name} Technique: Squama ${ctx.squama}/3`)
+      ctx.squama = Math.min(dhlSquamaCap(ctx), ((ctx.squama as number) ?? 0) + 1)
+      sim.log(`${u.name} Technique: Squama ${ctx.squama}/${dhlSquamaCap(ctx)}`)
     },
   },
   onStart(sim, u, ctx) {
     ctx.stage = 0
     ctx.squama = 0
+    ctx.dhlExSp = 0
     // A2 Star Veil: +15 Energy at battle start
     sim.gainEnergy(u, 15)
     sim.log('Dan Heng IL A2: +15 Energy')
@@ -566,8 +609,8 @@ export const danhengilKit: KitDef = {
       sim.hitBlast(u, primary, main,
         { type: 'ult', mult: mult('danhengil', 'ult_a2', lv.ult), toughDmg: 10, label: "Azure's Aqua (adj)", split: [0.3, 0.3, 0.4] },
       )
-      // gain 2 Squama (E2: +1), cap 3
-      ctx.squama = Math.min(3, squama + 2 + (eid >= 2 ? 1 : 0))
+      // gain 2 Squama (E2: +1), EX raises the cap to 4
+      ctx.squama = Math.min(dhlSquamaCap(ctx), squama + 2 + (eid >= 2 ? 1 : 0))
       // +5 energy from castUlt
       // E2 post-Ult 100% advance. On his own turn it must land on the NEXT action after endTick
       // rebases AV; an out-of-turn Ult advances immediately.
@@ -576,7 +619,7 @@ export const danhengilKit: KitDef = {
         else sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 1.0)
         sim.log('Dan Heng IL E2: action advance 100%')
       }
-      sim.log(`Dan Heng IL Ult: Squama ${(ctx.squama as number)}/3`)
+      sim.log(`Dan Heng IL Ult: Squama ${(ctx.squama as number)}/${dhlSquamaCap(ctx)}`)
       return
     }
 

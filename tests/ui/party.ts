@@ -169,16 +169,25 @@ export default async () => {
   techSel1.onchange?.(new Event('change') as never)
   cases.push(raw('the Technique use count is stored', pStore.active?.slots.find(s => s.id === 'r2')?.techniqueUses === 2))
 
-  // ---- Eidolon EX: Jing Yuan only, stored as eidolon 7
+  // ---- Eidolon EX: only kits with an EX effect show the seventh button
   const exA = cardA.querySelector('.eidolon[data-eidolon="7"]') as HTMLButtonElement
   cases.push(raw('Jing Yuan card exposes EX', !!exA && exA.textContent?.includes('EX')))
   const exB = cardB.querySelector('.eidolon[data-eidolon="7"]') as HTMLButtonElement
-  cases.push(raw('non-Jing Yuan card hides EX', !exB || exB.style.display === 'none'))
+  cases.push(raw('kit without an EX effect hides EX', !exB || exB.style.display === 'none'))
   exA.click()
   cases.push(raw('EX toggle stays independent from E0', pStore.active?.slots.find(s => s.id === 'r1')?.eidolon === 0 && pStore.active?.slots.find(s => s.id === 'r1')?.ex === true))
   cases.push(raw('EX toggle displays E0 EX', (cardA.querySelector('.eidolonDisplay') as HTMLElement).textContent === 'E0 EX'))
   cases.push(raw('EX toggle leaves E1 inactive', !(cardA.querySelector('.eidolon[data-eidolon="1"]') as HTMLElement).classList.contains('active')))
   pStore.patchSlot('r1', { ex: false })
+  pHandle.render()
+  for (const kitId of ['acheron', 'danhengil']) {
+    pStore.patchSlot('r2', { kitId, ex: false })
+    pHandle.render()
+    const card = host.querySelectorAll('.partyCard')[1] as HTMLElement
+    const ex = card.querySelector('.eidolon[data-eidolon="7"]') as HTMLButtonElement
+    cases.push(raw(`${kitId} card exposes EX`, !!ex && ex.style.display !== 'none' && ex.textContent.includes('EX')))
+  }
+  pStore.patchSlot('r2', { kitId: 'tingyun', ex: false })
   pHandle.render()
 
   // ---- skill levels (number input + +/- buttons)

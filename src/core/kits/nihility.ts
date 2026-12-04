@@ -2086,6 +2086,9 @@ export const jiaoqiuKit: KitDef = {
 // ===== acheron  (was acheron.ts) =====
 /** Slashed Dream cap (Acheron's custom resource replaces Energy). */
 const SD_MAX = 9
+/** EX eidolon "A Glance Through Rime to Bone" raw multipliers. */
+const ACHERON_EX_AOE = 3.0
+const ACHERON_EX_HIT = 0.8
 /** Crimson Knot max stacks per enemy. */
 const CK_MAX = 9
 
@@ -2151,6 +2154,39 @@ function addThunderCore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   rt.thunderCore = stacks
   sim.removeBuff(u, 'ach_thunder_core')
   sim.addBuff(u, { id: 'ach_thunder_core', name: `Thunder Core ${stacks}/3`, mods: [{ stat: 'dmgAll', value: stacks * 0.30 }], turns: 3 })
+}
+
+/** EX "A Glance Through Rime to Bone": ally hits a Crimson-Knotted target → Acheron FUA. */
+function acheronExFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const abyss = (ctx.abyssMult as number) ?? 1
+  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
+  sim.logger.startFollowUpAttack(parentCombatActionId, {
+    source: u.name, sourceId: u.id, abilityName: 'A Glance Through Rime to Bone',
+  })
+  try {
+    sim.hitAoe(u, {
+      type: 'fua', also: ['ult'], elem: 'Lightning', mult: ACHERON_EX_AOE * abyss,
+      toughDmg: 10, label: 'A Glance Through Rime to Bone',
+    })
+    for (let i = 0; i < 6; i++) {
+      const living = sim.livingEnemiesOf(u)
+      if (!living.length) break
+      sim.hit(u, sim.rngPick(living), {
+        type: 'fua', also: ['ult'], elem: 'Lightning', mult: ACHERON_EX_HIT * abyss,
+        toughDmg: 0, label: `A Glance Through Rime to Bone (${i + 1})`,
+      })
+    }
+    gainSD(sim, u, 1)
+    let best: Unit | undefined, bestCk = -1
+    for (const e of sim.livingEnemiesOf(u)) {
+      const ck = ckOf(e)
+      if (ck > bestCk) { bestCk = ck; best = e }
+    }
+    if (best) setCK(sim, best, ckOf(best) + 1)
+    sim.log(`${u.name} EX: A Glance Through Rime to Bone`)
+  } finally {
+    sim.logger.endFollowUpAttack()
+  }
 }
 
 /**
@@ -2264,6 +2300,8 @@ export const acheronKit: KitDef = {
 
   onTurnStart(sim, u, ctx) {
     const eid = (ctx.eidolon as number) ?? 0
+    // EX trigger count resets at the start of Acheron's turn.
+    ctx.achExUsed = false
     // E2: +1 SD +1 CK on most-stacked enemy
     if (eid >= 2) {
       gainSD(sim, u, 1)
@@ -2322,6 +2360,16 @@ export const acheronKit: KitDef = {
     const e6 = eid(ctx) >= 6
     sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', elem: 'Lightning', mult: mult('acheron', 'basic', lv.basic) * abyss, toughDmg: 10, label: 'Trilateral Wiltcross', ...(e6 ? { also: ['ult'], pierceRatio: 1 } : {}) })
     gainSD(sim, u, 1)
+  },
+
+  onAfterAttack(sim, attacker, target, _dmgType, ctx) {
+    if (ctx.ex !== true || ctx.achExUsed === true) return
+    if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.kitId === 'acheron') return
+    if (target.side !== 'enemy' || target.dead || ckOf(target) <= 0) return
+    const acheron = sim.allies('ally').find(a => a.kitId === 'acheron' && !a.dead)
+    if (!acheron) return
+    ctx.achExUsed = true
+    acheronExFua(sim, acheron, ctx)
   },
 
   onKill(sim, u, victim, _ctx) {

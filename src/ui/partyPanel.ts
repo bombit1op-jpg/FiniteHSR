@@ -103,6 +103,9 @@ const MEMOSPRITE_EIDOLON_BONUS: ReadonlySet<string> = new Set([
   'trailblazer_remembrance',
 ])
 
+/** Kits with an EX eidolon button (the seventh, EX-only slot). */
+const EX_KITS: ReadonlySet<string> = new Set(['jingyuan', 'acheron', 'danhengil'])
+
 interface CardView {
   rowId: string
   root: HTMLElement
@@ -325,7 +328,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     const rightColumn = el('div', 'pcRightColumn')
     detailsGrid.append(leftColumn, rightColumn)
 
-    // --- eidolons: E1..E6 toggle buttons, plus EX for Jing Yuan
+    // --- eidolons: E1..E6 toggle buttons, plus the EX-only seventh slot for EX kits
     const eidSection = section('ЭЙДОЛОНЫ')
     const eidRow = el('div', 'eidolons')
     const eidButtons: HTMLButtonElement[] = []
@@ -777,11 +780,12 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       techniqueSel.value = String(uses)
       techniqueChk.checked = uses > 0
       const eid = Math.min(Number(live.eidolon ?? 0), 6)
-      const ex = kitId === 'jingyuan' && (live.ex === true || Number(live.eidolon ?? 0) >= 7)
-      eidRow.classList.toggle('ex', kitId === 'jingyuan')
+      const hasEx = EX_KITS.has(kitId)
+      const ex = hasEx && (live.ex === true || (kitId === 'jingyuan' && Number(live.eidolon ?? 0) >= 7))
+      eidRow.classList.toggle('ex', hasEx)
       for (const b of eidButtons) {
         const n = Number(b.dataset.eidolon)
-        if (n === 7 && kitId !== 'jingyuan') { b.style.display = 'none'; continue }
+        if (n === 7 && !hasEx) { b.style.display = 'none'; continue }
         b.style.display = ''
         const active = n === 7 ? ex : n <= eid
         b.classList.toggle('active', active)

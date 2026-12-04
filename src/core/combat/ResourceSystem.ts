@@ -5,6 +5,7 @@ import { archerOnSpChange } from '../kits/archer'
 import { rinOnSpChange } from '../kits/rin'
 import { redHerringOnSpSpend } from '../kits/sparkle'
 import { mishaOnSpSpend } from '../kits/misha'
+import { dhilOnSpSpend } from '../kits/destruction'
 import { swOnSpSpend } from '../kits/silver_wolf_lv999'
 
 /** Team resources: shared SP pool, per-turn SP counters, Energy regen.
@@ -41,6 +42,7 @@ export class ResourceSystem {
     this.pool -= n
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool } })
     this.onSpSpent(n)
+    dhilOnSpSpend(this.s, n)
     return true
   }
 
