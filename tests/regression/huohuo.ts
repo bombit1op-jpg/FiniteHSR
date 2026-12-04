@@ -72,5 +72,34 @@ export default (): Case[] => {
   const turnHeals = (sim.logger.events as any[]).slice(turnMark).filter(e => e.type === 'HEAL_APPLIED' && e.sourceId === hh.id)
   cases.push(t.ok('Talent heals on HuoHuo own turn start', turnHeals.length > 0, `heals=${turnHeals.length}`))
 
+  // The 6-use budget limits dispels only; healing continues until Divine Provision expires.
+  sim.rt(hh).divineProvTriggers = 6
+  seele.hp = Math.floor(seele.maxHp * 0.5)
+  const cappedMark = sim.logger.events.length
+  sim.fireAllyTurnStart(seele)
+  const cappedHeals = (sim.logger.events as any[]).slice(cappedMark).filter(e => e.type === 'HEAL_APPLIED' && e.sourceId === hh.id)
+  cases.push(t.ok('Talent keeps healing after the 6-dispel budget is spent', cappedHeals.length > 0, `heals=${cappedHeals.length}`))
+
+  // Out-of-turn ally Ultimate: its HuoHuo heal must belong to the Ultimate's own action card.
+  const out = prepareBattle({
+    team: [
+      { kitId: 'huohuo', stats: { hp: 12000, atk: 1000, def: 800, spd: 110 } },
+      { kitId: 'tribbie', stats: { hp: 12000, atk: 1500, def: 800, spd: 100 }, energyStartFrac: 1 },
+    ],
+    enemy: { name: 'C09 Out Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Quantum'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  out.initBattle()
+  const outTribbie = out.roster.find(u => u.kitId === 'tribbie')!
+  outTribbie.energy = outTribbie.maxEnergy
+  outTribbie.hp = Math.floor(outTribbie.maxHp * 0.5)
+  const outMark = out.logger.events.length
+  out.turns.autoOutOfTurnUlts([outTribbie], true)
+  const outEvents = out.logger.events.slice(outMark) as any[]
+  const ultId = outEvents.find(e => e.type === 'ACTION_START' && e.sourceId === outTribbie.id)?.combatActionId
+  const ultHeals = outEvents.filter(e => e.type === 'HEAL_APPLIED' && e.combatActionId === ultId)
+  cases.push(t.ok('Out-of-turn ally Ultimate keeps its HuoHuo heal on the ult card',
+    !!ultId && ultHeals.length > 0, `ult=${ultId} heals=${ultHeals.length}`))
+
   return cases
 }

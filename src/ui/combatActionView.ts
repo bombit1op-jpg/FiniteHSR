@@ -340,13 +340,18 @@ export function aggregateCombatActions(
   for (let i = 0; i < groupedEvents.length; i++) {
     const e = groupedEvents[i]
     if (e.type !== 'HEAL_APPLIED' || e.combatActionId) continue
+    // Prefer the next action of the unit that was healed (turn-start heals), so an out-of-turn
+    // ally Ultimate at the same AV cannot steal another ally's turn-start heal.
+    let fallback: string | undefined
+    let owner: string | undefined
     for (let j = i + 1; j < groupedEvents.length; j++) {
       const next = groupedEvents[j]
-      if (next.type === 'ACTION_START' && next.combatActionId) {
-        orphanHealAction.set(e.eventId, next.combatActionId)
-        break
-      }
+      if (next.type !== 'ACTION_START' || !next.combatActionId) continue
+      fallback ??= next.combatActionId
+      if (e.targetId && next.sourceId === e.targetId) { owner = next.combatActionId; break }
     }
+    const key = owner ?? fallback
+    if (key) orphanHealAction.set(e.eventId, key)
   }
   const eventsByCombatAction = new Map<string, BattleEvent[]>()
   const orphanDots = new Map<string, BattleEvent[]>()

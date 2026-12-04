@@ -210,15 +210,13 @@ function expireDivineProv(sim: SimApi, u: Unit): void {
 // shared Talent path (ally turn start OR ally Ult): heal target + lowest-HP ally + all allies ≤50% HP
 function divineProc(sim: SimApi, hh: Unit, ally: Unit): void {
   const hhCtx = sim.rt(hh)
-  if (((hhCtx.divineProvTriggers as number) ?? 0) >= ((hhCtx.divineProvMax as number) ?? 6)) {
-    sim.log(`Huohuo Talent: Divine Provision trigger limit (${(hhCtx.divineProvMax as number) ?? 6}) reached`)
-    return
-  }
+  const triggers = (hhCtx.divineProvTriggers as number) ?? 0
+  const maxTriggers = (hhCtx.divineProvMax as number) ?? 6
   const lv = levelsOf_huohuo(hhCtx)
   const eid = (hhCtx.eidolon as number) ?? 0
   const amount = talentHeal(sim, hh, lv, ally, eid)
   healWithE6(sim, hh, ally, amount, eid)
-  hhCtx.divineProvTriggers = ((hhCtx.divineProvTriggers as number) ?? 0) + 1
+  hhCtx.divineProvTriggers = Math.min(maxTriggers, triggers + 1)
   // A6 Stress Reaction to Horror: each Talent trigger restores 1 Energy to Huohuo
   sim.gainEnergy(hh, 1)
   sim.log('Huohuo A6: +1 Energy (Divine Provision)')
@@ -229,9 +227,11 @@ function divineProc(sim: SimApi, hh: Unit, ally: Unit): void {
   for (const a of others) {
     if (a.hp <= a.maxHp * 0.5) healWithE6(sim, hh, a, talentHeal(sim, hh, lv, a, eid), eid)
   }
-  // dispel 1 debuff from the healed ally
-  const debuff = ally.buffs.find(isDebuff)
-  if (debuff) sim.removeBuff(ally, debuff.id)
+  // The 6-use limit applies to the debuff dispel, not to the healing itself.
+  if (triggers < maxTriggers) {
+    const debuff = ally.buffs.find(isDebuff)
+    if (debuff) sim.removeBuff(ally, debuff.id)
+  }
   sim.log(`Huohuo Talent: heals ${ally.name} +${amount} (Divine Provision)`)
 }
 

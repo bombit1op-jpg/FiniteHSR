@@ -491,26 +491,28 @@ if (u.side === 'ally') {
 
     try {
       this.s.performAbility(kit, u, { kind: 'ult' }, ctx)
+
+      // fired = Energy payment, an explicit non-Energy cast marker, or readiness flipping false.
+      // ENERGY_LOSS + the sp_base +5 refund follow Energy payment only (`ultConsumption: 'none'`
+      // = no refund, canon: the 6 non-Energy kits per Energy.md); hooks fire whenever the cast happened.
+      // Keep all of this INSIDE the out-of-turn ult context so heal/buff events fired by ally
+      // reactions (HuoHuo Talent on an ally Ultimate) land on the ult card, not the parent action.
+      const paid = u.energy < before
+      const fired = paid || ((ctx.ultCastSeq as number) ?? 0) > seqBefore
+      if (!fired && this.canUltimate(kit, u)) return
+      if (paid && kit.ultConsumption !== 'none') this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number((before - u.energy).toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
+      if (paid && kit.ultConsumption !== 'none') this.s.gainEnergy(u, 5)
+      this.s.fireGear('onAfterUlt', u, undefined, outOfTurn)
+      if (u.side === 'ally' && u.kind === 'char') {
+        this.s.fireAllyUlt(u)
+        kit.onSelfUlt?.(this.s, u, ctx)
+      }
     } finally {
       this.s.lastUltOutOfTurn = false
       if (outOfTurn) {
         this.s.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: 'ultimate' } })
         this.s.logger.popActionContext()
       }
-    }
-
-    // fired = Energy payment, an explicit non-Energy cast marker, or readiness flipping false.
-    // ENERGY_LOSS + the sp_base +5 refund follow Energy payment only (`ultConsumption: 'none'`
-    // = no refund, canon: the 6 non-Energy kits per Energy.md); hooks fire whenever the cast happened.
-    const paid = u.energy < before
-    const fired = paid || ((ctx.ultCastSeq as number) ?? 0) > seqBefore
-    if (!fired && this.canUltimate(kit, u)) return
-    if (paid && kit.ultConsumption !== 'none') this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number((before - u.energy).toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
-    if (paid && kit.ultConsumption !== 'none') this.s.gainEnergy(u, 5)
-    this.s.fireGear('onAfterUlt', u, undefined, outOfTurn)
-    if (u.side === 'ally' && u.kind === 'char') {
-      this.s.fireAllyUlt(u)
-      kit.onSelfUlt?.(this.s, u, ctx)
     }
   }
 

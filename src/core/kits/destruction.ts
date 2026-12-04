@@ -2207,13 +2207,12 @@ function mydeiSelf(sim: SimApi, u: Unit): boolean {
 function gainCharge_mydei(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   if (n <= 0) return
   const rt = sim.rt(u)
-  if (rt.godslaying) return // canon: while Godslayer Be God is in use, Charge cannot be accumulated
-  const eid = (ctx.eidolon as number) ?? 0
+  if (rt.godslaying || rt.godChargeLock) return // canon: Godslayer blocks Charge accumulation
   rt.mydeiCharge = Math.min(CHARGE_MAX, ((rt.mydeiCharge as number) ?? 0) + n)
   sim.log(`Mydei: Charge → ${rt.mydeiCharge} / ${CHARGE_MAX} (+${n})`)
   // In Vendetta the charge feeds Godslayer Be God (150; E6 lowers to 100).
   if (rt.mydeiVendetta && !rt.godslaying) {
-    const need = eid >= 6 ? 100 : 150
+    const need = (ctx.eidolon as number) >= 6 ? 100 : mult('mydei', 'skill_en2_a3', levelsOf(ctx).skill)
     if ((rt.mydeiCharge as number) >= need) {
       rt.godslaying = true
       sim.log(`Mydei: Charge ${rt.mydeiCharge} ≥ ${need} → Godslayer Be God (extra turn)`)
@@ -2307,7 +2306,8 @@ function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   rt.godslaying = false
-  const consume = eid >= 6 ? 100 : 150
+  rt.godChargeLock = true
+  const consume = eid >= 6 ? 100 : mult('mydei', 'skill_en2_a3', lv.skill)
   rt.mydeiCharge = Math.max(0, (rt.mydeiCharge as number) - consume)
   sim.gainEnergy(u, 10) // canon sp_base 10
   const mainMult = mult('mydei', 'skill_en2', lv.skill) * (eid >= 1 ? 1.3 : 1)
@@ -2333,6 +2333,7 @@ function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
       { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (2/2)' },
       { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: adjMult / 2, toughDmg: 7.5, label: 'Godslayer Be God (2/2 adj)' })
   }
+  rt.godChargeLock = false
   sim.log(`Mydei: GODSLAYER BE GOD (consume ${consume} Charge; Charge → ${rt.mydeiCharge})`)
 }
 

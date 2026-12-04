@@ -20,9 +20,9 @@
     "lab:teams": "tsx debug/lab/teams.ts",
     "lab:guard": "tsx debug/lab/guard.ts",
     "probe-eidolon": "tsx src/core/probe-eidolon-ladder.ts",
-    "test": "tsx tests/index.ts",
+    "test": "node --max-old-space-size=12288 ./node_modules/tsx/dist/cli.mjs tests/index.ts",
     "ci": "tsc --noEmit && npm test && npm run lab",
-    "verify": "tsx src/verification/index.ts",
+    "verify": "node --max-old-space-size=12288 ./node_modules/tsx/dist/cli.mjs src/verification/index.ts",
     "verify:deviations": "tsx src/verification/deviations.ts"
   },
   "devDependencies": {

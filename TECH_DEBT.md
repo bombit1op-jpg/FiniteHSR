@@ -10,8 +10,8 @@ and historical `docs/audit/*`. `.opencode/plans/reports/` is frozen by user dire
 - [ ] Raw mechanics re-verification: 98 raw sections / 93 unique kits / 1616 checks (673 skill,
   588 eidolon, 294 bonus, 53 memosprite, 8 lifecycle). Five Trailblazer kits have two raw
   sections each. Master list is `.opencode/plans/ally-mechanics-reaudit.mechanics-checklist.md`;
-  machine list is `verification/raw-audit/manifest.json`. C01 March 7th is verified; the rest
-  are `pending`.
+  machine list is `verification/raw-audit/manifest.json`. C01-C66 are audited and checked;
+  C67-C98 remain `pending`.
 - [ ] Replace expected-key traces with readable `BattleLogger` output (`combatLog()`,
   `damageBreakdown()`, `errorLog()`) as each kit moves to `verification/raw-audit`.
 - [ ] Sync the mechanics checklist after the C01–C93 reaudit: C01 is checked, the remaining
@@ -38,9 +38,7 @@ and historical `docs/audit/*`. `.opencode/plans/reports/` is frozen by user dire
   C91 SW LV.999 wave-carried resumable Bonus Stage; C85 Dahlia A3 SPD subject.
 - [ ] No CI gate enforces that every raw skill/eidolon/bonus has a raw-derived spec
   requirement. Current coverage is kit-level, not raw-item-level.
-- [ ] `npm test` OOMs at the default 4 GB heap (4470 cases). Full run needs
-  `NODE_OPTIONS=--max-old-space-size=7168`; encode this in CI/`AGENTS.md` or reduce
-  test memory instead of relying on a manual env var.
+- [x] `npm test` OOM at the default 4 GB heap is fixed: `test`/`verify` scripts now run Node with `--max-old-space-size=12288`.
 
 ## P4 — content / coverage
 

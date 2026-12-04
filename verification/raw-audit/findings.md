@@ -1124,7 +1124,7 @@ Raw sections: `hsr-data/characters.json` skills `1121701`, `1121702`, `1121703`,
 One/Stress Reaction to Horror.
 
 Engine: `src/core/kits/abundance.ts` (`huohuoKit`). Regression: `huohuo.ts`
-(2/2).
+(9/9).
 
 ### Raw → engine
 
@@ -1134,8 +1134,9 @@ Engine: `src/core/kits/abundance.ts` (`huohuoKit`). Regression: `huohuo.ts`
   healed by the secondary component.
 - Ultimate `1121703` L10 = `20%` Max-Energy regen and `40%` ATK for 2 turns to
   all allies except Huohuo.
-- Talent `1121704` L10 = `4.5%` Max HP + `120`, max 6 triggers, heals the
-  triggering ally + lowest-HP ally + allies at `≤50%` HP, dispels 1 debuff.
+- Talent `1121704` L10 = `4.5%` Max HP + `120`, heals the triggering ally +
+  lowest-HP ally + allies at `≤50%` HP, dispels 1 debuff. The 6-use budget gates
+  only the dispel; healing continues while Divine Provision lasts.
 - Technique `1121707`: 100% base chance, ATK `−25%` for 2 turns on all enemies.
 - E1 adds 1 Divine Provision turn, `+20%` Outgoing Healing, `+12%` SPD to all
   allies while active; E2 revive to `50%` HP twice per battle; E4 up to `+80%`
@@ -2330,16 +2331,12 @@ Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
   clearing Charge and restoring 50% Max HP, with 3 triggers per battle.
 - The next Godslayer now attacks the enemy designated by the latest Ultimate
   instead of always the lowest-HP enemy.
+- Godslayer now locks Charge accumulation for its resolution and reads the raw
+  `skill_en2_a3` threshold (E6 keeps the 100-point override).
 - Added level caps: Basic 10, Skill/Ultimate/Talent 15.
 
 ### Remaining gaps
 
-- "While this ability is in use, Charge cannot be accumulated" is only
-  partially enforced: `godslaying` is set when the extra turn is granted but
-  cleared at the start of `doGodslayer`, so Charge gained during its resolution
-  is not blocked.
-- The Godslayer threshold is hardcoded (150 / E6 100) instead of reading
-  `skill_en2_a3`; the raw parameter is 150, so E6 is the only override.
 - Taunt on adjacent targets follows roster-index adjacency, not the enemy
   formation's actual neighbour model.
 

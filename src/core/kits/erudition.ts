@@ -1372,7 +1372,7 @@ export const rappaKit: KitDef = {
       const wasBroken = primary.broken
       sim.hitBlast(u, primary,
         { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en', lv.basic), toughDmg: mainTough, label: 'Ningu: Demonbane Petalblade' },
-        { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en', lv.basic) / 2, toughDmg: 15, label: 'Ningu: Demonbane Petalblade (adj)' })
+        { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en_a2', lv.basic), toughDmg: 15, label: 'Ningu: Demonbane Petalblade (adj)' })
       sim.gainEnergy(u, 20) // 5 + 5 + 10 per hit
       rt.ink = (rt.ink as number) - 1
       // 3rd hit triggers the Talent, then E6 refunds 5 Charge

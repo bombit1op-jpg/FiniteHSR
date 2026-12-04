@@ -234,7 +234,7 @@ completion_promise: ALL_ALLY_MECHANICS_REAUDITED
 - [ ] **V10 Полный прогон после каждого character block.**
 
 ## Known gaps
-- G05 source limitation: raw `characters.json.lightcones` is a recommendation list, not a dedicated signature field, so `GEAR_PREFS.signature` remains sourced from Fribbels `defaultLightCone`. Structural validation passes for every existing signature (id + Path). Pearl's raw recommendation references cone id 23055, absent from `lightcones.json`, so Pearl has no signature.
+- G05 resolved: `GEAR_PREFS` now falls back to `hsr-data/characters.json` (`relics.set4/set2`, `lightcones[0]`) when Fribbels leaves a kit empty. Raw `lightcones` is a recommendation list, but every kit has a resolvable signature by name; Pearl's raw 23055 maps to `mushy_shroomy`.
 - Resolved (systemic): implanted Weakness duration is now modeled. `Unit.weaknessTimers` + `Simulator.applyWeakness(..., turns)` + `expireWeaknesses` on `TurnManager.endTick`; updated Firefly technique/enhanced Skill (2), Anaxa technique/Talent (3), Boothill technique/Ult (2), Archer E2 (2), Silver Wolf Skill/transfer (3). Added expiry/refresh/innate regression checks and regenerated affected goldens.
 - Previously tracked gaps C70 (Sublimation action-lock), C85-A3 (ally-weakness trigger), C88-E2 (ally Ult as FUA) and C91-E6 (wave-carried Bonus Stage) are implemented:
   - C70: `Buff.actionLock` + `TurnManager.turnPrologue` skip.
