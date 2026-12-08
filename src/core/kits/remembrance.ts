@@ -1342,7 +1342,7 @@ export const castoriceKit: KitDef = {
         drainAllies(sim, u, ctx, 0.30, false)
         const main = manualTarget(sim, action, sim.livingEnemiesOf(u)[0])
         if (main) sim.hitBlast(u, main,
-          { type: 'skill', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'skill', lv.skill)) * e1Mul(main, eid), toughDmg: 20, label: 'Wraithfly Caress (main)' },
+          { type: 'skill', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'skill', lv.skill)), toughDmg: 20, label: 'Wraithfly Caress (main)' },
           { type: 'skill', elem: 'Quantum', flat: hpBase(sim, u, mult('castorice', 'skill_a2', lv.skill)), toughDmg: 10, label: 'Wraithfly Caress (adj)' })
         sim.log('Castorice Skill: drain 30% allies HP в†’ Newbud, Quantum Blast')
       } else {

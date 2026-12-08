@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C69 Castorice** core recheck. Fixed E1 applying to the normal
+  Wraithfly's Caress Skill; raw E1 only covers Boneclaw/Claw/Breath/Wings. Full
+  Newbud/Mooncocoon/Netherwing matrix remains.
 - 2026-12-08 — **C74 Evernight** core recheck. Fixed Evey CC immunity and Darkest
   Riddle CC immunity for Evernight/Evey. Full Memoria/Dream/E0-E6 matrix remains.
 - 2026-12-08 — **C72 Hysilens** core recheck. Fixed Maelstrom Rhapsody ATK-down:
@@ -175,7 +178,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-08 |
 | C67 | Anaxa | Erudition/Wind | 1 | pending |
 | C68 | Cipher | Nihility/Quantum | 1 | pending |
-| C69 | Castorice | Remembrance/Quantum | 1 | pending |
+| C69 | Castorice | Remembrance/Quantum | 1 | core rechecked 2026-12-08 |
 | C70 | Phainon | Destruction/Physical | 1 | pending |
 | C71 | Hyacine | Remembrance/Wind | 1 | pending |
 | C72 | Hysilens | Nihility/Physical | 1 | core rechecked 2026-12-08 |

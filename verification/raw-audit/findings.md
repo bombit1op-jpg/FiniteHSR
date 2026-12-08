@@ -2469,3 +2469,23 @@ Engine: `src/core/kits/remembrance.ts` (`evernightKit`). Regression:
 - Full E0/E1/E2/E4/E6, Memoria/HP-loss triggers, Darkest Riddle charge lifecycle,
   Dream damage per Memoria and Skill/Ultimate interactions still need the full
   protocol matrix.
+
+## C69 - Castorice (Remembrance/Quantum) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `140701`, `140702`, `140703`,
+`140704`, `140706`, `140707`, `140709`; ranks E1-E6; bonus Contained Dark
+Tide/Inverted Torch/Where the West Wind Dwells; memosprite Netherwing
+`1140701`, `1140702`, `1140703`, `1140705`, `1140706`, `1140712`.
+Engine: `src/core/kits/remembrance.ts` (`castoriceKit`). Regression:
+`castorice.ts` 1/1.
+
+### Fixed
+
+- E1 low-HP multiplier was applied to the normal Skill "Silence, Wraithfly's
+  Caress". Raw E1 lists only Boneclaw, Claw, Breath and Wings, so the normal
+  Skill no longer receives the 1.2/1.4 multiplier.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6, Newbud cap/overflow, Mooncocoon absorption, Netherwing
+  lifespan/Claw/Breath/Wings and multi-wave matrix still need the full pass.
