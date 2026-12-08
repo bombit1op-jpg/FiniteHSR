@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C76 Cyrene** core recheck. Fixed Recollection overflow: cap is
+  24 + 27 = 51, activation still at 24/12. Added `cyrene.ts` 4 checks for overflow,
+  Ripples entry and enhanced Basic. Full E0-E6/Demiurge matrix remains.
 - 2026-12-08 — **C35 Jingliu** rechecked: raw-driven regression 11/11, no new engine
   mismatch; verify rows remain stale after the pulled auto-battle baseline.
 - 2026-12-08 — **C65 Tribbie** core recheck: no new engine mismatch; pinned Zone
@@ -174,7 +177,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C73 | Cerydra | Harmony/Wind | 1 | pending |
 | C74 | Evernight | Remembrance/Ice | 1 | pending |
 | C75 | Dan Heng • Permansor Terrae | Preservation/Physical | 1 | pending |
-| C76 | Cyrene | Remembrance/Ice | 1 | pending |
+| C76 | Cyrene | Remembrance/Ice | 1 | core rechecked 2026-12-08 |
 | C77 | Sparxie | Elation/Fire | 1 | pending |
 | C78 | Yao Guang | Elation/Physical | 1 | pending |
 | C79 | Pearl | Elation/Ice | 1 | pending |

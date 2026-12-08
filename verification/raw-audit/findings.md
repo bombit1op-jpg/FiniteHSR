@@ -2403,3 +2403,32 @@ documented rather than silently approximated further:
   shared source, Black Swan synthetic DoT statuses.
 - System not present: ally CC immunity (Robin Concerto), overworld-only
   Technique clauses, SU/DU-only clauses, Aventurine CC cooldown.
+
+## C76 - Cyrene (Remembrance/Ice) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `141501`, `141502`, `141503`,
+`141504`, `141506`, `141507`, `141508`, `141514`; ranks E1-E6; bonus Child of
+Remembrance/Ripples Across Time/Causality in Trichotomy; Demiurge memosprite.
+Engine: `src/core/kits/remembrance.ts` (`cyreneKit`). Regression: `cyrene.ts` 4/4.
+
+### Fixed
+
+- Recollection overflow was clamped to the 24-point activation cap. Raw allows
+  overflow by up to 27 points, so `cyRec` now caps at 51 while activation still
+  checks 24 (12 during Ripples).
+
+### Verified in this pass
+
+- Basic `141501` gains Recollection and scales from Max HP.
+- Skill `141502` Zone percentage/turns and Recollection gain.
+- Ultimate `141503` once-per-battle check, Demiurge summon, Ripples entry and
+  the enhanced Basic single + all-enemy hits.
+- Talent `141504` Future distribution/consumption, 24-point activation and
+  12-point Ripples activation.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6, multi-wave, Demiurge bounce/E4 stacks, Ode to Ego
+  distinct-consumer scaling, and ally interaction matrix still need the full
+  protocol pass.
+- `NO_ODE` excludes Tribbie/Cipher by an earlier user decision, not by raw text.

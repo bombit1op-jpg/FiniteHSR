@@ -1921,10 +1921,13 @@ function iceResPen(sim: SimApi, u: Unit): number {
   return Math.max(0, Math.min(60, eff(u).spd - 180)) * 0.02
 }
 
-/** Cyrene's Recollection lives in rt.cyRec; ULT_REQ is the cap. Canon overflow up to +27 is inert. */
+/** Cyrene's Recollection lives in rt.cyRec; ULT_REQ is the activation cap and raw allows 27 overflow. */
+const REC_OVERFLOW = 27
+const REC_CAP = ULT_REQ + REC_OVERFLOW
+
 function gainRec(sim: SimApi, u: Unit, n: number): void {
   const rt = sim.rt(u)
-  rt.cyRec = Math.min(ULT_REQ, ((rt.cyRec as number) ?? 0) + n)
+  rt.cyRec = Math.min(REC_CAP, ((rt.cyRec as number) ?? 0) + n)
 }
 
 function demiurgeOf(sim: SimApi, u: Unit): Unit | undefined {
