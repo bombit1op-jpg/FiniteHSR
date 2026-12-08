@@ -2869,3 +2869,29 @@ ranks E1-E6; traces Torture/Plunder/Thorns. Engine:
   `kafka_e4_energy_gain`, `kafka_e4_energy_gain_locked`); they fail on the baseline.
 - A2 Torture reads EHR at battle start only.
 - Full E0-E6/min-L10-L15/multi-wave matrix and DoT-detection edge cases.
+
+## C06 - Silver Wolf (Nihility/Quantum) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `1100601`-`1100604`, `1100607`;
+ranks E1-E6; traces Generate/Inject/Side Note. Engine:
+`src/core/kits/nihility.ts` (`silverwolfKit`). Regression: `silverwolf.ts` 8/8.
+
+### Fixed
+
+- **Basic ATK targeting**: System Warning always hit `enemies[0]`; it now follows
+  `manualTarget`.
+- **Implanted Weakness RES**: the 20% type reduction was modelled as a vulnerability
+  (`vuln:<elem>` = DMG taken+). Raw says "reduces the enemy's RES to that Weakness
+  Type by 20%"; Skill and Talent-transfer now use `resRed:<elem>` 0.2. Updated the
+  `sw_implant_stat` fixture to the correct stat.
+
+### Remaining gaps
+
+- `verify silverwolf` keeps pre-existing stale count/energy requirements
+  (`sw_basic_hits`, `sw_basic_split_*`, `sw_ult_aoe`, `sw_energy_solo/trio`,
+  `sw_e1_locked`); they fail on the baseline.
+- The Ult's DEF↓ is applied after its own damage, so the Ult does not benefit from
+  its own DEF shred and E6 does not count it (raw order unverified).
+- E1/E4 are skipped when the Ult kills the target.
+- A6 Side Note reads EHR at battle start only.
+- Full E0-E6/min-L10-L15/multi-wave matrix.

@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C06 Silver Wolf** core recheck. Basic follows the selected target; the
+  implanted Weakness now uses the type-RES reduction (`resRed`) instead of a
+  vulnerability. Stale `sw_*` counts remain.
 - 2026-12-08 — **C05 Kafka** core recheck. Basic follows the selected target; Skill DoT
   detonation/Da Capo are limited to primary + adjacent. Stale `k_*` counts remain.
 - 2026-12-08 — **C04 Welt** core recheck. The Basic ATK now honours the selected target
@@ -154,7 +157,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C03 | Himeko | Erudition/Fire | 1 | rechecked 2026-12-08 |
 | C04 | Welt | Nihility/Imaginary | 1 | rechecked 2026-12-08 |
 | C05 | Kafka | Nihility/Thunder | 1 | rechecked 2026-12-08 |
-| C06 | Silver Wolf | Nihility/Quantum | 1 | pass-1 (needs recheck) |
+| C06 | Silver Wolf | Nihility/Quantum | 1 | rechecked 2026-12-08 |
 | C07 | Arlan | Destruction/Thunder | 1 | pass-1 (needs recheck) |
 | C08 | Asta | Harmony/Fire | 1 | pass-1 (needs recheck) |
 | C09 | Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |

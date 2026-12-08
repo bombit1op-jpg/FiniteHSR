@@ -66,5 +66,31 @@ export default (): Case[] => {
   ;(stale.rt(sw4) as { swWeak?: Record<string, string> }).swWeak = { [s1.id]: 'Quantum' }
   stale.kill(sw4, s1)
   cases.push(t.ok('Expired implant does not transfer', !s2.weaknesses.includes('Quantum')))
+
+  const weakBuff = foe.buffs.find(b => b.id.startsWith('sw_weak_')) as { mods: Array<{ stat: string; value: number }> } | undefined
+  const weakMod = weakBuff?.mods.find(m => m.stat.startsWith('resRed:'))
+  cases.push(t.ok('Implant reduces the target\'s type RES (resRed), not a vulnerability',
+    weakMod?.stat === 'resRed:Quantum' && Math.abs((weakMod?.value ?? 0) - 0.2) < 1e-9,
+    `${weakMod?.stat}=${weakMod?.value}`))
+
+  const transferBuff = e2.buffs.find(b => b.id.startsWith('sw_weak_')) as { mods: Array<{ stat: string; value: number }> } | undefined
+  const transferMod = transferBuff?.mods.find(m => m.stat.startsWith('resRed:'))
+  cases.push(t.ok('Transferred implant also uses the type-RES reduction', !!transferMod, transferMod?.stat))
+
+  const basicTgt = prepareBattle({
+    team: [{ kitId: 'silverwolf', stats: { hp: 12000, atk: 2000, def: 800, spd: 107, ehr: 1.0 } }],
+    enemy: { name: 'C15 Basic', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  basicTgt.initBattle()
+  const sw5 = basicTgt.roster.find(u => u.kitId === 'silverwolf')!
+  const bfoes = basicTgt.roster.filter(u => u.side === 'enemy')
+  const bmark = basicTgt.logger.events.length
+  basicTgt.kits.get('silverwolf')!.perform!(basicTgt, sw5, { kind: 'basic', targetId: bfoes[1].id }, basicTgt.rt(sw5))
+  const basicTargets = (basicTgt.logger.events.slice(bmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'System Warning').map(e => e.target)
+  cases.push(t.ok('Basic ATK hits the selected target',
+    basicTargets.length === 3 && basicTargets.every(n => n === bfoes[1].name), basicTargets.join(',')))
+
   return cases
 }

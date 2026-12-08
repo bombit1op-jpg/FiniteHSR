@@ -156,8 +156,8 @@
     {
       "id": "sw_implant_stat",
       "layer": "parameters",
-      "claim": "Quantum weakness raises Quantum DMG taken by 20% (canon skill_a4: 20%)",
-      "assertion": { "assert": "buffStat", "id": "sw_weak_Quantum", "stat": "vuln:Quantum", "value": 0.2 }
+      "claim": "Quantum weakness reduces the target's Quantum RES by 20% (canon skill_a4: 20%)",
+      "assertion": { "assert": "buffStat", "id": "sw_weak_Quantum", "stat": "resRed:Quantum", "value": 0.2 }
     },
     {
       "id": "sw_implant_primary_only",

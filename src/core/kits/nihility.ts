@@ -744,7 +744,7 @@ function transferWeakness(sim: SimApi, sw: Unit, victim: Unit): void {
   if (old) {
     old.turns = 3
   } else {
-    t.buffs.push({ id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`, mods: [{ stat: `vuln:${elem}`, value: 0.2 }], turns: 3 })
+    t.buffs.push({ id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`, mods: [{ stat: `resRed:${elem}`, value: 0.2 }], turns: 3 })
   }
   sim.log(`Transfer weakness ${elem} → ${t.name}`)
 }
@@ -902,7 +902,7 @@ export const silverwolfKit: KitDef = {
           sim.applyWeakness(u, primary, elem, turns)
           const sw = sim.rt(u) as KitRuntime & { swWeak?: Record<string, Elem> }
           sw.swWeak = { ...(sw.swWeak ?? {}), [primary.id]: elem }
-          sim.addBuff(primary, { id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`, mods: [{ stat: `vuln:${elem}`, value: mult('silverwolf', 'skill_a4', lv.skill) }], turns })
+          sim.addBuff(primary, { id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`, mods: [{ stat: `resRed:${elem}`, value: mult('silverwolf', 'skill_a4', lv.skill) }], turns })
           sim.log(`${u.name} implants ${elem} weakness on ${primary.name}`)
         }, 'Weakness Implant')
       }
@@ -915,7 +915,8 @@ export const silverwolfKit: KitDef = {
     }
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    e6Hit_silverwolf(sim, u, enemies[0], eid, { type: 'basic', mult: mult('silverwolf', 'basic', lv.basic), toughDmg: 10, label: 'System Warning', split: [0.25, 0.25, 0.5] })
+    const t = manualTarget(sim, action, enemies[0])
+    e6Hit_silverwolf(sim, u, t, eid, { type: 'basic', mult: mult('silverwolf', 'basic', lv.basic), toughDmg: 10, label: 'System Warning', split: [0.25, 0.25, 0.5] })
   },
 }
 
