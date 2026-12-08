@@ -77,5 +77,23 @@ export default (): Case[] => {
     !!ult && !!next && Math.abs(next.time - ult.time) < 1e-9,
     `ult=${ult?.time ?? 'missing'} next=${next?.time ?? 'missing'}`))
 
+  // Normal Skill: 40% Max HP cost, 60% Max Energy regen, next-action advance 25%.
+  const skillSim = prepareBattle({
+    team: [{ kitId: 'firefly', stats: { hp: 12000, atk: 2200, def: 800, spd: 134 } }],
+    enemy: { name: 'C03 Skill Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Fire'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  skillSim.initBattle()
+  const sff = skillSim.roster.find(u => u.kitId === 'firefly')!
+  const sKit = skillSim.kits.get('firefly')!
+  sff.hp = sff.maxHp
+  sff.energy = 0
+  sKit.perform(skillSim, sff, { kind: 'skill', targetId: skillSim.livingEnemiesOf(sff)[0].id }, skillSim.rt(sff))
+  cases.push(t.ok('Normal Skill costs 40% Max HP, restores 60% Max Energy, advances 25%',
+    sff.hp === Math.round(sff.maxHp * 0.6) &&
+    sff.energy === sff.maxEnergy * 0.6 &&
+    skillSim.rt(sff).pendingAdvancePct === 0.25,
+    `hp=${sff.hp}/${sff.maxHp} en=${sff.energy}/${sff.maxEnergy} adv=${skillSim.rt(sff).pendingAdvancePct}`))
+
   return cases
 }

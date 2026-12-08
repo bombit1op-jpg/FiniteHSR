@@ -1831,20 +1831,20 @@ Engine: `src/core/kits/harmony.ts` (`robinKit`). Verification:
 - Technique’s overworld dimension/taunt behavior is not modeled; only the
   per-wave Energy is applied.
 
-## C56 - Firefly (Destruction/Fire) - reaudited 2026-12-04
+## C56 - Firefly (Destruction/Fire) - reaudited 2026-12-04, rechecked 2026-12-08
 
 Raw sections: `hsr-data/characters.json` skills `1131001`, `1131002`,
 `1131003`, `1131004`, `1131006`, `1131007`, `1131008`, `1131009`; ranks
 E1-E6; bonus Module alpha/beta/gamma.
 
 Engine: `src/core/kits/destruction.ts` (`fireflyKit`). Verification:
-`firefly`, `break-effect`.
+`firefly` 8/8, `break-effect`.
 
 ### Raw -> engine
 
 - Basic `1131001` L10 = `140%` ATK, +20 Energy.
 - Skill `1131002` L10 = consume `40%` max HP, deal `200%` ATK, restore
-  `65%` max Energy, advance next action `25%`.
+  `60%` max Energy (65% at L15), advance next action `25%`.
 - Ultimate `1131003` L10 = Complete Combustion: enhanced Basic/Skill,
   `+20%` Break DMG, SPD `+60`, countdown SPD `70`, +5 Energy.
 - Talent `1131004` L10 = HP-scaled DMG reduction, `+30%` at low HP;
@@ -1870,11 +1870,12 @@ Engine: `src/core/kits/destruction.ts` (`fireflyKit`). Verification:
   pipeline does not read it. Moved to Firefly's attacker buff for the attack.
 - Module alpha countdown delay on a CC-state Weakness Break was missing.
   Added `10%` delay, capped at 3 per Complete Combustion.
+- Normal Skill's 25% next-action advance uses `pendingAdvancePct`; the old
+  same-turn AV write was already corrected. Regression pins HP cost 40%,
+  Energy 60% and advance 25%.
 
 ### Remaining gaps
 
-- Skill `25%` action advance is applied during Firefly's own turn, so it is
-  lost when the timeline resets her AV. Raw advances the next action.
 - E2 extra-turn gate is approximated with a per-turn flag; nested extra-turn
   and kill-vs-break source ordering are not independently tracked.
 - Technique overworld behaviour is not modeled; only wave-start Weakness and

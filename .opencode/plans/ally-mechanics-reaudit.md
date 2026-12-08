@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C56 Firefly** core recheck: no new engine mismatch; pinned normal
+  Skill (40% HP cost, 60% Max-Energy restore, 25% pending advance) and removed a stale
+  findings gap. Regression: `firefly.ts` 8 checks.
 - 2026-12-08 — **C39 HuoHuo** rechecked. Fixed the Talent's `≤50%` clause: it now
   includes the triggering ally and lowest-HP ally, so they can receive the second heal.
   Regression: `huohuo.ts` 10 checks.
@@ -141,7 +144,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C53 | Black Swan | Nihility/Wind | 1 | pass-1 (needs recheck) |
 | C54 | Acheron | Nihility/Thunder | 1 | pass-1 (needs recheck) |
 | C55 | Robin | Harmony/Physical | 1 | pass-1 (needs recheck) |
-| C56 | Firefly | Destruction/Fire | 1 | pass-1 (needs recheck) |
+| C56 | Firefly | Destruction/Fire | 1 | rechecked 2026-12-08 |
 | C57 | Misha | Destruction/Ice | 1 | pass-1 (needs recheck) |
 | C58 | Sunday | Harmony/Imaginary | 1 | pass-1 (needs recheck) |
 | C59 | Jade | Erudition/Quantum | 1 | pass-1 (needs recheck) |
