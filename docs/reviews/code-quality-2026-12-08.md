@@ -78,6 +78,32 @@ Comparison against Phase 1 (`npm test`, same 4814 cases before the new test file
 
 Final runs with the new test file: `npm test` → 4819 cases, 223 failed (unchanged set); `npm run verify` → `FAILURES: 1354` (unchanged), kit roster 93/93, cone coverage 169/169; `git diff --check` clean.
 
+## Phase 0 status
+
+The gate is now honest and green. `npm test` exits 0 because every remaining failure is listed in `tests/known-failures.txt`; any failure outside that list fails the run.
+
+| Change | Before | After |
+|---|---|---|
+| Discovery (`tests/suites.ts`) | manual `CATEGORIES` list, one-level `readdirSync`; a filter matching nothing exited 0 | recursive walk of `tests/` (274 suites, `_helpers`/`index.ts`/`suites.ts` excluded); zero matches is an error with exit 1 |
+| Known failures | none — 223 red cases at HEAD | `tests/known-failures.txt`, one `file :: case` per line (forward slashes, so a Windows baseline works in CI), regenerated only via `UPDATE_KNOWN=1 npm test`; listed cases pass, unlisted failures fail, newly passing cases print a `PRUNE` hint |
+| `engine-invariants` | all of `src/core/check.ts` collapsed into one case (`0/1`, "2 failed: …") | one case per check line (142 cases; the two real failures named) |
+| `verification/corpus.ts` | one case per (kit, slot), detail unattributed | per-slot rollup plus one case per requirement id shared by 2+ specs, with the affected spec list |
+| `regression/regression-manifest.ts` | 161 cases asserting that each file's opening comment is ≥ 80 non-space chars | deleted |
+| `regression/energy.ts` | read the deleted `docs/audit/PHASE_D.md` → `0/1` | doc read removed; 7/7 |
+
+Baseline as written and re-checked:
+
+```
+UPDATE_KNOWN=1 npm test   -> 4788 cases, 227 failed, wrote known-failures.txt (227 lines)
+npm test                  -> 4788 cases, 0 unexpected failed, 227 known failed, exit 0
+npm test -- gear          -> 380 cases, 0 unexpected, 2 known, exit 0
+npm test -- zzz           -> no suite matches "zzz" - 274 suites exist, exit 1
+```
+
+Known failures by suite: `verification/corpus.ts` 192 (188 slot rollups + 4 shared requirement ids), then `punchline` 4, `follow-up-attack` 3, `ally-mechanics-reaudit` 3, `profile-savage-god` 3, `reaction` 3, and single/double entries across 12 more suites. The 223 pre-existing failures from X1 are the bulk of it; the gate no longer hides them, and a new one cannot slip in.
+
+Not done in Phase 0, still open: `debug-kits.ts` is still not a mounted suite (it crashes at :2488, so mounting it would only add a crash to the baseline — it needs the probe-registry port first), and the 14 presence-only golden smoke tests (X5) remain.
+
 ## Cross-cutting metrics
 
 - `src`: 162 files, 71 618 lines. 20 files over 1000 lines, 31 over 500, median 122.
