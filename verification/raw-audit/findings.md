@@ -2780,3 +2780,28 @@ Fixture: `verification/interactions/march7th/interactions.json`.
   (`m7_girl_power_count`, `m7_freeze_control`, `m7_freeze_dot`, `m7_sp_gain`,
   `m7_energy`, `m7_e1_energy_locked`); they fail on the baseline too.
 - Full E0-E6/min-L10-L15/multi-wave matrix and multi-shield-source cleanup.
+
+## C02 - Dan Heng (The Hunt/Wind) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `100201`-`100204`, `100207`;
+ranks E1-E6; traces Hidden Dragon/Faster Than Light/High Gale. Engine:
+`src/core/kits/hunt.ts` (`danhengKit`). Regression: `danheng.ts` 11/11.
+
+### Fixed
+
+- **A2 Hidden Dragon scope**: the -50% aggro buff was applied to ANY ally at low HP.
+  Raw is Dan Heng's own trace ("When Dan Heng's current HP percentage is 50% or
+  lower"); it now refreshes only on Dan Heng, with the inclusive `<= 50%` boundary,
+  at battle start, on his own turn start and when he is hit.
+- **Talent cooldown** (100204): `danhengTalentCd` only ticked on turns where Dan Heng
+  did not use a Basic/Skill, so a normal Basic/Skill rotation never re-armed
+  "Superiority of Reach". It now ticks at the end of every Dan Heng turn (raw: "can be
+  triggered again after 2 turn(s)"); E2 still halves it to 1.
+
+### Remaining gaps
+
+- `verify danheng` keeps 6 pre-existing stale rotation/energy count requirements
+  (`dh_skill_action`, `dh_ult_action`, `dh_torrent_count`, `dh_sp_loss`,
+  `dh_sp_gain`, `dh_energy`); they fail on the baseline too.
+- A2 refresh after an instant heal above 50% lands on the next hit/turn check.
+- Full E0-E6/min-L10-L15/multi-wave matrix.

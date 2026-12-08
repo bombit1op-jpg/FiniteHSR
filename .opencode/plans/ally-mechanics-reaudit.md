@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C02 Dan Heng** core recheck. A2 Hidden Dragon now applies to Dan
+  Heng only (inclusive 50%); the Talent cooldown ticks every Dan Heng turn. Stale
+  `dh_*` verify counts remain on the baseline.
 - 2026-12-08 — **C01 March 7th** core recheck (older-kit pass). E6 now only heals the
   Skill shield; the Talent counter accepts any shield source. Stale `m7_*` verify
   counts remain on the baseline.
@@ -141,7 +144,7 @@ Update the status column only after the protocol's exit criteria are met.
 | ID | Character | Path | Kits | Status |
 |---|---|---|---|---|
 | C01 | March 7th | Preservation/Ice | 1 | rechecked 2026-12-08 |
-| C02 | Dan Heng | The Hunt/Wind | 1 | pass-1 (needs recheck) |
+| C02 | Dan Heng | The Hunt/Wind | 1 | rechecked 2026-12-08 |
 | C03 | Himeko | Erudition/Fire | 1 | pass-1 (needs recheck) |
 | C04 | Welt | Nihility/Imaginary | 1 | pass-1 (needs recheck) |
 | C05 | Kafka | Nihility/Thunder | 1 | pass-1 (needs recheck) |

@@ -53,12 +53,21 @@ export default (): Case[] => {
   duo.markAlliedTarget(dh2)
   const e2Cd = rt2.danhengTalentCd
   rt2.danhengTalentCd = 2
-  rt2.danhengTurnAction = 'basic'
   kit2.onTurnEnd!(duo, dh2, rt2)
   const basicTurnCd = rt2.danhengTalentCd
-  rt2.danhengTurnAction = 'ult'
+  rt2.danhengTalentCd = 2
   kit2.onTurnEnd!(duo, dh2, rt2)
   const ultTurnCd = rt2.danhengTalentCd
+  // A2 Hidden Dragon: Dan Heng only, and its 50% boundary is inclusive
+  dh2.hp = Math.floor(dh2.maxHp * 0.5)
+  kit2.onTurnStart!(duo, dh2, rt2)
+  const a2OnDh = duo.hasBuff(dh2, 'danheng_a2')
+  bronya.hp = Math.floor(bronya.maxHp * 0.2)
+  kit2.onAllyHit!(duo, duo.roster.find(u => u.side === 'enemy')!, bronya, 100, rt2)
+  const a2OnAlly = duo.hasBuff(bronya, 'danheng_a2')
+  dh2.hp = dh2.maxHp
+  kit2.onTurnStart!(duo, dh2, rt2)
+  const a2Cleared = !duo.hasBuff(dh2, 'danheng_a2')
   return [
     t.ok('extra turn at 0 SP does not force a (failing) Skill', atZero.kind !== 'skill', atZero.kind),
     t.eq('extra turn with SP + priority picks Skill', withSp.kind, 'skill'),
@@ -66,7 +75,10 @@ export default (): Case[] => {
     t.ok('Talent cannot retrigger during its 2-turn cooldown', blocked),
     t.ok('Talent rearms after two Dan Heng turn-ends', rearmed),
     t.eq('E2 cuts Talent cooldown to 1 turn', e2Cd, 1),
-    t.eq('Basic/Skill turn does not tick the cooldown', basicTurnCd, 2),
-    t.eq('Ultimate turn ticks the cooldown', ultTurnCd, 1),
+    t.eq('A normal (Basic/Skill) Dan Heng turn ticks the cooldown', basicTurnCd, 1),
+    t.eq('An Ultimate Dan Heng turn also ticks the cooldown', ultTurnCd, 1),
+    t.ok('A2 Hidden Dragon applies to Dan Heng at exactly 50% HP', a2OnDh),
+    t.ok('A2 Hidden Dragon never applies to another low-HP ally', !a2OnAlly),
+    t.ok('A2 Hidden Dragon clears when Dan Heng heals above 50%', a2Cleared),
   ]
 }

@@ -208,6 +208,14 @@ function findDanHeng(sim: SimApi): Unit | undefined {
   return sim.allies('ally').find(u => u.kitId === 'danheng' && !u.dead)
 }
 
+/** A2 Hidden Dragon: while DAN HENG's HP is 50% or lower, his own aggro drops (not any ally's). */
+function refreshHiddenDragon(sim: SimApi, dh: Unit): void {
+  const low = dh.hp / dh.maxHp <= 0.5
+  if (low && !sim.hasBuff(dh, 'danheng_a2'))
+    sim.addBuff(dh, { id: 'danheng_a2', name: 'Hidden Dragon', mods: [{ stat: 'aggro', value: -0.5 }], debuff: false })
+  else if (!low && sim.hasBuff(dh, 'danheng_a2')) sim.removeBuff(dh, 'danheng_a2')
+}
+
 export const danhengKit: KitDef = {
   id: 'danheng',
   name: 'Dan Heng',
@@ -224,6 +232,7 @@ export const danhengKit: KitDef = {
   },
   onStart(_sim, u) {
     u.aggro = 75
+    refreshHiddenDragon(_sim, u)
   },
 decide(sim, u, ctx) {
     // Dan Heng has no free-auto-skill clause: an E4 extra turn decides normally (Skill only with SP,
@@ -236,7 +245,6 @@ decide(sim, u, ctx) {
     if (!enemies.length) return
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    ctx.danhengTurnAction = action.kind
     const target = manualTarget(sim, action, enemies[0])
 
     // E1: +12% CRIT Rate vs targets at ≥50% HP
@@ -292,12 +300,13 @@ decide(sim, u, ctx) {
   },
 
   onAllyHit(sim, _attacker, target, _dmg, _ctx) {
-    if (target.kind !== 'char') return
-    // A2 Succubus: below 50% HP → −50% aggro modifier
-    const low = target.hp < target.maxHp * 0.5
-    if (low && !sim.hasBuff(target, 'danheng_a2'))
-      sim.addBuff(target, { id: 'danheng_a2', name: 'Hidden Dragon', mods: [{ stat: 'aggro', value: -0.5 }], debuff: false })
-    else if (!low && sim.hasBuff(target, 'danheng_a2')) sim.removeBuff(target, 'danheng_a2')
+    const dh = findDanHeng(sim)
+    if (!dh || target.id !== dh.id) return
+    refreshHiddenDragon(sim, dh)
+  },
+
+  onTurnStart(sim, u, _ctx) {
+    refreshHiddenDragon(sim, u)
   },
 
   // Talent Superiority of Reach: an ally's ability that targets Dan Heng arms his next attack
@@ -306,9 +315,8 @@ decide(sim, u, ctx) {
     grantTalent(sim, ctx)
   },
   onTurnEnd(_sim, _u, ctx) {
-    const started = ctx.danhengTurnAction === 'basic' || ctx.danhengTurnAction === 'skill'
-    ctx.danhengTurnAction = undefined
-    if (started) return
+    // Talent cooldown counts down at the end of every Dan Heng turn (raw: "can be
+    // triggered again after 2 turn(s)").
     const cd = Number(ctx.danhengTalentCd ?? 0)
     if (cd > 0) ctx.danhengTalentCd = cd - 1
   },
