@@ -2509,3 +2509,21 @@ Engine: `src/core/kits/destruction.ts` (`phainonKit`). Regression: `phainon.ts` 
 - Full E0/E1/E3/E4/E5/E6 matrix, E1 kill-based SPD inheritance, final-hit
   multiplier decay after early death, Soulscorch enemy-action ordering and
   multi-wave Territory behavior still need the full pass.
+
+## C67 - Anaxa (Erudition/Wind) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `140501`, `140502`, `140503`,
+`140504`, `140506`, `140507`; ranks E1-E6; bonus Roaming Signifier/
+Imperative Hiatus/Qualitative Shift.
+Engine: `src/core/kits/erudition.ts` (`anaxaKit`). Regression: `anaxa.ts` 1/1.
+
+### Fixed
+
+- Talent's extra Skill kept the stored Disclosure target even when it had died.
+  Raw says to cast the extra instance on a random enemy in that case; it now
+  picks a random living enemy.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6, per-hit weakness implant/Qualitative Disclosure lifetime,
+  Sublimation control lock and E2 mid-wave enemy entry still need the full pass.

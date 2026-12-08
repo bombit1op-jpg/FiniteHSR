@@ -1929,7 +1929,8 @@ export const anaxaKit: KitDef = {
     // Talent extra instance of Skill — cast before the queued ult. No SP, cannot retrigger.
     if (rt.axaExtraTurn) {
       const stored = rt.axaExtraTarget ? sim.find(rt.axaExtraTarget as string) : undefined
-      const primary = stored && !stored.dead ? stored : enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
+      const primary = stored && !stored.dead ? stored : (enemies.length ? sim.rngPick(enemies) : undefined)
+      if (!primary) return
       doSkillFull(sim, u, primary, lv, rt)
       rt.axaExtraTurn = false
       rt.axaExtraTarget = undefined

@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C67 Anaxa** core recheck. Fixed the Talent extra Skill fallback
+  when the stored Disclosure target dies: random living enemy, not lowest HP. Full
+  weakness/Sublimation matrix remains.
 - 2026-12-08 — **C70 Phainon** core recheck. Fixed E2 Verdict extra turn (was
   log-only) and removed the extra A3 ATK stack at transformation start. Full
   transformation/Soulscorch matrix remains.
@@ -179,7 +182,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C64 | Aglaea | Remembrance/Thunder | 1 | rechecked 2026-12-08 |
 | C65 | Tribbie | Harmony/Quantum | 1 | rechecked 2026-12-08 |
 | C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-08 |
-| C67 | Anaxa | Erudition/Wind | 1 | pending |
+| C67 | Anaxa | Erudition/Wind | 1 | core rechecked 2026-12-08 |
 | C68 | Cipher | Nihility/Quantum | 1 | pending |
 | C69 | Castorice | Remembrance/Quantum | 1 | core rechecked 2026-12-08 |
 | C70 | Phainon | Destruction/Physical | 1 | core rechecked 2026-12-08 |
