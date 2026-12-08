@@ -49,8 +49,21 @@ export default (): Case[] => {
   wind.kits.get('topaz')!.onSummonTurn!(wind, wn, wt, wind.rt(wt))
   const numbyHits = (wind.logger.events as Array<{ type: string; payload?: { label?: string } }>)
     .slice(wmark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Numby').length
+  const persist = prepareBattle({
+    team: [{ kitId: 'topaz', stats: { hp: 6000, atk: 2000, def: 800, spd: 110 } }],
+    enemy: { name: 'C29 Persist Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Fire'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  persist.initBattle()
+  const pt = persist.roster.find(u => u.kitId === 'topaz')!
+  const pf = persist.livingEnemiesOf(pt)[0]
+  persist.kits.get('topaz')!.perform(persist, pt, { kind: 'skill' }, persist.rt(pt))
+  persist.endTick(pf)
+  const podPersists = persist.hasBuff(pf, 'topaz_pod')
+
   return [
     t.eq('Proof of Debt is on the enemy', sim.livingEnemiesOf(topaz).some(e => sim.hasBuff(e, 'topaz_pod')), true),
+    t.ok('Proof of Debt persists through the target turn end', podPersists),
     t.eq('Non-FUA ally Basic does not advance Numby', avAfterAllyBasic, avAfterSkill),
     t.ok('Topaz (FUA) Basic advances Numby', avAfterTopazBasic < avAfterAllyBasic, `${avAfterAllyBasic} -> ${avAfterTopazBasic}`),
     t.eq('Numby Windfall attack uses the 8-hit split', numbyHits, 8),

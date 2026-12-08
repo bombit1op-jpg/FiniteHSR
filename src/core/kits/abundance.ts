@@ -833,7 +833,8 @@ export const lynxKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', scaleStat: 'hp', mult: mult('lynx', 'basic', lv.basic), toughDmg: 10, label: 'Ice Crampon Technique' })
+    const t = manualTarget(sim, action, enemies[0])
+    sim.hit(u, t, { type: 'basic', scaleStat: 'hp', mult: mult('lynx', 'basic', lv.basic), toughDmg: 10, label: 'Ice Crampon Technique' })
   },
 
   // Talent: continuous healing ticks at the start of the affected ally's turn

@@ -360,7 +360,9 @@ function applyPod(sim: SimApi, u: Unit, target: Unit, ctx: { levels?: AbilityLev
   sim.addBuff(target, {
     id: 'topaz_pod', name: 'Proof of Debt FUA Taken+',
     mods: [{ stat: 'vulnType:fua', value: mult('topaz', 'skill_a2', levelsOf_topaz(ctx).skill) }],
-    turns: 0,
+    // Raw 111202 has no duration: Proof of Debt lasts until it is applied to another target
+    // (or the target dies). An Infinity mark also keeps the auto-reapply from fighting expiry.
+    turns: Infinity,
   })
 }
 

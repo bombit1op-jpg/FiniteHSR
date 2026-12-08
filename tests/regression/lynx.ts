@@ -28,6 +28,21 @@ const skillProbe = () => {
 export default (): Case[] => {
   const { sim, l, ally, hpBefore, sr, hot } = skillProbe()
 
+  const tgt = prepareBattle({
+    team: [{ kitId: 'lynx', stats: { hp: 6000, atk: 800, def: 800, spd: 100 } }],
+    enemy: { name: 'C28 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Quantum'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  tgt.initBattle()
+  const tl = tgt.roster.find(u => u.kitId === 'lynx')!
+  const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+  tfoes[0].hp = 100_000
+  const tmark = tgt.logger.events.length
+  tgt.kits.get('lynx')!.perform(tgt, tl, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tl))
+  const basicTargets = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Ice Crampon Technique').map(e => e.target)
+  const basicTargetOk = basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name)
+
   let firstLanded = 0
   let secondLanded = 0
   sim.applyDebuff(l, ally, 1.0, () => { firstLanded++ }, 'C28 Debuff A')
@@ -40,5 +55,6 @@ export default (): Case[] => {
     t.ok('Skill also applies the Talent HoT', hot),
     t.eq('E2: first debuff application is resisted', firstLanded, 0),
     t.eq('E2: second debuff application lands', secondLanded, 1),
+    t.ok('Basic ATK hits the selected target', basicTargetOk, basicTargets.join(',')),
   ]
 }

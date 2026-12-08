@@ -1034,7 +1034,7 @@ export const lukaKit: KitDef = {
     }
 
     sim.gainEnergy(u, 20)
-    const t = enemies[0]
+    const t = manualTarget(sim, action, enemies[0])
     if (fighting(ctx) >= 2) {
       // Sky-Shatter Fist (canon sp_base 20 bp_add 1 → +20 EN +1 SP)
       sim.gainSp(1)

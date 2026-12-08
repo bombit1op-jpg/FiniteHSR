@@ -3029,3 +3029,33 @@ Full suite after the batch: 4151 cases, 0 unexpected, 125 known failed.
   E6 +15%, A4 Spice Up and the Ult DoT-vulnerability are present.
 
 Full suite after the batch: 4153 cases, 0 unexpected, 125 known failed.
+
+## Batch C - C20 Hook / C21 Lynx / C22 Luka / C23 Topaz & Numby / C24 Qingque - 2026-12-09
+
+### C20 Hook
+- No new mismatch: Skill/Ult Burn application, enhanced Skill after Ult, Talent
+  Oil-to-the-Flames per attack (+5 Energy, 5% heal, E4 adjacent Burn), E6 vs Burned,
+  A4/A6 traces present.
+
+### C21 Lynx
+- **Fixed**: Basic ATK ignored the selected target (`enemies[0]`). It now uses
+  `manualTarget`; regression `lynx.ts` 7/7.
+- Skill heal/Survival Response/HoT, E1 ≤50% heal, E2 debuff resist, E4 ATK and E6
+  MaxHP/Effect RES verified.
+
+### C22 Luka
+- **Fixed**: Basic ATK (both Direct Punch and Sky-Shatter Fist) ignored the selected
+  target. It now uses `manualTarget`; regression `luka.ts` 5/5.
+- Sky-Shatter/Rising Uppercut/Bleed burst, Skill dispel/Bleed, E1/E2/E4/E6 verified.
+
+### C23 Topaz & Numby
+- **Fixed**: Proof of Debt was applied with `turns: 0`, so it expired at the target's
+  turn end; raw 111202 has no duration (it lasts until retargeted/dies). Now
+  `turns: Infinity`; the ally-turn-start auto-reapply remains. Re-recorded the Topaz
+  goldens; regression `topaz.ts` 6/6 adds the turn-end persistence check.
+
+### C24 Qingque
+- No new mismatch: tile draw/cap/toss, Hidden Hand at turn start, Skill draw+DMG stack
+  +extra turn, Ult hand replacement, E1/E2/E4/E6 and traces are present.
+
+Full suite after the batch: 4156 cases, 0 unexpected, 125 known failed.

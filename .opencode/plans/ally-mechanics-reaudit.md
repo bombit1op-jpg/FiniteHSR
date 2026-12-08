@@ -67,6 +67,10 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 — **Batch C (C20 Hook, C21 Lynx, C22 Luka, C23 Topaz, C24 Qingque)**.
+  Lynx/Luka Basic targets; Topaz Proof of Debt no longer expires at the target's turn
+  end (goldens re-recorded). Hook/Qingque no new mismatch. Full suite 4156 cases,
+  0 unexpected.
 - 2026-12-09 — **Batch B (C15 Gepard, C16 Natasha, C17 Pela, C18 Clara, C19 Sampo)**.
   Pela Basic target; Clara enhanced Counter multiplier now multiplicative (+160%)
   with re-recorded goldens. Gepard/Natasha/Sampo no new mismatch. Full suite
@@ -185,11 +189,11 @@ Update the status column only after the protocol's exit criteria are met.
 | C17 | Pela | Nihility/Ice | 1 | rechecked 2026-12-09 |
 | C18 | Clara | Destruction/Physical | 1 | rechecked 2026-12-09 |
 | C19 | Sampo | Nihility/Wind | 1 | core rechecked 2026-12-09 |
-| C20 | Hook | Destruction/Fire | 1 | pass-1 (needs recheck) |
-| C21 | Lynx | Abundance/Quantum | 1 | pass-1 (needs recheck) |
-| C22 | Luka | Nihility/Physical | 1 | pass-1 (needs recheck) |
-| C23 | Topaz & Numby | The Hunt/Fire | 1 | pass-1 (needs recheck) |
-| C24 | Qingque | Erudition/Quantum | 1 | pass-1 (needs recheck) |
+| C20 | Hook | Destruction/Fire | 1 | core rechecked 2026-12-09 |
+| C21 | Lynx | Abundance/Quantum | 1 | rechecked 2026-12-09 |
+| C22 | Luka | Nihility/Physical | 1 | rechecked 2026-12-09 |
+| C23 | Topaz & Numby | The Hunt/Fire | 1 | rechecked 2026-12-09 |
+| C24 | Qingque | Erudition/Quantum | 1 | core rechecked 2026-12-09 |
 | C25 | Tingyun | Harmony/Thunder | 1 | pass-1 (needs recheck) |
 | C26 | Luocha | Abundance/Imaginary | 1 | pass-1 (needs recheck) |
 | C27 | Jing Yuan | Erudition/Thunder | 1 | pass-1 (needs recheck) |
