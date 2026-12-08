@@ -4,6 +4,43 @@ import { mult } from './progression'
 import { eff } from './combat/StatResolver'
 import { elationLevelMultiplier } from './combat/LevelMultiplier'
 
+/** Aha Instant participant IDs (in-game "Participant ID" under each Elation Skill).
+ *  Turn order is ascending by this ID; Aha itself is the special ID 0 that always acts
+ *  last. Names/skills are the canonical display strings used by the combat log. */
+export interface ElationParticipantInfo {
+  id: number
+  name: string
+  skills: string[]
+}
+
+export const ELATION_PARTICIPANTS: Record<string, ElationParticipantInfo> = {
+  pearl: { id: 104, name: 'Pearl', skills: ['Dissolve Reason into Elation'] },
+  yao_guang: { id: 116, name: 'Yao Guang', skills: ['Let Thy Fortune Burst in Flames'] },
+  trailblazer_elation: { id: 120, name: 'Trailblazer (Elation)', skills: ['I Said "Elation," Did I Stutter?'] },
+  sparxie: { id: 144, name: 'Sparxie', skills: ['Signal Overflow: The Great Encore!'] },
+  evanescia: { id: 146, name: 'Evanescia', skills: ['Scarlet: Elation or Execution'] },
+  aventurine_waveflair: { id: 156, name: 'Aventurine • Waveflair', skills: ["Cheers! To Summer's Blaze", "All In! To Summer's Blaze"] },
+  silver_wolf_lv999: { id: 999, name: 'Silver Wolf LV.999', skills: ['Pro-Gamer Move', 'Honkai-DMG Demo'] },
+}
+
+/** Participant ID used for Aha Instant ordering (unknown kits sort after the known ones). */
+export function elationParticipantId(kitId?: string): number {
+  return (kitId && ELATION_PARTICIPANTS[kitId]?.id) || 10000
+}
+
+/** Canonical Elation Skill name; picks the state variant (All In/Honkai-DMG) from the hit labels. */
+export function elationParticipantSkill(kitId: string | undefined, labels: string[]): string | undefined {
+  const p = kitId ? ELATION_PARTICIPANTS[kitId] : undefined
+  if (!p) return undefined
+  if (p.skills.length === 1) return p.skills[0]
+  const text = labels.join(' ').toLowerCase()
+  for (const s of p.skills) {
+    const words = s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+    if (words.length && words.every(w => text.includes(w))) return s
+  }
+  return p.skills[0]
+}
+
 // ============================================================
 // Elation subsystem (Punchline economy) — common to every Elation-path kit.
 //

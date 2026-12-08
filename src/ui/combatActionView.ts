@@ -12,6 +12,7 @@
 import type { BattleEvent, StateSnapshot, EventType } from '../core/battlelog'
 import type { Simulator } from '../core/simulator'
 import { abilityName as abilityDisplayName } from '../core/abilityNames'
+import { ELATION_PARTICIPANTS, elationParticipantId, elationParticipantSkill } from '../core/elation'
 
 export type CombatActionCategory =
   | 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate'
@@ -56,8 +57,10 @@ export interface CombatHitRecord {
 }
 
 export interface CombatParticipantRecord {
-  /** Participant ID order (the Aha Instant `userIds` order). */
+  /** Participant ID order (the Aha Instant `userIds` / canonical Participant ID). */
   id: string
+  /** Canonical in-game Participant ID (0 = Aeon Aha, always last). */
+  participantId: number
   name: string
   abilityName: string
   damage: number
@@ -305,8 +308,9 @@ function effectTargetIds(effects: CombatEffectSummary): string[] {
   ].filter((id): id is string => !!id))]
 }
 
-/** Aha Instant: each participant in the turn's Participant ID (`userIds`) order, with the damage
- *  their own hits dealt. Great Boon damage is owned by the attacker, so it belongs to that row. */
+/** Aha Instant: each participant in canonical Participant ID order, with the damage its own
+ *  hits dealt. Great Boon damage is owned by the attacker, so it belongs to that row. Aeon Aha
+ *  (ID 0) acts last despite the lowest ID, so its row is appended at the end. */
 function buildAhaParticipants(
   actionEvents: BattleEvent[],
   start: BattleEvent,
@@ -315,15 +319,19 @@ function buildAhaParticipants(
 ): CombatParticipantRecord[] {
   const userIds = Array.isArray(start.payload.userIds) ? start.payload.userIds as string[] : []
   const userNames = Array.isArray(start.payload.users) ? start.payload.users as string[] : []
-  return userIds.map((id, i) => {
+  const rows: CombatParticipantRecord[] = userIds.map((id, i) => {
+    const unit = sim.roster.find(u => u.id === id)
+    const kitId = unit?.kitId
+    const info = kitId ? ELATION_PARTICIPANTS[kitId] : undefined
     const own = actionEvents.filter(e => e.sourceId === id)
     const dmgEvents = own.filter(e => e.type === 'DAMAGE_DEALT')
     const labels = dmgEvents.map(e => String(e.payload.label ?? '')).filter(l => l.length > 0 && l !== 'Great Boon')
     const targetIds = [...new Set(dmgEvents.map(e => e.targetId).filter((x): x is string => !!x))]
     return {
       id,
-      name: sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? userNames[i] ?? id,
-      abilityName: labels[0] ?? String(dmgEvents[0]?.payload.label ?? 'Elation Skill'),
+      participantId: elationParticipantId(kitId),
+      name: info?.name ?? unit?.name ?? namesById.get(id) ?? userNames[i] ?? id,
+      abilityName: elationParticipantSkill(kitId, labels) ?? labels[0] ?? 'Elation Skill',
       damage: dmgEvents.reduce((sum, e) => sum + (Number(e.payload.amount) || 0), 0),
       hits: dmgEvents.length,
       toughnessDamage: own
@@ -332,7 +340,26 @@ function buildAhaParticipants(
       targetIds,
       targetNames: targetIds.map(t => sim.roster.find(u => u.id === t)?.name ?? namesById.get(t) ?? t),
     }
-  })
+  }).sort((a, b) => a.participantId - b.participantId)
+
+  // Aeon Aha (ID 0) always resolves after every Elation character.
+  const ownerId = start.sourceId
+  const ownerDmg = ownerId ? actionEvents.filter(e => e.sourceId === ownerId && e.type === 'DAMAGE_DEALT') : []
+  if (ownerId && ownerDmg.length) {
+    const targetIds = [...new Set(ownerDmg.map(e => e.targetId).filter((x): x is string => !!x))]
+    rows.push({
+      id: ownerId,
+      participantId: 0,
+      name: 'Aeon ★ Aha',
+      abilityName: 'Yes Aha At Full Moon',
+      damage: ownerDmg.reduce((sum, e) => sum + (Number(e.payload.amount) || 0), 0),
+      hits: ownerDmg.length,
+      toughnessDamage: 0,
+      targetIds,
+      targetNames: targetIds.map(t => sim.roster.find(u => u.id === t)?.name ?? namesById.get(t) ?? t),
+    })
+  }
+  return rows
 }
 
 function buildToughnessDamageByTarget(events: BattleEvent[], sim: Simulator, targetOrder: string[]): CombatToughnessRecord[] {

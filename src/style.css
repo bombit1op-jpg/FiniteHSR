@@ -1507,7 +1507,7 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #
 .simActionSourceName { font-size: 13px; font-weight: 600; color: #e6ebf2; }
 .simAhaParticipants { display: flex; flex-direction: column; gap: 4px; margin: 2px 0; }
 .simAhaParticipant { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; background: rgba(232,121,249,.08); border: 1px solid rgba(232,121,249,.18); }
-.simAhaParticipantOrder { font-size: 10px; color: #e879f9; min-width: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+.simAhaParticipantOrder { font-size: 10px; color: #e879f9; min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
 .simAhaParticipantIcon { width: 34px; height: 34px; border-radius: 5px; flex-shrink: 0; }
 .simAhaParticipantInfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
 .simAhaParticipantName { font-size: 12px; font-weight: 600; color: #f3e8ff; }

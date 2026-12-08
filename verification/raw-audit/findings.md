@@ -2711,3 +2711,13 @@ Latitude/Aesthetic Firewall. Engine: `src/core/kits/elation.ts` (`pearlKit`),
   after Repellency reaches 0.
 - The Elation Skill's "after their next attack" buff uses a 2-turn window.
 - Full E0-E6 matrix.
+
+### Aha Instant log (2026-12-08)
+
+- Combat log card now tags the action as **Aha Instant**, lists every Elation participant with
+  its canonical Participant ID (104 Pearl, 116 Yao Guang, 120 Trailblazer, 144 Sparxie,
+  146 Evanescia, 156 Aventurine • Waveflair, 999 Silver Wolf LV.999), the canonical Elation
+  Skill name and its own damage.
+- Engine Aha turn now resolves participants in ascending Participant ID order.
+- Aeon Aha (ID 0, "Yes Aha At Full Moon") is **not added yet** per user; the card keeps Aha as
+  the turn owner only.

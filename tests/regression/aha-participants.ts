@@ -1,8 +1,10 @@
 /**
- * Aha Instant combat-log card: every participating character must be listed with what it did,
- * in Participant ID order, and the per-participant damage must add up to the card total.
+ * Aha Instant combat-log card: every participating character is listed with its canonical
+ * Participant ID and Elation Skill name, in ascending Participant ID order, and the damage
+ * sequence follows that order. (Aeon Aha / ID 0 is not modelled yet.)
  */
 import { runBattle } from '../../src/core/battle'
+import { ELATION_PARTICIPANTS } from '../../src/core/elation'
 import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
 import { t, type Case } from '../suites'
 
@@ -19,23 +21,29 @@ export default (): Case[] => {
   const records = aggregateCombatActions(sim.logger.events, sim, collectSnapshots(sim.logger))
   const actions = records.filter(r => r.participants && r.participants.length > 0)
   const aha = actions[0]
+  const parts = aha?.participants ?? []
   const start = aha?.events.find(e => String(e.payload.action ?? e.payload.actionKind) === 'aha_instant')
   const userIds = (start?.payload.userIds as string[] | undefined) ?? []
-  const userNames = (start?.payload.users as string[] | undefined) ?? []
-  const parts = aha?.participants ?? []
-
-  const orderOk = userIds.length > 0 && parts.length === userIds.length &&
-    parts.every((p, i) => p.id === userIds[i] && p.name === userNames[i])
+  const expectedIds = ['yao_guang', 'sparxie', 'evanescia'].map(k => ELATION_PARTICIPANTS[k].id)
+  const ordered = parts.map(p => p.participantId).every((id, i, arr) => i === 0 || arr[i - 1] < id)
+  const userIdsMatch = parts.length === userIds.length && parts.every((p, i) => p.id === userIds[i])
+  const skillsOk = parts.every(p => {
+    const unit = sim.roster.find(u => u.id === p.id)
+    const info = unit?.kitId ? ELATION_PARTICIPANTS[unit.kitId] : undefined
+    return !!info?.skills.includes(p.abilityName)
+  })
   const damageOk = !!aha && Math.abs(parts.reduce((s, p) => s + p.damage, 0) - aha.totalDamage) < 1
-  const didOk = parts.every(p => p.hits > 0 && p.damage > 0 && !!p.abilityName && p.abilityName !== 'Great Boon')
 
   return [
     t.ok('An Aha Instant action is present', !!aha, `${actions.length} instant(s)`),
     t.ok('Aha Instant card is tagged as Aha and named Aha Instant',
       !!aha && aha.abilityName === 'Aha Instant' && aha.tags.includes('aha'), `${aha?.abilityName}/${aha?.tags.join(',')}`),
-    t.ok('Every participant is listed in Participant ID order', orderOk, parts.map(p => `${p.id}:${p.name}`).join(' | ')),
-    t.ok('Each participant shows its own ability and dealt damage', didOk,
-      parts.map(p => `${p.name}=${p.abilityName}:${p.damage}/${p.hits}`).join(' | ')),
+    t.ok('Characters are listed in ascending Participant ID order (Yao 116, Sparxie 144, Evanescia 146)',
+      ordered && parts.map(p => p.participantId).join(',') === expectedIds.join(','),
+      parts.map(p => `${p.participantId}:${p.name}`).join(' | ')),
+    t.ok('The damage sequence follows the Participant ID order', userIdsMatch && userIds.length === 3,
+      `users=${userIds.join(',')}`),
+    t.ok('Canonical Elation Skill names are shown', skillsOk, parts.map(p => `${p.name}=${p.abilityName}`).join(' | ')),
     t.ok('Participant damage adds up to the card total', damageOk,
       `${parts.reduce((s, p) => s + p.damage, 0)} vs ${aha?.totalDamage}`),
   ]

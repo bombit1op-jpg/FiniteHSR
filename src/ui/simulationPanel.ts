@@ -1590,10 +1590,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const parts = action.participants
         if (!parts?.length) return undefined
         const list = el('div', 'simAhaParticipants')
-        parts.forEach((part, i) => {
+        parts.forEach(part => {
           const row = el('div', 'simAhaParticipant')
           const order = el('span', 'simAhaParticipantOrder')
-          order.textContent = `${i + 1}`
+          order.textContent = `${part.participantId}`
+          order.title = `Participant ID ${part.participantId}`
           const unit = sim.roster.find(u => u.id === part.id)
           const url = unit ? (unit.side === 'ally' ? unitIconUrl(unit, sim) : enemyIconUrl(unit.name)) : undefined
           if (url) row.append(iconNode(url, part.name, {

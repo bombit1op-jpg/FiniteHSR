@@ -3,7 +3,7 @@ import type { Buff, Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
 import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
-import { elationHit, isElation, type CBStack } from '../../core/elation'
+import { elationHit, elationParticipantId, isElation, type CBStack } from '../../core/elation'
 import { autoDecide, autoPickUlts, autoTargetAction } from '../../core/autoai'
 import type { Action, KitDef, KitRuntime } from '../../core/kit'
 import { aggroWeight, type DoTWithSource, type EnemyExt, type Simulator } from '../../core/simulator'
@@ -713,8 +713,10 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   private ahaTurn(): void {
     const a = this.s.aha!
     this.s.ahaSync(a)
+    // Participant ID order: lower ID first (in-game "Participant ID" under the Elation Skill).
     const users = this.s.roster.filter(u =>
       u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId && this.s.kits.get(u.kitId)?.onAhaInstant)
+      .sort((x, y) => elationParticipantId(x.kitId) - elationParticipantId(y.kitId))
     const fixed = this.s.ahaFixedP
     const pool = fixed ?? this.s.punchline
     this.s.log(`>>> Aha [AHA INSTANT] SPD:${Math.round(eff(a).spd * 10) / 10}${this.stateSuffix(a)}`)
