@@ -119,7 +119,7 @@ export const pelaKit: KitDef = {
     }
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const target = lowestHp(sim, u) ?? enemies[0]
+    const target = manualTarget(sim, action, lowestHp(sim, u) ?? enemies[0])
     // A2 Bash: +20% DMG vs debuffed targets
     const hasDebuffsBasic = isPelaDebuffed(target)
     if (hasDebuffsBasic) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })

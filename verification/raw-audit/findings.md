@@ -3000,3 +3000,32 @@ ranks E1-E6; traces Efficiency/Puppet/Icing. Engine:
 - Regression `serval.ts` 9/9 covers all three.
 
 Full suite after the batch: 4151 cases, 0 unexpected, 125 known failed.
+
+## Batch B - C15 Gepard / C16 Natasha / C17 Pela / C18 Clara / C19 Sampo - 2026-12-09
+
+### C15 Gepard
+- No new mismatch: Skill Freeze/E1/E2, Ult shield, Talent revive + Commander energy +
+  E6 action, Grit, Integrity and E4 are present. Frozen turns skip `endTick`, so the
+  E2 SPD↓ correctly survives into the enemy's next turn.
+
+### C16 Natasha
+- No new mismatch: Skill heal + 3-turn Regen (Trap +1), Ult + E2 HoT, Talent
+  target-conditional OHB (also on HoT ticks), E1 self-heal, E4 energy, E6 HP-scaling
+  Basic additional.
+
+### C17 Pela
+- **Fixed**: Basic ATK ignored the selected target (lowest-HP fallback). It now uses
+  `manualTarget`; regression `pela.ts` 7/7.
+
+### C18 Clara
+- **Fixed**: the enhanced Svarog Counter added `ult_a2` as a flat term; raw Ult #2
+  says the Counter multiplier "increases by 160%", i.e. multiplicative:
+  `normal × (1 + ult_a2)` (with Revenge applied to the whole Counter). Re-recorded
+  the Clara golden traces; regression `clara.ts` 6/6 pins the multiplier.
+
+### C19 Sampo
+- No new mismatch: per-hit Wind Shear rolls (raw 110804 notes confirm each hit),
+  3/4/5-hit splits, E1 extra bounce, E2 spread on kill, E4 8%-of-current-WindShear,
+  E6 +15%, A4 Spice Up and the Ult DoT-vulnerability are present.
+
+Full suite after the batch: 4153 cases, 0 unexpected, 125 known failed.

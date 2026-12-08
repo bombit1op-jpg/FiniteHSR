@@ -56,10 +56,13 @@ export default (): Case[] => {
   abilityHit.hit(f3, c3, { type: 'basic', mult: 1, elem: 'Physical' })
   const abilityCounter = counterCount(abilityHit) > beforeAbility
 
+  const enhancedHit = (ult.logger.events as Array<{ type: string; payload?: { label?: string; mult?: number } }>)
+    .find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Svarog Counter')
   return [
     t.eq('one Counter per enemy attack on Clara', normal, 1),
     t.ok('normal Counter applies Mark of Counter', marked),
     t.eq('Ultimate enhanced Counter fires', counterCount(ult), 1),
+    t.near('Enhanced Counter = normal Counter × (1 + ult #2)', enhancedHit?.payload?.mult ?? 0, 1.6 * 1.3 * 2.6, 1e-6),
     t.ok('enhanced Counter does not apply Mark of Counter', !ult.hasBuff(f2, 'clara_mark')),
     t.ok('enemy ability hit through DamagePipeline triggers Counter', abilityCounter),
   ]

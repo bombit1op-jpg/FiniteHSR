@@ -82,5 +82,22 @@ export default (): Case[] => {
   cases.push(t.ok('Bash applies to Ultimate vs a debuffed target', ultBash))
   cases.push(t.eq('E6 fires once per attack, not per Basic hit', e6Hits, 1))
   cases.push(t.eq('E6 sees the same-Skill E4 debuff', e6OnSkill, 1))
+
+  // Basic ATK follows the selected target, not the lowest-HP fallback
+  const tgt = prepareBattle({
+    team: [{ kitId: 'pela', stats: { hp: 12000, atk: 2000, def: 800, spd: 110 } }],
+    enemy: { name: 'C17 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Ice'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  tgt.initBattle()
+  const tp = tgt.roster.find(u => u.kitId === 'pela')!
+  const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+  tfoes[0].hp = 100_000
+  const tmark = tgt.logger.events.length
+  tgt.kits.get('pela')!.perform(tgt, tp, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tp))
+  const basicTargets = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Frost Shot').map(e => e.target)
+  cases.push(t.ok('Basic ATK hits the selected target',
+    basicTargets.length === 2 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')))
   return cases
 }

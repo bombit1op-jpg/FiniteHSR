@@ -67,6 +67,10 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 — **Batch B (C15 Gepard, C16 Natasha, C17 Pela, C18 Clara, C19 Sampo)**.
+  Pela Basic target; Clara enhanced Counter multiplier now multiplicative (+160%)
+  with re-recorded goldens. Gepard/Natasha/Sampo no new mismatch. Full suite
+  4153 cases, 0 unexpected.
 - 2026-12-09 — **Batch A (C10 Saber, C11 Archer, C12 Bronya, C13 Seele, C14 Serval)**.
   Saber Skill energy double-count, Bronya/Seele Basic+Ult target selection, Seele E1
   DEF-ignore side, Serval Shock scope/E1/Talent-on-kill. All focused suites green;
@@ -176,11 +180,11 @@ Update the status column only after the protocol's exit criteria are met.
 | C12 | Bronya | Harmony/Wind | 1 | rechecked 2026-12-09 |
 | C13 | Seele | The Hunt/Quantum | 1 | rechecked 2026-12-09 |
 | C14 | Serval | Erudition/Thunder | 1 | rechecked 2026-12-09 |
-| C15 | Gepard | Preservation/Ice | 1 | pass-1 (needs recheck) |
-| C16 | Natasha | Abundance/Physical | 1 | pass-1 (needs recheck) |
-| C17 | Pela | Nihility/Ice | 1 | pass-1 (needs recheck) |
-| C18 | Clara | Destruction/Physical | 1 | pass-1 (needs recheck) |
-| C19 | Sampo | Nihility/Wind | 1 | pass-1 (needs recheck) |
+| C15 | Gepard | Preservation/Ice | 1 | core rechecked 2026-12-09 |
+| C16 | Natasha | Abundance/Physical | 1 | core rechecked 2026-12-09 |
+| C17 | Pela | Nihility/Ice | 1 | rechecked 2026-12-09 |
+| C18 | Clara | Destruction/Physical | 1 | rechecked 2026-12-09 |
+| C19 | Sampo | Nihility/Wind | 1 | core rechecked 2026-12-09 |
 | C20 | Hook | Destruction/Fire | 1 | pass-1 (needs recheck) |
 | C21 | Lynx | Abundance/Quantum | 1 | pass-1 (needs recheck) |
 | C22 | Luka | Nihility/Physical | 1 | pass-1 (needs recheck) |

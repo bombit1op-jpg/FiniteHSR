@@ -1447,7 +1447,9 @@ function fireCounter(sim: SimApi, clara: Unit, attacker: Unit, enhanced: boolean
   const lv = levelsOf(ctx)
   // Revenge trace: Svarog's Counter DMG +30% (applies to the whole counter, incl. ult #2 extra)
   const base = mult('clara', 'talent', lv.talent) * 1.3
-  const m = enhanced ? (base + mult('clara', 'ult_a2', lv.ult) * 1.3) : base
+  // Ult #2: the enhanced Counter's DMG multiplier "increases by #2%" → multiplicative on the
+  // normal (Revenge-boosted) Counter, not an additive flat term.
+  const m = enhanced ? base * (1 + mult('clara', 'ult_a2', lv.ult)) : base
   followUp(sim, { source: clara.name, sourceId: clara.id, abilityName: enhanced ? 'Svarog Counter (Enhanced)' : 'Svarog Counter' })
   try {
     if (enhanced) {
