@@ -2847,3 +2847,25 @@ ranks E1-E6; traces Retribution/Judgment/Punishment. Engine:
   (only the main Skill/Ult hits); raw wording "for the DMG dealt" is ambiguous.
 - A6 Punishment reads EHR at battle start only (gear `onStart` EHR buffs are missed).
 - Full E0-E6/min-L10-L15/multi-wave matrix.
+
+## C05 - Kafka (Nihility/Lightning) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `1100501`-`1100504`, `1100507`;
+ranks E1-E6; traces Torture/Plunder/Thorns. Engine:
+`src/core/kits/nihility.ts` (`kafkaKit`). Regression: `kafka.ts` 10/10.
+
+### Fixed
+
+- **Basic ATK targeting**: the Basic and its E1 Da Capo always used `enemies[0]`.
+  Both now use `manualTarget`; Da Capo lands only on the selected enemy.
+- **Skill scope** (1100502): the DoT detonation and E1 Da Capo were applied to ALL
+  living enemies. Raw limits them to "the designated enemy or the adjacent targets";
+  both now run on `blastTargets` (primary + adjacent) only.
+
+### Remaining gaps
+
+- `verify kafka` keeps pre-existing stale count/energy requirements
+  (`k_skill_hits`, `k_skill_split_tail`, `k_energy_solo`, `k_energy_duo`,
+  `kafka_e4_energy_gain`, `kafka_e4_energy_gain_locked`); they fail on the baseline.
+- A2 Torture reads EHR at battle start only.
+- Full E0-E6/min-L10-L15/multi-wave matrix and DoT-detection edge cases.

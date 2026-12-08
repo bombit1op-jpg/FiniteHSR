@@ -594,12 +594,14 @@ export const kafkaKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const primary = manualTarget(sim, action, enemies[0])
+      const hitTargets = blastTargets(sim, u, primary)
       sim.hitBlast(
         u, primary,
         { type: 'skill', mult: mult('kafka', 'skill', lv.skill), toughDmg: 20, label: 'Caressing Moonlight', split: [0.2, 0.3, 0.5] },
         { type: 'skill', mult: mult('kafka', 'skill_a3', lv.skill), toughDmg: 10, label: 'Caressing Moonlight (adj)' },
       )
-      for (const e of sim.livingEnemiesOf(u)) {
+      // Only the designated enemy and its adjacent targets are detonated / get Da Capo.
+      for (const e of hitTargets) {
         kafkaE1(sim, u, e, (ctx.eidolon as number) ?? 0)
         const frac = e === primary ? mult('kafka', 'skill_a2', lv.skill) : mult('kafka', 'skill_a4', lv.skill)
         detonateDots(sim, u, e, frac)
@@ -609,8 +611,9 @@ export const kafkaKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    kafkaE1(sim, u, enemies[0], (ctx.eidolon as number) ?? 0)
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('kafka', 'basic', lv.basic), toughDmg: 10, label: 'Midnight Tumult', split: [0.5, 0.5] })
+    const t = manualTarget(sim, action, enemies[0])
+    kafkaE1(sim, u, t, (ctx.eidolon as number) ?? 0)
+    sim.hit(u, t, { type: 'basic', mult: mult('kafka', 'basic', lv.basic), toughDmg: 10, label: 'Midnight Tumult', split: [0.5, 0.5] })
   },
 
   // Talent Gentle but Cruel: ally attacks → Kafka Follow-Up + Shock (≤2 total, 1 regained at Kafka's turn end)
