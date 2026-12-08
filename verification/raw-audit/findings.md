@@ -850,7 +850,7 @@ abilities Qihuang Analects, Vidyadhara Ichor Lines, Aquatic Benediction. Engine:
 - Level caps raised to Basic 10, Skill/Ultimate/Talent 15.
 - `npm run verify -- bailu`: 38/38 requirements, `ALL SPECS PASSED`.
 
-## C35 — Jingliu (Destruction/Ice) — verified 2026-12-03
+## C35 - Jingliu (Destruction/Ice) - verified 2026-12-03, rechecked 2026-12-08
 
 Raw sections: `hsr-data/characters.json` skills `1121201`, `1121202`, `1121203`,
 `1121204`, `1121206`, `1121207`, `1121209`; ranks E1–E6; `bonus_abilities`
@@ -1839,6 +1839,8 @@ E1-E6; bonus Module alpha/beta/gamma.
 
 Engine: `src/core/kits/destruction.ts` (`fireflyKit`). Verification:
 `firefly` 8/8, `break-effect`.
+
+Recheck 2026-12-08: raw-driven regression `jingliu.ts` 11/11; no new engine mismatch. The historical evidence block below predates the pulled auto-battle baseline.
 
 ### Raw -> engine
 

@@ -67,6 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C35 Jingliu** rechecked: raw-driven regression 11/11, no new engine
+  mismatch; verify rows remain stale after the pulled auto-battle baseline.
 - 2026-12-08 — **C65 Tribbie** core recheck: no new engine mismatch; pinned Zone
   Additional DMG one-per-target-hit (+E2 second instance) and the Talent once-per-character
   gate. E1 total-attack True DMG and A6 per-hit wording remain documented gaps.
@@ -131,7 +133,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C32 | Yanqing | The Hunt/Ice | 1 | pass-1 (needs recheck) |
 | C33 | Guinaifen | Nihility/Fire | 1 | pass-1 (needs recheck) |
 | C34 | Bailu | Abundance/Thunder | 1 | pass-1 (needs recheck) |
-| C35 | Jingliu | Destruction/Ice | 1 | pass-1 (needs recheck) |
+| C35 | Jingliu | Destruction/Ice | 1 | rechecked 2026-12-08 |
 | C36 | Dan Heng • Imbibitor Lunae | Destruction/Imaginary | 1 | pass-1 (needs recheck) |
 | C37 | Xueyi | Destruction/Quantum | 1 | pass-1 (needs recheck) |
 | C38 | Hanya | Harmony/Physical | 1 | pass-1 (needs recheck) |
