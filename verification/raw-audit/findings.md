@@ -2570,3 +2570,22 @@ Engine: `src/core/kits/remembrance.ts` (`hyacineKit`). Regression:
 - Full E0/E1/E4/E6, Ica auto-Rainclouds extra-turn timing, healing tally
   overflow, After Rain refreshes and multi-wave Ica lifecycle still need the
   full protocol matrix.
+
+## C73 - Cerydra (Harmony/Wind) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `141201`, `141202`, `141203`,
+`141204`, `141206`, `141207`; ranks E1-E6; bonus Veni/Vidi/Vici.
+Engine: `src/core/kits/harmony.ts` (`cerydraKit`). Regression: `cerydra.ts` 28/28.
+
+### Verified in this pass
+
+- Military Merit target switching, Charge reset/cap 8, Peerage at 6, CC dispel.
+- Coup de Main copy + original Extra Turn, SP cost, E1 Skill-only DEF ignore.
+- Carrier ATK/Talent Additional DMG once per attack, Charge/A3 once per attack.
+- E2/E6 carrier and self buffs, cleanup on carrier death.
+- Technique auto-Skill without SP, Ult fallback first team character.
+
+### Remaining gaps
+
+- Full E0-E6 matrix with multiple carrier types, Peerage revert edge cases,
+  Coup on support-target Skills and multi-wave Merit reselection remain.
