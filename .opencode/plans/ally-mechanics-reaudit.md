@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C72 Hysilens** core recheck. Fixed Maelstrom Rhapsody ATK-down:
+  it used `weaken`, now `atkPct: -15%` per raw 141003 #6. Regression checks ATK-down,
+  non-weaken lane and 25% DEF shred. Full DoT/Zone matrix remains.
 - 2026-12-08 — **C76 Cyrene** core recheck. Fixed Recollection cap: activation
   at 24, absolute max 27 (3 overflow). Added `cyrene.ts` 4 checks for overflow,
   Ripples entry and enhanced Basic. Full E0-E6/Demiurge matrix remains.
@@ -173,7 +176,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C69 | Castorice | Remembrance/Quantum | 1 | pending |
 | C70 | Phainon | Destruction/Physical | 1 | pending |
 | C71 | Hyacine | Remembrance/Wind | 1 | pending |
-| C72 | Hysilens | Nihility/Physical | 1 | pending |
+| C72 | Hysilens | Nihility/Physical | 1 | core rechecked 2026-12-08 |
 | C73 | Cerydra | Harmony/Wind | 1 | pending |
 | C74 | Evernight | Remembrance/Ice | 1 | pending |
 | C75 | Dan Heng • Permansor Terrae | Preservation/Physical | 1 | pending |

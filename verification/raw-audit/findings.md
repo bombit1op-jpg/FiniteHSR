@@ -2432,3 +2432,19 @@ Engine: `src/core/kits/remembrance.ts` (`cyreneKit`). Regression: `cyrene.ts` 4/
   distinct-consumer scaling, and ally interaction matrix still need the full
   protocol pass.
 - `NO_ODE` excludes Tribbie/Cipher by an earlier user decision, not by raw text.
+
+## C72 - Hysilens (Nihility/Physical) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `141001`, `141002`, `141003`,
+`141004`, `141006`, `141007`; ranks E1-E6; bonus Gladius/Bubble/Fiddle.
+Engine: `src/core/kits/nihility.ts` (`hysilensKit`). Regression: `hysilens.ts` 3/3.
+
+### Fixed
+
+- Maelstrom Rhapsody ATK-down used the outgoing-DMG `weaken` stat. Raw 141003
+  #6 is a flat enemy ATK reduction, so it now applies `atkPct: -15%`.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6 and DoT/Zone trigger matrix (8/12 triggers, DoT detonation,
+  every DoT type) still needs the full protocol pass.

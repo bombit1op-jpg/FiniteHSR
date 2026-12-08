@@ -2475,9 +2475,9 @@ function applyZoneMarks(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: numb
   for (const e of [...sim.livingEnemiesOf(hys)]) {
     for (const id of ZONE_BUFFS) if (sim.hasBuff(e, id)) sim.removeBuff(e, id)
     sim.addBuff(e, { id: 'hys_zone', name: 'Maelstrom Rhapsody', mods: [], turns: Infinity, debuff: true })
-    // DEF↓ and outgoing-DMG↓ (ATK-down approximated through the shared weaken lane)
     sim.addBuff(e, { id: 'hys_zone_def', name: 'Maelstrom Rhapsody DEF↓', mods: [{ stat: 'defRed', value: mult('hysilens', 'ult_a3', lv.ult) }], turns: Infinity, debuff: true })
-    sim.addBuff(e, { id: 'hys_zone_atk', name: 'Maelstrom Rhapsody ATK↓', mods: [{ stat: 'weaken', value: mult('hysilens', 'ult_a6', lv.ult) }], turns: Infinity, debuff: true })
+    // Raw 141003 #6: reduces enemy ATK by 15% (not the outgoing-DMG weaken lane).
+    sim.addBuff(e, { id: 'hys_zone_atk', name: 'Maelstrom Rhapsody ATK↓', mods: [{ stat: 'atkPct', value: -mult('hysilens', 'ult_a6', lv.ult) }], turns: Infinity, debuff: true })
     // E4: All-Type RES -20% while zone active
     if (eid >= 4)
       sim.addBuff(e, { id: 'hys_e4', name: 'Lo, How Time Flows By All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
