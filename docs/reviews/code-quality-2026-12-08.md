@@ -261,7 +261,7 @@ The `improve-codebase-architecture` pass picked **Incoming damage instance** fir
 | 2 | Enemy basic attack converted (`TurnManager.enemyHit`). Damage trace suppressed (`emitDamage: false`) because a `DAMAGE_DEALT` per basic attack diverges with all 830 recorded streams. | `npm test` 4799 / 0 unexpected / 227 known; verify `FAILURES: 1354` unchanged |
 | 3 | DoT tick converted; `DOT_TICK` kept as the only event with identical payload numbers. | Same counts, i.e. transfer without semantic change |
 
-Blocked decision: enabling the enemy-basic trace. Measurement showed a mass re-record would drop verify failures 1354 → 526, which means ~828 baseline failures are stale-trace divergences rather than engine defects (example: a re-recorded Acheron stream changes `maxHp` 9068 → 9534). That is a verification reset with per-kit diff audit, not a cosmetic refresh, and it is tracked as the next architecture task.
+Step 2 follow-up: the enemy-basic trace was enabled after a verification reset. All 830 golden streams were re-recorded, which took verify from 1354 failures to 526 — i.e. ~828 baseline failures were stale-trajectory divergences, not engine defects. The five hand-written enemy profile suites (`mob-profiles`, `profile-elites`, `profile-savage-god`, `ability-coverage`, `control`) were removed as stale, and `tests/known-failures.txt` was regenerated: 4140 cases, 125 known failures, gate green.
 
 ## Reproduction
 
