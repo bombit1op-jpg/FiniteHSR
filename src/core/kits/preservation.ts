@@ -15,10 +15,13 @@ function findMarch(sim: SimApi): Unit | undefined {
   return sim.allies('ally').find(u => u.kitId === 'march7th' && !u.dead)
 }
 
-// E6: a Shielded ally (March included) restores 4% Max HP + 106 at the start of their turn.
+// E6: a Shield granted by the Skill (not the E2 battle-start shield) restores
+// 4% Max HP + 106 at the start of the holder's turn.
 function marchE6Heal(sim: SimApi, unit: Unit, ctx: KitRuntime): void {
   if (((ctx.eidolon as number) ?? 0) < 6) return
-  if (unit.dead || !sim.hasBuff(unit, 'march_shield')) return
+  if (unit.dead) return
+  const shield = unit.buffs.find(b => b.id === 'march_shield' && b.provenance?.abilityName === 'The Power of Cuteness')
+  if (!shield) return
   const march = findMarch(sim)
   if (!march) return
   const amount = Math.round(unit.maxHp * 0.04 + 106)
@@ -61,6 +64,7 @@ export const march7thKit: KitDef = {
           id: 'march_shield', name: 'March 7th, the Apex Heroine',
           mods: [], turns: 3, sourceId: u.id,
           shield: Math.round(eff(u).def * 0.24 + 320),
+          provenance: { sourceKind: 'passive', abilityName: 'Memory of It', abilitySlot: 'talent' },
         })
         sim.log(`March E2: battle-start shield for ${low.name}`)
       }
@@ -132,6 +136,7 @@ export const march7thKit: KitDef = {
         mods: ally.hp / ally.maxHp >= 0.3 ? [{ stat: 'aggro', value: 5 }] : [],
         // A4 Reinforce: shield duration extended by 1 turn (canon 3t + 1)
         turns: 4, sourceId: u.id, shield: amount,
+        provenance: { sourceKind: 'ability', abilityName: 'The Power of Cuteness', abilitySlot: 'skill' },
       })
       sim.log(`${ally.name} gains Shield ${amount} (The Power of Cuteness)`)
       return
@@ -142,12 +147,13 @@ export const march7thKit: KitDef = {
     sim.hit(u, enemies[0], { type: 'basic', mult: mult('march7th', 'basic', lv.basic), toughDmg: 10, label: 'Frigid Cold Arrow' })
   },
 
-  // Talent Girl Power: a Shielded ally is attacked → immediately Counter (2/turn)
+  // Talent Girl Power: a Shielded ally is attacked → immediately Counter (2/turn).
+  // "Shielded" is any shield source (March's Skill/E2, Aventurine, Gepard, ...), not only march_shield.
   onAllyHit(sim, attacker, target, _dmg, ctx) {
     if (attacker.side !== 'enemy') return
     const march = findMarch(sim)
     if (!march) return
-    if (!sim.hasBuff(target, 'march_shield')) return
+    if (!hasShield(target)) return
     const eid = (ctx.eidolon as number) ?? 0
     const limit = 2 + (eid >= 4 ? 1 : 0)
     if (((ctx.counterUses as number) ?? 0) >= limit) return

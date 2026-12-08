@@ -2751,3 +2751,32 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
   once-per-attack effects; raw says they do not increase attack counts.
 - Bait promotion after a non-attack death (DoT) waits for the next ally attack.
 - Full E0-E6/multi-wave matrix.
+
+## C01 - March 7th (Preservation/Ice) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `100101`-`100104`, `100107`;
+ranks E1-E6; traces Purify/Reinforce/Ice Spell. Engine:
+`src/core/kits/preservation.ts` (`march7thKit`). Regression: `march7th.ts` 14/14.
+Fixture: `verification/interactions/march7th/interactions.json`.
+
+### Fixed
+
+- **E6 Shield regen** (100104 rank E6): healed any `march_shield`, including the E2
+  battle-start shield. Raw says "Allies under the protection of the Shield granted by
+  the Skill". The Skill shield now carries `provenance: The Power of Cuteness` and
+  only that shield triggers the 4% Max HP + 106 heal; the E2 shield is tagged
+  `Memory of It`.
+- **Talent counter shield gate** (100104): only `march_shield` counted as "Shielded".
+  Raw says "After a Shielded ally is attacked"; the counter now accepts any shield
+  source (Aventurine, Gepard, ...) via `hasShield`.
+- Fixture: added an `e6-skill` battle (E2 shield on March, Skill shield on Bronya)
+  and check the requested 506 heal (`requested`, not the capped applied amount).
+
+### Remaining gaps
+
+- Technique "Immediately attacks the enemy" is modelled only as the Freeze effect;
+  raw carries no attack multiplier.
+- `verify march7th` keeps 6 pre-existing stale count/energy requirements
+  (`m7_girl_power_count`, `m7_freeze_control`, `m7_freeze_dot`, `m7_sp_gain`,
+  `m7_energy`, `m7_e1_energy_locked`); they fail on the baseline too.
+- Full E0-E6/min-L10-L15/multi-wave matrix and multi-shield-source cleanup.

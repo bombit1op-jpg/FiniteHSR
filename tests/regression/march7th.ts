@@ -55,17 +55,29 @@ export default (): Case[] => {
   // ---- E6: shielded unit heals 4% Max HP + 106 at its own turn start ----
   {
     const { sim, march, rt, kit } = mk(6)
-    sim.addBuff(march, { id: 'march_shield', name: 'March 7th, the Apex Heroine', mods: [], turns: 3, shield: 1000 })
+    sim.addBuff(march, { id: 'march_shield', name: 'March 7th, the Apex Heroine', mods: [], turns: 3, shield: 1000, provenance: { sourceKind: 'ability', abilityName: 'The Power of Cuteness', abilitySlot: 'skill' } })
     march.hp = 10_000
     kit.onTurnStart!(sim, march, rt)
     const heal = sim.logger.events.find(e => e.type === 'HEAL_APPLIED' && e.target === march.name)
     cases.push(t.near('E6 heals March at her own turn start', Number(heal?.payload.amount ?? 0), 586, 1))
   }
 
+  // ---- E6 does not heal the E2 battle-start shield (Skill shield only) ----
+  {
+    const { sim, march, rt, kit } = mk(6)
+    sim.removeBuff(march, 'march_shield')
+    sim.addBuff(march, { id: 'march_shield', name: 'March 7th, the Apex Heroine', mods: [], turns: 3, shield: 1000 })
+    march.hp = 10_000
+    const before = sim.logger.events.length
+    kit.onTurnStart!(sim, march, rt)
+    const healed = sim.logger.events.slice(before).some(e => e.type === 'HEAL_APPLIED' && e.target === march.name)
+    cases.push(t.ok('E6 does not heal an E2/non-Skill shield', !healed))
+  }
+
   // ---- E6: shielded ally heals at their turn start (onAllyTurnStart path) ----
   {
     const { sim, seele, rt, kit } = mk(6)
-    sim.addBuff(seele, { id: 'march_shield', name: 'March 7th, the Apex Heroine', mods: [], turns: 3, shield: 1000 })
+    sim.addBuff(seele, { id: 'march_shield', name: 'March 7th, the Apex Heroine', mods: [], turns: 3, shield: 1000, provenance: { sourceKind: 'ability', abilityName: 'The Power of Cuteness', abilitySlot: 'skill' } })
     seele.hp = 10_000
     kit.onAllyTurnStart!(sim, seele, rt)
     const heal = sim.logger.events.find(e => e.type === 'HEAL_APPLIED' && e.target === seele.name)
@@ -107,6 +119,18 @@ export default (): Case[] => {
     kit.perform(sim, march, { kind: 'skill' }, rt)
     const sh = (seele.buffs as BuffLike[]).find(b => b.id === 'march_shield')
     cases.push(t.ok('Shield below 30% HP does not add aggro', !sh?.mods.some(m => m.stat === 'aggro')))
+  }
+
+  // ---- Talent counter triggers on any shield, not only March's Skill shield ----
+  {
+    const { sim, march, seele, rt, kit } = mk(0)
+    sim.addBuff(seele, { id: 'test_shield', name: 'Test Shield', mods: [], turns: 2, shield: 500 })
+    kit.onTurnStart!(sim, march, rt)
+    const foe = sim.roster.find(u => u.side === 'enemy')!
+    const mark = sim.logger.events.length
+    kit.onAllyHit!(sim, foe, seele, 100, rt)
+    const countered = sim.logger.events.slice(mark).some(e => e.type === 'DAMAGE_DEALT' && e.payload.label === 'Girl Power (Counter)')
+    cases.push(t.ok('Talent counters when the ally is shielded by any source', countered))
   }
 
   return cases
