@@ -266,7 +266,7 @@ if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 
     if (target.hp <= 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
       if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg, appliedDmg)
-      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg)
+      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg, o.elationSkillAttack)
     }
     // §61 — enemy Counter state: a SINGLE-target ally-character attack on a countering enemy
     // makes it act immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect").

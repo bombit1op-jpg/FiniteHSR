@@ -248,7 +248,13 @@ function yaoSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const rt = sim.rt(u)
   sim.gainEnergy(u, 30)
   rt.ygZone = mult('yao_guang', 'skill', lv.skill)
-  const elat = mult('yao_guang', 'skill_a2', lv.skill) * (eff(u).elation)
+  // The Elation share is a converted stat: it must not include the Elation this same Zone
+  // already grants (otherwise every recast grows the conversion). Subtract the live Zone's
+  // own contribution (its share + E2's +16%) before multiplying.
+  const zoneNow = sim.hasBuff(u, 'yg_zone') ? ((rt.ygZoneEl as number) ?? 0) : 0
+  const elat = mult('yao_guang', 'skill_a2', lv.skill) * (eff(u).elation - zoneNow)
+  const e2 = eid(ctx) >= 2 ? 0.16 : 0
+  rt.ygZoneEl = elat + e2
   for (const a of sim.allies('ally')) {
     if (a.kind !== 'char' || a.dead) continue
     const mods: Array<{ stat: 'elation' | 'spdPct'; value: number }> = [{ stat: 'elation', value: elat }]
@@ -258,7 +264,7 @@ function yaoSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     }
     sim.addBuff(a, { id: 'yg_zone', name: 'Decalight Unveils All', mods: mods as never, turns: Infinity })
   }
-  // Skill 150202: after Yao Guang uses Basic or Skill, gains #3 Punchline (zone not required)
+  // Skill 150202: while the Zone is active, using Basic or Skill grants #3 Punchline.
   sim.gainPunchline(mult('yao_guang', 'skill_a3', lv.skill))
   sim.log(`${u.name} Skill: Decalight Unveils All (zone, Elation share)`)
 }
@@ -382,17 +388,17 @@ export const yao_guangKit: KitDef = {
   /** Great Boon is a per-HIT reaction (golden: main hit → Boon → adjacent hit → Boon). It is safe
    *  per-hit because the talent's own Elation DMG no longer re-procs it (see `onAfterAttack`); the
    *  old `'attack'` window only masked the runaway loop and diverged from the verified trace. */
-  onAfterAttack(sim, attacker, target, dmgType, ctx) {
+  onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg, _tough, _ability, _applied, elationSkillAttack) {
     if (target.side !== 'enemy' || attacker.side !== 'ally') return
     const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'yao_guang' && !a.dead)
     if (!u) return
     const rt = sim.rt(u)
     if (attacker === u && dmgType === 'basic') {
-      // Skill 150202: +3 Punchline after Basic ATK (Skill handled in skill branch — no hit).
+      // Skill 150202: while the Zone is active, a Basic ATK grants #3 Punchline.
       const seq = sim.attackNo()
       if ((rt.ygSeq as number) !== seq) {
         rt.ygSeq = seq
-        sim.gainPunchline(mult('yao_guang', 'skill_a3', levelsOf(ctx).skill))
+        if ((rt.ygZone as number) > 0) sim.gainPunchline(mult('yao_guang', 'skill_a3', levelsOf(ctx).skill))
       }
     }
     // Talent: Great Boon — while holding Certified Banger, ally attacks deal Elation DMG.
@@ -401,8 +407,9 @@ export const yao_guangKit: KitDef = {
     // -> attacker energy). Aha instant: only Elation Skill damage procs it.
     // "After an ally target USES AN ATTACK" → one Great Boon per attack (+1 more if the attack
     // spends Skill Points), regardless of how many hits/targets the attack has. Dedup by attackNo.
-    // Boon's own Elation DMG must not re-proc the talent (dmgType 'elation' return) or it loops.
-    if (dmgType === 'elation') return
+    // Boon's own Elation DMG must not re-proc the talent (it is emitted with noAfterAttack),
+    // but a real Elation Skill attack DOES count (Yao's Elation Skill triggers Great Boon).
+    if (dmgType === 'elation' && !elationSkillAttack) return
     if (rt.ygBoonBusy) return
     if (sim.cbOf(u) <= 0) return
     const boonSeq = sim.attackNo()
@@ -412,10 +419,11 @@ export const yao_guangKit: KitDef = {
     const lv = levelsOf(ctx)
     const count = 1 + (dmgType === 'skill' ? 1 : 0) // SP-consuming attacks Boon twice
     const src = eff(attacker).elation >= eff(u).elation ? attacker : u
+    // "to 1 random target hit": stay inside the attack's hit target instead of any living
+    // enemy. The per-attack dedup above resolves this on the first hit of the attack.
     for (let i = 0; i < count; i++) {
-      const pool = sim.allies('enemy').filter(x => !x.dead)
-      if (!pool.length) break
-      bonusCbElationHit(sim, attacker, sim.rngPick(pool), mult('yao_guang', 'talent', lv.talent), 'Great Boon', attacker.elem, src)
+      if (!target || target.dead) break
+      bonusCbElationHit(sim, attacker, target, mult('yao_guang', 'talent', lv.talent), 'Great Boon', attacker.elem, src)
     }
     rt.ygBoonBusy = false
   },

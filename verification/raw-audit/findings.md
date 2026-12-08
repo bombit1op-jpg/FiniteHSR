@@ -2642,3 +2642,38 @@ Raw sections: `hsr-data/characters.json` skills `150101`-`150104`, `150107`-`150
   Engagement Farming stack per turn. Raw: Engagement Farming stacks up to 20 before the
   single Bloom, each costs 1 SP (`bp_need` 1), and the Bloom exits the state. A faithful
   loop needs an explicit auto-play EF-count policy; left as a documented gap.
+
+## C78 - Yao Guang (Elation/Physical) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `150201`-`150204`, `150207`,
+`150220`; ranks E1-E6; bonuses Amaze-In Grace/Poised and Sated/Felicity
+Ensemble. Cross-check: `reference/docs/vash/How Yao Guang Actually Works ...txt`.
+Engine: `src/core/kits/elation.ts` (`yao_guangKit`), `src/core/battle/TurnManager.ts`,
+`src/core/elation.ts`. Regression: `yao_guang.ts` 9/9, `aha-instant.ts` 13/13.
+
+### Fixed
+
+- **Zone Punchline clause** (150202): "while the Zone is active" a Basic grants 3
+  Punchline. The Basic hook granted it unconditionally; now gated on a live Zone.
+- **Converted-stat recursion**: the Zone's "20% of Yao Guang's Elation" fed the
+  previously active Zone buff back into the next recast. The share now excludes the
+  live Zone's own contribution (share + E2's +16%), so a recast no longer grows it.
+- **Great Boon target** (150204): "1 random target hit" picked any living enemy. It now
+  resolves on the attack's hit target.
+- **Great Boon from Elation Skill attacks**: Elation Skill hits are attacks per the
+  transcript, but the hook returned on every `elation` damage. Added a reusable
+  `HitOpts.elationSkillAttack` flag threaded through `fireAfterAttack`, so an Elation
+  Skill procs Great Boon once while plain Elation DMG still does not.
+- **Fixed Aha Instant Punchline** (150203): a fixed-Punchline instant skipped both the
+  drain and the end-of-instant regeneration. It now skips only the drain and still
+  regenerates by the Elation-character count, as a normal instant does.
+
+### Remaining gaps
+
+- Great Boon's second proc is approximated by `dmgType === 'skill'`; free/duplicated
+  Skills (negated SP cost) still over-proc. Needs an attack-scoped "actually spent SP"
+  primitive.
+- E1's "ignore 20% DEF when dealing Elation DMG" is flattened to all damage types.
+- A0's SPD-to-Elation conversion snapshots base SPD at battle start instead of live SPD.
+- Full E0-E6 matrix. `verify yao_guang` also keeps the pre-existing stale
+  `yg_e2_locked` energy bound (275 > 250); untouched by this pass.

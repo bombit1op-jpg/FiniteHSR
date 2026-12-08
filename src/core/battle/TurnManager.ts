@@ -727,16 +727,17 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     } else {
       this.letThereBeLaughter(a)
     }
-    if (fixed === undefined) {
-      if (this.s.punchline > 0) {
-        this.s.log(`Aha consumes all Punchline (${this.s.punchline})`)
-        this.s.gainPunchline(-this.s.punchline, a)
-      }
-      const elationCount = this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)).length
-      if (elationCount > 0) {
-        this.s.gainPunchline(elationCount, a)
-        this.s.log(`Aha regenerates ${elationCount} Punchline`)
-      }
+    if (fixed === undefined && this.s.punchline > 0) {
+      this.s.log(`Aha consumes all Punchline (${this.s.punchline})`)
+      this.s.gainPunchline(-this.s.punchline, a)
+    }
+    // Both a natural and a fixed (Yao Guang Ultimate) Aha Instant regenerate Punchline
+    // by the number of Elation characters on the team at the end; only the drain is
+    // skipped for the fixed instant.
+    const elationCount = this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)).length
+    if (elationCount > 0) {
+      this.s.gainPunchline(elationCount, a)
+      this.s.log(`Aha regenerates ${elationCount} Punchline`)
     }
     for (const u of users) this.s.kits.get(u.kitId!)?.onAhaEnd?.(this.s, u, this.s.rt(u))
     this.s.ahaFixedP = undefined

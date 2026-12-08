@@ -88,6 +88,9 @@ function yaoSkillProbe(eidolon: number): number {
   const u = charOf(s, 'yao_guang')
   u.base.critRate = 0
   ;(s as Any).ahaFixedP = 100
+  // isolate the Elation Skill itself: with no Certified Banger the skill's own attack still
+  // deals its Elation damage but does not add a Great Boon proc on top.
+  s.rt(u).cbStacks = []
   const from = s.logger.events.length
   yao_guangKit.onAhaInstant?.(s, u, s.rt(u))
   return eventsFrom(s, from, 'HIT_END').reduce((sum, e) => sum + Number(e.payload?.amount ?? 0) || 0, 0)

@@ -677,7 +677,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   // ---------- events ----------
   // dispatch lives in EventBus; these one-liners keep the SimApi surface kits/gear/probes code against
   fireGear(kind: 'onAfterSkill' | 'onAfterUlt' | 'onKill', u: Unit, extra?: Unit, outOfTurn = false): void { this.events.fireGear(kind, u, extra, outOfTurn) }
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number): void { this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg) }
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean): void { this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack) }
   fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void { this.events.fireAdditionalDamage(attacker, target, dmg, appliedDmg) }
   fireElationSkill(u: Unit, identity?: string): void { this.events.fireElationSkill(u, identity) }
   /** Use another unit's Elation Skill once (TB Elation Ultimate), optionally with a fixed Punchline pool. */

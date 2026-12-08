@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C78 Yao Guang** core recheck. Fixed the Zone Punchline gate, the
+  converted-stat recursion, Great Boon's target/Elation-Skill proc, and fixed-Aha
+  Punchline regen. SP-spent detection, E1 Elation-only DEF ignore and live-SPD A0 remain.
 - 2026-12-08 — **C77 Sparxie** core recheck. Fixed the Enhanced Bloom Energy/Skill
   Point grant, the Skill's fake +30 Energy, Sleight's adjacent/random targeting and
   the initial Engagement Farming stack. Livestream-exit and per-EF SP policy remain.
@@ -205,7 +208,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C75 | Dan Heng • Permansor Terrae | Preservation/Physical | 1 | core rechecked 2026-12-08 |
 | C76 | Cyrene | Remembrance/Ice | 1 | core rechecked 2026-12-08 |
 | C77 | Sparxie | Elation/Fire | 1 | core rechecked 2026-12-08 |
-| C78 | Yao Guang | Elation/Physical | 1 | pending |
+| C78 | Yao Guang | Elation/Physical | 1 | core rechecked 2026-12-08 |
 | C79 | Pearl | Elation/Ice | 1 | pending |
 | C80 | Ashveil | The Hunt/Thunder | 1 | pending |
 | C81 | Evanescia | Elation/Physical | 1 | pending |

@@ -386,6 +386,10 @@ export interface HitOpts {  type: DmgType
    *  basic, talent or joint attack its owner drags it into). Threaded to the gear `onAllyAttack`
    *  hook so memosprite-Skill-keyed cone passives gate on the exact ability. */
   memoSkill?: boolean
+  /** marks this hit as an ELATION SKILL attack (150120/150220/150320/150520/150620),
+   *  which counts as an attack for after-attack hooks (Yao Guang Great Boon) even though
+   *  its declarative damage type is `elation`. */
+  elationSkillAttack?: boolean
   mult?: number
   flat?: number
   scaleStat?: 'atk' | 'hp' | 'def'
@@ -504,7 +508,7 @@ export interface KitDef {
    *  attributed to `provider` (Nova) and is typed as a Skill. */
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
-  onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number): void
+  onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number, elationSkillAttack?: boolean): void
   onAdditionalDamage?(sim: SimApi, attacker: Unit, target: Unit, ctx: KitRuntime, dmg?: number, appliedDmg?: number): void
   /** Resolution window for this kit's `onAfterAttack` (§13). Default `hit` = per-hit (historical
    *  order). `attack` = defer to the end of the whole attack, so the attack's own remaining hits

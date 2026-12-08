@@ -31,12 +31,12 @@ export class EventBus {
     }
   }
 
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number): void {
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean): void {
     // depth-first: the default per-hit window resolves at the event that spawned it, even when that
     // event happens inside another reaction (a FUA spawned mid-reaction). Routing this through
     // `push`+`drain` deferred those nested reactions to the outer FIFO loop and inverted the order
     // (goldens encode depth-first). Opt-in non-`hit` windows still defer inside `resolveAfterAttack`.
-    this.resolveAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg)
+    this.resolveAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack)
   }
 
   fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void {
@@ -46,7 +46,7 @@ export class EventBus {
     }
   }
 
-  private resolveAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number): void {
+  private resolveAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean): void {
     // A buff-inheriting summon counts as its wearer for the wearer's own after-attack hooks: it
     // uses all of the wearer's buffs, so the wearer's set bonuses fire for it (Valorous 4pc).
     const attackerOwner = attacker.sharesOwnerBuffs ? String(this.s.rt(attacker).ownerId ?? '') : ''
@@ -55,7 +55,7 @@ export class EventBus {
       if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
       const kit = this.s.kits.get(u.kitId)
       if (kit?.onAfterAttack) {
-        const call = () => kit.onAfterAttack!(this.s, attacker, target, dmgType, this.s.rt(u), dmg, atkToughRed, abilityType, appliedDmg)
+        const call = () => kit.onAfterAttack!(this.s, attacker, target, dmgType, this.s.rt(u), dmg, atkToughRed, abilityType, appliedDmg, elationSkillAttack)
         // per-mechanic window: kits that resolve after the WHOLE attack (Great Boon) defer to the
         // attack boundary instead of the per-hit drain; everyone else keeps the per-hit order.
         if (kit.afterAttackWindow && kit.afterAttackWindow !== 'hit') this.s.triggers.push(call, kit.afterAttackWindow)

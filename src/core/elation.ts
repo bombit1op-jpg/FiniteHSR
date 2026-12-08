@@ -54,7 +54,7 @@ export function elationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: s
   const merrymake = eff(u).merrymake
   const elSkillDmg = elSkill ? eff(u).elSkillDmg : 0
   const m = elationLevelMultiplier(u.base.level) * base * (1 + elation) * punchlineMult(p ?? sim.punchlinePool()) * (1 + merrymake) * (1 + elSkillDmg)
-  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit, label, noSeq: noSeq || bonus, noAfterAttack: bonus, also, afterAttackType })
+  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit, label, noSeq: noSeq || bonus, noAfterAttack: bonus, also, afterAttackType, elationSkillAttack: elSkill })
 }
 
 export function elationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false, bonus = false, also?: DmgType[], afterAttackType?: DmgType): number {

@@ -63,6 +63,7 @@ export default function (): Case[] {
   const yaoStarts = ahaStarts(events(yao.sim))
   const yahaAhaLines = yao.logLines.map((l, i) => ({ l, i })).filter(x => x.l.includes('>>> Aha [AHA INSTANT]'))
   const firstDrain = yao.logLines.findIndex(l => l.includes('Aha consumes all Punchline'))
+  const yaoRegens = yao.logLines.filter(l => l.includes('Aha regenerates'))
   const e3Mult = firstMult(fixedE3.sim, 'Let Thy Fortune Burst')
   const e4Mult = firstMult(fixedE4.sim, 'Let Thy Fortune Burst')
   const e4Buffs = fixedE4.sim.buffLog.filter(b => b.id === 'yg_e4')
@@ -101,6 +102,7 @@ export default function (): Case[] {
     raw('P1.03.EXEC.004', solo.logLines.some(l => l.includes('Aha consumes all Punchline')) && solo.logLines.some(l => l.includes('Aha regenerates 1 Punchline')) && solo.sim.punchline >= 1, `pool=${solo.sim.punchline}`),
     raw('P1.03.EXEC.005', soloStarts.length > 0 && soloStarts.every(e => Array.isArray(e.payload?.users)), `starts=${soloStarts.length}`),
     raw('P1.03.EXEC.006', yaoStarts[0]?.payload?.fixed === 20 && yahaAhaLines.length >= 2 && firstDrain > yahaAhaLines[1]!.i && yao.sim.punchline > 0, `starts=${yaoStarts.length} firstDrain=${firstDrain} pool=${yao.sim.punchline}`),
+    raw('P1.03.EXEC.007', yaoStarts.length > 0 && yaoRegens.length >= yaoStarts.length, `starts=${yaoStarts.length} regens=${yaoRegens.length}`),
     raw('P1.03.STAT.001', e4StatOk, `buffs=${e4Buffs.length} source=${e4Buffs[0]?.sourceId}`),
     raw('P1.03.DMG.001', e3Mult > 0 && Math.abs(e4Mult / e3Mult - 1.5) < 1e-9, `e3=${e3Mult} e4=${e4Mult} ratio=${e4Mult / e3Mult}`),
     raw('P1.03.DMG.002', plainMult > 0 && Math.abs(skillMult / plainMult - 1.5) < 1e-9, `plain=${plainMult} skill=${skillMult} ratio=${skillMult / plainMult}`),
