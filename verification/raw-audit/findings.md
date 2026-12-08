@@ -2489,3 +2489,23 @@ Engine: `src/core/kits/remembrance.ts` (`castoriceKit`). Regression:
 
 - Full E0/E1/E2/E4/E6, Newbud cap/overflow, Mooncocoon absorption, Netherwing
   lifespan/Claw/Breath/Wings and multi-wave matrix still need the full pass.
+
+## C70 - Phainon (Destruction/Physical) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `140801`, `140802`, `140803`,
+`140804`, `140805`, `140806`, `140807`, `140808`, `140809`, `140811`; ranks
+E1-E6; bonus March to Oblivion/Bide in Flames/Shine with Valor.
+Engine: `src/core/kits/destruction.ts` (`phainonKit`). Regression: `phainon.ts` 4/4.
+
+### Fixed
+
+- E2 "Verdict consumes 4 Scourge → 1 extra turn" only logged the effect. It now
+  extends Khaslana's remaining extra turns by 1.
+- A3 "Shine with Valor" was applied again at transformation start; raw grants
+  the +50% ATK stack only on entering combat and when the transformation ends.
+
+### Remaining gaps
+
+- Full E0/E1/E3/E4/E5/E6 matrix, E1 kill-based SPD inheritance, final-hit
+  multiplier decay after early death, Soulscorch enemy-action ordering and
+  multi-wave Territory behavior still need the full pass.

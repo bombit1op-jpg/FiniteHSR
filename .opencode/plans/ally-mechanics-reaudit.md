@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C70 Phainon** core recheck. Fixed E2 Verdict extra turn (was
+  log-only) and removed the extra A3 ATK stack at transformation start. Full
+  transformation/Soulscorch matrix remains.
 - 2026-12-08 — **C69 Castorice** core recheck. Fixed E1 applying to the normal
   Wraithfly's Caress Skill; raw E1 only covers Boneclaw/Claw/Breath/Wings. Full
   Newbud/Mooncocoon/Netherwing matrix remains.
@@ -179,7 +182,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C67 | Anaxa | Erudition/Wind | 1 | pending |
 | C68 | Cipher | Nihility/Quantum | 1 | pending |
 | C69 | Castorice | Remembrance/Quantum | 1 | core rechecked 2026-12-08 |
-| C70 | Phainon | Destruction/Physical | 1 | pending |
+| C70 | Phainon | Destruction/Physical | 1 | core rechecked 2026-12-08 |
 | C71 | Hyacine | Remembrance/Wind | 1 | pending |
 | C72 | Hysilens | Nihility/Physical | 1 | core rechecked 2026-12-08 |
 | C73 | Cerydra | Harmony/Wind | 1 | pending |

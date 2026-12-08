@@ -1237,7 +1237,11 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
     const em = mult('phainon', 'mem_verdict', lv.skill) / Math.max(1, targets.length)
     for (const e of targets)
       total += sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: em, toughDmg: 30, label: 'Stardeath Verdict (AoE)' })
-    if (eid >= 2) sim.log('Khaslana E2: Verdict consumed 4+ Scourge')
+    if (eid >= 2) {
+      // E2: Verdict consuming 4+ Scourge grants 1 additional Khaslana extra turn.
+      rt.extraLeft = (rt.extraLeft ?? 0) + 1
+      sim.log('Khaslana E2: Verdict consumed 4+ Scourge → +1 extra turn')
+    }
   }
   const targets = sim.livingEnemiesOf(owner)
   if (eid >= 6 && total > 0 && targets.length) {
@@ -1400,7 +1404,7 @@ export const phainonKit: KitDef = {
       rt.scourge = Math.min(7, (rt.scourge ?? 0) + 4) // Scourge on transformation (140805 #1)
       rt.ssActive = false
       rt.ssAwaited = 0
-      atkSurge(sim, u) // A3: entering combat -> +50% ATK
+      // A3 only triggers on entering combat and on transformation END, not on transformation start.
       if (eid >= 1)
         for (const a of [u]) sim.addBuff(a, { id: 'ph_e1_cd', name: 'Read the Room?', mods: [{ stat: 'critDmg', value: 0.5 }], turns: 3 })
       // ATK+/MaxHP+ transform buffs on Phainon (Khaslana mirrors his boosted ATK)
