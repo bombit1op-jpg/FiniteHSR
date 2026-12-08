@@ -65,6 +65,45 @@ export default (): Case[] => {
   kit2.onAfterAttack!(s2, pela, boss, 'basic', s2.rt(ash2))
   const e1Low = modOf(boss.buffs.find(b => b.id === 'ash_e1') as BuffLike, 'vulnAll')
 
+  // ---- Bait maintenance: a surviving Bait is not retargeted by the Gluttony chain ----
+  const s3 = prepareBattle({ team: [ashTeam(0)], enemy: { ...foeSpec, count: 2, hp: 100_000_000 }, cycles: 1, seed: 7, log: { debug: 5 } })
+  s3.initBattle()
+  const ash3 = s3.roster.find(u => u.kitId === 'ashveil')!
+  const kit3 = s3.kits.get('ashveil')!
+  const foes3 = s3.roster.filter(u => u.side === 'enemy')
+  foes3[1].hp = foes3[1].maxHp * 0.5 // lower HP: the old code would switch the Bait here
+  kit3.perform(s3, ash3, { kind: 'skill', targetId: foes3[0].id } as never, s3.rt(ash3))
+  s3.rt(ash3).ashGlut = 8
+  ash3.energy = ash3.maxEnergy
+  const mark3 = s3.logger.events.length
+  kit3.perform(s3, ash3, { kind: 'ult', targetId: foes3[0].id } as never, s3.rt(ash3))
+  const chain = (s3.logger.events as Array<Ev & { target?: string }>).slice(mark3).filter(e => e.type === 'HIT_START' && e.payload?.label === 'Enhanced Talent Follow-Up')
+  const chainOnBait = chain.length > 0 && chain.every(h => h.target === foes3[0].name)
+
+  // ---- Bait death: the lowest-HP living enemy immediately becomes the new Bait ----
+  const s4 = prepareBattle({ team: [ashTeam(0), { kitId: 'pela', stats: { hp: 12000, atk: 1200, def: 800, spd: 105 } }], enemy: { ...foeSpec, count: 2, hp: 100_000_000 }, cycles: 1, seed: 7, log: { debug: 5 } })
+  s4.initBattle()
+  const ash4 = s4.roster.find(u => u.kitId === 'ashveil')!
+  const pela4 = s4.roster.find(u => u.kitId === 'pela')!
+  const foes4 = s4.roster.filter(u => u.side === 'enemy')
+  s4.kits.get('ashveil')!.perform(s4, ash4, { kind: 'skill', targetId: foes4[0].id } as never, s4.rt(ash4))
+  foes4[0].hp = 1
+  s4.hit(pela4, foes4[0], { type: 'basic', elem: 'Physical', mult: 1, toughDmg: 0, label: 'Bait kill probe' })
+  const newBait = foes4.find(e => !e.dead && e.buffs.some(b => b.id === 'ash_bait'))
+
+  // ---- E6 RES↓ only while a Bait exists; E1/A6 drop when Ashveil is defeated ----
+  const s5 = prepareBattle({ team: [ashTeam(6), { kitId: 'pela', stats: { hp: 12000, atk: 1200, def: 800, spd: 105 } }], enemy: { ...foeSpec, count: 1 }, cycles: 1, seed: 7, log: { debug: 5 } })
+  s5.initBattle()
+  const ash5 = s5.roster.find(u => u.kitId === 'ashveil')!
+  const pela5 = s5.roster.find(u => u.kitId === 'pela')!
+  const boss5 = s5.roster.find(u => u.side === 'enemy')!
+  const e6BeforeBait = boss5.buffs.some(b => b.id === 'ash_e6_res')
+  s5.kits.get('ashveil')!.perform(s5, ash5, { kind: 'skill' }, s5.rt(ash5))
+  const e6AfterBait = boss5.buffs.some(b => b.id === 'ash_e6_res')
+  s5.kill(boss5, ash5)
+  const e1AfterDeath = boss5.buffs.some(b => b.id === 'ash_e1')
+  const firstFangAfterDeath = pela5.buffs.some(b => b.id === 'ash_first_fang')
+
   return [
     t.eq('Skill #1 is 2 hits (60% + 40%)', flog.map(h => h.payload?.frac), [0.6, 0.4]),
     t.eq('Ult #1 is 20 hits (5% × 20)', banquet.length, 20),
@@ -79,5 +118,13 @@ export default (): Case[] => {
     t.eq('A2 Damnation Trail: Skill grants +1 Gluttony', glutAfterSkill, 1),
     t.eq('A4 Phantom Limb scales with Gluttony (+90% at 1 stack)', phantomAfter, 0.9),
     t.eq('E1 escalation: ≤50% HP → +36% DMG taken', e1Low, 0.36),
+    t.ok('The Gluttony chain keeps hitting a surviving Bait (no lowest-HP retarget)',
+      chainOnBait, chain.map(h => h.target).join(',')),
+    t.ok('When the Bait dies, the lowest-HP living enemy immediately becomes the new Bait',
+      newBait?.id === foes4[1].id, `new=${newBait?.name ?? 'none'}`),
+    t.ok('E6 All-Type RES↓ is absent before a Bait exists', !e6BeforeBait),
+    t.ok('E6 All-Type RES↓ applies once the Bait exists', e6AfterBait),
+    t.ok('E1 and A6 drop when Ashveil is defeated', !e1AfterDeath && !firstFangAfterDeath,
+      `e1=${e1AfterDeath} firstFang=${firstFangAfterDeath}`),
   ]
 }

@@ -2721,3 +2721,33 @@ Latitude/Aesthetic Firewall. Engine: `src/core/kits/elation.ts` (`pearlKit`),
 - Engine Aha turn now resolves participants in ascending Participant ID order.
 - Aeon Aha (ID 0, "Yes Aha At Full Moon") is **not added yet** per user; the card keeps Aha as
   the turn owner only.
+
+## C80 - Ashveil (The Hunt/Lightning) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `150401`-`150404`, `150407`;
+ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
+`src/core/kits/hunt.ts` (`ashveilKit`). Regression: `ashveil.ts` 16/16;
+`verify ashveil` 37/37 requirements.
+
+### Fixed
+
+- **Gluttony chain retargeting** (150403): a surviving Bait was replaced by the
+  lowest-HP enemy after every chain instance. Only a killing blow now promotes a
+  new Bait.
+- **Bait promotion on death** (150402): when the Bait dies, the lowest-HP living
+  enemy immediately becomes the new Bait (checked after each ally attack).
+- **E6 All-Type RES↓** (150406 rank): was applied from battle start. Raw says
+  "while the Bait exists"; it is now applied by `ensureBait` and only then.
+- **E1 / A6 field checks**: both read "while Ashveil is on the field" but persisted
+  after her defeat. `onUnitDeath` now removes `ash_e1` from enemies and
+  `ash_first_fang` from allies.
+
+### Remaining gaps
+
+- The Talent trigger is skipped when the killing hit kills the Bait itself (its
+  buffs are cleared before `onAfterAttack`, so the kit cannot see it was the Bait).
+- E2's 35% Gluttony refund is rounded up; raw does not state the rounding.
+- The additional enhanced-FUA instances are emitted as attacks and can feed
+  once-per-attack effects; raw says they do not increase attack counts.
+- Bait promotion after a non-attack death (DoT) waits for the next ally attack.
+- Full E0-E6/multi-wave matrix.

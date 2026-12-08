@@ -1697,6 +1697,16 @@ function baitOf(sim: SimApi): Unit | undefined {
   return sim.allies('enemy').find(e => !e.dead && sim.hasBuff(e, 'ash_bait'))
 }
 
+/** E6: while the Bait exists, all enemies lose 20% All-Type RES. */
+function refreshE6Res(sim: SimApi): void {
+  const ash = ashVeil(sim)
+  if (!ash || ((sim.rt(ash).eidolon as number) ?? 0) < 6) return
+  for (const e of sim.allies('enemy')) {
+    if (e.dead || sim.hasBuff(e, 'ash_e6_res')) continue
+    sim.addBuff(e, { id: 'ash_e6_res', name: 'Finale: And Then There Were None All RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
+  }
+}
+
 /** (re)set Bait to `prefer` (itself if already Bait), else lowest-HP living enemy */
 function ensureBait(sim: SimApi, prefer?: Unit): Unit {
   const enemies = sim.allies('enemy').filter(e => !e.dead)
@@ -1708,6 +1718,9 @@ function ensureBait(sim: SimApi, prefer?: Unit): Unit {
   }
   sim.removeBuff(t!, 'ash_bait')
   sim.addBuff(t!, { id: 'ash_bait', name: 'Bait', mods: [], turns: Infinity, debuff: true })
+  const ash = ashVeil(sim)
+  if (ash) sim.rt(ash).ashHadBait = true
+  refreshE6Res(sim)
   sim.log(`Ashveil: ${t!.name} becomes the Bait`)
   return t!
 }
@@ -1821,7 +1834,8 @@ export const ashveilKit: KitDef = {
         // canon #150403 note: the additional enhanced-FUA instances do NOT reduce Toughness
         sim.hit(u, b, { type: 'fua', mult: mult('ashveil', 'ult_a4', lv.ult), elem: 'Lightning', toughDmg: 0, label: 'Enhanced Talent Follow-Up' })
         if (b.dead) addGlut(sim, u, ctx, 1) // A2 Damnation Trail: FUA killing blow → +1 Gluttony
-        ensureBait(sim)
+        // Only a killing blow promotes a new Bait; a surviving Bait stays the target.
+        if (b.dead) ensureBait(sim)
         // E2 Knock: each enhanced FUA refunds 35% of the removed Gluttony
         if (eid_ashveil(ctx) >= 2) addGlut(sim, u, ctx, Math.ceil(step * 0.35))
       }
@@ -1855,6 +1869,7 @@ export const ashveilKit: KitDef = {
     const rt = sim.rt(u)
     rt.ashCharge = mult('ashveil', 'talent', levelsOf(ctx).talent) // initial Charge 2
     rt.ashGlut = 0
+    rt.ashHadBait = false
     // A6 First Fang (always-on trace): ally CRIT DMG +40%, ally Follow-Up CRIT DMG +80%
     for (const a of sim.allies('ally')) {
       if (a.kind !== 'char') continue
@@ -1865,8 +1880,8 @@ export const ashveilKit: KitDef = {
     // E1 Beware: +24% / +36% (≤50% HP) enemy DMG taken
     refreshAshE1(sim, ctx)
     if (eid_ashveil(ctx) >= 6) {
-      // Finale: And Then There Were None — while the Bait exists, all enemies All-Type RES −20%
-      for (const e of sim.allies('enemy')) sim.addBuff(e, { id: 'ash_e6_res', name: 'Finale: And Then There Were None All RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
+      // Finale: And Then There Were None — the RES↓ applies only while the Bait exists
+      // (applied by ensureBait); the per-Gluttony DMG buff is always re-derived.
       refreshE6Dmg(sim, u, ctx)
     }
   },
@@ -1874,6 +1889,10 @@ export const ashveilKit: KitDef = {
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
     // E1 escalation: re-evaluate the ≤50% vuln step as enemy HP changes
     refreshAshE1(sim, ctx)
+    // "When there is no Bait on the field, the lowest-HP enemy immediately becomes the Bait."
+    // Only after a Bait existed, so a pre-Skill ally attack does not create the first one.
+    const ashUnit = ashVeil(sim)
+    if (ashUnit && sim.rt(ashUnit).ashHadBait && !baitOf(sim)) ensureBait(sim)
     if (target.side !== 'enemy' || target.dead) return
     if (attacker.side !== 'ally') return
     if (!sim.hasBuff(target, 'ash_bait')) return
@@ -1884,6 +1903,12 @@ export const ashveilKit: KitDef = {
     rt.ashLastSeq = sim.attackNo()
     sim.gainEnergyFlat(ash, mult('ashveil', 'talent_a7', levelsOf(ctx).talent))
     talentFua(sim, ash, ctx, target, false)
+  },
+
+  /** E1/A6 read "While Ashveil is on the field"; both must drop when she is defeated. */
+  onUnitDeath(sim, _u, _ctx) {
+    for (const e of sim.allies('enemy')) sim.removeBuff(e, 'ash_e1')
+    for (const a of sim.allies('ally')) sim.removeBuff(a, 'ash_first_fang')
   },
 }
 
