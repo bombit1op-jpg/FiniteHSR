@@ -18,7 +18,7 @@ export type CombatActionCategory =
   | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'state' | 'system'
 
 export type CombatActionTag = Exclude<CombatActionCategory, 'system'>
-  | 'counter' | 'dot' | 'breakRestore'
+  | 'counter' | 'dot' | 'breakRestore' | 'aha'
 
 export interface CombatHitRecord {
   hitIndex: number
@@ -53,6 +53,18 @@ export interface CombatHitRecord {
     mitMult: number
     broken: boolean
   }
+}
+
+export interface CombatParticipantRecord {
+  /** Participant ID order (the Aha Instant `userIds` order). */
+  id: string
+  name: string
+  abilityName: string
+  damage: number
+  hits: number
+  toughnessDamage: number
+  targetIds: string[]
+  targetNames: string[]
 }
 
 export interface CombatAttackRecord {
@@ -254,6 +266,9 @@ export interface CombatActionRecord {
 
   attacks: CombatAttackRecord[]
 
+  /** Aha Instant only: each participating character, in Participant ID order. */
+  participants?: CombatParticipantRecord[]
+
   totalDamage: number
   shieldDamage: number
   toughnessDamage: number
@@ -288,6 +303,36 @@ function effectTargetIds(effects: CombatEffectSummary): string[] {
     ...effects.breaks.map(e => e.targetId),
     ...(effects.breakDamage ?? []).map(e => e.targetId),
   ].filter((id): id is string => !!id))]
+}
+
+/** Aha Instant: each participant in the turn's Participant ID (`userIds`) order, with the damage
+ *  their own hits dealt. Great Boon damage is owned by the attacker, so it belongs to that row. */
+function buildAhaParticipants(
+  actionEvents: BattleEvent[],
+  start: BattleEvent,
+  sim: Simulator,
+  namesById: Map<string, string>,
+): CombatParticipantRecord[] {
+  const userIds = Array.isArray(start.payload.userIds) ? start.payload.userIds as string[] : []
+  const userNames = Array.isArray(start.payload.users) ? start.payload.users as string[] : []
+  return userIds.map((id, i) => {
+    const own = actionEvents.filter(e => e.sourceId === id)
+    const dmgEvents = own.filter(e => e.type === 'DAMAGE_DEALT')
+    const labels = dmgEvents.map(e => String(e.payload.label ?? '')).filter(l => l.length > 0 && l !== 'Great Boon')
+    const targetIds = [...new Set(dmgEvents.map(e => e.targetId).filter((x): x is string => !!x))]
+    return {
+      id,
+      name: sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? userNames[i] ?? id,
+      abilityName: labels[0] ?? String(dmgEvents[0]?.payload.label ?? 'Elation Skill'),
+      damage: dmgEvents.reduce((sum, e) => sum + (Number(e.payload.amount) || 0), 0),
+      hits: dmgEvents.length,
+      toughnessDamage: own
+        .filter(e => e.type === 'TOUGHNESS_DAMAGE')
+        .reduce((sum, e) => sum + (Number(e.payload.amount) || 0), 0),
+      targetIds,
+      targetNames: targetIds.map(t => sim.roster.find(u => u.id === t)?.name ?? namesById.get(t) ?? t),
+    }
+  })
 }
 
 function buildToughnessDamageByTarget(events: BattleEvent[], sim: Simulator, targetOrder: string[]): CombatToughnessRecord[] {
@@ -461,6 +506,8 @@ export function aggregateCombatActions(
       : baseCategory
     if (category === 'system') continue
     const tags = categorizeTags(actionEvents, category, abilityName, hasRealAttack)
+    const ahaStart = actionEvents.find(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'aha_instant')
+    const participants = ahaStart ? buildAhaParticipants(actionEvents, ahaStart, sim, namesById) : undefined
 
     const sourceName = sourceUnit?.name ?? boundary.source ?? 'Unknown'
     // Joint attacks (Aglaea + Garmentmaker, ...) carry two damage sources inside one action.
@@ -505,7 +552,7 @@ export function aggregateCombatActions(
       sourceIds,
       sourceNames,
       abilityId,
-      abilityName,
+      abilityName: ahaStart ? 'Aha Instant' : abilityName,
       abilitySlot,
       av: boundary.time,
       turn: boundary.turn,
@@ -513,6 +560,7 @@ export function aggregateCombatActions(
       targetIds,
       targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? 'Unknown'),
       attacks: attacksArray,
+      participants,
       totalDamage: attacksArray.reduce((sum, a) => sum + a.totalDamage, 0),
       shieldDamage: actionEvents.reduce((sum, e) => sum + (e.type === 'SHIELD_ABSORBED' ? Number(e.payload.amount ?? 0) : 0), 0),
       toughnessDamage,
@@ -711,7 +759,7 @@ function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; s
 }
 
 const TAG_ORDER: CombatActionTag[] = [
-  'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
+  'aha', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
   'bonusAttack', 'counter', 'dot', 'breakRestore', 'summon', 'timer',
 ]
 
@@ -742,6 +790,7 @@ function categorizeTags(
     e.payload.toughnessRestore === true || e.payload.reason === 'break_restore') ||
     /(?:break|weakness)[^|]{0,24}(?:restore|recover)|(?:restore|recover)[^|]{0,24}(?:toughness|break)/.test(text)
   const summon = events.some(isAllySummonCreated)
+  const aha = events.some(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'aha_instant')
   const ultimate = events.some(e =>
     e.payload.action === 'ult' || e.payload.actionKind === 'ult' ||
     e.payload.actionKind === 'ultimate' || e.payload.ult === true ||
@@ -752,6 +801,7 @@ function categorizeTags(
   const effect = hasMeaningfulContent(events) ||
     events.some(e => e.type === 'BUFF_EXPIRED' || e.type === 'DEBUFF_EXPIRED' || e.type === 'DISPELLED')
   if (hasRealAttack && category !== 'enemyAttack') tags.add('attack')
+  if (aha) tags.add('aha')
   if (followUp) tags.add('bonusAttack')
   if (counter) tags.add('counter')
   if (dot) tags.add('dot')

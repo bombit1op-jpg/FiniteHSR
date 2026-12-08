@@ -1514,12 +1514,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const entityKind = actionEntityKind(action)
       const card = el('div', `simCombatActionCard ${action.category}${entityKind ? ` ${entityKind}` : ''}`)
       card.dataset.actionId = action.combatActionId
-      const accent = entityKind ? ACTION_ENTITY_COLORS[entityKind] : getCategoryColor(action.category)
+      const isAha = action.abilityName === 'Aha Instant' || !!action.participants?.length
+      const accent = isAha ? '#e879f9' : entityKind ? ACTION_ENTITY_COLORS[entityKind] : getCategoryColor(action.category)
       card.style.borderLeftColor = accent
       card.style.cursor = 'pointer'
 
       const sourceUnit = action.sourceId ? sim.roster.find(u => u.id === action.sourceId) : undefined
-      const abilityIcon = abilityIconUrl(action.abilityName || action.abilityId || '')
+      const abilityIcon = isAha ? statIconUrlForKey('Aha Instant') : abilityIconUrl(action.abilityName || action.abilityId || '')
 
       const header = el('div', 'simActionHeader')
       const tags = action.tags?.length ? action.tags : [action.category]
@@ -1583,6 +1584,36 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       sourceDiv.append(sourceInfo)
 
       const targetsDiv = renderActionTargets(action, sim)
+
+      // Aha Instant: one row per participating character, in Participant ID (userIds) order.
+      const participantsEl = (() => {
+        const parts = action.participants
+        if (!parts?.length) return undefined
+        const list = el('div', 'simAhaParticipants')
+        parts.forEach((part, i) => {
+          const row = el('div', 'simAhaParticipant')
+          const order = el('span', 'simAhaParticipantOrder')
+          order.textContent = `${i + 1}`
+          const unit = sim.roster.find(u => u.id === part.id)
+          const url = unit ? (unit.side === 'ally' ? unitIconUrl(unit, sim) : enemyIconUrl(unit.name)) : undefined
+          if (url) row.append(iconNode(url, part.name, {
+            cls: 'simAhaParticipantIcon', size: 34, fit: 'contain',
+            fallbackText: safeInitial(part.name), tint: '#7fb3ff', title: part.name,
+          }))
+          const info = el('div', 'simAhaParticipantInfo')
+          const nameEl = el('span', 'simAhaParticipantName')
+          nameEl.textContent = part.name
+          const abilityEl = el('span', 'simAhaParticipantAbility')
+          abilityEl.textContent = part.abilityName
+          info.append(nameEl, abilityEl)
+          const dmgEl = el('span', 'simAhaParticipantDamage')
+          dmgEl.textContent = part.damage.toLocaleString()
+          dmgEl.title = `${part.hits} попад.`
+          row.append(order, info, dmgEl)
+          list.append(row)
+        })
+        return list
+      })()
 
       // Aggregate hits from all attacks for display
       const allHits = action.attacks.flatMap(a => a.hits)
@@ -1663,8 +1694,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         shieldSpan.textContent = `${totalShieldDamage.toLocaleString()} по щиту`
         summary.append(shieldSpan)
       }
-      if (targetsDiv) card.append(header, sourceDiv, targetsDiv, summary)
-      else card.append(header, sourceDiv, summary)
+      const bodyParts: HTMLElement[] = [header, sourceDiv]
+      if (participantsEl) bodyParts.push(participantsEl)
+      if (targetsDiv) bodyParts.push(targetsDiv)
+      bodyParts.push(summary)
+      card.append(...bodyParts)
 
       if (allHits.length > 0) {
         const details = el('details', 'simActionHits')
@@ -1732,6 +1766,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     }
 
     const tagLabels: Record<CombatActionTag, string> = {
+      aha: 'Aha Instant',
       attack: 'Атака',
       bonusAttack: 'Бонус-атака',
       extraTurn: 'Доп.Ход',
@@ -1749,6 +1784,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     }
 
     const tagColors: Record<CombatActionTag, string> = {
+      aha: '#e879f9',
       attack: '#3b82f6',
       bonusAttack: '#f59e0b',
       extraTurn: '#22c55e',
