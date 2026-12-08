@@ -2919,3 +2919,26 @@ ranks E1-E6; traces Revival/Endurance/Repel. Engine:
 - A6 Repel disarms only when a loss actually reaches Arlan; a fully shield-absorbed
   attack may leave it armed (raw "until he is attacked").
 - Full E0-E6/min-L10-L15/multi-wave matrix.
+
+## C08 - Asta (Harmony/Fire) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `100901`-`100904`, `100907`;
+ranks E1-E6; traces Sparks/Ignite/Constellation. Engine:
+`src/core/kits/harmony.ts` (`astaKit`). Regression: `asta.ts` 7/7.
+
+### Verified in this pass
+
+- Skill 5 hits (1 designated + 4 random, +1 at E1), Charging per distinct enemy
+  (+1 Fire-weak), cap 5.
+- Talent ATK per stack, first-turn retention / second-turn -3 (E6 -2), E2 skip after
+  Ult.
+- Ultimate SPD +50 for 2 turns; E4 ERR at ≥2 stacks; Ignite Fire DMG +18%; A2 Basic
+  Burn (50% of the Basic hit, 80% base chance).
+
+### Remaining gaps
+
+- `verify asta` keeps the pre-existing stale `asta_e1_present` / `asta_e1_locked`
+  cast-count requirements (engine 3 casts vs fixture 2); they fail on the baseline.
+- A2 Burn uses the post-mitigation Basic hit damage as its base; raw "50% of DMG
+  dealt" is ambiguous vs a 50% ATK scaling.
+- Full E0-E6/min-L10-L15/multi-wave matrix.
