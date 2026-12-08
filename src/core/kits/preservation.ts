@@ -341,7 +341,7 @@ export const fuxuanKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', scaleStat: 'hp', mult: mult('fuxuan', 'basic', lv.basic), toughDmg: 10, label: 'Novaburst' })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', scaleStat: 'hp', mult: mult('fuxuan', 'basic', lv.basic), toughDmg: 10, label: 'Novaburst' })
   },
 
   // Talent: HP Restore when Fu Xuan falls to ≤50% HP (also covered at hit-time in onAllyHit)

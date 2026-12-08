@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 — **Batch E (C30 Yukong, C31 Fu Xuan, C32 Yanqing, C33 Guinaifen, C34 Bailu)**.
+  Yukong/Fu Xuan Basic targets; Yanqing/Guinaifen/Bailu no new mismatch. Full suite
+  4162 cases, 0 unexpected.
 - 2026-12-09 — **Batch D (C25 Tingyun, C26 Luocha, C27 Jing Yuan, C28 Blade, C29 Sushang)**.
   Tingyun/Luocha/Jing Yuan/Blade Basic targets; Sushang no new mismatch. Luocha
   auto-Skill DoT-trigger gap noted. Full suite 4160 cases, 0 unexpected.
@@ -202,11 +205,11 @@ Update the status column only after the protocol's exit criteria are met.
 | C27 | Jing Yuan | Erudition/Thunder | 1 | rechecked 2026-12-09 |
 | C28 | Blade | Destruction/Wind | 1 | rechecked 2026-12-09 |
 | C29 | Sushang | The Hunt/Physical | 1 | core rechecked 2026-12-09 |
-| C30 | Yukong | Harmony/Imaginary | 1 | pass-1 (needs recheck) |
-| C31 | Fu Xuan | Preservation/Quantum | 1 | pass-1 (needs recheck) |
-| C32 | Yanqing | The Hunt/Ice | 1 | pass-1 (needs recheck) |
-| C33 | Guinaifen | Nihility/Fire | 1 | pass-1 (needs recheck) |
-| C34 | Bailu | Abundance/Thunder | 1 | pass-1 (needs recheck) |
+| C30 | Yukong | Harmony/Imaginary | 1 | rechecked 2026-12-09 |
+| C31 | Fu Xuan | Preservation/Quantum | 1 | rechecked 2026-12-09 |
+| C32 | Yanqing | The Hunt/Ice | 1 | core rechecked 2026-12-09 |
+| C33 | Guinaifen | Nihility/Fire | 1 | core rechecked 2026-12-09 |
+| C34 | Bailu | Abundance/Thunder | 1 | core rechecked 2026-12-09 |
 | C35 | Jingliu | Destruction/Ice | 1 | rechecked 2026-12-08 |
 | C36 | Dan Heng • Imbibitor Lunae | Destruction/Imaginary | 1 | pass-1 (needs recheck) |
 | C37 | Xueyi | Destruction/Quantum | 1 | pass-1 (needs recheck) |

@@ -32,5 +32,23 @@ export default (): Case[] => {
   cases.push(t.ok('On Fu Xuan death: Matrix/Knowledge/Misfortune are removed',
     !fx.buffs.some(b => b.id === 'fx_matrix') && !seele.buffs.some(b => b.id === 'fx_knowledge') && !seele.buffs.some(b => b.id === 'fx_ma')))
 
+  {
+    const tgt = prepareBattle({
+      team: [{ kitId: 'fuxuan', stats: { hp: 12000, atk: 1200, def: 800, spd: 100 } }],
+      enemy: { name: 'C31 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Quantum'], atk: 50 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    tgt.initBattle()
+    const tf = tgt.roster.find(u => u.kitId === 'fuxuan')!
+    const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+    tfoes[0].hp = 100_000
+    const tmark = tgt.logger.events.length
+    tgt.kits.get('fuxuan')!.perform(tgt, tf, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tf))
+    const basicTargets = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+      .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Novaburst').map(e => e.target)
+    cases.push(t.ok('Basic ATK hits the selected target',
+      basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')))
+  }
+
   return cases
 }

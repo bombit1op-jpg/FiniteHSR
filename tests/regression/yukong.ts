@@ -89,5 +89,22 @@ export default (): Case[] => {
     sim.gainEnergy(ally, 100)
     cases.push(t.eq('E2 resets after Yukong Ultimate', yk.energy, 55))
   }
+  {
+    const tgt = prepareBattle({
+      team: [{ kitId: 'yukong', stats: { hp: 5000, atk: 1200, def: 800, spd: 112 } }],
+      enemy: { name: 'C30 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Imaginary'], atk: 50 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    tgt.initBattle()
+    const tk = tgt.roster.find(u => u.kitId === 'yukong')!
+    const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+    tfoes[0].hp = 100_000
+    const tmark = tgt.logger.events.length
+    tgt.kits.get('yukong')!.perform(tgt, tk, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tk))
+    const basicTargets = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+      .filter(e => e.type === 'HIT_START' && (e.payload?.label === 'Arrowslinger' || e.payload?.label === 'Seven Layers, One Arrow')).map(e => e.target)
+    cases.push(t.ok('Basic ATK (+Talent) hits the selected target',
+      basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')))
+  }
   return cases
 }

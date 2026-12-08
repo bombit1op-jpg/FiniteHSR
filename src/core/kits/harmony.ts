@@ -510,7 +510,7 @@ export const yukongKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     if (!enemies.length) return
-    const t = enemies[0]
+    const t = manualTarget(sim, action, enemies[0])
     // 120701: the BASE Basic is a single hit; only when enhanced by Talent Seven Layers, One Arrow
     // (this turn's talent proc) is it dealt in 3 hits 20/20/60, plus the extra #1 hit.
     const talentFires = ((ctx.talentCd as number) ?? 0) === 0

@@ -3095,3 +3095,33 @@ Full suite after the batch: 4156 cases, 0 unexpected, 125 known failed.
   (`ult_a2` = 2); both values are 2, so no observable difference.
 
 Full suite after the batch: 4160 cases, 0 unexpected, 125 known failed.
+
+## Batch E - C30 Yukong / C31 Fu Xuan / C32 Yanqing / C33 Guinaifen / C34 Bailu - 2026-12-09
+
+### C30 Yukong
+- **Fixed**: Basic ATK (and the Talent's Seven Layers hit) ignored the selected
+  target. It now uses `manualTarget`; regression `yukong.ts` 19/19.
+- Roaring Bowstrings stack/skip/consumption, Ult CR/CD, A2/A4/A6 and E1/E2/E4/E6
+  verified.
+
+### C31 Fu Xuan
+- **Fixed**: Basic ATK ignored the selected target. It now uses `manualTarget`;
+  regression `fuxuan.ts` 5/5.
+- Matrix 65% pre-shield redirect, Knowledge MaxHP/CRIT, Misfortune mitigation,
+  Talent HP Restore charges, A2/A4, E2 revive-in-action, E4 energy and E6 HP-loss
+  tally verified.
+
+### C32 Yanqing
+- No new mismatch: Soulsteel Sync stats/loss-on-hit, Talent FUA 60% / Freeze,
+  E1 Svelte Saber, A2 Icing on the Kick (all Ice-weak enemies), E4/E6 verified.
+
+### C33 Guinaifen
+- No new mismatch: Skill/Basic Burn, E2 +40% while already Burning, Ult detonation
+  and Firekiss, A2/A4/A6, E1/E4/E6 verified.
+
+### C34 Bailu
+- No new mismatch: Skill heal + 2 random bounces with 15% falloff, Ult Invigoration
+  extend/apply, Talent heal-on-hit cap (+A4) and revive (E6 second), A2 overheal
+  MaxHP, A6 mitigation, E1/E2/E4 verified.
+
+Full suite after the batch: 4162 cases, 0 unexpected, 125 known failed.
