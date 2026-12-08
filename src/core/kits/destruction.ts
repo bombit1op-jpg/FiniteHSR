@@ -2429,14 +2429,12 @@ export const mydeiKit: KitDef = {
       rt.mydeiRevives = (rt.mydeiRevives as number) - 1
       rt.mydeiCharge = 0
       rt.godslaying = false
-      // A1 "Earth and Water": clears Charge, EXITS Vendetta, restores 50% Max HP (3× per battle).
-      rt.mydeiVendetta = false
-      sim.removeBuff(t, 'mydei_vend')
-      for (const e of sim.livingEnemiesOf(t)) sim.removeBuff(e, 'mydei_e2_def')
-      sim.announceState(t, 'Vendetta', false)
+      // Bonus Ability A1 "Earth and Water" overrides the base Talent line: during Vendetta a
+      // killing blow does NOT exit the stance (3× per battle). Charge still clears and HP is
+      // restored by 50% of the current (Vendetta) Max HP.
       const restore = Math.round(eff(t).hp * 0.5)
       sim.revive(t, restore, source ?? t)
-      sim.log(`Mydei (A1 Earth and Water): survives killing blow — exits Vendetta, Charge cleared, HP restored to ${restore} (revives left ${rt.mydeiRevives})`)
+      sim.log(`Mydei (A1 Earth and Water): survives killing blow — Vendetta continues, Charge cleared, HP restored to ${restore} (revives left ${rt.mydeiRevives})`)
       return dmg
     })
   },

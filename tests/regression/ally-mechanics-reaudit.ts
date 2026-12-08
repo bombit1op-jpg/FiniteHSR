@@ -540,7 +540,7 @@ export default (): Case[] => {
     const boss = sim.roster.find(x => x.side === 'enemy' && !x.dead)!
     const rt = sim.rt(m)
     sim.life.interceptLoss(m, m.hp + 1000, 'attack', boss)
-    cases.push(t.ok('C66.LIFE.001 A1 exits Vendetta on a killing blow', rt.mydeiVendetta === false && !hasBuff(m, 'mydei_vend'), `vendetta=${rt.mydeiVendetta}`))
+    cases.push(t.ok('C66.LIFE.001 A1 keeps Vendetta on a killing blow', rt.mydeiVendetta === true && !!hasBuff(m, 'mydei_vend'), `vendetta=${rt.mydeiVendetta}`))
     cases.push(t.ok('C66.LIFE.002 A1 clears Charge and restores 50% Max HP', rt.mydeiCharge === 0 && m.hp >= Math.round(m.maxHp * 0.49), `hp=${m.hp}/${m.maxHp} charge=${rt.mydeiCharge}`))
     cases.push(t.eq('C66.LIFE.003 A1 has 3 triggers per battle', rt.mydeiRevives, 2))
   }

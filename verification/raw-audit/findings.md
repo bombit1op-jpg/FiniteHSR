@@ -2294,7 +2294,9 @@ requirement rows are partially stale after the pulled auto-battle changes;
   5 vs 4, Ultimate 9 vs 6 hits, 305 vs 272.5 Energy) from the pulled
   auto-battle baseline; not re-baselined here.
 
-## C66 - Mydei (Destruction/Imaginary) - reaudited 2026-12-04
+## C66 - Mydei (Destruction/Imaginary) - reaudited 2026-12-04, rechecked 2026-12-08
+Second pass on 2026-12-08 followed the mandatory protocol: raw params for all skills and
+ranks, E0/E2/E4/E6 probes, HP/dispel/A1/lifetime, energy and action-advance edges.
 
 Raw sections: `hsr-data/characters.json` skills `140401`, `140402`, `140403`,
 `140404`, `140407`, `140409`, `140411`; ranks E1-E6; bonus Earth and Water /
@@ -2315,8 +2317,9 @@ Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
 - Talent `140404`: 1 Charge per 1% HP lost (cap 200); 100 -> Vendetta (heal
   25% at L10, Advance 100%, Max HP +50%, DEF 0); 150 Charge in Vendetta -> extra
   Godslayer (2x50% hits, E1 all enemies +30% primary).
-- A1 Earth and Water: a killing blow in Vendetta clears Charge, exits
-  Vendetta, and restores 50% Max HP; 3 times per battle.
+- A1 Earth and Water: a killing blow during Vendetta does **not** exit Vendetta
+  (bonus ability overrides the base Talent line), restores 50% current Max HP, clears
+  Charge; 3 times per battle.
 - A2 Thirty Tyrants: Crowd Control immunity in Vendetta.
 - A3 Bloodied Chiton: per 100 Max HP over 4000 -> CRIT Rate +1.2%, Charge
   from enemy DMG +2.5%, Incoming Healing +0.75% (cap 4000 excess).
@@ -2327,9 +2330,9 @@ Engine: `src/core/kits/destruction.ts` (`mydeiKit`), `src/core/battle.ts`
 
 ### Fixed
 
-- A1 now matches the raw Talent: on a killing blow Mydei clears Charge, **exits
-  Vendetta** (removing the Max-HP/DEF buff and E2 DEF-ignore), restores 50% Max
-  HP, with 3 triggers per battle.
+- A1 now follows the bonus ability, which overrides the base Talent line: on a
+  killing blow Mydei clears Charge, **keeps Vendetta** (so the Max-HP/DEF buff and
+  E2 DEF-ignore stay), restores 50% current Max HP, with 3 triggers per battle.
 - Skill `140402` and Enhanced Skill `140409` restore the raw flat **30 Energy**
   (`sp_base`); previously the HP cost (thousands of HP) was used as the Energy
   gain, which refilled most of the Ultimate gauge.

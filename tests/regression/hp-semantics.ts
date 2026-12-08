@@ -206,9 +206,9 @@ export default (): Case[] => {
     const from = s.logger.events.length
     const absorbed = s.interceptLoss(m, 5000, 'attack', enemyUnit)
     const e = after(s, from, 'REVIVAL')
-    cases.push(case_('P1.32.LIFE.001 Mydei A1 survives killing blow with 50% restore, exiting Vendetta',
+    cases.push(case_('P1.32.LIFE.001 Mydei A1 survives killing blow with 50% restore, keeping Vendetta',
       absorbed === 5000 && !m.dead && m.hp === Math.round(m.maxHp * 0.5) &&
-      s.rt(m).mydeiCharge === 0 && s.rt(m).mydeiVendetta === false &&
+      s.rt(m).mydeiCharge === 0 && s.rt(m).mydeiVendetta === true &&
       s.rt(m).mydeiRevives === 2 && e?.source === enemyUnit.name && pay(e).hp === m.hp,
       `absorbed=${absorbed} hp=${m.hp}/${m.maxHp} revives=${String(s.rt(m).mydeiRevives)} event=${JSON.stringify(pay(e))}`))
   }

@@ -65,6 +65,14 @@ After per-kit checks:
 - gear/set/cone hooks on the same event;
 - combat-log cards, attribution, icons, same-AV ordering.
 
+## Progress log
+
+- 2026-12-08 — **C66 Mydei** rechecked against raw. Fixed: flat 30 Energy on Skill/Enhanced
+  Skill; Vendetta classified as buff (negative DEF component no longer lets dispels remove
+  the +50% Max HP); Action Advance 100% before `ACTION_START` no longer queues a second
+  turn; A1 "Earth and Water" keeps Vendetta (bonus ability overrides the base Talent line)
+  and restores 50% current Max HP. Regression: `tests/regression/mydei.ts` 13 checks.
+
 ## Per-character checklist
 
 Manifest: `verification/raw-audit/manifest.json` (98 raw sections / 93 unique kits).
@@ -137,7 +145,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C63 | The Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
 | C64 | Aglaea | Remembrance/Thunder | 1 | pass-1 (needs recheck) |
 | C65 | Tribbie | Harmony/Quantum | 1 | pass-1 (needs recheck) |
-| C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-05 |
+| C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-08 |
 | C67 | Anaxa | Erudition/Wind | 1 | pending |
 | C68 | Cipher | Nihility/Quantum | 1 | pending |
 | C69 | Castorice | Remembrance/Quantum | 1 | pending |
