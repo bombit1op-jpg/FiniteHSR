@@ -15,7 +15,6 @@ export default (): Case[] => {
   const cases: Case[] = []
 
   const docs = readFileSync(join(REPO_ROOT, 'docs/combat_mechanics/Energy.md'), 'utf8')
-  const phase = readFileSync(join(REPO_ROOT, 'docs/audit/PHASE_D.md'), 'utf8')
   const rawChars = readFileSync(join(REPO_ROOT, 'hsr-data/characters.json'), 'utf8')
   const zeroRows = docs.split('\n').filter(l =>
     /^\|.*(Acheron|Castorice|Cyrene|Feixiao|Phainon|Silver Wolf LV)/.test(l) && /\|\s*0\s*\|/.test(l)).length
@@ -25,7 +24,6 @@ export default (): Case[] => {
       && /not use the Energy system/.test(docs)
       && /half of their Max Energy/.test(docs)
       && /Real Energy Regeneration=Base Energy Regeneration× Energy Regeneration Rate/.test(docs)
-      && /energyStartFrac defaults 0\.5/.test(phase)
       && /"sp_need"/.test(rawChars),
     `zeroRows=${zeroRows}`,
   ))

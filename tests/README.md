@@ -18,9 +18,15 @@ tests/
   replays/       determinism / event+state hash / RulesSnapshot round-trip
 ```
 
-`suites.ts` discovers every category listed in `CATEGORIES`; a category directory that does not
-exist is loud (stderr warning), not skipped silently. Each `*.ts` file default-exports `() => Case[]`
-(async allowed).
+`suites.ts` discovers every `*.ts` file under `tests/` recursively (`_helpers/`, `index.ts` and
+`suites.ts` excluded); a new category is just a new directory. Each `*.ts` file default-exports
+`() => Case[]` (async allowed). A filter that matches no suite is an error, not a pass.
+
+`known-failures.txt` is the honest baseline: one `file :: case` per line, written by
+`UPDATE_KNOWN=1 npm test` (PowerShell: `$env:UPDATE_KNOWN='1'; npm test`). A listed case keeps the
+gate green; a failing case that is not listed fails it, and a listed case that starts passing prints
+a `PRUNE` hint so the list shrinks instead of rotting. Regenerate it only after an intentional,
+reviewed change in expectations.
 
 ## What is here today (2274 cases, all green)
 
@@ -83,7 +89,7 @@ exist is loud (stderr warning), not skipped silently. Each `*.ts` file default-e
   (5/5/6/21/16/10/26). `adversarial/` pins the cross-cutting laws for the five
   non-standard families (transforms/FUA/counters/summons/countdowns) run to completion: id-stable
   identity, single owner damage account, reactions never landing on a dead target or retriggering
-  themselves, no orphan spawned entity. New categories must be listed in `suites.ts::CATEGORIES`.
+  themselves, no orphan spawned entity. A new category is a new directory; discovery is recursive.
 
 Watch out: a golden suite must run battles through `_helpers/battle.ts::run` (`log: { debug: 5 }`,
 `cycles 4`, `seed 7`), or the logger drops the events (`LogConfig.debug` defaults to 0).

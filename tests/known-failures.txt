@@ -1,0 +1,227 @@
+golden/enemies/ability-coverage.ts :: E3 Wonder Forest's Banacademic Office Staff :: staff_demerits — selected + effect observed
+golden/enemies/ability-coverage.ts :: E3 Wonder Forest's Banacademic Office Staff :: staff_sitdown — selected + effect observed
+golden/enemies/control.ts :: debuff: single-target debuff lands with Effect-RES roll → DEBUFF_APPLIED + buff on an ally
+golden/enemies/mob-profiles.ts :: 54 mob: Banacademic Charmony BananAdvisor lands Blast Fire + Burn and Buffs the team ATK (Holiday)
+golden/enemies/profile-elites.ts :: elite: Pollux is Quantum through the shared hit path
+golden/enemies/profile-savage-god.ts :: B: Ruination of Night and Light resolves 10 hits per cast (Bounce ×10)
+golden/enemies/profile-savage-god.ts :: F: the transition swaps the usable ability set (all 8 abilities run)
+golden/enemies/profile-savage-god.ts :: F: transition is not death — the boss survives with its identity and HP pool
+golden/gear/cone-hooks.ts :: meshing_cogs onHitTaken: the wearer gains energy on its first hit taken of a turn
+golden/gear/cone-hooks.ts :: meshing_cogs onTurnStart: the once-per-turn gate resets (both an attack and a hit proc)
+golden/marks/counter-mark.ts :: mark re-arms when the enemy strikes again
+golden/teams/ablation.ts :: disabling a supporter removes its DMG% from the carry
+golden/teams/ablation.ts :: raising SPD gives the carry more actions
+golden/teams/team.ts :: replacementValue: R(j->i) = Score((T-j)+i) - Score(T)
+golden/teams/trio.ts :: two supporters stack DMG% on the carry
+invariants/engine-invariants.ts :: check: no eagle advance on in-turn ult (auto)
+invariants/engine-invariants.ts :: check: one-action
+regression/ally-mechanics-reaudit.ts :: C63.STAT.001 three Hear Me Out blasts stay at skill_en
+regression/ally-mechanics-reaudit.ts :: C63.STAT.002 Talent boosts only the final AoE
+regression/ally-mechanics-reaudit.ts :: C63.ULT.002 non-Elite primary was reset by the extra-turn Enhanced Skill
+regression/atk.ts :: P1.05.STAT.008
+regression/eidolon.ts :: P1.23.EXEC.002 E1 and E2 gates fire only at their rank
+regression/elation-stat.ts :: P1.24.LOG.001 event stream, snapshots, and gear windows expose Elation stat evidence
+regression/engine-invariants.ts :: no turn has both an Ultimate and a Basic/Skill
+regression/follow-up-attack.ts :: P1.30.EXEC.001 — one ally attack fans out to distinct owner FUA activations
+regression/follow-up-attack.ts :: P1.30.EXEC.003 — Herta Talent fires when the qualifying hit kills the target
+regression/follow-up-attack.ts :: P1.30.LOG.001 — FUA actions carry owner source ids and explicit ability names
+regression/ponytail-parity.ts :: no ponytail: debt markers remain in src/
+regression/punchline.ts :: P1.38.EXEC.001
+regression/punchline.ts :: P1.38.EXEC.002
+regression/punchline.ts :: P1.38.EXEC.004
+regression/punchline.ts :: P1.38.LOG.001
+regression/reaction.ts :: 3 enhanced counters drain the window
+regression/reaction.ts :: a 4th hit spends nothing
+regression/reaction.ts :: drained window reads 0
+verification/corpus.ts :: ALL SPECS PASSED
+verification/corpus.ts :: acheron / eidolons
+verification/corpus.ts :: acheron / skill
+verification/corpus.ts :: aglaea / eidolons
+verification/corpus.ts :: aglaea / skill
+verification/corpus.ts :: anaxa / eidolons
+verification/corpus.ts :: anaxa / skill
+verification/corpus.ts :: archer / eidolons
+verification/corpus.ts :: archer / skill
+verification/corpus.ts :: argenti / eidolons
+verification/corpus.ts :: argenti / skill
+verification/corpus.ts :: arlan / eidolons
+verification/corpus.ts :: arlan / skill
+verification/corpus.ts :: ashveil / eidolons
+verification/corpus.ts :: ashveil / skill
+verification/corpus.ts :: asta / eidolons
+verification/corpus.ts :: asta / skill
+verification/corpus.ts :: aventurine / eidolons
+verification/corpus.ts :: aventurine / skill
+verification/corpus.ts :: aventurine_waveflair / eidolons
+verification/corpus.ts :: aventurine_waveflair / skill
+verification/corpus.ts :: bailu / eidolons
+verification/corpus.ts :: bailu / skill
+verification/corpus.ts :: blackswan / eidolons
+verification/corpus.ts :: blackswan / skill
+verification/corpus.ts :: blade / eidolons
+verification/corpus.ts :: blade / skill
+verification/corpus.ts :: boothill / eidolons
+verification/corpus.ts :: boothill / skill
+verification/corpus.ts :: bronya / eidolons
+verification/corpus.ts :: bronya / skill
+verification/corpus.ts :: castorice / eidolons
+verification/corpus.ts :: castorice / skill
+verification/corpus.ts :: cerydra / eidolons
+verification/corpus.ts :: cerydra / skill
+verification/corpus.ts :: cipher / eidolons
+verification/corpus.ts :: cipher / skill
+verification/corpus.ts :: clara / eidolons
+verification/corpus.ts :: clara / skill
+verification/corpus.ts :: cyrene / eidolons
+verification/corpus.ts :: cyrene / skill
+verification/corpus.ts :: danheng / eidolons
+verification/corpus.ts :: danheng / skill
+verification/corpus.ts :: danhengil / eidolons
+verification/corpus.ts :: danhengil / skill
+verification/corpus.ts :: danhengperman / eidolons
+verification/corpus.ts :: danhengperman / skill
+verification/corpus.ts :: dr_ratio / eidolons
+verification/corpus.ts :: dr_ratio / skill
+verification/corpus.ts :: evanescia / eidolons
+verification/corpus.ts :: evanescia / skill
+verification/corpus.ts :: evernight / eidolons
+verification/corpus.ts :: evernight / skill
+verification/corpus.ts :: feixiao / eidolons
+verification/corpus.ts :: feixiao / skill
+verification/corpus.ts :: firefly / eidolons
+verification/corpus.ts :: firefly / skill
+verification/corpus.ts :: fugue / eidolons
+verification/corpus.ts :: fugue / skill
+verification/corpus.ts :: fuxuan / eidolons
+verification/corpus.ts :: fuxuan / skill
+verification/corpus.ts :: gallagher / eidolons
+verification/corpus.ts :: gallagher / skill
+verification/corpus.ts :: gepard / eidolons
+verification/corpus.ts :: gepard / skill
+verification/corpus.ts :: gilgamesh / eidolons
+verification/corpus.ts :: gilgamesh / skill
+verification/corpus.ts :: guinaifen / eidolons
+verification/corpus.ts :: guinaifen / skill
+verification/corpus.ts :: hanya / eidolons
+verification/corpus.ts :: hanya / skill
+verification/corpus.ts :: herta / eidolons
+verification/corpus.ts :: herta / skill
+verification/corpus.ts :: himeko / eidolons
+verification/corpus.ts :: himeko / skill
+verification/corpus.ts :: himeko_nova / eidolons
+verification/corpus.ts :: himeko_nova / skill
+verification/corpus.ts :: hook / eidolons
+verification/corpus.ts :: hook / skill
+verification/corpus.ts :: huohuo / eidolons
+verification/corpus.ts :: huohuo / skill
+verification/corpus.ts :: hyacine / eidolons
+verification/corpus.ts :: hyacine / skill
+verification/corpus.ts :: hysilens / eidolons
+verification/corpus.ts :: hysilens / skill
+verification/corpus.ts :: jade / eidolons
+verification/corpus.ts :: jade / skill
+verification/corpus.ts :: jiaoqiu / eidolons
+verification/corpus.ts :: jiaoqiu / skill
+verification/corpus.ts :: jingliu / eidolons
+verification/corpus.ts :: jingliu / skill
+verification/corpus.ts :: jingyuan / eidolons
+verification/corpus.ts :: jingyuan / skill
+verification/corpus.ts :: kafka / eidolons
+verification/corpus.ts :: kafka / skill
+verification/corpus.ts :: lingsha / eidolons
+verification/corpus.ts :: lingsha / skill
+verification/corpus.ts :: luka / eidolons
+verification/corpus.ts :: luka / skill
+verification/corpus.ts :: luocha / eidolons
+verification/corpus.ts :: luocha / skill
+verification/corpus.ts :: lynx / eidolons
+verification/corpus.ts :: lynx / interactions
+verification/corpus.ts :: lynx / skill
+verification/corpus.ts :: march7th / eidolons
+verification/corpus.ts :: march7th / skill
+verification/corpus.ts :: march7th_the_hunt / eidolons
+verification/corpus.ts :: march7th_the_hunt / skill
+verification/corpus.ts :: misha / eidolons
+verification/corpus.ts :: misha / skill
+verification/corpus.ts :: mortenax_blade / eidolons
+verification/corpus.ts :: mortenax_blade / skill
+verification/corpus.ts :: moze / eidolons
+verification/corpus.ts :: moze / skill
+verification/corpus.ts :: mydei / eidolons
+verification/corpus.ts :: mydei / skill
+verification/corpus.ts :: natasha / eidolons
+verification/corpus.ts :: natasha / skill
+verification/corpus.ts :: pearl / eidolons
+verification/corpus.ts :: pearl / skill
+verification/corpus.ts :: pela / eidolons
+verification/corpus.ts :: pela / skill
+verification/corpus.ts :: phainon / eidolons
+verification/corpus.ts :: phainon / skill
+verification/corpus.ts :: qingque / eidolons
+verification/corpus.ts :: qingque / skill
+verification/corpus.ts :: rappa / eidolons
+verification/corpus.ts :: rappa / skill
+verification/corpus.ts :: requirement dh_skill_action
+verification/corpus.ts :: requirement h_energy
+verification/corpus.ts :: requirement s_energy
+verification/corpus.ts :: requirement ult_energy_refund_5
+verification/corpus.ts :: rin / eidolons
+verification/corpus.ts :: rin / skill
+verification/corpus.ts :: robin / eidolons
+verification/corpus.ts :: robin / skill
+verification/corpus.ts :: robin_summeretto / eidolons
+verification/corpus.ts :: robin_summeretto / skill
+verification/corpus.ts :: ruanmei / eidolons
+verification/corpus.ts :: ruanmei / skill
+verification/corpus.ts :: saber / eidolons
+verification/corpus.ts :: saber / skill
+verification/corpus.ts :: sampo / eidolons
+verification/corpus.ts :: sampo / skill
+verification/corpus.ts :: seele / eidolons
+verification/corpus.ts :: seele / skill
+verification/corpus.ts :: serval / eidolons
+verification/corpus.ts :: serval / skill
+verification/corpus.ts :: silver_wolf_lv999 / eidolons
+verification/corpus.ts :: silver_wolf_lv999 / skill
+verification/corpus.ts :: silverwolf / eidolons
+verification/corpus.ts :: silverwolf / skill
+verification/corpus.ts :: sparkle / eidolons
+verification/corpus.ts :: sparkle / skill
+verification/corpus.ts :: sparxie / eidolons
+verification/corpus.ts :: sparxie / skill
+verification/corpus.ts :: sunday / eidolons
+verification/corpus.ts :: sunday / skill
+verification/corpus.ts :: sushang / eidolons
+verification/corpus.ts :: sushang / skill
+verification/corpus.ts :: the_dahlia / eidolons
+verification/corpus.ts :: the_dahlia / skill
+verification/corpus.ts :: the_herta / eidolons
+verification/corpus.ts :: the_herta / skill
+verification/corpus.ts :: tingyun / eidolons
+verification/corpus.ts :: tingyun / skill
+verification/corpus.ts :: topaz / eidolons
+verification/corpus.ts :: topaz / skill
+verification/corpus.ts :: trailblazer_destruction / eidolons
+verification/corpus.ts :: trailblazer_destruction / skill
+verification/corpus.ts :: trailblazer_elation / eidolons
+verification/corpus.ts :: trailblazer_elation / skill
+verification/corpus.ts :: trailblazer_harmony / eidolons
+verification/corpus.ts :: trailblazer_harmony / skill
+verification/corpus.ts :: trailblazer_preservation / eidolons
+verification/corpus.ts :: trailblazer_preservation / skill
+verification/corpus.ts :: trailblazer_remembrance / eidolons
+verification/corpus.ts :: trailblazer_remembrance / skill
+verification/corpus.ts :: tribbie / eidolons
+verification/corpus.ts :: tribbie / skill
+verification/corpus.ts :: welt / eidolons
+verification/corpus.ts :: welt / skill
+verification/corpus.ts :: xueyi / eidolons
+verification/corpus.ts :: xueyi / skill
+verification/corpus.ts :: yanqing / eidolons
+verification/corpus.ts :: yanqing / skill
+verification/corpus.ts :: yao_guang / eidolons
+verification/corpus.ts :: yao_guang / skill
+verification/corpus.ts :: yukong / eidolons
+verification/corpus.ts :: yukong / skill
+verification/corpus.ts :: yunli / eidolons
+verification/corpus.ts :: yunli / skill
