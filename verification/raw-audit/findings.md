@@ -2548,3 +2548,25 @@ Engine: `src/core/kits/nihility.ts` (`cipherKit`). Regression: `cipher.ts` 27/27
 
 - Full E0/E1/E2/E4/E6 matrix, memosprite damage as an ally target, mid-wave
   Patron replacement and A0 SPD boundary re-evaluation still need the full pass.
+
+## C71 - Hyacine (Remembrance/Wind) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `140901`, `140902`, `140903`,
+`140904`, `140906`, `140907`; ranks E1-E6; bonus Gloomy Grin/Stormy
+Caress/Tempestuous Halt; memosprite Little Ica `1140901`, `1140903`,
+`1140905`, `1140906`.
+Engine: `src/core/kits/remembrance.ts` (`hyacineKit`). Regression:
+`hyacine.ts` 4/4.
+
+### Verified in this pass
+
+- Skill/Ultimate heal split (allies vs Little Ica), summon and A2 team dispel.
+- Little Ica is immune to debuffs, 0 SPD and off the action order.
+- After Rain Max HP: base 30% + 600, E1 additional 50%.
+- E2 ally HP-loss SPD, E4 Tempestuous CRIT DMG, E6 Ica RES PEN and talent stack.
+
+### Remaining gaps
+
+- Full E0/E1/E4/E6, Ica auto-Rainclouds extra-turn timing, healing tally
+  overflow, After Rain refreshes and multi-wave Ica lifecycle still need the
+  full protocol matrix.

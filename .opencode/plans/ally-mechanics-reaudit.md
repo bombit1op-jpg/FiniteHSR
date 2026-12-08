@@ -67,6 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C71 Hyacine** core recheck: no new engine mismatch; pinned Ica
+  debuff immunity and After Rain +50% E1 Max HP. Full Ica/After Rain matrix remains.
 - 2026-12-08 — **C68 Cipher** core recheck: no new engine mismatch; 27-case
   regression covers Patron/tally/Ultimate/E1-E6. Full E0-E6/mid-wave matrix remains.
 - 2026-12-08 — **C67 Anaxa** core recheck. Fixed the Talent extra Skill fallback
@@ -188,7 +190,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C68 | Cipher | Nihility/Quantum | 1 | core rechecked 2026-12-08 |
 | C69 | Castorice | Remembrance/Quantum | 1 | core rechecked 2026-12-08 |
 | C70 | Phainon | Destruction/Physical | 1 | core rechecked 2026-12-08 |
-| C71 | Hyacine | Remembrance/Wind | 1 | pending |
+| C71 | Hyacine | Remembrance/Wind | 1 | core rechecked 2026-12-08 |
 | C72 | Hysilens | Nihility/Physical | 1 | core rechecked 2026-12-08 |
 | C73 | Cerydra | Harmony/Wind | 1 | pending |
 | C74 | Evernight | Remembrance/Ice | 1 | core rechecked 2026-12-08 |
