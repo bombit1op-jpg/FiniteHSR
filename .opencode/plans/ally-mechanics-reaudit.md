@@ -67,6 +67,14 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C65 Tribbie** core recheck: no new engine mismatch; pinned Zone
+  Additional DMG one-per-target-hit (+E2 second instance) and the Talent once-per-character
+  gate. E1 total-attack True DMG and A6 per-hit wording remain documented gaps.
+- 2026-12-08 — **C55 Robin** rechecked. Concerto now grants Robin `controlRes:1`
+  (CC immunity); regression pins one Additional DMG and one Talent Energy per ally attack.
+- 2026-12-08 — **C61 Rappa** rechecked. Enhanced Basic now uses the raw 3-hit shape:
+  first two main+adjacent hits, third all-enemy hit, separate Toughness events and
+  5+5+10 Energy. Regression: `rappa.ts` 5 checks.
 - 2026-12-08 — **C56 Firefly** core recheck: no new engine mismatch; pinned normal
   Skill (40% HP cost, 60% Max-Energy restore, 25% pending advance) and removed a stale
   findings gap. Regression: `firefly.ts` 8 checks.
@@ -143,17 +151,17 @@ Update the status column only after the protocol's exit criteria are met.
 | C52 | Sparkle | Harmony/Quantum | 1 | pass-1 (needs recheck) |
 | C53 | Black Swan | Nihility/Wind | 1 | pass-1 (needs recheck) |
 | C54 | Acheron | Nihility/Thunder | 1 | pass-1 (needs recheck) |
-| C55 | Robin | Harmony/Physical | 1 | pass-1 (needs recheck) |
+| C55 | Robin | Harmony/Physical | 1 | rechecked 2026-12-08 |
 | C56 | Firefly | Destruction/Fire | 1 | rechecked 2026-12-08 |
 | C57 | Misha | Destruction/Ice | 1 | pass-1 (needs recheck) |
 | C58 | Sunday | Harmony/Imaginary | 1 | pass-1 (needs recheck) |
 | C59 | Jade | Erudition/Quantum | 1 | pass-1 (needs recheck) |
 | C60 | Boothill | The Hunt/Physical | 1 | pass-1 (needs recheck) |
-| C61 | Rappa | Erudition/Imaginary | 1 | pass-1 (needs recheck) |
+| C61 | Rappa | Erudition/Imaginary | 1 | rechecked 2026-12-08 |
 | C62 | The Dahlia | Nihility/Fire | 1 | pass-1 (needs recheck) |
 | C63 | The Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
 | C64 | Aglaea | Remembrance/Thunder | 1 | rechecked 2026-12-08 |
-| C65 | Tribbie | Harmony/Quantum | 1 | pass-1 (needs recheck) |
+| C65 | Tribbie | Harmony/Quantum | 1 | rechecked 2026-12-08 |
 | C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-08 |
 | C67 | Anaxa | Erudition/Wind | 1 | pending |
 | C68 | Cipher | Nihility/Quantum | 1 | pending |

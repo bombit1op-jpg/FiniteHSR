@@ -1368,15 +1368,15 @@ export const rappaKit: KitDef = {
     if (!primary) return
 
     if ((rt.ink as number) > 0) {
-      // Enhanced Basic Ningu: Demonbane Petalblade — Blast, 3 hits flattened to one
-      // main+adj pair; the third all-enemy hit is documented as a remaining gap.
-      const e2Hits = (rt.e2SealHits as number) ?? 0
-      const mainTough = eid >= 2 && e2Hits < 2 ? 45 : 30
-      if (eid >= 2) rt.e2SealHits = e2Hits + 1
+      // Enhanced Basic Ningu: Demonbane Petalblade — first 2 hits main+adj, 3rd hit all enemies.
+      const mainTough = eid >= 2 ? 45 : 30 // E2: +50% toughness on the first two designated hits
       const wasBroken = primary.broken
-      sim.hitBlast(u, primary,
-        { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en', lv.basic), toughDmg: mainTough, label: 'Ningu: Demonbane Petalblade' },
-        { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en_a2', lv.basic), toughDmg: 15, label: 'Ningu: Demonbane Petalblade (adj)' })
+      for (let i = 0; i < 2; i++) {
+        sim.hitBlast(u, primary,
+          { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en', lv.basic), toughDmg: mainTough, label: 'Ningu: Demonbane Petalblade' },
+          { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en_a2', lv.basic), toughDmg: 15, label: 'Ningu: Demonbane Petalblade (adj)' })
+      }
+      sim.hitAoe(u, { type: 'basic', elem: 'Imaginary', mult: mult('rappa', 'basic_en_a3', lv.basic), toughDmg: 30, label: 'Ningu: Demonbane Petalblade (3rd)' })
       sim.gainEnergy(u, 20) // 5 + 5 + 10 per hit
       rt.ink = (rt.ink as number) - 1
       // 3rd hit triggers the Talent, then E6 refunds 5 Charge

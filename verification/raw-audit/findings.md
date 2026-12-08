@@ -1796,7 +1796,7 @@ Engine: `src/core/kits/nihility.ts` (`acheronKit`). Verification:
   state the exact turn ownership.
 - Technique’s overworld instant-kill / no-enemy clause is not modeled.
 
-## C55 — Robin (Harmony/Physical) — reaudited 2026-12-04
+## C55 - Robin (Harmony/Physical) - reaudited 2026-12-04, rechecked 2026-12-08
 
 Raw sections: `hsr-data/characters.json` skills `130901`, `130902`, `130903`,
 `130904`, `130906`, `130907`; ranks E1–E6; bonus Coloratura
@@ -1819,6 +1819,7 @@ Engine: `src/core/kits/harmony.ts` (`robinKit`). Verification:
   Effect RES `50%`; E6 first 8 Additional DMG procs gain `+450%` CRIT DMG.
 
 ### Fixed
+- Concerto now gives Robin `controlRes:1` (Crowd Control immunity); regression also pins one Additional DMG and one Talent Energy per ally attack, not per hit.
 
 - Basic now uses `manualTarget` instead of always lowest-HP enemy.
 
@@ -1826,7 +1827,6 @@ Engine: `src/core/kits/harmony.ts` (`robinKit`). Verification:
 
 - Concerto Additional DMG uses the first hit’s target for a multi-target attack
   rather than a random enemy hit by that attack.
-- Robin’s Concerto CC immunity is a no-op because the sim has no ally CC state
   to suppress.
 - Technique’s overworld dimension/taunt behavior is not modeled; only the
   per-wave Energy is applied.
@@ -2062,15 +2062,15 @@ boothill` is affected by the pulled baseline's stale action/energy fixtures.
 - `verify boothill` action counts remain stale after the pulled auto-battle
   changes; targeted aggro/state regressions pass.
 
-## C61 - Rappa (Erudition/Imaginary) - reaudited 2026-12-04
+## C61 - Rappa (Erudition/Imaginary) - reaudited 2026-12-04, rechecked 2026-12-08
 
 Raw sections: `hsr-data/characters.json` skills `131701`, `131702`, `131703`,
 `131704`, `131706`, `131707`, `131708`, `131710`, `131712`, `131718`; ranks
 E1-E6; bonus Sky High, Sea Echo, Withered Leaf.
 
 Engine: `src/core/kits/erudition.ts` (`rappaKit`), `src/core/progression.ts`,
-`src/core/battle.ts` (level caps). `verify rappa` remains stale after the pulled
-auto-battle changes.
+`src/core/battle.ts` (level caps). Regression: `rappa.ts` 5/5. `verify rappa`
+remains stale after the pulled auto-battle changes.
 
 ### Raw -> engine
 
@@ -2091,12 +2091,12 @@ auto-battle changes.
   selecting the lowest-HP enemy.
 - E2 primary-Toughness boost is now limited to the first two Enhanced Basics of
   each Sealform and uses the raw `+50%` (30 -> 45), not a permanent `+10`.
+- Enhanced Basic now models the raw 3-hit shape: two main+adjacent hits followed
+  by an all-enemy third hit, with separate Toughness events and `5+5+10` Energy.
 - Added Rappa level caps: Basic 10, Skill/Ultimate/Talent 15.
 
 ### Remaining gaps
 
-- Enhanced Basic is still flattened into one main+adjacent Blast hit; the raw
-  third all-enemy hit and its separate Toughness event are not modeled.
 - A2 Sea Echo checks the target's broken state before the hit; break-on-hit
   ordering is not independently verified.
 - `verify rappa` action/damage rows predate the pulled auto-battle changes and
@@ -2256,7 +2256,7 @@ Engine: `src/core/kits/remembrance.ts` (`aglaeaKit`). `verify aglaea` 61/61;
 - Retention of one SPD stack (A2) is tracked on Aglaea's runtime and reapplied
   on re-summon, but there is no separate per-GM stack entity for traces/logs.
 
-## C65 - Tribbie (Harmony/Quantum) - reaudited 2026-12-04
+## C65 - Tribbie (Harmony/Quantum) - reaudited 2026-12-04, rechecked 2026-12-08
 
 Raw sections: `hsr-data/characters.json` skills `140301`, `140302`, `140303`,
 `140304`, `140306`, `140307`; ranks E1-E6; bonus Lamb Outside the Wall... /
@@ -2264,7 +2264,7 @@ Glass Ball with Wings! / Pebble at Crossroads?.
 
 Engine: `src/core/kits/harmony.ts` (`tribbieKit`). `verify tribbie`
 requirement rows are partially stale after the pulled auto-battle changes;
-`tests/regression/tribbie.ts` 2/2.
+`tests/regression/tribbie.ts` 4/4.
 
 ### Raw -> engine
 
@@ -2289,6 +2289,8 @@ requirement rows are partially stale after the pulled auto-battle changes;
   enemy.
 - The Zone Max-HP buff is labeled `Glass Ball with Wings!` (it was carrying
   the A1 name).
+- Regression pins Zone Additional DMG to one instance per target hit (two with
+  E2) and the Talent FUA once-per-character gate.
 
 ### Remaining gaps
 

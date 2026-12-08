@@ -2046,6 +2046,8 @@ function concertoBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
         { stat: 'atkFlat', value: atkShare },
         // A4 Impromptu Flourish: allies' Follow-Up ATK CRIT DMG +25%
         { stat: 'critDmg:fua', value: 0.25 },
+        // Base Ultimate: Robin is immune to Crowd Control while in Concerto.
+        ...(a.id === u.id ? [{ stat: 'controlRes' as const, value: 1 }] : []),
         ...(eid >= 1 ? [{ stat: 'resPenAll' as const, value: 0.24 }] : []),
         ...(eid >= 2 ? [{ stat: 'spdPct' as const, value: 0.16 }] : []),
         // E4 Raindrop Key: Effect RES +50% (CC-dispel itself is a no-op — sim has no ally CC)
