@@ -67,6 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C09 Herta** core recheck: no new engine mismatch; Skill/Talent/Icing/
+  E1-E6 hold. Stale `ht_*` counts remain; E4-after-FUA wording gap noted.
 - 2026-12-08 — **C08 Asta** core recheck: no new engine mismatch; Charging/Talent/E1-E6,
   Ignite and A2 Burn verified. Stale `asta_e1_*` cast counts remain.
 - 2026-12-08 — **C07 Arlan** core recheck: no new engine mismatch; Skill floor/E1-E6/A2/A4/A6
@@ -164,7 +166,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C06 | Silver Wolf | Nihility/Quantum | 1 | rechecked 2026-12-08 |
 | C07 | Arlan | Destruction/Thunder | 1 | core rechecked 2026-12-08 |
 | C08 | Asta | Harmony/Fire | 1 | core rechecked 2026-12-08 |
-| C09 | Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
+| C09 | Herta | Erudition/Ice | 1 | core rechecked 2026-12-08 |
 | C10 | Saber | Destruction/Wind | 1 | pass-1 (needs recheck) |
 | C11 | Archer | The Hunt/Quantum | 1 | pass-1 (needs recheck) |
 | C12 | Bronya | Harmony/Wind | 1 | pass-1 (needs recheck) |

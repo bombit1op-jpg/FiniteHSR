@@ -2942,3 +2942,28 @@ ranks E1-E6; traces Sparks/Ignite/Constellation. Engine:
 - A2 Burn uses the post-mitigation Basic hit damage as its base; raw "50% of DMG
   dealt" is ambiguous vs a 50% ATK scaling.
 - Full E0-E6/min-L10-L15/multi-wave matrix.
+
+## C09 - Herta (Erudition/Ice) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `101301`-`101304`, `101307`;
+ranks E1-E6; traces Efficiency/Puppet/Icing. Engine:
+`src/core/kits/erudition.ts` (`hertaKit`). Regression: `herta.ts` 7/7.
+
+### Verified in this pass
+
+- Skill 100% AoE + conditional 20% (>=50% HP) and the Efficiency trace boost;
+  2-hit split; Basic E1 additional 40% at <=50% HP.
+- Ult Icing +20% vs Frozen (per-target transient), E6 ATK +25% 1t.
+- Talent FUA only on the HP crossing to <=50%, once per attack, +5 Energy; E2 CRIT
+  stacks, E4 DMG buff; Technique ATK +40% 3t; A2 Puppet 35% CC RES.
+
+### Remaining gaps
+
+- `verify herta` keeps pre-existing stale count/energy requirements
+  (`ht_skill_hits`, `ht_energy_total`, `ht_energy_total_lowhp`,
+  `ht_skill_mult_unboosted`); they fail on the baseline.
+- E4's +10% is applied after the triggering FUA, so the FUA itself does not benefit
+  (raw wording "when Talent is triggered" is ambiguous).
+- Efficiency's +25% is additive to the 20% Skill boost (45% total); the raw does not
+  state additive vs multiplicative.
+- Full E0-E6/min-L10-L15/multi-wave matrix.
