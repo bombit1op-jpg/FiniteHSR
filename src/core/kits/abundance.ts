@@ -224,8 +224,10 @@ function divineProc(sim: SimApi, hh: Unit, ally: Unit): void {
   let lowest: Unit | null = null
   for (const a of others) if (!lowest || a.hp / a.maxHp < lowest.hp / lowest.maxHp) lowest = a
   if (lowest) healWithE6(sim, hh, lowest, talentHeal(sim, hh, lv, lowest, eid), eid)
-  for (const a of others) {
-    if (a.hp <= a.maxHp * 0.5) healWithE6(sim, hh, a, talentHeal(sim, hh, lv, a, eid), eid)
+  // Raw: "restores HP for every ally with a current HP percentage at or below 50%" —
+  // this includes the triggering ally and the lowest-HP ally, so they can receive a second heal.
+  for (const a of sim.allies('ally')) {
+    if (a.kind === 'char' && !a.dead && a.hp <= a.maxHp * 0.5) healWithE6(sim, hh, a, talentHeal(sim, hh, lv, a, eid), eid)
   }
   // The 6-use limit applies to the debuff dispel, not to the healing itself.
   if (triggers < maxTriggers) {

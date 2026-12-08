@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C39 HuoHuo** rechecked. Fixed the Talent's `≤50%` clause: it now
+  includes the triggering ally and lowest-HP ally, so they can receive the second heal.
+  Regression: `huohuo.ts` 10 checks.
 - 2026-12-08 — **C64 Aglaea** rechecked. Fixed per-hit multiplication of Seam Stitch
   Additional DMG, E1 energy and E4 SPD stacks; Garmentmaker death now ends Supreme and
   clears the countdown. Regression: `tests/regression/aglaea.ts` 14 checks.
@@ -121,7 +124,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C36 | Dan Heng • Imbibitor Lunae | Destruction/Imaginary | 1 | pass-1 (needs recheck) |
 | C37 | Xueyi | Destruction/Quantum | 1 | pass-1 (needs recheck) |
 | C38 | Hanya | Harmony/Physical | 1 | pass-1 (needs recheck) |
-| C39 | Huohuo | Abundance/Wind | 1 | pass-1 (needs recheck) |
+| C39 | Huohuo | Abundance/Wind | 1 | rechecked 2026-12-08 |
 | C40 | Jiaoqiu | Nihility/Fire | 1 | pass-1 (needs recheck) |
 | C41 | Feixiao | The Hunt/Wind | 1 | pass-1 (needs recheck) |
 | C42 | Yunli | Destruction/Physical | 1 | pass-1 (needs recheck) |

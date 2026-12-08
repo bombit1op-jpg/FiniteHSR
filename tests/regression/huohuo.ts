@@ -31,6 +31,14 @@ export default (): Case[] => {
   const startHeals = (sim.logger.events as any[]).slice(startMark).filter(e => e.type === 'HEAL_APPLIED' && e.sourceId === hh.id)
   cases.push(t.ok('Talent heals at an ally turn start with battle-start Divine Provision', startHeals.length > 0, `heals=${startHeals.length}`))
 
+  // Raw AoE clause includes the triggering ally: if still ≤50% after the first heal, it heals again.
+  seele.hp = Math.floor(seele.maxHp * 0.2)
+  const aoemark = sim.logger.events.length
+  sim.fireAllyTurnStart(seele)
+  const seeleHeals = (sim.logger.events as any[]).slice(aoemark)
+    .filter(e => e.type === 'HEAL_APPLIED' && e.sourceId === hh.id && e.targetId === seele.id)
+  cases.push(t.ok('Talent ≤50% AoE also heals the triggering ally', seeleHeals.length >= 2, `heals=${seeleHeals.length}`))
+
   // Basic is HP-scaled (scaleStat 'hp'), never ATK
   const mark = sim.logger.events.length
   kit.perform(sim, hh, { kind: 'basic' }, sim.rt(hh))

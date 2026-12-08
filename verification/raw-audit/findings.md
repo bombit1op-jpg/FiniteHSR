@@ -1118,14 +1118,14 @@ found for Hanya; behavior is covered indirectly by multi-kit fixtures.
 - Raw “once per turn” for E1 is interpreted as Hanya's own turn (`advThisTurn`
   reset in `onTurnStart`); the source does not explicitly say whose turn.
 
-## C39 — Huohuo (Abundance/Wind) — reaudited 2026-12-04
+## C39 - Huohuo (Abundance/Wind) - reaudited 2026-12-04, rechecked 2026-12-08
 
 Raw sections: `hsr-data/characters.json` skills `1121701`, `1121702`, `1121703`,
 `1121704`, `1121706`, `1121707`; ranks E1–E6; bonus Fearful to Act/The Cursed
 One/Stress Reaction to Horror.
 
 Engine: `src/core/kits/abundance.ts` (`huohuoKit`). Regression: `huohuo.ts`
-(9/9).
+(10/10).
 
 ### Raw → engine
 
@@ -1147,6 +1147,7 @@ Engine: `src/core/kits/abundance.ts` (`huohuoKit`). Regression: `huohuo.ts`
   Max Energy `≥160` during the Ultimate.
 
 ### Fixed
+- Talent's 50% HP clause now includes the triggering ally (and the lowest-HP ally), so they can receive the second heal.
 
 - Skill did not honor the action target: it always selected the lowest-HP ally.
   It now uses `manualTarget(action, lowestHP)` so Auto-Battle/UI target choice
