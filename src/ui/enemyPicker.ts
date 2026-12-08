@@ -156,6 +156,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       const info = el('div', 'enemyPickInfo')
       const name = el('div', 'enemyPickName')
       name.textContent = variant.title
+      name.title = variant.title
       const meta = el('div', 'enemyPickMeta')
       const elemIcon = iconNode(elemIconUrl ? elemIconUrl(variant.weaknesses[0] ?? 'Physical') : undefined, variant.weaknesses[0] ?? 'Physical', {
         cls: 'miniIcon', size: 14, fit: 'contain', fallbackText: safeInitial(variant.weaknesses[0]), tint: '#7fb3ff', title: variant.weaknesses[0] ?? 'Physical'
@@ -192,7 +193,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
 
     if (!grid.childElementCount) {
       const empty = el('em', 'dim')
-      empty.textContent = 'Нет противников под фильтр'
+      empty.textContent = 'Ничего не найдено — измените фильтр'
       grid.append(empty)
     }
   }

@@ -180,14 +180,17 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   editNameBtn.type = 'button'
   editNameBtn.textContent = '✎'
   editNameBtn.title = 'Переименовать отряд'
+  editNameBtn.setAttribute('aria-label', 'Переименовать отряд')
   const addPartyBtn = el('button', 'partyIconBtn') as HTMLButtonElement
   addPartyBtn.type = 'button'
   addPartyBtn.textContent = '+'
   addPartyBtn.title = 'Создать новый отряд'
+  addPartyBtn.setAttribute('aria-label', 'Создать новый отряд')
   const delPartyBtn = el('button', 'partyIconBtn') as HTMLButtonElement
   delPartyBtn.type = 'button'
   delPartyBtn.textContent = '🗑'
   delPartyBtn.title = 'Удалить отряд'
+  delPartyBtn.setAttribute('aria-label', 'Удалить отряд')
   partyHeader.append(partyNameBtn, editNameBtn, addPartyBtn, delPartyBtn)
   titleRow.append(partyHeader)
   headText.append(titleRow)
@@ -226,6 +229,8 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   }
   delPartyBtn.onclick = () => {
     if (store.collection.parties.length <= 1) return
+    const name = store.active?.name ?? 'этот отряд'
+    if (!window.confirm(`Удалить отряд «${name}»? Сборка будет потеряна без возможности восстановления.`)) return
     store.remove(store.collection.activeId ?? '')
     render()
   }
@@ -303,6 +308,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     clearSlotBtn.type = 'button'
     clearSlotBtn.textContent = '✕'
     clearSlotBtn.title = 'Удалить персонажа из слота'
+    clearSlotBtn.setAttribute('aria-label', 'Удалить персонажа из слота')
     clearSlotBtn.onclick = (e) => { e.stopPropagation(); clearSlot(row.id); render() }
     clearSlotBtn.style.display = row.kitId ? '' : 'none'
     const identity = el('div', 'pcIdentity')
@@ -448,7 +454,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         chk.type = 'checkbox'
         chk.checked = cur === false ? false : Array.isArray(cur) ? cur[i] !== false : true
         chk.disabled = empty
-        chk.setAttribute('aria-label', 'Trace ' + (empty ? '—' : traceVal(m.stat, m.value)))
+        chk.setAttribute('aria-label', 'Следы ' + (empty ? '—' : traceVal(m.stat, m.value)))
         traceChecks[i] = chk
         const rowEl = el('label', 'traceRow')
         rowEl.append(chk, statBadge(m.stat), el('span', 'traceVal'))
@@ -483,8 +489,8 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     const techniqueSel = el('select') as HTMLSelectElement
     const techniqueChk = el('input') as HTMLInputElement
     techniqueChk.type = 'checkbox'
-    const techniqueWrap = lab('Technique', techniqueSel)
-    const techniqueChkWrap = lab('Technique', techniqueChk)
+    const techniqueWrap = lab('Техника', techniqueSel)
+    const techniqueChkWrap = lab('Техника', techniqueChk)
     /** single-activation kits get a checkbox; multi-use kits get a count select */
     const fillTechnique = (kitId: string) => {
       const empty = !kitId
@@ -524,9 +530,9 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     }
     fillTechnique(row.kitId)
     techniqueSel.value = String(row.techniqueUses ?? 0)
-    techniqueSel.setAttribute('aria-label', 'Technique')
+    techniqueSel.setAttribute('aria-label', 'Техника')
     techniqueChk.checked = (row.techniqueUses ?? 0) > 0
-    techniqueChk.setAttribute('aria-label', 'Technique')
+    techniqueChk.setAttribute('aria-label', 'Техника')
 
     const energySel = el('select') as HTMLSelectElement
     const empty = !row.kitId
@@ -538,7 +544,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       fillSelect(energySel, [0, 25, 50, 75, 100].map(n => [String(n), `${n}%`] as [string, string]))
       energySel.value = String(Math.round((row.energyStartFrac ?? 0.5) * 100))
     }
-    energySel.setAttribute('aria-label', 'Starting Energy')
+    energySel.setAttribute('aria-label', 'Стартовая энергия')
     const energyWrap = lab('Energy', energySel)
 
     // technique + energy horizontal row — Technique left, Energy right
@@ -705,12 +711,14 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       dec.type = 'button'
       dec.textContent = '-'
       dec.className = 'lvlBtn'
+      dec.setAttribute('aria-label', `Уменьшить уровень навыка (${slot})`)
       const val = el('span', 'lvlVal')
       val.textContent = String(row.levels?.[slot] ?? (slot === 'basic' ? 6 : 10))
       const inc = el('button') as HTMLButtonElement
       inc.type = 'button'
       inc.textContent = '+'
       inc.className = 'lvlBtn'
+      inc.setAttribute('aria-label', `Увеличить уровень навыка (${slot})`)
       lvBtns[slot] = { dec, val, inc }
     }
 
@@ -772,6 +780,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       coneBadge.style.display = live.coneId ? '' : 'none'
       const cone = live.coneId ? LIGHT_CONES.find(c => c.id === live.coneId) : null
       coneNameEl.textContent = cone?.name ?? '-None-'
+  coneNameEl.title = cone?.name ?? ''
       coneNameEl.classList.toggle('dim', !cone)
       coneRarityEl.textContent = cone ? `${cone.rarity}★` : ''
       coneRarityEl.classList.remove('r5', 'r4', 'r3')

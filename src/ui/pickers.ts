@@ -81,15 +81,22 @@ export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLE
   x.type = 'button'
   x.textContent = '✕'
   x.title = 'Закрыть'
+  x.setAttribute('aria-label', 'Закрыть')
   head.append(t, x)
   const body = el('div', 'pickerBody')
   body.style.flex = '1'
   body.style.overflow = 'auto'
+  body.style.overscrollBehavior = 'contain'
   body.style.minHeight = '0'
   panel.append(head, body)
   root.append(panel)
+  panel.setAttribute('role', 'dialog')
+  panel.setAttribute('aria-modal', 'true')
+  panel.setAttribute('aria-label', title)
   document.body.append(root)
   placePanel(panel, anchor)
+  const restoreFocus = document.activeElement as HTMLElement | null
+  x.focus()
 
   let done = false
   const onResize = (): void => placePanel(panel, anchor)
@@ -99,6 +106,7 @@ export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLE
     root.remove()
     document.removeEventListener('keydown', onKey)
     window.removeEventListener('resize', onResize)
+    restoreFocus?.focus()
   }
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); onDismiss() } }
   document.addEventListener('keydown', onKey)
@@ -335,7 +343,7 @@ const paint = () => {
   }
   if (!grid.childElementCount) {
     const empty = el('em', 'dim')
-    empty.textContent = 'Нет персонажей под фильтр'
+    empty.textContent = 'Ничего не найдено — измените фильтр'
     grid.append(empty)
   }
 }
@@ -427,6 +435,7 @@ ov.body.append(search, pathRow, rareRow, grid)
       if (id === sig) btn.classList.add('sig')
       const name = el('div', 'pickConeName')
       name.textContent = cone.name
+      name.title = cone.name
       const rarity = el('div', 'pickConeRarity')
       rarity.textContent = `★${cone.rarity}`
       if (cone.rarity === 5) rarity.classList.add('r5')
@@ -443,7 +452,7 @@ ov.body.append(search, pathRow, rareRow, grid)
     }
   if (!grid.childElementCount) {
     const empty = el('em', 'dim')
-    empty.textContent = 'Нет конусов под фильтр'
+    empty.textContent = 'Ничего не найдено — измените фильтр'
     grid.append(empty)
   }
 }
@@ -472,6 +481,7 @@ export function openPartyListPicker(opts: { parties: Party[]; activeId: string |
     const summary = el('div', 'partyPickSummary')
     const name = el('div', 'partyPickName')
     name.textContent = p.name
+    name.title = p.name
     const slotCount = p.slots.filter(s => s.kitId).length
     const slotCountEl = el('div', 'partyPickSlotCount')
     slotCountEl.textContent = `${slotCount}/4`
@@ -523,6 +533,7 @@ function buildMemberCard(slot: TeamRowState | undefined, index: number): HTMLEle
   const identity = el('div', 'partyPickCharacterIdentity')
   const nameEl = el('div', 'partyPickCharacterName')
   nameEl.textContent = kit.name
+  nameEl.title = kit.name
   identity.append(nameEl)
 
   const meta = el('div', 'partyPickCharacterMeta')

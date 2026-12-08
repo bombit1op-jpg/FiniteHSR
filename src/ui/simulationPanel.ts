@@ -748,6 +748,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const removeWaveBtn = el('button', 'iconBtn danger small')
       removeWaveBtn.textContent = '×'
       removeWaveBtn.title = 'Удалить волну'
+    removeWaveBtn.setAttribute('aria-label', 'Удалить волну')
       removeWaveBtn.disabled = customEncounter.waves.length === 1
       removeWaveBtn.onclick = () => {
         customEncounter.waves.splice(wi, 1)
@@ -852,6 +853,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const removeGroupBtn = el('button', 'iconBtn danger small')
         removeGroupBtn.textContent = '×'
         removeGroupBtn.title = 'Удалить группу'
+    removeGroupBtn.setAttribute('aria-label', 'Удалить группу')
         removeGroupBtn.disabled = wave.length === 1
         removeGroupBtn.onclick = () => { wave.splice(gi, 1); _renderBuilder() }
         groupDiv.append(removeGroupBtn)
@@ -1053,6 +1055,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           const metaLine = el('div', 'simSlotMetaLine')
           const nameEl = el('div', 'simSlotName')
           nameEl.textContent = kit.name
+          nameEl.title = kit.name
           metaLine.append(nameEl, metaBadge('elem', kit.elem), metaBadge('path', KIT_PATH[slot.kitId] ?? ''))
           slotEl.append(metaLine)
 
@@ -1140,7 +1143,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const battleIndex = endgameBattleSel ? endgameBattleSel.selectedIndex : 0
       const battleSetup = endgameSetup(mode, version, stageId, team, { battle: battleIndex, seed: parseInt(seedInp.value) || 0 })
       if (!battleSetup || !battleSetup.encounter) {
-        showStatus('Не удалось построить эндгейм энкаунтер', 'error')
+        showStatus('Не удалось собрать эндгейм-энкаунтер. Проверьте версию, стадию и состав отряда.', 'error')
         return
       }
       // Use the actual EncounterSpec object for endgame
@@ -1151,7 +1154,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     } else if (customRadio.checked) {
       const errs = validateCustomEncounter(customEncounter)
       if (errs.length > 0) {
-        showStatus('Ошибка в энкаунтере: ' + errs.join('; '), 'error')
+        showStatus('Энкаунтер не готов: ' + errs.join('; ') + '. Исправьте настройки и запустите снова.', 'error')
         return
       }
       encounterSpec = resolveEncounter(customEncounter)
@@ -1161,7 +1164,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       encounterId = SIM_ENCOUNTER
     }
     if (!encounterSpec) {
-      showStatus('Не удалось построить энкаунтер', 'error')
+      showStatus('Не удалось собрать энкаунтер. Выберите другой набор или проверьте настройки.', 'error')
       return
     }
 

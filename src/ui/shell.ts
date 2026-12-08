@@ -113,7 +113,8 @@ export async function withBusy<T>(label: string, fn: () => Promise<T> | T): Prom
     clearStatus()
     return out
   } catch (e) {
-    showStatus('ОШИБКА: ' + String(e), 'error')
+    console.error(e)
+    showStatus('Не удалось выполнить действие. Повторите попытку; если ошибка повторится, перезагрузите страницу.', 'error')
     return undefined
   } finally {
     document.body.classList.remove('busy')
