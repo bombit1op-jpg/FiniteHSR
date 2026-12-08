@@ -647,6 +647,11 @@ function pickArchetype(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined 
   return pool.reduce((b, a) => (eff(a).atk > eff(b).atk ? a : b), pool[0])
 }
 
+/** A2 Sensory Latitude: Enhanced Basic ATK or Skill dispels 1 debuff from all allies. */
+function pearlDispel(sim: SimApi, u: Unit): void {
+  for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
+}
+
 /**
  * Pearl — Elation (Ice), DEF-scaling healer/support (id 78).
  * Basic "Brushstroke: Trace the Severed Stream": Ice %DEF single.
@@ -681,6 +686,10 @@ export const pearlKit: KitDef = {
         r.pearlArchetype = arch.id
         r.pearlDeep = 2
         sim.addBuff(arch, { id: 'pearl_deep', name: 'Deep Learning', mods: [], turns: 999 })
+        // E6 "while in Deep Learning" also covers the Technique's Deep Learning.
+        if (((ctx.eidolon as number) ?? 0) >= 6) {
+          for (const a of sim.allies('ally')) sim.addBuff(a, { id: 'pearl_e6', name: 'Compute Life From One Shell', mods: [{ stat: 'resPenAll', value: 0.2 }], turns: 999 })
+        }
         sim.log(`Pearl Technique: +20 CB, Deep Learning (2) on ${arch.name}`)
       } else {
         sim.log('Pearl Technique: +20 CB (no Aesthetic Archetype ally)')
@@ -741,6 +750,13 @@ export const pearlKit: KitDef = {
       }
       return absorbed
     })
+  },
+
+  // Talent: Pearl's Certified Banger IS Repellency (1 CB = 200). Global CB sources (battle
+  // start, Aha Instant end, ally-granted CB) must feed the same pool as her Skill/Ult grants.
+  onCbGain(sim, gainer, pts, _ctx) {
+    if (gainer.kitId !== PID) return
+    addRep(rt(sim, gainer), pts)
   },
 
   // A2 Sensory Latitude: ally turn begins → Pearl +5 CB (cap 50); while holding CB, all allies Effect RES +50%
@@ -804,6 +820,8 @@ export const pearlKit: KitDef = {
       if (isEl && rep(r) > 0) for (const e of en) elationFrom(sim, attacker, attacker, e, mult(PID, 'basic_en_a5', lv.basic), 'Ice', 'Imagenate the Starry Night (CB)')
       // E6: +240% Ice Elation DMG using the Archetype's stats
       if (eid >= 6) for (const e of en) elationFrom(sim, attacker, attacker, e, 2.4, 'Ice', 'Compute Life From One Shell (E6)')
+      // A2 Sensory Latitude: the Enhanced Basic ATK dispels 1 debuff from all allies.
+      pearlDispel(sim, pearl)
 
       r.pearlDeep = ((r.pearlDeep as number) ?? 0) - 1
       if ((r.pearlDeep as number) <= 0) {
@@ -872,9 +890,15 @@ export const pearlKit: KitDef = {
         sim.log(`Pearl Ult: advance ${arch.name} ${Math.round(pct * 100)}%${eid >= 2 ? ' + Elation chars' : ''}`)
         if (ec >= 4) {
           const mul = eid >= 2 ? 2 : 1
-          addRep(r, mult(PID, 'ult_a8', lv.ult) * mul) // +30 CB
-          sim.gainPunchline(mult(PID, 'ult_a7', lv.ult) * mul) // +60 Punchline
+          const cbGain = mult(PID, 'ult_a8', lv.ult) * mul // #8 CB to the Aesthetic Archetype
+          const punch = mult(PID, 'ult_a7', lv.ult) * mul // #7 Punchline, temporary
+          // Granted at the start of the Archetype's extra turn and removed at its end; the
+          // synchronous extra turn makes "before/after grantExtraTurn" the exact window.
+          sim.addCb(arch, cbGain)
+          sim.gainPunchline(punch)
           sim.grantExtraTurn(arch)
+          sim.removeCb(arch, cbGain)
+          sim.gainPunchline(-punch)
         }
       }
       // +5 energy from castUlt
@@ -889,6 +913,7 @@ export const pearlKit: KitDef = {
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal, u)
       const low = sim.lowestHpAlly(u)
       if (low) sim.heal(low, heal, u)
+      pearlDispel(sim, u) // A2 Sensory Latitude: Skill dispels 1 debuff from all allies
       sim.log(`Pearl Skill: Relume Life's Light (+15 CB, heal ${Math.round(heal)})`)
       return
     }

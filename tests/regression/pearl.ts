@@ -1,0 +1,90 @@
+/**
+ * C79 Pearl — raw 150301-150304/150307/150308/150310/150320 + E1-E6.
+ * Pins the CB↔Repellency pool (including global battle-start CB), the A2 dispels,
+ * the E6 Technique Deep Learning, and the extra-turn CB/Punchline ownership.
+ */
+import { prepareBattle, type EnemySpec } from '../../src/core/battle'
+import { t, type Case } from '../suites'
+
+const enemy: EnemySpec = { name: 'C79 Foe', count: 2, hp: 9_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice'], atk: 50 }
+const ev = (sim: ReturnType<typeof prepareBattle>, type: string) => sim.logger.events.filter(e => e.type === type)
+const p = (e: unknown): Record<string, unknown> => (e as { payload?: Record<string, unknown> }).payload ?? {}
+
+export default (): Case[] => {
+  const cases: Case[] = []
+
+  // ---- battle-start Certified Banger feeds Repellency ----
+  const base = prepareBattle({
+    team: [
+      { kitId: 'pearl', stats: { hp: 9000, atk: 500, def: 2400, spd: 100 } },
+      { kitId: 'sparxie', stats: { hp: 9000, atk: 2000, def: 600, spd: 110 } },
+    ],
+    enemy, cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  base.initBattle()
+  const pearl = base.roster.find(u => u.kitId === 'pearl')!
+  const mate = base.roster.find(u => u.kitId === 'sparxie')!
+  cases.push(t.eq('Battle-start 20 CB converts to 4000 Repellency (200 per CB)', base.rt(pearl).pearlRep as number, 4000))
+
+  // ---- A2: Skill and Enhanced Basic dispel one debuff from all allies ----
+  const addDebuff = (u: typeof pearl) => base.addBuff(u, { id: 'pearl_probe_debuff', name: 'Probe Debuff', mods: [{ stat: 'atkPct', value: -0.2 }], turns: 2, debuff: true })
+  const hasDebuff = (u: typeof pearl) => !!u.buffs.find(b => b.id === 'pearl_probe_debuff')
+  addDebuff(pearl)
+  addDebuff(mate)
+  base.kits.get('pearl')!.perform(base, pearl, { kind: 'skill' }, base.rt(pearl))
+  cases.push(t.ok('A2 Sensory Latitude: Skill dispels a debuff from all allies', !hasDebuff(pearl) && !hasDebuff(mate)))
+
+  base.rt(pearl).pearlArchetype = mate.id
+  base.rt(pearl).pearlDeep = 2
+  base.addBuff(mate, { id: 'pearl_deep', name: 'Deep Learning', mods: [], turns: 999 })
+  addDebuff(pearl)
+  addDebuff(mate)
+  base.hit(mate, base.roster.find(u => u.side === 'enemy')!, { type: 'basic', elem: 'Fire', mult: 1, toughDmg: 10, label: 'Enhanced Basic probe' })
+  cases.push(t.ok('A2 Sensory Latitude: Enhanced Basic dispels a debuff from all allies', !hasDebuff(pearl) && !hasDebuff(mate)))
+  cases.push(t.eq('A Deep Learning charge is consumed by the Enhanced Basic', base.rt(pearl).pearlDeep as number, 1))
+
+  // ---- 4+ Elation extra turn: temporary 30 CB / 60 Punchline belong to the Archetype ----
+  const ult = prepareBattle({
+    team: [
+      { kitId: 'pearl', stats: { hp: 9000, atk: 500, def: 2400, spd: 100 }, energyStartFrac: 1 },
+      { kitId: 'sparxie', stats: { hp: 9000, atk: 2000, def: 600, spd: 110 } },
+      { kitId: 'yao_guang', stats: { hp: 9000, atk: 1500, def: 800, spd: 105 }, skillPriority: -1 },
+      { kitId: 'evanescia', stats: { hp: 9000, atk: 1200, def: 700, spd: 115 } },
+    ],
+    enemy, cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  ult.initBattle()
+  const up = ult.roster.find(u => u.kitId === 'pearl')!
+  up.energy = up.maxEnergy
+  const repBefore = ult.rt(up).pearlRep as number
+  const mark = ult.logger.events.length
+  ult.kits.get('pearl')!.perform(ult, up, { kind: 'ult' }, ult.rt(up))
+  const archId = ult.rt(up).pearlArchetype as string
+  const archCb = ev(ult, 'RESOURCE_CHANGED').filter(e => p(e).resource === 'Certified Banger' && (e as { targetId?: string }).targetId === archId)
+  const punch = (ult.logger.events.slice(mark) as Array<{ payload?: Record<string, unknown> }>)
+    .filter(e => p(e).resource === 'Punchline')
+  cases.push(t.eq('Pearl\'s Ult Repellency gain is its own #3=20 CB, not the Archetype #8=30 CB',
+    (ult.rt(up).pearlRep as number) - repBefore, 4000))
+  cases.push(t.ok('The Aesthetic Archetype gains then loses the temporary #8=30 CB',
+    archCb.some(e => p(e).action === 'gain' && p(e).amount === 30) && archCb.some(e => p(e).action === 'lose' && p(e).amount === 30),
+    archCb.map(e => `${p(e).action}:${p(e).amount}`).join(',')))
+  cases.push(t.ok('The temporary #7=60 Punchline is granted then removed',
+    punch.some(e => p(e).action === 'gain' && p(e).amount === 60) && punch.some(e => p(e).action === 'spend' && p(e).amount === 60),
+    punch.map(e => `${p(e).action}:${p(e).amount}`).join(',')))
+
+  // ---- E6 Technique Deep Learning also carries the RES PEN ----
+  const tech = prepareBattle({
+    team: [
+      { kitId: 'pearl', eidolon: 6, stats: { hp: 9000, atk: 500, def: 2400, spd: 100 } },
+      { kitId: 'sparxie', stats: { hp: 9000, atk: 2000, def: 600, spd: 110 } },
+    ],
+    enemy, cycles: 1, seed: 7, techniques: ['pearl'], log: { debug: 5 },
+  })
+  tech.initBattle()
+  const tp = tech.roster.find(u => u.kitId === 'pearl')!
+  const ts = tech.roster.find(u => u.kitId === 'sparxie')!
+  cases.push(t.ok('E6: the Technique\'s Deep Learning grants the +20% All-Type RES PEN to allies',
+    !!tp.buffs.find(b => b.id === 'pearl_e6') && !!ts.buffs.find(b => b.id === 'pearl_e6')))
+
+  return cases
+}

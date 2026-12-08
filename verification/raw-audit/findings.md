@@ -2677,3 +2677,37 @@ Engine: `src/core/kits/elation.ts` (`yao_guangKit`), `src/core/battle/TurnManage
 - A0's SPD-to-Elation conversion snapshots base SPD at battle start instead of live SPD.
 - Full E0-E6 matrix. `verify yao_guang` also keeps the pre-existing stale
   `yg_e2_locked` energy bound (275 > 250); untouched by this pass.
+
+## C79 - Pearl (Elation/Ice) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `150301`-`150304`, `150307`,
+`150308`, `150310`, `150320`; ranks E1-E6; bonuses Panoptic Vision/Sensory
+Latitude/Aesthetic Firewall. Engine: `src/core/kits/elation.ts` (`pearlKit`),
+`src/core/simulator.ts` (`removeCb`). Regression: `pearl.ts` 8/8.
+
+### Fixed
+
+- **CB → Repellency for global gains**: the battle-start 20 CB (and Aha Instant
+  end / ally-granted CB) went only into `cbStacks`; Pearl's Repellency stayed 0.
+  `onCbGain` now converts Pearl's own CB gains at 200 per point (cap 50), so she
+  starts at 4000 Repellency.
+- **A2 Sensory Latitude dispel** (150304 bonus): missing on both the Skill and the
+  Enhanced Basic ATK. Both now dispel 1 debuff from all allies.
+- **E6 "while in Deep Learning"**: the Technique's Deep Learning did not grant the
+  +20% All-Type RES PEN (only the Ultimate did). Added.
+- **Ult extra-turn CB/Punchline**: with 4+ Elation, #8=30 CB was added to Pearl's
+  Repellency and #7=60 Punchline permanently. Raw gives both to the Aesthetic
+  Archetype at the start of its extra turn and removes them at the end. They now
+  go to the Archetype (`addCb`/`gainPunchline` before the synchronous extra turn,
+  `removeCb`/`-gainPunchline` after); E2 still doubles both. Added a reusable
+  `Simulator.removeCb` resource API.
+
+### Remaining gaps
+
+- A2 "+5 CB when an ally's turn begins" fires for other allies only, not Pearl's own
+  turn; the "obtainable amount resets at Pearl's turn start" cap is approximated by
+  the total 50-CB cap.
+- A2 "while holding CB, allies +50% Effect RES" is a 2-turn refresh and can linger
+  after Repellency reaches 0.
+- The Elation Skill's "after their next attack" buff uses a 2-turn window.
+- Full E0-E6 matrix.

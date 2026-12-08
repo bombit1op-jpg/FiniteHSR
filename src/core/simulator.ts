@@ -356,6 +356,25 @@ cfg: SimConfig
       }
     }
   }
+  /** remove up to `pts` cached Certified Banger — for temporary grants (Pearl's extra turn). */
+  removeCb(u: Unit, pts: number): void {
+    if (pts <= 0) return
+    const arr = (this.rt(u).cbStacks as CBStack[] | undefined) ?? []
+    let left = pts
+    for (let i = arr.length - 1; i >= 0 && left > 0; i--) {
+      const take = Math.min(arr[i].pts, left)
+      arr[i].pts -= take
+      left -= take
+      if (arr[i].pts <= 1e-9) arr.splice(i, 1)
+    }
+    this.rt(u).cbStacks = arr
+    const removed = pts - left
+    if (removed <= 0) return
+    const total = this.cbOf(u)
+    const raw = `${u.name}'s temporary Certified Banger removed (${removed} pts) — total ${total}`
+    this.log(raw)
+    this.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'lose', amount: removed, total, stacks: arr.length }, raw })
+  }
   gainSp(n: number): void { this.res.gain(n) }
   /** true while a free action (Cerydra Coup de Main copy) is resolving. */
   inFreeAction(): boolean { return this.freeActionDepth > 0 }

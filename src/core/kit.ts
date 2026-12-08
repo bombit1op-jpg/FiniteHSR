@@ -199,6 +199,8 @@ export interface SimApi {
   cbOf(u: Unit): number
   /** grant a Certified Banger state of `pts` Punchline, 2 turns by default (Aha Instant) */
   addCb(u: Unit, pts: number, turns?: number): void
+  /** remove up to `pts` cached Certified Banger (temporary grants, e.g. Pearl's extra turn) */
+  removeCb(u: Unit, pts: number): void
   /** register a kill (DoT detonation, etc.); `blow` records the killing-blow attack type when known */
   kill(killer: Unit, victim: Unit, blow?: DmgType): void
   revive(target: Unit, hp: number, source?: Unit): void
