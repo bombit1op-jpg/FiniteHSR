@@ -23,10 +23,10 @@ export default (): Case[] => {
     const { sim, cy, kit } = setup()
     sim.rt(cy).cyRec = 24
     kit.perform(sim, cy, { kind: 'basic', targetId: sim.livingEnemiesOf(cy)[0].id }, sim.rt(cy))
-    cases.push(t.eq('Recollection can overflow above 24 (raw +27)', sim.rt(cy).cyRec, 25))
+    cases.push(t.eq('Recollection can overflow above 24 by up to 3', sim.rt(cy).cyRec, 25))
     sim.rt(cy).cyRec = 50
     kit.perform(sim, cy, { kind: 'basic', targetId: sim.livingEnemiesOf(cy)[0].id }, sim.rt(cy))
-    cases.push(t.eq('Recollection overflow caps at 51', sim.rt(cy).cyRec, 51))
+    cases.push(t.eq('Recollection absolute cap is 27', sim.rt(cy).cyRec, 27))
   }
 
   {

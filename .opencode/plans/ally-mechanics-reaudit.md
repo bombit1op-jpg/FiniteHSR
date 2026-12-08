@@ -67,8 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
-- 2026-12-08 — **C76 Cyrene** core recheck. Fixed Recollection overflow: cap is
-  24 + 27 = 51, activation still at 24/12. Added `cyrene.ts` 4 checks for overflow,
+- 2026-12-08 — **C76 Cyrene** core recheck. Fixed Recollection cap: activation
+  at 24, absolute max 27 (3 overflow). Added `cyrene.ts` 4 checks for overflow,
   Ripples entry and enhanced Basic. Full E0-E6/Demiurge matrix remains.
 - 2026-12-08 — **C35 Jingliu** rechecked: raw-driven regression 11/11, no new engine
   mismatch; verify rows remain stale after the pulled auto-battle baseline.

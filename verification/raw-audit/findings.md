@@ -2413,9 +2413,9 @@ Engine: `src/core/kits/remembrance.ts` (`cyreneKit`). Regression: `cyrene.ts` 4/
 
 ### Fixed
 
-- Recollection overflow was clamped to the 24-point activation cap. Raw allows
-  overflow by up to 27 points, so `cyRec` now caps at 51 while activation still
-  checks 24 (12 during Ripples).
+- Recollection was clamped to the 24-point activation cap. Raw allows an
+  absolute maximum of 27 (3 overflow points), so `cyRec` now caps at 27 while
+  activation still checks 24 (12 during Ripples).
 
 ### Verified in this pass
 
