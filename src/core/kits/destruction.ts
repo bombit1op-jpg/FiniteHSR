@@ -2600,13 +2600,14 @@ export const saberKit: KitDef = {
       const cr = crOf(ctx)
       // Dragon Reactor Core: consume CR to refill Energy ("fully regenerated" = reaches ult cost + overflow cap)
       const perCr = crEnergy(sim, ctx)
-      const canFull = cr > 0 && u.energy + 30 + cr * perCr >= ULT_COST_saber + overflowCap(ctx)
+      // `u.energy` already includes this Skill's +30 (gainEnergy above); do NOT add it twice.
+      const canFull = cr > 0 && u.energy + cr * perCr >= ULT_COST_saber + overflowCap(ctx)
       if (canFull && cr > 0) {
         // consume all CR → boosted Skill: each CR adds skill_a4 (+7% at E2) to the multiplier.
         const perCrBoost = mult('saber', 'skill_a4', lv.skill) + (eid >= 2 ? 0.07 : 0)
         const boost = cr * perCrBoost
         m += boost
-        u.energy = Math.min(ULT_COST_saber + overflowCap(ctx), u.energy + 30 + cr * perCr)
+        u.energy = Math.min(ULT_COST_saber + overflowCap(ctx), u.energy + cr * perCr)
         setCr(sim, u, ctx, 0)
         sim.log(`${u.name} Skill: Core Resonance +${boost.toFixed(3)} multiplier`)
       } else {

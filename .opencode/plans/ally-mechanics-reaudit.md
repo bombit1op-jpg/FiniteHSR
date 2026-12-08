@@ -67,6 +67,10 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 — **Batch A (C10 Saber, C11 Archer, C12 Bronya, C13 Seele, C14 Serval)**.
+  Saber Skill energy double-count, Bronya/Seele Basic+Ult target selection, Seele E1
+  DEF-ignore side, Serval Shock scope/E1/Talent-on-kill. All focused suites green;
+  full suite 4151 cases, 0 unexpected.
 - 2026-12-08 — **C09 Herta** core recheck: no new engine mismatch; Skill/Talent/Icing/
   E1-E6 hold. Stale `ht_*` counts remain; E4-after-FUA wording gap noted.
 - 2026-12-08 — **C08 Asta** core recheck: no new engine mismatch; Charging/Talent/E1-E6,
@@ -167,11 +171,11 @@ Update the status column only after the protocol's exit criteria are met.
 | C07 | Arlan | Destruction/Thunder | 1 | core rechecked 2026-12-08 |
 | C08 | Asta | Harmony/Fire | 1 | core rechecked 2026-12-08 |
 | C09 | Herta | Erudition/Ice | 1 | core rechecked 2026-12-08 |
-| C10 | Saber | Destruction/Wind | 1 | pass-1 (needs recheck) |
-| C11 | Archer | The Hunt/Quantum | 1 | pass-1 (needs recheck) |
-| C12 | Bronya | Harmony/Wind | 1 | pass-1 (needs recheck) |
-| C13 | Seele | The Hunt/Quantum | 1 | pass-1 (needs recheck) |
-| C14 | Serval | Erudition/Thunder | 1 | pass-1 (needs recheck) |
+| C10 | Saber | Destruction/Wind | 1 | rechecked 2026-12-09 |
+| C11 | Archer | The Hunt/Quantum | 1 | core rechecked 2026-12-09 |
+| C12 | Bronya | Harmony/Wind | 1 | rechecked 2026-12-09 |
+| C13 | Seele | The Hunt/Quantum | 1 | rechecked 2026-12-09 |
+| C14 | Serval | Erudition/Thunder | 1 | rechecked 2026-12-09 |
 | C15 | Gepard | Preservation/Ice | 1 | pass-1 (needs recheck) |
 | C16 | Natasha | Abundance/Physical | 1 | pass-1 (needs recheck) |
 | C17 | Pela | Nihility/Ice | 1 | pass-1 (needs recheck) |

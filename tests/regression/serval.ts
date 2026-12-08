@@ -82,6 +82,48 @@ export default (): Case[] => {
     return computeDotDamage(s, e, e.dots.find(d => d.kind === 'Shock')!)
   }
 
+  // Skill Shock only on the designated enemy + adjacent targets
+  const scoped = prepareBattle({
+    team: [{ kitId: 'serval', stats: { hp: 5000, atk: 2000, def: 800, spd: 100 } }],
+    enemy: { name: 'C25 Line', count: 4, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Lightning'], atk: 50, effectRes: 0 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  scoped.initBattle()
+  const ss = scoped.roster.find(u => u.kitId === 'serval')!
+  const sfoes = scoped.roster.filter(u => u.side === 'enemy')
+  scoped.kits.get('serval')!.perform(scoped, ss, { kind: 'skill', targetId: sfoes[1].id }, scoped.rt(ss))
+  const scopedShock = sfoes.map(e => e.dots.some(d => d.kind === 'Shock'))
+
+  // E1 Echo Chamber only hits a target adjacent to the selected enemy
+  const echo = prepareBattle({
+    team: [{ kitId: 'serval', stats: { hp: 5000, atk: 2000, def: 800, spd: 100 }, eidolon: 1 }],
+    enemy: { name: 'C25 Echo', count: 4, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Lightning'], atk: 50, effectRes: 0 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  echo.initBattle()
+  const esv = echo.roster.find(u => u.kitId === 'serval')!
+  const efoes = echo.roster.filter(u => u.side === 'enemy')
+  const emark = echo.logger.events.length
+  echo.kits.get('serval')!.perform(echo, esv, { kind: 'basic', targetId: efoes[1].id }, echo.rt(esv))
+  const echoTargets = (echo.logger.events.slice(emark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Echo Chamber').map(e => e.target)
+
+  // Talent still resolves when the attack's own target dies, hitting other Shocked enemies
+  const kill = prepareBattle({
+    team: [{ kitId: 'serval', stats: { hp: 5000, atk: 2000, def: 800, spd: 100 } }],
+    enemy: { name: 'C25 Kill', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Lightning'], atk: 50, effectRes: 0 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  kill.initBattle()
+  const ks = kill.roster.find(u => u.kitId === 'serval')!
+  const kfoes = kill.roster.filter(u => u.side === 'enemy')
+  kill.applyDot(kfoes[1], { kind: 'Shock', elem: 'Lightning', baseDmg: 100, turns: 2, sourceId: ks.id } as never)
+  kfoes[0].hp = 1
+  const kmark = kill.logger.events.length
+  kill.kits.get('serval')!.perform(kill, ks, { kind: 'basic', targetId: kfoes[0].id }, kill.rt(ks))
+  const talentTargets = (kill.logger.events.slice(kmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Talent Additional').map(e => e.target)
+
   return [
     t.ok('Talent: attack on a Shocked enemy deals extra Lightning DMG', shocked > plain, `${plain} vs ${shocked}`),
     t.eq('Technique Shock DoT is 50% ATK', techShock?.baseDmg, Math.floor(tech.effAtk(ts) * 0.5)),
@@ -89,5 +131,11 @@ export default (): Case[] => {
     t.ok('E6 wraps Skill hits on Shocked targets', skillE6),
     t.ok('E6 boosts Shock DoT ticks', shockTick(6) > shockTick(0)),
     t.eq('E4 Ultimate applies Shock to an un-Shocked target', e4Shock?.turns, 2),
+    t.ok('Skill Shock lands only on the designated enemy and adjacent targets',
+      scopedShock[0] && scopedShock[1] && scopedShock[2] && !scopedShock[3], scopedShock.join(',')),
+    t.ok('E1 Echo Chamber only hits an adjacent target',
+      echoTargets.length > 0 && echoTargets.every(n => n === efoes[0].name || n === efoes[2].name), echoTargets.join(',')),
+    t.ok('Talent Additional still resolves when the hit kills its own target',
+      talentTargets.length > 0 && talentTargets.every(n => n === kfoes[1].name), talentTargets.join(',')),
   ]
 }

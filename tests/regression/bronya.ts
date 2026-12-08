@@ -84,5 +84,22 @@ export default (): Case[] => {
   a6.kits.get('bronya')!.onUnitDeath!(a6, ab, a6.rt(ab))
   cases.push(t.ok('A6 Military Might drops when Bronya dies', !as.buffs.some(b => b.id === 'bronya_a6')))
 
+  // --- Basic ATK must honour the selected target (not the lowest-HP fallback) ---
+  const tgt = prepareBattle({
+    team: [{ kitId: 'bronya', stats: { hp: 12000, atk: 1200, def: 800, spd: 110 } }],
+    enemy: { name: 'C04 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Wind'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  tgt.initBattle()
+  const tb = tgt.roster.find(u => u.kitId === 'bronya')!
+  const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+  tfoes[0].hp = 100_000
+  const tmark = tgt.logger.events.length
+  tgt.kits.get('bronya')!.perform(tgt, tb, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tb))
+  const basicTargets = (tgt.logger.events.slice(tmark) as Ev[])
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Windrider Bullet').map(e => e.target)
+  cases.push(t.ok('Basic ATK hits the selected target, not the lowest-HP enemy',
+    basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')))
+
   return cases
 }

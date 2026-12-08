@@ -136,8 +136,9 @@ export const bronyaKit: KitDef = {
     // basic — trace Command: guaranteed crit on basic
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const e = lowestHpEnemy(sim, u)
-    if (e) {
+    const fallback = lowestHpEnemy(sim, u)
+    if (fallback) {
+      const e = manualTarget(sim, action, fallback)
       sim.hit(u, e, { type: 'basic', mult: mult('bronya', 'basic', lv.basic), toughDmg: 10, forceCrit: true, label: 'Windrider Bullet' })
     }
     // talent Leading the Way: advance self

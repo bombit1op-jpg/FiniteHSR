@@ -2967,3 +2967,36 @@ ranks E1-E6; traces Efficiency/Puppet/Icing. Engine:
 - Efficiency's +25% is additive to the 20% Skill boost (45% total); the raw does not
   state additive vs multiplicative.
 - Full E0-E6/min-L10-L15/multi-wave matrix.
+
+## Batch A - C10 Saber / C11 Archer / C12 Bronya / C13 Seele / C14 Serval - 2026-12-09
+
+### C10 Saber
+- **Fixed**: the Skill's "can fully refill Energy" test double-counted the Skill's own
+  +30 Energy (`u.energy` already includes it), so CR was consumed / the Skill boosted
+  one cast early. Removed the extra +30 from both the check and the refill.
+- Regression `saber.ts` 10/10 adds the 1-Energy-short and exact-refill boundaries.
+
+### C11 Archer
+- No new engine mismatch: Circuit Connection 2-SP chain, 5-use cap, E1 3-Skill gate,
+  Ultimate Charge/E2/E4, Talent FUA/SP/Charge, A3 Guardian and A6 are present.
+- Gap: "current turn does not end" is modelled as a queued extra turn.
+
+### C12 Bronya
+- **Fixed**: Basic ATK ignored the selected target (always lowest-HP). It now uses
+  `manualTarget`; regression `bronya.ts` 8/8 covers target selection.
+
+### C13 Seele
+- **Fixed**: Basic and Ultimate ignored the selected target (lowest-HP fallback).
+- **Fixed**: E1's 20% DEF-ignore was a buff on the *target*; `defMultiplier` reads it
+  from the attacker, so it was inert. It now sits on Seele with the CRIT buff.
+- Regression `seele.ts` 12/12 covers both targets and the attacker-side DEF ignore.
+
+### C14 Serval
+- **Fixed**: Skill applied Shock to ALL living enemies; raw 110302 says "enemies hit"
+  (designated + adjacent). Scoped to the blast line.
+- **Fixed**: E1 Echo Chamber picked any other enemy; raw says an adjacent target.
+- **Fixed**: the Talent was skipped when its own hit killed the target; the Additional
+  DMG still hits other Shocked enemies.
+- Regression `serval.ts` 9/9 covers all three.
+
+Full suite after the batch: 4151 cases, 0 unexpected, 125 known failed.

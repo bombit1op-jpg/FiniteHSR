@@ -84,6 +84,10 @@ export default (): Case[] => {
   e1.kits.get('seele')!.perform(e1, es, { kind: 'skill' }, e1.rt(es))
   const e1Applied = (e1.logger.events as Ev[]).slice(e1Mark).some(e => e.type === 'BUFF_APPLIED' && e.payload?.id === 'seele_e1')
   cases.push(t.ok('E1 re-checks <=80% HP per hit', e1Applied))
+  const e1Event = (e1.logger.events as Array<{ type: string; payload?: { id?: string; mods?: Array<{ stat: string; value: number }> } }>)
+    .slice(e1Mark).find(e => e.type === 'BUFF_APPLIED' && e.payload?.id === 'seele_e1')
+  const e1Def = e1Event?.payload?.mods?.find(m => m.stat === 'defIgnore')?.value ?? 0
+  cases.push(t.near('E1 DEF ignore sits on Seele (attacker side)', e1Def, 0.2, 1e-9))
 
   // --- E6: ally kill on a Butterfly Flurry target triggers Resurgence; Seele death clears it ---
   const e6 = prepareBattle({
@@ -103,6 +107,28 @@ export default (): Case[] => {
   cases.push(t.ok('E6 ally kill triggers Resurgence Amplification', es6.buffs.some(b => b.id === 'amplif')))
   e6.kits.get('seele')!.onUnitDeath!(e6, es6, e6.rt(es6))
   cases.push(t.ok('E6 Butterfly Flurry is removed when Seele dies', !ee6.buffs.some(b => b.id === 'seele_e6')))
+
+  // --- Basic / Ult follow the selected target, not the lowest-HP fallback ---
+  const tgt = prepareBattle({
+    team: [{ kitId: 'seele', energyStartFrac: 1, stats: { hp: 12000, atk: 2000, def: 800, spd: 115 } }],
+    enemy: { name: 'C01 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Quantum'] as never, atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  tgt.initBattle()
+  const tseele = tgt.roster.find(u => u.kitId === 'seele')!
+  const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+  tfoes[0].hp = 100_000
+  const tmark = tgt.logger.events.length
+  tgt.kits.get('seele')!.perform(tgt, tseele, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tseele))
+  const thwack = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Thwack').map(e => e.target)
+  const tmark2 = tgt.logger.events.length
+  tseele.energy = tseele.maxEnergy
+  tgt.kits.get('seele')!.perform(tgt, tseele, { kind: 'ult', targetId: tfoes[1].id }, tgt.rt(tseele))
+  const ultHit = (tgt.logger.events.slice(tmark2) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Butterfly Flurry').map(e => e.target)
+  cases.push(t.ok('Basic ATK hits the selected target', thwack.length > 0 && thwack.every(n => n === tfoes[1].name), thwack.join(',')))
+  cases.push(t.ok('Ultimate hits the selected target', ultHit.length > 0 && ultHit.every(n => n === tfoes[1].name), ultHit.join(',')))
 
   return cases
 }

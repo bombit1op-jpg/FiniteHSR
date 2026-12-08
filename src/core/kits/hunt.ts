@@ -19,16 +19,16 @@ function enterAmplification(sim: SimApi, u: Unit, lv: AbilityLevels): void {
   })
 }
 
-// E1 Extirpating Slash: target ≤80% HP → critRate +15% AND ignore 20% of target DEF
+// E1 Extirpating Slash: target ≤80% HP → critRate +15% AND ignore 20% of target DEF.
+// DEF-ignore is read from the ATTACKER's buffs (`defMultiplier`/`resolvedDefMod`), so it must sit
+// on Seele, not on the target (a target-side `defIgnore` is inert).
 function e1Apply(sim: SimApi, u: Unit, t: Unit, eid: number): void {
   if (eid < 1 || t.hp / t.maxHp > 0.8) return
-  sim.addBuff(u, { id: 'seele_e1', name: 'Extirpating Slash', mods: [{ stat: 'critRate', value: 0.15 }], turns: 1 })
-  sim.addBuff(t, { id: 'seele_e1_def', name: 'Extirpating Slash DEF↓', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: 1 })
+  sim.addBuff(u, { id: 'seele_e1', name: 'Extirpating Slash', mods: [{ stat: 'critRate', value: 0.15 }, { stat: 'defIgnore', value: 0.2 }], turns: 1 })
 }
 
-function e1Clean(sim: SimApi, u: Unit, t: Unit): void {
+function e1Clean(sim: SimApi, u: Unit, _t: Unit): void {
   sim.removeBuff(u, 'seele_e1')
-  sim.removeBuff(t, 'seele_e1_def')
 }
 
 /** One Sheathed Blade cast: SPD +25% (3t, E2 stacks to 2) + 4-hit Quantum DMG (20/10/10/60). The
@@ -41,7 +41,6 @@ function castSheathedBlade(sim: SimApi, u: Unit, t: Unit, lv: AbilityLevels, eid
     onAfterHit: (x) => e1Clean(sim, u, x),
   })
 }
-
 export function lowestHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
   const list = sim.livingEnemiesOf(u)
   if (!list.length) return undefined
@@ -90,7 +89,7 @@ export const seeleKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
-      const target = pickTarget(sim, u)!
+      const target = manualTarget(sim, action, pickTarget(sim, u)!)
       e1Apply(sim, u, target, eid)
       const dealt = sim.hit(u, target, { type: 'ult', mult: mult('seele', 'ult', lv.ult), toughDmg: 30, label: 'Butterfly Flurry' })
       e1Clean(sim, u, target)
@@ -118,7 +117,7 @@ export const seeleKit: KitDef = {
     }
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = pickTarget(sim, u)!
+    const t = manualTarget(sim, action, pickTarget(sim, u)!)
     sim.hit(u, t, {
       type: 'basic', mult: mult('seele', 'basic', lv.basic), toughDmg: 10, label: 'Thwack', split: [0.3, 0.7],
       onBeforeHit: (x) => e1Apply(sim, u, x, eid),

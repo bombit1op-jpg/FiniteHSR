@@ -37,6 +37,23 @@ export default (): Case[] => {
   mana.sim.rt(mana.h).manaBurst = true
   mana.kit.perform(mana.sim, mana.h, { kind: 'skill' }, mana.sim.rt(mana.h))
 
+  // Boundary: energy 441 → after the Skill's +30 = 471, +8/CR = 479 < 480, so CR must NOT be
+  // consumed (old code double-counted the +30 and consumed it).
+  const noFull = make(0, 441)
+  noFull.sim.rt(noFull.h).cr = 1
+  noFull.sim.rt(noFull.h).manaBurst = false
+  noFull.kit.perform(noFull.sim, noFull.h, { kind: 'skill' }, noFull.sim.rt(noFull.h))
+  const noFullHit = (noFull.sim.logger.events as Array<{ type: string; payload?: { label?: string; mult?: number } }>)
+    .find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Strike Air (main)')
+
+  // Boundary: energy 442 → 472 + 8 = 480, exactly refills → CR consumed and the Skill boosted.
+  const exact = make(0, 442)
+  exact.sim.rt(exact.h).cr = 1
+  exact.sim.rt(exact.h).manaBurst = false
+  exact.kit.perform(exact.sim, exact.h, { kind: 'skill' }, exact.sim.rt(exact.h))
+  const exactHit = (exact.sim.logger.events as Array<{ type: string; payload?: { label?: string; mult?: number } }>)
+    .find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Strike Air (main)')
+
   return [
     t.eq('E0 max Energy is 360 + 120 overflow', e0.h.maxEnergy, 480),
     t.eq('E6 max Energy is 360 + 200 overflow', e6.h.maxEnergy, 560),
@@ -44,5 +61,11 @@ export default (): Case[] => {
     t.ok('Self Ultimate applies Dragon Reactor DMG buff', self.h.buffs.some(b => b.id === 'saber_talent')),
     t.near('Core Resonance Skill boost is additive, not multiplicative', firstStrike?.payload?.mult ?? 0, 0.192, 1e-9),
     t.ok('Mana Burst consumes on a qualifying Skill', mana.sim.logLines.some(l => l.includes('Mana Burst: +1 SP, bonus turn'))),
+    t.ok('CR is not consumed when the Skill falls 1 Energy short of a full refill',
+      (noFull.sim.rt(noFull.h).cr as number) === 4, `${noFull.sim.rt(noFull.h).cr}`),
+    t.near('...and the Skill keeps its unboosted multiplier', noFullHit?.payload?.mult ?? 0, 0.15, 1e-9),
+    t.ok('CR is consumed when the Skill exactly refills Energy', (exact.sim.rt(exact.h).cr as number) === 0,
+      `${exact.sim.rt(exact.h).cr}`),
+    t.near('...and the Skill gets the additive boost', exactHit?.payload?.mult ?? 0, 0.164, 1e-9),
   ]
 }

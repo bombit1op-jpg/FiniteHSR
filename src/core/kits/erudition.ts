@@ -510,6 +510,14 @@ function isShocked(t: Unit): boolean {
   return t.dots.some(d => d.kind === 'Shock')
 }
 
+/** Primary + adjacent targets in the current enemy line (the same set `hitBlast` hits). */
+function lineBlast(sim: SimApi, u: Unit, primary: Unit): Unit[] {
+  const all = sim.livingEnemiesOf(u)
+  const idx = all.findIndex(e => e.id === primary.id)
+  if (idx < 0) return [primary]
+  return all.filter((_, j) => Math.abs(j - idx) <= 1)
+}
+
 // E6 "This Song Rocks to Heaven!": 30% more DMG against Shocked enemies — transient buff around the hit
 function hitS(sim: SimApi, u: Unit, t: Unit, ctx: KitRuntime, o: { type: string; mult: number; elem: string; toughDmg: number; label: string; noSeq?: boolean }): number {
   if (eid_serval(ctx) >= 6 && isShocked(t)) {
@@ -568,6 +576,7 @@ export const servalKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const primary = manualTarget(sim, action, enemies[0])
+      const hitTargets = lineBlast(sim, u, primary)
       const e6 = (t: Unit) => {
         if (eid_serval(ctx) >= 6 && isShocked(t)) sim.addBuff(u, { id: 'serval_e6', name: 'This Song Rocks to Heaven!', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: Infinity } as never)
       }
@@ -576,7 +585,9 @@ export const servalKit: KitDef = {
         { type: 'skill', mult: mult('serval', 'skill', lv.skill), elem: 'Lightning', toughDmg: 20, label: 'Lightning Whip', onBeforeHit: e6, onAfterHit: e6c },
         { type: 'skill', mult: mult('serval', 'skill_a4', lv.skill), elem: 'Lightning', toughDmg: 10, label: 'Lightning Whip (adj)', onBeforeHit: e6, onAfterHit: e6c })
       const baseChance = mult('serval', 'skill_a2', lv.skill) + 0.2 // A2 Rock 'n' Roll: +20% base chance
-      for (const e of sim.livingEnemiesOf(u)) {
+      // "enemies hit": only the designated enemy and its adjacent targets.
+      for (const e of hitTargets) {
+        if (e.dead) continue
         sim.applyDebuff(u, e, baseChance, () => applyShock(sim, u, e, 2, lv), 'Shock', 'Shock')
       }
       return
@@ -586,9 +597,9 @@ export const servalKit: KitDef = {
     sim.gainEnergy(u, 20)
     const t = manualTarget(sim, action, enemies[0])
     hitS(sim, u, t, ctx, { type: 'basic', mult: mult('serval', 'basic', lv.basic), elem: 'Lightning', toughDmg: 10, label: 'Guitar String' })
-    // E1 "Echo Chamber": 60% of Basic ATK DMG to a random target adjacent to the target
+    // E1 "Echo Chamber": 60% of Basic ATK DMG to a random target ADJACENT to the target
     if (eid_serval(ctx) >= 1) {
-      const others = sim.livingEnemiesOf(u).filter(e => e !== t)
+      const others = lineBlast(sim, u, t).filter(e => e.id !== t.id && !e.dead)
       if (others.length) {
         const o = sim.rngPick(others)
         hitS(sim, u, o, ctx, { type: 'basic', mult: mult('serval', 'basic', lv.basic) * 0.6, elem: 'Lightning', toughDmg: 0, label: 'Echo Chamber' })
@@ -611,7 +622,9 @@ export const servalKit: KitDef = {
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (dmgType === 'add') return
     if (attacker.kitId !== 'serval') return
-    if (target.side !== 'enemy' || target.dead) return
+    // "After Serval attacks" resolves even when the hit defeated the target; other Shocked
+    // enemies still take the Additional DMG.
+    if (target.side !== 'enemy') return
     // Talent "Galvanic Chords": once per attack (dedup across multi-target hits), hits ALL Shocked enemies
     if (sim.attackNo() === (ctx.servalTalentSeq as number)) return
     ctx.servalTalentSeq = sim.attackNo()
