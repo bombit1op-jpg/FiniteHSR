@@ -444,9 +444,10 @@ export const weltKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('welt', 'basic', lv.basic), toughDmg: 10, label: 'Gravity Suppression' })
+    const t = manualTarget(sim, action, enemies[0])
+    sim.hit(u, t, { type: 'basic', mult: mult('welt', 'basic', lv.basic), toughDmg: 10, label: 'Gravity Suppression' })
     // A4 Judgment: Basic gets +1 extra instance = 80% of Basic DMG multiplier
-    sim.hit(u, enemies[0], { type: 'add', noSeq: true, mult: mult('welt', 'basic', lv.basic) * 0.8, label: 'Gravity Suppression (A4)' })
+    sim.hit(u, t, { type: 'add', noSeq: true, mult: mult('welt', 'basic', lv.basic) * 0.8, label: 'Gravity Suppression (A4)' })
   },
 
   // Weightless: ally attacks on Weightless enemies delay their action (≤8/target/turn)

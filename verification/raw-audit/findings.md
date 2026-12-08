@@ -2827,3 +2827,23 @@ ranks E1-E6; traces Starfire/Magma/Benchmark. Engine:
 - E4 counts only still-living broken enemies; a Skill break that kills the target is
   missed by the extra-Charge check (the base `onBreak` still fires).
 - Full E0-E6/min-L10-L15/multi-wave matrix.
+
+## C04 - Welt (Nihility/Imaginary) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `1100401`-`1100404`, `1100407`;
+ranks E1-E6; traces Retribution/Judgment/Punishment. Engine:
+`src/core/kits/nihility.ts` (`weltKit`). Regression: `welt.ts` 10/10.
+
+### Fixed
+
+- **Basic ATK targeting**: the Basic (and its A4 Judgment additional instance) always
+  hit `enemies[0]`, ignoring the selected target. Both now use `manualTarget`.
+
+### Remaining gaps
+
+- `verify welt` keeps the pre-existing stale `welt_e2_present` ENERGY_GAIN count
+  (31 vs 17); it fails on the baseline too.
+- E6 Prospect of Glory is not applied to the A4 Judgment / E1 additional instances
+  (only the main Skill/Ult hits); raw wording "for the DMG dealt" is ambiguous.
+- A6 Punishment reads EHR at battle start only (gear `onStart` EHR buffs are missed).
+- Full E0-E6/min-L10-L15/multi-wave matrix.

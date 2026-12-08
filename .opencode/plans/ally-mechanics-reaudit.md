@@ -67,6 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C04 Welt** core recheck. The Basic ATK now honours the selected target
+  (main + A4 additional instance). Stale `welt_e2_present` count remains.
 - 2026-12-08 — **C03 Himeko** core recheck. A6 Benchmark now respects a wounded battle
   start (<80% HP). Stale `h_*` verify counts remain on the baseline.
 - 2026-12-08 — **C02 Dan Heng** core recheck. A2 Hidden Dragon now applies to Dan
@@ -148,7 +150,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C01 | March 7th | Preservation/Ice | 1 | rechecked 2026-12-08 |
 | C02 | Dan Heng | The Hunt/Wind | 1 | rechecked 2026-12-08 |
 | C03 | Himeko | Erudition/Fire | 1 | rechecked 2026-12-08 |
-| C04 | Welt | Nihility/Imaginary | 1 | pass-1 (needs recheck) |
+| C04 | Welt | Nihility/Imaginary | 1 | rechecked 2026-12-08 |
 | C05 | Kafka | Nihility/Thunder | 1 | pass-1 (needs recheck) |
 | C06 | Silver Wolf | Nihility/Quantum | 1 | pass-1 (needs recheck) |
 | C07 | Arlan | Destruction/Thunder | 1 | pass-1 (needs recheck) |

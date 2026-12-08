@@ -49,6 +49,22 @@ export default (): Case[] => {
   sim.turnCount.set(foe.id, (sim.turnCount.get(foe.id) ?? 0) + 1)
   kit.onAfterAttack!(sim, w, foe, 'skill', sim.rt(w))
   const reset = Number(sim.rt(foe).wtHits ?? 0)
+
+  // Basic ATK must honour the chosen target (main + A4 additional instance)
+  const targeting = prepareBattle({
+    team: [{ kitId: 'welt', stats: { hp: 12000, atk: 2200, def: 800, spd: 102 } }],
+    enemy: { name: 'C13 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Imaginary'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  targeting.initBattle()
+  const w4 = targeting.roster.find(u => u.kitId === 'welt')!
+  const foes4 = targeting.roster.filter(u => u.side === 'enemy')
+  const mark4 = targeting.logger.events.length
+  targeting.kits.get('welt')!.perform!(targeting, w4, { kind: 'basic', targetId: foes4[1].id }, targeting.rt(w4))
+  const basicTargets = (targeting.logger.events.slice(mark4) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && (e.payload?.label === 'Gravity Suppression' || e.payload?.label === 'Gravity Suppression (A4)'))
+    .map(e => e.target)
+
   return [
     t.eq('Ult applies Weightless DEF reduction (Talent 40%)', mod(foe, 'welt_weightless', 'defRed'), 0.40),
     t.eq('Ult applies Weightless SPD reduction (Talent 5%)', mod(foe, 'welt_weightless', 'spdDown'), 0.05),
@@ -59,5 +75,8 @@ export default (): Case[] => {
     t.ok('Weightless still applies when Imprison is resisted', foe3.buffs.some(b => (b as BuffLike).id === 'welt_weightless')),
     t.eq('Weightless delay caps at 8 per target per turn', capped, 8),
     t.eq('Weightless delay cap resets on the target turn', reset, 1),
+    t.ok('Basic ATK + A4 additional hit follow the chosen target',
+      basicTargets.length === 2 && basicTargets.every(n => n === foes4[1].name),
+      basicTargets.join(',')),
   ]
 }
