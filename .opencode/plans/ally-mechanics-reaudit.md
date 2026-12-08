@@ -67,6 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C68 Cipher** core recheck: no new engine mismatch; 27-case
+  regression covers Patron/tally/Ultimate/E1-E6. Full E0-E6/mid-wave matrix remains.
 - 2026-12-08 — **C67 Anaxa** core recheck. Fixed the Talent extra Skill fallback
   when the stored Disclosure target dies: random living enemy, not lowest HP. Full
   weakness/Sublimation matrix remains.
@@ -183,7 +185,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C65 | Tribbie | Harmony/Quantum | 1 | rechecked 2026-12-08 |
 | C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-08 |
 | C67 | Anaxa | Erudition/Wind | 1 | core rechecked 2026-12-08 |
-| C68 | Cipher | Nihility/Quantum | 1 | pending |
+| C68 | Cipher | Nihility/Quantum | 1 | core rechecked 2026-12-08 |
 | C69 | Castorice | Remembrance/Quantum | 1 | core rechecked 2026-12-08 |
 | C70 | Phainon | Destruction/Physical | 1 | core rechecked 2026-12-08 |
 | C71 | Hyacine | Remembrance/Wind | 1 | pending |

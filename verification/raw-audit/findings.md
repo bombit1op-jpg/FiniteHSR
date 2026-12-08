@@ -2527,3 +2527,24 @@ Engine: `src/core/kits/erudition.ts` (`anaxaKit`). Regression: `anaxa.ts` 1/1.
 
 - Full E0/E1/E2/E4/E6, per-hit weakness implant/Qualitative Disclosure lifetime,
   Sublimation control lock and E2 mid-wave enemy entry still need the full pass.
+
+## C68 - Cipher (Nihility/Quantum) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `140601`, `140602`, `140603`,
+`140604`, `140606`, `140607`; ranks E1-E6; bonus Empyrean Strides/300
+Rogues/Sleight of Sky.
+Engine: `src/core/kits/nihility.ts` (`cipherKit`). Regression: `cipher.ts` 27/27.
+
+### Verified in this pass
+
+- Patron selection, retargeting on death and Skill/Ultimate forced Patron.
+- Tally sources: Patron 12%, non-Patron 8%, A0 50/100%, E1 150%, E6 +16%
+  on Cipher FUA, non-overflow capping and 20% E6 return.
+- Skill Weaken/ATK buff scope, Blast adjacency, Basic manual target.
+- Ultimate first 25% True split and 75% distributed Blast, E4 once-per-attack,
+  E2 on Cipher hits.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6 matrix, memosprite damage as an ally target, mid-wave
+  Patron replacement and A0 SPD boundary re-evaluation still need the full pass.
