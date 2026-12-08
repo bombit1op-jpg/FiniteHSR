@@ -596,7 +596,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     const res = effectResOf(target)
     const chance = baseChance * (1 + ehrTotal) * (1 - res) * debuffResMult(target, kind)
     const capped = Math.min(1, Math.max(0, chance))
-    const roll = this.rngf()
+    const roll = this.rng()
     if (roll >= capped) {
       this.log(`вњ• ${target.name} RESISTS ${name} (${Math.round(chance * 100)}% chance)`)
       return

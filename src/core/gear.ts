@@ -1455,7 +1455,6 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
     // Trick stacks on debuff-inflict (DMG, max 3, 1 turn); EHR>=80% -> ATK (cond)
     id: 'showtime', name: "It's Showtime", rarity: 4, path: 'Nihility',
     hp: 1058, atk: 476, def: 264,
-    mods: si => [{ stat: 'ehr', value: 0.10 + 0.02 * (si - 1) }],
     cond: { stat: 'ehr', gte: () => 0.8, mods: si => [{ stat: 'atkPct', value: 0.20 + 0.04 * (si - 1) }] },
     onDebuffInflict: (sim, u, _t, si) => sim.addBuff(u, gearBuff('showtime_trick', 'Trick', [{ stat: 'dmgAll', value: 0.06 + 0.01 * (si - 1) }], 1, 3)),
   },
@@ -1557,7 +1556,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
   {
     id: 'wheat', name: 'A Dream Scented in Wheat', rarity: 4, path: 'Erudition',
     hp: 952, atk: 529, def: 397,
-    mods: si => [{ stat: 'critRate', value: 0.12 + 0.02 * (si - 1) }, { stat: 'boost:ult', value: 0.24 + 0.06 * (si - 1) }, { stat: 'boost:fua', value: 0.24 + 0.06 * (si - 1) }],
+    mods: si => [{ stat: 'critRate', value: 0.12 + 0.02 * (si - 1) }, { stat: 'boost:ult', value: 0.24 + 0.04 * (si - 1) }, { stat: 'boost:fua', value: 0.24 + 0.04 * (si - 1) }],
   },
   {
     id: 'thermae', name: 'Holiday Thermae Escapade', rarity: 4, path: 'Nihility',

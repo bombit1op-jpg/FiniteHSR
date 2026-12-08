@@ -1,5 +1,6 @@
 import { LIGHT_CONES, aggregateGear } from '../../../src/core/gear'
-import { run } from '../../_helpers/battle'
+import { prepareBattle } from '../../../src/core/battle'
+import { mob, run } from '../../_helpers/battle'
 import { t, type Case } from '../../suites'
 import type { BaseStats, GearConfig } from '../../../src/core/entities/Unit'
 
@@ -49,8 +50,24 @@ export default (): Case[] => {
   // --- SI scaling of the passive ----------------------------------------------
   const sv1 = sv.mods!(1).find(m => m.stat === 'dmgAll')!.value
   const sv5 = sv.mods!(5).find(m => m.stat === 'dmgAll')!.value
-  const sh = cone('showtime')
-  cases.push(t.ok('SI scales the passive value', sv5 > sv1 && sh.mods!(1)[0].value < sh.mods!(5)[0].value, `sv ${sv1}->${sv5}`))
+  const sy = cone('see_you')
+  cases.push(t.ok('SI scales the passive value', sv5 > sv1 && sy.mods!(1)[0]!.value < sy.mods!(5)[0]!.value, `sv ${sv1}->${sv5}`))
+
+  // --- raw fidelity: numbers must match hsr-data, not a hand-guess ------------
+  // lightcones.json 21060 wheat: param_list [0.12, 0.24] .. [0.2, 0.4] (CRIT, then Ult/FUA)
+  const wm = (si: number) => cone('wheat').mods!(si)
+  const wv = (si: number, stat: string) => wm(si).find(m => m.stat === stat)?.value
+  cases.push(t.ok('wheat: SI1 is CRIT 12% + Ult/FUA boost 24% (raw 21060)',
+    wv(1, 'critRate') === 0.12 && wv(1, 'boost:ult') === 0.24 && wv(1, 'boost:fua') === 0.24,
+    `crit=${wv(1, 'critRate')} ult=${wv(1, 'boost:ult')} fua=${wv(1, 'boost:fua')}`))
+  cases.push(t.ok('wheat: SI5 is CRIT 20% + Ult/FUA boost 40% (raw 21060)',
+    wv(5, 'critRate') === 0.2 && wv(5, 'boost:ult') === 0.4 && wv(5, 'boost:fua') === 0.4,
+    `crit=${wv(5, 'critRate')} ult=${wv(5, 'boost:ult')} fua=${wv(5, 'boost:fua')}`))
+  // lightcones.json 21041 showtime: Trick DMG + an ATK gate at EHR >= 80%. No EHR stat.
+  const shAgg = modsOf({ coneId: 'showtime', si: 5 }, withPath('Nihility', { ehr: 1.0 }))
+  cases.push(t.ok('showtime: passive grants no EHR of its own (raw 21041)',
+    shAgg.mods.every(m => m.stat !== 'ehr'),
+    `mods=${shAgg.mods.map(m => m.stat).join(',')}`))
 
   // --- condition (stat gate, evaluated against final gear stats) ---------------
   const night = (spd: number) => modsOf({ coneId: 'in_the_night' }, withPath('Hunt', { spd }))
@@ -85,6 +102,16 @@ export default (): Case[] => {
   cases.push(t.ok('path mismatch leaves the stack passive dormant but keeps base ATK',
     !off.present && off.atk === base.atk + cone('swordplay').atk,
     `present=${off.present} atk=${off.atk}`))
+
+  // --- gear must not heal a wounded start up to full ---------------------------
+  const prep = prepareBattle({
+    team: [{ kitId: 'seele', stats: base, hpFrac: 0.5, gear: { coneId: 'secret_vow' } }],
+    enemy: mob(), cycles: 4, seed: 7,
+  })
+  const wu = prep.roster.find(x => x.kitId === 'seele')!
+  cases.push(t.ok('gear attach keeps the hpFrac start (does not heal to full)',
+    Math.abs(wu.hp / wu.maxHp - 0.5) <= 0.01,
+    `hp=${wu.hp}/${wu.maxHp} ratio=${(wu.hp / wu.maxHp).toFixed(3)}`))
 
   return cases
 }

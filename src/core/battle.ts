@@ -469,7 +469,8 @@ function setupSim(setup: BattleSetup): Simulator {
       u.base.hp += agg.baseAdd.hp
       u.base.atk += agg.baseAdd.atk
       u.base.def += agg.baseAdd.def
-      u.hp = u.maxHp = Math.round(u.base.hp)
+      u.maxHp = Math.round(u.base.hp)
+      u.hp = Math.max(1, Math.round(u.maxHp * (u.startHp ?? 1)))
       if (agg.mods.length) {
         sim.addBuff(u, { id: 'gear', name: 'Gear', mods: agg.mods, sourceId: 'gear', debuff: false })
       }
