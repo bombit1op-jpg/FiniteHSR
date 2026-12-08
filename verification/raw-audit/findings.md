@@ -2204,15 +2204,15 @@ Engine: `src/core/kits/erudition.ts` (`theHertaKit`), `src/core/battle.ts`
 - Interpretation transfer on death picks a random Elite when several exist
   instead of the highest-vulnerability/deterministic rule.
 
-## C64 - Aglaea (Remembrance/Lightning) - reaudited 2026-12-04
+## C64 - Aglaea (Remembrance/Lightning) - reaudited 2026-12-04, rechecked 2026-12-08
 
 Raw sections: `hsr-data/characters.json` skills `140201`, `140202`, `140203`,
 `140204`, `140206`, `140207`, `140208`, `140209`; memosprite `1140201`,
 `1140203`, `1140205`, `1140206`; ranks E1-E6; bonus The Myopic's Doom /
 Last Thread of Fate / The Speeding Sol.
 
-Engine: `src/core/kits/remembrance.ts` (`aglaeaKit`), level caps already
-present. `verify aglaea` 61/61; `tests/regression/aglaea.ts` 5/5.
+Engine: `src/core/kits/remembrance.ts` (`aglaeaKit`). `verify aglaea` 61/61;
+`tests/regression/aglaea.ts` 14/14.
 
 ### Raw -> engine
 
@@ -2235,6 +2235,13 @@ present. `verify aglaea` 61/61; `tests/regression/aglaea.ts` 5/5.
 
 ### Fixed
 
+- Seam Stitch Additional DMG now fires **once per attack**, not once per hit,
+  and only from Aglaea's attacks (GM's Thorned Snare is not an Aglaea attack).
+- E1 `+20 Energy` fires once per attacker's attack, not per hit.
+- E4 GM SPD stack fires once per Aglaea attack, not per hit.
+- Garmentmaker dying from enemy damage now ends Supreme Stance immediately,
+  retains at most one SPD stack, grants the +20 Energy disappear refund and
+  clears the Supreme countdown.
 - Normal Basic now honors `action.targetId` instead of always hitting the
   lowest-HP enemy.
 

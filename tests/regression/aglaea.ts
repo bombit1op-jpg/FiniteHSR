@@ -40,6 +40,21 @@ export default (): Case[] => {
 
   const actions = aggregateCombatActions(sim.logger.events, sim, collectSnapshots(sim.logger))
   const joint = actions.find(a => (a.sourceIds?.length ?? 0) > 1)
+  const seamHits = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && (e.payload as any).label === 'Seam Stitch')
+
+  // E1 and E4 are per attack, not per hit: one Joint ATK must not multiply them by its hits.
+  const e1 = setup(1)
+  e1.ag.energy = 0
+  e1.sim.kits.get('aglaea')!.perform(e1.sim, e1.ag, { kind: 'basic', targetId: e1.sim.livingEnemiesOf(e1.ag)[0].id }, e1.sim.rt(e1.ag))
+  const e4 = setup(4)
+  const e4Stacks = e4.sim.rt(e4.ag).supStacks
+
+  // GM can die from enemy damage: Supreme must end immediately, countdown must disappear.
+  const death = setup()
+  death.sim.rt(death.ag).supStacks = 5
+  const killer = death.sim.livingEnemiesOf(death.ag)[0]
+  death.sim.kill(killer, death.gm!)
+  const deathCountdown = death.sim.find(`gmcd_${death.ag.id}`)
 
   // Garmentmaker's own turn is a Summon-turn Skill, not a Follow-Up Attack: one card, no FUA tag.
   const gmStart = sim.logger.events.length
@@ -88,5 +103,11 @@ export default (): Case[] => {
     t.ok('Joint ATK: Garmentmaker retargets when Aglaea kills the primary',
       gmHits.length > 0 && gmHits.every(e => e.targetId === high.id),
       `gm=${dGm.hp}/${dGm.maxHp} dead=${dGm.dead} lowDead=${low.dead} highHp=${high.hp} hits=${gmHits.length}`),
+    t.eq('Seam Stitch Additional DMG fires once per attack, not per hit', seamHits.length, 1),
+    t.eq('E1 regenerates 20 Energy per attacker attack, not per hit', e1.ag.energy, 60),
+    t.eq('E4 grants one GM SPD stack per Aglaea attack (plus GM\'s own stack)', e4Stacks, 2),
+    t.ok('Garmentmaker death ends Supreme and clears the countdown',
+      death.sim.rt(death.ag).supreme === false && !deathCountdown && (death.sim.rt(death.ag).supStacks as number) <= 1,
+      `supreme=${death.sim.rt(death.ag).supreme} cd=${!!deathCountdown} stacks=${death.sim.rt(death.ag).supStacks}`),
   ]
 }

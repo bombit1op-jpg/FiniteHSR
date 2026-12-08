@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C64 Aglaea** rechecked. Fixed per-hit multiplication of Seam Stitch
+  Additional DMG, E1 energy and E4 SPD stacks; Garmentmaker death now ends Supreme and
+  clears the countdown. Regression: `tests/regression/aglaea.ts` 14 checks.
 - 2026-12-08 — **C66 Mydei** rechecked against raw. Fixed: flat 30 Energy on Skill/Enhanced
   Skill; Vendetta classified as buff (negative DEF component no longer lets dispels remove
   the +50% Max HP); Action Advance 100% before `ACTION_START` no longer queues a second
@@ -143,7 +146,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C61 | Rappa | Erudition/Imaginary | 1 | pass-1 (needs recheck) |
 | C62 | The Dahlia | Nihility/Fire | 1 | pass-1 (needs recheck) |
 | C63 | The Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
-| C64 | Aglaea | Remembrance/Thunder | 1 | pass-1 (needs recheck) |
+| C64 | Aglaea | Remembrance/Thunder | 1 | rechecked 2026-12-08 |
 | C65 | Tribbie | Harmony/Quantum | 1 | pass-1 (needs recheck) |
 | C66 | Mydei | Destruction/Imaginary | 1 | rechecked 2026-12-08 |
 | C67 | Anaxa | Erudition/Wind | 1 | pending |

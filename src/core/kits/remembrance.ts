@@ -203,6 +203,33 @@ function jointAtk(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   if (eid >= 2) e2DefIgnore(sim, target)
 }
 
+/** End Supreme Stance: retain at most 1 GM SPD stack (A1), drop helpers, +20 Energy. */
+function endSupreme(sim: SimApi, u: Unit, ctx: KitRuntime, unregisterCountdown = false): void {
+  const rt = sim.rt(u)
+  if (rt.supreme !== true) return
+  const gm = garmentmakerOf(sim, u)
+  const gmSpd = gm ? eff(gm).spd : 0
+  const cur = (rt.supStacks as number) ?? 0
+  rt.supStacks = Math.min(cur, 1)
+  if ((rt.supStacks as number) > 0) sim.log(`${u.name} Last Thread of Fate: retained ${rt.supStacks} GM SPD stack`)
+  if (gm && !gm.dead) {
+    sim.fireMemospriteDisappear(u)
+    sim.unregisterUnit(gm.id)
+  }
+  if (unregisterCountdown) {
+    const cd = sim.find(`gmcd_${u.id}`)
+    if (cd) sim.unregisterUnit(cd.id)
+  }
+  rt.supreme = false
+  sim.announceState(u, 'Supreme Stance', false)
+  sim.removeBuff(u, 'aglaea_sup_spd')
+  sim.removeBuff(u, 'aglaea_myopic')
+  sim.removeBuff(u, 'aglaea_e6')
+  // Memosprite Talent "Bloom of Drying Grass": GM disappears → +20 Energy
+  sim.gainEnergy(u, 20)
+  sim.log(`${u.name} Supreme Stance ends; Garmentmaker vanished (SPD was ${gmSpd.toFixed(0)})`)
+}
+
 export const aglaeaKit: KitDef = {
   id: 'aglaea',
   name: 'Aglaea',
@@ -326,28 +353,19 @@ export const aglaeaKit: KitDef = {
   },
 
   // Supreme Stance countdown expired → Garmentmaker self-destructs, Supreme ends, +20 Energy.
-  onCcEnd(sim, u, _ctx) {
-    const rt = sim.rt(u)
-    const gm = garmentmakerOf(sim, u)
-    const gmSpd = gm ? eff(gm).spd : 0
-    if (gm) {
-      // Bonus Ability "Last Thread of Fate" (A4, not an Eidolon): up to 1 SPD-boost
-      // stack is retained on disappear and reapplied on re-summon (see summonGm).
-      const cur = (rt.supStacks as number) ?? 0
-      rt.supStacks = Math.min(cur, 1)
-      const retained = (rt.supStacks as number) ?? 0
-      if (retained > 0) sim.log(`${u.name} Last Thread of Fate: retained ${retained} GM SPD stack`)
-      sim.fireMemospriteDisappear(u)
-      sim.unregisterUnit(gm.id)
-    }
-    rt.supreme = false
-    sim.announceState(u, 'Supreme Stance', false)
-    sim.removeBuff(u, 'aglaea_sup_spd')
-    sim.removeBuff(u, 'aglaea_myopic')
-    sim.removeBuff(u, 'aglaea_e6')
-    // Memosprite Talent "Bloom of Drying Grass": GM disappears → +20 Energy
-    sim.gainEnergy(u, 20)
-    sim.log(`${u.name} Supreme Stance ends; Garmentmaker vanished (SPD was ${gmSpd.toFixed(0)})`)
+  onCcEnd(sim, u, ctx) {
+    endSupreme(sim, u, ctx)
+  },
+
+  // Garmentmaker can also die from enemy damage: end Supreme immediately and clean the countdown.
+  onUnitDeath(sim, u, _ctx) {
+    const owner = u.kind === 'summon' && sim.rt(u).ownerId
+      ? sim.find(String(sim.rt(u).ownerId))
+      : undefined
+    if (!owner || owner.kitId !== 'aglaea') return
+    if (u.id !== `gm_${owner.id}`) return
+    sim.fireMemospriteDisappear(owner)
+    endSupreme(sim, owner, sim.rt(owner), true)
   },
 
   // Rosy-Fingered Seam Stitch + E1/E4/E2 riders, firing for ALL ally attacks (guard inside).
@@ -364,17 +382,25 @@ export const aglaeaKit: KitDef = {
     if (!isU && !isGm) return
     if (target.side !== 'enemy' || target.dead) return
 
-    // Talent: attacking the Seam-Stitched enemy → Lightning Additional DMG
-    if (sim.hasBuff(target, 'gm_stitch'))
-      sim.hit(u, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: mult('aglaea', 'talent', lv.talent), label: 'Seam Stitch' })
-
-    // E1: attacking the stitched target → +20 Energy
-    if (eid >= 1 && sim.hasBuff(target, 'gm_stitch')) { sim.gainEnergy(u, 20); sim.log('Aglaea E1: +20 Energy') }
-
-    // E4: after Aglaea attacks, Garmentmaker also gains a SPD-boost stack
-    if (isU && eid >= 4 && gm) {
-      const stacks = Math.min(gmSpdMax(eid), ((rt.supStacks as number) ?? 0) + 1)
-      setGmSpdStacks(sim, gm, u, ctx, stacks)
+    // Talent: attacking the Seam-Stitched enemy → ONE Additional DMG per attack.
+    // Reference hit definitions add a single additional hit to the ability, not one per hit.
+    const act = sim.attackNo()
+    if (isU && rt.aglStitchSeq !== act) {
+      rt.aglStitchSeq = act
+      if (sim.hasBuff(target, 'gm_stitch'))
+        sim.hit(u, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: mult('aglaea', 'talent', lv.talent), label: 'Seam Stitch' })
+      // E1: Aglaea's attack on the stitched target → +20 Energy, once per attack.
+      if (eid >= 1 && sim.hasBuff(target, 'gm_stitch')) { sim.gainEnergy(u, 20); sim.log('Aglaea E1: +20 Energy') }
+      // E4: after Aglaea uses an attack, Garmentmaker gains one SPD-boost stack.
+      if (eid >= 4 && gm && rt.aglE4Seq !== act) {
+        rt.aglE4Seq = act
+        const stacks = Math.min(gmSpdMax(eid), ((rt.supStacks as number) ?? 0) + 1)
+        setGmSpdStacks(sim, gm, u, ctx, stacks)
+      }
+    } else if (isGm && rt.aglGmE1Seq !== act) {
+      rt.aglGmE1Seq = act
+      // E1: Garmentmaker's own attack on the stitched target → +20 Energy, once per attack.
+      if (eid >= 1 && sim.hasBuff(target, 'gm_stitch')) { sim.gainEnergy(u, 20); sim.log('Aglaea E1: +20 Energy') }
     }
   },
 
