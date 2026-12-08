@@ -2607,3 +2607,38 @@ Engine: `src/core/kits/preservation.ts` (`danhengpermanKit`). Regression:
 
 - Full E0/E1/E2/E4/E6, shield stack/cap/duration, Ultimate-enhanced Souldragon
   action count, Bondmate death/switch and A6 lowest-shield targeting remain.
+
+## C77 - Sparxie (Elation/Fire) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `150101`-`150104`, `150107`-`150110`,
+`150120`; ranks E1-E6; bonuses Sweet!/Dazzling!/Frenzy!. Cross-check:
+`reference/docs/vash/How Sparxie Actually Works ...txt`. Engine:
+`src/core/kits/elation.ts` (`sparxieKit`), `src/core/elation.ts` (`engageFarming`,
+`greatEncore`). Regression: `sparxie.ts` 9/9.
+
+### Fixed
+
+- **Enhanced Bloom Energy** (150108/150110 `sp_base` 40): the Bloom branch granted no
+  Energy. It now grants +40 Energy and the `bp_add` +1 Skill Point of a Basic ATK
+  action. Verified from 0 -> 40 in the probe and pinned by the regression.
+- **Skill Energy** (150102 `sp_base` null): the Skill granted a fake +30 Energy
+  (the fixture note was wrong). Removed; the transcript confirms the livestream start
+  gives no Energy and the Bloom is the Energy source.
+- **Sleight adjacent hit** (150104 #4): the 20% "adjacent" Elation hit was dealt to the
+  primary target. It now hits the Bloom's adjacent targets (Blast neighbours).
+- **Talent instance targets** (150104 #1): "1 random attacked enemy target" picked any
+  living enemy. It now samples the Bloom's main + adjacent set only.
+- **Engagement Farming stack** (150109): the Skill's initial trigger was missing from
+  the Bloom multiplier (first Bloom used 0 stacks). The stack total is now
+  `engageCount + 1`, matching the instance count: first Bloom 1.2 main / 0.6 adjacent.
+- **Elation Skill Energy** (`greatEncore`, 150120 `sp_base` 5): granted 30; now 5.
+- **Talent level source**: the Ultimate's Sleight used the Ultimate level; a Talent-
+  sourced multiplier now uses the Talent level.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6 matrix and multi-wave Aha Instant.
+- The engine models each livestream Basic as a Bloom that keeps the state and grows one
+  Engagement Farming stack per turn. Raw: Engagement Farming stacks up to 20 before the
+  single Bloom, each costs 1 SP (`bp_need` 1), and the Bloom exits the state. A faithful
+  loop needs an explicit auto-play EF-count policy; left as a documented gap.

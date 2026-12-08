@@ -166,6 +166,6 @@ export function greatEncore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   }
 
   rt.thrill = ((rt.thrill as number) ?? 0) + 2 // Grants 2 Thrill
-  sim.gainEnergy(u, 30)
+  sim.gainEnergy(u, 5) // 150120 sp_base 5 (the Elation Skill's own Energy grant)
   sim.log(`${u.name} The Great Encore (Elation Skill AoE + ${instances} extra touche(s), +2 Thrill)`)
 }

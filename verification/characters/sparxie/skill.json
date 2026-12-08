@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/skills/150101+150102+150103+150104 + bonus_abilities (Engagement Farming / The Great Encore) and docs/combat_mechanics/Punchline.md",
     "confidence": "verified",
-    "note": "Sparxie is an Elation-path Fire character (Energy limit 160). Skill 150102 Boom! livestream up (Engagement Farming): spends 1 SP, +30 Energy, opens the livestream for #1 Engagement triggers. While the livestream is up, Basic ATK 150101 becomes the Enhanced Bloom (main + adjacent) and each use adds an Engagement-Farming Elation instance. A4 Dazzling! Persona Kaleidoscope adds Punchline/Thrill on Ult by Elation-ally count. Sleight Elation DMG is produced by Certified Banger and deals nothing without CB."
+    "note": "Sparxie is an Elation-path Fire character (Energy limit 160). Skill 150102 Boom! livestream up (Engagement Farming): spends 1 SP and grants no Energy (sp_base null), opening the livestream for #1 Engagement triggers. While the livestream is up, Basic ATK 150101 becomes the Enhanced Bloom (main + adjacent, 150108 sp_base 40 Energy and +1 SP) and each use adds an Engagement-Farming Elation instance. A4 Dazzling! Persona Kaleidoscope adds Punchline/Thrill on Ult by Elation-ally count. Sleight Elation DMG is produced by Certified Banger and deals nothing without CB."
   },
   "golds": [],
   "fixtures": [

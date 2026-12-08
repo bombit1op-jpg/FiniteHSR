@@ -15,6 +15,16 @@ function pick(sim: SimApi, u: Unit): Unit | undefined {
   return list.reduce((m, e) => (e.hp < m.hp ? e : m), list[0])
 }
 
+/** Main + adjacent targets of a Blast attack (the same set `hitBlast` hits).
+ *  150104 resolves its "adjacent" Elation hit and its random Talent instances
+ *  against the enemies actually attacked, not the whole field. */
+function blastTargets(sim: SimApi, u: Unit, primary: Unit): Unit[] {
+  const all = sim.livingEnemiesOf(u)
+  const i = all.findIndex(e => e.id === primary.id)
+  if (i < 0) return [primary]
+  return all.filter((_, j) => Math.abs(j - i) <= 1)
+}
+
 /** Thrill offsets Sparxie's Skill Point consumption (consuming Thrill counts as consuming SP). */
 function spendSpWithThrill(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
   const thrill = (rt.thrill as number) ?? 0
@@ -157,13 +167,15 @@ export const sparxieKit: KitDef = {
       const elation = eff(u).elation
       const multUlt = mult('sparxie', 'ult', lv.ult) + mult('sparxie', 'ult_a2', lv.ult) * elation
       for (const e of enemies) sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: multUlt, toughDmg: 15, label: "Party's Wildin'" })
-      // Sleight (ult): CB-produced Elation DMG — no CB → no damage
-      for (const e of enemies) bonusCbElationHit(sim, u, e, mult('sparxie', 'talent_a2', lv.ult), 'Sleight (Ult)')
+      // Sleight (ult): CB-produced Elation DMG — no CB → no damage. 150104 is a Talent,
+      // so its multiplier scales with the Talent level (E5), not the Ultimate level.
+      for (const e of enemies) bonusCbElationHit(sim, u, e, mult('sparxie', 'talent_a2', lv.talent), 'Sleight (Ult)')
       return
     }
 
     if (action.kind === 'skill' && spendSpWithThrill(sim, u, rt)) {
-      sim.gainEnergy(u, 30)
+      // 150102 sp_base is null: starting the livestream grants no Energy. The Enhanced
+      // Bloom (150108 sp_base 40) is where the kit's Energy comes from.
       rt.livestream = true
       rt.engageCount = 0
       rt.engageLeft = mult('sparxie', 'skill', lv.skill)
@@ -177,35 +189,43 @@ export const sparxieKit: KitDef = {
     if (rt.livestream === true && (rt.engageLeft as number) > 0) {
       refreshSparxiePunchlineBuffs(sim, u)
       const t = manualTarget(sim, action, pick(sim, u)!)
+      // The Skill itself triggers Engagement Farming 1 time, and every further trigger
+      // adds +20% main / +10% adjacent to the Bloom and one Talent instance. engageCount
+      // counts the previous Blooms' triggers, so the live stack total is engageCount + 1.
       const n = (rt.engageCount as number) ?? 0
-      const main = mult('sparxie', 'basic_en', lv.basic) + n * mult('sparxie', 'engage', lv.skill)
-      const adj = mult('sparxie', 'basic_en_a2', lv.basic) + n * mult('sparxie', 'engage_a2', lv.skill)
+      const stacks = n + 1
+      const main = mult('sparxie', 'basic_en', lv.basic) + stacks * mult('sparxie', 'engage', lv.skill)
+      const adj = mult('sparxie', 'basic_en_a2', lv.basic) + stacks * mult('sparxie', 'engage_a2', lv.skill)
+      // 150108 is a Basic ATK action: sp_base 40 Energy, bp_add 1 Skill Point.
+      sim.gainSp(1)
+      sim.gainEnergy(u, 40)
+      // snapshot the attacked set before any of them can die
+      const attacked = blastTargets(sim, u, t)
       sim.hitBlast(u, t,
         { type: 'basic', elem: 'Fire', mult: main, toughDmg: 20, label: 'Bloom (main)' },
         { type: 'basic', elem: 'Fire', mult: adj, toughDmg: 10, label: 'Bloom (adj)' })
-      // Sleight (main/adj): CB-produced Elation DMG — no CB → no damage
+      // Sleight: CB-produced Elation DMG — no CB → no damage. 150104: #3% to the primary
+      // target and #4% to its adjacent targets (not both to the primary).
+      const adjT = attacked.filter(e => e.id !== t.id)
       bonusCbElationHit(sim, u, t, mult('sparxie', 'talent_a3', lv.talent), 'Sleight (main)')
-      bonusCbElationHit(sim, u, t, mult('sparxie', 'talent_a4', lv.talent), 'Sleight (adj)')
-      // Talent 150104: "for every 1 instance of Engagement Farming triggered, the Enhanced Basic
-      // ATK deals 1 extra instance of #1[f1]% Fire Elation DMG to 1 random attacked enemy target".
-      // The Skill itself triggers Engagement Farming once, so the k-th Bloom carries k instances
-      // (engageCount before the increment is k-1). This is the livestream's main damage curve.
-      const stream = n + 1
+      for (const e of adjT) if (!e.dead) bonusCbElationHit(sim, u, e, mult('sparxie', 'talent_a4', lv.talent), 'Sleight (adj)')
+      // 150104: for every Engagement Farming instance, one extra instance of #1% Fire
+      // Elation DMG "to 1 random attacked enemy target" — the Bloom's main + adjacent set.
+      const stream = stacks
       for (let i = 0; i < stream; i++) {
-        const live = sim.livingEnemiesOf(u)
+        const live = attacked.filter(e => !e.dead)
         if (!live.length) break
         bonusCbElationHit(sim, u, sim.rngPick(live), mult('sparxie', 'talent', lv.talent), `Sleight (stream ${i + 1}/${stream})`, 'Fire')
       }
       rt.engageLeft = (rt.engageLeft as number) - 1
-      rt.engageCount = n + 1
+      rt.engageCount = stacks
       engageFarming(sim, u)
       refreshSparxiePunchlineBuffs(sim, u)
-      // the stream cap is 20 Engagement Farming triggers = 20 Enhanced Basics, but a
-      // 2-5 cycle fight only gives Sparxie 2-6 turns, so the engage scaling, the per-instance
-      // Elation of Talent 150104 (max ~5 instances) and the stream payoff are all unreachable.
-      // The Great Encore (150120) is her Elation Skill and canonically fires from Aha Instant
-      // only (`onAhaInstant` above) — it is NOT triggered by the stream ending, so nothing fires
-      // here. Keeping the literal "1 trigger per Enhanced Basic" reading of 150102.
+      // Model note: each livestream Basic is treated as one Bloom that stays in the state
+      // and carries one more Engagement Farming trigger. Raw stacks EF up to 20 before a
+      // single Bloom (each EF costs 1 SP) and the Bloom exits the state; a faithful loop
+      // needs an auto-play EF-count policy (documented gap). The Great Encore (150120) is
+      // the Elation Skill and fires from Aha Instant only (`onAhaInstant` above).
     } else {
       engagePoolsReset(sim, u)  // skill chain ended with a basic attack: pools → 3/25, pity carries
       sim.gainSp(1)

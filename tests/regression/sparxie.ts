@@ -1,7 +1,10 @@
 /**
- * C33 sparxie — Frenzy! Palette of Truth and Lies (A2) and #GoingViral (E1). A2 gives every ally
- * +8% CRIT DMG per current Punchline (cap +80%); E1 gives every ally +1.5% All-Type RES PEN per
- * Punchline (cap +15%). This pins both buffs at their caps once the shared pool is large enough.
+ * C33/C77 sparxie — Frenzy! Palette of Truth and Lies (A2), #GoingViral (E1), and the
+ * raw 150102/150104/150108/150120 ability loop. A2 gives every ally +8% CRIT DMG per
+ * current Punchline (cap +80%); E1 gives every ally +1.5% All-Type RES PEN per Punchline
+ * (cap +15%). C77 pins: the Skill grants no Energy, the Enhanced Bloom is a Basic ATK
+ * action (sp_base 40 Energy, +1 SP), Engagement Farming's initial trigger counts toward
+ * the first Bloom, and Sleight's adjacent/random procs stay inside the attacked set.
  */
 import { prepareBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
@@ -24,8 +27,56 @@ export default (): Case[] => {
   const cdOf = (u: typeof ally) => u.buffs.find(b => b.id === 'sparxie_a2')?.mods.find(m => m.stat === 'critDmg')?.value ?? 0
   const penOf = (u: typeof ally) => u.buffs.find(b => b.id === 'sparxie_e1')?.mods.find(m => m.stat === 'resPenAll')?.value ?? 0
 
+  // ---- C77: ability loop on a 4-enemy Blast line-up ----
+  const loop = prepareBattle({
+    team: [{ kitId: 'sparxie', stats: { hp: 10000, atk: 2000, def: 600, spd: 200 } }],
+    enemy: { name: 'C77 Foe', count: 4, hp: 5_000_000, spd: 90, level: 80, toughness: 0, weaknesses: ['Fire'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  loop.initBattle()
+  const cadet = loop.roster.find(u => u.kitId === 'sparxie')!
+  const kit = loop.kits.get('sparxie')!
+  const rt = loop.rt(cadet)
+  const foes = loop.roster.filter(u => u.side === 'enemy')
+  loop.gainPunchline(30)
+  loop.addCb(cadet, 30)
+
+  const energy0 = cadet.energy
+  const sp0 = loop.sp()
+  kit.perform(loop, cadet, { kind: 'skill' }, rt)
+  const skillEnergy = cadet.energy - energy0
+  const skillSp = loop.sp() - sp0
+
+  // first Bloom: keep Energy below the cap so the +40 is observable
+  cadet.energy = 0
+  const spBeforeBloom = loop.sp()
+  const mark = loop.logger.events.length
+  kit.perform(loop, cadet, { kind: 'basic', targetId: foes[1].id } as never, rt)
+  const bloomEnergy = cadet.energy
+  const bloomSp = loop.sp() - spBeforeBloom
+  const evs = loop.logger.events.slice(mark) as Array<{ type: string; target?: string; targetId?: string; payload?: Record<string, unknown> }>
+  const hits = evs.filter(e => e.type === 'HIT_START')
+  const sleightAdj = hits.filter(e => e.payload?.label === 'Sleight (adj)').map(e => e.targetId)
+  const stream = hits.filter(e => String(e.payload?.label ?? '').startsWith('Sleight (stream'))
+  const attacked = new Set([foes[0].id, foes[1].id, foes[2].id])
+  const mainFrac = evs
+    .filter(e => e.type === 'DAMAGE_CALCULATED' && e.targetId === foes[1].id)
+    .map(e => Number(e.payload?.mult))
+    .find(m => Number.isFinite(m) && m > 0 && m < 5)
+
   return [
     t.ok('A2 Frenzy caps at +80% CRIT DMG for all allies', cdOf(sp) >= 0.7999 && cdOf(ally) >= 0.7999, `${cdOf(sp)}/${cdOf(ally)}`),
     t.ok('E1 #GoingViral caps at +15% All-Type RES PEN for all allies', penOf(sp) >= 0.1499 && penOf(ally) >= 0.1499, `${penOf(sp)}/${penOf(ally)}`),
+    t.eq('150102 Boom grants no Energy (sp_base null)', skillEnergy, 0),
+    t.eq('150102 Boom costs 1 Skill Point', skillSp, -1),
+    t.eq('150108 Enhanced Bloom grants 40 Energy (sp_base 40)', bloomEnergy, 40),
+    t.ok('150108 Enhanced Bloom is a Basic ATK and generates 1 Skill Point', bloomSp >= 1, `${bloomSp}`),
+    t.eq('150104 Sleight (adj) hits the two adjacent targets, not the primary',
+      sleightAdj.slice().sort().join(','), [foes[0].id, foes[2].id].sort().join(',')),
+    t.ok('150104 Talent instances only pick attacked targets',
+      stream.length > 0 && stream.every(e => attacked.has(e.targetId ?? '')),
+      stream.map(e => e.target).join(',')),
+    t.ok('The Skill\'s initial Engagement Farming trigger counts toward the first Bloom (1.0 + 0.2 main)',
+      mainFrac !== undefined && Math.abs(mainFrac - 1.2) < 1e-9, `${mainFrac}`),
   ]
 }
