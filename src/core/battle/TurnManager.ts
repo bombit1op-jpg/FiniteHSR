@@ -686,10 +686,6 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     let dmg = Math.floor(baseDmg * weakenM * defM * resM * vulnM * mitM)
     const applied = resolveIncoming(this.s, target, {
       kind: 'attack', source: src, elem: src.elem, base: dmg, label: 'Enemy Attack', reportedIncoming: baseDmg,
-      // the damage trace for enemy basic attacks is suppressed until the golden traces are re-audited:
-      // the event is additive, but 830 recorded streams fingerprint the whole sequence (architecture
-      // review, step 2 decision)
-      emitDamage: false,
     })
     dmg = applied.applied
     this.s.account(`ENEMY ${src.name}`, 'Attack', dmg, undefined, src.elem)
