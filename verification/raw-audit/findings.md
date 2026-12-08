@@ -2448,3 +2448,24 @@ Engine: `src/core/kits/nihility.ts` (`hysilensKit`). Regression: `hysilens.ts` 3
 
 - Full E0/E1/E2/E4/E6 and DoT/Zone trigger matrix (8/12 triggers, DoT detonation,
   every DoT type) still needs the full protocol pass.
+
+## C74 - Evernight (Remembrance/Ice) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `141301`, `141302`, `141303`,
+`141304`, `141306`, `141307`; ranks E1-E6; bonus Dark the Night/Rouse the
+Flame/Kindle the Morn; memosprite Evey `1141301`, `1141303`, `1141305`,
+`1141306`, `1141307`.
+Engine: `src/core/kits/remembrance.ts` (`evernightKit`). Regression:
+`evernight.ts` 3/3.
+
+### Fixed
+
+- Evey was not marked Crowd Control immune (memosprite Talent Solitude).
+- Darkest Riddle did not grant Evernight/Evey CC immunity; both now carry
+  `controlRes:1` while the state is active.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6, Memoria/HP-loss triggers, Darkest Riddle charge lifecycle,
+  Dream damage per Memoria and Skill/Ultimate interactions still need the full
+  protocol matrix.

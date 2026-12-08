@@ -1450,6 +1450,7 @@ function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, p
   }
   const rt = sim.rt(evU)
   rt.ownerId = u.id
+  enemyDefenseOf(evU).defense.controlImmune = true
   refreshEvey(sim, u, evU, ctx)
   sim.registerUnit(evU)
   sim.fireMemospriteSummon(u)
@@ -1837,8 +1838,8 @@ export const evernightKit: KitDef = {
       // Enter "Darkest Riddle" (Charge system): ult gains +#2 Charge, E2 +2 more
       rt.darkestRiddle = (rt.darkestRiddle as number) + mult('evernight', 'ult_a2', lv.ult) + ((ctx.eidolon as number) >= 2 ? 2 : 0)
       sim.removeBuff(u, 'ev_dr_atk')
-      sim.addBuff(u, { id: 'ev_dr_atk', name: 'O Wakeful World, Goodnight', mods: [{ stat: 'dmgAll', value: mult('evernight', 'ult_a3', lv.ult) }], turns: Infinity })
-      if (eve) { sim.removeBuff(eve, 'ev_dr_atk'); sim.addBuff(eve, { id: 'ev_dr_atk', name: 'O Wakeful World, Goodnight', mods: [{ stat: 'dmgAll', value: mult('evernight', 'ult_a3', lv.ult) }], turns: Infinity }) }
+      sim.addBuff(u, { id: 'ev_dr_atk', name: 'O Wakeful World, Goodnight', mods: [{ stat: 'dmgAll', value: mult('evernight', 'ult_a3', lv.ult) }, { stat: 'controlRes', value: 1 }], turns: Infinity })
+      if (eve) { sim.removeBuff(eve, 'ev_dr_atk'); sim.addBuff(eve, { id: 'ev_dr_atk', name: 'O Wakeful World, Goodnight', mods: [{ stat: 'dmgAll', value: mult('evernight', 'ult_a3', lv.ult) }, { stat: 'controlRes', value: 1 }], turns: Infinity }) }
       for (const e of enemies)
         sim.addBuff(e, { id: 'ev_dr_vuln', name: 'O Wakeful World, Goodnight DMG Taken+', mods: [{ stat: 'vulnAll', value: mult('evernight', 'ult_a4', lv.ult) }], turns: Infinity })
       sim.log(`${u.name} Ultimate: O Wakeful World, Goodnight (Darkest Riddle Charge ${rt.darkestRiddle})`)

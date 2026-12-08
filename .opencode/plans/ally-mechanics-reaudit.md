@@ -67,6 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C74 Evernight** core recheck. Fixed Evey CC immunity and Darkest
+  Riddle CC immunity for Evernight/Evey. Full Memoria/Dream/E0-E6 matrix remains.
 - 2026-12-08 — **C72 Hysilens** core recheck. Fixed Maelstrom Rhapsody ATK-down:
   it used `weaken`, now `atkPct: -15%` per raw 141003 #6. Regression checks ATK-down,
   non-weaken lane and 25% DEF shred. Full DoT/Zone matrix remains.
@@ -178,7 +180,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C71 | Hyacine | Remembrance/Wind | 1 | pending |
 | C72 | Hysilens | Nihility/Physical | 1 | core rechecked 2026-12-08 |
 | C73 | Cerydra | Harmony/Wind | 1 | pending |
-| C74 | Evernight | Remembrance/Ice | 1 | pending |
+| C74 | Evernight | Remembrance/Ice | 1 | core rechecked 2026-12-08 |
 | C75 | Dan Heng • Permansor Terrae | Preservation/Physical | 1 | pending |
 | C76 | Cyrene | Remembrance/Ice | 1 | core rechecked 2026-12-08 |
 | C77 | Sparxie | Elation/Fire | 1 | pending |
