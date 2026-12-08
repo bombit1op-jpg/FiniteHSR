@@ -67,6 +67,8 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C07 Arlan** core recheck: no new engine mismatch; Skill floor/E1-E6/A2/A4/A6
+  verified. Stale `a_*` verify counts remain.
 - 2026-12-08 — **C06 Silver Wolf** core recheck. Basic follows the selected target; the
   implanted Weakness now uses the type-RES reduction (`resRed`) instead of a
   vulnerability. Stale `sw_*` counts remain.
@@ -158,7 +160,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C04 | Welt | Nihility/Imaginary | 1 | rechecked 2026-12-08 |
 | C05 | Kafka | Nihility/Thunder | 1 | rechecked 2026-12-08 |
 | C06 | Silver Wolf | Nihility/Quantum | 1 | rechecked 2026-12-08 |
-| C07 | Arlan | Destruction/Thunder | 1 | pass-1 (needs recheck) |
+| C07 | Arlan | Destruction/Thunder | 1 | core rechecked 2026-12-08 |
 | C08 | Asta | Harmony/Fire | 1 | pass-1 (needs recheck) |
 | C09 | Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
 | C10 | Saber | Destruction/Wind | 1 | pass-1 (needs recheck) |

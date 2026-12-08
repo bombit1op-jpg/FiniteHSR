@@ -2895,3 +2895,27 @@ ranks E1-E6; traces Generate/Inject/Side Note. Engine:
 - E1/E4 are skipped when the Ult kills the target.
 - A6 Side Note reads EHR at battle start only.
 - Full E0-E6/min-L10-L15/multi-wave matrix.
+
+## C07 - Arlan (Destruction/Lightning) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `100801`-`100804`, `100807`;
+ranks E1-E6; traces Revival/Endurance/Repel. Engine:
+`src/core/kits/destruction.ts` (`arlanKit`). Regression: `arlan.ts` 5/5;
+`verify arlan` eidolons 15/15 and interactions 4/4.
+
+### Verified in this pass
+
+- Skill 100802: 15% Max HP cost floors at 1 HP, no SP cost, +30 Energy.
+- Talent missing-HP DMG bonus, refreshed on HP loss/heal; E1 Skill +10% and
+  E6 Ult +20% / adjacent = main at ≤50% HP.
+- E2 Skill/Ult dispel; E4 one-time revive to 25% (armed 2 turns); A2 20% heal on
+  a kill at ≤30% HP; A4 50% DoT RES; A6 Repel (non-DoT damage nullified until the
+  first hit).
+
+### Remaining gaps
+
+- `verify arlan` keeps pre-existing stale count/energy requirements
+  (`a_ult_main_hits`, `a_ult_adj_hits`, `a_energy`); they fail on the baseline.
+- A6 Repel disarms only when a loss actually reaches Arlan; a fully shield-absorbed
+  attack may leave it armed (raw "until he is attacked").
+- Full E0-E6/min-L10-L15/multi-wave matrix.
