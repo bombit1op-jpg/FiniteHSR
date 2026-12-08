@@ -538,7 +538,7 @@ export const luochaKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     if (!enemies.length) return
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('luocha', 'basic', lv.basic), toughDmg: 10, label: 'Thorns of the Abyss', split: [0.3, 0.3, 0.4] })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('luocha', 'basic', lv.basic), toughDmg: 10, label: 'Thorns of the Abyss', split: [0.3, 0.3, 0.4] })
   },
 }
 

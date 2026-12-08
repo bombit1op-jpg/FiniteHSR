@@ -3059,3 +3059,39 @@ Full suite after the batch: 4153 cases, 0 unexpected, 125 known failed.
   +extra turn, Ult hand replacement, E1/E2/E4/E6 and traces are present.
 
 Full suite after the batch: 4156 cases, 0 unexpected, 125 known failed.
+
+## Batch D - C25 Tingyun / C26 Luocha / C27 Jing Yuan / C28 Blade / C29 Sushang - 2026-12-09
+
+### C25 Tingyun
+- **Fixed**: Basic ATK ignored the selected target. It now uses `manualTarget`;
+  regression `tingyun.ts` 4/4.
+- Benediction ATK/cap, Talent Violet Sparknado once per attack, Skill add-on,
+  Ult energy/DMG, E1/E2/E6 verified.
+
+### C26 Luocha
+- **Fixed**: Basic ATK ignored the selected target. It now uses `manualTarget`;
+  regression `luocha.ts` 6/6.
+- Zone deploy/heal/E1/E4, auto-Skill at ≤50% (2-turn CD), E2 heal/shield, Ult
+  dispel and E6 RES↓ verified.
+- Gap: the auto-Skill trigger is wired to `onAllyHit`, so HP loss from DoTs/other
+  non-attack sources at ≤50% does not arm it.
+
+### C27 Jing Yuan
+- **Fixed**: Basic ATK ignored the selected target. It now uses `manualTarget`;
+  regression `jingyuan.ts` 7/7.
+- Lightning-Lord lifecycle/HPA/SPD, E1 adjacent, E2 post-action buff, E4 energy,
+  E6 Vulnerable, CC lockout and death despawn verified.
+
+### C28 Blade
+- **Fixed**: Basic ATK (Shard Sword and Forest of Swords) ignored the selected target.
+  `doBasic` now receives the action and uses `manualTarget`; regression `blade.ts` 9/9.
+- Hellscape/Extra Turn, Charge/tally, Ultimate set-to-50% and tally clear, E1/E4/E6
+  verified.
+
+### C29 Sushang
+- No new mismatch: Sword Stance chance/guarantee/Broken gate, Riposte stacks,
+  Vanquisher advance, Ult ATK + 2 extra chances + immediate action, E1/E2/E4/E6
+  verified. Minor mapping note: the extra-chance loop reuses the duration param
+  (`ult_a2` = 2); both values are 2, so no observable difference.
+
+Full suite after the batch: 4160 cases, 0 unexpected, 125 known failed.

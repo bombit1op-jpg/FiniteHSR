@@ -58,5 +58,21 @@ export default (): Case[] => {
   cases.push(t.ok('E6 Vulnerable applies only to hit targets, not every enemy', vulnTargets.size > 0 && vulnTargets.size <= 3, `${vulnTargets.size} targets`))
   cases.push(t.ok('E6 Vulnerable clears after the Lightning-Lord turn', e6.livingEnemiesOf(ej).every(e => !e6.hasBuff(e, 'jy_e6'))))
 
+  const tgt = prepareBattle({
+    team: [{ kitId: 'jingyuan', stats: { hp: 12000, atk: 2200, def: 800, spd: 100 } }],
+    enemy: { name: 'C02 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Lightning'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  tgt.initBattle()
+  const tj = tgt.roster.find(u => u.kitId === 'jingyuan')!
+  const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+  tfoes[0].hp = 100_000
+  const tmark = tgt.logger.events.length
+  tgt.kits.get('jingyuan')!.perform(tgt, tj, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tj))
+  const basicTargets = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Glistening Light').map(e => e.target)
+  cases.push(t.ok('Basic ATK hits the selected target',
+    basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')))
+
   return cases
 }

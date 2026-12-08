@@ -809,7 +809,7 @@ export const tingyunKit: KitDef = {
     if (!enemies.length) return
     // A4 Knell Subdual: Basic ATK DMG +40% (DMG Boost, not a base-multiplier rewrite)
     sim.addBuff(u, { id: 'tingyun_a4', name: 'Knell Subdual', mods: [{ stat: 'dmgAll', value: 0.4 }], turns: 1 })
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('tingyun', 'basic', lv.basic), toughDmg: 10, label: 'Dislodged', split: [0.3, 0.7] })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('tingyun', 'basic', lv.basic), toughDmg: 10, label: 'Dislodged', split: [0.3, 0.7] })
     sim.removeBuff(u, 'tingyun_a4')
   },
 

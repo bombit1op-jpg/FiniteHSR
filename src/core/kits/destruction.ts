@@ -1,6 +1,6 @@
 // Kits of the Destruction path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type Action, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
 import type { AbilityLevels, DmgType, Unit } from '../entities/Unit'
 import type { DoT, Mod } from '../effects/Buff'
 import { lowestHpEnemy } from './hunt'
@@ -439,7 +439,7 @@ export const bladeKit: KitDef = {
     if (action.kind === 'skill') {
       if (sim.hasBuff(u, 'hellscape')) {
         // can't use Skill while in Hellscape — acts as a basic instead
-        doBasic(sim, u, ctx)
+        doBasic(sim, u, ctx, action)
         return
       }
       if (sim.spendSp(1)) {
@@ -458,13 +458,13 @@ export const bladeKit: KitDef = {
       }
       return
     }
-    doBasic(sim, u, ctx)
+    doBasic(sim, u, ctx, action)
   },
 }
 
 /** Shard Sword (normal / +1 SP / +20 energy) or Forest of Swords
  *  (enhanced: no SP, 30 energy, 10% MaxHP self-cost, E1 extra on primary) */
-function doBasic(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+function doBasic(sim: SimApi, u: Unit, ctx: KitRuntime, action: Action): void {
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
@@ -472,7 +472,7 @@ function doBasic(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     // Forest of Swords: "cannot regenerate Skill Points" — no gainSp; 30 energy (canon sp)
     selfHpCost(sim, u, Math.round(u.maxHp * 0.1), ctx)
     sim.gainEnergy(u, 30)
-    const primary = enemies[0]
+    const primary = manualTarget(sim, action, enemies[0])
     const extra = e1Extra(ctx, u)
     sim.hitBlast(u, primary,
       { type: 'basic', scaleStat: 'hp', mult: mult('blade', 'basic_en', lv.basic), flat: extra, toughDmg: 10, label: 'Forest of Swords', split: [0.5, 0.5] },
@@ -482,7 +482,7 @@ function doBasic(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     // 1120501 Shard Sword: 2 hits 50/50
-    sim.hit(u, enemies[0], { type: 'basic', scaleStat: 'hp', mult: mult('blade', 'basic', lv.basic), toughDmg: 10, label: 'Shard Sword', split: [0.5, 0.5] })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', scaleStat: 'hp', mult: mult('blade', 'basic', lv.basic), toughDmg: 10, label: 'Shard Sword', split: [0.5, 0.5] })
   }
 }
 

@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 — **Batch D (C25 Tingyun, C26 Luocha, C27 Jing Yuan, C28 Blade, C29 Sushang)**.
+  Tingyun/Luocha/Jing Yuan/Blade Basic targets; Sushang no new mismatch. Luocha
+  auto-Skill DoT-trigger gap noted. Full suite 4160 cases, 0 unexpected.
 - 2026-12-09 — **Batch C (C20 Hook, C21 Lynx, C22 Luka, C23 Topaz, C24 Qingque)**.
   Lynx/Luka Basic targets; Topaz Proof of Debt no longer expires at the target's turn
   end (goldens re-recorded). Hook/Qingque no new mismatch. Full suite 4156 cases,
@@ -194,11 +197,11 @@ Update the status column only after the protocol's exit criteria are met.
 | C22 | Luka | Nihility/Physical | 1 | rechecked 2026-12-09 |
 | C23 | Topaz & Numby | The Hunt/Fire | 1 | rechecked 2026-12-09 |
 | C24 | Qingque | Erudition/Quantum | 1 | core rechecked 2026-12-09 |
-| C25 | Tingyun | Harmony/Thunder | 1 | pass-1 (needs recheck) |
-| C26 | Luocha | Abundance/Imaginary | 1 | pass-1 (needs recheck) |
-| C27 | Jing Yuan | Erudition/Thunder | 1 | pass-1 (needs recheck) |
-| C28 | Blade | Destruction/Wind | 1 | pass-1 (needs recheck) |
-| C29 | Sushang | The Hunt/Physical | 1 | pass-1 (needs recheck) |
+| C25 | Tingyun | Harmony/Thunder | 1 | rechecked 2026-12-09 |
+| C26 | Luocha | Abundance/Imaginary | 1 | rechecked 2026-12-09 |
+| C27 | Jing Yuan | Erudition/Thunder | 1 | rechecked 2026-12-09 |
+| C28 | Blade | Destruction/Wind | 1 | rechecked 2026-12-09 |
+| C29 | Sushang | The Hunt/Physical | 1 | core rechecked 2026-12-09 |
 | C30 | Yukong | Harmony/Imaginary | 1 | pass-1 (needs recheck) |
 | C31 | Fu Xuan | Preservation/Quantum | 1 | pass-1 (needs recheck) |
 | C32 | Yanqing | The Hunt/Ice | 1 | pass-1 (needs recheck) |

@@ -66,11 +66,28 @@ export default (): Case[] => {
   })
   e1.initBattle()
   const e1s = e1.roster.find(u => u.kitId === 'seele')!
+
+  const tgt = prepareBattle({
+    team: [{ kitId: 'luocha', stats: { hp: 12000, atk: 1500, def: 800, spd: 101 } }],
+    enemy: { name: 'C16 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Imaginary'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  tgt.initBattle()
+  const tl = tgt.roster.find(u => u.kitId === 'luocha')!
+  const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+  tfoes[0].hp = 100_000
+  const tmark = tgt.logger.events.length
+  tgt.kits.get('luocha')!.perform(tgt, tl, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(tl))
+  const basicTargets = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+    .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Thorns of the Abyss').map(e => e.target)
+
   return [
     t.ok('Skill heals the target ally', seele.hp > hpBefore, `${hpBefore} -> ${seele.hp}`),
     t.ok('Skill (Cleansing Revival) dispels a debuff from the ally', !seele.buffs.some(b => b.id === 'lc_probe_debuff')),
     t.eq('Zone heals once per attack, not per hit', zoneHeals, 1),
     t.ok('Auto-triggered Skill also dispels a debuff', !as.buffs.some(b => b.id === 'lc_auto_debuff')),
     t.ok('E1 Zone ATK applies immediately when the Zone deploys', e1s.buffs.some(b => b.id === 'luocha_e1')),
+    t.ok('Basic ATK hits the selected target',
+      basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')),
   ]
 }

@@ -195,7 +195,7 @@ export const jingyuanKit: KitDef = {
     }
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, lowestHpEnemy(sim, u)!, { type: 'basic', mult: mult('jingyuan', 'basic', lv.basic), toughDmg: 10, label: 'Glistening Light', split: [0.45, 0.55] })
+    sim.hit(u, manualTarget(sim, action, lowestHpEnemy(sim, u)!), { type: 'basic', mult: mult('jingyuan', 'basic', lv.basic), toughDmg: 10, label: 'Glistening Light', split: [0.45, 0.55] })
   },
 }
 

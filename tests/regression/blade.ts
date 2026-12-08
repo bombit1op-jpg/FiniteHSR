@@ -65,5 +65,22 @@ export default (): Case[] => {
     kit.onTurnStart?.(sim, b, sim.rt(b))
     cases.push(t.ok("Shuhu's Gift fires after CC clears", cnt(sim, mark, "Shuhu's Gift (FUA)") > 0))
   }
+  {
+    const tgt = prepareBattle({
+      team: [{ kitId: 'blade', stats: { hp: 30000, atk: 1500, def: 800, spd: 97 } }],
+      enemy: { name: 'C28 Target', count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Wind'], atk: 50 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    tgt.initBattle()
+    const b = tgt.roster.find(u => u.kitId === 'blade')!
+    const tfoes = tgt.roster.filter(u => u.side === 'enemy')
+    tfoes[0].hp = 100_000
+    const tmark = tgt.logger.events.length
+    tgt.kits.get('blade')!.perform(tgt, b, { kind: 'basic', targetId: tfoes[1].id }, tgt.rt(b))
+    const basicTargets = (tgt.logger.events.slice(tmark) as Array<{ type: string; target?: string; payload?: { label?: string } }>)
+      .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Shard Sword').map(e => e.target)
+    cases.push(t.ok('Basic ATK hits the selected target',
+      basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')))
+  }
   return cases
 }
