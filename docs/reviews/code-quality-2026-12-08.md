@@ -251,6 +251,18 @@ Not done in Phase 0, still open: `debug-kits.ts` is still not a mounted suite (i
 2. Push numbers out of `.ts` into raw with a tracked generator: progression base stats and ability params, cone `refinements.param_list`, enemy multipliers, preset cone/set maps. Code keeps only hook shapes; one drift test walks generated table vs `hsr-data` and fails with the offending id, so a phantom `ehr` or a 12-entry whitelist is caught in CI.
 3. Resolve enemy identity at spawn (variant id → definition) instead of three display-name maps (`behaviors.ts:11`, `defense.ts:55`, plus `#N` suffix stripping in two places); then redirect/defense is a real damage receiver on the pipeline and HP mutation stays in one place.
 
+## Architecture follow-up: incoming damage seam
+
+The `improve-codebase-architecture` pass picked **Incoming damage instance** first. Step results:
+
+| Step | Change | Evidence |
+|---|---|---|
+| 1 | New module `src/core/combat/IncomingDamage.ts` (`resolveIncoming(sim, target, instance)`): interceptor → shield → interceptor, HP application through `applyHpChange` with an explicit overkill floor, damage trace. Entanglement converted; it now emits `DAMAGE_DEALT` (`payload.kind: 'additional'`). | Probe red before (`events=0`), `tests/invariants/incoming-damage.ts` 10/10; zero trace churn |
+| 2 | Enemy basic attack converted (`TurnManager.enemyHit`). Damage trace suppressed (`emitDamage: false`) because a `DAMAGE_DEALT` per basic attack diverges with all 830 recorded streams. | `npm test` 4799 / 0 unexpected / 227 known; verify `FAILURES: 1354` unchanged |
+| 3 | DoT tick converted; `DOT_TICK` kept as the only event with identical payload numbers. | Same counts, i.e. transfer without semantic change |
+
+Blocked decision: enabling the enemy-basic trace. Measurement showed a mass re-record would drop verify failures 1354 → 526, which means ~828 baseline failures are stale-trace divergences rather than engine defects (example: a re-recorded Acheron stream changes `maxHp` 9068 → 9534). That is a verification reset with per-kit diff audit, not a cosmetic refresh, and it is tracked as the next architecture task.
+
 ## Reproduction
 
 Commands run during this review, all read-only:
