@@ -767,6 +767,10 @@ export const danhengpermanKit: KitDef = {
     if (!u) return
     const rt = sim.rt(u)
     if (attacker.id !== (rt.dhBondmate as string)) return
+    // "When the Bondmate uses an attack" — once per attack, not once per hit.
+    const seq = sim.attackNo()
+    if (rt.dhBondSeq === seq) return
+    rt.dhBondSeq = seq
     sim.gainEnergy(u, 6)
     const d = dragon(sim, u)
     if (d) sim.advance(d, 0.15)

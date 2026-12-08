@@ -2589,3 +2589,21 @@ Engine: `src/core/kits/harmony.ts` (`cerydraKit`). Regression: `cerydra.ts` 28/2
 
 - Full E0-E6 matrix with multiple carrier types, Peerage revert edge cases,
   Coup on support-target Skills and multi-wave Merit reselection remain.
+
+## C75 - Dan Heng • Permansor Terrae (Preservation/Physical) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `141401`, `141402`, `141403`,
+`141404`, `141406`, `141407`; ranks E1-E6; bonus Empyreanity/Sylvanity/Sublimity.
+Engine: `src/core/kits/preservation.ts` (`danhengpermanKit`). Regression:
+`danhengperman.ts` 2/2.
+
+### Fixed
+
+- A2 Sylvanity fired per hit: a multi-hit Bondmate attack granted +6 Energy and
+  +15% Souldragon advance for every hit. Raw keys on "uses an attack", so it is
+  now once per attack identity.
+
+### Remaining gaps
+
+- Full E0/E1/E2/E4/E6, shield stack/cap/duration, Ultimate-enhanced Souldragon
+  action count, Bondmate death/switch and A6 lowest-shield targeting remain.

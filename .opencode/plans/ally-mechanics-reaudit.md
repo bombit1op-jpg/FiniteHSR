@@ -67,6 +67,9 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-08 — **C75 Dan Heng • Permansor Terrae** core recheck. Fixed A2
+  Sylvanity firing per hit; now once per Bondmate attack. Full shield/Souldragon
+  matrix remains.
 - 2026-12-08 — **C73 Cerydra** core recheck: no new engine mismatch; 28-case
   regression covers Merit/Peerage/Coup/E1-E6. Full carrier/multi-wave matrix remains.
 - 2026-12-08 — **C71 Hyacine** core recheck: no new engine mismatch; pinned Ica
@@ -196,7 +199,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C72 | Hysilens | Nihility/Physical | 1 | core rechecked 2026-12-08 |
 | C73 | Cerydra | Harmony/Wind | 1 | core rechecked 2026-12-08 |
 | C74 | Evernight | Remembrance/Ice | 1 | core rechecked 2026-12-08 |
-| C75 | Dan Heng • Permansor Terrae | Preservation/Physical | 1 | pending |
+| C75 | Dan Heng • Permansor Terrae | Preservation/Physical | 1 | core rechecked 2026-12-08 |
 | C76 | Cyrene | Remembrance/Ice | 1 | core rechecked 2026-12-08 |
 | C77 | Sparxie | Elation/Fire | 1 | pending |
 | C78 | Yao Guang | Elation/Physical | 1 | pending |
