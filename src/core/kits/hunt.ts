@@ -1,6 +1,6 @@
 // Kits of the Hunt path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import { type AbilityLevels, type AbilityType, type Unit, type DmgType, type StatKey, type Elem } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -8,7 +8,7 @@ import { computeBreakDamage } from '../combat/DamageCalculator'
 
 // ===== seele  (was seele.ts) =====
 function findSeele(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === 'seele' && !u.dead)
+  return unitOfKit(sim, 'seele')
 }
 
 function enterAmplification(sim: SimApi, u: Unit, lv: AbilityLevels): void {
@@ -89,8 +89,7 @@ export const seeleKit: KitDef = {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const target = pickTarget(sim, u)!
       e1Apply(sim, u, target, eid)
       const dealt = sim.hit(u, target, { type: 'ult', mult: mult('seele', 'ult', lv.ult), toughDmg: 30, label: 'Butterfly Flurry' })
@@ -205,7 +204,7 @@ function isSlowed(sim: SimApi, t: Unit): boolean {
 }
 
 function findDanHeng(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === 'danheng' && !u.dead)
+  return unitOfKit(sim, 'danheng')
 }
 
 /** A2 Hidden Dragon: while DAN HENG's HP is 50% or lower, his own aggro drops (not any ally's). */
@@ -255,8 +254,7 @@ decide(sim, u, ctx) {
     const deamp = () => sim.removeBuff(u, 'danheng_e1')
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       ctx.ultKilling = true
       amp()
       const mult_ = mult('danheng', 'ult', lv.ult) + (isSlowed(sim, target) ? mult('danheng', 'ult_a2', lv.ult) : 0)
@@ -418,8 +416,7 @@ export const topazKit: KitDef = {
     const nctx = sim.rt(nb)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Windfall Effect: Numby DMG +, Crit DMG +, 2 attacks (E6 +1 → 3). No action advance.
       nctx.numby = { cd: mult('topaz', 'ult_a2', lv.ult), attacks: eid >= 6 ? 3 : 2 }
       sim.log(`${u.name} Ult: Turn a Profit! — Windfall Effect, Numby attacks ${eid >= 6 ? 3 : 2}×`)
@@ -488,7 +485,7 @@ export const topazKit: KitDef = {
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (target.side !== 'enemy' || target.dead || attacker.side !== 'ally' || attacker.dead) return
     if (!sim.hasBuff(target, 'topaz_pod')) return
-    const u = sim.allies('ally').find(a => a.kitId === 'topaz' && !a.dead)
+    const u = unitOfKit(sim, 'topaz')
     if (!u) return
     const rt = sim.rt(u)
     const seq = sim.attackNo()
@@ -525,7 +522,7 @@ export const topazKit: KitDef = {
 
   // Talent: when an ally's turn starts or takes action and no PoD enemy exists → Topaz marks a random one
   onAllyTurnStart(sim, _ally, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'topaz' && !a.dead)
+    const u = unitOfKit(sim, 'topaz')
     if (!u) return
     const enemies = sim.livingEnemiesOf(u)
     if (enemies.length && !enemies.some(e => sim.hasBuff(e, 'topaz_pod'))) {
@@ -646,7 +643,7 @@ export const yanqingKit: KitDef = {
     extendE6(sim, u, ctx)
   },
   onAllyKill(sim, _killer, _victim, _ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'yanqing' && !a.dead)
+    const u = unitOfKit(sim, 'yanqing')
     if (u) extendE6(sim, u, sim.rt(u))
   },
   decide(sim, u, _ctx) {
@@ -661,8 +658,7 @@ export const yanqingKit: KitDef = {
     const onCrit = (): void => critSpd(sim, u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const mods: Mod[] = [{ stat: 'critRate', value: 0.6 }]
       if (sim.hasBuff(u, SOULSTEEL)) mods.push({ stat: 'critDmg', value: mult('yanqing', 'ult_a2', lv.ult) })
       sim.addBuff(u, { id: ULT, name: 'Amidst the Raining Bliss', mods, turns: 2 })
@@ -698,8 +694,7 @@ export const yanqingKit: KitDef = {
     const lv = levelsOf(ctx)
     afterHitDmg(sim, attacker, target, ctx)
     if (sim.hasBuff(attacker, SOULSTEEL) && sim.rng() < mult('yanqing', 'talent', lv.talent)) {
-      const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-      sim.logger.startFollowUpAttack(parentCombatActionId, { source: attacker.name, sourceId: attacker.id, abilityName: 'Soulsteel Sync FUA' })
+      followUp(sim, { source: attacker.name, sourceId: attacker.id, abilityName: 'Soulsteel Sync FUA' })
       try {
         yqHit(sim, attacker, target, { type: 'fua', mult: mult('yanqing', 'talent_a4', lv.talent), toughDmg: 10, label: 'Soulsteel Sync FUA', split: [0.3, 0.7], onCrit: () => critSpd(sim, attacker) })
         sim.log(`${attacker.name} Soulsteel Sync FUA`)
@@ -878,8 +873,7 @@ export const feixiaoKit: KitDef = {
         ;(sim.rt(u) as FxRt).fuaThisTurn = true
         sim.hit(u, primary, { type: 'skill', mult: mult('feixiao', 'skill', lv.skill), elem: 'Wind', toughDmg: 20, label: 'Waraxe', split: [0.34, 0.33, 0.33] })
         // Skill Waraxe: immediately launches 1 extra instance of Talent's FUA against the target
-        const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-        sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Thunderhunt FUA (Skill extra)' })
+        followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Thunderhunt FUA (Skill extra)' })
         try {
           thunderhuntFua(sim, u, ctx, primary, true)
         } finally {
@@ -897,7 +891,7 @@ export const feixiaoKit: KitDef = {
 
   // Talent Thunderhunt: ally attacks → FUA against the primary target (once/turn); every 2 ally attacks → +1 FA.
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
-    const feixiao = sim.allies('ally').find(a => a.kitId === 'feixiao' && !a.dead)
+    const feixiao = unitOfKit(sim, 'feixiao')
     if (!feixiao) return
     if (target.side !== 'enemy') return
     const rt = sim.rt(feixiao) as FxRt
@@ -919,8 +913,7 @@ export const feixiaoKit: KitDef = {
     }
     // Talent FUA triggered by teammate attacks (not Feixiao's own hits), vs the attacked primary target
     if (attacker !== feixiao && attacker.side === 'ally' && attacker.kind === 'char' && !rt.fuaThisTurn) {
-      const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-      sim.logger.startFollowUpAttack(parentCombatActionId, { source: feixiao.name, sourceId: feixiao.id, abilityName: 'Thunderhunt' })
+      followUp(sim, { source: feixiao.name, sourceId: feixiao.id, abilityName: 'Thunderhunt' })
       try {
         thunderhuntFua(sim, feixiao, ctx, target)
       } finally {
@@ -971,8 +964,7 @@ function triggerFua(sim: SimApi, ratio: Unit, target: Unit, ctx: KitRuntime): vo
   // Deduction: target with ≥3 debuffs → +10% per debuff, cap 50%
   const dc = debuffCount(sim, target)
   if (dc >= 3) sim.addBuff(ratio, { id: 'ratio_deduction', name: 'Deduction', mods: [{ stat: 'dmgAll', value: Math.min(0.5, dc * 0.1) }], turns: Infinity })
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: ratio.name, sourceId: ratio.id, abilityName: 'Cogito, Ergo Sum FUA' })
+  followUp(sim, { source: ratio.name, sourceId: ratio.id, abilityName: 'Cogito, Ergo Sum FUA' })
   try {
     sim.hit(ratio, target, { type: 'fua', elem: 'Imaginary', mult: fuaMult, toughDmg: 10, label: 'Cogito, Ergo Sum FUA' })
     sim.removeBuff(ratio, 'ratio_deduction')
@@ -1028,8 +1020,7 @@ export const dr_ratioKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const target = manualTarget(sim, action, enemies[0])
       if (deductionOf(sim, target) > 0) sim.addBuff(u, { id: 'ratio_deduction', name: 'Deduction', mods: [{ stat: 'dmgAll', value: deductionOf(sim, target) }], turns: Infinity })
       sim.hit(u, target, { type: 'ult', elem: 'Imaginary', mult: mult('ratio', 'ult', lv.ult), toughDmg: 15, label: 'Syllogistic Paradox' })
@@ -1077,7 +1068,7 @@ export const dr_ratioKit: KitDef = {
   // Wiseman's Folly: ally attacks on marked target → Dr. Ratio FUA
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
     if (attacker.kitId === 'dr_ratio') return
-    const ratio = sim.allies('ally').find(u => u.kitId === 'dr_ratio' && !u.dead)
+    const ratio = unitOfKit(sim, 'dr_ratio')
     if (!ratio) return
     const rt = sim.rt(ratio)
     if (!rt.wisemanTarget || target.id !== (rt.wisemanTarget as string)) return
@@ -1102,8 +1093,7 @@ function fireFua(sim: SimApi, moze: Unit, ctx: KitRuntime, want?: Unit, tag?: st
   const target = want && !want.dead ? want : sim.rngPick(living)
   // E6 Faithbinder: FUA multiplier +25%
   const fuaMult = mult('moze', 'talent', lv.talent) * (eid >= 6 ? 1.25 : 1)
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: moze.name, sourceId: moze.id, abilityName: 'Cascading Featherblade FUA' })
+  followUp(sim, { source: moze.name, sourceId: moze.id, abilityName: 'Cascading Featherblade FUA' })
   try {
     sim.hit(moze, target, { type: 'fua', elem: 'Lightning', mult: fuaMult, toughDmg: 10, label: tag ? `Cascading Featherblade FUA (${tag})` : 'Cascading Featherblade FUA', split: [0.08, 0.08, 0.08, 0.08, 0.08, 0.6], noSeq: true })
     // A1 Nightfeather: +1 SP after Talent FUA, once per 1 turn (by global turn counter)
@@ -1197,8 +1187,7 @@ export const mozeKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const target = manualTarget(sim, action, enemies[0])
       // A4 Vengewise: ult counts as a Follow-Up ATK → type 'fua' so Prey FUA-taken vuln applies
       sim.hit(u, target, { type: 'fua', elem: 'Lightning', mult: mult('moze', 'ult', lv.ult), toughDmg: 15, label: 'Dash In, Gash Out' })
@@ -1246,7 +1235,7 @@ export const mozeKit: KitDef = {
 
   // Talent: any ally (incl. Moze's own basic/skill) attacking Prey → Additional DMG +1 Charge spent
   onAfterAttack(sim, attacker, target, dmgType, _ctx) {
-    const moze = sim.allies('ally').find(u => u.kitId === 'moze' && !u.dead)
+    const moze = unitOfKit(sim, 'moze')
     if (!moze) return
     if (attacker.side !== 'ally' || attacker.kind !== 'char') return
     const rt = sim.rt(moze)
@@ -1280,7 +1269,7 @@ export const mozeKit: KitDef = {
   // Prey defeated → Departed ends; A2 Daggerhold advances Moze 20% (own kill or ally kill)
   onKill(sim, u, victim, ctx) { preyDefeated(sim, u, victim, ctx) },
   onAllyKill(sim, _killer, victim, _ctx) {
-    const moze = sim.allies('ally').find(a => a.kitId === 'moze' && !a.dead)
+    const moze = unitOfKit(sim, 'moze')
     if (moze) preyDefeated(sim, moze, victim, sim.rt(moze))
   },
 
@@ -1383,7 +1372,7 @@ function talentBreak(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void 
 }
 
 function bhUnit(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === 'boothill' && !u.dead)
+  return unitOfKit(sim, 'boothill')
 }
 
 export const boothillKit: KitDef = {
@@ -1436,8 +1425,7 @@ export const boothillKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const target = manualTarget(sim, action, enemies[0])
       sim.applyWeakness(u, target, 'Physical', 2)
       sim.hit(u, target, { type: 'ult', elem: 'Physical', mult: mult('boothill', 'ult', lv.ult), toughDmg: 15, label: "Dust Devil's Sunset Rodeo", split: [0.2, 0.8] })
@@ -1506,7 +1494,7 @@ export const boothillKit: KitDef = {
 const ULT_COST = 220
 
 function findArcher(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'archer' && !c.dead)
+  return unitOfKit(sim, 'archer')
 }
 
 export const archerKit: KitDef = {
@@ -1821,8 +1809,7 @@ export const ashveilKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const bait = ensureBait(sim, manualTarget(sim, action, enemies[0]))
       sim.hit(u, bait, { type: 'ult', mult: mult('ashveil', 'ult', lv.ult), elem: 'Lightning', toughDmg: 20, label: 'Banquet: Insatiable Appetite', split: ASH_TWENTY })
       sideDefDown(sim, mult('ashveil', 'skill_a4', lv.skill))
@@ -2007,7 +1994,7 @@ export const sushangKit: KitDef = {
 
   onBreak(sim, _breaker, _victim, ctx) {
     // Talent re-gate: a fresh weakness break re-applies the SPD buff immediately.
-    const sushang = sim.allies('ally').find(a => a.kitId === 'sushang' && !a.dead)
+    const sushang = unitOfKit(sim, 'sushang')
     if (sushang) applyDancingBlade(sim, sushang, levelsOf(ctx), (ctx.eidolon as number) ?? 0)
   },
 
@@ -2024,8 +2011,7 @@ export const sushangKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const t = manualTarget(sim, action, pickTarget_sushang(sim, u)!)
       sim.hit(u, t, { type: 'ult', mult: mult('sushang', 'ult', lv.ult), toughDmg: 30, label: 'Dawn Herald' })
       // ATK up + 2 extra Sword Stance chances for the same duration
@@ -2222,8 +2208,7 @@ function e2FollowUp(sim: SimApi, m: Unit, ctx: KitRuntime, attacker: Unit, targe
   rt.e2Turn = sim.battleTurn
   const primary = target && target.side === 'enemy' && !target.dead ? target : sim.livingEnemiesOf(m)[0]
   if (!primary) return
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, {
+  followUp(sim, {
     source: m.name, sourceId: m.id, abilityName: 'Blade Dances on Waves\' Fight',
   })
   try {
@@ -2265,7 +2250,7 @@ export const march7thTheHuntKit: KitDef = {
     refreshE1(sim, u)
   },
   onAllyDeath(sim, ally, ctx) {
-    const m = sim.allies('ally').find(x => x.kitId === PID && !x.dead)
+    const m = unitOfKit(sim, PID)
     if (m && ally.id === (sim.rt(m).shifuId as string | undefined)) refreshE1(sim, m)
   },
 
@@ -2286,8 +2271,7 @@ export const march7thTheHuntKit: KitDef = {
     const target = manualTarget(sim, action, enemies[0])
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.hit(u, target, { type: 'ult', mult: mult(PID, 'ult', lv.ult), toughDmg: 30, label: 'March 7th, the Apex Heroine' })
       rt.ultHits = ((rt.ultHits as number) ?? 0) + mult(PID, 'ult_a2', lv.ult)
       rt.ultChance = ((rt.ultChance as number) ?? 0) + mult(PID, 'ult_a3', lv.ult)

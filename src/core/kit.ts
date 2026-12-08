@@ -324,6 +324,33 @@ export function levelsOf(ctx: KitRuntime): AbilityLevels {
 }
 
 /**
+ * The living ally char with this kit id, or undefined. Kits look each other up by id
+ * (energy/link/buff reactions); one lookup keeps the "alive" rule in one place.
+ */
+export function unitOfKit(sim: SimApi, kitId: string): Unit | undefined {
+  return sim.allies('ally').find(u => u.kitId === kitId && !u.dead)
+}
+
+/**
+ * Pay an Ultimate: the energy gate plus the zeroing, in that order. Returns false when the
+ * kit gate is not met, so the caller bails with `if (!payUlt(u)) return`.
+ */
+export function payUlt(u: Unit): boolean {
+  if (u.energy < u.maxEnergy) return false
+  u.energy = 0
+  return true
+}
+
+/**
+ * Open a follow-up attack in the owning action's combat context. Call sites keep their own
+ * try/finally around the hits; this owns the rule that a follow-up is always parented to the
+ * action that triggered it.
+ */
+export function followUp(sim: SimApi, opts: Parameters<BattleLogger['startFollowUpAttack']>[1]): void {
+  sim.logger.startFollowUpAttack(sim.logger.getActionContext()?.combatActionId, opts)
+}
+
+/**
  * Point a MEMOSPRITE's CRIT Rate/DMG at its Memomaster (`Memosprite.md`: a memosprite crits
  * with its owner's current CRIT). Without this a memosprite falls through `stats.ts` to the
  * 0.05/0.5 baseline and crits far below its owner.

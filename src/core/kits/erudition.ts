@@ -1,6 +1,6 @@
 // Kits of the Erudition path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem } from '../entities/Unit'
 import { lowestHpEnemy } from './hunt'
 import { mult, PROG } from '../progression'
@@ -179,8 +179,7 @@ export const jingyuanKit: KitDef = {
     if (!ll) return
     const lv = levelsOf(ctx)
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('Lightbringer (energy +5)') // +5 from castUlt
       sim.hitAoe(u, { type: 'ult', mult: mult('jingyuan', 'ult', lv.ult), toughDmg: 20, label: 'Lightbringer' })
       addHpa(sim, u, ll, 3)
@@ -244,8 +243,7 @@ function syncBenchmark(sim: SimApi, t: Unit): void {
 function victoryRush(sim: SimApi, himeko: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   if (eid >= 1) sim.addBuff(himeko, { id: 'himeko_e1', name: 'Childhood', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 2 })
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: himeko.name, sourceId: himeko.id, abilityName: 'Victory Rush' })
+  followUp(sim, { source: himeko.name, sourceId: himeko.id, abilityName: 'Victory Rush' })
   try {
     for (const e of [...sim.livingEnemiesOf(himeko)]) {
       uiWrap(sim, himeko, e, eid, () => sim.hit(himeko, e, { type: 'fua', mult: mult('himeko', 'talent', levelsOf(ctx).talent), toughDmg: 15, label: 'Victory Rush', split: [0.2, 0.2, 0.2, 0.4] }))
@@ -302,8 +300,7 @@ export const himekoKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const ultMult = mult('himeko', 'ult', lv.ult)
       for (const e of [...sim.livingEnemiesOf(u)]) {
         uiWrap(sim, u, e, eid, () => sim.hit(u, e, { type: 'ult', mult: ultMult, toughDmg: 30, label: 'Heavenly Flare' }))
@@ -365,7 +362,7 @@ export const himekoKit: KitDef = {
     if (!elite) return
     sim.log('Himeko: Elite/Boss break → +3 Charge + immediate Victory Rush')
     // "Upon Weakness Breaking an Elite Enemy or higher, immediately gain 3 Charge and perform the FUA"
-    const himeko = sim.allies('ally').find(u => u.kitId === 'himeko' && !u.dead)
+    const himeko = unitOfKit(sim, 'himeko')
     if (himeko && ((ctx.charge as number) ?? 0) >= MAX_CHARGE) {
       ctx.charge = 0
       victoryRush(sim, himeko, ctx)
@@ -378,7 +375,7 @@ export const himekoKit: KitDef = {
     if (dmgType === 'add') return
     if (attacker.kitId === 'himeko' && dmgType === 'fua') return
     if (((ctx.charge as number) ?? 0) < MAX_CHARGE) return
-    const himeko = sim.allies('ally').find(u => u.kitId === 'himeko' && !u.dead)
+    const himeko = unitOfKit(sim, 'himeko')
     if (!himeko) return
     ctx.charge = 0
     victoryRush(sim, himeko, ctx)
@@ -435,8 +432,7 @@ export const hertaKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Icing trace: Ultimate deals +20% DMG to Frozen enemies. Apply per-target via hit hooks so the
       // AoE grouping/trigger ordering of hitAoe is preserved.
       sim.hitAoe(u, {
@@ -490,11 +486,10 @@ export const hertaKit: KitDef = {
     if ((ctx.herta_firing as boolean)) return
     if (ctx.herta_fuaSeq === sim.attackNo()) return
     ctx.herta_fuaSeq = sim.attackNo()
-    const herta = sim.allies('ally').find(u => u.kitId === 'herta' && !u.dead)
+    const herta = unitOfKit(sim, 'herta')
     if (herta) {
       ctx.herta_firing = true
-      const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-      sim.logger.startFollowUpAttack(parentCombatActionId, { source: herta.name, sourceId: herta.id, abilityName: "Fine, I'll Do It Myself!" })
+      followUp(sim, { source: herta.name, sourceId: herta.id, abilityName: "Fine, I'll Do It Myself!" })
       try {
         fireTalent(sim, herta, ctx)
       } finally {
@@ -559,8 +554,7 @@ export const servalKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log(`${u.name} Here Comes the Mechanical Fever (energy +5)`) // +5 from castUlt
       const preShocked = new Set(sim.livingEnemiesOf(u).filter(isShocked).map(e => e.id))
       if (eid_serval(ctx) >= 4) {
@@ -717,7 +711,7 @@ export const qingqueKit: KitDef = {
   // Talent Celestial Jade: EVERY other ally's turn start draws 1 tile (canon has no draw chance —
   // the old 0.65 roll was invented and made the whole hand engine RNG-gated)
   onAllyTurnStart(sim, _ally, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'qingque' && !a.dead)
+    const u = unitOfKit(sim, 'qingque')
     if (!u) return
     drawOne(sim, u, ctx, (ctx.eidolon as number) ?? 0, 'Celestial Jade')
   },
@@ -759,8 +753,7 @@ export const qingqueKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const ultM = mult('qingque', 'ult', lv.ult) * (eid >= 1 ? 1.1 : 1)
       sim.hitAoe(u, { type: 'ult', mult: ultM, toughDmg: 20, label: 'A Quartet? Woo-hoo!' })
       // canon 120103: obtains 4 tiles OF THE SAME SUIT. The cap is 4, so the old hand is dropped.
@@ -979,7 +972,7 @@ const PAWN_MAX = 50
 const JADE_DMG_PATHS = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'Elation'])
 
 function liveJade(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === 'jade' && !u.dead)
+  return unitOfKit(sim, 'jade')
 }
 
 function applyPawn(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -1178,8 +1171,7 @@ export const jadeKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult('jade', 'ult', lv.ult), toughDmg: 15, label: 'Vow of the Deep' })
       rt.enh = 2 // enhances next 2 Talent Follow-Up ATKs
       // E4 Sincerity?: Ult → ignore 12% DEF for 3 turns
@@ -1236,7 +1228,7 @@ const CHARGE_MAX_rappa = 10 // Endurance Gauge cap (E6: +5)
 const INK = 3 // ult Chroma Ink charges per Sealform
 
 function liveRappa(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === 'rappa' && !u.dead)
+  return unitOfKit(sim, 'rappa')
 }
 
 function chargeCap(eid: number): number {
@@ -1458,7 +1450,7 @@ function pickRandomEnemy(sim: SimApi, u: Unit): Unit | undefined {
 }
 
 function theHerta(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(x => x.kitId === 'the_herta' && !x.dead)
+  return unitOfKit(sim, 'the_herta')
 }
 
 // enemy died while carrying Interpretation → move the stacks to a survivor (elite-first)
@@ -1578,8 +1570,7 @@ export const the_hertaKit: KitDef = {
     const msgMult = msg ? 2 : 1
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // 140103: rearrange Interpretation numbers, elites first
       rearrangeInterpretation(sim, u)
       // rearrange Interpretation among enemies (flatten: transfer-on-kill covers the migration)
@@ -1939,8 +1930,7 @@ export const anaxaKit: KitDef = {
     }
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const ultMult = mult('anaxa', 'ult', lv.ult)
       for (const e of enemies) {
         const origWeaknesses: Elem[] = [...e.weaknesses]
@@ -2002,7 +1992,7 @@ export const anaxaKit: KitDef = {
 const ULT_COST = 160
 
 function findRin(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'rin' && !c.dead)
+  return unitOfKit(sim, 'rin')
 }
 
 export const rinKit: KitDef = {
@@ -2125,7 +2115,7 @@ export const rinKit: KitDef = {
     // A1 Elegant Conduct: ATK+150% + Quantum RES PEN+15% (self; + Archer if on team)
     const rp = { stat: 'resPen:Quantum', value: 0.15 } as const
     sim.addBuff(u, { id: 'rin_a1', name: 'Elegant Conduct', mods: [{ stat: 'atkPct', value: 1.5 }, rp], turns: 999 })
-    const archer = sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'archer' && !c.dead)
+    const archer = unitOfKit(sim, 'archer')
     if (archer) sim.addBuff(archer, { id: 'rin_a1_archer', name: 'Elegant Conduct', mods: [{ stat: 'atkPct', value: 1.5 }, rp], turns: 999 })
     // A2 Ladylike Poise: SPD+20% 3t at combat start
     sim.addBuff(u, { id: 'rin_a2_spd', name: 'Ladylike Poise', mods: [{ stat: 'spdPct', value: 0.2 }], turns: 3 })
@@ -2167,8 +2157,7 @@ export const rinKit: KitDef = {
     ctx.freeformSeq = seq
     const enemies = [...sim.livingEnemiesOf(rin)]
     if (!enemies.length) return
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: rin.name, sourceId: rin.id, abilityName: 'Freeform' })
+    followUp(sim, { source: rin.name, sourceId: rin.id, abilityName: 'Freeform' })
     try {
       for (const x of enemies) sim.hit(attacker, x, { type: 'fua', mult: mult('rin', 'talent2_a4', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Archer)', split: [0.25, 0.25, 0.25, 0.25] })
       for (const x of [...sim.livingEnemiesOf(rin)]) sim.hit(rin, x, { type: 'fua', mult: mult('rin', 'talent2', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Rin)', split: [0.2, 0.2, 0.2, 0.2, 0.2] })
@@ -2226,7 +2215,7 @@ const seOf = (ctx: KitRuntime): number => (ctx.se as number) ?? 0
 const addSe = (ctx: KitRuntime, eid: number, n: number): void => { ctx.se = Math.min(seCap(eid), seOf(ctx) + n) }
 
 function novaOf(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === ID && !u.dead)
+  return unitOfKit(sim, ID)
 }
 
 const isTrailblazer = (kitId: string): boolean => kitId.startsWith('trailblazer_')
@@ -2430,8 +2419,7 @@ export const himekoNovaKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const boost = eid >= 2 ? 1.3 : 1 // E2: Ultimate DMG x130%
       // Trace "The Silver Rail, Hushed in Antiquity": using the Ultimate GAINS 3 Source Energy
       // (it does not reset the pool — E6 Assist launches bank Source Energy between Ults)

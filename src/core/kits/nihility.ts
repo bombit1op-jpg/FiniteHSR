@@ -1,6 +1,6 @@
 // Kits of the Nihility path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem, StatKey } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -42,7 +42,7 @@ export const pelaKit: KitDef = {
   },
   // E1: +5 Energy when an enemy is defeated by another ally
   onAllyKill(sim, _killer, _victim, ctx) {
-    const pela = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'pela' && !a.dead)
+    const pela = unitOfKit(sim, 'pela')
     if (!pela || ((ctx.eidolon as number) ?? 0) < 1) return
     sim.gainEnergy(pela, 5)
     sim.log('E1 Victory Report restores 5 Energy')
@@ -69,8 +69,7 @@ export const pelaKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('Zone Suppression (energy +5)') // +5 from castUlt
       const bash = (t: Unit) => { if (isPelaDebuffed(t)) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 }) }
       const bashc = () => sim.removeBuff(u, 'pela_a2')
@@ -225,8 +224,7 @@ export const guinaifenKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('Watch This Showstopper (energy +5)') // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.hit(u, e, igniteBonus(sim, u, { type: 'ult', mult: mult('guinaifen', 'ult', lv.ult), toughDmg: 20, label: 'Watch This Showstopper' }))
@@ -389,8 +387,7 @@ export const weltKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // A6 Punishment: Ultimate restores 5 Energy
       sim.gainEnergy(u, 5)
       const e1Done = new Set<string>()
@@ -576,8 +573,7 @@ export const kafkaKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.hit(u, e, { type: 'ult', mult: mult('kafka', 'ult', lv.ult), toughDmg: 30, label: 'Twilight Trill' })
         if (e.dead) continue
@@ -626,12 +622,11 @@ export const kafkaKit: KitDef = {
     const act = sim.attackAct()
     if (ctx.fuAct === act) return
     ctx.fuAct = act
-    const kafka = sim.allies('ally').find(u => u.kitId === 'kafka' && !u.dead)
+    const kafka = unitOfKit(sim, 'kafka')
     if (!kafka) return
     if (((ctx.fuUses as number) ?? 0) >= 2) return
     ctx.fuUses = ((ctx.fuUses as number) ?? 0) + 1
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: kafka.name, sourceId: kafka.id, abilityName: 'Gentle but Cruel' })
+    followUp(sim, { source: kafka.name, sourceId: kafka.id, abilityName: 'Gentle but Cruel' })
     try {
       sim.hit(kafka, target, { type: 'fua', mult: mult('kafka', 'talent', levelsOf(ctx).talent), toughDmg: 10, label: 'Gentle but Cruel', split: [0.15, 0.15, 0.15, 0.15, 0.15, 0.25] })
       if (target.dead) return
@@ -659,7 +654,7 @@ export const kafkaKit: KitDef = {
   },
   // teammate kills a Shocked enemy → same A4 (dots survive kill(); buffs don't)
   onAllyKill(sim, _killer, victim, _ctx) {
-    const kafka = sim.allies('ally').find(x => x.kitId === 'kafka' && !x.dead)
+    const kafka = unitOfKit(sim, 'kafka')
     if (!kafka) return
     if (victim.dots.some(d => d.kind === 'Shock')) {
       sim.gainEnergy(kafka, 5)
@@ -819,7 +814,7 @@ export const silverwolfKit: KitDef = {
     const lv = levelsOf(ctx)
     const chance = isSw ? mult('silverwolf', 'talent', lv.talent) : 1.0
     const statOf = bugRoll(sim, lv)
-    const src = isSw ? attacker : (sim.allies('ally').find(u => u.kitId === 'silverwolf' && !u.dead) ?? attacker)
+    const src = isSw ? attacker : (unitOfKit(sim, 'silverwolf') ?? attacker)
     sim.applyDebuff(src, target, chance, () => {
       sim.addBuff(target, { id: bugId(statOf.stat), name: `Bug (${statOf.stat === 'spdDown' ? 'SPD↓' : statOf.stat === 'atkPct' ? 'ATK↓' : 'DEF↓'})`, mods: [statOf], turns: 4, debuff: true })
     }, 'Bug')
@@ -827,7 +822,7 @@ export const silverwolfKit: KitDef = {
   // Trace Generate: on any enemy Weakness break, 100% base chance to implant a random Bug
   onBreak(sim, _breaker, target, ctx) {
     if (target.side !== 'enemy' || target.dead) return
-    const sw = sim.allies('ally').find(u => u.kitId === 'silverwolf' && !u.dead)
+    const sw = unitOfKit(sim, 'silverwolf')
     if (!sw) return
     const lv = levelsOf(ctx)
     const statOf = bugRoll(sim, lv)
@@ -837,7 +832,7 @@ export const silverwolfKit: KitDef = {
   },
   onBuffExpire(sim, target, buff, ctx) {
     if (!buff.id.startsWith('sw_weak_')) return
-    const sw = sim.allies('ally').find(x => x.kitId === 'silverwolf' && !x.dead)
+    const sw = unitOfKit(sim, 'silverwolf')
     if (!sw) return
     const rt = sim.rt(sw) as KitRuntime & { swWeak?: Record<string, Elem> }
     if (rt.swWeak) delete rt.swWeak[target.id]
@@ -848,14 +843,14 @@ export const silverwolfKit: KitDef = {
   },
   onKill(sim, u, victim, ctx) {
     if (victim.side !== 'enemy') return
-    const sw = sim.allies('ally').find(x => x.kitId === 'silverwolf' && !x.dead)
+    const sw = unitOfKit(sim, 'silverwolf')
     if (!sw) return
     // Talent: implanted Weakness transfers to a surviving non-implanted enemy on defeat
     transferWeakness(sim, sw, victim)
   },
   // teammate lands the kill → same transfer (onAllyKill skips the killer, so no double-fire)
   onAllyKill(sim, _killer, victim, _ctx) {
-    const sw = sim.allies('ally').find(x => x.kitId === 'silverwolf' && !x.dead)
+    const sw = unitOfKit(sim, 'silverwolf')
     if (!sw) return
     transferWeakness(sim, sw, victim)
   },
@@ -865,8 +860,7 @@ export const silverwolfKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       for (const e of [...sim.livingEnemiesOf(u)]) {
         e6Hit_silverwolf(sim, u, e, eid, { type: 'ult', mult: mult('silverwolf', 'ult', lv.ult), toughDmg: 20, label: 'User Banned' })
         if (!e.dead) {
@@ -999,8 +993,7 @@ export const lukaKit: KitDef = {
     }
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const t = manualTarget(sim, action, enemies[0])
       // canon order: gains 2 stacks, applies vuln, THEN deals DMG
       addFighting(sim, u, ctx, 2)
@@ -1208,8 +1201,7 @@ export const blackswanKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const vuln = mult('blackswan', 'ult_a2', lv.ult) + (eid(ctx) >= 4 ? 0.2 : 0)
       // canon: Epiphany inflicted BEFORE the Wind DMG - the ult hit itself eats its vuln
       for (const e of [...sim.livingEnemiesOf(u)]) {
@@ -1263,7 +1255,7 @@ export const blackswanKit: KitDef = {
   // tick's source — Kafka's Shock ticks with Kafka as attacker) and fire on every kind.
   onDoTTick(sim, attacker, target, dot, ctx) {
     if (target.dead) return
-    const bs = sim.allies('ally').find(x => x.kitId === 'blackswan' && !x.dead)
+    const bs = unitOfKit(sim, 'blackswan')
     if (!bs) return
     const lv = levelsOf(ctx)
     if (dot.kind === 'Arcana') {
@@ -1293,7 +1285,7 @@ export const blackswanKit: KitDef = {
     set?.delete(victim.id)
   },
   onAllyKill(sim, _killer, victim, ctx) {
-    const bs = sim.allies('ally').find(x => x.kitId === 'blackswan' && !x.dead)
+    const bs = unitOfKit(sim, 'blackswan')
     if (!bs) return
     const set = (ctx.ephIds as Set<string> | undefined)
     if (eid(ctx) >= 4 && set?.has(victim.id)) {
@@ -1318,7 +1310,7 @@ export const blackswanKit: KitDef = {
     refreshE1(sim, target, ctx)
     if (eid(ctx) < 6) return
     if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.kitId === 'blackswan') return
-    const bs = sim.allies('ally').find(x => x.kitId === 'blackswan' && !x.dead)
+    const bs = unitOfKit(sim, 'blackswan')
     if (!bs) return
     sim.applyDebuff(bs, target, 0.65, () => addStacks(sim, bs, target, ctx, 1, 'Pantheon Merciful, Masses Pitiful Arcana'), 'Pantheon Merciful, Masses Pitiful Arcana')
   },
@@ -1326,7 +1318,7 @@ export const blackswanKit: KitDef = {
 
 // ===== cipher  (was cipher.ts) =====
 function cipherOf(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'cipher' && !a.dead)
+  return unitOfKit(sim, 'cipher')
 }
 
 function highestMaxHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
@@ -1445,8 +1437,7 @@ export const cipherKit: KitDef = {
     const weakest = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const main = manualTarget(sim, action, strongest)
       const targets = blastTargets(sim, u, main)
       ensurePatron(sim, u, rt, main.id)
@@ -1516,8 +1507,7 @@ export const cipherKit: KitDef = {
         rt.cipherFuaCount = cnt + 1
         if (eid >= 1) sim.addBuff(u, { id: 'cipher_e1', name: 'Read the Room, Seek the Glee', mods: [{ stat: 'atkPct', value: 0.8 }], turns: 2 } as never)
         const fuaMult = mult('cipher', 'talent', lv.talent) * (eid >= 6 ? 4.5 : 1)
-        const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-        sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Hospitable Dolosian (FUA)' })
+        followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Hospitable Dolosian (FUA)' })
         try {
           sim.hit(u, target, { type: 'fua', elem: 'Quantum', mult: fuaMult, toughDmg: 5, label: 'Hospitable Dolosian (FUA)', split: [0.2, 0.1, 0.1, 0.6] })
         } finally {
@@ -1651,8 +1641,7 @@ export const fugueKit: KitDef = {
     sim.registerExoBar(u, { id: 'cloudflame', pct: 0.4, label: 'Cloudflame Break' })
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Solar Splendor: Fire AoE all enemies (ignores weakness for toughness; flat fire break)
       const um = mult('fugue', 'ult', lv.ult)
       for (const e of sim.livingEnemiesOf(u)) {
@@ -1713,7 +1702,7 @@ export const fugueKit: KitDef = {
   },
 
   onBreak(sim, breaker, victim, ctx) {
-    const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'fugue' && !a.dead)
+    const u = unitOfKit(sim, 'fugue')
     if (!u || breaker.side !== 'ally' || victim.side !== 'enemy') return
     // A1 Verdantia Renaissance: ally Weakness Break additionally delays the victim by 15%.
     sim.delay(victim, 0.15)
@@ -1730,7 +1719,7 @@ export const fugueKit: KitDef = {
   afterAttackWindow: 'attack',
   onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, atkToughRed) {
     if (attacker.side !== 'ally' || target.side !== 'enemy' || target.dead) return
-    const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'fugue' && !a.dead)
+    const u = unitOfKit(sim, 'fugue')
     if (!u) return
     const lv = levelsOf(ctx)
     const rt = sim.rt(u)
@@ -1760,7 +1749,7 @@ export const fugueKit: KitDef = {
 const WIND_SHEAR_TURNS = 4 // 3 + A1 Trap
 
 function sampoUnit(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(x => x.kitId === 'sampo' && !x.dead)
+  return unitOfKit(sim, 'sampo')
 }
 
 function applyWindShear(sim: SimApi, sampo: Unit, target: Unit, lv: { talent: number }, eid: number, baseChance = 0.65): void {
@@ -1824,8 +1813,7 @@ export const sampoKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // AoE Wind ult
       sim.hitAoe(u, { type: 'ult', mult: mult('sampo', 'ult', lv.ult), elem: 'Wind', toughDmg: 20, label: 'Surprise Present', split: [0.25, 0.25, 0.25, 0.25] })
       // DoT vulnerability debuff: +30% DoT taken, 2t, 100% base chance
@@ -1994,8 +1982,7 @@ export const jiaoqiuKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Set all enemies' stacks to the highest on the battlefield
       const max = enemies.reduce((m, e) => Math.max(m, e.buffs.find(b => b.id === 'jq_roast')?.stacks ?? 0), 0)
       for (const e of enemies) applyRoast(sim, u, e, Math.max(0, max - (e.buffs.find(b => b.id === 'jq_roast')?.stacks ?? 0)), ctx)
@@ -2073,7 +2060,7 @@ export const jiaoqiuKit: KitDef = {
     transferRoast(sim, u, victim, ctx)
   },
   onAllyKill(sim, _killer, victim, _ctx) {
-    const jq = sim.allies('ally').find(a => a.kitId === 'jiaoqiu' && !a.dead)
+    const jq = unitOfKit(sim, 'jiaoqiu')
     if (jq) transferRoast(sim, jq, victim, sim.rt(jq))
   },
 
@@ -2164,8 +2151,7 @@ function addThunderCore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 /** EX "A Glance Through Rime to Bone": ally hits a Crimson-Knotted target → Acheron FUA. */
 function acheronExFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const abyss = (ctx.abyssMult as number) ?? 1
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, {
+  followUp(sim, {
     source: u.name, sourceId: u.id, abilityName: 'A Glance Through Rime to Bone',
   })
   try {
@@ -2371,7 +2357,7 @@ export const acheronKit: KitDef = {
     if (ctx.ex !== true || ctx.achExUsed === true) return
     if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.kitId === 'acheron') return
     if (target.side !== 'enemy' || target.dead || ckOf(target) <= 0) return
-    const acheron = sim.allies('ally').find(a => a.kitId === 'acheron' && !a.dead)
+    const acheron = unitOfKit(sim, 'acheron')
     if (!acheron) return
     ctx.achExUsed = true
     acheronExFua(sim, acheron, ctx)
@@ -2381,7 +2367,7 @@ export const acheronKit: KitDef = {
     if (victim.side === 'enemy') transferCrimsonKnot(sim, u, victim)
   },
   onAllyKill(sim, _killer, victim, _ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'acheron' && !a.dead)
+    const u = unitOfKit(sim, 'acheron')
     if (u && victim.side === 'enemy') transferCrimsonKnot(sim, u, victim)
   },
 
@@ -2609,8 +2595,7 @@ export const hysilensKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log(`${u.name} Ult: Maelstrom Rhapsody`)
       // A1 The Bubble of Banquets: DoTs detonate at 150% on ult use
       for (const e of [...sim.livingEnemiesOf(u)]) detonateDots_hysilens(sim, u, e)
@@ -2644,7 +2629,7 @@ export const hysilensKit: KitDef = {
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (attacker.side !== 'ally' || target.side !== 'enemy' || target.dead) return
     if (dmgType === 'add' || dmgType === 'dot') return
-    const hys = sim.allies('ally').find(u => u.kitId === 'hysilens' && !u.dead)
+    const hys = unitOfKit(sim, 'hysilens')
     if (!hys) return
     const seq = sim.attackNo()
     if (ctx.hysTalentSeq === seq) return
@@ -2746,8 +2731,7 @@ export const the_dahliaKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Wilt on all enemies: DEF↓ for ult_a2 turns + implant both Dance Partners' Weakness types
       for (const e of enemies) dahliaWilt(sim, u, ctx, e, mult('the_dahlia', 'ult_a2', lv.ult))
       const n = Math.max(1, enemies.length)
@@ -2826,7 +2810,7 @@ export const the_dahliaKit: KitDef = {
    *  ally) SPD +30% for 2 turns. A Fire ally's in-attack implant also queues the post-attack
    *  20 Fire Toughness + 10% Max Energy (up to 50%). */
   onWeaknessApplied(sim, source, target, _elem, _ctx) {
-    const d = sim.allies('ally').find(a => a.kitId === 'the_dahlia' && !a.dead)
+    const d = unitOfKit(sim, 'the_dahlia')
     if (!d || target.side !== 'enemy' || source.side !== 'ally' || source.kind !== 'char') return
     const rt = sim.rt(d)
     sim.removeBuff(d, 'dahl_a3_spd')
@@ -2857,7 +2841,7 @@ export const the_dahliaKit: KitDef = {
   onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, atkToughRed) {
     // A3 post-attack payout: an in-attack Fire implant holds 20 Fire Toughness + 10% Max Energy
     // until the attack resolves (once per attack).
-    const dahl = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'the_dahlia' && !a.dead)
+    const dahl = unitOfKit(sim, 'the_dahlia')
     if (dahl) {
       const drt = sim.rt(dahl)
       const pend = drt.dahlA3Pending as { attackerId: string; targets: string[] } | undefined
@@ -2880,7 +2864,7 @@ export const the_dahliaKit: KitDef = {
     }
 
     if (target.side !== 'enemy' || target.dead || attacker.side !== 'ally') return
-    const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'the_dahlia' && !a.dead)
+    const u = unitOfKit(sim, 'the_dahlia')
     if (!u) return
     const rt = sim.rt(u)
     const seq = sim.attackNo()
@@ -2917,8 +2901,7 @@ export const the_dahliaKit: KitDef = {
     rt.dahlFuaSeq = seq
     const n = mult('the_dahlia', 'talent_a2', lv.talent) + (e2 >= 4 ? 5 : 0)
     sim.log(`${u.name}: Talent FUA (${n} hits) after ${attacker.name}`)
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Talent FUA', provenance: { sourceKind: 'ability', abilityName: 'Talent FUA', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Talent FUA', provenance: { sourceKind: 'ability', abilityName: 'Talent FUA', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
     try {
       for (let i = 0; i < n; i++) {
         const pool = sim.allies('enemy').filter(e => !e.dead)
@@ -2948,7 +2931,7 @@ export const the_dahliaKit: KitDef = {
   },
 
   onAllyDeath(sim, ally, ctx) {
-    const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'the_dahlia' && !a.dead)
+    const u = unitOfKit(sim, 'the_dahlia')
     if (!u || sim.rt(u).dahlPartnerId !== ally.id) return
     assignPartner(sim, u, ctx)
   },
@@ -2973,7 +2956,7 @@ export const the_dahliaKit: KitDef = {
 /** A1 "Yet Another Funeral": a teammate heal/shield on The Dahlia re-applies the BE buff for 3t,
  *  at most once per turn. */
 function dahliaFuneralOnSupport(sim: SimApi, target: Unit, _ctx: KitRuntime, src?: Unit): void {
-  const d = sim.allies('ally').find(a => a.kitId === 'the_dahlia' && !a.dead)
+  const d = unitOfKit(sim, 'the_dahlia')
   if (!d || target.id !== d.id) return
   if (!src || src.side !== 'ally' || src.id === d.id) return
   const rt = sim.rt(d)

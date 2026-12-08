@@ -1,6 +1,6 @@
 // Kits of the Destruction path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, mirrorOwnerCrit, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
+import { decideByPattern, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
 import type { AbilityLevels, DmgType, Unit } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { lowestHpEnemy } from './hunt'
@@ -343,8 +343,7 @@ function triggerFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   // A6: FUA DMG +20%; E6: FUA DMG +50% of Max HP
   let m = mult('blade', 'talent', lv.talent) * 1.2
   if (eid >= 6) m += 0.5
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: "Shuhu's Gift" })
+  followUp(sim, { source: u.name, sourceId: u.id, abilityName: "Shuhu's Gift" })
   try {
     sim.hitAoe(u, { type: 'fua', scaleStat: 'hp', mult: m, toughDmg: 20, label: "Shuhu's Gift (FUA)", split: [0.33, 0.33, 0.34] })
     // restores 25% Max HP (canon talent #3); A2 converts 25% of healed into the tally via onAllyHeal
@@ -420,8 +419,7 @@ export const bladeKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const enemies = sim.livingEnemiesOf(u)
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       if (!enemies.length) return
       // sets current HP to 50% of Max HP: above → consuming HP (tally+Charge); below → raise, no heal credit
       const targetHp = Math.round(u.maxHp * 0.5)
@@ -535,15 +533,14 @@ function dhlSquamaCap(ctx: KitRuntime): number {
 
 /** EX trigger: every 5 ally SP spent → Basic-typed FUA + 3-turn self DMG boost. */
 export function dhilOnSpSpend(sim: SimApi, n = 1): void {
-  const u = sim.allies('ally').find(a => a.kitId === 'danhengil' && !a.dead)
+  const u = unitOfKit(sim, 'danhengil')
   if (!u) return
   const ctx = sim.rt(u)
   if (ctx.ex !== true) return
   ctx.dhlExSp = ((ctx.dhlExSp as number) ?? 0) + n
   while ((ctx.dhlExSp as number) >= DHL_EX_SP) {
     ctx.dhlExSp = (ctx.dhlExSp as number) - DHL_EX_SP
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, {
+    followUp(sim, {
       source: u.name, sourceId: u.id, abilityName: 'Moonset Stills the Deep',
     })
     try {
@@ -608,8 +605,7 @@ export const danhengilKit: KitDef = {
     const squama = (ctx.squama as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const primary = enemies[0]
       const main: HitOpts = { type: 'ult', mult: mult('danhengil', 'ult', lv.ult), toughDmg: 20, label: "Azure's Aqua Ablutes All", split: [0.3, 0.3, 0.4], onAfterHit: () => gainDhlHeart(sim, u, lv, eid) }
       sim.hitBlast(u, primary, main,
@@ -675,7 +671,7 @@ export const danhengilKit: KitDef = {
   onAllyUlt(sim, _ally, ctx) {
     // E6: after another ally's Ultimate, next Fulgurant Leap +20% Imaginary RES PEN (up to 3)
     if (((ctx.eidolon as number) ?? 0) < 6) return
-    const il = sim.allies('ally').find(x => x.kitId === 'danhengil' && !x.dead)
+    const il = unitOfKit(sim, 'danhengil')
     if (!il) return
     sim.addBuff(il, {
       id: 'dhl_e6', name: 'Reign, Returned', mods: [{ stat: 'resPen:Imaginary', value: 0.2 }],
@@ -788,8 +784,7 @@ export const arlanKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // E2: Ult removes 1 debuff from Arlan
       if (eid >= 2) sim.dispel(u, u)
       const primary = manualTarget(sim, action, enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0]))
@@ -958,7 +953,7 @@ export const jingliuKit: KitDef = {
       sim.gainEnergy(u, 15)
       gainSyzygy(sim, u, ctx as unknown as Record<string, unknown>, levelsOf_jingliu(ctx), 1)
       for (const e of [...sim.livingEnemiesOf(u)]) {
-        sim.applyDebuff(sim.allies('ally').find(a => a.kitId === 'jingliu' && !a.dead) ?? u, e, 1, () => {
+        sim.applyDebuff(unitOfKit(sim, 'jingliu') ?? u, e, 1, () => {
           const d = { kind: 'Freeze' as const, elem: 'Ice' as const, turns: 1, baseDmg: u.maxHp * 0.8, jlFrozen: true }
           sim.applyDot(e, d as never)
           sim.log(`${u.name} Technique: ${e.name} Frozen`)
@@ -985,8 +980,7 @@ export const jingliuKit: KitDef = {
     if (!target) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       armFrost(sim, u, rt, target)
       sim.hitBlast(u, target,
         { type: 'ult', scaleStat: 'hp', mult: mult('jingliu', 'ult', lv.ult), toughDmg: 20, label: 'Florephemeral Dreamflux' },
@@ -1056,7 +1050,7 @@ export const jingliuKit: KitDef = {
   // onAllyHit and onAllyHpLoss share the attackNo+target dedup in allyHpEvent.
   onAllyHit(sim, attacker, target, dmg, ctx) {
     if (!target || target.side !== 'ally' || target.kind !== 'char' || target.dead) return
-    const u = sim.allies('ally').find(a => a.kitId === 'jingliu' && !a.dead)
+    const u = unitOfKit(sim, 'jingliu')
     if (!u) return
     allyHpEvent(sim, u, target, ctx as Record<string, unknown>, levelsOf_jingliu(ctx))
   },
@@ -1068,7 +1062,7 @@ export const jingliuKit: KitDef = {
   onFrozenTurn(sim, u) {
     const d = u.dots.find(x => (x as unknown as { jlFrozen?: boolean }).jlFrozen) as unknown as { jlFrozen?: boolean } | undefined
     if (!d) return
-    const jl = sim.allies('ally').find(a => a.kitId === 'jingliu' && !a.dead)
+    const jl = unitOfKit(sim, 'jingliu')
     if (!jl) return
     sim.hit(jl, u, { type: 'add', elem: 'Ice', scaleStat: 'hp', mult: 0.8, canCrit: false, noDmgBoost: true, noSeq: true, label: 'Frozen Additional DMG' })
   },
@@ -1455,8 +1449,7 @@ function fireCounter(sim: SimApi, clara: Unit, attacker: Unit, enhanced: boolean
   // Revenge trace: Svarog's Counter DMG +30% (applies to the whole counter, incl. ult #2 extra)
   const base = mult('clara', 'talent', lv.talent) * 1.3
   const m = enhanced ? (base + mult('clara', 'ult_a2', lv.ult) * 1.3) : base
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: clara.name, sourceId: clara.id, abilityName: enhanced ? 'Svarog Counter (Enhanced)' : 'Svarog Counter' })
+  followUp(sim, { source: clara.name, sourceId: clara.id, abilityName: enhanced ? 'Svarog Counter (Enhanced)' : 'Svarog Counter' })
   try {
     if (enhanced) {
       // Enhanced Counter: enemies adjacent to the primary take 50% of the primary DMG
@@ -1503,7 +1496,7 @@ export const claraKit: KitDef = {
   },
   onAllyHit(sim, attacker, target, _dmg, ctx) {
     if (target.kind !== 'char' || target.dead || attacker.side !== 'enemy') return
-    const clara = sim.allies('ally').find(u => u.kitId === 'clara' && !u.dead)
+    const clara = unitOfKit(sim, 'clara')
     if (!clara) return
     const rt = sim.rt(clara)
     const eid = (ctx.eidolon as number) ?? 0
@@ -1557,8 +1550,7 @@ export const claraKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Promise, Not Command deals NO damage: +DR #4 (0.25 lv10) + heavy aggro for #3 (2t); Svarog Counter enhanced +1.6 (ult_a2)
       const dr = [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3]
       const drVal = dr[Math.min(lv.ult - 1, dr.length - 1)]
@@ -1668,8 +1660,7 @@ export const hookKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const primary = manualTarget(sim, action, enemies[0])
       sim.hit(u, primary, { type: 'ult', mult: mult('hook', 'ult', lv.ult) * vsBurned(primary, e), elem: 'Fire', toughDmg: 20, label: 'Boom! Here Comes the Fire!', split: [0.3, 0.7] })
       // A6 Playing With Fire: ult → advance 20% + 5 energy
@@ -1768,8 +1759,7 @@ function fireFua(sim: SimApi, xueyi: Unit, ctx: KitRuntime): void {
   const eid = xueyiEid(ctx)
   let m = mult('xueyi', 'talent', lv.talent)
   if (eid >= 1) m *= 1.4 // E1 Dvesha: +40% FUA DMG
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: xueyi.name, sourceId: xueyi.id, abilityName: 'Karmic Perpetuation' })
+  followUp(sim, { source: xueyi.name, sourceId: xueyi.id, abilityName: 'Karmic Perpetuation' })
   try {
     sim.hitRandom(xueyi, FUA_HITS, { type: 'fua', mult: m, elem: 'Quantum', toughDmg: FUA_TOUGH, pierceRatio: eid >= 2 ? 1 : undefined, label: 'Karmic Perpetuation FUA' })
     sim.gainEnergy(xueyi, FUA_HITS * FUA_ENERGY)
@@ -1822,8 +1812,7 @@ export const xueyiKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const t = manualTarget(sim, action, enemies[0])
       // A2 Intrepid Rollerbearings: +10% DMG vs enemy ≥50% toughness
       if (t.maxToughness > 0 && t.toughness / t.maxToughness >= 0.5) {
@@ -1864,7 +1853,7 @@ export const xueyiKit: KitDef = {
   /** Karmic Perpetuation: Karma from toughness reduced — 1 per 10 own, 1 per ally attack */
   onAfterAttack(sim, attacker, _target, _dmgType, _ctx) {
     if (attacker.side !== 'ally') return
-    const xueyi = sim.allies('ally').find(a => a.kitId === 'xueyi' && !a.dead)
+    const xueyi = unitOfKit(sim, 'xueyi')
     if (!xueyi) return
     const rctx = sim.rt(xueyi)
     if (rctx.inFua) return // FUA doesn't add Karma
@@ -1886,7 +1875,7 @@ interface DoTWithSource_misha extends NonNullable<Unit['dots'][number]> {
 
 /** Talent Horological Escapement: fires from Simulator.spendSp — each ally SP → +1 hit + energy */
 export function mishaOnSpSpend(sim: SimApi, n = 1): void {
-  const misha = sim.allies('ally').find(u => u.kitId === 'misha' && !u.dead)
+  const misha = unitOfKit(sim, 'misha')
   if (!misha) return
   const ctx = sim.rt(misha)
   const lv = levelsOf(ctx)
@@ -1940,8 +1929,7 @@ export const mishaKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const hits = ((ctx.ultHits as number) ?? 0)
       ctx.ultHits = 0
       // E1 Whimsicality: +1 hit per enemy (max +5)
@@ -2180,7 +2168,7 @@ export const yunliKit: KitDef = {
   // not prompt Intuit (canon note) and are skipped.
   onAllyActionEnd(sim, actor, ctx) {
     if (actor.kind === 'summon') return
-    const u = sim.allies('ally').find(a => a.kitId === 'yunli' && !a.dead)
+    const u = unitOfKit(sim, 'yunli')
     if (!u) return
     const rt = sim.rt(u)
     if (!windowArmed(rt, 'yunli_parry')) return
@@ -2711,7 +2699,7 @@ export const saberKit: KitDef = {
 
   // Talent Dragon Reactor Core: any ally Ultimate → +3 CR, +25 Energy, Saber DMG +talent_a3 for 2t
   onAllyUlt(sim, _ally, ctx) {
-    const u = sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'saber' && !c.dead)
+    const u = unitOfKit(sim, 'saber')
     if (!u) return
     saberDragonReactor(sim, u, ctx)
   },
@@ -2855,7 +2843,7 @@ export const gilgameshKit: KitDef = {
 
   // Talent "Amuse Me to the Fullest": teammate Ultimate → King's Burden (Ult DMG +40%, 3t); A1 Epic's Opening: +2 Interest + 30% of the Energy spent; E6: +1 Golden Rule
   onAllyUlt(sim, ally, ctx) {
-    const u = sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'gilgamesh' && !c.dead)
+    const u = unitOfKit(sim, 'gilgamesh')
     if (!u) return
     const lv = levelsOf(ctx)
     sim.addBuff(u, { id: 'gil_burden', name: 'King\'s Burden', mods: [{ stat: 'boost:ult', value: mult('gilgamesh', 'talent_a3', lv.talent) }], turns: Math.round(mult('gilgamesh', 'talent', lv.talent)) })
@@ -2868,7 +2856,7 @@ export const gilgameshKit: KitDef = {
 
   // Talent: when another ally target takes action, +1 Interest
   onAllyTurnStart(sim, _ally, ctx) {
-    const u = sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'gilgamesh' && !c.dead)
+    const u = unitOfKit(sim, 'gilgamesh')
     if (!u) return
     setInterest(sim, u, ctx, ((ctx.interest as number) ?? 0) + 1)
   },
@@ -2878,7 +2866,7 @@ export const gilgameshKit: KitDef = {
     const isSelf = attacker.kind === 'char' && attacker.kitId === 'gilgamesh'
     const isSaber = attacker.kind === 'char' && attacker.kitId === 'saber'
     if (!isSelf && !isSaber) return
-    const u = sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'gilgamesh' && !c.dead)
+    const u = unitOfKit(sim, 'gilgamesh')
     if (!u) return
     // Joint FUA's own hits must not advance the tally / re-trigger. Its hits are deferrable, so a
     // sync flag is defeated (the reaction runs after the flag cleared) — gate on the hit type
@@ -2890,9 +2878,8 @@ export const gilgameshKit: KitDef = {
     const thresh = mult('gilgamesh', 'talent2_a5', lv.talent)
     if ((ctx.tally as number) < thresh) return
     ctx.tally = 0
-    const saber = sim.allies('ally').find(c => c.kind === 'char' && c.kitId === 'saber' && !c.dead)
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Joint FUA' })
+    const saber = unitOfKit(sim, 'saber')
+    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Joint FUA' })
     try {
       for (const e of [...sim.livingEnemiesOf(u)]) {
         // canon notes: Saber attacks first, then Gilgamesh
@@ -2955,8 +2942,7 @@ const TID = 'trailblazer_destruction'
     rt.tbDestLastAction = action.kind
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       if (enemies.length <= 1) {
         sim.hit(u, t, { type: 'ult', elem: 'Physical', mult: mult(TID, 'ult', lv.ult), toughDmg: 30, label: 'Stardust Ace: Blowout Farewell Hit' })
       } else {

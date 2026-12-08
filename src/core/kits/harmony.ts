@@ -1,6 +1,6 @@
 // Kits of the Harmony path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { lowestHpEnemy } from './hunt'
@@ -64,15 +64,14 @@ export const bronyaKit: KitDef = {
     if (dmgType !== 'basic') return
     if (((ctx.eidolon as number) ?? 0) < 4) return
     if (!target.weaknesses.includes('Wind')) return
-    const bronya = sim.allies('ally').find(u => u.kitId === 'bronya' && !u.dead)
+    const bronya = unitOfKit(sim, 'bronya')
     if (!bronya) return
     const rt = sim.rt(bronya)
     if (rt.e4Used) return
     rt.e4Used = true
     const lv = levelsOf(ctx)
     sim.log('E4 Take by Surprise')
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: bronya.name, sourceId: bronya.id, abilityName: 'Take by Surprise (FUA)' })
+    followUp(sim, { source: bronya.name, sourceId: bronya.id, abilityName: 'Take by Surprise (FUA)' })
     try {
       sim.hit(bronya, target, { type: 'fua', mult: mult('bronya', 'basic', lv.basic) * 0.80, toughDmg: 10, label: 'Take by Surprise (FUA)' })
     } finally {
@@ -83,8 +82,7 @@ export const bronyaKit: KitDef = {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('The Belobog March (energy +5)') // +5 from castUlt
       sim.markAlliedTarget('team')
       const ownCd = sim.effCritDmgSource(u)
@@ -198,8 +196,7 @@ export const sparkleKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const enemies = sim.livingEnemiesOf(u)
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('The Hero with a Thousand Faces (energy +5)') // +5 from castUlt
       // #2: recover 6 SP (#2=6); E4 "Life Is a Gamble" → +1 more
       const spRec = eid >= 4 ? 7 : 6
@@ -272,7 +269,7 @@ export const sparkleKit: KitDef = {
   // Ultimate Mask: consume recorded overflow to refill SP until max at each ally turn start
   onAllyTurnStart(sim, ally, _ctx) {
     if (ally.side !== 'ally' || ally.kind !== 'char' || ally.dead) return
-    const sparkle = sim.allies('ally').find(x => x.kitId === 'sparkle' && !x.dead)
+    const sparkle = unitOfKit(sim, 'sparkle')
     if (!sparkle) return
     const ctx = sim.rt(sparkle)
     const mask = (ctx.mask as number) ?? 0
@@ -485,8 +482,7 @@ export const yukongKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const enemies = sim.livingEnemiesOf(u)
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       ctx.e2Done = []
       sim.log('Diving Kestrel (energy +5) // +5 from castUlt')
       // If Roaring active: all allies CRIT Rate & CRIT DMG boost (1 turn)
@@ -645,8 +641,7 @@ export const astaKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('Astral Blessing (energy +5)') // +5 from castUlt
       const spd = mult('asta', 'ult', lv.ult)
       for (const a of sim.allies('ally'))
@@ -780,8 +775,7 @@ export const tingyunKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       let target = beneHolder(sim, 'ally')
       if (!target) target = bestAlly(sim, u)
       if (target) {
@@ -918,8 +912,7 @@ function clearNuminosity(sim: SimApi, u: Unit): void {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const e6mult = eid >= 6 ? 1 + 7.29 : 1
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Busy as Tribbie' })
+    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Busy as Tribbie' })
     try {
       sim.hitAoe(u, { type: 'fua', elem: 'Quantum', mult: mult('tribbie', 'talent', lv.talent) * e6mult, scaleStat: 'hp', toughDmg: 10, label: 'Busy as Tribbie' })
       // A0: +72% DMG, stacks 3, 3 turns
@@ -966,8 +959,7 @@ export const tribbieKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult('tribbie', 'ult', lv.ult), scaleStat: 'hp', toughDmg: 15, label: 'Guess Who Lives Here' })
       rt.zone = mult('tribbie', 'ult_turns', lv.ult)
       rt.triFuaUsed = new Set<string>() // Talent: Ult resets the per-character FUA trigger count
@@ -998,7 +990,7 @@ export const tribbieKit: KitDef = {
 
   // Talent: after OTHER ally ultimates → FUA, up to 1 time per character (reset by Tribbie's own Ult).
   onAllyUlt(sim, ally, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'tribbie' && !a.dead)
+    const u = unitOfKit(sim, 'tribbie')
     if (!u || ally === u) return
     const rt = sim.rt(u)
     const used = ((rt.triFuaUsed as Set<string>) ?? (rt.triFuaUsed = new Set<string>())) as Set<string>
@@ -1022,7 +1014,7 @@ export const tribbieKit: KitDef = {
   // resolves; we pick the highest among the targets hit SO FAR — the instance COUNT matches,
   // only the landing target differs when the max-HP target is hit last.
   onAfterAttack(sim, attacker, target, dmgType, ctx, dmg) {
-    const u = sim.allies('ally').find(a => a.kitId === 'tribbie' && !a.dead)
+    const u = unitOfKit(sim, 'tribbie')
     if (!u) return
     if (attacker.side !== 'ally' || attacker.kind === 'summon') return
     const rt = sim.rt(u)
@@ -1065,7 +1057,7 @@ export const tribbieKit: KitDef = {
   },
 
   onAdditionalDamage(sim, attacker, target, ctx, dmg) {
-    const u = sim.allies('ally').find(a => a.kitId === 'tribbie' && !a.dead)
+    const u = unitOfKit(sim, 'tribbie')
     if (!u || attacker !== u || !dmg || target.side !== 'enemy' || target.dead) return
     const rt = sim.rt(u)
     if ((rt.zone as number) <= 0 || ((ctx.eidolon as number) ?? 0) < 1) return
@@ -1074,7 +1066,7 @@ export const tribbieKit: KitDef = {
 
   // A new turn of an ally = a new attack: drop the per-attack target set (extra turns too).
   onAllyTurnStart(sim, ally, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'tribbie' && !a.dead)
+    const u = unitOfKit(sim, 'tribbie')
     if (!u || (sim.rt(u).zoneBy as string) !== ally.id) return
     const rt = sim.rt(u)
     rt.zoneTgt = []
@@ -1183,8 +1175,7 @@ export const sundayKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const t = pickTarget(sim, u, ctx, action.targetId)
       if (!t) return
       sim.markAlliedTarget(t)
@@ -1592,7 +1583,7 @@ export const cerydraKit: KitDef = {
     if (action.kind !== 'skill') return false
     const a = sim.rt(actor) as { extraRelease?: boolean; coupCopyAction?: boolean }
     if (a.extraRelease || a.coupCopyAction) return false // never re-hijack the copy/released original
-    const u = sim.allies('ally').find(x => x.kitId === 'cerydra' && !x.dead)
+    const u = unitOfKit(sim, 'cerydra')
     if (!u || actor.id === u.id) return false // Cerydra's own Skill is support, not Coup de Main
     const rt = sim.rt(u) as CerydraRt
     if (rt.mmId !== actor.id || !rt.peerage || rt.coupLock) return false
@@ -1627,7 +1618,7 @@ export const cerydraKit: KitDef = {
   onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg) {
     if (attacker.dead) return
     if (dmgType === 'add' || dmgType === 'elation' || dmgType === 'dot' || dmgType === 'break') return
-    const u = sim.allies('ally').find(a => a.kitId === 'cerydra' && !a.dead)
+    const u = unitOfKit(sim, 'cerydra')
     if (!u) return
     const rt = sim.rt(u) as CerydraRt
     if (rt.mmId !== attacker.id || target.side !== 'enemy') return
@@ -1662,8 +1653,7 @@ export const cerydraKit: KitDef = {
     const rt = sim.rt(u) as CerydraRt
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       gainCharge(sim, u, 2, ctx)
       rt.coupCount = 0 // reset Additional DMG count
       // Raw rank 4: "+240% Ultimate DMG multiplier" = additive +2.4, not ×3.4.
@@ -1690,7 +1680,7 @@ export const cerydraKit: KitDef = {
     refreshA1(sim, u)
   },
   onAllyDeath(sim, ally, _ctx) {
-    const u = sim.allies('ally').find(x => x.kitId === 'cerydra' && !x.dead)
+    const u = unitOfKit(sim, 'cerydra')
     if (!u) return
     if ((sim.rt(u) as CerydraRt).mmId === ally.id) clearMerit(sim, u)
   },
@@ -1726,7 +1716,7 @@ function onBurdenAttack(sim: SimApi, attacker: Unit, target: Unit, dmgType: stri
     sim.addBuff(attacker, { id: 'hanya_a1', name: 'Scrivener', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 1 })
     sim.gainSp(1)
     sim.log('Burden: allies recover 1 Skill Point')
-    const hanya = sim.allies('ally').find(u => u.kitId === 'hanya' && !u.dead)
+    const hanya = unitOfKit(sim, 'hanya')
     if (hanya) {
       sim.gainEnergy(hanya, 2) // A5 Reanimated
     }
@@ -1772,8 +1762,7 @@ export const hanyaKit: KitDef = {
     if (!enemies.length) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const chars = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead)
       const highest = chars.reduce((m, a) => (sim.effAtk(a) > sim.effAtk(m) ? a : m), u)
       const target = manualTarget(sim, action, highest)
@@ -1830,7 +1819,7 @@ export const hanyaKit: KitDef = {
   /** E1 One Heart: ult-holder's kill → hanya advance 15% (1×/turn); A2 Netherworld: kill Burdened enemy +1 SP */
   onAllyKill(sim, killer, victim, ctx) {
     if (eid(ctx) >= 1 && !ctx.advThisTurn && sim.hasBuff(killer, 'hanya_ult')) {
-      const hanya = sim.allies('ally').find(u => u.kitId === 'hanya' && !u.dead)
+      const hanya = unitOfKit(sim, 'hanya')
       if (hanya) {
         ctx.advThisTurn = true
         sim.advance(hanya, 0.15)
@@ -1852,7 +1841,7 @@ export const hanyaKit: KitDef = {
 const ID = 'ruanmei'
 
 function rmUnit(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(a => a.kitId === ID && !a.dead)
+  return unitOfKit(sim, ID)
 }
 
 /** Skill "String Sings Slow Swirls" Overtone: all allies DMG + WBE for #3 turns.
@@ -1944,8 +1933,7 @@ export const ruanmeiKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       ctx.fieldActive = true
       ctx.zoneTurns = eid >= 6 ? 3 : 2 // E6 Sash Cascade: Zone +1 turn
       applyZoneBuffs(sim, u, ctx)
@@ -2099,7 +2087,7 @@ export const robinKit: KitDef = {
     return decideByPattern(sim, u, ctx)
   },
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
-    const robin = sim.allies('ally').find(x => x.kitId === 'robin' && !x.dead)
+    const robin = unitOfKit(sim, 'robin')
     if (!robin || target.side !== 'enemy') return
     const rt = sim.rt(robin)
     const eid = (ctx.eidolon as number) ?? 0
@@ -2135,8 +2123,7 @@ export const robinKit: KitDef = {
     if (rt.concerto) return
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       if (((ctx.eidolon as number) ?? 0) >= 4) {
         for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
       }
@@ -2237,8 +2224,7 @@ export const trailblazerHarmonyKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Backup Dancer: all allies BE +ult_a3, 1 turn (decrement on TB turn)
       const beVal = mult('trailblazer_harmony', 'ult_a3', lv.ult)
       for (const a of sim.allies('ally')) {
@@ -2272,7 +2258,7 @@ export const trailblazerHarmonyKit: KitDef = {
   onBreak(sim, breaker, victim, ctx) {
     if (breaker.side !== 'ally') return
     const lv = levelsOf(ctx)
-    const tb = sim.allies('ally').find(a => a.kitId === 'trailblazer_harmony' && !a.dead)
+    const tb = unitOfKit(sim, 'trailblazer_harmony')
     if (tb) {
       const gain = mult('trailblazer_harmony', 'talent', lv.talent)
       sim.gainEnergy(tb, gain)

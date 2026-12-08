@@ -1,7 +1,7 @@
 // Kits of the Preservation path, merged from the former per-character modules (6 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import { type DoTWithSource } from '../simulator'
-import { levelsOf, manualTarget, decideByPattern, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
+import { levelsOf, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
 import { isFieldUnit, type Unit, type AbilityLevels, type StatKey } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -12,7 +12,7 @@ import { eff, isDebuff } from '../combat/StatResolver'
 // (The Hunt/Imaginary) — see the hunt.ts kit `march7th_the_hunt`.
 
 function findMarch(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === 'march7th' && !u.dead)
+  return unitOfKit(sim, 'march7th')
 }
 
 // E6: a Shield granted by the Skill (not the E2 battle-start shield) restores
@@ -93,8 +93,7 @@ export const march7thKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('March Ult: Glacial Cascade (energy +5)') // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.hit(u, e, { type: 'ult', mult: mult('march7th', 'ult', lv.ult), toughDmg: 30, label: 'Glacial Cascade', split: [0.25, 0.25, 0.25, 0.25] })
@@ -162,8 +161,7 @@ export const march7thKit: KitDef = {
     const flat = eid >= 4 ? eff(march).def * 0.3 : 0
     sim.gainEnergy(march, 10)
     sim.log(`March Talent: Girl Power (counter +10 Energy)`)
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: march.name, sourceId: march.id, abilityName: 'Girl Power (Counter)' })
+    followUp(sim, { source: march.name, sourceId: march.id, abilityName: 'Girl Power (Counter)' })
     try {
       sim.hit(march, attacker, {
         type: 'fua', mult: mult('march7th', 'talent', lv.talent), flat,
@@ -271,7 +269,7 @@ export const fuxuanKit: KitDef = {
     ctx.liurenSource = ''
     const redirect = (t: Unit, dmg: number, _kind: LossKind, source?: Unit): number => {
       if (t.side !== 'ally' || t.kind !== 'char') return 0
-      const fx = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
+      const fx = unitOfKit(sim, 'fuxuan')
       if (!fx || fx === t || !sim.hasBuff(fx, 'fx_matrix')) return 0
       const transfer = Math.round(dmg * 0.65)
       if (transfer <= 0) return 0
@@ -306,8 +304,7 @@ export const fuxuanKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.hitAoe(u, {
         type: 'ult', scaleStat: 'hp', mult: mult('fuxuan', 'ult', lv.ult),
         toughDmg: 15, label: 'Woes of Many Morphed to One',
@@ -366,7 +363,7 @@ export const fuxuanKit: KitDef = {
     return true
   },
   onAllyHit(sim, _attacker, target, _dmg, ctx) {
-    const u = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
+    const u = unitOfKit(sim, 'fuxuan')
     if (!u) return
     if (target.kind !== 'char' || target.hp <= 0) return
     const matrix = sim.hasBuff(u, 'fx_matrix')
@@ -381,7 +378,7 @@ export const fuxuanKit: KitDef = {
     if (target === u && matrix && u.hp <= u.maxHp * 0.5) maybeHeal(sim, u, ctx)
   },
   onAllyHpLoss(sim, _u, target, amt, ctx) {
-    const u = sim.allies('ally').find(x => x.kitId === 'fuxuan' && !x.dead)
+    const u = unitOfKit(sim, 'fuxuan')
     if (!u || target.side !== 'ally' || target.kind !== 'char') return
     if (ctx.fxTallyActive && amt > 0) ctx.hpLossTotal = ((ctx.hpLossTotal as number) ?? 0) + amt
     const matrix = sim.hasBuff(u, 'fx_matrix')
@@ -456,8 +453,7 @@ export const gepardKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const shieldPct = mult('gepard', 'ult', lv.ult)
       const shieldFlat = mult('gepard', 'ult_a3', lv.ult)
       const shieldVal = Math.floor(sim.effDef(u) * shieldPct + shieldFlat)
@@ -710,8 +706,7 @@ export const danhengpermanKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // AoE Physical + team shield
       for (const e of enemies) sim.hit(u, e, { type: 'ult', elem: 'Physical', mult: mult('danhengperman', 'ult', lv.ult), toughDmg: 15, label: "A Dragon's Zenith" })
       const ulShield = eff(u).atk * mult('danhengperman', 'ult_a3', lv.ult) + mult('danhengperman', 'ult_a4', lv.ult)
@@ -769,7 +764,7 @@ export const danhengpermanKit: KitDef = {
   },
   // A2 Sylvanity: Bondmate attack → DH +6 Energy AND Souldragon advances 15%
   onAfterAttack(sim, attacker, _target, _dmgType, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'danhengperman' && !a.dead)
+    const u = unitOfKit(sim, 'danhengperman')
     if (!u) return
     const rt = sim.rt(u)
     if (attacker.id !== (rt.dhBondmate as string)) return
@@ -806,7 +801,7 @@ function shieldValue(sim: SimApi, u: Unit, ctx: KitRuntime): number {
 }
 
 function findAv(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'aventurine' && !a.dead)
+  return unitOfKit(sim, 'aventurine')
 }
 
 function hasShield(u: Unit): boolean {
@@ -871,8 +866,7 @@ function addBlindBet(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   }
   rt.blindBet -= BLIND_BET_THRESHOLD
   const hits = mult('aventurine', 'talent_a2', lv.talent) + (eid >= 4 ? 3 : 0)
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Roulette Shark FUA' })
+  followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Roulette Shark FUA' })
   try {
     sim.hitRandom(u, hits, { type: 'fua', elem: 'Imaginary', scaleStat: 'def', mult: mult('aventurine', 'talent_a3', lv.talent), toughDmg: 10 / 3, label: "Roulette Shark FUA" })
     sim.log(`Aventurine: Blind Bet ${BLIND_BET_THRESHOLD} → FUA ×${hits}`)
@@ -968,8 +962,7 @@ export const aventurineKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Ult: Random 1-7 Blind Bet (may trigger the Talent FUA) + Unnerved (CRIT DMG taken +15%) + Imaginary DEF DMG
       const gain = 1 + sim.rngInt(7)
       addBlindBet(sim, u, ctx, gain)
@@ -1073,8 +1066,7 @@ export const trailblazerPreservationKit: KitDef = {
     rt.tbPresFreeEnhanced = false
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // AoE: ATK×ult + DEF×ult_a2
       const flatDef = Math.round(effDef(u) * mult('trailblazer_preservation', 'ult_a2', lv.ult))
       for (const e of enemies) {

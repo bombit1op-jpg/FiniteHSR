@@ -1,6 +1,6 @@
 // Kits of the Remembrance path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, manualTarget, decideByPattern, mirrorOwnerCrit, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
+import { levelsOf, manualTarget, decideByPattern, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
 import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -371,7 +371,7 @@ export const aglaeaKit: KitDef = {
   // Rosy-Fingered Seam Stitch + E1/E4/E2 riders, firing for ALL ally attacks (guard inside).
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (dmgType === 'add') return
-    const u = sim.allies('ally').find(a => a.kitId === 'aglaea' && !a.dead)
+    const u = unitOfKit(sim, 'aglaea')
     if (!u) return
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
@@ -409,7 +409,7 @@ export const aglaeaKit: KitDef = {
   // misses enemy / summon / timer / Aha actions. Aglaea herself is already excluded by
   // fireAllyActionEnd (listener !== actor); Garmentmaker is a summon, so exclude it by id.
   onAllyActionEnd(sim, actor, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'aglaea' && !a.dead)
+    const u = unitOfKit(sim, 'aglaea')
     if (!u) return
     if (((ctx.eidolon as number) ?? 0) < 2) return
     const gm = garmentmakerOf(sim, u)
@@ -520,8 +520,7 @@ function rainclouds(sim: SimApi, u: Unit, ica: Unit, ctx: KitRuntime): void {
   const flat = Math.round(tally * mult('hyacine', 'mem_skill', lv.skill))
   const clear = eid >= 6 ? 0.12 : mult('hyacine', 'mem_skill_a2', lv.skill)
   rt.hyTally = Math.max(0, tally - Math.round(tally * clear))
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: ica.name, sourceId: ica.id, abilityName: 'Rainclouds, Time to Go!' })
+  followUp(sim, { source: ica.name, sourceId: ica.id, abilityName: 'Rainclouds, Time to Go!' })
   try {
     sim.hitAoe(ica, { type: 'fua', elem: 'Wind', flat, memoSkill: true, label: 'Rainclouds, Time to Go!' })
     sim.log(`${ica.name} Rainclouds: ${flat.toFixed(0)} Wind DMG (tally ${tally.toFixed(0)} → ${((rt.hyTally as number) ?? 0).toFixed(0)})`)
@@ -696,8 +695,7 @@ export const hyacineKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const ica = summonIca(sim, u, ctx)
       // A2 Stormy Caress: Skill/Ultimate dispel 1 debuff from ALL ally targets.
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
@@ -736,7 +734,7 @@ export const hyacineKit: KitDef = {
   // Rainclouds is NOT here — canon casts it <immediately after Hyacine uses an ability> (see `perform`),
   // it used to fire once per ally turn-start, i.e. ~4x too often.
   onAllyTurnStart(sim, ally, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'hyacine' && !a.dead)
+    const u = unitOfKit(sim, 'hyacine')
     if (!u) return
     const ica = icaOf(sim, u)
     if (!ica) return
@@ -752,7 +750,7 @@ export const hyacineKit: KitDef = {
 
   /** <after any target takes action> — the second Take Sky resolution point (the first is turn start). */
   onAllyActionEnd(sim, actor, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'hyacine' && !a.dead)
+    const u = unitOfKit(sim, 'hyacine')
     if (!u) return
     const ica = icaOf(sim, u)
     if (!ica || isIca(sim, actor, u.id)) return
@@ -776,7 +774,7 @@ export const hyacineKit: KitDef = {
 
   // E1: while After Rain, any ally attack restores 8% Hyacine MaxHP + feeds tally. Guard to Hyacine's own kit context.
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'hyacine' && !a.dead)
+    const u = unitOfKit(sim, 'hyacine')
     if (!u) return
     if (target.side !== 'enemy' || target.dead || attacker.side !== 'ally' || attacker.kind === 'summon') return
     if ((ctx.eidolon as number) < 1) return
@@ -1161,8 +1159,7 @@ export function clawSplitsVeil(sim: SimApi, nw: Unit, owner: Unit, lv: ReturnTyp
   sim.newAttack()
   const memSkill = lv.skill + (eid >= 5 ? 1 : 0) // Claw = Memosprite Skill; E5 +1
   const frac = mult('castorice', 'mem_claw', memSkill)
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: nw.name, sourceId: nw.id, abilityName: 'Claw Splits the Veil' })
+  followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Claw Splits the Veil' })
   try {
     for (const e of sim.livingEnemiesOf(owner))
       sim.hit(nw, e, { type: 'fua', elem: 'Quantum', flat: hpBase(sim, owner, frac) * e1Mul(e, eid), label: 'Claw Splits the Veil', toughDmg: CLAW_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
@@ -1249,7 +1246,7 @@ export const castoriceKit: KitDef = {
    *  The wing-HP branch is `creditDrain`'s. `onAllyHeal` carries no owner parameter, hence the roster find. */
   onAllyHeal(sim, target, amount, ctx) {
     if (amount <= 0) return
-    const u = sim.allies('ally').find(a => a.kitId === 'castorice' && !a.dead)
+    const u = unitOfKit(sim, 'castorice')
     if (!u) return
     const toWing = netherwingOf(sim, u)
     // "excluding Netherwing" — by identity, not by kind: any other ally summon is a valid target.
@@ -1827,8 +1824,7 @@ export const evernightKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const eve = summonEvey(sim, u, ctx, false)
       // Evey attacks all enemies: Ice DMG = Ult #1 of Evey's Max HP (Evey is the attacker)
       for (const e of enemies)
@@ -1881,7 +1877,7 @@ export const evernightKit: KitDef = {
 
   // Talent CD/Memoria on HP loss: enemy hits on Evernight or Evey (once per target per attack).
   onAllyHit(sim, attacker, target, _dmg, ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'evernight' && !a.dead)
+    const u = unitOfKit(sim, 'evernight')
     if (!u) return
     const eve = eveyOf(sim, u)
     if (target !== u && target !== eve) return
@@ -1896,7 +1892,7 @@ export const evernightKit: KitDef = {
   // Track Evernight's last attacked enemy for Whirling Rain targeting.
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (target.side !== 'enemy' || target.dead || dmgType === 'add') return
-    const u = sim.allies('ally').find(a => a.kitId === 'evernight' && !a.dead)
+    const u = unitOfKit(sim, 'evernight')
     if (!u || attacker !== u) return
     sim.rt(u).everLastTarget = target.id
     refreshE1(sim, u)
@@ -2321,7 +2317,7 @@ export const cyreneKit: KitDef = {
 
   // Talent "Future": an ally CHAR with Future taking a turn consumes it → Cyrene +1 Recollection.
   onAllyTurnStart(sim, ally, _ctx) {
-    const u = sim.allies('ally').find(a => a.kitId === 'cyrene' && !a.dead)
+    const u = unitOfKit(sim, 'cyrene')
     if (!u) return
     consumeFuture(sim, ally, u)
   },
@@ -2331,7 +2327,7 @@ export const cyreneKit: KitDef = {
     // `dot`/`break` pay through onDoTTick / onBreak below (both resolve outside fireAfterAttack) —
     // leaving them here would double count. Additional DMG is part of the hit that spawned it.
     if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'elation' || dmgType === 'break') return
-    const u = sim.allies('ally').find(a => a.kitId === 'cyrene' && !a.dead)
+    const u = unitOfKit(sim, 'cyrene')
     if (!u || !attacker || attacker.side !== 'ally') return
     consumeFuture(sim, attacker, u)
     zoneTrue(sim, attacker, target, dmg ?? 0, u, ctx)
@@ -2340,13 +2336,13 @@ export const cyreneKit: KitDef = {
   // 141502 counts every DMG *instance* an ally deals while the Zone lasts, DoT ticks and Weakness
   // Break included; neither goes through fireAfterAttack, so each needs its own hook path.
   onDoTTick(sim, attacker, target, _dot, ctx, _owner, dmg) {
-    const u = sim.allies('ally').find(a => a.kitId === 'cyrene' && !a.dead)
+    const u = unitOfKit(sim, 'cyrene')
     if (!u) return
     zoneTrue(sim, attacker, target, dmg ?? 0, u, ctx)
   },
 
   onBreak(sim, breaker, victim, ctx, dmg) {
-    const u = sim.allies('ally').find(a => a.kitId === 'cyrene' && !a.dead)
+    const u = unitOfKit(sim, 'cyrene')
     if (!u) return
     zoneTrue(sim, breaker, victim, dmg ?? 0, u, ctx)
   },
@@ -2556,8 +2552,7 @@ export const trailblazerRemembranceKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const mem = summonMem(sim, u, ctx)
       addMemCharge(sim, u, mult('trailblazer_remembrance', 'ult_a2', lv.ult) * 100, mem)
       const opts = eid >= 6 ? { forceCrit: true } : {}
@@ -2607,7 +2602,7 @@ export const trailblazerRemembranceKit: KitDef = {
   },
 
   onAllyActionEnd(sim, actor, ctx) {
-    const owner = sim.allies('ally').find(a => a.kitId === 'trailblazer_remembrance' && !a.dead)
+    const owner = unitOfKit(sim, 'trailblazer_remembrance')
     if (!owner) return
     const noEnergyUlt = actor.maxEnergy === 0 || sim.ultConsumptionOf(actor) === 'none'
     if (((ctx.eidolon as number) ?? 0) >= 4 && actor.side === 'ally' && actor.kind === 'char' && noEnergyUlt) {
@@ -2637,7 +2632,7 @@ export const trailblazerRemembranceKit: KitDef = {
 
   // Mem Charge: every 10 energy all allies gain → +1% charge
   onAllyEnergy(sim, _unit, _amount, gained) {
-    const owner = sim.allies('ally').find(a => a.kitId === 'trailblazer_remembrance' && !a.dead)
+    const owner = unitOfKit(sim, 'trailblazer_remembrance')
     if (!owner) return
     const rt = sim.rt(owner)
     rt.tbRemEnergyTotal = ((rt.tbRemEnergyTotal as number) ?? 0) + gained
@@ -2666,7 +2661,7 @@ export const trailblazerRemembranceKit: KitDef = {
 
   // No... Regrets: Mem dies → advance TB 25%
   onAllyKill(sim, _killer, victim, ctx) {
-    const owner = sim.allies('ally').find(a => a.kitId === 'trailblazer_remembrance' && !a.dead)
+    const owner = unitOfKit(sim, 'trailblazer_remembrance')
     if (!owner) return
     if (victim.id !== `mem_${owner.id}`) return
     sim.advance(owner, mult('trailblazer_remembrance', 'mem_talent_en2', levelsOf(ctx).talent))
@@ -3053,7 +3048,7 @@ export const robinSummerettoKit: KitDef = {
 
   onAfterAttack(sim, attacker, target, _dmgType, ctx, dmg) {
     if (attacker.side !== 'ally' || target.side !== 'enemy') return
-    const u = sim.allies('ally').find(x => x.kitId === PID && !x.dead)
+    const u = unitOfKit(sim, PID)
     if (!u || attacker.id === u.id) return
     const rt = sim.rt(u)
     // E1 "Stray Bird of Summer": tally 100% of the non-True DMG dealt by ally targets.
@@ -3068,7 +3063,7 @@ export const robinSummerettoKit: KitDef = {
   },
 
   onAllyTurnStart(sim, ally, ctx) {
-    const u = sim.allies('ally').find(x => x.kitId === PID && !x.dead)
+    const u = unitOfKit(sim, PID)
     if (!u) return
     const rt = sim.rt(u)
     if (rt.guestId !== ally.id) return
@@ -3136,7 +3131,7 @@ export const robinSummerettoKit: KitDef = {
   },
 
   onAllyHeal(sim, target, _amount, ctx, src) {
-    const u = sim.allies('ally').find(x => x.kitId === PID && !x.dead)
+    const u = unitOfKit(sim, PID)
     if (!u) return
     const b = birdsOf(sim, u)
     if (target.id !== u.id && target.id !== b?.id) return
@@ -3151,7 +3146,7 @@ export const robinSummerettoKit: KitDef = {
   },
 
   onAllyShield(sim, target, _amount, ctx, src) {
-    const u = sim.allies('ally').find(x => x.kitId === PID && !x.dead)
+    const u = unitOfKit(sim, PID)
     if (!u) return
     const b = birdsOf(sim, u)
     if (target.id !== u.id && target.id !== b?.id) return

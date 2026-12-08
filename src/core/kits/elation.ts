@@ -1,6 +1,6 @@
 // Kits of the Elation path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, manualTarget, decideByPattern, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { levelsOf, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { DmgType, Unit, Elem } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -119,7 +119,7 @@ export const sparxieKit: KitDef = {
     refreshSparxiePunchlineBuffs(sim, u)
   },
   onAllyTurnStart(sim, _ally) {
-    const u = sim.allies('ally').find(a => a.kitId === 'sparxie' && !a.dead)
+    const u = unitOfKit(sim, 'sparxie')
     if (u) refreshSparxiePunchlineBuffs(sim, u)
   },
   decide(sim, u, _ctx) {
@@ -155,8 +155,7 @@ export const sparxieKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       gainPunchline(sim, 2)
       if (eid >= 4) {
         gainPunchline(sim, 5)
@@ -316,8 +315,7 @@ export const yao_guangKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.gainPunchline(mult('yao_guang', 'ult', lv.ult))
       for (const a of sim.allies('ally')) {
         if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_rpen', name: 'Hexagram of Feathered Fortune', mods: [{ stat: 'resPenAll', value: mult('yao_guang', 'ult_a2', lv.ult) }], turns: mult('yao_guang', 'ult_a3', lv.ult) })
@@ -390,7 +388,7 @@ export const yao_guangKit: KitDef = {
    *  old `'attack'` window only masked the runaway loop and diverged from the verified trace. */
   onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg, _tough, _ability, _applied, elationSkillAttack) {
     if (target.side !== 'enemy' || attacker.side !== 'ally') return
-    const u = sim.allies('ally').find(a => a.kind === 'char' && a.kitId === 'yao_guang' && !a.dead)
+    const u = unitOfKit(sim, 'yao_guang')
     if (!u) return
     const rt = sim.rt(u)
     if (attacker === u && dmgType === 'basic') {
@@ -521,8 +519,7 @@ export const trailblazerElationKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       gainPunchline(sim, mult(TID, 'ult_a6', lv.ult)) // +5 Punchline
       const e1 = eid >= 1 ? Math.min(3, (rt.tbElaE1 as number) ?? 0) : 0
       // Enchanted Praise: one designated ally
@@ -596,7 +593,7 @@ export const trailblazerElationKit: KitDef = {
 
   // A3 "Aha, Sic 'Em!": either the TB or an ally using an Elation Skill arms +2 CB for TB's next Skill.
   onElationSkill(sim, _user, _ctx) {
-    const tb = sim.allies('ally').find(a => a.kitId === TID && !a.dead)
+    const tb = unitOfKit(sim, TID)
     if (!tb) return
     const rt = sim.rt(tb)
     rt.tbElaAhaLeft = ((rt.tbElaAhaLeft as number) ?? 0) + 1
@@ -867,8 +864,7 @@ export const pearlKit: KitDef = {
     const r = rt(sim, u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       addRep(r, mult(PID, 'ult_a3', lv.ult)) // +20 Certified Banger
       const arch = pickArchetype(sim, u, ctx)
       if (arch) {
@@ -993,8 +989,7 @@ function elSkill_evanescia(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     r.evFox = true
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: 'Master Fox' })
+    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Master Fox' })
     try {
       applyMerrymake(sim, u, ctx)
       const base = mult(PID_evanescia, 'talent', lv.talent)
@@ -1254,8 +1249,7 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
   // in the interrupted attack's sequence, else its later hits re-open a new one and Fervor leaks
   const noSeq = !inAha
   if (soloFua) {
-    const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parentCombatActionId, { source: u.name, sourceId: u.id, abilityName: label, provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+    followUp(sim, { source: u.name, sourceId: u.id, abilityName: label, provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   }
   try {
     sim.fireElationSkill(u, allIn ? 'all_in' : 'cheers')
@@ -1432,8 +1426,7 @@ energyMax: 130,
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'ult', lv.ult), toughDmg: 30, label: 'Grand Slam, Crest That High Tide' })
       sim.gainPunchline(mult(PID_aventurine_waveflair, 'ult_a3', lv.ult))
       addFervor(sim, u, ctx, mult(PID_aventurine_waveflair, 'ult_a2', lv.ult))
@@ -1677,7 +1670,7 @@ function cbBonus(sim: SimApi, u: Unit, lv: ReturnType<typeof levelsOf>, targets:
 /** spendSp hook: any ally's SP spent inside the ZoneWay trigger one Top Loot Box
  *  per point spent, CB-gated by the Ult's own sentence. */
 export function swOnSpSpend(sim: SimApi, n: number): void {
-  const sw = sim.allies('ally').find(x => x.kitId === PID_silver_wolf_lv999 && !x.dead)
+  const sw = unitOfKit(sim, PID_silver_wolf_lv999)
   if (!sw || !rt_silver_wolf_lv999(sim, sw).swGod) return
   const ctx = sim.rt(sw)
   for (let i = 0; i < n; i++) topLootBox(sim, sw, ctx, true)

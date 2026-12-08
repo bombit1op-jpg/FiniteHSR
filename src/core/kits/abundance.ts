@@ -1,6 +1,6 @@
 // Kits of the Abundance path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, type KitDef, type SimApi, type KitRuntime } from '../kit'
+import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime } from '../kit'
 import { mult, PROG } from '../progression'
 import { isDebuff, eff, buffSum } from '../combat/StatResolver'
 import { isFieldUnit, type AbilityLevels, type Unit } from '../entities/Unit'
@@ -60,8 +60,7 @@ export const gallagherKit: KitDef = {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log(`${u.name} Ult: Champagne Etiquette (energy +5)`) // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.hit(u, e, { type: 'ult', mult: mult('gallagher', 'ult', lv.ult), toughDmg: 20, label: 'Champagne Etiquette' })
@@ -147,7 +146,7 @@ export const gallagherKit: KitDef = {
     ctx.gallTalentSeq = sim.attackNo()
     const lv = levelsOf(ctx)
     // Novel Concoction bonus scales Gallagher's OWN outgoing healing, not the attacker's BE
-    const g = sim.allies('ally').find(u => u.kitId === 'gallagher' && !u.dead) ?? attacker
+    const g = unitOfKit(sim, 'gallagher') ?? attacker
     const bonus = Math.min(0.75, 0.5 * sim.effBe(g))
     const amount = mult('gallagher', 'talent_a2', lv.talent) * (1 + bonus)
     sim.heal(attacker, amount, g)
@@ -284,8 +283,7 @@ export const huohuoKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.markAlliedTarget('team')
       sim.log('Huohuo Ult: energy + ATK for all allies')
       for (const a of sim.allies(u.side)) {
@@ -332,7 +330,7 @@ export const huohuoKit: KitDef = {
   // Talent: Divine Provision heals ally at start of their turn
   onAllyTurnStart(sim, ally, _ctx) {
     if (ally.dead) return
-    const hh = sim.allies('ally').find(u => u.kitId === 'huohuo' && !u.dead)
+    const hh = unitOfKit(sim, 'huohuo')
     if (!hh) return
     if (!sim.hasBuff(hh, 'divine_prov')) return
     divineProc(sim, hh, ally)
@@ -347,7 +345,7 @@ export const huohuoKit: KitDef = {
   // Talent: an ally memosprite's own turn is also an "ally target's turn starts".
   onAllyMemospriteTurnStart(sim, _u, summon, _ctx) {
     if (summon.dead) return
-    const hh = sim.allies('ally').find(u => u.kitId === 'huohuo' && !u.dead)
+    const hh = unitOfKit(sim, 'huohuo')
     if (!hh) return
     if (!sim.hasBuff(hh, 'divine_prov')) return
     divineProc(sim, hh, summon)
@@ -356,7 +354,7 @@ export const huohuoKit: KitDef = {
   // Talent: heal ally when they use Ultimate
   onAllyUlt(sim, ally, _ctx) {
     if (ally.dead) return
-    const hh = sim.allies('ally').find(u => u.kitId === 'huohuo' && !u.dead)
+    const hh = unitOfKit(sim, 'huohuo')
     if (!hh) return
     if (!sim.hasBuff(hh, 'divine_prov')) {
       sim.log('Huohuo Talent: Divine Provision inactive — no heal')
@@ -368,7 +366,7 @@ export const huohuoKit: KitDef = {
   // E2: Divine Provision revives a fallen ally to 50% HP (2 uses per battle) and shortens Divine Provision
   onAllyHit(sim, _attacker, target, _dmg, _ctx) {
     if (target.kind !== 'char' || target.hp > 0) return
-    const hh = sim.allies('ally').find(u => u.kitId === 'huohuo' && !u.dead)
+    const hh = unitOfKit(sim, 'huohuo')
     if (!hh) return
     const eid = (sim.rt(hh).eidolon as number) ?? 0
     if (eid < 2) return
@@ -385,7 +383,7 @@ export const huohuoKit: KitDef = {
 
 // ===== luocha  (was luocha.ts) =====
 function findLuocha(sim: SimApi): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === 'luocha' && !u.dead)
+  return unitOfKit(sim, 'luocha')
 }
 
 function lowestHpAlly(sim: SimApi, u: Unit): Unit {
@@ -500,8 +498,7 @@ export const luochaKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const enemies = sim.livingEnemiesOf(u)
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.log('Death Wish (energy +5)') // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
         // dispels 1 buff from each enemy
@@ -640,8 +637,7 @@ export const natashaKit: KitDef = {
     const lv = levelsOf(ctx)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const healPct = mult('natasha', 'ult', lv.ult)
       const healFlat = mult('natasha', 'ult_a2', lv.ult)
       // E2 Clinical Research: allies ≤30% before the heal get a 1-turn HoT (6% MaxHP + 160)
@@ -692,7 +688,7 @@ export const natashaKit: KitDef = {
   },
 
   onAllyTurnStart(sim, ally, ctx) {
-    const nat = sim.allies('ally').find(a => a.kitId === 'natasha' && !a.dead)
+    const nat = unitOfKit(sim, 'natasha')
     if (nat) refreshTalent(sim, nat, ctx)
     tickHot(sim, ctx, ally)
   },
@@ -786,8 +782,7 @@ export const lynxKit: KitDef = {
     const enemies = sim.livingEnemiesOf(u)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       sim.markAlliedTarget('team')
       // Snowfield First Aid: dispel 1 debuff from all allies + heal them (#2/#3 of Lynx's Max HP); Talent HoT applies to each
       for (const a of sim.allies('ally')) {
@@ -857,7 +852,7 @@ export const lynxKit: KitDef = {
   // A2 Advance Surveying: +2 Energy after a Survival Response target is hit
   onAllyHit(sim, _attacker, target, _dmg, ctx) {
     if (!target || !sim.hasBuff(target, 'lynx_sr')) return
-    const lx = sim.allies('ally').find(a => a.kitId === 'lynx' && !a.dead)
+    const lx = unitOfKit(sim, 'lynx')
     if (!lx) return
     sim.gainEnergy(lx, 2)
     sim.log('Lynx A2: +2 Energy')
@@ -904,7 +899,7 @@ function qihuang(sim: SimApi, a: Unit, overflow: number): void {
 
 function bailuRevive(sim: SimApi, target: Unit): void {
   if (target.kind !== 'char' || target.side !== 'ally' || target.kitId === 'bailu' || target.hp > 0) return
-  const bailu = sim.allies('ally').find(u => u.kitId === 'bailu' && !u.dead)
+  const bailu = unitOfKit(sim, 'bailu')
   if (!bailu || isCrowdControlled(bailu)) return
   const rctx = sim.rt(bailu)
   const used = (rctx.revives as number) ?? 0
@@ -954,8 +949,7 @@ export const bailuKit: KitDef = {
     const gifts = () => sim.allies('ally').filter(a => a.kind === 'char' && !a.dead)
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       const healPct = mult('bailu', 'ult', lv.ult)
       const healFlat = mult('bailu', 'ult_a2', lv.ult)
       for (const a of gifts()) {
@@ -1006,7 +1000,7 @@ export const bailuKit: KitDef = {
     if (target.kind !== 'char' || target.dead || target.hp <= 0) return
     const inv = target.buffs.find(b => b.id === 'bailu_invig')
     if (!inv) return
-    const bailu = sim.allies('ally').find(u => u.kitId === 'bailu' && !u.dead)
+    const bailu = unitOfKit(sim, 'bailu')
     if (!bailu) return
     const rctx = sim.rt(bailu)
     const cap = Math.round(mult('bailu', 'talent_a5', levelsOf(rctx).talent)) + 1 // A4 Vidyadhara Ichor Lines: +1 trigger
@@ -1109,8 +1103,7 @@ function fuyuanAct(sim: SimApi, fy: Unit, owner: Unit, ctx: KitRuntime, nested =
     }
   }
   if (!nested) { run(); return }
-  const parentCombatActionId = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parentCombatActionId, { source: fy.name, sourceId: fy.id, abilityName: 'Fuyuan Follow-Up' })
+  followUp(sim, { source: fy.name, sourceId: fy.id, abilityName: 'Fuyuan Follow-Up' })
   try {
     run()
   } finally {
@@ -1208,8 +1201,7 @@ export const lingshaKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
-      if (u.energy < u.maxEnergy) return
-      u.energy = 0
+      if (!payUlt(u)) return
       // Befog: all enemies take +Break DMG #4 for #5 turns
       for (const e of enemies)
         sim.addBuff(e, { id: 'lingsha_befog', name: 'Dripping Mistscape Break Taken+', mods: [{ stat: 'vulnType:break', value: mult('lingsha', 'ult_a4', lv.ult) }], turns: 2, debuff: true })
@@ -1254,7 +1246,7 @@ export const lingshaKit: KitDef = {
   // A3 Ember's Echo: any ally takes DMG/HP loss AND any ally ≤60% HP → Fuyuan FUA once per 2 turns.
   onAllyHit(sim, _attacker, target, _dmg, ctx) {
     if (target.kind !== 'char' || target.dead) return
-    const lingsha = sim.allies('ally').find(u => u.kitId === 'lingsha' && !u.dead)
+    const lingsha = unitOfKit(sim, 'lingsha')
     if (lingsha) emberEcho(sim, lingsha, ctx)
   },
   onAllyHpLoss(sim, u, target, _amount, ctx) {
