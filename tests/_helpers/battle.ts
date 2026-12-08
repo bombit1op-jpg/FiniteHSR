@@ -1,6 +1,6 @@
 /**
  * Shared runner for the golden/scenario suites: one deterministic battle in, normalized
- * event graph + assertion ctx out. Not a suite — discover() only scans CATEGORIES dirs.
+ * event graph + assertion ctx out. Not a suite — discovery skips `_helpers/`.
  */
 import { runBattle, ENEMY_PRESETS, type BattleSetup, type TeamSpec, type EnemySpec } from '../../src/core/battle'
 import { normalize, type Node } from '../../src/verification/TraceMatcher'

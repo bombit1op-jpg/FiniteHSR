@@ -1,4 +1,4 @@
-import type { AbilityType, Elem, StatKey } from '../entities/Unit'
+import type { AbilityType, Elem, StatKey, Unit } from '../entities/Unit'
 
 export interface Mod {
   stat: StatKey
@@ -59,6 +59,8 @@ export interface DoT {
   stacks?: number
   sourceBe?: number
   sourceId?: string
+  /** the unit that applied this DoT (kits read it back to own their own ticks) */
+  sourceUnit?: Unit
   /** the DoT's own defense ignore (Black Swan Arcana 20%) — applies only to this DoT */
   defIgnore?: number
   noDmgBoost?: boolean

@@ -436,7 +436,7 @@ cfg: SimConfig
   addBuff(u: Unit, b: Buff): void { this.buffs.add(u, b) }
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED); kits must not push into
    *  `unit.dots` directly or the events go missing. */
-  applyDot(target: Unit, dot: DoTWithSource): DoTWithSource { return this.dots.apply(target, dot) }
+  applyDot(target: Unit, dot: DoT): DoT { return this.dots.apply(target, dot) }
   removeBuff(u: Unit, id: string): void {
     const removed = u.buffs.filter(b => b.id === id)
     u.buffs = u.buffs.filter(b => b.id !== id)
@@ -1145,7 +1145,6 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   }
 }
 
-export interface DoTWithSource extends DoT { sourceUnit?: Unit }
 export interface EnemyExt { atkPower?: number }
 
 /** Sum of one raw stat across ALL the unit's buffs, ignoring stacks (a 2-stack buff counts once,

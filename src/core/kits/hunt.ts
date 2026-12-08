@@ -1,6 +1,6 @@
 // Kits of the Hunt path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import { type AbilityLevels, type AbilityType, type Unit, type DmgType, type StatKey, type Elem } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -537,14 +537,6 @@ const ULT = 'yanqing_ult'
 const E4 = 'yanqing_e4'
 const A6 = 'yanqing_a6'
 
-interface DoTWithSource extends NonNullable<Unit['dots'][number]> {
-  sourceUnit?: Unit
-}
-
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 function isFrozen(t: Unit): boolean {
   return t.dots.some(d => d.kind === 'Freeze')
 }
@@ -705,7 +697,7 @@ export const yanqingKit: KitDef = {
               kind: 'Freeze', elem: 'Ice', turns: 1,
               baseDmg: sim.effAtk(attacker) * mult('yanqing', 'talent_a5', lv.talent),
               sourceUnit: attacker,
-            } as unknown as DoTWithSource)
+            })
             sim.log(`${target.name} Frozen`)
           }, 'Freeze', 'Freeze')
         }
@@ -716,7 +708,7 @@ export const yanqingKit: KitDef = {
     ctx.yqProc = false
   },
   onFrozenTurn(sim, u, _ctx) {
-    const frozen = u.dots.find(d => d.kind === 'Freeze') as DoTWithSource | undefined
+    const frozen = u.dots.find(d => d.kind === 'Freeze')
     if (!frozen?.sourceUnit || frozen.sourceUnit.kitId !== 'yanqing' || !(frozen.baseDmg > 0)) return
     sim.hit(frozen.sourceUnit, u, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
   },
@@ -1606,15 +1598,13 @@ export const archerKit: KitDef = {
     // A0 "Projection Magecraft": while Archer on field, max Skill Point limit +2.
     // maxSp raisers (Sparkle Red Herring, Rin A2) each subtract their own bonus in
     // onUnitDeath, so composition no longer depends on onStart order.
-    const s = sim as unknown as { maxSp: number }
-    if (s.maxSp >= 5) { s.maxSp += 2; ctx.pmSp = true }
+    if (sim.maxSp >= 5) { sim.maxSp += 2; ctx.pmSp = true }
     sim.log('Projection Magecraft: max Skill Point limit +2')
   },
 
   onUnitDeath(sim, _u, ctx) {
     if (!ctx.pmSp) return
-    const s = sim as unknown as { maxSp: number }
-    if (s.maxSp >= 7) s.maxSp -= 2
+    if (sim.maxSp >= 7) sim.maxSp -= 2
     sim.log('Projection Magecraft: max Skill Point limit back to 5')
   },
 

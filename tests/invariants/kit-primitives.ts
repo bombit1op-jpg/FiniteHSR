@@ -22,6 +22,13 @@ export default function (): Case[] {
   const seele = sim.roster.find(u => u.kitId === 'seele')!
   pela.dead = true
 
+  // a summon inherits its owner's kitId — a dead owner must not be answered by the summon
+  const jy = prepareBattle({ team: [{ kitId: 'jingyuan' }], enemy: mob(), cycles: 1, seed: 7 })
+  jy.start()
+  const owner = jy.roster.find(u => u.kind === 'char' && u.kitId === 'jingyuan')!
+  const lord = jy.roster.find(u => u.kind === 'summon' && u.kitId === 'jingyuan')!
+  owner.dead = true
+
   return [
     t.ok('payUlt refuses below the cap and leaves energy untouched',
       payUlt(short) === false && short.energy === 60, `energy=${short.energy}`),
@@ -33,5 +40,8 @@ export default function (): Case[] {
       `found=${unitOfKit(sim, 'pela')?.id ?? 'none'}`),
     t.ok('unitOfKit returns undefined for a kit that is not in the team',
       unitOfKit(sim, 'himeko') === undefined, 'no himeko'),
+    t.ok('unitOfKit ignores a summon that inherited the owner kitId',
+      lord !== undefined && unitOfKit(jy, 'jingyuan') === undefined,
+      `summon=${lord?.id} found=${unitOfKit(jy, 'jingyuan')?.id ?? 'none'}`),
   ]
 }

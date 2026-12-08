@@ -52,7 +52,7 @@ const ROOT_SKIP = new Set(['index.ts', 'suites.ts'])
 const DIR_SKIP = new Set(['_helpers'])
 
 /** every suite file under `tests/`, relative to `tests/` */
-export function discoverAll(): string[] {
+function discoverAll(): string[] {
   const out: string[] = []
   const walk = (rel: string): void => {
     for (const e of readdirSync(join(TESTS_DIR, rel), { withFileTypes: true })) {

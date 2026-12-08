@@ -32,10 +32,14 @@ export default (): Case[] => {
   ]
   const missing = need.filter(x => !types.has(x))
 
-  // §16 damage-trace attribution: every dealt hit names the pressed ability; a summon/memosprite
-  // hit also names its owning unit (Lightning-Lord is a reliable owned attacker).
+  // §16 damage-trace attribution: every dealt hit names either the pressed ability (pipeline hit) or
+  // its incoming kind (enemy basic / DoT / Entanglement, which have no pressed ability); a
+  // summon/memosprite hit also names its owning unit (Lightning-Lord is a reliable owned attacker).
   const dmg = all(c, 'DAMAGE_DEALT')
-  const abilityOk = dmg.length > 0 && dmg.every(n => typeof (n.payload as { abilityType?: unknown }).abilityType === 'string')
+  const abilityOk = dmg.length > 0 && dmg.every(n => {
+    const p = n.payload as { abilityType?: unknown; kind?: unknown }
+    return typeof p.abilityType === 'string' || typeof p.kind === 'string'
+  })
   const sj = run({
     team: [{ kitId: 'jingyuan', stats: { hp: 12000, atk: 2200, def: 800, spd: 100, critRate: 0.8, critDmg: 1.6 }, skillPriority: 2 }],
     enemy: { name: 'P216 Foe', count: 1, hp: 800_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Lightning'], atk: 60 },

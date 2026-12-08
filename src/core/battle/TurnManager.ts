@@ -1,16 +1,17 @@
 import { isFieldUnit, type Unit } from '../entities/Unit'
-import type { Buff, Mod } from '../effects/Buff'
+import type { Buff, DoT, Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
 import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
 import { elationHit, elationParticipantId, isElation, type CBStack } from '../../core/elation'
 import { autoDecide, autoPickUlts, autoTargetAction } from '../../core/autoai'
 import type { Action, KitDef, KitRuntime } from '../../core/kit'
-import { aggroWeight, type DoTWithSource, type EnemyExt, type Simulator } from '../../core/simulator'
+import { aggroWeight, type EnemyExt, type Simulator } from '../../core/simulator'
 import { tickOverride } from '../combat/TargetOverride'
 import { resolveTargets, type TargetSelection } from '../combat/TargetResolver'
 import { abilityAvailable } from '../combat/Availability'
 import { absorbWithShields } from '../combat/ShieldResolver'
+import { resolveIncoming } from '../combat/IncomingDamage'
 import { chooseEnemyAction, type EnemyBehavior } from '../enemy/ai'
 import { executeEnemyAbility, type EnemyTargetRule } from '../enemy/ability'
 import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
@@ -285,7 +286,7 @@ const p = this.turnPrologue(u)
       ...all.filter(d => d.kind === 'Arcana'), // Arcana last (canon)
     ]
     for (const d of ticks) {
-      const attacker = (d as DoTWithSource).sourceUnit ?? this.s.find(d.sourceId ?? '') ?? u
+      const attacker = (d as DoT).sourceUnit ?? this.s.find(d.sourceId ?? '') ?? u
       const lvlM = levelMultiplier(attacker.base.level)
       const maxToughM = 0.5 + u.maxToughness / 40
       let base: number
@@ -299,18 +300,16 @@ const p = this.turnPrologue(u)
         default: base = d.baseDmg || lvlM
       }
 	const dmg = computeDotDamage(attacker, u, { ...d, baseDmg: base * (d.sourceBe !== undefined ? 1 + d.sourceBe : 1) })
-      let real = dmg
-	if (u.side === 'ally') {
-        real = Math.max(0, real - this.s.interceptPreShieldLoss(u, real, 'add', attacker))
-        real = absorbWithShields(this.s, u, real)
-        real = Math.max(0, real - this.s.interceptLoss(u, real, 'add', attacker))
-      }
-      const hpBefore = u.hp
-      u.hp -= real
+      const applied = resolveIncoming(this.s, u, {
+        kind: 'dot', source: attacker, elem: d.elem, base: dmg, label: `DoT ${d.kind}`,
+        // DoT ticks keep DOT_TICK as their only damage event
+        emitDamage: false,
+      })
+      const real = applied.applied
       this.s.account(attacker, `DoT ${d.kind}`, real, 'dot', d.elem)
       this.s.log(`${u.name} takes ${real} [DoT ${d.kind}]`)
-      this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: u.hp, intercepted: dmg - real }, provenance: d.provenance })
-      this.s.fireAllyHpLoss(u, Math.min(real, hpBefore))
+      this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: applied.hpAfter, intercepted: applied.intercepted }, provenance: d.provenance })
+      this.s.fireAllyHpLoss(u, Math.min(real, applied.hpBefore))
       if (u.side === 'enemy')
         for (const a of this.s.roster) {
           if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
@@ -332,7 +331,7 @@ const p = this.turnPrologue(u)
   private tickEntanglement(u: Unit): void {
     const ent = u.dots.find(d => d.kind === 'Entanglement')
     if (!ent) return
-    const attacker = (ent as DoTWithSource).sourceUnit ?? u
+    const attacker = (ent as DoT).sourceUnit ?? u
     const stacks = ent.stacks ?? 1
     const lvlM = levelMultiplier(attacker.base.level)
     const maxToughM = 0.5 + u.maxToughness / 40
@@ -351,20 +350,16 @@ const p = this.turnPrologue(u)
     const mitM = mitigationMult(u)
     const brokenM = u.maxToughness > 0 ? (u.broken ? 1.0 : 0.9) : 1.0
     const dmg = Math.floor(baseDmg * (1 + be) * boostM * defM * resM * vulnM * mitM * brokenM)
-    let real = dmg
-if (u.side === 'ally') {
-      real = Math.max(0, real - this.s.interceptPreShieldLoss(u, real, 'dot', attacker))
-      real = absorbWithShields(this.s, u, real)
-      real = Math.max(0, real - this.s.interceptLoss(u, real, 'dot', attacker))
-    }
-    const hpBefore = u.hp
-    u.hp -= real
-    this.s.account(attacker, 'Additional DMG Entanglement', real, 'add', ent.elem)
-    this.s.log(`${u.name} takes ${real} [Entanglement ×${stacks}]`)
-    this.s.fireAllyHpLoss(u, Math.min(real, hpBefore))
+    const applied = resolveIncoming(this.s, u, {
+      kind: 'additional', source: attacker, elem: ent.elem, base: dmg,
+      label: `Entanglement ×${stacks}`, provenance: ent.provenance,
+    })
+    this.s.account(attacker, 'Additional DMG Entanglement', applied.applied, 'add', ent.elem)
+    this.s.log(`${u.name} takes ${applied.applied} [Entanglement ×${stacks}]`)
+    this.s.fireAllyHpLoss(u, Math.min(applied.applied, applied.hpBefore))
     u.dots = u.dots.filter(d => d.kind !== 'Entanglement')
     this.s.logger.emit({ type: 'DOT_EXPIRED', source: ent.sourceId ? this.s.find(ent.sourceId)?.name : undefined, target: u.name, sourceId: ent.sourceId, targetId: u.id, payload: { id: ent.kind, name: ent.kind, kind: ent.kind, stacks, sourceId: ent.sourceId, reason: 'tick_resolved' }, provenance: ent.provenance })
-    if (u.hp <= 0) this.s.kill(attacker, u)
+    if (applied.hpAfter <= 0) this.s.kill(attacker, u)
   }
 
 /** full state suffix for turn headers: eff stats + B/D counters + kit runtime + buffs/debuffs/DoTs with name, stacks, turns, source */
@@ -689,11 +684,14 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     const vulnM = vulnMult(target, src.elem, 'skill')
     const mitM = mitigationMult(target)
     let dmg = Math.floor(baseDmg * weakenM * defM * resM * vulnM * mitM)
-    if (target.side === 'ally') dmg = Math.max(0, dmg - this.s.interceptPreShieldLoss(target, dmg, 'attack', src))
-    dmg = absorbWithShields(this.s, target, dmg, baseDmg)
-    if (target.side === 'ally') dmg = Math.max(0, dmg - this.s.interceptLoss(target, dmg, 'attack', src))
-    const hpBefore = target.hp
-    target.hp -= dmg
+    const applied = resolveIncoming(this.s, target, {
+      kind: 'attack', source: src, elem: src.elem, base: dmg, label: 'Enemy Attack', reportedIncoming: baseDmg,
+      // the damage trace for enemy basic attacks is suppressed until the golden traces are re-audited:
+      // the event is additive, but 830 recorded streams fingerprint the whole sequence (architecture
+      // review, step 2 decision)
+      emitDamage: false,
+    })
+    dmg = applied.applied
     this.s.account(`ENEMY ${src.name}`, 'Attack', dmg, undefined, src.elem)
     this.s.log(`${src.name} hits ${target.name}: ${dmg}`)
     dispelAlienDreamOnHit(this.s, src, target)
@@ -702,8 +700,8 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     if (this.s.kits.get(target.kitId!)?.ultConsumption !== 'none') this.s.gainEnergy(target, 10)
 // fire before the death check so kits can intercept a killing blow (Huohuo E2 revive)
     this.s.fireAllyHit(src, target, dmg)
-    this.s.fireAllyHpLoss(target, Math.min(dmg, hpBefore))
-    if (target.hp <= 0) this.s.kill(src, target)
+    this.s.fireAllyHpLoss(target, Math.min(dmg, applied.hpBefore))
+    if (applied.hpAfter <= 0) this.s.kill(src, target)
   }
 
   /** Aha's turn: dispel Elation CC, then every Elation-Skill unit acts once in roster

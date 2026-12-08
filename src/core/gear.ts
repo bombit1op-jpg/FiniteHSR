@@ -511,15 +511,13 @@ export const LIGHT_CONES: LightCone[] = [
       const elation = sim.allies(u.side).filter(a => (a.base.path ?? '') === 'Elation').length
       if (elation <= 0) return
       const gain = Math.min(3, elation)
-      const s = sim as unknown as { maxSp: number }
-      s.maxSp += gain
+      sim.maxSp += gain
       sim.rt(u).dazzleSp = gain
     },
     onUnitDeath: (sim, u) => {
       const own = (sim.rt(u).dazzleSp as number | undefined) ?? 0
       if (own <= 0) return
-      const s = sim as unknown as { maxSp: number }
-      s.maxSp = Math.max(5, s.maxSp - own)
+      sim.maxSp = Math.max(5, sim.maxSp - own)
     },
     onSpSpend: (sim, u, spThisTurn, si) => {
       sim.addBuff(u, gearBuff('dazzle_def', 'Dazzled Ignore', [{ stat: 'defIgnore', value: 0.05 + 0.01 * (si - 1) }], Infinity, 4))
@@ -1836,7 +1834,7 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
     hp: 952, atk: 582, def: 529,
     mods: si => [{ stat: 'critRate', value: 0.16 + 0.04 * (si - 1) }],
     onWaveStart: (sim, u, si) => {
-      if ((sim as unknown as { wave: number }).wave === 1 && (sim as unknown as { maxSp: number }).maxSp >= 6)
+      if (sim.wave === 1 && sim.maxSp >= 6)
         sim.addBuff(u, gearBuff('ideals_limit', 'Ideals SP-limit ATK', [{ stat: 'atkPct', value: 0.40 + 0.10 * (si - 1) }], Infinity))
     },
     onAfterSkill: (sim, u, _t, si) => sim.addBuff(u, gearBuff('ideals_atk', 'Ideals ATK+', [{ stat: 'atkPct', value: 0.10 + 0.025 * (si - 1) }], 99, 4)),

@@ -9,7 +9,7 @@ import {
   type EnemyAbilityDefinition,
 } from '../../src/core/enemy'
 import { warArmor } from '../../src/core/enemy/passive'
-import type { DoTWithSource } from '../../src/core/simulator'
+import type { DoT } from '../../src/core/effects/Buff'
 import { case_, type Case } from '../suites'
 
 const SUP = { hp: 30000, atk: 2000, def: 1000, spd: 100 }
@@ -67,7 +67,7 @@ const frozenProbe = (boost: boolean) => {
     mods: [{ stat: 'dmgAll', value: 1 }, { stat: 'critRate', value: 1 }, { stat: 'critDmg', value: 1 }],
     turns: 99,
   })
-  s.applyDot(t, { kind: 'Freeze', elem: 'Ice', turns: 1, baseDmg: 10_000, sourceUnit: u } as DoTWithSource)
+  s.applyDot(t, { kind: 'Freeze', elem: 'Ice', turns: 1, baseDmg: 10_000, sourceUnit: u } as DoT)
   const from = s.logger.events.length
   s.fireFrozenTurn(t)
   const hits = dmgWith(s, from, 'Frozen Additional DMG')
@@ -87,7 +87,7 @@ const entanglementLoss = (boost: boolean): number => {
     mods: [{ stat: 'dmgAll', value: 1 }, { stat: 'critRate', value: 1 }, { stat: 'critDmg', value: 1 }],
     turns: 99,
   })
-  s.applyDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: 0, sourceUnit: u } as DoTWithSource)
+  s.applyDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: 0, sourceUnit: u } as DoT)
   const before = t.hp
   s.turnPrologue(t)
   return before - t.hp

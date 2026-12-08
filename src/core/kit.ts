@@ -100,6 +100,10 @@ export interface SimApi {
   /** unit currently mid-turn (drives own-turn-only gate hooks, e.g. Death Flower HP-loss trigger) */
   currentActor?: Unit
   readonly wave: number
+  /** current Skill Point cap (5 by default; SP-limit kits raise and restore it) */
+  maxSp: number
+  /** SP spent so far this turn (`ResourceSystem.spThisTurn`) */
+  readonly res: { spThisTurn: number }
   /** toughness actually reduced by the current/most recent hit (reset per hit, read in onAfterAttack) */
   toughRed: number
   /** toughness damage the current attack inflicts, including already-Broken targets (reset per attack) */
@@ -323,12 +327,18 @@ export function levelsOf(ctx: KitRuntime): AbilityLevels {
   return (ctx.levels as AbilityLevels) ?? DEFAULT_LEVELS
 }
 
+/** eidolon rank carried by the kit runtime bag (0 when unset) */
+export function eid(ctx: KitRuntime): number {
+  return (ctx.eidolon as number) ?? 0
+}
+
 /**
- * The living ally char with this kit id, or undefined. Kits look each other up by id
- * (energy/link/buff reactions); one lookup keeps the "alive" rule in one place.
+ * The living ally **character** with this kit id, or undefined. Kits look each other up by id
+ * (energy/link/buff reactions); a summon inherits its owner's `kitId`, so the character filter is
+ * what keeps a dead owner's Lightning-Lord/Numby/Fuyuan from answering for them.
  */
 export function unitOfKit(sim: SimApi, kitId: string): Unit | undefined {
-  return sim.allies('ally').find(u => u.kitId === kitId && !u.dead)
+  return sim.allies('ally').find(u => u.kind === 'char' && u.kitId === kitId && !u.dead)
 }
 
 /**

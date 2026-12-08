@@ -1,10 +1,9 @@
 // Kits of the Erudition path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem } from '../entities/Unit'
 import { lowestHpEnemy } from './hunt'
 import { mult, PROG } from '../progression'
-import { type DoTWithSource } from '../simulator'
 import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
 import { buffSum } from '../combat/StatResolver'
@@ -226,7 +225,7 @@ function applyBurn(sim: SimApi, u: Unit, t: Unit): void {
     sim.applyDot(t, {
       kind: 'Burn', elem: 'Fire', turns: 2,
       baseDmg: sim.effAtk(u) * 0.30, sourceUnit: u,
-    } as unknown as DoTWithSource)
+    })
   }, 'Burn (Starfire)', 'Burn')
 }
 
@@ -384,10 +383,6 @@ export const himekoKit: KitDef = {
 }
 
 // ===== herta  (was herta.ts) =====
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 function fireTalent(sim: SimApi, herta: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const base = mult('herta', 'talent', lv.talent)
@@ -2109,8 +2104,7 @@ export const rinKit: KitDef = {
     ctx.shadow = 0
     ctx.freeform = false
     // A2 Elegant Conduct: while Rin on field, max Skill Point limit +2
-    const s = sim as unknown as { maxSp: number }
-    if (s.maxSp >= 5) { s.maxSp += 2; ctx.rinSp = true }
+    if (sim.maxSp >= 5) { sim.maxSp += 2; ctx.rinSp = true }
     sim.log(`Elegant Conduct: max Skill Point limit +2, Gem ${ctx.gem}`)
     // A1 Elegant Conduct: ATK+150% + Quantum RES PEN+15% (self; + Archer if on team)
     const rp = { stat: 'resPen:Quantum', value: 0.15 } as const
@@ -2130,8 +2124,7 @@ export const rinKit: KitDef = {
   onUnitDeath(sim, _u, ctx) {
     if (!ctx.rinSp) return
     ctx.rinSp = false
-    const s = sim as unknown as { maxSp: number }
-    if (s.maxSp >= 7) s.maxSp -= 2
+    if (sim.maxSp >= 7) sim.maxSp -= 2
     sim.log('Elegant Conduct: max Skill Point limit -2 (Rin down)')
   },
 

@@ -1,0 +1,85 @@
+import type { BuffProvenance } from '../effects/Buff'
+import type { Elem, Unit } from '../entities/Unit'
+import type { Simulator } from '../simulator'
+import type { LossKind } from '../kit'
+import { applyHpChange, type HpChangeKind } from './HpChange'
+import { absorbWithShields } from './ShieldResolver'
+
+/** the four ways damage reaches a unit from outside the attack pipeline */
+export type IncomingKind = 'attack' | 'dot' | 'additional' | 'true'
+
+export interface IncomingInstance {
+  kind: IncomingKind
+  source: Unit
+  elem: Elem
+  /** pre-stage damage: the caller's resolved base (ability scaling or the DoT base table) */
+  base: number
+  label?: string
+  /** amount reported to shields (SHIELD_ABSORBED.incoming); defaults to the post-interceptor value */
+  reportedIncoming?: number
+  /** false for DoT ticks — they keep `DOT_TICK` as their only damage event */
+  emitDamage?: boolean
+  provenance?: BuffProvenance
+}
+
+export interface AppliedDamage {
+  /** base after the caller's scaling, before interceptors and shields */
+  resolved: number
+  /** what actually left HP */
+  applied: number
+  intercepted: number
+  hpBefore: number
+  hpAfter: number
+}
+
+/**
+ * Interceptor labels are per-path today, not per-kind: the DoT tick passes `add`, Entanglement
+ * passes `dot`. Preserved verbatim here; unifying the labels is a separate decision because
+ * interceptors and shields can branch on them.
+ */
+const INTERCEPT_LABEL: Record<IncomingKind, LossKind> = {
+  attack: 'attack', dot: 'add', additional: 'dot', true: 'attack',
+}
+
+const HP_KIND: Record<IncomingKind, HpChangeKind> = {
+  attack: 'damage', dot: 'dot', additional: 'damage', true: 'true',
+}
+
+/** the damage TYPE an incoming instance reports; `payload.kind` keeps the semantic distinction */
+const ATTACK_TYPE: Record<IncomingKind, string> = {
+  attack: 'basic', dot: 'dot', additional: 'add', true: 'add',
+}
+
+/**
+ * Resolve one incoming damage instance: interceptor → shield → interceptor for allies, then apply
+ * the HP change and (unless suppressed) emit the damage trace.
+ *
+ * Overkill stays sub-zero: the HP floor is `-Infinity` here, matching the previous raw
+ * `hp -= dmg` writes that combat mechanics depend on.
+ */
+export function resolveIncoming(sim: Simulator, target: Unit, instance: IncomingInstance): AppliedDamage {
+  const resolved = instance.base
+  const label = INTERCEPT_LABEL[instance.kind]
+  let applied = resolved
+  if (target.side === 'ally') {
+    applied = Math.max(0, applied - sim.interceptPreShieldLoss(target, applied, label, instance.source))
+    applied = absorbWithShields(sim, target, applied, instance.reportedIncoming)
+    applied = Math.max(0, applied - sim.interceptLoss(target, applied, label, instance.source))
+  }
+  const hpBefore = target.hp
+  applyHpChange(target, -applied, HP_KIND[instance.kind], { floor: -Infinity })
+  if (instance.emitDamage !== false) {
+    sim.logger.emit({
+      type: 'DAMAGE_DEALT', trace: 'DMG',
+      source: instance.source.name, target: target.name,
+      sourceId: instance.source.id, targetId: target.id,
+      attackType: ATTACK_TYPE[instance.kind], element: instance.elem,
+      payload: {
+        kind: instance.kind, label: instance.label, amount: applied, crit: false,
+        hpAfter: target.hp, maxHp: target.maxHp,
+      },
+      provenance: instance.provenance,
+    })
+  }
+  return { resolved, applied, intercepted: resolved - applied, hpBefore, hpAfter: target.hp }
+}

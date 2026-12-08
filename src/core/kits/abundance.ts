@@ -1,6 +1,6 @@
 // Kits of the Abundance path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime } from '../kit'
 import { mult, PROG } from '../progression'
 import { isDebuff, eff, buffSum } from '../combat/StatResolver'
 import { isFieldUnit, type AbilityLevels, type Unit } from '../entities/Unit'
@@ -562,10 +562,6 @@ function addFlower(sim: SimApi, u: Unit, ctx: KitRuntime, lv: AbilityLevels): vo
 }
 
 // ===== natasha  (was natasha.ts) =====
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 /** Talent "Innervation": healing an ally at ≤30% HP boosts Natasha's Outgoing Healing.
  *  The boost is target-conditional, so it is applied only around that heal (incl. HoT ticks). */
 function refreshTalent(sim: SimApi, u: Unit, ctx: KitRuntime): void {

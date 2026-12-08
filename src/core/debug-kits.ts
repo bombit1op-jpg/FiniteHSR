@@ -1,11 +1,11 @@
 import { runBattle, prepareBattle, resolveLevels } from './battle'
 import type { EnemySpec } from './battle'
 import { Simulator } from './simulator'
-import type { BuffLogEntry, DoTWithSource } from './simulator'
+import type { BuffLogEntry } from './simulator'
 import { readFileSync } from 'fs'
 import { normElem } from './entities/Unit'
 import type { Elem, Unit } from './entities/Unit'
-import type { Mod } from './effects/Buff'
+import type { DoT, Mod } from './effects/Buff'
 import { PROG, mult, type CharProg } from './progression'
 import { kitById, KIT_PATH } from './kits'
 import { levelsOf } from './kit'
@@ -793,7 +793,7 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
   const gui = s.roster.find(x => x.kitId === 'guinaifen')!
   const hk = s.roster.find(x => x.kitId === 'hook')!
   const target = s.livingEnemiesOf(gui)[0]
-  const src = (d: DoTWithSource | undefined) => d?.sourceUnit?.kitId
+  const src = (d: DoT | undefined) => d?.sourceUnit?.kitId
 
   kitById('hook')!.perform(s, hk, { kind: 'basic' }, s.rt(hk))
   const brk = target.dots.find(d => d.kind === 'Burn')
@@ -816,7 +816,7 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
     reowned?.sourceId === gui.id && reowned?.sourceBe === undefined && reowned?.noDmgBoost === undefined && reowned?.defIgnore === undefined)
   const e1 = gui.energy
   // tick it the way tickDots does — attacker = the DoT's own sourceUnit, not a hardcoded her
-  const reAtk = (reowned as DoTWithSource | undefined)?.sourceUnit
+  const reAtk = (reowned as DoT | undefined)?.sourceUnit
   if (reowned && reAtk) kit.onDoTTick!(s, reAtk, target, reowned, s.rt(gui), gui)
   chk(s, 'gui-dot-owner', `E4 now pays on the re-owned Burn too (${e1} → ${gui.energy})`, reAtk?.kitId === 'guinaifen' && Math.abs(gui.energy - e1 - 2) < 1e-6)
   const clean = s.livingEnemiesOf(gui).find(e => e !== target && e.dots.some(d => d.kind === 'Burn' && src(d) === 'guinaifen'))
@@ -840,7 +840,7 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
     target.dots = [] as never
     for (const k of kinds) {
       const def = SEED_DOTS.find(d => d.kind === k)!
-      ;(target.dots as DoTWithSource[]).push({ kind: def.kind, elem: def.elem, turns: 3, baseDmg: 1, sourceUnit: owner } as never)
+      ;(target.dots as DoT[]).push({ kind: def.kind, elem: def.elem, turns: 3, baseDmg: 1, sourceUnit: owner } as never)
     }
   }
   const s = prepareBattle({
@@ -860,11 +860,11 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
   s_all.forEach(e => seed(e, hys))
 
   const ownerOf = (target: Unit, kind: string): string | undefined =>
-    (target.dots.find(d => d.kind === kind) as DoTWithSource | undefined)?.sourceUnit?.kitId
+    (target.dots.find(d => d.kind === kind) as DoT | undefined)?.sourceUnit?.kitId
   chk(s, 'dot-owner', 'seeded DoTs start out owned by someone else', s_all.every(e => ownerOf(e, 'Shock') === 'hysilens'))
   // a seeded DoT has baseDmg 1, so baseDmg > 1 pins the foe the kit actually refreshed
   const touched = (owner: string, kinds?: string[]): Unit | undefined =>
-    s_all.find(u => u.dots.some(d => (d.baseDmg ?? 0) > 1 && (!kinds || kinds.includes(d.kind)) && (d as DoTWithSource).sourceUnit?.kitId === owner))
+    s_all.find(u => u.dots.some(d => (d.baseDmg ?? 0) > 1 && (!kinds || kinds.includes(d.kind)) && (d as DoT).sourceUnit?.kitId === owner))
 
   // Kafka's Shock rides his Ult (and ally kills), not his Skill — full energy, then check the foe he hit
   s.gainEnergy(kafka, 999)
@@ -879,7 +879,7 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
   s_all.forEach(e => { e.dots = e.dots.filter(d => d.kind !== 'Bleed') as never })
   s.gainSp(9)
   kitById('luka')!.perform(s, luka, { kind: 'skill' }, s.rt(luka))
-  chk(s, 'dot-owner', 'Luka: Bleed he applies first time is owned by him', !!s_all.find(e => e.dots.some(d => d.kind === 'Bleed' && (d as DoTWithSource).sourceUnit?.kitId === 'luka')))
+  chk(s, 'dot-owner', 'Luka: Bleed he applies first time is owned by him', !!s_all.find(e => e.dots.some(d => d.kind === 'Bleed' && (d as DoT).sourceUnit?.kitId === 'luka')))
 }
 
 // ============ 7. SPARKLE ============
@@ -7170,7 +7170,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   const zf = w.livingEnemiesOf(hys)[0]
   ;(w.rt(hys) as { zoneActive?: boolean }).zoneActive = true
   w.addBuff(zf, { id: 'hys_zone', name: 'Maelstrom Rhapsody', mods: [], turns: Infinity, debuff: true })
-  const shock: DoTWithSource = { kind: 'Shock', elem: 'Lightning', turns: 1, baseDmg: 100, sourceUnit: kfk }
+  const shock: DoT = { kind: 'Shock', elem: 'Lightning', turns: 1, baseDmg: 100, sourceUnit: kfk }
   kitById('hysilens')!.onDoTTick!(w, kfk, zf, shock, w.rt(hys), hys)
   const zb = zf.dots.find(d => d.kind === 'Bleed')
   const zMult = mult('hysilens', 'ult_a4', levelsOf(w.rt(hys)).ult)

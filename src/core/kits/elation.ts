@@ -1,6 +1,6 @@
 // Kits of the Elation path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { DmgType, Unit, Elem } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -237,10 +237,6 @@ export const sparxieKit: KitDef = {
 
 
 // ===== yao_guang  (was yao_guang.ts) =====
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 /** Skill effect: "Decalight Unveils All" zone — allies gain a share of Yao Guang's Elation, +Punchline. */
 function yaoSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)

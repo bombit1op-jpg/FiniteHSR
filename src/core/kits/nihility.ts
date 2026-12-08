@@ -1,10 +1,9 @@
 // Kits of the Nihility path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem, StatKey } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
-import { type DoTWithSource } from '../simulator'
 import { adoptDotSource } from '../effects/DotSystem'
 import { buffSum, debuffResMult, eff, isDebuff } from '../combat/StatResolver'
 
@@ -277,7 +276,7 @@ function applyBurn(sim: SimApi, gui: Unit, target: Unit, lv: AbilityLevels, eid:
     let dmg = sim.effAtk(gui) * mult('guinaifen', 'skill_a3', lv.skill)
     // E2: +40% Burn multiplier when target already Burning
     if (eid >= 2 && target.dots.some(d => d.kind === 'Burn')) dmg *= 1.4
-    const ex = target.dots.find(d => d.kind === 'Burn') as DoTWithSource | undefined
+    const ex = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
     if (ex) {
       ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg)
       ex.turns = Math.max(ex.turns, 2)
@@ -285,14 +284,14 @@ function applyBurn(sim: SimApi, gui: Unit, target: Unit, lv: AbilityLevels, eid:
       // latest applier (canon E2 scales her Burn off it, E4 "Burn status INFLICTED BY Guinaifen's DMG").
       adoptDotSource(ex, gui)
     } else {
-      sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg, sourceUnit: gui } as unknown as DoTWithSource)
+      sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg, sourceUnit: gui })
     }
   }, 'Burn', 'Burn')
 }
 
 /** Ultimate: a Burned target instantly takes % of its pending Burn damage */
 function detonateBurn(sim: SimApi, gui: Unit, target: Unit, procFrac: number, lv: AbilityLevels): void {
-  const burn = target.dots.find(d => d.kind === 'Burn') as DoTWithSource | undefined
+  const burn = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
   if (!burn || target.dead) return
   const dmg = sim.hit(gui, target, igniteBonus(sim, gui, { type: 'dot', statValue: burn.baseDmg * (burn.stacks ?? 1), mult: procFrac, canCrit: false, defIgnore: burn.defIgnore, label: 'Burn Detonation', noSeq: true }))
   if (dmg > 0) firekissTick(sim, gui, target, burn.sourceUnit === gui, lv)
@@ -485,7 +484,7 @@ function shockDots(sim: SimApi, kafka: Unit, target: Unit, dotMult: number): voi
   const leg = eid >= 6 ? 1.56 : 0
   const dmg = sim.effAtk(kafka) * dotMult * (1 + leg)
   const turns = eid >= 6 ? 3 : 2
-  const ex = target.dots.find(d => d.kind === 'Shock') as DoTWithSource | undefined
+  const ex = target.dots.find(d => d.kind === 'Shock') as DoT | undefined
   if (ex) {
     ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg)
     ex.turns = Math.max(ex.turns, turns)
@@ -493,7 +492,7 @@ function shockDots(sim: SimApi, kafka: Unit, target: Unit, dotMult: number): voi
   } else {
     sim.applyDot(target, {
       kind: 'Shock', elem: 'Lightning', turns, baseDmg: dmg, sourceUnit: kafka,
-    } as unknown as DoTWithSource)
+    })
   }
   if (leg) sim.log('Kafka E6: Shock 2.56×, 3 turns')
 }
@@ -1074,11 +1073,6 @@ export const lukaKit: KitDef = {
 }
 
 // ===== blackswan  (was blackswan.ts) =====
-type DoTWithSource_blackswan = DoT & { sourceUnit?: Unit }
-
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
 
 function sumMods(u: Unit, key: string): number {
   return u.buffs.flatMap(b => b.mods).filter(m => (m.stat as string) === key).reduce((a, m) => a + m.value, 0)
@@ -1102,7 +1096,7 @@ function setStacks(sim: SimApi, bs: Unit, t: Unit, ctx: KitRuntime, s: number): 
   const base = Math.floor(sim.effAtk(bs) * multTotal)
   const ex = t.dots.find(d => d.kind === 'Arcana')
   if (ex) { ex.baseDmg = base; adoptDotSource(ex, bs, { defIgnore: 0.2 }) }
-  else (t.dots as DoTWithSource_blackswan[]).push({ kind: 'Arcana', elem: 'Wind', turns: 900, baseDmg: base, sourceUnit: bs, defIgnore: 0.2 })
+  else (t.dots as DoT[]).push({ kind: 'Arcana', elem: 'Wind', turns: 900, baseDmg: base, sourceUnit: bs, defIgnore: 0.2 })
 }
 
 /** A2/E2/E6/Talent entry point. E6 doubles inflicted stacks; Epiphany adds +1 per stack at 50%. */
@@ -1263,8 +1257,8 @@ export const blackswanKit: KitDef = {
       const list = sim.livingEnemiesOf(bs)
       const ti = list.findIndex(e => e.id === target.id)
       for (const e of [list[ti - 1], list[ti + 1]].filter((e): e is Unit => !!e && !e.dead)) {
-        if (e.dots.some(d => d.kind === 'WindShear' && (d as DoTWithSource_blackswan).sourceUnit?.kitId === 'blackswan')) continue
-        sim.applyDot(e, { kind: 'WindShear', elem: 'Wind', turns: 1, baseDmg: Math.floor(sim.effAtk(bs) * mult('blackswan', 'talent_a4', lv.talent)), sourceUnit: bs } as DoTWithSource_blackswan)
+        if (e.dots.some(d => d.kind === 'WindShear' && (d as DoT).sourceUnit?.kitId === 'blackswan')) continue
+        sim.applyDot(e, { kind: 'WindShear', elem: 'Wind', turns: 1, baseDmg: Math.floor(sim.effAtk(bs) * mult('blackswan', 'talent_a4', lv.talent)), sourceUnit: bs } as DoT)
       }
       // stacks halve after dealing DMG — unless Epiphany is up
       const cur = stacksOf(ctx, target)
@@ -1765,7 +1759,7 @@ function applyWindShear(sim: SimApi, sampo: Unit, target: Unit, lv: { talent: nu
       sim.applyDot(target, {
         kind: 'WindShear', elem: 'Wind', turns: WIND_SHEAR_TURNS, stacks: 1,
         baseDmg: sim.effAtk(sampo) * dmgMult, sourceUnit: sampo,
-      } as unknown as DoTWithSource)
+      })
     }
   }, 'Wind Shear', 'WindShear')
 }
@@ -1905,13 +1899,13 @@ function applyRoast(sim: SimApi, jq: Unit, target: Unit, n: number, ctx: KitRunt
   sim.rt(target).jqRoast = next
   // Burned: Fire DoT #6 of ATK per turn, 2 turns (E2 ×300%)
   const dotMult = mult('jiaoqiu', 'talent_a3', lv.talent) * (eid >= 2 ? 4 : 1)
-  const burn = target.dots.find(d => d.kind === 'Burn') as DoTWithSource | undefined
+  const burn = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
   if (burn) {
     burn.baseDmg = Math.max(burn.baseDmg ?? 0, sim.effAtk(jq) * dotMult)
     burn.turns = 2
     adoptDotSource(burn, jq)
   } else {
-    sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: sim.effAtk(jq) * dotMult, sourceUnit: jq } as unknown as DoTWithSource)
+    sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: sim.effAtk(jq) * dotMult, sourceUnit: jq })
   }
   sim.log(`${jq.name} Ashen Roast ${next}/${cap} on ${target.name}`)
 }
@@ -2417,9 +2411,9 @@ function applyTalentDot(sim: SimApi, hys: Unit, target: Unit, choice: HysDot, lv
   let dmg = sim.effAtk(hys) * dotMult
   // canon: Bleed is 20% of target MaxHP, capped at #4×ATK
   if (choice.kind === 'Bleed') dmg = Math.min(dmg, mult('hysilens', 'talent_a3', lv.talent) * target.maxHp)
-  const existing = target.dots.find(d => d.kind === choice.kind) as DoTWithSource | undefined
+  const existing = target.dots.find(d => d.kind === choice.kind) as DoT | undefined
   const push = (): void => {
-    sim.applyDot(target, { kind: choice.kind, elem: choice.elem, turns, baseDmg: dmg, sourceUnit: hys } as unknown as DoTWithSource)
+    sim.applyDot(target, { kind: choice.kind, elem: choice.elem, turns, baseDmg: dmg, sourceUnit: hys })
   }
   if (existing) {
     existing.baseDmg = Math.max(existing.baseDmg ?? 0, dmg)
@@ -2451,7 +2445,7 @@ function zoneDot(sim: SimApi, hys: Unit, target: Unit, ctx: KitRuntime, lv: { ul
   // E6: multiplier of the DMG dealt +20% (canon: relative, ×1.2)
   const dotMult = mult('hysilens', 'ult_a4', lv.ult) * (1 + (eid >= 6 ? 0.2 : 0))
   const dmg = sim.effAtk(hys) * dotMult
-  sim.applyDot(target, { kind: 'Bleed', elem: 'Physical', turns: 2, baseDmg: dmg, sourceUnit: hys } as unknown as DoTWithSource)
+  sim.applyDot(target, { kind: 'Bleed', elem: 'Physical', turns: 2, baseDmg: dmg, sourceUnit: hys })
   sim.log(`Hysilens Zone Phys DoT on ${target.name} (+1)`)
 }
 
@@ -2514,7 +2508,7 @@ function detonateDots_hysilens(sim: SimApi, hys: Unit, target: Unit): void {
   if (target.dead) return
   for (const d of [...target.dots]) {
     if (d.kind === 'Freeze' || d.kind === 'Imprisonment' || d.kind === 'Entanglement') continue
-    const src = (d as DoTWithSource).sourceUnit ?? hys
+    const src = (d as DoT).sourceUnit ?? hys
     sim.hit(src, target, { type: 'dot', statValue: d.baseDmg * (d.stacks ?? 1), mult: 1.5, canCrit: false, defIgnore: d.defIgnore, label: 'The Bubble of Banquets', noSeq: true })
     if (target.dead) break
   }

@@ -1,6 +1,6 @@
 import type { DoT } from './Buff'
 import type { Unit } from '../entities/Unit'
-import type { Simulator, DoTWithSource } from '../simulator'
+import type { Simulator } from '../simulator'
 import { enemyControlImmune } from '../enemy/defense'
 
 /** A refreshed DoT keeps the existing status object, so every source-owned field must move with it:
@@ -8,7 +8,7 @@ import { enemyControlImmune } from '../enemy/defense'
  *  per-DoT pierce. Omitted source fields are cleared because the newest infliction replaces the old
  *  source; provenance is replaced only when the new ability supplies one. */
 export function adoptDotSource(
-  dot: DoTWithSource,
+  dot: DoT,
   source: Unit,
   fields: Pick<DoT, 'sourceBe' | 'noDmgBoost' | 'defIgnore' | 'provenance'> = {},
 ): void {
@@ -28,7 +28,7 @@ export class DotSystem {
    *  which left DOT_APPLIED with no choke point and every control debuff invisible until it ticked;
    *  they all go through here now. CONTROL_APPLIED rides along for the three control debuffs
    *  (Freeze / Imprisonment / Entanglement), which DO gate actions rather than deal damage. */
-  apply(target: Unit, dot: DoTWithSource): DoTWithSource {
+  apply(target: Unit, dot: DoT): DoT {
     // §58 control-immune: no DoT lands (no DOT_APPLIED/CONTROL_APPLIED), one NOTE. Same gate that
     // keeps debuff-buffs off an immune enemy — profiles are per-enemy data, so everything else
     // keeps its pre-§58 behavior.

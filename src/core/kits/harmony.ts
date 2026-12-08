@@ -1,6 +1,6 @@
 // Kits of the Harmony path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { lowestHpEnemy } from './hunt'
@@ -200,7 +200,7 @@ export const sparkleKit: KitDef = {
       sim.log('The Hero with a Thousand Faces (energy +5)') // +5 from castUlt
       // #2: recover 6 SP (#2=6); E4 "Life Is a Gamble" → +1 more
       const spRec = eid >= 4 ? 7 : 6
-      const maxSp = (sim as unknown as { maxSp: number }).maxSp
+      const maxSp = sim.maxSp
       const gained = Math.min(spRec, Math.max(0, maxSp - sim.sp()))
       sim.gainSp(gained)
       // overflow → Mask (recorded SP, up to #5=10), drained on each ally turn start
@@ -274,7 +274,7 @@ export const sparkleKit: KitDef = {
     const ctx = sim.rt(sparkle)
     const mask = (ctx.mask as number) ?? 0
     if (mask <= 0) return
-    const maxSp = (sim as unknown as { maxSp: number }).maxSp
+    const maxSp = sim.maxSp
     const need = Math.max(0, maxSp - sim.sp())
     if (need <= 0) return
     const take = Math.min(mask, need)
@@ -284,10 +284,9 @@ export const sparkleKit: KitDef = {
   },
   onStart(sim, u, ctx) {
     // Talent Red Herring: max SP +2 (#3[i]=2); E4: +1 more (on-field only)
-    const s = sim as unknown as { maxSp: number }
-    if (s.maxSp >= 5) {
+    if (sim.maxSp >= 5) {
       const bonus = ((ctx.eidolon as number) ?? 0) >= 4 ? 3 : 2
-      s.maxSp += bonus
+      sim.maxSp += bonus
       ctx.sparkleSp = bonus
     }
     void u
@@ -306,8 +305,7 @@ export const sparkleKit: KitDef = {
     const bonus = (ctx.sparkleSp as number) ?? 0
     if (bonus <= 0) return
     ctx.sparkleSp = 0
-    const s = sim as unknown as { maxSp: number }
-    if (s.maxSp >= 5 + bonus) s.maxSp -= bonus
+    if (sim.maxSp >= 5 + bonus) sim.maxSp -= bonus
     sim.log(`Red Herring: max Skill Points -${bonus} (Sparkle down)`)
   },
 }
@@ -345,7 +343,7 @@ export function redHerringOnSpSpend(sim: SimApi, n = 1): void {
   const eid = (ctx.eidolon as number) ?? 0
   const lv = levelsOf(ctx)
   // A4 Artificial Flower: 3+ SP consumed in a single turn → next Skill is free
-  if (!ctx.a4Free && (sim as unknown as { res: { spThisTurn: number } }).res.spThisTurn >= 3) {
+  if (!ctx.a4Free && sim.res.spThisTurn >= 3) {
     ctx.a4Free = true
     sim.log('A4 Artificial Flower: next Sparkle Skill is free')
   }
@@ -1691,10 +1689,6 @@ export const cerydraKit: KitDef = {
 
 
 // ===== hanya  (was hanya.ts) =====
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 /** ally attacked a Burden-carrying enemy → Sanction DMG buff + SP-recovery count */
 function onBurdenAttack(sim: SimApi, attacker: Unit, target: Unit, dmgType: string, ctx: KitRuntime): void {
   // canon: только Basic ATK/Skill/Ultimate; FUA/Additional — часть той же способности

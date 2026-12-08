@@ -1,9 +1,8 @@
 // Kits of the Preservation path, merged from the former per-character modules (6 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { type DoTWithSource } from '../simulator'
-import { levelsOf, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
+import type { DoT, Mod } from '../effects/Buff'
+import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
 import { isFieldUnit, type Unit, type AbilityLevels, type StatKey } from '../entities/Unit'
-import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
 
@@ -48,7 +47,7 @@ export const march7thKit: KitDef = {
         sim.applyDot(e, {
           kind: 'Freeze', elem: 'Ice', turns: 1,
           baseDmg: sim.effAtk(u) * 0.5, sourceUnit: u,
-        } as unknown as DoTWithSource)
+        })
       }, 'Freeze', 'Freeze')
     },
   },
@@ -104,7 +103,7 @@ export const march7thKit: KitDef = {
               kind: 'Freeze', elem: 'Ice', turns: 1,
               baseDmg: sim.effAtk(u) * mult('march7th', 'ult_a2', lv.ult),
               sourceUnit: u,
-            } as unknown as DoTWithSource)
+            })
             if (eid >= 1) {
               sim.gainEnergy(u, 6)
               sim.log('March E1: +6 Energy (freeze)')
@@ -174,7 +173,7 @@ export const march7thKit: KitDef = {
 
   // Ultimate: Frozen enemies take Ice Additional DMG at the start of each turn
   onFrozenTurn(sim, u, ctx) {
-    const frozen = u.dots.find(d => d.kind === 'Freeze') as DoTWithSource | undefined
+    const frozen = u.dots.find(d => d.kind === 'Freeze') as DoT | undefined
     if (!frozen?.sourceUnit || frozen.sourceUnit.kitId !== 'march7th') return
     if (!(frozen.baseDmg > 0)) return
     sim.hit(frozen.sourceUnit, u, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })
@@ -414,14 +413,6 @@ export const fuxuanKit: KitDef = {
 }
 
 // ===== gepard  (was gepard.ts) =====
-interface DoTWithSource_gepard extends NonNullable<Unit['dots'][number]> {
-  sourceUnit?: Unit
-}
-
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 export const gepardKit: KitDef = {
   id: 'gepard',
   name: 'Gepard',
@@ -476,7 +467,7 @@ export const gepardKit: KitDef = {
             kind: 'Freeze', elem: 'Ice', turns: 1,
             baseDmg: sim.effAtk(u) * mult('gepard', 'skill_a4', lv.skill),
             sourceUnit: u,
-          } as unknown as DoTWithSource_gepard)
+          })
         }, 'Freeze', 'Freeze')
       }
       return
@@ -510,7 +501,7 @@ export const gepardKit: KitDef = {
 
   // Frozen enemies take Gepard's Ice Additional DMG at their turn start; E2 lands on unfreeze
   onFrozenTurn(sim, target) {
-    const frozen = target.dots.find(d => d.kind === 'Freeze') as DoTWithSource_gepard | undefined
+    const frozen = target.dots.find(d => d.kind === 'Freeze')
     if (frozen?.sourceUnit?.kitId !== 'gepard') return
     if (frozen.turns <= 1 && eid(sim.rt(frozen.sourceUnit)) >= 2) {
       sim.addBuff(target, { id: 'gepard_e2', name: 'Lingering Cold SPD↓', mods: [{ stat: 'spdDown', value: 0.2 }], turns: 1, debuff: true })

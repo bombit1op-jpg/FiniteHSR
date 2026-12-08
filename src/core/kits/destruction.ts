@@ -1,8 +1,8 @@
 // Kits of the Destruction path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
 import type { AbilityLevels, DmgType, Unit } from '../entities/Unit'
-import type { Mod } from '../effects/Buff'
+import type { DoT, Mod } from '../effects/Buff'
 import { lowestHpEnemy } from './hunt'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
@@ -10,7 +10,6 @@ import { accAdd, accGet } from '../combat/Accumulator'
 import { isCrowdControlled } from '../combat/Control'
 import { DEFAULT_AVAILABILITY, abilityVariant, abilityAvailable } from '../combat/Availability'
 import { armWindow, windowArmed, windowCharges, consumeWindow, disarmWindow } from '../combat/Reaction'
-import { type DoTWithSource } from '../simulator'
 
 // ===== firefly  (was firefly.ts) =====
 function ffInCc(sim: SimApi, u: Unit): boolean {
@@ -1587,10 +1586,6 @@ export const claraKit: KitDef = {
 
 
 // ===== hook  (was hook.ts) =====
-function eid(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 /** Burn: 2 turns (3 with E2), DoT from the skill's DoT column (skill_a2). */
 function applyBurn(sim: SimApi, hook: Unit, target: Unit, lv: { skill: number }, e: number): void {
   if (target.dead) return
@@ -1600,7 +1595,7 @@ function applyBurn(sim: SimApi, hook: Unit, target: Unit, lv: { skill: number },
     sim.applyDot(target, {
       kind: 'Burn', elem: 'Fire', turns, stacks: 1,
       baseDmg: base, sourceUnit: hook,
-    } as unknown as DoTWithSource)
+    })
   }, 'Burn', 'Burn')
 }
 
@@ -1869,10 +1864,6 @@ function eid_misha(ctx: KitRuntime): number {
 }
 
 /** DoT that carries its source (Freeze's Ice Additional DMG needs it). */
-interface DoTWithSource_misha extends NonNullable<Unit['dots'][number]> {
-  sourceUnit?: Unit
-}
-
 /** Talent Horological Escapement: fires from Simulator.spendSp — each ally SP → +1 hit + energy */
 export function mishaOnSpSpend(sim: SimApi, n = 1): void {
   const misha = unitOfKit(sim, 'misha')
@@ -1891,7 +1882,7 @@ function tryFreeze(sim: SimApi, misha: Unit, t: Unit, chance: number, frozenDmg:
       kind: 'Freeze', elem: 'Ice', turns: 1,
       baseDmg: sim.effAtk(misha) * frozenDmg,
       sourceUnit: misha,
-    } as DoTWithSource)
+    } as DoT)
   }, 'Freeze', 'Freeze')
 }
 
@@ -2004,7 +1995,7 @@ export const mishaKit: KitDef = {
 
   // Frozen enemies take Ice Additional DMG equal to ult_a3 of Misha's ATK at turn start
   onFrozenTurn(sim, u, _ctx) {
-    const frozen = u.dots.find(d => d.kind === 'Freeze') as DoTWithSource_misha | undefined
+    const frozen = u.dots.find(d => d.kind === 'Freeze')
     if (!frozen?.sourceUnit || frozen.sourceUnit.kitId !== 'misha') return
     if (!(frozen.baseDmg > 0)) return
     sim.hit(frozen.sourceUnit, u, { type: 'add', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1, canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true })

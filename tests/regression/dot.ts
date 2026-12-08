@@ -13,7 +13,6 @@ import { levelMultiplier } from '../../src/core/combat/LevelMultiplier'
 import { registerEnemyDefense, unregisterEnemyDefense } from '../../src/core/enemy/defense'
 import type { BuffProvenance, DoT, Mod } from '../../src/core/effects/Buff'
 import type { Unit } from '../../src/core/entities/Unit'
-import type { DoTWithSource } from '../../src/core/simulator'
 import { mob } from '../_helpers/battle'
 import { REPO_ROOT, t, type Case } from '../suites'
 
@@ -90,11 +89,11 @@ function addMods(s: ReturnType<typeof prepareBattle>, u: Unit, mods: Array<[stri
   })
 }
 
-function dot(kind: DoT['kind'], elem: DoT['elem'], baseDmg: number, extra: DotOpts = {}): DoTWithSource {
-  return { kind, elem, turns: 3, baseDmg, ...extra } as DoTWithSource
+function dot(kind: DoT['kind'], elem: DoT['elem'], baseDmg: number, extra: DotOpts = {}): DoT {
+  return { kind, elem, turns: 3, baseDmg, ...extra } as DoT
 }
 
-function tick(s: ReturnType<typeof prepareBattle>, target: Unit, dots: DoTWithSource[]): TickResult {
+function tick(s: ReturnType<typeof prepareBattle>, target: Unit, dots: DoT[]): TickResult {
   for (const d of dots) s.applyDot(target, d)
   const from = s.logger.events.length
   const before = target.hp

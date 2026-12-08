@@ -3,7 +3,7 @@ import type { DoT } from '../effects/Buff'
 import { computeBreakDamage } from './DamageCalculator'
 import { buffSum, debuffResMult, eff, effectHitRateOf, effectResOf, stdMultipliers, type DebuffCategory } from './StatResolver'
 import { levelMultiplier } from './LevelMultiplier'
-import type { DoTWithSource, Simulator } from '../simulator'
+import type { Simulator } from '../simulator'
 import type { DamagePipeline } from './DamagePipeline'
 import { ToughnessBars } from './ToughnessBars'
 import type { BreakPolicy } from './ToughnessBars'
@@ -116,8 +116,8 @@ if (target.toughness <= 0) {
       elem === 'Lightning' ? 'Shock' :
       elem === 'Wind' ? 'WindShear' :
       elem === 'Quantum' ? 'Entanglement' : 'Imprisonment'
-    const mk = (kind: DoT['kind'], extra?: Partial<DoT>): DoTWithSource =>
-      Object.assign({ kind, elem, turns: 2, baseDmg: 0, sourceUnit: source, sourceBe: be, noDmgBoost: true }, extra) as DoTWithSource
+    const mk = (kind: DoT['kind'], extra?: Partial<DoT>): DoT =>
+      Object.assign({ kind, elem, turns: 2, baseDmg: 0, sourceUnit: source, sourceBe: be, noDmgBoost: true }, extra) as DoT
     const apply = (): void => {
       switch (elem) {
         case 'Physical': this.s.applyDot(target, mk('Bleed')); break
