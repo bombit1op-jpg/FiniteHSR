@@ -2805,3 +2805,25 @@ ranks E1-E6; traces Hidden Dragon/Faster Than Light/High Gale. Engine:
   `dh_sp_gain`, `dh_energy`); they fail on the baseline too.
 - A2 refresh after an instant heal above 50% lands on the next hit/turn check.
 - Full E0-E6/min-L10-L15/multi-wave matrix.
+
+## C03 - Himeko (Erudition/Fire) - core recheck 2026-12-08
+
+Raw sections: `hsr-data/characters.json` skills `100301`-`100304`, `100307`;
+ranks E1-E6; traces Starfire/Magma/Benchmark. Engine:
+`src/core/kits/erudition.ts` (`himekoKit`). Regression: `himeko.ts` 6/6.
+
+### Fixed
+
+- **A6 Benchmark at battle start**: the +15% CRIT Rate buff was added unconditionally
+  in `onStart`, even when Himeko began below 80% HP. It now goes through
+  `syncBenchmark`, so a wounded start correctly has no Benchmark; the loss/heal hooks
+  still toggle it.
+
+### Remaining gaps
+
+- `verify himeko` keeps 11 pre-existing stale rotation/count/energy requirements
+  (`h_ult_action`, `h_skill_action`, `h_molten_*`, `h_heavenly`, `h_victory_rush`,
+  `h_breaks`, `h_dots`, `h_sp_loss`, `h_energy`); they fail on the baseline too.
+- E4 counts only still-living broken enemies; a Skill break that kills the target is
+  missed by the extra-Charge check (the base `onBreak` still fires).
+- Full E0-E6/min-L10-L15/multi-wave matrix.

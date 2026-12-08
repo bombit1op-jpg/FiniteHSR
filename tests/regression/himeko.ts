@@ -49,11 +49,22 @@ export default (): Case[] => {
   multi.kits.get('himeko')!.perform!(multi, hm2, { kind: 'skill', targetId: foes2[0].id }, rt2)
   const e4 = multi.logLines.find(l => l.includes('Himeko E4:')) ?? ''
 
+  // A6 Benchmark must respect a wounded battle start (< 80% HP)
+  const wounded = prepareBattle({
+    team: [{ kitId: 'himeko', stats: { hp: 12000, atk: 2200, def: 800, spd: 96 }, hpFrac: 0.7 }],
+    enemy: { name: 'Himeko Wounded', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Fire'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  wounded.initBattle()
+  const whm = wounded.roster.find(u => u.kitId === 'himeko')!
+  const woundedBenchmark = wounded.hasBuff(whm, 'himeko_a6')
+
   return [
     t.ok('Elite break immediately performs Victory Rush FUA', after > before, `${after - before} hits`),
     t.eq('Charge is consumed by the immediate Victory Rush', sim.rt(hm).charge, 0),
     t.ok('Benchmark drops on HP loss below 80%', benchmarkOff),
     t.ok('Benchmark returns when healed above 80%', benchmarkOn),
     t.ok('E4 grants one extra Charge per enemy broken by the Skill', e4.includes('+3 Charge'), e4),
+    t.ok('Benchmark is absent when Himeko starts below 80% HP', !woundedBenchmark),
   ]
 }

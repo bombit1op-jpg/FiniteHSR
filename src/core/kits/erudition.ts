@@ -275,8 +275,8 @@ export const himekoKit: KitDef = {
     u.aggro = 75
     // Talent: 1 Charge at battle start
     ctx.charge = 1
-    // A6 Benchmark: CRIT Rate+15% while HP ≥ 80%
-    sim.addBuff(u, { id: 'himeko_a6', name: 'Benchmark', mods: [{ stat: 'critRate', value: 0.15 }] })
+    // A6 Benchmark: CRIT Rate+15% only while HP ≥ 80% (honours a wounded start)
+    syncBenchmark(sim, u)
   },
   onAllyHpLoss(sim, _u, target, _amount, _ctx) {
     syncBenchmark(sim, target)
