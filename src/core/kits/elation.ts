@@ -103,6 +103,7 @@ export const sparxieKit: KitDef = {
     rt.livestream = false
     rt.engageLeft = 0
     rt.engageCount = 0
+    rt.skillUses = 0
     // Gift pools per skill chain (real law, vash transcript "The Actual Probability of Sparxie's Skill")
     rt.engageGrand = 3
     rt.engageMinor = 25
@@ -131,7 +132,7 @@ export const sparxieKit: KitDef = {
     const rt = sim.rt(u)
     // Enhancement loop: start/refresh Engagement Farming with Skill (costs 1 SP/Thrill),
     // then finish with the enhanced Basic. Auto builds up to 3 stacks before Bloom.
-    if (rt.livestream === true && ((rt.engageCount as number) ?? 0) < 2 && effSp(sim, rt) >= 1) return { kind: 'skill' }
+    if (rt.livestream === true && ((rt.engageCount as number) ?? 0) < 2 && ((rt.skillUses as number) ?? 0) < 20 && effSp(sim, rt) >= 1) return { kind: 'skill' }
     if (rt.livestream === true && (rt.engageLeft as number) > 0) return { kind: 'basic' }
     if (effSp(sim, rt) >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
@@ -184,6 +185,15 @@ export const sparxieKit: KitDef = {
       // 150102 sp_base is null: the skill grants no Energy. The first press starts the
       // livestream and triggers Engagement Farming once; further presses while livestreaming
       // are the repeatable Enhancement (each costs 1 SP/Thrill) before the Bloom finisher.
+      rt.skillUses = ((rt.skillUses as number) ?? 0) + 1
+      if ((rt.skillUses as number) > 20) {
+        rt.livestream = false
+        rt.engageLeft = 0
+        rt.engageCount = 0
+        engagePoolsReset(sim, u)
+        sim.log(`${u.name}: Enhancement disabled (SkillUseCount > 20)`)
+        return
+      }
       if (rt.livestream === true) {
         rt.engageCount = Math.min(20, ((rt.engageCount as number) ?? 0) + 1)
         engageFarming(sim, u)
@@ -234,6 +244,7 @@ export const sparxieKit: KitDef = {
       rt.livestream = false
       rt.engageLeft = 0
       rt.engageCount = 0
+      rt.skillUses = 0
       engagePoolsReset(sim, u)
       refreshSparxiePunchlineBuffs(sim, u)
       sim.log(`${u.name} Bloom finalizes the livestream`)

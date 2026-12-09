@@ -148,7 +148,10 @@ export function engageFarming(sim: SimApi, u: Unit): void {
   const minor0 = (rt.engageMinor as number) ?? 25
   const pity0 = (rt.engagePity as number) ?? 0
   const forced = pity0 >= 6 && grand0 > 0
-  const isGrand = forced || sim.rng() < grand0 / (grand0 + minor0)
+  const total = grand0 + minor0
+  const chance = total > 0 ? grand0 / total : 0
+  sim.log(`${u.name} Engagement Farming odds: ${grand0}/${total} (${(chance * 100).toFixed(1)}%)${forced ? ' — pity forces Grand' : ''}, pity ${pity0}`)
+  const isGrand = forced || sim.rng() < chance
   if (isGrand) {
     rt.engageGrand = Math.max(0, grand0 - 1)
     rt.engagePity = 0
