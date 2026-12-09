@@ -1306,6 +1306,11 @@ export const blackswanKit: KitDef = {
     if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.kitId === 'blackswan') return
     const bs = unitOfKit(sim, 'blackswan')
     if (!bs) return
+    // E6: "when an enemy target gets attacked by Black Swan's teammates" — one roll per attack.
+    const rt = sim.rt(bs) as { bsE6Seq?: number }
+    const seq = sim.attackNo()
+    if (rt.bsE6Seq === seq) return
+    rt.bsE6Seq = seq
     sim.applyDebuff(bs, target, 0.65, () => addStacks(sim, bs, target, ctx, 1, 'Pantheon Merciful, Masses Pitiful Arcana'), 'Pantheon Merciful, Masses Pitiful Arcana')
   },
 }
@@ -2387,12 +2392,18 @@ export const acheronKit: KitDef = {
   },
 
   // Talent: debuff application by any unit → +1 SD +1 CK on most-stacked enemy
-  onDebuffInflict(sim, u, target, _ctx) {
-    // The real game fires once per ability use; we simplify to once per debuff landing.
-    gainSD(sim, u, 1)
+  onDebuffInflict(sim, _source, target, ctx) {
+    const acheron = unitOfKit(sim, 'acheron')
+    if (!acheron) return
+    // Raw 130804: "This effect can only trigger once for every ability use." Gate on the
+    // ability activation so a multi-target/multi-debuff ability still feeds Acheron only once.
+    const act = sim.attackAct()
+    if ((ctx.achDebuffAct as string) === act) return
+    ctx.achDebuffAct = act
+    gainSD(sim, acheron, 1)
     void target
     let best: Unit | undefined, bestCk = -1
-    for (const e of sim.livingEnemiesOf(u)) {
+    for (const e of sim.livingEnemiesOf(acheron)) {
       const ck = ckOf(e)
       if (ck > bestCk) { bestCk = ck; best = e }
     }

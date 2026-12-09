@@ -1872,6 +1872,12 @@ Engine: `src/core/kits/harmony.ts` (`sparkleKit`). Regression:
 - Damage-taken Figment and E2 DEF reduction are stored as target debuffs, not as
   attacker-conditional Sparkle auras.
 
+### 2026-12-09 recheck
+
+Probe: Skill grants Dreamdiver CD + advance 50%, Ult restores 6 SP (E4 7) with
+overflow Mask, Cipher on allies, Figment cap 3, A4 free-Skill flag, A2 Basic
++10 Energy, A6 Nocturne +45% ATK. No new mismatch.
+
 ## C53 — Black Swan (Nihility/Wind) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `1130701`, `1130702`,
@@ -1915,6 +1921,12 @@ Engine: `src/core/kits/nihility.ts` (`blackswanKit`). Regression:
 - E4’s “start of every turn” Energy is tied to an Arcana tick; an Epiphany target
   without Arcana does not grant it.
 
+### 2026-12-09 recheck
+
+- E6 "attacked by Black Swan's teammates" was rolling once per hit. A 3-hit
+  ally Basic could roll three 65% Arcana inflictions. It is now gated on
+  `attackNo()`, one roll per attack. Regression `blackswan.ts` 3/3.
+
 ## C54 — Acheron (Nihility/Thunder) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `130801`, `130802`, `130803`,
@@ -1957,6 +1969,17 @@ Engine: `src/core/kits/nihility.ts` (`acheronKit`). Verification:
 - A3 Thunder Core stack refresh/expiry uses a 3-turn buff; the dataset does not
   state the exact turn ownership.
 - Technique’s overworld instant-kill / no-enemy clause is not modeled.
+
+### 2026-12-09 recheck
+
+- Talent `130804` hook received the **debuff source** in its `u` parameter and
+  wrote Slashed Dream to that unit's runtime, so ally debuffs never fed Acheron
+  (only enemies still received Crimson Knot). It now resolves Acheron via
+  `unitOfKit`.
+- The same talent is now gated on `attackAct()`, matching "once for every ability
+  use": one multi-target debuff ability grants 1 SD / 1 CK, not one per enemy.
+- Regression `acheron.ts` 2/2. This also changes Acheron team traces (SD builds
+  correctly now); goldens re-recorded.
 
 ## C55 - Robin (Harmony/Physical) - reaudited 2026-12-04, rechecked 2026-12-08
 
@@ -2096,6 +2119,13 @@ Engine: `src/core/kits/destruction.ts` (`mishaKit`), `src/core/battle.ts`
 - E1's fixture hit totals depend on the rotation/RNG (documented per rung),
   not on a closed-form hit count.
 
+### 2026-12-09 recheck
+
+Probe: Skill is a 3-target Blast primary/adjacent, next-Ultimate hit +1, Ult
+base 3 hits + extras (cap 10), E1 +1 hit per enemy (cap +5), E4 +6 percentage
+points, E6 +30% DMG / free next Skill, A2 +60% EHR during the Ult. No new
+mismatch.
+
 ## C58 - Sunday (Harmony/Imaginary) - reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `131301`, `131302`, `131303`,
@@ -2137,6 +2167,14 @@ Engine: `src/core/kits/harmony.ts` (`sundayKit`), `src/core/battle.ts`
   ally-target ability buff is applied.
 - The `sunday_cr2cd` overflow buff refreshes on reapplication; it does not
   independently track separate overflow sources beyond the live CR value.
+
+### 2026-12-09 recheck
+
+Probe: Skill buffs target + summon, advances non-Harmony targets, dispels 1,
+recovers 1 SP on a Beatified target; Ult restores max(40, 20% max Energy),
+Beatified `critDmg` for 3 source-ticked turns; E2 first-Ult +2 SP and +30%
+Beatified DMG; E4 +8 Energy; E6 Talent on Ult + CR overflow → CD. No new
+mismatch.
 
 ## C59 - Jade (Erudition/Quantum) - reaudited 2026-12-04
 

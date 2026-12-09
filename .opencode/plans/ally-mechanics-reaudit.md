@@ -67,6 +67,11 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Batch I (C52 Sparkle, C53 Black Swan, C54 Acheron, C57 Misha,
+  C58 Sunday)**. Acheron's Talent was writing Slashed Dream to the debuff source
+  instead of Acheron, and fired per debuff landing instead of once per ability;
+  both fixed (regression acheron 2/2). Black Swan E6 rolls once per attack
+  (blackswan 3/3). Sparkle/Misha/Sunday probes matched. Corpus 0 unexpected.
 - 2026-12-09 - **Batch H (C47 Gallagher, C48 Argenti, C49 Ruan Mei, C50
   Aventurine, C51 Dr. Ratio)**. Gallagher A4 is a real 100% advance; Argenti A2
   Generosity implemented; Dr. Ratio Wiseman charges gate per attack. Ruan
@@ -249,13 +254,13 @@ Update the status column only after the protocol's exit criteria are met.
 | C49 | Ruan Mei | Harmony/Ice | 1 | rechecked 2026-12-09 |
 | C50 | Aventurine | Preservation/Imaginary | 1 | rechecked 2026-12-09 |
 | C51 | Dr. Ratio | The Hunt/Imaginary | 1 | rechecked 2026-12-09 |
-| C52 | Sparkle | Harmony/Quantum | 1 | pass-1 (needs recheck) |
-| C53 | Black Swan | Nihility/Wind | 1 | pass-1 (needs recheck) |
-| C54 | Acheron | Nihility/Thunder | 1 | pass-1 (needs recheck) |
+| C52 | Sparkle | Harmony/Quantum | 1 | rechecked 2026-12-09 |
+| C53 | Black Swan | Nihility/Wind | 1 | rechecked 2026-12-09 |
+| C54 | Acheron | Nihility/Thunder | 1 | rechecked 2026-12-09 |
 | C55 | Robin | Harmony/Physical | 1 | rechecked 2026-12-08 |
 | C56 | Firefly | Destruction/Fire | 1 | rechecked 2026-12-08 |
-| C57 | Misha | Destruction/Ice | 1 | pass-1 (needs recheck) |
-| C58 | Sunday | Harmony/Imaginary | 1 | pass-1 (needs recheck) |
+| C57 | Misha | Destruction/Ice | 1 | rechecked 2026-12-09 |
+| C58 | Sunday | Harmony/Imaginary | 1 | rechecked 2026-12-09 |
 | C59 | Jade | Erudition/Quantum | 1 | pass-1 (needs recheck) |
 | C60 | Boothill | The Hunt/Physical | 1 | pass-1 (needs recheck) |
 | C61 | Rappa | Erudition/Imaginary | 1 | rechecked 2026-12-08 |
