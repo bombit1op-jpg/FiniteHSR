@@ -138,7 +138,21 @@ function formatOtherDescription(description: string): string {
 }
 
 function loggableOtherEvents(action: CombatActionRecord) {
-  return action.effects.other.filter(e => e.type !== 'SUMMON_CREATED' && e.type !== 'SUMMON_DESPAWNED')
+  const IGNORE = new Set<string>([
+    'SUMMON_CREATED', 'SUMMON_DESPAWNED',
+    'STATE_SNAPSHOT', 'ABILITY_USED', 'ACTION_START', 'ACTION_END',
+    'TARGET_SELECTED', 'HIT_START', 'HIT_END', 'DAMAGE_CALCULATED', 'DAMAGE_DEALT',
+    'SP_GAIN', 'SP_LOSS', 'ENERGY_GAIN', 'ENERGY_LOSS', 'TOUGHNESS_DAMAGE',
+    'RESOURCE_CHANGED', 'STAT_CHANGED',
+  ])
+  return action.effects.other.filter(e => {
+    if (IGNORE.has(e.type)) return false
+    if (e.type === 'NOTE') {
+      const text = formatOtherDescription(e.description)
+      if (text.startsWith('>>>') || /R:\{|cbStacks|corrosion=|hash:/.test(text)) return false
+    }
+    return true
+  })
 }
 
 export function renderEventLog(action: CombatActionRecord): HTMLElement | undefined {
@@ -378,15 +392,28 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
 
     const snap = (action.beforeSnapshot ?? action.afterSnapshot)?.units[action.sourceId ?? '']
     if (snap) {
-      const vitals: string[] = [`HP ${Math.round(snap.hp)}/${Math.round(snap.maxHp)}`]
-      if (snap.maxEnergy > 0) vitals.push(`EN ${Math.round(snap.energy)}/${Math.round(snap.maxEnergy)}`)
-      if (snap.maxToughness > 0) vitals.push(`Tgh ${Math.round(snap.toughness)}/${Math.round(snap.maxToughness)}`)
+      const vite: string[] = [`HP ${Math.round(snap.hp)}/${Math.round(snap.maxHp)}`]
+      if (snap.ultResource) vite.push(`${snap.ultResource.label} ${snap.ultResource.value}/${snap.ultResource.max}`)
+      else if (snap.maxEnergy > 0) vite.push(`EN ${Math.round(snap.energy)}/${Math.round(snap.maxEnergy)}`)
+      if (snap.shield > 0) vite.push(`Щит ${Math.round(snap.shield)}`)
+      if (snap.maxToughness > 0) vite.push(`Tgh ${Math.round(snap.toughness)}/${Math.round(snap.maxToughness)}`)
       const teamSnap = action.afterSnapshot ?? action.beforeSnapshot
-      if (teamSnap) vitals.push(`ОД ${teamSnap.sp}/${teamSnap.maxSp}`)
-      lines.push(vitals.join(' | '))
+      if (teamSnap) vite.push(`ОД ${teamSnap.sp}/${teamSnap.maxSp}${action.spDelta ? ` (${action.spDelta > 0 ? '+' : ''}${action.spDelta})` : ''}`)
+      lines.push(vite.join(' | '))
     }
 
     if (action.targetNames.length) lines.push(`Цели: ${action.targetNames.join(', ')}`)
+    const targetGroups = actionTargetGroups(action)
+    for (const group of targetGroups) {
+      const names = group.ids.map(id => sim.roster.find(u => u.id === id)?.name).filter(Boolean)
+      if (names.length) lines.push(`${group.label} ${names.join(', ')}`)
+    }
+    const unitSnapshot = action.afterSnapshot?.units[action.sourceId ?? ''] ?? action.beforeSnapshot?.units[action.sourceId ?? '']
+    const counters = Object.entries(unitSnapshot?.runtime ?? {})
+      .filter(([, value]) => typeof value === 'number' && value !== 0)
+      .map(([key, value]) => `${COPY_RUNTIME_LABELS[key] ?? key} ${value}`)
+    if (unitSnapshot?.cb) counters.push(`Certified Banger ${unitSnapshot.cb}`)
+    if (counters.length) lines.push(`Ресурсы: ${counters.join(' · ')}`)
     const sourceElem = action.sourceId ? sim.roster.find(u => u.id === action.sourceId)?.elem : undefined
     const parts = damageElementParts(action, sourceElem)
     lines.push(`Урон: ${parts.length
@@ -409,6 +436,63 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
     const eventCount = loggableOtherEvents(action).length
     lines.push(`${effectCount} эфф.${eventCount ? ` · ${eventCount} событий` : ''}`)
     lines.push(`[${action.tags.map(tag => COPY_TAG_TEXT[tag] ?? tag).join(', ')}]`)
+
+    // Detailed lines that the card/inspector shows, so copying is not lossy.
+    const gifts = action.events.filter(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming')
+    for (const gift of gifts) {
+      const p = gift.payload as Record<string, unknown>
+      lines.push(`Gift: ${String(p.gift ?? '?')} · Grand ${Number(p.grand ?? 0)}/${Number(p.grand ?? 0) + Number(p.minor ?? 0)} (${(Number(p.chance ?? 0) * 100).toFixed(1)}%) · pity ${Number(p.pity ?? 0)}`)
+    }
+    const spLosses = action.events.filter(e => e.type === 'SP_LOSS')
+    for (const loss of spLosses) {
+      const n = Number(loss.payload?.n ?? 0)
+      const eq = typeof loss.payload?.equivalent === 'string' ? ` (${loss.payload.equivalent})` : ''
+      lines.push(`ОД: -${n}${eq}`)
+    }
+    const energyRows = action.effects.energyChanges.filter(row => row.delta !== 0)
+    for (const row of energyRows) {
+      lines.push(`Energy: ${row.targetName} ${row.delta > 0 ? '+' : ''}${Math.round(row.delta)}`)
+    }
+    const detailHits = action.attacks.flatMap(attack => attack.hits.map(hit => ({ attack, hit })))
+    if (detailHits.length) {
+      lines.push('Попадания:')
+      for (const { attack, hit } of detailHits) {
+        const crit = hit.crit ? ' CRIT' : ''
+        const broken = hit.breakdown?.broken ? ' BREAK' : ''
+        lines.push(`  ${hit.label ?? attack.abilityName} → ${hit.targetName}: ${Math.round(hit.damage).toLocaleString()}${crit}${broken}`)
+      }
+    }
+    const effectRows = [
+      ...action.effects.buffs.map(effect => ({ effect, kind: 'Бафф' })),
+      ...action.effects.debuffs.map(effect => ({ effect, kind: 'Дебафф' })),
+      ...action.effects.dots.map(effect => ({ effect, kind: 'DoT' })),
+      ...action.effects.shields.map(effect => ({ effect, kind: 'Щит' })),
+    ]
+    if (effectRows.length) {
+      lines.push('Эффекты:')
+      const groupedEffects = new Map<string, { kind: string; name: string; stacks: number; turns?: number; source: string; count: number }>()
+      for (const { effect, kind } of effectRows) {
+        const source = effectSourceFor(effect as EffectIdentity, sim)
+        const stacks = Number((effect as { stacks?: number }).stacks ?? 1)
+        const turns = (effect as { turns?: number }).turns
+        const name = String((effect as { name?: string }).name ?? '?')
+        const key = `${kind}|${name}|${stacks}|${turns}|${source.name}`
+        const prev = groupedEffects.get(key)
+        if (prev) prev.count += 1
+        else groupedEffects.set(key, { kind, name, stacks, turns, source: source.name, count: 1 })
+      }
+      for (const row of groupedEffects.values()) {
+        const duration = row.turns === undefined ? '' : row.turns === Infinity ? ' · ∞' : ` · ${row.turns} ход.`
+        lines.push(`  ${row.kind}: ${row.name}${row.stacks > 1 ? ` x${row.stacks}` : ''}${duration} (${row.source})${row.count > 1 ? ` ×${row.count}` : ''}`)
+      }
+    }
+    const otherEvents = loggableOtherEvents(action)
+    if (otherEvents.length) {
+      lines.push('События:')
+      for (const event of otherEvents) {
+        lines.push(`  ${OTHER_EVENT_LABELS[event.type] ?? event.type}: ${formatOtherDescription(event.description)}`)
+      }
+    }
     blocks.push(lines.join('\n'))
   }
   return blocks.length ? blocks.join('\n\n') + '\n' : ''
@@ -448,12 +532,19 @@ function weaknessIcons(unit: Pick<SnapshotUnit, 'weaknesses'> | undefined): HTML
 
 function isNeutralEffect(effect: any): boolean {
   if (effect?.id === 'genius_def') return true
-  if (effect?.name === 'Gear' || effect?.name === 'Traces') return true
+  if (effect?.name === 'Gear' || effect?.name === 'Gear hit mods' || effect?.name === 'Traces') return true
   const provenance = String(effect?.provenance?.sourceKind ?? '')
   return provenance === 'trace'
 }
 
 const ABSOLUTE_MOD_STATS = new Set<string>()
+const COPY_RUNTIME_LABELS: Record<string, string> = {
+  thrill: 'Thrill', engageCount: 'Engagement', engageGrand: 'Grand', engageMinor: 'Minor',
+  engagePity: 'Pity', engageLeft: 'EF uses', swMmr: 'Hidden MMR', aureus: 'Flying Aureus',
+  mydeiCharge: 'Charge', newbud: 'Newbud', cyRec: 'Recollection', pearlRep: 'Repellency',
+  ashCharge: 'FUA Charge', ashGlut: 'Gluttony', mbChg: 'Charge to FUA', mbOf: 'Overflow Energy',
+  mw: 'Moral Will', karma: 'Karma', merit: 'Merit', ink: 'Ink', thunderCore: 'Thunder Core',
+}
 const ABILITY_LABELS: Record<string, string> = {
   basic: 'Basic ATK', skill: 'Skill', ult: 'Ultimate', talent: 'Talent',
   technique: 'Technique', fua: 'Follow-up Attack', add: 'Additional DMG',
@@ -1841,6 +1932,29 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ].filter(effect => !isNeutralEffect(effect))
       effectsSpan.textContent = `${visibleEffects.length} эфф.`
       summary.append(damageGroup, hitsSpan, effectsSpan)
+      const gifts = action.events.filter(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming')
+      if (gifts.length) {
+        const giftSpan = el('span', 'simActionGift')
+        giftSpan.textContent = gifts.map(g => {
+          const p = g.payload as Record<string, unknown>
+          return `${String(p.gift ?? '?')} · Grand ${Number(p.grand ?? 0)}/${Number(p.grand ?? 0) + Number(p.minor ?? 0)} (${(Number(p.chance ?? 0) * 100).toFixed(1)}%) · pity ${Number(p.pity ?? 0)}`
+        }).join(' / ')
+        summary.append(giftSpan)
+      }
+      const spLosses = action.events.filter(e => e.type === 'SP_LOSS')
+      if (spLosses.length) {
+        const totalSp = spLosses.reduce((sum, e) => sum + Math.abs(Number(e.payload?.n ?? 1)), 0)
+        const resources = [...new Set(spLosses.map(e => typeof e.payload?.equivalent === 'string' ? String(e.payload.equivalent) : 'SP'))]
+        const spSpan = el('span', 'simActionSpCost')
+        spSpan.textContent = `ОД: −${totalSp} (${resources.join('+')})`
+        summary.append(spSpan)
+      }
+      const stacks = gifts.length
+      if (stacks > 0) {
+        const stackSpan = el('span', 'simActionGift')
+        stackSpan.textContent = `Engagement Farming: ${stacks}/20`
+        summary.append(stackSpan)
+      }
       if (isAha) {
         const pool = action.afterSnapshot?.punchline ?? action.beforeSnapshot?.punchline ?? 0
         const punchlineSpan = el('span', 'simActionPunchline')
@@ -1925,6 +2039,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
     const tagLabels: Record<CombatActionTag, string> = {
       aha: 'Aha Instant',
+      elationSkill: 'Elation Skill',
       attack: 'Атака',
       bonusAttack: 'Бонус-атака',
       extraTurn: 'Доп.Ход',
@@ -1943,6 +2058,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
     const tagColors: Record<CombatActionTag, string> = {
       aha: '#e879f9',
+      elationSkill: '#f472b6',
       attack: '#3b82f6',
       bonusAttack: '#f59e0b',
       extraTurn: '#22c55e',

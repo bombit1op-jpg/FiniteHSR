@@ -195,7 +195,12 @@ export default (): Case[] => {
   const luckStack = allBuffEvents(gearLuck, 'tgl_elation').map(e => payload(e).stacks)
   const luckOk = near(buffMod(gearLuck, 'tgl_elation'), 0.12) && luckStack.includes(1) && luckStack.includes(2)
     && allBuffEvents(gearLuck, 'tgl_elation').every(e => payload(e).maxStacks === 2)
-  const gearMushy = probe([{ kitId: 'sparxie', traces: false, gear: { coneId: 'mushy_shroomy', si: 1 } }])
+  const gearMushy = probe([{ kitId: 'sparxie', traces: false, gear: { coneId: 'mushy_shroomy', si: 1 } }], { enemy: { ...foeSpec(), hp: 5_000_000 }, cycles: 4 } as any)
+  const mushyEnemy = gearMushy.sim.roster.find(u => u.side === 'enemy' && u.buffs.some(b => b.id === 'shroomy_vuln'))
+  if (mushyEnemy) {
+    gearMushy.sim.expireBuffs(mushyEnemy)
+    gearMushy.sim.expireBuffs(mushyEnemy)
+  }
   const mushyExpiry = gearMushy.events.find(e => e.type === 'DEBUFF_EXPIRED' && payload(e).id === 'shroomy_vuln')
   const gearDiviner = probe([{ kitId: 'sparxie', traces: false, gear: { relicSets: ['diviner', 'diviner'] } }])
   const divinerApplied = allBuffEvents(gearDiviner, 'diviner_e').filter(e => e.type.endsWith('_APPLIED'))

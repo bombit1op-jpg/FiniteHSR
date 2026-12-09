@@ -49,7 +49,7 @@ def norm(s: str) -> str:
 
 
 def safe_name(s: str) -> str:
-    s = re.sub(r'[<>:"/\\|?*]', "", s or "")
+    s = re.sub(r'[<>:"/\\|?*#%]', "", s or "")
     return re.sub(r"\s+", " ", s).strip() or "Unknown"
 
 

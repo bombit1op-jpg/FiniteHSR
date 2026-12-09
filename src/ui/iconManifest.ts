@@ -1798,7 +1798,7 @@ export const SUMMONS_ICONS: Record<string, string> = {
   'Fuyuan': '/icons/characters/Character Lingsha Icon.png',
   'Lightning-Lord': '/icons/summons/Lightning-Lord.png',
   'Numby': '/icons/characters/Character Topaz & Numby Icon.png',
-  'Souldragon': '/icons/characters/Character Blade Icon.png',
+  'Souldragon': '/icons/characters/Character Dan Heng • Permansor Terrae Icon.png',
 }
 
 export const MEMOSPRITES_ICONS: Record<string, string> = {
@@ -1890,7 +1890,7 @@ export const EIDOLON_ICONS: Record<string, string[]> = {
   'Silver Wolf': ['/icons/eidolons/Silver Wolf/E1_Social Engineering.png', '/icons/eidolons/Silver Wolf/E2_Zombie Network.png', '/icons/eidolons/Silver Wolf/E3_Payload.png', '/icons/eidolons/Silver Wolf/E4_Bounce Attack.png', '/icons/eidolons/Silver Wolf/E5_Brute Force Attack.png', '/icons/eidolons/Silver Wolf/E6_Overlay Network.png'],
   'Silver Wolf LV.999': ['/icons/eidolons/Silver Wolf LV.999/E1_Aether Editing_ Eidolon +1.png', '/icons/eidolons/Silver Wolf LV.999/E2_It\'s a Feature, Not a Bug.png', '/icons/eidolons/Silver Wolf LV.999/E3_Max Lv. 15_ Says who_.png', '/icons/eidolons/Silver Wolf LV.999/E4_I Came. I Saw. I One-Shot..png', '/icons/eidolons/Silver Wolf LV.999/E5_Basic ATK Is the New Ultimate.png', '/icons/eidolons/Silver Wolf LV.999/E6_Solo Maxxing!.png'],
   'Sparkle': ['/icons/eidolons/Sparkle/E1_Suspension of Disbelief.png', '/icons/eidolons/Sparkle/E2_Purely Fictitious.png', '/icons/eidolons/Sparkle/E3_Pipedream.png', '/icons/eidolons/Sparkle/E4_Life Is a Gamble.png', '/icons/eidolons/Sparkle/E5_Parallax Truth.png', '/icons/eidolons/Sparkle/E6_Narrative Polysemy.png'],
-  'Sparxie': ['/icons/eidolons/Sparxie/E1_#GoingViral #WhoIsShe.png', '/icons/eidolons/Sparxie/E2_#AudienceKnows.png', '/icons/eidolons/Sparxie/E3_#LinkUp #HeartSkip.png', '/icons/eidolons/Sparxie/E4_#LockedIn #FaceCard.png', '/icons/eidolons/Sparxie/E5_#HealingTheWorld #GoodVibesOnly.png', '/icons/eidolons/Sparxie/E6_#BuiltDifferent #GoingExtinct.png'],
+  'Sparxie': ['/icons/eidolons/Sparxie/E1_GoingViral WhoIsShe.png', '/icons/eidolons/Sparxie/E2_AudienceKnows.png', '/icons/eidolons/Sparxie/E3_LinkUp HeartSkip.png', '/icons/eidolons/Sparxie/E4_LockedIn FaceCard.png', '/icons/eidolons/Sparxie/E5_HealingTheWorld GoodVibesOnly.png', '/icons/eidolons/Sparxie/E6_BuiltDifferent GoingExtinct.png'],
   'Sunday': ['/icons/eidolons/Sunday/E1_Millennium\'s Quietus.png', '/icons/eidolons/Sunday/E2_Faith Outstrips Frailty.png', '/icons/eidolons/Sunday/E3_Hermitage of Thorns.png', '/icons/eidolons/Sunday/E4_Sculpture\'s Preamble.png', '/icons/eidolons/Sunday/E5_Paper Raft in Silver Bay.png', '/icons/eidolons/Sunday/E6_Dawn of Sidereal Cacophony.png'],
   'Sushang': ['/icons/eidolons/Sushang/E1_Cut With Ease.png', '/icons/eidolons/Sushang/E2_Refine in Toil.png', '/icons/eidolons/Sushang/E3_Rise From Fame.png', '/icons/eidolons/Sushang/E4_Cleave With Heart.png', '/icons/eidolons/Sushang/E5_Prevail via Taixu.png', '/icons/eidolons/Sushang/E6_Dwell Like Water.png'],
   'The Dahlia': ['/icons/eidolons/The Dahlia/E1_When a Bud Readies to Bloom.png', '/icons/eidolons/The Dahlia/E2_Fresh, Ethereal, and Beloved.png', '/icons/eidolons/The Dahlia/E3_Pity Its Petals Thin as Mist.png', '/icons/eidolons/The Dahlia/E4_Pity Its Heart Gnawed by Worms.png', '/icons/eidolons/The Dahlia/E5_Fallen, Decayed, and Despised.png', '/icons/eidolons/The Dahlia/E6_And Yet, Always, Deathly Beautiful.png'],

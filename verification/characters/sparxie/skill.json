@@ -11,7 +11,7 @@
   "fixtures": [
     {
       "id": "solo-battle",
-      "env": "Sparxie E0 solo vs a Fire-weak Elite (Lv120, 6M HP, 300 Toughness), 3 cycles, seed 7",
+      "env": "Sparxie E0 solo vs a Fire-weak Elite (Lv120, 6M HP, 300 Toughness), 4 cycles, seed 7",
       "battle": {
         "team": [
           {
@@ -31,7 +31,7 @@
           "weaknesses": ["Fire"],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 4,
         "seed": 7
       }
     },

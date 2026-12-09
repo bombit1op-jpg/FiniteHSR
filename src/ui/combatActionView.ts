@@ -19,7 +19,7 @@ export type CombatActionCategory =
   | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'state' | 'system'
 
 export type CombatActionTag = Exclude<CombatActionCategory, 'system'>
-  | 'counter' | 'dot' | 'breakRestore' | 'aha'
+  | 'counter' | 'dot' | 'breakRestore' | 'aha' | 'elationSkill'
 
 export interface CombatHitRecord {
   hitIndex: number
@@ -430,6 +430,28 @@ export function aggregateCombatActions(
     if (key) orphanHealAction.set(e.eventId, key)
   }
   const eventsByCombatAction = new Map<string, BattleEvent[]>()
+  // Nested extra turns can log HIT_START under the child action while DAMAGE_DEALT keeps the
+  // parent's combatActionId. Attack id is the stable identity: route every hit/damage event of
+  // one attack to the action that opened it, so the child record carries its own damage.
+  const attackOwner = new Map<string, string>()
+  for (const e of groupedEvents) {
+    if (!e.attackId || e.type !== 'HIT_START' || e.combatActionId === undefined) continue
+    attackOwner.set(String(e.attackId), String(e.combatActionId))
+  }
+  for (const e of groupedEvents) {
+    if (!e.attackId || e.type !== 'ABILITY_USED' || e.combatActionId === undefined) continue
+    if (!attackOwner.has(String(e.attackId))) attackOwner.set(String(e.attackId), String(e.combatActionId))
+  }
+  // Nested action contexts can leave DAMAGE_DEALT outside its HIT_START bucket. Keep a global
+  // attackId -> damage index so the record still gets its hits/damage.
+  const damageByAttack = new Map<string, BattleEvent[]>()
+  for (const e of groupedEvents) {
+    if (e.type !== 'DAMAGE_DEALT' || e.attackId === undefined) continue
+    const key = String(e.attackId)
+    const rows = damageByAttack.get(key) ?? []
+    rows.push(e)
+    damageByAttack.set(key, rows)
+  }
   const orphanDots = new Map<string, BattleEvent[]>()
   for (const e of groupedEvents) {
     if (e.type !== 'DOT_TICK' || e.combatActionId) continue
@@ -458,7 +480,9 @@ export function aggregateCombatActions(
     const dotKey = !e.combatActionId && !techniqueKey && e.type === 'DOT_TICK'
       ? `dot:${e.targetId ?? e.target ?? 'unknown'}:${e.turn ?? e.time}`
       : undefined
-    const key = e.combatActionId ?? orphanHealAction.get(e.eventId) ?? eventTechnique ?? dotKey
+    const attackKey = e.attackId && SHIELD_ATTACK_EVENTS.has(e.type) ? attackOwner.get(String(e.attackId)) : undefined
+    const rawKey = attackKey ?? e.combatActionId ?? orphanHealAction.get(e.eventId) ?? eventTechnique ?? dotKey
+    const key = rawKey === undefined ? undefined : String(rawKey)
     if (!key) continue
     const bucket = eventsByCombatAction.get(key) ?? []
     if (dotKey) {
@@ -533,7 +557,7 @@ export function aggregateCombatActions(
     const abilityName = genericLabel ? (hitAbilityName(genericLabel) ?? abilityNameBase) : abilityNameBase
     const ability = { abilityId, abilityName, abilitySlot }
     const rawAttacks = [...groupEventsByAttack(actionEvents)]
-      .map(([attackId, attackEvents]) => buildAttackRecord(attackEvents, attackId, sim, baseCategory, ability))
+      .map(([attackId, attackEvents]) => buildAttackRecord(attackEvents, attackId, sim, baseCategory, ability, damageByAttack.get(String(attackId))))
       .filter((a): a is CombatAttackRecord => a !== null)
     const hasRealAttack = rawAttacks.some(a => a.hits.length > 0 || a.totalDamage > 0)
     const attacksArray = rawAttacks.filter(a => a.hits.length > 0 || a.totalDamage > 0 || a.shieldDamage > 0)
@@ -579,7 +603,9 @@ export function aggregateCombatActions(
     actions.push({
       id: combatActionId,
       combatActionId,
-      parentActionId: actionEvents.find(e => e.parentActionId !== undefined)?.parentActionId,
+      parentActionId: actionEvents.find(e => e.parentActionId !== undefined)?.parentActionId !== undefined
+        ? String(actionEvents.find(e => e.parentActionId !== undefined)?.parentActionId)
+        : undefined,
       order: 0,
       category,
       tags,
@@ -681,7 +707,38 @@ export function aggregateCombatActions(
     })
   }
 
-  actions.sort((a, b) => {
+  // A memosprite's immediate extra action belongs to the owner's Ultimate turn (Cyrene ->
+  // Demiurge "Lo, Hope Takes Flight!"). Keep the hits/sources but show one card, not two
+  // actions at the same AV.
+  const byActionId = new Map(actions.map(a => [a.combatActionId, a]))
+  const absorbed = new Set<string>()
+  for (const child of actions) {
+    if (child.category !== 'extraTurn' || !child.parentActionId) continue
+    const parent = byActionId.get(child.parentActionId)
+    if (!parent || parent.category !== 'ultimate') continue
+    const source = child.sourceId ? sim.roster.find(u => u.id === child.sourceId) : undefined
+    if (!source || source.kind !== 'summon') continue
+    if (Math.abs(parent.av - child.av) > 0.01) continue
+    parent.attacks.push(...child.attacks)
+    parent.targetIds = [...new Set([...parent.targetIds, ...child.targetIds])]
+    parent.targetNames = [...new Set([...parent.targetNames, ...child.targetNames])]
+    parent.totalDamage += child.totalDamage
+    parent.shieldDamage += child.shieldDamage
+    parent.toughnessDamage += child.toughnessDamage
+    parent.toughnessDamageByTarget.push(...child.toughnessDamageByTarget)
+    parent.spDelta += child.spDelta
+    for (const key of Object.keys(parent.effects) as Array<keyof typeof parent.effects>) {
+      const dst = parent.effects[key] as unknown as unknown[]
+      const src = child.effects[key] as unknown as unknown[]
+      if (Array.isArray(dst) && Array.isArray(src)) dst.push(...src)
+    }
+    parent.events.push(...child.events)
+    parent.tags = [...new Set([...parent.tags, ...child.tags])].filter(tag => tag !== 'extraTurn')
+    absorbed.add(child.combatActionId)
+  }
+  const visibleActions = actions.filter(a => !absorbed.has(a.combatActionId))
+
+  visibleActions.sort((a, b) => {
     if (a.av !== b.av) return a.av - b.av
     // Orphan heals (turn-start HuoHuo triggers) are attached to the next action of the healed
     // unit and carry an OLD eventId, so sorting on events[0] moved a whole action ahead of
@@ -694,8 +751,8 @@ export function aggregateCombatActions(
     if (aFirstEventId !== bFirstEventId) return aFirstEventId - bFirstEventId
     return a.id.localeCompare(b.id)
   })
-  actions.forEach((a, i) => { a.order = i + 1 })
-  return actions
+  visibleActions.forEach((a, i) => { a.order = i + 1 })
+  return visibleActions
 }
 
 function abilityNameOf(e: BattleEvent): string {
@@ -795,7 +852,7 @@ function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; s
 }
 
 const TAG_ORDER: CombatActionTag[] = [
-  'aha', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
+  'aha', 'elationSkill', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
   'bonusAttack', 'counter', 'dot', 'breakRestore', 'summon', 'timer',
 ]
 
@@ -828,6 +885,8 @@ function categorizeTags(
     /(?:break|weakness)[^|]{0,24}(?:restore|recover)|(?:restore|recover)[^|]{0,24}(?:toughness|break)/.test(text)
   const summon = events.some(isAllySummonCreated)
   const aha = events.some(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'aha_instant')
+  const elationSkill = events.some(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'elationskill')
+    || /elation skill|great encore|signal overflow/.test(text)
   const ultimate = events.some(e =>
     e.payload.action === 'ult' || e.payload.actionKind === 'ult' ||
     e.payload.actionKind === 'ultimate' || e.payload.ult === true ||
@@ -839,14 +898,16 @@ function categorizeTags(
     events.some(e => e.type === 'BUFF_EXPIRED' || e.type === 'DEBUFF_EXPIRED' || e.type === 'DISPELLED')
   if (hasRealAttack && category !== 'enemyAttack') tags.add('attack')
   if (aha) tags.add('aha')
+  if (elationSkill) tags.add('elationSkill')
   if (followUp) tags.add('bonusAttack')
   if (counter) tags.add('counter')
   if (dot) tags.add('dot')
   if (breakRestore) tags.add('breakRestore')
   if (summon) tags.add('summon')
   if (ultimate && category !== 'enemyAttack') tags.add('ultimate')
-  if (extraTurn) tags.add('extraTurn')
+  if (extraTurn && !elationSkill) tags.add('extraTurn')
   if (effect && category !== 'enemyAttack') tags.add('effect')
+  if (elationSkill) tags.delete('extraTurn')
   return TAG_ORDER.filter(tag => tags.has(tag))
 }
 
@@ -898,32 +959,36 @@ function buildAttackRecord(
   attackId: string,
   sim: Simulator,
   category: CombatActionCategory,
-  actionAbility: { abilityId?: string; abilityName: string; abilitySlot?: string }
+  actionAbility: { abilityId?: string; abilityName: string; abilitySlot?: string },
+  extraDamage?: BattleEvent[]
 ): CombatAttackRecord | null {
-  const first = attackEvents[0]
+  const merged = extraDamage?.length && !attackEvents.some(e => e.type === 'DAMAGE_DEALT' || e.type === 'BREAK_DAMAGE' || e.type === 'SUPERBREAK')
+    ? [...attackEvents, ...extraDamage]
+    : attackEvents
+  const first = merged[0]
   if (!first) return null
-  const targetIds = [...new Set(attackEvents.map(e => e.targetId).filter((id): id is string => !!id))]
-  const abilityEvent = attackEvents.find(e => e.type === 'ABILITY_USED') ?? first
+  const targetIds = [...new Set(merged.map(e => e.targetId).filter((id): id is string => !!id))]
+  const abilityEvent = merged.find(e => e.type === 'ABILITY_USED') ?? first
   const localName = abilityNameOf(abilityEvent)
   const resolvedName = isGenericAbilityName(localName) ? actionAbility.abilityName : localName
-  const sourceEvent = attackEvents.find(e => e.type === 'DAMAGE_DEALT' || e.type === 'HIT_START') ?? first
+  const sourceEvent = merged.find(e => e.type === 'DAMAGE_DEALT' || e.type === 'HIT_START') ?? first
   return {
     attackId,
     targetIds,
     targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? 'Unknown'),
-    hits: buildHits(attackEvents, sim),
-    totalDamage: attackEvents.reduce((sum, e) => sum
+    hits: buildHits(merged, sim),
+    totalDamage: merged.reduce((sum, e) => sum
       + (e.type === 'DAMAGE_DEALT' || e.type === 'BREAK_DAMAGE' || e.type === 'SUPERBREAK'
         ? Number(e.payload.amount ?? 0) : 0), 0),
-    shieldDamage: attackEvents.reduce((sum, e) => sum + (e.type === 'SHIELD_ABSORBED' ? Number(e.payload.amount ?? 0) : 0), 0),
+    shieldDamage: merged.reduce((sum, e) => sum + (e.type === 'SHIELD_ABSORBED' ? Number(e.payload.amount ?? 0) : 0), 0),
     sourceId: sourceEvent.sourceId,
     sourceName: sourceEvent.sourceId ? sim.roster.find(u => u.id === sourceEvent.sourceId)?.name ?? sourceEvent.source : sourceEvent.source,
     abilityId: ((abilityEvent.payload.abilityId ?? abilityEvent.payload.ability_id) as string | undefined) ?? actionAbility.abilityId,
     abilityName: resolvedName,
     abilitySlot: ((abilityEvent.payload.slot ?? abilityEvent.payload.abilitySlot) as string | undefined) ?? actionAbility.abilitySlot,
     category,
-    provenance: attackEvents.find(e => e.provenance)?.provenance,
-    parentActionId: attackEvents.find(e => e.parentActionId !== undefined)?.parentActionId,
+    provenance: merged.find(e => e.provenance)?.provenance,
+    parentActionId: merged.find(e => e.parentActionId !== undefined)?.parentActionId,
   }
 }
 

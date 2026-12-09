@@ -58,9 +58,12 @@ function manifestKey<T>(name: string, table: Record<string, T>): string | undefi
   return Object.keys(table).find(key => norm(key) === target)
 }
 
-/** `#` and `%` in manifest paths are URL delimiters; encode each path segment. */
+/** `#` is a URL fragment delimiter and spaces are safest as `%20`. Do NOT use
+ *  `encodeURIComponent`: it escapes `&`, `,`, `'`, `•` as `%26/%2C/...`, and Vite's
+ *  static middleware uses `decodeURI`, which leaves those reserved escapes literal and
+ *  serves index.html (a broken <img>). */
 function encodeIconPath(url: string): string {
-  return url.split('/').map((segment, i) => i === 0 ? segment : encodeURIComponent(segment)).join('/')
+  return url.replace(/#/g, '%23').replace(/ /g, '%20')
 }
 
 function eidolonCharacterName(kitId: string): string {
