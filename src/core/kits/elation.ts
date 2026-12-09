@@ -1626,13 +1626,13 @@ function exitGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
  *  Rolls the fixed chance first and cuts it by ult_a4 on a success.
  *  `gated` = the Ult's own "while holding Certified Banger" version; the Enhanced
  *  Basic triggers the box from its own sentence and is never CB-gated. */
-function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean): boolean {
+function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, force = false): boolean {
   const r = rt_silver_wolf_lv999(sim, u)
   const lv = levelsOf(ctx)
-  const chance = gated && sim.cbOf(u) <= 0 ? 0 : ((r.swLoot as number) ?? 0)
+  const chance = force ? 1 : gated && sim.cbOf(u) <= 0 ? 0 : ((r.swLoot as number) ?? 0)
   if (chance <= 0) return false
-  if (sim.rng() >= chance) return false
-  r.swLoot = chance * mult(PID_silver_wolf_lv999, 'ult_a4', lv.ult)
+  if (!force && sim.rng() >= chance) return false
+  if (!force) r.swLoot = chance * mult(PID_silver_wolf_lv999, 'ult_a4', lv.ult)
 
   const enemies = sim.livingEnemiesOf(u)
   const base = mult(PID_silver_wolf_lv999, 'ult_a3', lv.ult)
@@ -1749,8 +1749,11 @@ export const silverWolfLv999Kit: KitDef = {
 
   /** E6 Absolute Weakness applies to enemies that enter combat (wave start). */
   onWaveStart(sim, u, ctx) {
-    // Technique: Funky Munch Bean triggers a Top Loot Box worth 99 CB at the start of each wave.
-    if (ctx.swTechBox) sim.addCb(u, 99)
+    // Technique: Funky Munch Bean triggers a guaranteed Top Loot Box worth 99 CB at each wave start.
+    if (ctx.swTechBox) {
+      sim.addCb(u, 99)
+      topLootBox(sim, u, ctx, true, true)
+    }
     implantWeakness(sim, u, ctx)
     if (sim.wave > 1 && rt_silver_wolf_lv999(sim, u).swGod) zoneBuff(sim, u, true)
     // E6 / 150608: a paused "Bonus Stage" resumes on the new wave with an extra turn.

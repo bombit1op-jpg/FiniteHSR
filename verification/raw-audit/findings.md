@@ -3388,3 +3388,119 @@ Engine: `src/core/kits/elation.ts` (`evanesciaKit`). Verification:
   it remains unused.
 - Full cross-kit ELATION Participant-ID / Aha ordering matrix (beyond the four
   regression checks) is not exhaustively re-probed.
+
+## C82 - Silver Wolf LV.999 (Elation/Imaginary) - core recheck 2026-12-09
+
+Raw sections: `150601`-`150618`; ranks E1-E6; bonus False Ending
+Speedrun/True Ending Unlocked/Secret Level Maxed.
+
+Engine: `src/core/kits/elation.ts` (`silverWolfLv999Kit`). Regressions:
+`ally-mechanics-reaudit.ts` C91 blocks + `silverwolf_lv999.ts`.
+
+### Fixed
+
+- Technique `150607` added 99 Certified Banger at wave start but never fired
+  the promised Top Loot Box. `onWaveStart` now forces one `topLootBox` (chance
+  1, fixed CB pool) per wave.
+
+### Remaining gaps
+
+- The three Enhanced-Basic bounce sets are collapsed to one hit per set
+  (34/34/32 bounces), not 100 individual digits.
+- "If the target is defeated before it triggers, it will instead trigger on a
+  newly entering enemy" is not modeled for the Top Loot Box.
+
+## C83 - Mortenax Blade (Nihility/Fire) - core recheck 2026-12-09
+
+Raw sections: `150701`-`150714`; ranks E1-E6; bonus Bone/Soul/Heart.
+
+Engine: `src/core/kits/nihility.ts` (`mortenaxBladeKit`). Regression:
+`ally-mechanics-reaudit.ts` C88 blocks.
+
+### Fixed
+
+- Basic ATK ignored the action target and always hit `enemies[0]`; it now uses
+  `manualTarget` for both the normal and Infinite-Fury forms.
+
+### Remaining gaps
+
+- Direct `perform` calls can use Skill outside Infinite Fury / at 1 HP; the
+  auto-decider guards both, but the action itself does not.
+- A0 overflow Energy and E2 ally-Ult-as-FUA are modeled as documented; the
+  source-conditional standoff mitigation remains approximated.
+
+## C84 - Rin Tohsaka (Erudition/Quantum) - core recheck 2026-12-09
+
+Raw sections: `150801`-`150809`; ranks E1-E6; bonus Elegant Conduct/Ladylike
+Poise/Inbound Prosperity.
+
+Engine: `src/core/kits/erudition.ts` (`rinKit`). Regression: `rin.ts` 4/4.
+
+### Raw -> engine
+
+- Talent `150804` gives 20 Gem at battle start, +1 per ally SP change and a
+  `+70%` CRIT DMG buff for 2 turns on the SP user.
+- Enhanced Skill gate: Gem `>= 15` or SP `>= 7` (or Shadow Gem); AoE `90%` in 4
+  hits, then 3 Gem per `90%` random instance, SP consumed down to 2 for 2 Gem
+  each, max 33 instances.
+- Ultimate `150803`: 600% main + 200% others, +1 SP, all enemies `+20%` DMG
+  taken for 3 turns; A3 gives 12 Gem, E6 +24 and an extra turn.
+- Freeform Tohsaka Style: Archer Skill at `<=3` SP or 5 Caladbolg uses triggers
+  the joint FUA once per Rin turn.
+
+### Fixed
+
+- No new mismatch: the regression pins the 20-Gem start, the 15-Gem enhanced
+  gate, 5 instances from 15 Gem, the 4-hit AoE, and the 2-SP floor.
+
+## C85 - Gilgamesh (Destruction/Thunder) - core recheck 2026-12-09
+
+Raw sections: `150901`-`150909`; ranks E1-E6; bonus Epic's Opening/Hero's
+Hauteur/Hegemon's Strife.
+
+Engine: `src/core/kits/destruction.ts` (`gilgameshKit`). Regression:
+`gilgamesh.ts` 2/2.
+
+### Fixed
+
+- `150902` Gate of Babylon splashed every other enemy; it now hits only the
+  primary's adjacent targets (Blast).
+- `150905` "when Gilgamesh or Saber attacks, the attack tally increases by 1"
+  was counted per hit. It is now gated on `attackAct()`, one point per attack.
+
+### Remaining gaps
+
+- The Joint FUA excludes all `fua`-typed hits to avoid self-counting; a genuine
+  Saber/Gilgamesh FUA outside the Joint attack would also be skipped.
+
+## C86 - Himeko Nova (Erudition/Fire) - core recheck 2026-12-09
+
+Raw sections: `151001`-`151014`; ranks E1-E6; bonus Whither/Hark/Silver Rail.
+Engine: `src/core/kits/erudition.ts` (`himekoNovaKit`). Focused coverage:
+`ally-mechanics-reaudit.ts` C90 (Ultimate labels + Final Hit).
+
+Code inspection matched the Ultimate rotation (6 particle beams, Source Energy
+Orbital Pulse, 3 Final Hits), the Starblazer Assist Skill grants, and the
+Navigator's Semaphore ally buff. No new mismatch found; the multi-wave held-
+attack edge remains a documented fixture concern.
+
+## C87 - Robin Summeretto (Remembrance/Wind) - core recheck 2026-12-09
+
+Raw sections: `151201`-`151207`; ranks E1-E6; bonus Deviated Chords/Improvised
+Blues/Rebuilt Harmony. Engine: `src/core/kits/remembrance.ts`
+(`robinSummerettoKit`). Focused coverage: `ally-mechanics-reaudit.ts` C92.
+
+The Ultimate advance (`100%`, energy share, Special Guest), Vibes/songbird
+summon thresholds, and Technique bridge are covered by the focused cases. No
+new mismatch found.
+
+## C88 - Aventurine Waveflair (Elation/Quantum) - core recheck 2026-12-09
+
+Raw sections: `151301`-`151307`; ranks E1-E6; bonus Party in Perfect
+Paradise/Revel in Raging Tides/Sift Through Gilded Dreams. Engine:
+`src/core/kits/elation.ts` (`aventurineWaveflairKit`). Focused coverage:
+`ally-mechanics-reaudit.ts` C89.
+
+The Basic 4-hit split, Fervor checkpoints (10/20/30; E1/E2 40/50), Talent
+per-attack Fervor/Punchline, CB-gated Skill/Ult Elation, and "All In!" Aha
+enhancement are covered. No new mismatch found.

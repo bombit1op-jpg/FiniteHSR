@@ -2804,10 +2804,16 @@ export const gilgameshKit: KitDef = {
       let main = mult('gilgamesh', 'skill', lv.skill)
       let adj = mult('gilgamesh', 'skill_a2', lv.skill)
       if (eid >= 2) { main *= 2; adj *= 1.5 } // E2 Wisdom: primary ×2, adjacent ×1.5
-      const t = manualTarget(sim, action, enemies[0])
+      const row = [...sim.livingEnemiesOf(u)]
+      const t = manualTarget(sim, action, row[0])
       sim.hit(u, t, { type: 'skill', mult: main, elem: 'Lightning', toughDmg: 15, label: 'Gate of Babylon (main)', split: [0.1, 0.1, 0.2, 0.2, 0.4] })
+      const bi = row.indexOf(t)
       if (adj > 0) {
-        for (const x of [...sim.livingEnemiesOf(u)].filter(e => e !== t)) {
+        // 150902: adjacent targets only (Blast), not every other enemy.
+        for (let i = 0; i < row.length; i++) {
+          if (i === bi || (bi >= 0 && Math.abs(i - bi) !== 1)) continue
+          const x = row[i]
+          if (x.dead) continue
           sim.hit(u, x, { type: 'skill', mult: adj, elem: 'Lightning', toughDmg: 10, label: 'Gate of Babylon (adj)' })
         }
       }
@@ -2883,6 +2889,10 @@ export const gilgameshKit: KitDef = {
     // instead: the only `fua` Gilgamesh/Saber ever deal is the Joint FUA itself (canon: "After using
     // Joint Follow-Up ATK, resets the attack tally").
     if (dmgType === 'fua') return
+    // "When Gilgamesh or Saber attacks, the attack tally increases by 1" — per attack, not per hit.
+    const act = sim.attackAct()
+    if (ctx.tallyAct === act) return
+    ctx.tallyAct = act
     const lv = levelsOf(ctx)
     ctx.tally = ((ctx.tally as number) ?? 0) + 1
     const thresh = mult('gilgamesh', 'talent2_a5', lv.talent)

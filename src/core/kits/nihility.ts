@@ -3360,7 +3360,7 @@ export const mortenaxBladeKit: KitDef = {
       return
     }
 
-    const target = enemies[0]
+    const target = manualTarget(sim, action, enemies[0])
     if (zone) {
       sim.hit(u, target, {
         type: 'basic', elem: 'Fire', scaleStat: 'hp', mult: mult(MB, 'basic_en', lv.basic),

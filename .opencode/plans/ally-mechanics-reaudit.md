@@ -67,6 +67,13 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Batch K (C82 Silver Wolf LV.999, C83 Mortenax Blade, C84 Rin
+  Tohsaka, C85 Gilgamesh, C86 Himeko Nova, C87 Robin Summeretto, C88 Aventurine
+  Waveflair)**. SW999 technique now fires its wave-start Top Loot Box; Mortenax
+  Basic honors the action target; Gilgamesh Skill splashes only adjacent targets
+  and its attack tally is per attack. New regressions: silverwolf_lv999 2/2,
+  rin 4/4, gilgamesh 2/2. Himeko Nova / Robin Summeretto / Waveflair code
+  inspection matched their focused cases. Corpus 0 unexpected.
 - 2026-12-09 - **Batch J (C59 Jade, C60 Boothill)**. Probes matched the raw
   Collector/Charge/Pawned Asset and Standoff/Enhanced Basic/Stands. No code
   change; documented source-conditional mitigation and stale `verify jade`
@@ -288,13 +295,13 @@ Update the status column only after the protocol's exit criteria are met.
 | C79 | Pearl | Elation/Ice | 1 | core rechecked 2026-12-08 |
 | C80 | Ashveil | The Hunt/Thunder | 1 | core rechecked 2026-12-08 |
 | C81 | Evanescia | Elation/Physical | 1 | core rechecked 2026-12-09 |
-| C82 | Silver Wolf LV.<unbreak>999</unbreak> | Elation/Imaginary | 1 | pending |
-| C83 | Mortenax Blade | Nihility/Fire | 1 | pending |
-| C84 | Rin Tohsaka | Erudition/Quantum | 1 | pending |
-| C85 | Gilgamesh | Destruction/Thunder | 1 | pending |
-| C86 | Himeko • Nova | Erudition/Fire | 1 | pending |
-| C87 | Robin • Summeretto | Remembrance/Wind | 1 | pending |
-| C88 | Aventurine • Waveflair | Elation/Quantum | 1 | pending |
+| C82 | Silver Wolf LV.<unbreak>999</unbreak> | Elation/Imaginary | 1 | core rechecked 2026-12-09 |
+| C83 | Mortenax Blade | Nihility/Fire | 1 | core rechecked 2026-12-09 |
+| C84 | Rin Tohsaka | Erudition/Quantum | 1 | core rechecked 2026-12-09 |
+| C85 | Gilgamesh | Destruction/Thunder | 1 | core rechecked 2026-12-09 |
+| C86 | Himeko • Nova | Erudition/Fire | 1 | core rechecked 2026-12-09 |
+| C87 | Robin • Summeretto | Remembrance/Wind | 1 | core rechecked 2026-12-09 |
+| C88 | Aventurine • Waveflair | Elation/Quantum | 1 | core rechecked 2026-12-09 |
 | C89 | {NICKNAME} | Destruction/Physical | 1 | pending |
 | C90 | {NICKNAME} | Destruction/Physical | 1 | pending |
 | C91 | {NICKNAME} | Preservation/Fire | 1 | pending |
