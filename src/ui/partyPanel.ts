@@ -363,6 +363,37 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     identity.append(nameRow)
     const portraitWrap = el('div', 'pcPortraitWrap')
     portraitWrap.append(portrait, clearSlotBtn)
+    // Drag the whole portrait (not the picker's small icon): move to an empty slot, swap on occupied.
+    if (row.kitId) {
+      portraitWrap.draggable = true
+      portraitWrap.title = 'Перетащите, чтобы переместить персонажа'
+      portraitWrap.addEventListener('dragstart', e => {
+        const dt = e.dataTransfer
+        if (!dt) return
+        dt.effectAllowed = 'move'
+        dt.setData('text/plain', row.id)
+        dt.setDragImage(portrait, portrait.clientWidth / 2 || 40, portrait.clientHeight / 2 || 40)
+        portraitWrap.classList.add('dragging')
+      })
+      portraitWrap.addEventListener('dragend', () => portraitWrap.classList.remove('dragging'))
+    }
+    root.addEventListener('dragover', e => {
+      if (!e.dataTransfer?.types.includes('text/plain')) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+      root.classList.add('dragOver')
+    })
+    root.addEventListener('dragleave', e => {
+      if (!root.contains(e.relatedTarget as Node | null)) root.classList.remove('dragOver')
+    })
+    root.addEventListener('drop', e => {
+      e.preventDefault()
+      root.classList.remove('dragOver')
+      const fromId = e.dataTransfer?.getData('text/plain')
+      if (!fromId || fromId === row.id) return
+      store.moveSlot(fromId, row.id)
+      render()
+    })
     root.append(portraitWrap, identity)
 
     const body = el('div', 'pcBody')
@@ -452,8 +483,11 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       const current = liveRow().coneId
       const chosen = await openConePicker({ kitId, current: current || undefined })
       if (chosen === null) return
-      // Toggle: selecting the same cone clears it
-      patch({ coneId: chosen === current ? '' : chosen })
+      // Toggle: selecting the same cone clears it. 4★/3★ cones have no SI ladder in-game:
+      // always equip them at S5 (5★ keeps the user's current SI).
+      const nextCone = chosen === current ? '' : chosen
+      const rarity = nextCone ? LIGHT_CONES.find(c => c.id === nextCone)?.rarity : undefined
+      patch(rarity !== undefined && rarity < 5 ? { coneId: nextCone, si: 5 } : { coneId: nextCone })
       view.refresh()
     }
     coneArt.append(coneBadge)

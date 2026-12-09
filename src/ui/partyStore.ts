@@ -191,6 +191,24 @@ export class PartyStore {
     this.commit()
   }
 
+  /** drag & drop: move the character to an empty slot, or swap two occupied slots.
+   *  Slot ids stay put so the row editors/DOM identities do not churn. */
+  moveSlot(fromId: string, toId: string): void {
+    if (fromId === toId) return
+    const id = this.col.activeId
+    const party = this.active
+    if (!id || !party) return
+    const from = party.slots.find(s => s.id === fromId)
+    const to = party.slots.find(s => s.id === toId)
+    if (!from || !to || !from.kitId) return
+    this.col = updatePartySlots(this.col, id, slots => slots.map(s => {
+      if (s.id === fromId) return { ...to, id: s.id }
+      if (s.id === toId) return { ...from, id: s.id }
+      return s
+    }))
+    this.commit()
+  }
+
   /** merge a whole row (already-mutated) back into the active party by id */
   putSlot(row: TeamRowState): void { this.patchSlot(row.id, row) }
 

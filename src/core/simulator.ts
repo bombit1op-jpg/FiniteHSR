@@ -340,13 +340,14 @@ cfg: SimConfig
   }
   /** grant one Certified Banger state (2 turns by default, tracked independently; summed with others) */
   addCb(u: Unit, pts: number, turns = 2): void {
-    if (pts <= 0) return
+    const grant = Math.round(pts)
+    if (grant <= 0) return
     const grantedTurns = turns + (this.kits.get(u.kitId ?? '')?.cbDurationBonus ?? 0)
     const arr = (this.rt(u).cbStacks as CBStack[] | undefined) ?? []
-    arr.push({ pts, turns: grantedTurns })
+    arr.push({ pts: grant, turns: grantedTurns })
     this.rt(u).cbStacks = arr
     const total = this.cbOf(u)
-    const raw = `${u.name} gains Certified Banger (${pts} pts, ${grantedTurns} turns) — total ${total}`
+    const raw = `${u.name} gains Certified Banger (${grant} pts, ${grantedTurns} turns) — total ${total}`
     this.log(raw)
     this.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'gain', amount: pts, total, turns: grantedTurns, stacks: arr.length }, raw })
     if (u.side === 'ally' && u.kind === 'char') {

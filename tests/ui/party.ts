@@ -203,6 +203,24 @@ export default async () => {
   pStore.patchSlot('r2', { kitId: 'tingyun', ex: false })
   pHandle.render()
 
+  // ---- drag & drop slot move/swap (store-level contract used by the portrait DnD)
+  const slotIds = pStore.active!.slots.map(s => s.id)
+  const beforeKits = pStore.active!.slots.map(s => s.kitId)
+  pStore.moveSlot(slotIds[0]!, slotIds[1]!)
+  const swapped = pStore.active!.slots.map(s => s.kitId)
+  cases.push(raw('moveSlot swaps two occupied slots', swapped[0] === beforeKits[1] && swapped[1] === beforeKits[0], swapped.join('|')))
+  pStore.moveSlot(slotIds[1]!, slotIds[0]!) // restore for the remaining card assertions
+  const emptyId = pStore.active!.slots.find(s => !s.kitId)?.id
+  if (emptyId) {
+    const fromId = pStore.active!.slots.find(s => !!s.kitId)!.id
+    const fromKit = pStore.active!.slots.find(s => s.id === fromId)!.kitId
+    pStore.moveSlot(fromId, emptyId)
+    const after = pStore.active!.slots
+    cases.push(raw('moveSlot moves a character into an empty slot and clears the source',
+      after.find(s => s.id === emptyId)?.kitId === fromKit && after.find(s => s.id === fromId)?.kitId === '', after.map(s => s.kitId || '-').join('|')))
+    pStore.moveSlot(emptyId, fromId) // restore
+  }
+
   // ---- skill levels (number input + +/- buttons)
   const skillInp = cardA.querySelectorAll('.lvlInput')[1] as HTMLInputElement
   skillInp.value = '10'

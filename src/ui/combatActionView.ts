@@ -812,10 +812,11 @@ function categorizeTags(
     String(e.payload.action ?? ''),
     String(e.provenance?.abilityName ?? ''),
   ])].join(' ').toLowerCase()
-  const followUp = events.some(e =>
+  const hitTypes = events.filter(e => e.type === 'HIT_START').map(e => String(e.attackType ?? e.payload.attackType ?? ''))
+  const allHitsAreFua = category !== 'extraTurn' && hitTypes.length > 0 && hitTypes.every(type => type === 'fua')
+  const followUp = allHitsAreFua || events.some(e =>
     e.actionCategory === 'followUpAttack' ||
     e.payload.actionKind === 'followUpAttack' ||
-    e.attackType === 'fua' ||
     (Array.isArray(e.payload.tags) && e.payload.tags.includes('fua')))
   const counter = events.some(e =>
     e.payload.counter === true || e.payload.counterAttack === true || e.payload.isCounter === true) ||

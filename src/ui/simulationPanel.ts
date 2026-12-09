@@ -1521,7 +1521,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       return vitals
     }
 
-    interface RuntimeCounterMeta { label: string; icon?: string; max?: number | ((unit: SnapshotUnit) => number) }
+    interface RuntimeCounterMeta { label: string; icon?: string; max?: number | ((unit: SnapshotUnit) => number); percent?: boolean }
 
     const RUNTIME_COUNTER_META: Record<string, RuntimeCounterMeta> = {
       ashCharge: { label: 'FUA Charge', icon: abilityIconUrl('Rancor: Enmity Reprisal'), max: 3 },
@@ -1550,6 +1550,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       engageMinor: { label: 'Minor Prize', icon: abilityIconUrl('Boom! Livestream On'), max: 25 },
       engageCount: { label: 'Bloom stacks', icon: abilityIconUrl('Boom! Livestream On'), max: 3 },
       sparxieE2: { label: '#AudienceKnows', icon: effectIconUrl('#AudienceKnows'), max: 4 },
+      ygZoneEl: { label: 'Zone Elation', percent: true },
       karma: { label: 'Karma', icon: effectIconUrl('Karma') ?? abilityIconUrl('Karmic Perpetuation'), max: 8 },
       karmaOvf: { label: 'Karma overflow', icon: effectIconUrl('Karma') ?? abilityIconUrl('Karmic Perpetuation'), max: 6 },
       ink: { label: 'Ink', icon: effectIconUrl('Sealform') ?? abilityIconUrl('Nindō Supreme: Aishiteru'), max: 3 },
@@ -1579,13 +1580,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         }
         const max = typeof meta.max === 'function' ? meta.max(unit) : meta.max
         const chip = el('span', 'simActionStateChip counter')
-        chip.title = `${meta.label}: ${value}${max ? ` / ${max}` : ''}`
+        const shown = meta.percent ? `${(value * 100).toFixed(1)}%` : max ? `${value}/${max}` : String(value)
+        chip.title = `${meta.label}: ${shown}`
         chip.append(iconNode(meta.icon, meta.label, {
           cls: 'simActionStateIcon', size: 20, fit: 'contain',
           fallbackText: safeInitial(meta.label), tint: '#f2c94c', title: chip.title,
         }))
         const text = el('span', 'simActionStateValue')
-        text.textContent = max ? `${value}/${max}` : String(value)
+        text.textContent = shown
         chip.append(text)
         out.push(chip)
       }
@@ -1618,7 +1620,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         badge.textContent = turns === Infinity ? '∞' : String(turns)
         chip.append(badge)
       }
-      chip.title = `${name}${stacks > 1 ? ` x${stacks}` : ''}${turns !== undefined ? ` · ${turns === Infinity ? '∞' : `${turns} ход.`}` : ''}`
+      const modText = (effect.mods ?? []).map((m: any) => formatEffectModTotal(m, stacks)).join(', ')
+      chip.title = `${name}${stacks > 1 ? ` x${stacks}` : ''}${turns !== undefined ? ` · ${turns === Infinity ? '∞' : `${turns} ход.`}` : ''}${modText ? ` · ${modText}` : ''}`
       return chip
     }
 
@@ -2176,6 +2179,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
               turnsEl.textContent = meta.join(' · ')
               tile.append(turnsEl)
             }
+            const modText = ((effect as any).mods ?? []).map((m: any) => formatEffectModTotal(m, stacks)).join(', ')
+            tile.title = `${name}${stacks > 1 ? ` x${stacks}` : ''}${turns !== undefined ? ` · ${turns === Infinity ? '∞' : `${turns} ход.`}` : ''}${modText ? ` · ${modText}` : ''}`
             tiles.push(tile)
           }
         }

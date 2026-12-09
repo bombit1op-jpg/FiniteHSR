@@ -579,6 +579,9 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 /* big full-character art: element-tinted backdrop, art anchored to the bottom */
 .pcPortraitWrap { position: relative; }
+.pcPortraitWrap[draggable="true"] { cursor: grab; }
+.pcPortraitWrap.dragging { opacity: 0.55; cursor: grabbing; }
+.partyCard.dragOver { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80 inset; }
 .pcPortraitWrap .pcClear { position: absolute; top: 6px; right: 6px; display: none; width: 22px; height: 22px; border-radius: 999px; border: 1px solid #2a332d; background: rgba(12, 20, 16, .8); color: #9aa7ba; cursor: pointer; }
 @media (hover: hover) { .pcPortraitWrap:hover .pcClear { display: inline-flex; align-items: center; justify-content: center; padding: 0; } }
 @media (hover: hover) { .pcPortraitWrap .pcClear:hover { border-color: #67b97b; color: #b6f0c2; } }
@@ -1843,12 +1846,14 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 3px;
-  padding: 2px 5px 2px 2px;
+  padding: 1px;
   border: 1px solid #2a3a5a;
   border-radius: 6px;
   background: #0d1524;
 }
+.simActionStateChip:not(.counter) .simActionStateIcon { margin: 0 auto; }
 .simActionStateChip.debuff, .simActionStateChip.dot, .simActionStateChip.control { border-color: #5a3030; background: #1e1212; }
 .simActionStateChip.counter { border-color: #5a4a1a; background: #1e1a0d; }
 .simActionStateIcon { width: 22px; height: 22px; border-radius: 4px; display: block; }
@@ -1915,7 +1920,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   padding: 6px;
 }
 .simInspectorEffectTile.debuff, .simInspectorEffectTile.dot, .simInspectorEffectTile.control { border-color: #5a3a3a; background: #211414; }
-.simInspectorEffectTileIcon { width: 30px; height: 30px; border-radius: 5px; }
+.simInspectorEffectTileIcon { width: 30px; height: 30px; border-radius: 5px; align-self: center; }
 .simInspectorEffectTileName { font-size: 0.6875rem; font-weight: 600; color: #e6ebf2; line-height: 1.2; }
 .simInspectorEffectTileSource { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.5625rem; color: #8b98a8; line-height: 1.2; }
 .simInspectorEffectTileTurns { font-size: 0.5625rem; color: #cfe3ff; }
