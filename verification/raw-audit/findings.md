@@ -3125,3 +3125,52 @@ Full suite after the batch: 4160 cases, 0 unexpected, 125 known failed.
   MaxHP, A6 mitigation, E1/E2/E4 verified.
 
 Full suite after the batch: 4162 cases, 0 unexpected, 125 known failed.
+
+## C81 - Evanescia (Elation/Physical) - core recheck 2026-12-09
+
+Raw sections: `hsr-data/characters.json` skills `150501`, `150502`, `150503`,
+`150504`, `150506`, `150507`, `150520`; ranks E1-E6; bonus Watch All Revels /
+Weigh All Truths / Best All Blooms.
+
+Engine: `src/core/kits/elation.ts` (`evanesciaKit`). Verification:
+`evanescia` regression, `npm run verify -- evanescia` (65/65 requirements).
+
+### Raw -> engine
+
+- Basic `150501` L10 = 140% ATK single, +20 Energy, +1 SP.
+- Skill `150502` L15 = 375% main in 4 hits 20/20/20/40 + 187.5% adjacent,
+  +10 Punchline.
+- Ultimate `150503` L15 = 200% ATK AoE + 5 random 144% ATK instances; half-energy
+  threshold (240/480). CB-gated Elation adds 30% AoE + 35% to bounced targets,
+  counting at least Max Energy of CB.
+- Talent `150504` L15 = Elation 20% of CRIT DMG; Energy<->CB 1:1 per instance,
+  max 100 per instance; every 240 accumulated Energy -> Master Fox FUA (125% ATK
+  all + 31.25% CB Elation all) and +10 Energy.
+- E1 RES PEN 20%, post-Master-Fox Elation Skill, +10 extra CB; E2 CRIT DMG 36%
+  and 50%/100% extra trace conversions; E4 DEF ignore 15%; E6 CB duration +1,
+  Merrymake 15% + 2%/100 CB (1000 cap), +120 Energy on Ult 1/5/9.
+- A2 Watch All Revels: CRIT Rate 30%, Ultimate bounce +1/2/4 at >=3/2/1 enemies,
+  and 50% CB conversion from lower-Participant-ID Elation teammates.
+- A4 Weigh All Truths: Master Fox applies 12% vulnerability for 3 turns.
+- A6 Best All Blooms: 50%/150% of a teammate's expired CB converted.
+
+### Fixed
+
+- Skill CB Elation hit every living enemy; raw restricts it to the attacked
+  Blast targets (primary + adjacent). Now uses `blastTargets`.
+- E6 120-Energy refund used Ult indices 1,6,11; raw cadence is 1st then every 4
+  more (1,5,9). Fixed to `(ultIndex - 1) % 4 === 0`.
+- Talent Elation was a battle-start CRIT DMG snapshot; it now refreshes from live
+  CRIT DMG before every Evanescia action / Master Fox / Elation Skill.
+- A2 lower-Participant-ID conversion used battle roster order; now uses canonical
+  `ELATION_PARTICIPANTS` IDs (Evanescia 146).
+
+### Remaining gaps
+
+- Energy<->CB exchange is one hop per instance behind a recursion guard; the raw
+  mutual conversion can cascade, but the 100-per-instance cap means the guard is
+  an intentional termination model.
+- `ult_a4 = 88` exists in raw params but has no descriptive use in the skill text;
+  it remains unused.
+- Full cross-kit ELATION Participant-ID / Aha ordering matrix (beyond the four
+  regression checks) is not exhaustively re-probed.

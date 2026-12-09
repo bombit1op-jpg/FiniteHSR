@@ -67,6 +67,10 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **C81 Evanescia** core recheck. Fixed Skill CB Elation target
+  scope, E6 120-Energy cadence (1/5/9), live CRIT-DMG->Elation conversion, and
+  canonical Participant-ID A2 conversion. Regression `evanescia.ts` 4/4; verify
+  65/65 requirements. Full ELATION interaction matrix remains.
 - 2026-12-09 — **Batch E (C30 Yukong, C31 Fu Xuan, C32 Yanqing, C33 Guinaifen, C34 Bailu)**.
   Yukong/Fu Xuan Basic targets; Yanqing/Guinaifen/Bailu no new mismatch. Full suite
   4162 cases, 0 unexpected.
@@ -256,7 +260,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C78 | Yao Guang | Elation/Physical | 1 | core rechecked 2026-12-08 |
 | C79 | Pearl | Elation/Ice | 1 | core rechecked 2026-12-08 |
 | C80 | Ashveil | The Hunt/Thunder | 1 | core rechecked 2026-12-08 |
-| C81 | Evanescia | Elation/Physical | 1 | pending |
+| C81 | Evanescia | Elation/Physical | 1 | core rechecked 2026-12-09 |
 | C82 | Silver Wolf LV.<unbreak>999</unbreak> | Elation/Imaginary | 1 | pending |
 | C83 | Mortenax Blade | Nihility/Fire | 1 | pending |
 | C84 | Rin Tohsaka | Erudition/Quantum | 1 | pending |

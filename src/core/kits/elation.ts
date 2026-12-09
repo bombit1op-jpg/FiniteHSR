@@ -5,7 +5,7 @@ import type { DmgType, Unit, Elem } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { eff } from '../combat/StatResolver'
-import { engageFarming, engagePoolsReset, greatEncore, gainPunchline, isElation, elationHit, elationSkillHit, punchlineMult, bonusCbElationHit, bonusElationHit, bonusElationSkillHit } from '../elation'
+import { engageFarming, engagePoolsReset, greatEncore, gainPunchline, isElation, elationHit, elationSkillHit, punchlineMult, bonusCbElationHit, bonusElationHit, bonusElationSkillHit, elationParticipantId } from '../elation'
 import { elationLevelMultiplier } from '../combat/LevelMultiplier'
 
 // ===== sparxie  (was sparxie.ts) =====
@@ -948,6 +948,14 @@ function addCb(sim: SimApi, u: Unit, pts: number, ctx: KitRuntime): void {
   sim.addCb(u, pts, ((ctx.eidolon as number) ?? 0) >= 6 ? 3 : 2)
 }
 
+/** Talent: Elation = 20% of current CRIT DMG (kept live, not a battle-start snapshot). */
+function refreshEvElation(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const value = mult(PID_evanescia, 'talent_a5', levelsOf(ctx).talent) * sim.effCritDmg(u)
+  const b = u.buffs.find(x => x.id === 'ev_el')
+  if (b?.mods[0]) b.mods[0].value = value
+  else sim.addBuff(u, { id: 'ev_el', name: 'Youth: Halcyon Evermore (Elation)', mods: [{ stat: 'elation', value }] })
+}
+
 /** E6: +15% Merrymake plus 2% per 100 CB held (1000 CB counted at most). */
 function applyMerrymake(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (((ctx.eidolon as number) ?? 0) < 6) return
@@ -969,6 +977,7 @@ function elSkill_evanescia(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const lvl = lv.el_skill ?? lv.skill
+  refreshEvElation(sim, u, ctx)
   applyMerrymake(sim, u, ctx)
   sim.fireElationSkill(u, PID_evanescia)
   const pct = mult(PID_evanescia, 'el_skill_a2', lvl)
@@ -987,6 +996,7 @@ function elSkill_evanescia(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     const eid = (ctx.eidolon as number) ?? 0
     followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Master Fox' })
     try {
+      refreshEvElation(sim, u, ctx)
       applyMerrymake(sim, u, ctx)
       const base = mult(PID_evanescia, 'talent', lv.talent)
       for (const e of sim.livingEnemiesOf(u)) sim.hit(u, e, { type: 'fua', elem: 'Physical', mult: base, label: 'Master Fox' })
@@ -1049,8 +1059,6 @@ export const evanesciaKit: KitDef = {
     const r = rt_evanescia(sim, u)
     r.evAcc = 0
     r.evE6Ult = 0
-    // Participant-ID order (roster order at battle start) — stable snapshot, since allies() drops the dead
-    r.evOrder = sim.allies('ally').map(a => a.id)
     if (eid >= 1) sim.addBuff(u, { id: 'ev_e1', name: 'Home: A Prayer in Dance', mods: [{ stat: 'resPenAll', value: 0.2 }] })
     if (eid >= 2) sim.addBuff(u, { id: 'ev_e2_cd', name: 'Voyage: A Wish for Everbloom', mods: [{ stat: 'critDmg', value: 0.36 }] })
     if (eid >= 4) sim.addBuff(u, { id: 'ev_e4', name: 'Meadow: A Ruin by Vice', mods: [{ stat: 'defIgnore', value: 0.15 }] })
@@ -1058,8 +1066,7 @@ export const evanesciaKit: KitDef = {
     // A2 "Watch All Revels": CRIT Rate +30%
     sim.addBuff(u, { id: 'ev_a2_crit', name: 'Watch All Revels', mods: [{ stat: 'critRate', value: 0.3 }] })
     // Talent: Elation = #5 (20%) of CRIT DMG
-    const lv = levelsOf(ctx)
-    sim.addBuff(u, { id: 'ev_el', name: 'Youth: Halcyon Evermore (Elation)', mods: [{ stat: 'elation', value: mult(PID_evanescia, 'talent_a5', lv.talent) * sim.effCritDmg(u) }] })
+    refreshEvElation(sim, u, ctx)
   },
 
   /** Talent: Energy <-> Certified Banger, and the 240-Energy "Master Fox" accumulation. */
@@ -1096,11 +1103,9 @@ export const evanesciaKit: KitDef = {
       r.evSwap = false
       return
     }
-    // A2 "Watch All Revels": only Elation-Skill teammates with a LOWER Participant ID
-    const order = (r.evOrder as string[] | undefined) ?? []
-    const i = order.indexOf(gainer.id)
-    const j = order.indexOf(ev.id)
-    if (i < 0 || j < 0 || i >= j || !isElation(sim, gainer)) return
+    // A2 "Watch All Revels": only Elation-Skill teammates with a LOWER canonical Participant ID.
+    if (!isElation(sim, gainer)) return
+    if (elationParticipantId(gainer.kitId) >= elationParticipantId(PID_evanescia)) return
     addCb(sim, ev, convRate(ctx) * pts, ctx)
     applyMerrymake(sim, ev, ctx)
   },
@@ -1128,6 +1133,7 @@ export const evanesciaKit: KitDef = {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const r = rt_evanescia(sim, u)
+    refreshEvElation(sim, u, ctx)
 
     if (action.kind === 'ult') {
       if (u.energy < u.maxEnergy / 2) return
@@ -1157,9 +1163,9 @@ export const evanesciaKit: KitDef = {
         }
       }
       sim.log(`Evanescia Ult: Swordsong: Absolution Denied (${inst} bounce${inst === 1 ? '' : 's'})`)
-      // E6: 1st Ult of the battle, then 1 per 4 more (every 5th), regenerates 120 Energy
+      // E6: 1st Ult of the battle, then 1 for every 4 more (1st, 5th, 9th, ...).
       r.evE6Ult = ((r.evE6Ult as number) ?? 0) + 1
-      if (eid >= 6 && (r.evE6Ult as number) % 5 === 1) {
+      if (eid >= 6 && ((r.evE6Ult as number) - 1) % 4 === 0) {
         sim.gainEnergyFlat(u, 120)
         sim.log('Evanescia E6: Maiden: A Step into Dreams (+120 Energy)')
       }
@@ -1182,7 +1188,9 @@ export const evanesciaKit: KitDef = {
       )
       if (sim.cbOf(u) > 0) {
         applyMerrymake(sim, u, ctx)
-        for (const e of sim.livingEnemiesOf(u)) bonusCbElationHit(sim, u, e, mult(PID_evanescia, 'talent_a7', lv.talent), 'Discipline: Final Verdict (CB)', 'Physical')
+        for (const e of blastTargets(sim, u, t)) {
+          if (!e.dead) bonusCbElationHit(sim, u, e, mult(PID_evanescia, 'talent_a7', lv.talent), 'Discipline: Final Verdict (CB)', 'Physical')
+        }
       }
       return
     }
