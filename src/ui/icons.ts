@@ -197,6 +197,15 @@ const EFFECT_ICON_ALIAS: Record<string, string> = {
   'A4 Effect RES': 'Effect RES',
   'A6 ATK+10%': 'ATK',
   'Aha Elation +200%': 'Elation (Stat)',
+  'ATK Up': 'ATK Boost',
+  'DMG Boost': 'All DMG Boost',
+  'DMG taken up': 'Vulnerability',
+  'DMG taken +100%': 'Vulnerability',
+  'Effect RES Reduced': 'Effect RES',
+  'Overloaded': 'Overloadable',
+  'Detonated (3 uses)': 'Detonated',
+  'Safeguard (DMG taken -60%)': 'Safeguard',
+  'War Armor (DMG taken -10%)': 'War Armor',
   'Allow Changes? All-RES↓': 'Allow Changes?',
   'Allow Changes? Quantum Weakness': 'Allow Changes?',
   'Amphoreus SPD+': 'SPD Boost',
@@ -318,7 +327,16 @@ export function effectIconUrl(name: string): string | undefined {
     }
   }
   const key = normIconKey(name)
-  return EFFECT_ICON_ALIAS_INDEX.get(key) ?? EFFECT_ICON_INDEX.get(key)
+  const hit = EFFECT_ICON_ALIAS_INDEX.get(key) ?? EFFECT_ICON_INDEX.get(key)
+  if (hit) return hit
+  // State names often carry a parenthetical detail ("War Armor (DMG taken -10%)");
+  // fall back to the base art instead of a letter chip.
+  const base = name.replace(/\s*\([^)]*\)\s*$/, '')
+  if (base !== name) {
+    const baseKey = normIconKey(base)
+    return EFFECT_ICON_ALIAS_INDEX.get(baseKey) ?? EFFECT_ICON_INDEX.get(baseKey)
+  }
+  return undefined
 }
 
 /**

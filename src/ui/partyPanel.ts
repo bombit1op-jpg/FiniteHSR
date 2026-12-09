@@ -421,6 +421,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         img.alt = ''
         const iconUrl = getEidolonIcon(row.kitId ?? '', e)
         if (iconUrl) img.src = iconUrl
+        img.onerror = () => { img.onerror = null; img.src = '/icons/stats/Eidolon.png' }
         iconWrap.append(img)
       } else {
         const exIcon = getExEidolonIcon(row.kitId ?? '')
@@ -429,6 +430,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
           img.className = 'eidolonImg'
           img.alt = ''
           img.src = exIcon
+          img.onerror = () => { img.onerror = null; img.src = '/icons/stats/Eidolon.png' }
           iconWrap.append(img)
         }
       }

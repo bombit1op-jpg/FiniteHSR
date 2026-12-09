@@ -1,0 +1,4032 @@
+[
+ {
+  "name": "\"All or Nothing\"",
+  "rank": "mob",
+  "declared": [
+   "aon_fickle"
+  ],
+  "used": [
+   "aon_fickle"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"All or Nothing: Double Fortune\"",
+  "rank": "mob",
+  "declared": [
+   "aon_df_wait"
+  ],
+  "used": [],
+  "unused": [
+   "aon_df_wait"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"Alloy Pommy\"",
+  "rank": "mob",
+  "declared": [
+   "pommy_housecleaning",
+   "pommy_dirtwater"
+  ],
+  "used": [
+   "pommy_housecleaning",
+   "pommy_dirtwater"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"Harmonious Choir\" The Great Septimus",
+  "rank": "boss",
+  "declared": [
+   "septimus_grazioso",
+   "septimus_maestoso",
+   "septimus_vaneggiando",
+   "septimus_accelerando"
+  ],
+  "used": [
+   "septimus_accelerando",
+   "septimus_maestoso",
+   "septimus_grazioso",
+   "septimus_vaneggiando"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"Past Confined and Caged\"",
+  "rank": "elite",
+  "declared": [
+   "past_flagellation",
+   "past_admonishment",
+   "past_messenger"
+  ],
+  "used": [
+   "past_messenger",
+   "past_flagellation",
+   "past_admonishment"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"Present Inebriated in Revelry\"",
+  "rank": "elite",
+  "declared": [
+   "present_blood",
+   "present_feast",
+   "present_cup"
+  ],
+  "used": [
+   "present_blood",
+   "present_feast",
+   "present_cup"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"Speartip\"",
+  "rank": "mob",
+  "declared": [
+   "speartip_knight"
+  ],
+  "used": [
+   "speartip_knight"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"Spirithief\" Bartholos",
+  "rank": "mob",
+  "declared": [
+   "barth_pun"
+  ],
+  "used": [
+   "barth_pun"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"The Honored\"",
+  "rank": "mob",
+  "declared": [
+   "honored_redqueen"
+  ],
+  "used": [
+   "honored_redqueen"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"The Shield\"",
+  "rank": "mob",
+  "declared": [
+   "shield_diadem"
+  ],
+  "used": [
+   "shield_diadem"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "\"Tomorrow in Harmonious Chords\"",
+  "rank": "elite",
+  "declared": [
+   "chords_bright",
+   "chords_calm",
+   "chords_grace",
+   "chords_holynight"
+  ],
+  "used": [
+   "chords_holynight",
+   "chords_bright",
+   "chords_calm",
+   "chords_grace"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "@SparxiConOfficial",
+  "rank": "boss",
+  "declared": [
+   "sparxi_net",
+   "sparxi_beat",
+   "sparxi_mic",
+   "sparxi_promo"
+  ],
+  "used": [
+   "sparxi_beat",
+   "sparxi_net",
+   "sparxi_promo",
+   "sparxi_mic"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Abundance Lotus",
+  "rank": "mob",
+  "declared": [
+   "lotus_samsara"
+  ],
+  "used": [
+   "lotus_samsara"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Abundance Sprite: Golden Hound",
+  "rank": "mob",
+  "declared": [
+   "goldenhound_horngore"
+  ],
+  "used": [
+   "goldenhound_horngore"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Abundance Sprite: Malefic Ape",
+  "rank": "elite",
+  "declared": [
+   "ape_fiery",
+   "ape_strike"
+  ],
+  "used": [
+   "ape_fiery",
+   "ape_strike"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Abundance Sprite: Wooden Lupus",
+  "rank": "mob",
+  "declared": [
+   "lupus_predation"
+  ],
+  "used": [
+   "lupus_predation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Abundant Ebon Deer",
+  "rank": "boss",
+  "declared": [
+   "deer_bleat",
+   "deer_caress",
+   "deer_outrage",
+   "deer_sheath",
+   "deer_engender",
+   "deer_retaliation",
+   "deer_lastspring"
+  ],
+  "used": [
+   "deer_bleat",
+   "deer_caress",
+   "deer_outrage",
+   "deer_sheath",
+   "deer_engender",
+   "deer_retaliation"
+  ],
+  "unused": [
+   "deer_lastspring"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Aggressive Reading Material",
+  "rank": "mob",
+  "declared": [
+   "reading_readordie"
+  ],
+  "used": [
+   "reading_readordie"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Alloy Mechatron: King Pom-Pom",
+  "rank": "boss",
+  "declared": [
+   "pompom_shears",
+   "pompom_cleanse",
+   "pompom_sterilize",
+   "pompom_foam",
+   "pompom_duty"
+  ],
+  "used": [
+   "pompom_duty",
+   "pompom_sterilize",
+   "pompom_cleanse",
+   "pompom_shears",
+   "pompom_foam"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Annihilator of Desolation Mistral",
+  "rank": "boss",
+  "declared": [
+   "mistral_chill",
+   "mistral_wrath",
+   "mistral_reverb",
+   "mistral_titfortat"
+  ],
+  "used": [
+   "mistral_wrath",
+   "mistral_chill",
+   "mistral_reverb",
+   "mistral_titfortat"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Annihilator of Desolation Mistral: Mother of Deception",
+  "rank": "boss",
+  "declared": [
+   "mother_harbinger",
+   "mother_prelude",
+   "mother_resolve"
+  ],
+  "used": [
+   "mother_resolve",
+   "mother_harbinger",
+   "mother_prelude"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Anti-Creator, Hatred Inundate",
+  "rank": "boss",
+  "declared": [
+   "anticreator_cast",
+   "anticreator_weave",
+   "anticreator_yield",
+   "anticreator_mire",
+   "anticreator_resist"
+  ],
+  "used": [
+   "anticreator_cast",
+   "anticreator_weave",
+   "anticreator_yield",
+   "anticreator_mire",
+   "anticreator_resist"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Antibaryon",
+  "rank": "mob",
+  "declared": [
+   "antibaryon_obliterate"
+  ],
+  "used": [
+   "antibaryon_obliterate"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Antimatter Engine",
+  "rank": "elite",
+  "declared": [
+   "ae_annihilation",
+   "ae_boost",
+   "ae_precursor"
+  ],
+  "used": [
+   "ae_precursor",
+   "ae_annihilation",
+   "ae_boost"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Arbiter of the Lost Abyss",
+  "rank": "boss",
+  "declared": [
+   "arbiter_teethgrind",
+   "arbiter_saw",
+   "arbiter_clamps",
+   "arbiter_glower",
+   "arbiter_culprit"
+  ],
+  "used": [
+   "arbiter_culprit",
+   "arbiter_glower",
+   "arbiter_teethgrind",
+   "arbiter_saw",
+   "arbiter_clamps"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Argenti",
+  "rank": "boss",
+  "declared": [
+   "argenti_piety",
+   "argenti_devotion",
+   "argenti_beauty"
+  ],
+  "used": [
+   "argenti_piety",
+   "argenti_devotion",
+   "argenti_beauty"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Assistant Graffiti: Demander",
+  "rank": "mob",
+  "declared": [
+   "graffiti_demander_work"
+  ],
+  "used": [
+   "graffiti_demander_work"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Assistant Graffiti: Rusher",
+  "rank": "mob",
+  "declared": [
+   "graffiti_rusher_doubletime"
+  ],
+  "used": [
+   "graffiti_rusher_doubletime"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Assistant Graffiti: Slacker",
+  "rank": "mob",
+  "declared": [
+   "graffiti_slacker_delay"
+  ],
+  "used": [
+   "graffiti_slacker_delay"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Astropolis Sentinel",
+  "rank": "mob",
+  "declared": [
+   "astropolis_descends",
+   "astropolis_justice"
+  ],
+  "used": [
+   "astropolis_descends",
+   "astropolis_justice"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Aurumaton Gatekeeper",
+  "rank": "elite",
+  "declared": [
+   "gatekeeper_restraint",
+   "gatekeeper_dread"
+  ],
+  "used": [
+   "gatekeeper_dread",
+   "gatekeeper_restraint"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Aurumaton Spectral Envoy",
+  "rank": "elite",
+  "declared": [
+   "envoy_adjudicate",
+   "envoy_subdue",
+   "envoy_yin_yang"
+  ],
+  "used": [
+   "envoy_adjudicate",
+   "envoy_subdue",
+   "envoy_yin_yang"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Automaton Beetle",
+  "rank": "mob",
+  "declared": [
+   "beetle_forcefield"
+  ],
+  "used": [
+   "beetle_forcefield"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Automaton Direwolf",
+  "rank": "elite",
+  "declared": [
+   "direwolf_lock",
+   "direwolf_disintegration",
+   "direwolf_dismantle"
+  ],
+  "used": [
+   "direwolf_lock",
+   "direwolf_disintegration",
+   "direwolf_dismantle"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Automaton Grizzly",
+  "rank": "elite",
+  "declared": [
+   "grizzly_destruction",
+   "grizzly_ram",
+   "grizzly_overcombust"
+  ],
+  "used": [
+   "grizzly_overcombust",
+   "grizzly_destruction",
+   "grizzly_ram"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Automaton Hound",
+  "rank": "mob",
+  "declared": [
+   "hound_strike",
+   "hound_heal"
+  ],
+  "used": [
+   "hound_strike",
+   "hound_heal"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Automaton Spider",
+  "rank": "mob",
+  "declared": [
+   "spider_ram"
+  ],
+  "used": [
+   "spider_ram"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Autonomous Wand",
+  "rank": "mob",
+  "declared": [
+   "wand_crackle",
+   "wand_charm"
+  ],
+  "used": [
+   "wand_crackle",
+   "wand_charm"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Auxiliary Robot Arm Unit",
+  "rank": "mob",
+  "declared": [
+   "arm_embrace",
+   "arm_field",
+   "arm_overload"
+  ],
+  "used": [
+   "arm_embrace",
+   "arm_field",
+   "arm_overload"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Banacademic Office's Assistanana",
+  "rank": "mob",
+  "declared": [
+   "assist_banascary",
+   "assist_banappiness",
+   "assist_change"
+  ],
+  "used": [
+   "assist_banappiness",
+   "assist_change"
+  ],
+  "unused": [
+   "assist_banascary"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Banacademic Office's Charmony BananAdvisor",
+  "rank": "elite",
+  "declared": [
+   "charm_banashment",
+   "charm_holiday",
+   "charm_change"
+  ],
+  "used": [
+   "charm_holiday",
+   "charm_change"
+  ],
+  "unused": [
+   "charm_banashment"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Banacademic Office's Dreamweaver BananAdvisor",
+  "rank": "mob",
+  "declared": [
+   "dream_sitdown",
+   "dream_charge",
+   "dream_change"
+  ],
+  "used": [
+   "dream_charge",
+   "dream_change"
+  ],
+  "unused": [
+   "dream_sitdown"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Banacademic Office's Fortune BananAdvisor",
+  "rank": "mob",
+  "declared": [
+   "fortune_demerits",
+   "fortune_grades",
+   "fortune_change"
+  ],
+  "used": [
+   "fortune_grades",
+   "fortune_change"
+  ],
+  "unused": [
+   "fortune_demerits"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Baryon",
+  "rank": "mob",
+  "declared": [
+   "baryon_obliterate"
+  ],
+  "used": [
+   "baryon_obliterate"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Black Tide Council",
+  "rank": "mob",
+  "declared": [
+   "btc_lurking",
+   "btc_broken",
+   "btc_insidious"
+  ],
+  "used": [
+   "btc_lurking",
+   "btc_insidious",
+   "btc_broken"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Black Tide's Champion",
+  "rank": "elite",
+  "declared": [
+   "champion_dreadtide",
+   "champion_marble",
+   "champion_clash"
+  ],
+  "used": [
+   "champion_clash",
+   "champion_dreadtide",
+   "champion_marble"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Black Tide's Corroded Axe",
+  "rank": "mob",
+  "declared": [
+   "corrodedaxe_wrathful"
+  ],
+  "used": [
+   "corrodedaxe_wrathful"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Black Tide's Corroded Daemon",
+  "rank": "elite",
+  "declared": [
+   "daemon_landslide",
+   "daemon_filtheater",
+   "daemon_depravation"
+  ],
+  "used": [
+   "daemon_depravation",
+   "daemon_landslide",
+   "daemon_filtheater"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Black Tide's Decrepit Bow",
+  "rank": "mob",
+  "declared": [
+   "bow_foultide"
+  ],
+  "used": [
+   "bow_foultide"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Blaze Out of Space",
+  "rank": "elite",
+  "declared": [
+   "blaze_inferno",
+   "blaze_absorption",
+   "blaze_molten"
+  ],
+  "used": [
+   "blaze_inferno",
+   "blaze_absorption",
+   "blaze_molten"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Blaznana Monkey Trick",
+  "rank": "boss",
+  "declared": [
+   "blaz_rollcall",
+   "blaz_question",
+   "blaz_banash",
+   "blaz_banascary"
+  ],
+  "used": [
+   "blaz_banash",
+   "blaz_rollcall",
+   "blaz_question",
+   "blaz_banascary"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Borisin Warhead: Hoolay",
+  "rank": "boss",
+  "declared": [
+   "hoolay_fang",
+   "hoolay_claws",
+   "hoolay_decimation"
+  ],
+  "used": [
+   "hoolay_decimation",
+   "hoolay_claws",
+   "hoolay_fang"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Bronya",
+  "rank": "boss",
+  "declared": [
+   "bronya_bullet",
+   "bronya_redeploy"
+  ],
+  "used": [
+   "bronya_bullet",
+   "bronya_redeploy"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Cacophonic Conductor",
+  "rank": "boss",
+  "declared": [
+   "caco_grazioso",
+   "caco_maestoso",
+   "caco_vaneggiando",
+   "caco_variation",
+   "caco_afflitto",
+   "caco_phonation"
+  ],
+  "used": [
+   "caco_variation",
+   "caco_maestoso",
+   "caco_grazioso",
+   "caco_vaneggiando",
+   "caco_afflitto"
+  ],
+  "unused": [
+   "caco_phonation"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Canvas Peacock",
+  "rank": "elite",
+  "declared": [
+   "peacock_stroke",
+   "peacock_sweep",
+   "peacock_splendor"
+  ],
+  "used": [
+   "peacock_splendor",
+   "peacock_sweep",
+   "peacock_stroke"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Celestial Cherub",
+  "rank": "elite",
+  "declared": [
+   "cherub_thunder",
+   "cherub_bolts"
+  ],
+  "used": [
+   "cherub_thunder",
+   "cherub_bolts"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Celestial Maiden",
+  "rank": "elite",
+  "declared": [
+   "maiden_rite",
+   "maiden_vulturnus",
+   "maiden_thorns"
+  ],
+  "used": [
+   "maiden_rite",
+   "maiden_vulturnus",
+   "maiden_thorns"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Cirrus",
+  "rank": "boss",
+  "declared": [
+   "cirrus_gambit",
+   "cirrus_hesitation"
+  ],
+  "used": [
+   "cirrus_gambit",
+   "cirrus_hesitation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Cloud Knight Lieutenant: Yanqing",
+  "rank": "boss",
+  "declared": [
+   "yanqing_wind",
+   "yanqing_ironthorn",
+   "yanqing_ballad",
+   "yanqing_verging",
+   "yanqing_jadecarve"
+  ],
+  "used": [
+   "yanqing_verging",
+   "yanqing_ballad",
+   "yanqing_ironthorn",
+   "yanqing_wind",
+   "yanqing_jadecarve"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Cloud Knights Patroller",
+  "rank": "mob",
+  "declared": [
+   "ckp_cloudedge"
+  ],
+  "used": [
+   "ckp_cloudedge"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Cocolia",
+  "rank": "boss",
+  "declared": [
+   "cocolia_chill",
+   "cocolia_hoarfrost",
+   "cocolia_wrath",
+   "cocolia_reverb",
+   "cocolia_icywind",
+   "cocolia_cascade"
+  ],
+  "used": [
+   "cocolia_wrath",
+   "cocolia_reverb",
+   "cocolia_hoarfrost",
+   "cocolia_chill",
+   "cocolia_cascade"
+  ],
+  "unused": [
+   "cocolia_icywind"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Cocolia, Mother of Deception",
+  "rank": "boss",
+  "declared": [
+   "cocoliaM_bone",
+   "cocoliaM_harbinger",
+   "cocoliaM_genesis",
+   "cocoliaM_prelude",
+   "cocoliaM_reverb",
+   "cocoliaM_resolve"
+  ],
+  "used": [
+   "cocoliaM_resolve",
+   "cocoliaM_prelude",
+   "cocoliaM_harbinger",
+   "cocoliaM_genesis",
+   "cocoliaM_bone",
+   "cocoliaM_reverb"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Comediologist",
+  "rank": "mob",
+  "declared": [
+   "comedio_punchline"
+  ],
+  "used": [
+   "comedio_punchline"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Commerce Trotter",
+  "rank": "mob",
+  "declared": [
+   "commerce_basic"
+  ],
+  "used": [
+   "commerce_basic"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Conquer or Be Conquered",
+  "rank": "mob",
+  "declared": [
+   "cobc_idle"
+  ],
+  "used": [
+   "cobc_idle"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Corrupting Shadowfiend: Torrential Rotbringer",
+  "rank": "elite",
+  "declared": [
+   "rot_landslide",
+   "rot_corrosion"
+  ],
+  "used": [
+   "rot_corrosion",
+   "rot_landslide"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Cyclonic Swarm Mother",
+  "rank": "elite",
+  "declared": [
+   "swarm_spurn",
+   "swarm_weeping",
+   "swarm_rain",
+   "swarm_gestation"
+  ],
+  "used": [
+   "swarm_gestation",
+   "swarm_rain",
+   "swarm_weeping",
+   "swarm_spurn"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Daring Diceroller",
+  "rank": "boss",
+  "declared": [
+   "dicer_heavy",
+   "dicer_invest",
+   "dicer_profit",
+   "dicer_betting",
+   "dicer_goallin"
+  ],
+  "used": [
+   "dicer_betting",
+   "dicer_goallin",
+   "dicer_heavy",
+   "dicer_invest"
+  ],
+  "unused": [
+   "dicer_profit"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dark Sun Gryphon",
+  "rank": "elite",
+  "declared": [
+   "gryphon_blacklight",
+   "gryphon_carol"
+  ],
+  "used": [
+   "gryphon_blacklight",
+   "gryphon_carol"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dawn's Left Hand",
+  "rank": "mob",
+  "declared": [
+   "dawn_hammer",
+   "dawn_visit"
+  ],
+  "used": [
+   "dawn_hammer",
+   "dawn_visit"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Daybreak Squadron: Azurewing",
+  "rank": "elite",
+  "declared": [
+   "daybreak_blade",
+   "daybreak_flywheel",
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal"
+  ],
+  "used": [
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal",
+   "daybreak_blade",
+   "daybreak_flywheel"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Daybreak Squadron: Blazeweaver",
+  "rank": "elite",
+  "declared": [
+   "daybreak_blade",
+   "daybreak_flywheel",
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal"
+  ],
+  "used": [
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal",
+   "daybreak_blade",
+   "daybreak_flywheel"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Daybreak Squadron: Cinderborne",
+  "rank": "elite",
+  "declared": [
+   "daybreak_blade",
+   "daybreak_flywheel",
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal"
+  ],
+  "used": [
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal",
+   "daybreak_blade",
+   "daybreak_flywheel"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Daybreak Squadron: Dawnlance",
+  "rank": "elite",
+  "declared": [
+   "daybreak_blade",
+   "daybreak_flywheel",
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal"
+  ],
+  "used": [
+   "daybreak_will",
+   "daybreak_shadow_dance",
+   "daybreak_dispersal",
+   "daybreak_blade",
+   "daybreak_flywheel"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Daythunder Raven",
+  "rank": "mob",
+  "declared": [
+   "raven_discharge"
+  ],
+  "used": [
+   "raven_discharge"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Decaying Shadow",
+  "rank": "elite",
+  "declared": [
+   "decay_spikes",
+   "decay_punishment",
+   "decay_binding"
+  ],
+  "used": [
+   "decay_spikes",
+   "decay_punishment",
+   "decay_binding"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Decimator, Karma of Daythunder, Eye of Twilight",
+  "rank": "boss",
+  "declared": [
+   "decimator_eye",
+   "decimator_reinstate",
+   "decimator_blacktide"
+  ],
+  "used": [
+   "decimator_eye",
+   "decimator_blacktide",
+   "decimator_reinstate"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Destruction Lotus",
+  "rank": "mob",
+  "declared": [
+   "lotus_snare"
+  ],
+  "used": [
+   "lotus_snare"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Disaster's Right Hand",
+  "rank": "mob",
+  "declared": [
+   "disaster_tear",
+   "disaster_cuts",
+   "disaster_tyranny"
+  ],
+  "used": [
+   "disaster_tear",
+   "disaster_cuts",
+   "disaster_tyranny"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Disciples of Sanctus Medicus: Ballistarius",
+  "rank": "mob",
+  "declared": [
+   "ballistarius_crossbow"
+  ],
+  "used": [
+   "ballistarius_crossbow"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Disciples of Sanctus Medicus: Internal Alchemist",
+  "rank": "mob",
+  "declared": [
+   "alchemist_seed",
+   "alchemist_reign"
+  ],
+  "used": [
+   "alchemist_seed",
+   "alchemist_reign"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Disciples of Sanctus Medicus: Shape Shifter",
+  "rank": "elite",
+  "declared": [
+   "shifter_thunder",
+   "shifter_bolts"
+  ],
+  "used": [
+   "shifter_thunder",
+   "shifter_bolts"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Doomsday Beast",
+  "rank": "boss",
+  "declared": [
+   "doomsday_annihilation",
+   "doomsday_boost",
+   "doomsday_cataclysm",
+   "doomsday_tear",
+   "doomsday_toughcuts"
+  ],
+  "used": [
+   "doomsday_boost",
+   "doomsday_cataclysm",
+   "doomsday_annihilation",
+   "doomsday_tear",
+   "doomsday_toughcuts"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Beyond Overcooked",
+  "rank": "elite",
+  "declared": [
+   "cooked_ladle",
+   "cooked_tornado",
+   "cooked_stove"
+  ],
+  "used": [
+   "cooked_stove",
+   "cooked_ladle",
+   "cooked_tornado"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Birdskull",
+  "rank": "mob",
+  "declared": [
+   "birdskull_dance"
+  ],
+  "used": [
+   "birdskull_dance"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Bubble Hound",
+  "rank": "mob",
+  "declared": [
+   "bubblehound_invite"
+  ],
+  "used": [
+   "bubblehound_invite"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Fortune Seller",
+  "rank": "mob",
+  "declared": [
+   "fortune_lottery"
+  ],
+  "used": [
+   "fortune_lottery"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Mr. Domescreen",
+  "rank": "mob",
+  "declared": [
+   "domescreen_to_fright",
+   "domescreen_fright",
+   "domescreen_to_surprise",
+   "domescreen_surprise"
+  ],
+  "used": [
+   "domescreen_to_fright",
+   "domescreen_surprise",
+   "domescreen_fright",
+   "domescreen_to_surprise"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Spring Loader",
+  "rank": "mob",
+  "declared": [
+   "springloader_throwdie"
+  ],
+  "used": [
+   "springloader_throwdie"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Sweet Gorilla",
+  "rank": "elite",
+  "declared": [
+   "gorilla_drinks",
+   "gorilla_fountain"
+  ],
+  "used": [
+   "gorilla_fountain",
+   "gorilla_drinks"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dreamjolt Troupe's Winder Goon",
+  "rank": "mob",
+  "declared": [
+   "winder_alarm",
+   "winder_punch"
+  ],
+  "used": [
+   "winder_alarm",
+   "winder_punch"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Dried Lacrimal Bone",
+  "rank": "mob",
+  "declared": [
+   "bone_strike"
+  ],
+  "used": [
+   "bone_strike"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Earthshaker Leo: Solblaze Winged Beast",
+  "rank": "elite",
+  "declared": [
+   "leo_darkness",
+   "leo_dawn",
+   "leo_future"
+  ],
+  "used": [
+   "leo_future",
+   "leo_darkness",
+   "leo_dawn"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Echo of Faded Dreams",
+  "rank": "mob",
+  "declared": [
+   "echofaded_afflitto"
+  ],
+  "used": [
+   "echofaded_afflitto"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Eclipse Wolftrooper",
+  "rank": "mob",
+  "declared": [
+   "wolf_gnaw",
+   "wolf_gnaw_rage"
+  ],
+  "used": [
+   "wolf_gnaw",
+   "wolf_gnaw_rage"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ecliptic Inner Beast & Shadow of \"Feixiao\"",
+  "rank": "elite",
+  "declared": [
+   "ecliptic_seance"
+  ],
+  "used": [
+   "ecliptic_seance"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Elegy Siren: Insatiable Leviathan",
+  "rank": "elite",
+  "declared": [
+   "leviathan_corruption",
+   "leviathan_brew",
+   "leviathan_elegy",
+   "leviathan_gift"
+  ],
+  "used": [
+   "leviathan_brew",
+   "leviathan_corruption",
+   "leviathan_elegy",
+   "leviathan_gift"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Entranced Ingenium: Golden Cloud Toad",
+  "rank": "mob",
+  "declared": [
+   "goldentoad_densefog"
+  ],
+  "used": [
+   "goldentoad_densefog"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Entranced Ingenium: Illumination Dragonfish",
+  "rank": "mob",
+  "declared": [
+   "dragonfish_luminosity"
+  ],
+  "used": [
+   "dragonfish_luminosity"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Entranced Ingenium: Obedient Dracolion",
+  "rank": "mob",
+  "declared": [
+   "dracolion_lionroar"
+  ],
+  "used": [
+   "dracolion_lionroar"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Everwinter Shadewalker",
+  "rank": "mob",
+  "declared": [
+   "everwinter_frostcrush"
+  ],
+  "used": [
+   "everwinter_frostcrush"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "First Genius, Entelechy, Zandar",
+  "rank": "boss",
+  "declared": [
+   "zandar_celestial",
+   "zandar_antinomy",
+   "zandar_inference",
+   "zandar_del",
+   "zandar_origination"
+  ],
+  "used": [
+   "zandar_del",
+   "zandar_origination",
+   "zandar_celestial",
+   "zandar_inference",
+   "zandar_antinomy"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Flame Reaver of Doomsday Led Astray",
+  "rank": "boss",
+  "declared": [
+   "reaverA_storm",
+   "reaverA_fading",
+   "reaverA_dying",
+   "reaverA_silent",
+   "reaverA_plummet"
+  ],
+  "used": [
+   "reaverA_dying",
+   "reaverA_silent",
+   "reaverA_storm",
+   "reaverA_fading"
+  ],
+  "unused": [
+   "reaverA_plummet"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Flame Reaver of the Deepest Dark",
+  "rank": "boss",
+  "declared": [
+   "reaverB_storm",
+   "reaverB_fading",
+   "reaverB_silent",
+   "reaverB_grief"
+  ],
+  "used": [
+   "reaverB_silent",
+   "reaverB_grief",
+   "reaverB_storm",
+   "reaverB_fading"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Flamespawn",
+  "rank": "mob",
+  "declared": [
+   "flamespawn_distract"
+  ],
+  "used": [
+   "flamespawn_distract"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Flying Sword",
+  "rank": "mob",
+  "declared": [
+   "flyingsword_jadecarve"
+  ],
+  "used": [
+   "flyingsword_jadecarve"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Frigid Prowler",
+  "rank": "elite",
+  "declared": [
+   "frigid_fist",
+   "frigid_storm",
+   "frigid_crush"
+  ],
+  "used": [
+   "frigid_fist",
+   "frigid_storm",
+   "frigid_crush"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Frostspawn",
+  "rank": "mob",
+  "declared": [
+   "frostspawn_distract"
+  ],
+  "used": [
+   "frostspawn_distract"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Fulminating Wolflord",
+  "rank": "boss",
+  "declared": [
+   "wolflord_fang",
+   "wolflord_claws",
+   "wolflord_decimation",
+   "wolflord_going_solo"
+  ],
+  "used": [
+   "wolflord_decimation",
+   "wolflord_claws",
+   "wolflord_fang",
+   "wolflord_going_solo"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Furbo Journalist",
+  "rank": "mob",
+  "declared": [
+   "furbo_capture"
+  ],
+  "used": [
+   "furbo_capture"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Furiae Archer",
+  "rank": "mob",
+  "declared": [
+   "archer_weeping"
+  ],
+  "used": [
+   "archer_weeping"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Furiae Philosopher",
+  "rank": "mob",
+  "declared": [
+   "philosopher_father",
+   "philosopher_justwar"
+  ],
+  "used": [
+   "philosopher_justwar",
+   "philosopher_father"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Furiae Praetor",
+  "rank": "elite",
+  "declared": [
+   "praetor_skyveil",
+   "praetor_dawn",
+   "praetor_lion"
+  ],
+  "used": [
+   "praetor_lion",
+   "praetor_skyveil",
+   "praetor_dawn"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Furiae Troupe",
+  "rank": "mob",
+  "declared": [
+   "troupe_supplefire",
+   "troupe_praise"
+  ],
+  "used": [
+   "troupe_supplefire",
+   "troupe_praise"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Furiae Warrior",
+  "rank": "mob",
+  "declared": [
+   "furiae_collision"
+  ],
+  "used": [
+   "furiae_collision"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Gepard",
+  "rank": "boss",
+  "declared": [
+   "gepard_fist",
+   "gepard_smite",
+   "gepard_siege",
+   "gepard_retaliate",
+   "gepard_garrison"
+  ],
+  "used": [
+   "gepard_smite",
+   "gepard_fist",
+   "gepard_siege",
+   "gepard_retaliate",
+   "gepard_garrison"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Gnaw Sting",
+  "rank": "mob",
+  "declared": [
+   "gnawsting_hornclash"
+  ],
+  "used": [
+   "gnawsting_hornclash"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "God-Devourer Offspring",
+  "rank": "elite",
+  "declared": [
+   "god_gorging",
+   "god_feast",
+   "god_banquet"
+  ],
+  "used": [
+   "god_feast",
+   "god_gorging",
+   "god_banquet"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Greatsword Guardian: Vanguard Wallbreaker",
+  "rank": "elite",
+  "declared": [
+   "gguard_skyveil",
+   "gguard_dawn",
+   "gguard_lion"
+  ],
+  "used": [
+   "gguard_lion",
+   "gguard_skyveil",
+   "gguard_dawn"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Grunt: Field Personnel",
+  "rank": "mob",
+  "declared": [
+   "grunt_field_clockin"
+  ],
+  "used": [
+   "grunt_field_clockin"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Grunt: Security Personnel",
+  "rank": "mob",
+  "declared": [
+   "grunt_security"
+  ],
+  "used": [
+   "grunt_security"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Guardian Shadow",
+  "rank": "elite",
+  "declared": [
+   "guardian_recollection",
+   "guardian_condemnation",
+   "guardian_tranquil"
+  ],
+  "used": [
+   "guardian_tranquil",
+   "guardian_recollection",
+   "guardian_condemnation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Guide of Withering and Decay",
+  "rank": "boss",
+  "declared": [
+   "guide_stay",
+   "guide_bury",
+   "guide_mourn",
+   "guide_bitterness"
+  ],
+  "used": [
+   "guide_bury",
+   "guide_stay",
+   "guide_mourn",
+   "guide_bitterness"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Hallucinogenic Mermaid",
+  "rank": "mob",
+  "declared": [
+   "mermaid_undine"
+  ],
+  "used": [
+   "mermaid_undine"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Harbinger of Death: Swarm Nightmare",
+  "rank": "boss",
+  "declared": [
+   "swarm_elytra",
+   "swarm_appendages",
+   "swarm_encroach",
+   "swarm_primal"
+  ],
+  "used": [
+   "swarm_encroach",
+   "swarm_appendages",
+   "swarm_elytra",
+   "swarm_primal"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Hellcharred Shadow General",
+  "rank": "boss",
+  "declared": [
+   "shadow_swordfang",
+   "shadow_irontalon",
+   "shadow_binds",
+   "shadow_wreathed",
+   "shadow_malediction"
+  ],
+  "used": [
+   "shadow_wreathed",
+   "shadow_irontalon",
+   "shadow_swordfang",
+   "shadow_malediction",
+   "shadow_binds"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Herta ErrorModel",
+  "rank": "elite",
+  "declared": [
+   "error_strike"
+  ],
+  "used": [
+   "error_strike"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Howling Casket",
+  "rank": "elite",
+  "declared": [
+   "casket_claws",
+   "casket_roar",
+   "casket_mimicry",
+   "casket_lupitoxin"
+  ],
+  "used": [
+   "casket_mimicry",
+   "casket_lupitoxin",
+   "casket_claws",
+   "casket_roar"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ice Edge (1)",
+  "rank": "mob",
+  "declared": [
+   "iceedge1_icywind"
+  ],
+  "used": [
+   "iceedge1_icywind"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ice Edge (2)",
+  "rank": "mob",
+  "declared": [
+   "iceedge2_icywind"
+  ],
+  "used": [
+   "iceedge2_icywind"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ice Edge (Illusion) (1)",
+  "rank": "mob",
+  "declared": [
+   "iceedgeillus1_icywind"
+  ],
+  "used": [
+   "iceedgeillus1_icywind"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ice Edge (Illusion) (2)",
+  "rank": "mob",
+  "declared": [
+   "iceedgeillus2_icywind"
+  ],
+  "used": [
+   "iceedgeillus2_icywind"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ice Out of Space",
+  "rank": "elite",
+  "declared": [
+   "ice_lament",
+   "ice_frosty"
+  ],
+  "used": [
+   "ice_lament",
+   "ice_frosty"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ichor Memosprite: Canine",
+  "rank": "mob",
+  "declared": [
+   "canine_gnaw"
+  ],
+  "used": [
+   "canine_gnaw"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ichor Memosprite: Judge of Oblivion",
+  "rank": "boss",
+  "declared": [
+   "judge_teethgrind",
+   "judge_glower",
+   "judge_saw",
+   "judge_clamps",
+   "judge_culprit"
+  ],
+  "used": [
+   "judge_glower",
+   "judge_culprit",
+   "judge_saw",
+   "judge_teethgrind",
+   "judge_clamps"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ichor Memosprite: Pheasant",
+  "rank": "mob",
+  "declared": [
+   "pheasant_graze",
+   "pheasant_resonance"
+  ],
+  "used": [
+   "pheasant_resonance",
+   "pheasant_graze"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ichor Memosprite: Winged Serpent",
+  "rank": "elite",
+  "declared": [
+   "serpent_whip",
+   "serpent_spew",
+   "serpent_warning"
+  ],
+  "used": [
+   "serpent_warning",
+   "serpent_whip",
+   "serpent_spew"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Illwish Lotus",
+  "rank": "mob",
+  "declared": [
+   "illwish_bloom"
+  ],
+  "used": [
+   "illwish_bloom"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Imaginary Weaver",
+  "rank": "mob",
+  "declared": [
+   "weaver_carolbeam",
+   "weaver_carolburst",
+   "weaver_reverberating"
+  ],
+  "used": [
+   "weaver_carolbeam",
+   "weaver_carolburst",
+   "weaver_reverberating"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Imprisoned Mythos",
+  "rank": "mob",
+  "declared": [
+   "mythos_induce",
+   "mythos_curse",
+   "mythos_echoes"
+  ],
+  "used": [
+   "mythos_induce",
+   "mythos_curse",
+   "mythos_echoes"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Incineration Shadewalker",
+  "rank": "mob",
+  "declared": [
+   "incineration_scorching"
+  ],
+  "used": [
+   "incineration_scorching"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Irontomb, Anti-Nous, Funeral of Gnosis",
+  "rank": "boss",
+  "declared": [
+   "irontomb_strike"
+  ],
+  "used": [
+   "irontomb_strike"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Joy Ascendant",
+  "rank": "elite",
+  "declared": [
+   "joy_exhalation",
+   "joy_jubilation",
+   "joy_smile"
+  ],
+  "used": [
+   "joy_smile",
+   "joy_exhalation",
+   "joy_jubilation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Juvenile Sting",
+  "rank": "mob",
+  "declared": [
+   "juvenile_wingflap"
+  ],
+  "used": [
+   "juvenile_wingflap"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lady of Crashing Waves",
+  "rank": "elite",
+  "declared": [
+   "lady_corruption",
+   "lady_brew",
+   "lady_gift"
+  ],
+  "used": [
+   "lady_brew",
+   "lady_corruption",
+   "lady_gift"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lance of the Eternal Freeze (1)",
+  "rank": "mob",
+  "declared": [
+   "lance1_eternalfreeze"
+  ],
+  "used": [
+   "lance1_eternalfreeze"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lance of the Eternal Freeze (2)",
+  "rank": "mob",
+  "declared": [
+   "lance2_eternalfreeze"
+  ],
+  "used": [
+   "lance2_eternalfreeze"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lance of the Eternal Freeze (Illusion) (1)",
+  "rank": "mob",
+  "declared": [
+   "lanceillus1_everwinter"
+  ],
+  "used": [
+   "lanceillus1_everwinter"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lance of the Eternal Freeze (Illusion) (2)",
+  "rank": "mob",
+  "declared": [
+   "lanceillus2_everwinter"
+  ],
+  "used": [
+   "lanceillus2_everwinter"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Languid Ethmoid Bone",
+  "rank": "mob",
+  "declared": [
+   "bone_strike2"
+  ],
+  "used": [
+   "bone_strike2"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lesser Sting",
+  "rank": "mob",
+  "declared": [
+   "lesser_detonation"
+  ],
+  "used": [
+   "lesser_detonation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lighthouse",
+  "rank": "elite",
+  "declared": [
+   "lighthouse_sweep",
+   "lighthouse_justice"
+  ],
+  "used": [
+   "lighthouse_justice",
+   "lighthouse_sweep"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Live Stream Assistant",
+  "rank": "boss",
+  "declared": [
+   "live_net",
+   "live_beat"
+  ],
+  "used": [
+   "live_beat",
+   "live_net"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Long-Shattered Vessel",
+  "rank": "mob",
+  "declared": [
+   "lsv_storm",
+   "lsv_fate"
+  ],
+  "used": [
+   "lsv_storm",
+   "lsv_fate"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lord of Saṃvartasthāyi, Asat Pramad",
+  "rank": "boss",
+  "declared": [
+   "asat_farce",
+   "asat_gaze",
+   "asat_meme",
+   "asat_nihility",
+   "asat_triple",
+   "asat_ballgame"
+  ],
+  "used": [
+   "asat_meme",
+   "asat_ballgame",
+   "asat_triple",
+   "asat_farce",
+   "asat_gaze",
+   "asat_nihility"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lord of Saṃvartasthāyi, Asat Pramad: \"Decay\"",
+  "rank": "boss",
+  "declared": [
+   "decay_farce",
+   "decay_gaze",
+   "decay_meme",
+   "decay_ballgame",
+   "decay_nihility",
+   "decay_triple"
+  ],
+  "used": [
+   "decay_meme",
+   "decay_ballgame",
+   "decay_triple",
+   "decay_farce",
+   "decay_gaze",
+   "decay_nihility"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lord of Saṃvartasthāyi, Asat Pramad: \"Existence\"",
+  "rank": "boss",
+  "declared": [
+   "exist_farce",
+   "exist_gaze",
+   "exist_meme",
+   "exist_nihility",
+   "exist_triple"
+  ],
+  "used": [
+   "exist_meme",
+   "exist_triple",
+   "exist_farce",
+   "exist_gaze",
+   "exist_nihility"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Lordly Trashcan",
+  "rank": "mob",
+  "declared": [
+   "trashcan_trials"
+  ],
+  "used": [
+   "trashcan_trials"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Maddened Feixiao",
+  "rank": "boss",
+  "declared": [
+   "feixiao_swordfang",
+   "feixiao_irontalon",
+   "feixiao_binds"
+  ],
+  "used": [
+   "feixiao_irontalon",
+   "feixiao_swordfang",
+   "feixiao_binds"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Magical Girl Troupe (Enemy)",
+  "rank": "mob",
+  "declared": [
+   "mg_dayfall"
+  ],
+  "used": [
+   "mg_dayfall"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Manipulated Logos",
+  "rank": "mob",
+  "declared": [
+   "logos_hail",
+   "logos_defiance",
+   "logos_eradicate",
+   "logos_break"
+  ],
+  "used": [
+   "logos_hail",
+   "logos_defiance",
+   "logos_eradicate",
+   "logos_break"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Mara-Struck Soldier",
+  "rank": "mob",
+  "declared": [
+   "mara_tailwind"
+  ],
+  "used": [
+   "mara_tailwind"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Mara-Struck Warden",
+  "rank": "mob",
+  "declared": [
+   "warden_sever"
+  ],
+  "used": [
+   "warden_sever"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Mask of No Thought",
+  "rank": "mob",
+  "declared": [
+   "mask_beam",
+   "mask_charge"
+  ],
+  "used": [
+   "mask_beam",
+   "mask_charge"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Memory Zone Meme \"Allseer\"",
+  "rank": "mob",
+  "declared": [
+   "allseer_glare"
+  ],
+  "used": [
+   "allseer_glare"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Memory Zone Meme \"Heartbreaker\"",
+  "rank": "mob",
+  "declared": [
+   "heartbreaker_deviation"
+  ],
+  "used": [
+   "heartbreaker_deviation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Memory Zone Meme \"Insatiable Vanity\"",
+  "rank": "mob",
+  "declared": [
+   "vanity_crown"
+  ],
+  "used": [
+   "vanity_crown"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Memory Zone Meme \"Shell of Faded Rage\"",
+  "rank": "elite",
+  "declared": [
+   "shell_courtesy",
+   "shell_roar",
+   "shell_tide"
+  ],
+  "used": [
+   "shell_courtesy",
+   "shell_roar",
+   "shell_tide"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Memory Zone Meme \"Something In The Mirror\"",
+  "rank": "mob",
+  "declared": [
+   "mirror_cognition"
+  ],
+  "used": [
+   "mirror_cognition"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Memory Zone Meme \"Something Unto Death\"",
+  "rank": "boss",
+  "declared": [
+   "meme_kiss",
+   "meme_rain",
+   "meme_obituary"
+  ],
+  "used": [
+   "meme_obituary",
+   "meme_kiss",
+   "meme_rain"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Meteoric Eagle",
+  "rank": "mob",
+  "declared": [
+   "eagle_pierce",
+   "eagle_storm"
+  ],
+  "used": [
+   "eagle_storm",
+   "eagle_pierce"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Mirage Fizzle Kid",
+  "rank": "mob",
+  "declared": [
+   "miragekid_rumination"
+  ],
+  "used": [
+   "miragekid_rumination"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Monitoring Automaton Prototype 2",
+  "rank": "boss",
+  "declared": [
+   "monitor_punch",
+   "monitor_beam",
+   "monitor_field",
+   "monitor_overload"
+  ],
+  "used": [
+   "monitor_overload",
+   "monitor_beam",
+   "monitor_punch",
+   "monitor_field"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Moonlit Pegasus",
+  "rank": "elite",
+  "declared": [
+   "pegasus_moonlight",
+   "pegasus_waning",
+   "pegasus_waxing"
+  ],
+  "used": [
+   "pegasus_waxing",
+   "pegasus_moonlight",
+   "pegasus_waning"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Murata Graphia, Founding Artist",
+  "rank": "boss",
+  "declared": [
+   "murata_cinder",
+   "murata_gory",
+   "murata_sketch"
+  ],
+  "used": [
+   "murata_sketch",
+   "murata_gory",
+   "murata_cinder"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Nebula Devourer",
+  "rank": "mob",
+  "declared": [
+   "devourer_nebula"
+  ],
+  "used": [
+   "devourer_nebula"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Noontide Gryphon",
+  "rank": "elite",
+  "declared": [
+   "gryphon_darkness",
+   "gryphon_dawn",
+   "gryphon_future"
+  ],
+  "used": [
+   "gryphon_future",
+   "gryphon_darkness",
+   "gryphon_dawn"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Opportunistic Provocateur",
+  "rank": "boss",
+  "declared": [
+   "prov_acchata",
+   "prov_sweep",
+   "prov_furor",
+   "prov_arbor",
+   "prov_writhe",
+   "prov_null",
+   "prov_snare",
+   "prov_nonliving"
+  ],
+  "used": [
+   "prov_writhe",
+   "prov_furor",
+   "prov_arbor",
+   "prov_acchata",
+   "prov_sweep",
+   "prov_null"
+  ],
+  "unused": [
+   "prov_snare",
+   "prov_nonliving"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Output Port 1",
+  "rank": "mob",
+  "declared": [
+   "port1_growth"
+  ],
+  "used": [
+   "port1_growth"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Output Port 2",
+  "rank": "mob",
+  "declared": [
+   "port2_bleed"
+  ],
+  "used": [
+   "port2_bleed"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Paramount Bliss Inverted: Illwish Archlotus",
+  "rank": "boss",
+  "declared": [
+   "illwish_rift",
+   "illwish_siphon",
+   "illwish_bloom",
+   "illwish_wicked"
+  ],
+  "used": [
+   "illwish_bloom",
+   "illwish_siphon",
+   "illwish_rift",
+   "illwish_wicked"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Phantylia the Undying",
+  "rank": "boss",
+  "declared": [
+   "phantylia_winds",
+   "phantylia_sweep",
+   "phantylia_roots",
+   "phantylia_thunder",
+   "phantylia_furor",
+   "phantylia_kalpa",
+   "phantylia_samsara",
+   "phantylia_snare",
+   "phantylia_mend"
+  ],
+  "used": [
+   "phantylia_furor",
+   "phantylia_thunder",
+   "phantylia_sweep",
+   "phantylia_roots",
+   "phantylia_kalpa",
+   "phantylia_winds"
+  ],
+  "unused": [
+   "phantylia_samsara",
+   "phantylia_snare",
+   "phantylia_mend"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Planeshred Claws",
+  "rank": "mob",
+  "declared": [
+   "claws_plane_shred"
+  ],
+  "used": [
+   "claws_plane_shred"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Pollux, Netherwing Husk, Ferry of Souls",
+  "rank": "boss",
+  "declared": [
+   "pollux_stay",
+   "pollux_bury",
+   "pollux_mourn",
+   "pollux_bitterness"
+  ],
+  "used": [
+   "pollux_bury",
+   "pollux_stay",
+   "pollux_mourn",
+   "pollux_bitterness"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Rocking Rebel",
+  "rank": "elite",
+  "declared": [
+   "rebel_left",
+   "rebel_right",
+   "rebel_rehearsal",
+   "rebel_hype"
+  ],
+  "used": [
+   "rebel_rehearsal",
+   "rebel_left",
+   "rebel_right",
+   "rebel_hype"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Sableclaw Wolftrooper",
+  "rank": "mob",
+  "declared": [
+   "wolf_massacre",
+   "wolf_massacre_rage"
+  ],
+  "used": [
+   "wolf_massacre"
+  ],
+  "unused": [
+   "wolf_massacre_rage"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Sanerot Hearteater",
+  "rank": "elite",
+  "declared": [
+   "sanerot_seance"
+  ],
+  "used": [
+   "sanerot_seance"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Savage God, Mad King, Incarnation of Strife",
+  "rank": "boss",
+  "declared": [
+   "savage_lightning_spear",
+   "savage_hewing",
+   "savage_unceasing_flames",
+   "savage_sky_piercing_lance",
+   "savage_worldsplitting_spine",
+   "savage_survivors",
+   "savage_pyre",
+   "savage_ruination"
+  ],
+  "used": [
+   "savage_lightning_spear",
+   "savage_hewing",
+   "savage_unceasing_flames",
+   "savage_sky_piercing_lance"
+  ],
+  "unused": [
+   "savage_worldsplitting_spine",
+   "savage_survivors",
+   "savage_pyre",
+   "savage_ruination"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "SD Civilian Mechatron",
+  "rank": "mob",
+  "declared": [
+   "mechatron_windmill"
+  ],
+  "used": [
+   "mechatron_windmill"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Searing Prowler",
+  "rank": "elite",
+  "declared": [
+   "sear_blade",
+   "sear_slash",
+   "sear_hotop"
+  ],
+  "used": [
+   "sear_blade",
+   "sear_slash",
+   "sear_hotop"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Security Doggo",
+  "rank": "mob",
+  "declared": [
+   "doggo_arrest",
+   "doggo_guard"
+  ],
+  "used": [
+   "doggo_arrest",
+   "doggo_guard"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Senior Staff: Team Leader",
+  "rank": "elite",
+  "declared": [
+   "leader_disciplined",
+   "leader_cost",
+   "leader_training"
+  ],
+  "used": [
+   "leader_training",
+   "leader_cost",
+   "leader_disciplined"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Sequence Trotter",
+  "rank": "mob",
+  "declared": [
+   "trotter_scared"
+  ],
+  "used": [
+   "trotter_scared"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Servant of Tides",
+  "rank": "mob",
+  "declared": [
+   "servant_undine"
+  ],
+  "used": [
+   "servant_undine"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Shadow Jackhyena",
+  "rank": "mob",
+  "declared": [
+   "jackhyena_wolfpredation"
+  ],
+  "used": [
+   "jackhyena_wolfpredation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Shadow of \"Feixiao\"",
+  "rank": "boss",
+  "declared": [
+   "feixiaoS_swordfang",
+   "feixiaoS_irontalon",
+   "feixiaoS_tempest",
+   "feixiaoS_wreathed"
+  ],
+  "used": [
+   "feixiaoS_wreathed",
+   "feixiaoS_tempest",
+   "feixiaoS_irontalon",
+   "feixiaoS_swordfang"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Shadow of \"Hatred\"",
+  "rank": "mob",
+  "declared": [
+   "hatred_wishes"
+  ],
+  "used": [
+   "hatred_wishes"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Shoot of Hundred Eyes",
+  "rank": "mob",
+  "declared": [
+   "eyes_strike"
+  ],
+  "used": [
+   "eyes_strike"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Silver Knight of Virtuous Gallantry",
+  "rank": "boss",
+  "declared": [
+   "knight_piety",
+   "knight_imbue",
+   "knight_beauty",
+   "knight_diadem"
+  ],
+  "used": [
+   "knight_beauty",
+   "knight_imbue",
+   "knight_piety",
+   "knight_diadem"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Silvermane Cannoneer",
+  "rank": "mob",
+  "declared": [
+   "cannoneer_barrage"
+  ],
+  "used": [
+   "cannoneer_barrage"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Silvermane Gunner",
+  "rank": "mob",
+  "declared": [
+   "gunner_grenade"
+  ],
+  "used": [
+   "gunner_grenade"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Silvermane Lieutenant",
+  "rank": "elite",
+  "declared": [
+   "lt_assault",
+   "lt_reflect"
+  ],
+  "used": [
+   "lt_assault",
+   "lt_reflect"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Silvermane Soldier",
+  "rank": "mob",
+  "declared": [
+   "soldier_charge"
+  ],
+  "used": [
+   "soldier_charge"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Sky-Shrouding Stardevourer Swarm",
+  "rank": "boss",
+  "declared": [
+   "swarmK_cannon",
+   "swarmK_venom",
+   "swarmK_beam",
+   "swarmK_nesting"
+  ],
+  "used": [
+   "swarmK_nesting",
+   "swarmK_beam",
+   "swarmK_venom",
+   "swarmK_cannon"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Sombrous Sepulcher",
+  "rank": "mob",
+  "declared": [
+   "sepulcher_wait"
+  ],
+  "used": [
+   "sepulcher_wait"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Soulhook Sovereign",
+  "rank": "boss",
+  "declared": [
+   "soulhook_whisper",
+   "soulhook_moonlight",
+   "soulhook_tumult"
+  ],
+  "used": [
+   "soulhook_whisper",
+   "soulhook_moonlight",
+   "soulhook_tumult"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Starbane Doombringer",
+  "rank": "boss",
+  "declared": [
+   "doombringer_total",
+   "doombringer_infection",
+   "doombringer_tear",
+   "doombringer_breakdown",
+   "doombringer_cataclysm"
+  ],
+  "used": [
+   "doombringer_cataclysm",
+   "doombringer_breakdown",
+   "doombringer_infection",
+   "doombringer_total",
+   "doombringer_tear"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Starcrusher Swarm King: Skaracabaz",
+  "rank": "boss",
+  "declared": [
+   "skara_cannon",
+   "skara_venom",
+   "skara_beam",
+   "skara_horn",
+   "skara_carapace"
+  ],
+  "used": [
+   "skara_carapace",
+   "skara_beam",
+   "skara_horn",
+   "skara_venom",
+   "skara_cannon"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Stellaron Hunter: Kafka",
+  "rank": "boss",
+  "declared": [
+   "kafka_tumult",
+   "kafka_moonlight",
+   "kafka_mockery"
+  ],
+  "used": [
+   "kafka_mockery",
+   "kafka_moonlight",
+   "kafka_tumult"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Stellaron Hunter: Sam",
+  "rank": "boss",
+  "declared": [
+   "sam_fiery",
+   "sam_heavenly",
+   "sam_scorched"
+  ],
+  "used": [
+   "sam_scorched",
+   "sam_heavenly",
+   "sam_fiery"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Stormbringer",
+  "rank": "elite",
+  "declared": [
+   "storm_meteor",
+   "storm_walker",
+   "storm_crossbow"
+  ],
+  "used": [
+   "storm_meteor",
+   "storm_walker",
+   "storm_crossbow"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Sublime, Radiant, Avatar of the Sky",
+  "rank": "boss",
+  "declared": [
+   "sublime_three",
+   "sublime_flame",
+   "sublime_exhalation",
+   "sublime_splendor",
+   "sublime_thunder",
+   "sublime_surge",
+   "sublime_illumination",
+   "sublime_thunderclap",
+   "sublime_discharge"
+  ],
+  "used": [
+   "sublime_three",
+   "sublime_flame",
+   "sublime_exhalation",
+   "sublime_splendor",
+   "sublime_thunder"
+  ],
+  "unused": [
+   "sublime_surge",
+   "sublime_illumination",
+   "sublime_thunderclap",
+   "sublime_discharge"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Super Idol: Center of Attention",
+  "rank": "boss",
+  "declared": [
+   "idol_net",
+   "idol_beat",
+   "idol_mic"
+  ],
+  "used": [
+   "idol_beat",
+   "idol_net",
+   "idol_mic"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Svarog",
+  "rank": "boss",
+  "declared": [
+   "svarog_punch",
+   "svarog_beam",
+   "svarog_field",
+   "svarog_embrace",
+   "svarog_overload"
+  ],
+  "used": [
+   "svarog_overload",
+   "svarog_beam",
+   "svarog_punch",
+   "svarog_embrace",
+   "svarog_field"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Swarm: True Sting",
+  "rank": "boss",
+  "declared": [
+   "sting_battle",
+   "sting_wargear",
+   "sting_cyclonic",
+   "sting_ready"
+  ],
+  "used": [
+   "sting_ready",
+   "sting_cyclonic",
+   "sting_wargear",
+   "sting_battle"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Synergy Duo: Bloodbound Dark Duelist",
+  "rank": "elite",
+  "declared": [
+   "duelist_dreadtide",
+   "duelist_marble",
+   "duelist_deathmatch"
+  ],
+  "used": [
+   "duelist_deathmatch",
+   "duelist_dreadtide",
+   "duelist_marble"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Synergy Duo: Ironclad White Guard",
+  "rank": "elite",
+  "declared": [
+   "guard_skyveil",
+   "guard_lion"
+  ],
+  "used": [
+   "guard_lion",
+   "guard_skyveil"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ten Stonehearts: Aventurine of Stratagems",
+  "rank": "boss",
+  "declared": [
+   "avent_heavy",
+   "avent_invest",
+   "avent_fountain",
+   "avent_loser",
+   "avent_winner"
+  ],
+  "used": [
+   "avent_winner",
+   "avent_loser",
+   "avent_fountain",
+   "avent_heavy",
+   "avent_invest"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Ternary Assimilation Unit",
+  "rank": "mob",
+  "declared": [
+   "ternary_to_fright",
+   "ternary_fright",
+   "ternary_to_surprise"
+  ],
+  "used": [
+   "ternary_fright",
+   "ternary_to_fright",
+   "ternary_to_surprise"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "The Ascended",
+  "rank": "elite",
+  "declared": [
+   "ascended_rite",
+   "ascended_vulturnus",
+   "ascended_thorns",
+   "ascended_prana"
+  ],
+  "used": [
+   "ascended_rite",
+   "ascended_vulturnus",
+   "ascended_thorns",
+   "ascended_prana"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "The Conquered",
+  "rank": "mob",
+  "declared": [
+   "conquered_wait"
+  ],
+  "used": [
+   "conquered_wait"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "The Giver, Master of Legions, Lance of Fury",
+  "rank": "boss",
+  "declared": [
+   "giver_spine",
+   "giver_survivors",
+   "giver_pyre",
+   "giver_ruination",
+   "giver_woe"
+  ],
+  "used": [
+   "giver_pyre",
+   "giver_spine",
+   "giver_survivors",
+   "giver_ruination",
+   "giver_woe"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "The Long Arms of Sorrow",
+  "rank": "mob",
+  "declared": [
+   "sorrow_living",
+   "sorrow_dead"
+  ],
+  "used": [
+   "sorrow_living",
+   "sorrow_dead"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "The Past, Present, and Eternal Show",
+  "rank": "boss",
+  "declared": [
+   "show_flagellation",
+   "show_admonishment",
+   "show_bright",
+   "show_calm",
+   "show_grace",
+   "show_cup",
+   "show_holy"
+  ],
+  "used": [
+   "show_holy",
+   "show_grace",
+   "show_admonishment",
+   "show_bright",
+   "show_flagellation"
+  ],
+  "unused": [
+   "show_calm",
+   "show_cup"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "The Ravaged Unconquerable",
+  "rank": "boss",
+  "declared": [
+   "ravaged_spear",
+   "ravaged_hewing",
+   "ravaged_flames",
+   "ravaged_lance",
+   "ravaged_spine",
+   "ravaged_survivors",
+   "ravaged_pyre",
+   "ravaged_ruination"
+  ],
+  "used": [
+   "ravaged_flames",
+   "ravaged_survivors",
+   "ravaged_pyre",
+   "ravaged_hewing",
+   "ravaged_spine",
+   "ravaged_spear"
+  ],
+  "unused": [
+   "ravaged_lance",
+   "ravaged_ruination"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Thunderspawn",
+  "rank": "mob",
+  "declared": [
+   "thunderspawn_flash"
+  ],
+  "used": [
+   "thunderspawn_flash"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Tide-Eroded Blade",
+  "rank": "mob",
+  "declared": [
+   "blade_destruction"
+  ],
+  "used": [
+   "blade_destruction"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Trot Deuce",
+  "rank": "mob",
+  "declared": [
+   "trotter_run"
+  ],
+  "used": [],
+  "unused": [
+   "trotter_run"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Trot Prime",
+  "rank": "mob",
+  "declared": [
+   "trotter_escaped"
+  ],
+  "used": [],
+  "unused": [
+   "trotter_escaped"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Trot Tri",
+  "rank": "mob",
+  "declared": [
+   "trotter_scared"
+  ],
+  "used": [
+   "trotter_scared"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Trotter of Abundance",
+  "rank": "mob",
+  "declared": [
+   "trotter_scared"
+  ],
+  "used": [
+   "trotter_scared"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Trotter of Destruction",
+  "rank": "mob",
+  "declared": [
+   "trotter_scared"
+  ],
+  "used": [
+   "trotter_scared"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Trotter of Preservation",
+  "rank": "mob",
+  "declared": [
+   "trotter_scared"
+  ],
+  "used": [
+   "trotter_scared"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Twig of Glorious Blooms",
+  "rank": "mob",
+  "declared": [
+   "twigblooms_lastspring"
+  ],
+  "used": [
+   "twigblooms_lastspring"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Twig of Hundred Eyes",
+  "rank": "mob",
+  "declared": [
+   "eyes_strike2"
+  ],
+  "used": [
+   "eyes_strike2"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Twig of Lavish Fruits",
+  "rank": "mob",
+  "declared": [
+   "lavish_crude",
+   "lavish_mellow"
+  ],
+  "used": [
+   "lavish_crude",
+   "lavish_mellow"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Twig of Marple Leaf",
+  "rank": "mob",
+  "declared": [
+   "marple_engender",
+   "marple_retaliation"
+  ],
+  "used": [
+   "marple_engender",
+   "marple_retaliation"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Twig of Wintry Wind",
+  "rank": "mob",
+  "declared": [
+   "twig_outrage"
+  ],
+  "used": [
+   "twig_outrage"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Unwaning Ageless Immortal",
+  "rank": "boss",
+  "declared": [
+   "immortal_bleat",
+   "immortal_caress",
+   "immortal_thunder",
+   "immortal_punishing",
+   "immortal_rite",
+   "immortal_vulturnus",
+   "immortal_thorns",
+   "immortal_sheath"
+  ],
+  "used": [
+   "immortal_caress",
+   "immortal_punishing",
+   "immortal_bleat",
+   "immortal_thunder",
+   "immortal_vulturnus",
+   "immortal_rite"
+  ],
+  "unused": [
+   "immortal_thorns",
+   "immortal_sheath"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Vagrant",
+  "rank": "mob",
+  "declared": [
+   "vagrant_shovel"
+  ],
+  "used": [
+   "vagrant_shovel"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Vessel of the Destruction, Khaslana",
+  "rank": "boss",
+  "declared": [
+   "khaslana_strike"
+  ],
+  "used": [
+   "khaslana_strike"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Voidranger: Distorter",
+  "rank": "mob",
+  "declared": [
+   "distorter_lock",
+   "distorter_strike"
+  ],
+  "used": [
+   "distorter_lock",
+   "distorter_strike"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Voidranger: Eliminator",
+  "rank": "mob",
+  "declared": [
+   "eliminator_cannon",
+   "eliminator_barrier"
+  ],
+  "used": [
+   "eliminator_cannon",
+   "eliminator_barrier"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Voidranger: Reaver",
+  "rank": "mob",
+  "declared": [
+   "reaver_blade",
+   "reaver_vortex"
+  ],
+  "used": [
+   "reaver_blade",
+   "reaver_vortex"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Voidranger: Trampler",
+  "rank": "elite",
+  "declared": [
+   "trampler_arrow",
+   "trampler_endbow",
+   "trampler_rule",
+   "trampler_war",
+   "trampler_projection"
+  ],
+  "used": [
+   "trampler_arrow",
+   "trampler_endbow",
+   "trampler_rule",
+   "trampler_war",
+   "trampler_projection"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Warp Trotter",
+  "rank": "mob",
+  "declared": [
+   "trotter_scared"
+  ],
+  "used": [
+   "trotter_scared"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Windspawn",
+  "rank": "mob",
+  "declared": [
+   "windspawn_windpath"
+  ],
+  "used": [
+   "windspawn_windpath"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Wonder Forest's Banacademic Office Staff",
+  "rank": "boss",
+  "declared": [
+   "staff_banashment",
+   "staff_banascary",
+   "staff_banappiness",
+   "staff_demerits",
+   "staff_grades",
+   "staff_sitdown",
+   "staff_charge",
+   "staff_change"
+  ],
+  "used": [
+   "staff_banappiness",
+   "staff_grades",
+   "staff_charge",
+   "staff_change"
+  ],
+  "unused": [
+   "staff_banashment",
+   "staff_banascary",
+   "staff_demerits",
+   "staff_sitdown"
+  ],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Worldpurge Tail",
+  "rank": "mob",
+  "declared": [
+   "tail_worldpurge"
+  ],
+  "used": [
+   "tail_worldpurge"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ },
+ {
+  "name": "Wraith Warden",
+  "rank": "mob",
+  "declared": [
+   "warden_sawing"
+  ],
+  "used": [
+   "warden_sawing"
+  ],
+  "unused": [],
+  "verify": [],
+  "error": null
+ }
+]
