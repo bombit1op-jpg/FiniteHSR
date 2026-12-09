@@ -39,6 +39,12 @@ toughness / resist), `docs/combat_mechanics/*.md`, authored behavior в
 Регрессия: `behavior-reachability` (6 cases) падает на старом коде (5 dead abilities),
 проходит после. Полный прогон: **4225 cases, 0 unexpected, 123 known**.
 
+Проверен phase-body Savage God, Mad King, Incarnation of Strife:
+бой 8 циклов, boss HP 3M, seed 7. События `PHASE_START` = `savage_p1 → savage_p2`;
+использованы все 8 способностей, включая phase-2 набор
+(`savage_worldsplitting_spine`, `savage_survivors`, `savage_pyre`, `savage_ruination`).
+Вердикт: §56 whitelist и HP-триггер работают.
+
 ## Текущая картина (mechanics-audit.md)
 
 - Boss/elite базовых имён: **117**

@@ -1527,6 +1527,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       swMmr: { label: 'Hidden MMR', icon: abilityIconUrl('I Carry, We Win') },
       swEb: { label: 'Enhanced Basic', icon: abilityIconUrl('Bonus Stage: aWolf Instant') },
       aureus: { label: 'Flying Aureus', icon: abilityIconUrl('Stormborn'), max: 12 },
+      allyAttackCount: { label: 'Ally attacks to Aureus', icon: abilityIconUrl('Stormborn'), max: 2 },
+      awFervor: { label: 'Fervor', icon: abilityIconUrl('Ante Up, the Abyss Answers'), max: unit => (unit.eidolon ?? 0) >= 2 ? 50 : 30 },
+      awSift: { label: 'Sift triggers', icon: abilityIconUrl('Sift Through Gilded Dreams'), max: 6 },
+      dmgStacks: { label: 'Desolation stacks', icon: effectIconUrl('Desolation Across Palms'), max: 3 },
+      assist: { label: 'Assist uses', icon: abilityIconUrl('Upraise the Vanward Cresset') },
+      mydeiRevives: { label: 'Revives left', icon: abilityIconUrl('Godslayer Be God'), max: 3 },
+      pearlDeep: { label: 'Deep stacks', icon: abilityIconUrl('Terrasplit'), max: 3 },
       mydeiCharge: { label: 'Charge', icon: abilityIconUrl('Godslayer Be God'), max: 200 },
       newbud: { label: 'Newbud', icon: effectIconUrl('Newbud'), max: 34000 },
       cyRec: { label: 'Recollection', icon: effectIconUrl('Recollection'), max: 27 },
@@ -1547,7 +1554,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       cipherTally: { label: 'Tally', icon: abilityIconUrl('Sleight of Sky') },
       bingoCount: { label: 'Bingo count', icon: effectIconUrl('Blind Bet'), max: 3 },
     }
-    const RUNTIME_SKIP = /(seq$|marks$|uses$|pity$|ids?$|flag|pending|used|done|lock|last|next|index|paused|resume|source|owner|eidolon|level|tier|wave|turn|^av$|^hp$|^maxhp$|^atk$|^def$|^spd$|^crit|^be$|^ehr$|^effres$|^energy$|^maxenergy$|^rank$|^shares|^target|^mark|^rng|^countdown|^max$)/i
+    const RUNTIME_SKIP = /(seq$|marks$|uses$|pity$|mult$|ratio$|pct$|bonus$|ids?$|flag|pending|used|done|lock|last|next|index|paused|resume|source|owner|eidolon|level|tier|wave|turn|^av$|^hp$|^maxhp$|^atk$|^def$|^spd$|^crit|^be$|^ehr$|^effres$|^energy$|^maxenergy$|^rank$|^shares|^target|^mark|^rng|^countdown|^max$|^verdict$)/i
 
     function runtimeLabel(key: string): string {
       return key
