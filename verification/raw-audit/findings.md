@@ -2219,6 +2219,13 @@ baseline's stale auto-action/energy fixtures.
   not yet re-baselined. The generic post-Ult `+5 Energy` event is also absent in
   the pulled fixture state and remains to be reconciled.
 
+### 2026-12-09 recheck
+
+Probe: Skill designates the Debt Collector (SPD `+30`), a Collector attack pays
+`2%` Max HP, adds one Acquisition Surety instance and `+1` Charge; Charge 8
+rolls the Talent FUA and `+5` Pawned Asset. No new mismatch. The stale `verify
+jade` auto-action/energy rows remain a fixture-baseline issue, not a kit rule.
+
 ## C60 - Boothill (The Hunt/Physical) - reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `131501`, `131502`, `131503`,
@@ -2263,6 +2270,13 @@ boothill` is affected by the pulled baseline's stale action/energy fixtures.
   `computeBreakDamage` has no per-call Max-Toughness override.
 - `verify boothill` action counts remain stale after the pulled auto-battle
   changes; targeted aggro/state regressions pass.
+
+### 2026-12-09 recheck
+
+Probe: Skill enters Standoff (target `+30%` DMG taken, Boothill `+15%` from that
+target), Enhanced Basic lands 6 hits, and the `Pocket Trickshot`/Ghost Load
+state is present. No new mismatch; the source-conditional mitigation remains
+the documented approximation.
 
 ## C61 - Rappa (Erudition/Imaginary) - reaudited 2026-12-04, rechecked 2026-12-08
 

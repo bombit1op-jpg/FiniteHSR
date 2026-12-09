@@ -67,6 +67,10 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Batch J (C59 Jade, C60 Boothill)**. Probes matched the raw
+  Collector/Charge/Pawned Asset and Standoff/Enhanced Basic/Stands. No code
+  change; documented source-conditional mitigation and stale `verify jade`
+  rows remain. This closes the C01–C60 pass-1 recheck.
 - 2026-12-09 - **Batch I (C52 Sparkle, C53 Black Swan, C54 Acheron, C57 Misha,
   C58 Sunday)**. Acheron's Talent was writing Slashed Dream to the debuff source
   instead of Acheron, and fired per debuff landing instead of once per ability;
@@ -261,8 +265,8 @@ Update the status column only after the protocol's exit criteria are met.
 | C56 | Firefly | Destruction/Fire | 1 | rechecked 2026-12-08 |
 | C57 | Misha | Destruction/Ice | 1 | rechecked 2026-12-09 |
 | C58 | Sunday | Harmony/Imaginary | 1 | rechecked 2026-12-09 |
-| C59 | Jade | Erudition/Quantum | 1 | pass-1 (needs recheck) |
-| C60 | Boothill | The Hunt/Physical | 1 | pass-1 (needs recheck) |
+| C59 | Jade | Erudition/Quantum | 1 | rechecked 2026-12-09 |
+| C60 | Boothill | The Hunt/Physical | 1 | rechecked 2026-12-09 |
 | C61 | Rappa | Erudition/Imaginary | 1 | rechecked 2026-12-08 |
 | C62 | The Dahlia | Nihility/Fire | 1 | pass-1 (needs recheck) |
 | C63 | The Herta | Erudition/Ice | 1 | pass-1 (needs recheck) |
