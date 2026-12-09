@@ -878,7 +878,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'deer_retaliation', name: 'Retaliation', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'deer_leaf', name: 'Leaf Hinging', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Lightning' }, { op: 'dot', kind: 'Shock', mult: 0.5, turns: 2, chance: 1.0 }] } }] },
       { id: 'deer_lastspring', name: 'Last Spring', targetRule: 'self', effects: [{ op: 'heal', frac: 0.25, to: 'allies' }] },
     ],
-    ai: new PatternAI(['deer_bleat', 'deer_caress', 'deer_outrage', 'deer_sheath', 'deer_engender', 'deer_retaliation']),
+    ai: new PatternAI(['deer_bleat', 'deer_caress', 'deer_outrage', 'deer_sheath', 'deer_engender', 'deer_retaliation', 'deer_lastspring']),
   },
   // Alloy Mechatron: King Pom-Pom (Boss, Quantum): Soulmend Shears single 300%; Zero-Blind-Spot
   // Cleanse AoE 300%; High-Temp Sterilization Mode enters Steam Wash (+30% DMG, +30% DMG reduction);
@@ -912,7 +912,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'mistral_reverb', name: 'Reverberating Ice', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.0, adjMult: 1.0, elem: 'Ice' }] },
       { id: 'mistral_titfortat', name: 'Tit for Tat', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'mistral_frost', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Ice' }] } }] },
     ],
-    ai: new PatternAI(['mistral_wrath', 'mistral_chill', 'mistral_reverb']),
+    ai: new PatternAI(['mistral_wrath', 'mistral_chill', 'mistral_reverb', 'mistral_titfortat']),
   },
   // Annihilator of Desolation Mistral: Mother of Deception (Boss, Ice→Imaginary): Harbinger of
   // Annihilation locks on then uses Soulrend Coldstream (authored single Ice 350%); Creator's Resolve
@@ -945,7 +945,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'anticreator_resist', name: 'Resist and Destroy', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.5, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['anticreator_cast', 'anticreator_weave', 'anticreator_yield', 'anticreator_mire']),
+    ai: new PatternAI(['anticreator_cast', 'anticreator_weave', 'anticreator_yield', 'anticreator_mire', 'anticreator_resist']),
   },
   // Arbiter of the Lost Abyss (Boss, Imaginary): Hemotort Teethgrind single 400%; Hemotort Saw single
   // 600%; Hemotort Clamps AoE 350%; Hemotort Glower locks on +50% SPD; Name the Culprit charges then
@@ -1444,7 +1444,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'prov_snare', name: "Black Prana's Snare", targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'prana_siphon', name: 'Prana-Siphon', mods: [], turns: 2 } }] },
       { id: 'prov_nonliving', name: 'Non-Living', targetRule: 'single', effects: [{ op: 'drainEnergyFlat', amount: 5 }] },
     ],
-    ai: new PatternAI(['prov_writhe', 'prov_furor', 'prov_arbor', 'prov_acchata', 'prov_sweep', 'prov_null', 'prov_snare']),
+    ai: new PatternAI(['prov_writhe', 'prov_furor', 'prov_arbor', 'prov_acchata', 'prov_sweep', 'prov_null', 'prov_nonliving', 'prov_snare']),
     passive: safeguard(),
   },
   // Paramount Bliss Inverted: Illwish Archlotus (Boss, Lightning): Rift Pistil single 400%; Siphon
@@ -1479,7 +1479,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'phantylia_snare', name: "Black Prana's Snare", targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'prana_siphon', name: 'Prana-Siphon', mods: [], turns: 2 } }] },
       { id: 'phantylia_mend', name: 'Mend', targetRule: 'self', effects: [{ op: 'heal', frac: 0.50 }] },
     ],
-    ai: new PatternAI(['phantylia_furor', 'phantylia_thunder', 'phantylia_sweep', 'phantylia_roots', 'phantylia_winds', 'phantylia_samsara', 'phantylia_mend']),
+    ai: new PatternAI(['phantylia_furor', 'phantylia_thunder', 'phantylia_sweep', 'phantylia_roots', 'phantylia_kalpa', 'phantylia_winds', 'phantylia_snare', 'phantylia_samsara', 'phantylia_mend']),
   },
   // Pollux, Netherwing Husk, Ferry of Souls (Boss, Quantum): To Stay the Fallen single 300% converts
   // to Atrophy above 50% HP; To Bury the Slumbered AoE 800% converts to Atrophy above 50% HP; To

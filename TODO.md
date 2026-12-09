@@ -51,6 +51,16 @@
 - [ ] Тесты для grantExtraTurn
 - [ ] Тесты для castUlt
 
+## Этап 6: Враги — проверка боссов и элит [~]
+- [~] Статический аудит достижимости способностей: `tests/golden/enemies/behavior-reachability.ts`
+- [~] Отчёт raw vs modeled: `npx tsx src/core/enemy/mechanics-audit-report.ts` → `docs/enemies/mechanics-audit.md`
+- [x] Batch 1: 5 недостижимых способностей добавлены в AI-ротацию
+- [ ] Phase-body боссы: второй ability set, HP-триггер, сохранение состояния
+- [ ] Summon-боссы: owner/timeline/stat attribution для призывов
+- [ ] Channel/minigame боссы: state machine и AI-gating
+- [ ] Passive/talent-only боссы: raw semantics → reusable primitive
+- План: `.opencode/plans/enemy-mechanics-reaudit.md`
+
 ## Команды для проверки
 ```bash
 npx tsc --noEmit

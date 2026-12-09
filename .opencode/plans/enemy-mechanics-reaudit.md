@@ -1,0 +1,75 @@
+# Enemy Mechanics Re-audit — Bosses & Elites
+
+Начат 2026-12-09. Источники истины: `hsr-data/enemies.json` (skills / gameplayNotes /
+toughness / resist), `docs/combat_mechanics/*.md`, authored behavior в
+`src/core/enemy/profiles.ts` и `mob-profiles.ts`.
+
+## Зачем
+
+`docs/enemies/implementation-matrix.md` показывает только «профиль зарегистрирован».
+После того как все 250 базовых имён получили authored behavior, матрица перестала
+показывать реальные пробелы. Нужен слой проверки, который отвечает:
+
+1. все ли объявленные способности достижимы из AI;
+2. какие raw-способности (атаки / таланты / пассивы / призывы) не смоделированы;
+3. действительно ли босс/элита использует свою особую механику в бою.
+
+## Инструменты
+
+- `npx tsx src/core/enemy/mechanics-audit-report.ts` →
+  `docs/enemies/mechanics-audit.md` — raw skills без modeled ability + dead abilities.
+- `tests/golden/enemies/behavior-reachability.ts` — gate: каждая объявленная
+  способность обязана быть в `PatternAI`, каждый id паттерна обязан существовать.
+  Ловит «authored on paper, dead at runtime».
+- `npx tsx src/core/enemy/inventory-report.ts` — прежняя привязка ability → тест.
+
+## Batch 1 — 2026-12-09
+
+Статический аудит нашёл 5 профилей с объявленными, но недостижимыми способностями.
+Все добавлены в ротацию:
+
+| Враг | Способность |
+|---|---|
+| Abundant Ebon Deer | Last Spring (heal allies 25%) |
+| Annihilator of Desolation Mistral | Tit for Tat (counter stance) |
+| Anti-Creator, Hatred Inundate | Resist and Destroy (charge AoE) |
+| Opportunistic Provocateur | Non-Living (energy drain) |
+| Phantylia the Undying | Kalpa Descend, Black Prana's Snare |
+
+Регрессия: `behavior-reachability` (6 cases) падает на старом коде (5 dead abilities),
+проходит после. Полный прогон: **4225 cases, 0 unexpected, 123 known**.
+
+## Текущая картина (mechanics-audit.md)
+
+- Boss/elite базовых имён: **117**
+- Полностью покрыт raw-список: **23 / 117**
+- Raw skills без modeled ability: **326**
+- Недостижимых объявленных способностей: **0**
+
+326 — это не 326 багов: сюда входят таланты, пассивы, призывы и phase-body,
+для которых может не хватать примитивов. Приоритет — сверху вниз, но с проверкой
+типа механики.
+
+## Следующие батчи (черновик)
+
+1. **Phase-body боссы.** Сейчас `phases` authored только у Savage God. Проверить
+   второй набор способностей, HP-триггер, смену ability set, сохранение дебаффов.
+2. **Summon-боссы.** Abundant Ebon Deer (Pedicels / fruits), Unwaning Ageless Immortal,
+   Silver Knight, Arbiter of the Lost Abyss, Cirrus. Нужен owner/stat/timeline для
+   каждого призыва, а не «одна атака за босса».
+3. **Channel/minigame боссы.** Banacademic family, Super Idol, Daring Diceroller,
+   Lord of Saṃvartasthāyi. Проверить state machine и AI-gating.
+4. **Passive/talent-only боссы.** Starbane Doombringer, Doomsday Beast, First Genius,
+   Zandar, Guide of Withering and Decay. Сначала raw semantics, потом primitive.
+5. **Coefficient audit.** Для уже смоделированных прямых атак сверить `mult` с
+   raw-описанием; расхождения фиксировать отдельно.
+
+## Правила проверки
+
+- Сначала raw `enemies.json` + mechanics doc, потом код.
+- Свой лог: `runBattle` с фиксированным seed, имя врага = baseName.
+- Матрица: 1 / 3 / 5 целей, 1 / несколько волн, E0/E2/E6 у союзников, break/no-break,
+  control/dispel, death/revive, phase transition.
+- Проверять event semantics (source/target/owner/payload), а не только урон.
+- Regression обязан падать на старом коде.
+- Не выдавать «implemented» за «verified».
