@@ -14,7 +14,7 @@ import { KITS, KIT_PATH, defaultEidolonFor } from '../core/kits'
 import type { TeamSpec } from '../core/battle'
 import { resolveLevels, EIDOLON_LV, LEVEL_CAPS } from '../core/battle'
 import type { AbilityLevels } from '../core/entities/Unit'
-import { EIDOLON_ICONS } from './iconManifest'
+import { EIDOLON_ICONS, EX_EIDOLON_ICONS } from './iconManifest'
 import { el, fillSelect, STAT_LABELS } from './dom'
 import { relicOptions, planarOptions, signatureCone, starterGear } from '../core/gearOrder'
 import { LIGHT_CONES } from '../core/gear'
@@ -43,14 +43,44 @@ const KIT_TO_EIDOLON_NAME: Record<string, string> = {
   'm7h_e2_shield': 'March 7th • The Hunt',
   'mortenax_blade': 'Mortenax',
   'rin': 'Rin Tohsaka',
-  'hn_respen': 'Himeko Nova',
+  'himeko_nova': 'Himeko Nova',
   'aw_e1': 'Aventurine • Waveflair',
   'rsu_tech_dmg': 'Robin • Summeretto',
 }
 
+/** Manifest keys differ from kit display names by punctuation (`Himeko • Nova` vs
+ *  `Himeko Nova`, `Mortenax Blade` vs `Mortenax`). Match exact first, then punctuation-
+ *  insensitive so a renamed kit does not silently lose its eidolon art. */
+function manifestKey<T>(name: string, table: Record<string, T>): string | undefined {
+  if (table[name] !== undefined) return name
+  const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
+  const target = norm(name)
+  return Object.keys(table).find(key => norm(key) === target)
+}
+
+/** `#` and `%` in manifest paths are URL delimiters; encode each path segment. */
+function encodeIconPath(url: string): string {
+  return url.split('/').map((segment, i) => i === 0 ? segment : encodeURIComponent(segment)).join('/')
+}
+
+function eidolonCharacterName(kitId: string): string {
+  return KIT_TO_EIDOLON_NAME[kitId] ?? KITS.find(k => k.id === kitId)?.name ?? ''
+}
+
 function getEidolonIcon(kitId: string, eidolonNum: number): string | undefined {
-  const charName = KIT_TO_EIDOLON_NAME[kitId] ?? KITS.find(k => k.id === kitId)?.name ?? ''
-  return charName ? EIDOLON_ICONS[charName]?.[eidolonNum - 1] : undefined
+  const charName = eidolonCharacterName(kitId)
+  if (!charName) return undefined
+  const key = manifestKey(charName, EIDOLON_ICONS)
+  const url = key ? EIDOLON_ICONS[key]?.[eidolonNum - 1] : undefined
+  return url ? encodeIconPath(url) : undefined
+}
+
+function getExEidolonIcon(kitId: string): string | undefined {
+  const charName = eidolonCharacterName(kitId)
+  if (!charName) return undefined
+  const key = manifestKey(charName, EX_EIDOLON_ICONS)
+  const url = key ? EX_EIDOLON_ICONS[key]?.[0] : undefined
+  return url ? encodeIconPath(url) : undefined
 }
 
 // Compute current level caps based on eidolon (base cap + eidolon bonuses up to current eidolon)
@@ -361,6 +391,15 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         const iconUrl = getEidolonIcon(row.kitId ?? '', e)
         if (iconUrl) img.src = iconUrl
         iconWrap.append(img)
+      } else {
+        const exIcon = getExEidolonIcon(row.kitId ?? '')
+        if (exIcon) {
+          const img = document.createElement('img')
+          img.className = 'eidolonImg'
+          img.alt = ''
+          img.src = exIcon
+          iconWrap.append(img)
+        }
       }
       const textWrap = el('span', 'eidolonText')
       textWrap.textContent = e === 7 ? 'EX' : `E${e}`

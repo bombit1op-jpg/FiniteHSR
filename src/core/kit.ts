@@ -511,6 +511,9 @@ export interface KitDef {
    *  (SD/Newbud/Coreflame/Aureus/Recollection/MMR); no ENERGY_LOSS, no +5 refund, but
    *  onAfterUlt/onAllyUlt hooks still fire. */
   ultConsumption?: 'energy' | 'none'
+  /** UI/log mirror of the resource that gates the Ultimate for non-Energy kits. The engine owns
+   *  the values (no UI-side re-derivation); snapshots copy this into the unit state. */
+  ultResource?: (sim: SimApi, u: Unit, ctx: KitRuntime) => { label: string; value: number; max: number } | undefined
   /** choose basic/skill/ult AFTER ult opportunity was handled */
   decide(sim: SimApi, u: Unit, ctx: KitRuntime): Action
   /** Mortenax Blade A0: withhold the Ult at full Energy to bank the 80 overflow Energy pool
@@ -528,6 +531,9 @@ export interface KitDef {
   onStart?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   onTurnStart?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   onKill?(sim: SimApi, u: Unit, victim: Unit, ctx: KitRuntime): void
+  /** Killing-blow interception (Khaslana 140805): return true to cancel the death. Called before
+   *  the unit is marked dead, so the kit can restore HP / launch a death-triggered action. */
+  onLethal?(sim: SimApi, u: Unit, killer: Unit, ctx: KitRuntime): boolean
   onTurnEnd?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   /** Firefly: Complete Combustion countdown expired */
   onCcEnd?(sim: SimApi, u: Unit, ctx: KitRuntime): void
@@ -644,6 +650,9 @@ export interface KitDef {
   /** When an ally character regenerates Energy: `amount` is pre-cap regen after ERR,
    *  `gained` is the actual Energy added. Fires for ALL kits. */
   onAllyEnergy?(sim: SimApi, unit: Unit, amount: number, gained: number, ctx: KitRuntime): void
+  /** Energy-less kit received an Energy Regeneration effect (Phainon A2 → Coreflame). The normal
+   *  `onAllyEnergy` hook never sees these units because `gainEnergy` has no bar to fill. */
+  onEnergyRegenReceived?(sim: SimApi, unit: Unit, amount: number, ctx: KitRuntime): void
   /** When a unit gains Certified Banger (fires for ALL kits; Evanescia CB<->Energy exchange) */
   onCbGain?(sim: SimApi, gainer: Unit, pts: number, ctx: KitRuntime): void
   /** When a unit's Certified Banger state expires (fires for ALL kits; Evanescia A6 conversion) */

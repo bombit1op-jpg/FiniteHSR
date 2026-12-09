@@ -28,9 +28,11 @@ function blastTargets(sim: SimApi, u: Unit, primary: Unit): Unit[] {
 /** Thrill offsets Sparxie's Skill Point consumption (consuming Thrill counts as consuming SP). */
 function spendSpWithThrill(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
   const thrill = (rt.thrill as number) ?? 0
+  const before = sim.sp()
   if (thrill > 0) {
     rt.thrill = thrill - 1
     sim.spendEquivalentSp(1, 'Thrill')
+    sim.log(`${u.name} spends 1 SP from Thrill (Thrill ${rt.thrill}, SP pool ${before}→${sim.sp()})`)
     // E2 #AudienceKnows: each Thrill consumed → CRIT DMG +10% for 2 turns, up to 4 stacks
     if (((rt.eidolon as number) ?? 0) >= 2) {
       const st = Math.min(4, ((rt.sparxieE2 as number) ?? 0) + 1)
@@ -40,7 +42,9 @@ function spendSpWithThrill(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
     }
     return true
   }
-  return sim.spendSp(1)
+  const ok = sim.spendSp(1)
+  if (ok) sim.log(`${u.name} spends 1 Skill Point (SP ${before}→${sim.sp()})`)
+  return ok
 }
 
 /** Effective SP available to Sparxie = pool + Thrill banks. */
@@ -1726,6 +1730,10 @@ export const silverWolfLv999Kit: KitDef = {
     return !r.swGod && mmrOf(r) >= mult(PID_silver_wolf_lv999, 'talent', levelsOf(ctx).talent)
   } },
   ultConsumption: 'none',
+  ultResource: (sim, u, ctx) => {
+    const r = rt_silver_wolf_lv999(sim, u)
+    return { label: 'Hidden MMR', value: mmrOf(r), max: mult(PID_silver_wolf_lv999, 'talent', levelsOf(ctx).talent) }
+  },
   base: { ...PROG.silver_wolf_lv999.base, level: 80, critRate: 0.05, critDmg: 0.5 },
 
   technique: {

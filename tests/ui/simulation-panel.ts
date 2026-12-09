@@ -219,6 +219,9 @@ export default async () => {
   await mechRunBtn.onclick?.call(mechRunBtn, undefined as unknown as PointerEvent)
   const counterChipTitles = [...mechHost.querySelectorAll<HTMLElement>('.simActionStateChip.counter')]
     .map(n => n.title)
+  const vitalsRows = [...mechHost.querySelectorAll<HTMLElement>('.simActionVitalsRow')]
+  const vitalLabelTexts = vitalsRows.flatMap(row => [...row.querySelectorAll<HTMLElement>('.simVitalLabel')]).map(n => n.textContent ?? '')
+  const stateStripBesideVitals = vitalsRows.some(row => !!row.querySelector('.simActionVitals') && !!row.querySelector('.simActionStateStrip'))
   const mechCards = [...mechHost.querySelectorAll<HTMLElement>('.simCombatActionCard')]
   const mechFuaCard = mechCards.find(c => /Ashveil|Mortenax/.test(c.textContent ?? '')) ?? mechCards[0]
   mechFuaCard?.click()
@@ -805,6 +808,8 @@ export default async () => {
     raw('hit rows omit damage breakdown', uiHost.querySelectorAll('.simInspectorHitBreakdown').length === 0, `breakdowns=${uiHost.querySelectorAll('.simInspectorHitBreakdown').length}`),
     raw('action inspector omits duplicated metadata grid', actionTabGridCount === 0, `grids=${actionTabGridCount}`),
     raw('action cards show runtime mechanic counters', counterChipTitles.some(title => /Charge to FUA|FUA Charge/.test(title)), counterChipTitles.slice(0, 12).join(' | ')),
+    raw('state chips sit inside the vitals row', stateStripBesideVitals, `rows=${vitalsRows.length}`),
+    raw('non-energy Ultimate bar shows the real gauge', vitalLabelTexts.includes('Flying Aureus'), vitalLabelTexts.join('|')),
     raw('action inspector exposes ally and enemy effect sub-tabs', sideTabs.includes('Союзники') && sideTabs.includes('Враги'), sideTabs.join('|')),
     raw('unit click lists effects with source and duration', selectedEffectTiles.length > 0 && /Источник:/.test(selectedEffectText), `${selectedEffectTiles.length} tiles :: ${selectedEffectText.slice(0, 220)}`),
     raw('battle log shows HP energy and OD vitals', charVitalLabels.join(',') === 'HP,EN,ОД', charVitalLabels.join(',') || 'none'),

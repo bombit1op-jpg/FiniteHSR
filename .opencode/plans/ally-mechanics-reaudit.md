@@ -67,6 +67,24 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **C70 Phainon recheck (raw 140804/140805/140807 + ranks 1-6)**.
+  Fixed: E1 SPD inheritance was hardcoded to 66% (now 66% + 1.5% per enemy
+  defeated, cap 84%); A2 "Bide in Flames" never gained Coreflame from a
+  teammate's Energy Regeneration because `gainEnergy` returns early for
+  `maxEnergy=0` (new `onEnergyRegenReceived` hook); Stardeath Verdict ignored the
+  raw #5 cap (11.7 / 0.45 = 26 instances at L10; 7 Scourge no longer rolls 28);
+  the final hit ignored the 12.5%-per-remaining-turn reduction; and Khaslana had
+  no killing-blow survival (new generic `onLethal` hook: restore 25%, final hit,
+  end transformation). Regression `phainon.ts` 10/10.
+- 2026-12-09 - **Eidolon icons**. Manifest lookup now matches punctuation-
+  insensitive names (`Himeko • Nova` -> `Himeko Nova`) and URL-encodes path
+  segments, so Sparxie's `#` filenames finally load. The EX slot (E7) now shows
+  `EX_EIDOLON_ICONS` for Acheron / DHIL / Jing Yuan. UI party checks +3.
+- 2026-12-09 - **Action card state strip**. Buff/debuff/DoT/control/counter
+  chips sit to the RIGHT of the HP/EN/OD bars (not below), with 22px icons and
+  larger counters. For non-Energy Ultimates the EN bar is replaced by the real
+  gauge from `KitDef.ultResource`: Coreflame, Hidden MMR, Flying Aureus,
+  Slashed Dream, Newbud, Recollection.
 - 2026-12-09 - **Combat-log attribution**. Mixed-source actions now render
   damage as `amount element (source)`; a generic summon `ability` card uses its
   first damage label (`Souldragon FUA`, not `ability`). This makes the
@@ -312,7 +330,7 @@ Update the status column only after the protocol's exit criteria are met.
 | C67 | Anaxa | Erudition/Wind | 1 | core rechecked 2026-12-08 |
 | C68 | Cipher | Nihility/Quantum | 1 | core rechecked 2026-12-08 |
 | C69 | Castorice | Remembrance/Quantum | 1 | core rechecked 2026-12-08 |
-| C70 | Phainon | Destruction/Physical | 1 | core rechecked 2026-12-08 |
+| C70 | Phainon | Destruction/Physical | 1 | rechecked 2026-12-09 |
 | C71 | Hyacine | Remembrance/Wind | 1 | core rechecked 2026-12-08 |
 | C72 | Hysilens | Nihility/Physical | 1 | core rechecked 2026-12-08 |
 | C73 | Cerydra | Harmony/Wind | 1 | core rechecked 2026-12-08 |

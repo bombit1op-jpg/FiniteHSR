@@ -790,6 +790,7 @@ export const feixiaoKit: KitDef = {
   ultActivation: { kind: 'ready', check: (sim, u) =>
     ((sim.rt(u) as FxRt).aureus ?? 0) >= AUREUS_ULT_COST && sim.livingEnemiesOf(u).length > 0 },
   ultConsumption: 'none',
+  ultResource: (sim, u) => ({ label: 'Flying Aureus', value: (sim.rt(u) as FxRt).aureus ?? 0, max: AUREUS_ULT_COST }),
   base: { ...PROG.feixiao.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Hunt' },
   // 122007 "Stormborn": after entering battle, +1 Flying Aureus; then at the start of each wave,
   // AoE 200% ATK Wind DMG (guaranteed CRIT), +100% per additional enemy, cap 1000%. attack Technique.

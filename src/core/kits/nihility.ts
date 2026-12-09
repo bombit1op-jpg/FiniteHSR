@@ -2270,6 +2270,7 @@ export const acheronKit: KitDef = {
   // canon (Energy.md): Acheron does not use the Energy system; Slashed Dream is rt.sd.
   ultActivation: { kind: 'ready', check: (sim, u) => sdOf(sim, u) >= SD_MAX && sim.livingEnemiesOf(u).length > 0 },
   ultConsumption: 'none',
+  ultResource: (sim, u) => ({ label: 'Slashed Dream', value: sdOf(sim, u), max: SD_MAX }),
   base: { ...PROG.acheron.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Nihility' },
   // 130807 "Quadrivalent Ascendance": at the start of each wave, deals Lightning DMG equal to 200%
   // of Acheron's ATK to all enemies, reducing Toughness regardless of Weakness. attack Technique.

@@ -1507,7 +1507,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         .reduce((sum, change) => sum + change.delta, 0)
       const vitals = el('div', 'simActionVitals')
       if (labels.has('HP')) vitals.append(vitalBar('HP', snap.hp, snap.maxHp, '#4ade80', shield > 0 ? floorDisplay(shield).toLocaleString() : undefined))
-      if (labels.has('EN')) vitals.append(vitalBar('EN', snap.energy, snap.maxEnergy, '#60a5fa', undefined, formatEnergyDelta(energyDelta), 'simActionEnergyDelta'))
+      if (snap.ultResource) {
+        vitals.append(vitalBar(snap.ultResource.label, snap.ultResource.value, snap.ultResource.max, '#c084fc'))
+      } else if (labels.has('EN')) {
+        vitals.append(vitalBar('EN', snap.energy, snap.maxEnergy, '#60a5fa', undefined, formatEnergyDelta(energyDelta), 'simActionEnergyDelta'))
+      }
       if (labels.has('ОД')) vitals.append(vitalBar('ОД', teamSnapshot?.sp ?? 0, teamSnapshot?.maxSp ?? 5, '#f2c94c', undefined, `${formatSpDelta(action.spDelta)} ОД`, 'simActionSpDelta', undefined, teamSnapshot?.maxSp ?? 5))
       if (snap.side === 'enemy' && snap.maxToughness > 0) {
         const tough = vitalBar('Tgh', snap.toughness, snap.maxToughness, '#c9a7ff', undefined, undefined, undefined, weaknessIcons(snap))
@@ -1577,7 +1581,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const chip = el('span', 'simActionStateChip counter')
         chip.title = `${meta.label}: ${value}${max ? ` / ${max}` : ''}`
         chip.append(iconNode(meta.icon, meta.label, {
-          cls: 'simActionStateIcon', size: 16, fit: 'contain',
+          cls: 'simActionStateIcon', size: 20, fit: 'contain',
           fallbackText: safeInitial(meta.label), tint: '#f2c94c', title: chip.title,
         }))
         const text = el('span', 'simActionStateValue')
@@ -1599,7 +1603,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       })
       const chip = el('span', `simActionStateChip ${kind}`)
       chip.append(iconNode(icon, name, {
-        cls: 'simActionStateIcon', size: 16, fit: 'contain',
+        cls: 'simActionStateIcon', size: 20, fit: 'contain',
         fallbackText: safeInitial(name), tint: kind === 'debuff' || kind === 'dot' || kind === 'control' ? '#ff9d9d' : '#7fb3ff', title: name,
       }))
       const stacks = Number(effect.stacks ?? 1)
@@ -1633,6 +1637,19 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         for (const effect of list) strip.append(snapshotEffectChip(effect, kind, sim))
       }
       for (const chip of runtimeCounterChips(unit, sim)) strip.append(chip)
+      const cb = Number(unit.cb ?? 0)
+      if (cb > 0) {
+        const chip = el('span', 'simActionStateChip counter')
+        chip.title = `Certified Banger: ${cb}`
+        chip.append(iconNode(effectIconUrl('Certified Banger'), 'Certified Banger', {
+          cls: 'simActionStateIcon', size: 20, fit: 'contain',
+          fallbackText: 'CB', tint: '#f2c94c', title: chip.title,
+        }))
+        const text = el('span', 'simActionStateValue')
+        text.textContent = `CB ${cb}`
+        chip.append(text)
+        strip.append(chip)
+      }
       return strip.childElementCount > 0 ? strip : undefined
     }
 
@@ -1706,9 +1723,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       sourceName.textContent = attributed.length ? attributed.map(entry => entry.name).join(' + ') : action.sourceName
       sourceInfo.append(sourceName)
       const vitals = createActionVitals(action, sourceUnit)
-      if (vitals) sourceInfo.append(vitals)
       const stateStrip = createActionStateStrip(action, sim)
-      if (stateStrip) sourceInfo.append(stateStrip)
+      if (vitals || stateStrip) {
+        const vitalsRow = el('div', 'simActionVitalsRow')
+        if (vitals) vitalsRow.append(vitals)
+        if (stateStrip) vitalsRow.append(stateStrip)
+        sourceInfo.append(vitalsRow)
+      }
       sourceDiv.append(sourceInfo)
 
       const targetsDiv = renderActionTargets(action, sim)
@@ -1817,6 +1838,12 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ].filter(effect => !isNeutralEffect(effect))
       effectsSpan.textContent = `${visibleEffects.length} эфф.`
       summary.append(damageGroup, hitsSpan, effectsSpan)
+      if (isAha) {
+        const pool = action.afterSnapshot?.punchline ?? action.beforeSnapshot?.punchline ?? 0
+        const punchlineSpan = el('span', 'simActionPunchline')
+        punchlineSpan.textContent = `Punchline: ${pool}`
+        summary.append(punchlineSpan)
+      }
       if (totalShieldDamage > 0) {
         const shieldSpan = el('span', 'simActionShieldDamage')
         shieldSpan.textContent = `${totalShieldDamage.toLocaleString()} по щиту`
@@ -2022,6 +2049,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const stats: Array<[string, string, string]> = [
           ...(labels.has('HP') ? [['hp', 'HP', `${unit.hp.toLocaleString()} / ${unit.maxHp.toLocaleString()}`] as [string, string, string]] : []),
           ...(labels.has('EN') ? [['energyMax', 'Energy', `${unit.energy.toLocaleString()} / ${unit.maxEnergy.toLocaleString()}`] as [string, string, string]] : []),
+          ...(unit.ultResource ? [['energyMax', unit.ultResource.label, `${unit.ultResource.value.toLocaleString()} / ${unit.ultResource.max.toLocaleString()}`] as [string, string, string]] : []),
           ['atk', 'ATK', unit.atk.toLocaleString()],
           ['def', 'DEF', unit.def.toLocaleString()],
           ['spd', 'SPD', unit.spd.toFixed(1)],

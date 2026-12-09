@@ -178,6 +178,8 @@ export default async () => {
   cases.push(raw('EX toggle stays independent from E0', pStore.active?.slots.find(s => s.id === 'r1')?.eidolon === 0 && pStore.active?.slots.find(s => s.id === 'r1')?.ex === true))
   cases.push(raw('EX toggle displays E0 EX', (cardA.querySelector('.eidolonDisplay') as HTMLElement).textContent === 'E0 EX'))
   cases.push(raw('EX toggle leaves E1 inactive', !(cardA.querySelector('.eidolon[data-eidolon="1"]') as HTMLElement).classList.contains('active')))
+  const exImg = exA.querySelector('img') as HTMLImageElement | null
+  cases.push(raw('EX button shows its EX eidolon art', !!exImg && /Jing%20Yuan\/EX1_/.test(exImg.getAttribute('src') ?? ''), exImg?.getAttribute('src') ?? 'none'))
   pStore.patchSlot('r1', { ex: false })
   pHandle.render()
   for (const kitId of ['acheron', 'danhengil']) {
@@ -186,6 +188,17 @@ export default async () => {
     const card = host.querySelectorAll('.partyCard')[1] as HTMLElement
     const ex = card.querySelector('.eidolon[data-eidolon="7"]') as HTMLButtonElement
     cases.push(raw(`${kitId} card exposes EX`, !!ex && ex.style.display !== 'none' && ex.textContent.includes('EX')))
+  }
+  for (const [kitId, marker] of [
+    ['sparxie', 'Sparxie/'],
+    ['himeko_nova', 'Himeko%20Nova/'],
+  ] as const) {
+    pStore.patchSlot('r2', { kitId, ex: false })
+    pHandle.render()
+    const card = host.querySelectorAll('.partyCard')[1] as HTMLElement
+    const icon = card.querySelector('.eidolon[data-eidolon="1"] img') as HTMLImageElement | null
+    const src = icon?.getAttribute('src') ?? ''
+    cases.push(raw(`${kitId} E1 eidolon icon resolves`, src.includes(marker), src))
   }
   pStore.patchSlot('r2', { kitId: 'tingyun', ex: false })
   pHandle.render()

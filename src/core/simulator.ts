@@ -461,6 +461,11 @@ cfg: SimConfig
   ultConsumptionOf(u: Unit): 'energy' | 'none' | undefined {
     return u.kitId ? this.kits.get(u.kitId)?.ultConsumption : undefined
   }
+  /** non-Energy Ultimate gauge (SD/Newbud/Coreflame/Aureus/Recollection/MMR) for logs/snapshots */
+  ultResourceOf(u: Unit): { label: string; value: number; max: number } | undefined {
+    const kit = u.kitId ? this.kits.get(u.kitId) : undefined
+    return kit?.ultResource?.(this, u, this.rt(u))
+  }
   /** §17 schedule a countdown entity owned by `owner` (see combat/Scheduled) */
   scheduleCountdown(owner: Unit, spec: CountdownSpec): Unit {
     const t = makeCountdown(spec)

@@ -385,7 +385,8 @@ const p = this.turnPrologue(u)
       parts.push(`DoT:${d.kind}${(d.stacks ?? 1) > 1 ? `×${d.stacks}` : ''} ${d.turns}t`)
     }
     const rt = runtimeString(this.s.rt(u))
-    return ` ${stats} B:${nb} D:${nd}${rt ? ' R:{' + rt + '}' : ''}${parts.length ? ' | ' + parts.join(', ') : ''}`
+    const joy = isElation(this.s, u) ? ` CB:${this.s.cbOf(u)} P:${this.s.punchline}` : ''
+    return ` ${stats} B:${nb} D:${nd}${joy}${rt ? ' R:{' + rt + '}' : ''}${parts.length ? ' | ' + parts.join(', ') : ''}`
   }
 
   /** the target an ally-targeting Skill actually hit: the ability target the kit recorded via
@@ -713,7 +714,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       .sort((x, y) => elationParticipantId(x.kitId) - elationParticipantId(y.kitId))
     const fixed = this.s.ahaFixedP
     const pool = fixed ?? this.s.punchline
-    this.s.log(`>>> Aha [AHA INSTANT] SPD:${Math.round(eff(a).spd * 10) / 10}${this.stateSuffix(a)}`)
+    this.s.log(`>>> Aha [AHA INSTANT] Punchline:${pool}${fixed !== undefined ? ' (fixed)' : ''} SPD:${Math.round(eff(a).spd * 10) / 10}${this.stateSuffix(a)}`)
     this.s.logger.turnStart('Aha', 'aha_instant', { punchline: pool, fixed: fixed ?? null, users: users.map(u => u.name), userIds: users.map(u => u.id) }, a.id)
     for (const u of users) this.ahaDispel(a, u)
     this.s.fireAhaInstant()

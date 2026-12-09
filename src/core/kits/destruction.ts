@@ -1103,6 +1103,8 @@ interface PhainonRt extends KitRuntime {
   ssAwaited?: number
   ssStacks?: number
   extraLeft?: number
+  /** E1: enemies defeated this battle — SPD inheritance 66% +1.5% each, cap 84% */
+  kills?: number
 }
 
 function khaslanaOf(sim: SimApi, u: Unit): Unit | undefined {
@@ -1219,6 +1221,7 @@ function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime):
   rt.ssActive = false
   rt.ssAwaited = 0
   sim.removeBuff(kh, 'ph_ss')
+  khaslanaHeal(sim, kh) // Talent: after using an attack, restore 20% Max HP
   sim.log(`Khaslana: Soulscorch Counter (${stacks} SS ×${factor.toFixed(2)})`)
 }
 
@@ -1231,7 +1234,10 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   const sc = Math.max(0, rt.scourge ?? 0)
   rt.scourge = 0
   const per = mult('phainon', 'mem_verdict_a2', lv.skill)
-  const instances = sc * mult('phainon', 'mem_verdict_a3', lv.skill)
+  // Raw skill #5: the per-Scourge random-instance total is capped (11.7 / 0.45 = 26 at L10).
+  const capMul = mult('phainon', 'mem_verdict', lv.skill) * 2.6
+  const maxInstances = per > 0 ? Math.floor(capMul / per) : 0
+  const instances = Math.min(sc * mult('phainon', 'mem_verdict_a3', lv.skill), maxInstances)
   let total = sim.hitRandom(kh, instances, { type: 'skill', elem: 'Physical', mult: per, label: 'Stardeath Verdict (hits)' })
   if (sc >= mult('phainon', 'mem_verdict_a4', lv.skill)) {
     const targets = sim.livingEnemiesOf(owner)
@@ -1252,14 +1258,17 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   sim.log(`Khaslana: Stardeath Verdict (${sc} Scourge → ${instances} hits)`)
 }
 
-/** Final hit of the transformation: Physical Ult DMG distributed evenly across all enemies. */
-function finalHit(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
+/** Final hit of the transformation: Physical Ult DMG distributed evenly across all enemies.
+ *  Raw 140805: the multiplier drops by 12.5% of its base per remaining Khaslana extra turn
+ *  (only reachable through the killing-blow path; the normal 8th turn has none left). */
+function finalHit(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime, remainingTurns = 0): void {
   const lv = levelsOf(ctx)
   const nEn = Math.max(1, sim.livingEnemiesOf(owner).length)
-  const per = mult('phainon', 'ult', lv.ult) / nEn
+  const scale = Math.max(0, 1 - 0.125 * Math.max(0, remainingTurns))
+  const per = mult('phainon', 'ult', lv.ult) / nEn * scale
   for (const e of sim.livingEnemiesOf(owner))
     sim.hit(kh, e, { type: 'ult', elem: 'Physical', mult: per, toughDmg: 30, label: 'Final: Let There Be Light' })
-  sim.log(`Khaslana: Final Ult hit (${per.toFixed(2)}% ATK × ${nEn} enemies)`)
+  sim.log(`Khaslana: Final Ult hit (${per.toFixed(2)}% ATK × ${nEn} enemies${scale < 1 ? `, ×${scale.toFixed(3)} remaining turns` : ''})`)
 }
 
 function khaslanaHeal(sim: SimApi, kh: Unit): void {
@@ -1293,6 +1302,7 @@ export const phainonKit: KitDef = {
     return rt.coreflame! >= COREFLAME_CAP && !khaslanaOf(sim, u) && sim.livingEnemiesOf(u).length > 0
   } },
   ultConsumption: 'none',
+  ultResource: (sim, u) => ({ label: 'Coreflame', value: Math.round(gains(sim, u).coreflame ?? 0), max: COREFLAME_CAP }),
   base: { ...PROG.phainon.base, level: 80, critRate: 0.05, critDmg: 0.5 },
   // 140807 "Beginning of the End": allies +25 Energy and Phainon +2 Scourge +1 SP on entry, then
   // AoE 200% ATK Physical at the start of each wave. (Scourge is a Khaslana-form resource, not held
@@ -1314,9 +1324,25 @@ export const phainonKit: KitDef = {
   },
   onStart(sim, u, ctx) {
     gains(sim, u).coreflame = 0
+    gains(sim, u).kills = 0
     const eid = (ctx.eidolon as number) ?? 0
     gainCoreflame(sim, u, 1 + (eid >= 6 ? 6 : 0), ctx) // A1: battle start +1; E6 +6
     atkSurge(sim, u) // A3: entering combat → +50% ATK
+  },
+  // E1 "Fire and Light Bind Virtue and Vice": every enemy defeated this battle raises Khaslana's
+  // inherited SPD by 1.5% (base 66%, cap 84%). onKill fires for Phainon's own kills; onAllyKill
+  // covers kills by teammates (the raw says "for every enemy target defeated", not only his).
+  onKill(sim, u) {
+    const rt = gains(sim, u)
+    rt.kills = (rt.kills ?? 0) + 1
+  },
+  onAllyKill(sim, _killer, _victim, ctx) {
+    void ctx
+    const u = unitOfKit(sim, 'phainon')
+    if (u) {
+      const rt = gains(sim, u)
+      rt.kills = (rt.kills ?? 0) + 1
+    }
   },
   // A2 "Undying Resolve": receiving healing from a teammate → +45% DMG for 4 turns
   // (Phainon has no self-heal, so any heal on him is from a teammate; shield half now real
@@ -1334,6 +1360,28 @@ export const phainonKit: KitDef = {
   // 140804: an enemy targeting Phainon with an attack → +1 Coreflame, no CD buff
   onAllyHit(sim, _attacker, target, _dmg, ctx) {
     pyric(sim, target, ctx, false)
+  },
+  // A2 "Bide in Flames": receiving Energy Regeneration from a TEAMMATE's ability → +1 Coreflame.
+  // Phainon has no Energy bar, so this is the energy-less regen hook; `currentActor` is the source.
+  onEnergyRegenReceived(sim, u, amount, ctx) {
+    if (amount <= 0) return
+    const src = sim.currentActor
+    if (!src || src.id === u.id || src.side !== 'ally' || src.kind !== 'char') return
+    gainCoreflame(sim, u, 1, ctx)
+  },
+  // Khaslana Talent: a killing blow does not knock him down — restore 25% Max HP, immediately
+  // launch the final hit (reduced by the remaining extra turns), then end the transformation.
+  onLethal(sim, u, _killer, ctx) {
+    if (u.kind !== 'transformed' || !u.id.startsWith('kh_')) return false
+    const owner = unitOfKit(sim, 'phainon')
+    if (!owner) return false
+    const rt = gains(sim, owner)
+    sim.heal(u, u.maxHp * 0.25, u)
+    sim.log(`Khaslana survives the killing blow (25% HP, ${rt.extraLeft ?? 0} extra turns left) → final hit`)
+    finalHit(sim, u, owner, ctx, Math.max(0, rt.extraLeft ?? 0))
+    clearTerritory(sim, owner, ctx)
+    sim.unregisterUnit(u.id)
+    return true
   },
   // 140809: enemies acting during Soulscorch stack +1 each; when all advanced enemies have
   // finished, the Counter fires (see soulscorchCounter)
@@ -1413,7 +1461,7 @@ export const phainonKit: KitDef = {
       sim.removeBuff(u, 'ph_thp')
       sim.addBuff(u, { id: 'ph_tatk', name: 'He Who Bears the World Must Burn', mods: [{ stat: 'atkPct', value: mult('phainon', 'mem_talent', lv.talent) }] })
       sim.addBuff(u, { id: 'ph_thp', name: 'He Who Bears the World Must Burn', mods: [{ stat: 'hpPct', value: mult('phainon', 'mem_talent_a5', lv.talent) }] })
-      const ratio = eid >= 1 ? Math.min(0.84, 0.66 + 0.015 * 0) : 0.60 // E1: scaled by kills (0 here)
+      const ratio = eid >= 1 ? Math.min(0.84, 0.66 + 0.015 * (rt.kills ?? 0)) : 0.60 // E1: +1.5% per kill
       const khHp = Math.round(eff(u).hp)
       const kh: Unit = {
         id: `kh_${u.id}`, name: 'Khaslana', side: 'ally', kind: 'transformed', elem: 'Physical',
@@ -1425,6 +1473,8 @@ export const phainonKit: KitDef = {
       const krt = sim.rt(kh) as { ownerId?: string }
       krt.ownerId = u.id
       if (eid >= 2) sim.addBuff(kh, { id: 'ph_e2_pen', name: 'Bide in Flames', mods: [{ stat: 'resPen:Physical', value: 0.20 }], turns: Infinity })
+      // Talent: Khaslana is immune to Crowd Control debuffs.
+      sim.addBuff(kh, { id: 'ph_kh_cc', name: 'Khaslana (CC Immunity)', mods: [{ stat: 'controlRes', value: 1 }], turns: Infinity })
       sim.registerUnit(kh)
       sim.advance(kh, 1.0)
       khaslanaHeal(sim, kh)

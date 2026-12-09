@@ -109,6 +109,10 @@ export class Lifecycle {
 
   kill(killer: Unit, victim: Unit, blow?: DmgType): void {
     if (victim.dead) return
+    // Lethal-blow interception BEFORE the death is finalised (Khaslana 140805 "will not get
+    // knocked down"): the kit restores HP / runs its final action and cancels the kill.
+    const lethalKit = victim.kitId ? this.s.kits.get(victim.kitId) : undefined
+    if (lethalKit?.onLethal?.(this.s, victim, killer, this.s.rt(victim))) return
     victim.dead = true
     victim.hp = 0
     victim.buffs = []

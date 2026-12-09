@@ -210,6 +210,8 @@ export interface StateSnapshot {
   time: number
   sp: number
   maxSp: number
+  /** shared Elation Punchline pool at snapshot time */
+  punchline?: number
   units: Record<string, {
     id: string
     name: string
@@ -246,6 +248,10 @@ export interface StateSnapshot {
     rank?: string
     weaknesses?: string[]
     resistances?: Record<string, number>
+    /** non-Energy Ultimate gauge, when the kit declares one (SD/Newbud/Coreflame/...) */
+    ultResource?: { label: string; value: number; max: number }
+    /** current certified Banger (Elation cached Punchline) */
+    cb?: number
     runtime?: Record<string, unknown>
   }>
 }
@@ -807,13 +813,17 @@ units[u.id] = {
         rank: u.rank,
         weaknesses: u.weaknesses,
         resistances: u.res,
+        ultResource: this.sim.ultResourceOf(u),
+        cb: this.sim.cbOf(u),
         runtime,
       }
     }
     const s: StateSnapshot = {
       snapshotId,
       turn: this.turnNo, actionId: this.actNo, time: this.sim.avElapsed,
-      sp: this.sim.sp(), maxSp: this.sim.maxSp, units,
+      sp: this.sim.sp(), maxSp: this.sim.maxSp,
+      punchline: this.sim.punchline,
+      units,
     }
     // diff() stores `next` as the new baseline, so it must run BEFORE this snapshot is published
     const changes = this.debug >= 6 ? this.diff(s) : (this.lastSnapshot = s, [] as string[])

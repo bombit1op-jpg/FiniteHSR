@@ -94,7 +94,13 @@ export class ResourceSystem {
 
   /** ERR from buffs multiplies flat regen */
   gainEnergy(u: Unit, base: number, reason?: string): void {
-    if (u.maxEnergy <= 0) return
+    if (u.maxEnergy <= 0) {
+      // Energy-less kits still SEE the regen effect (Phainon A2 → +1 Coreflame); the normal
+      // onAllyEnergy hook is skipped because there is no bar to fill.
+      const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
+      kit?.onEnergyRegenReceived?.(this.s, u, base, this.s.rt(u))
+      return
+    }
     const err = buffVal(u, 'err')
     const amount = base * (1 + err)
     const wasFull = u.energy >= u.maxEnergy

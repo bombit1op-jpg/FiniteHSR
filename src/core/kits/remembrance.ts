@@ -1181,6 +1181,7 @@ export const castoriceKit: KitDef = {
     return (rt.newbud ?? 0) >= MAX_NEWBUD && sim.livingEnemiesOf(u).length > 0
   } },
   ultConsumption: 'none',
+  ultResource: (sim, u) => ({ label: 'Newbud', value: Math.round((sim.rt(u) as { newbud?: number }).newbud ?? 0), max: MAX_NEWBUD }),
   base: { ...PROG.castorice.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Remembrance' },
   technique: {
     name: "Wail, Death's Herald",
@@ -2187,6 +2188,10 @@ export const cyreneKit: KitDef = {
     return rec >= (rt.cyRipples === true ? ULT_COST : ULT_REQ)
   } },
   ultConsumption: 'none',
+  ultResource: (sim, u) => {
+    const rt = sim.rt(u) as { cyRipples?: boolean; cyRec?: number }
+    return { label: 'Recollection', value: rt.cyRec ?? 0, max: rt.cyRipples === true ? ULT_COST : ULT_REQ }
+  },
   base: { ...PROG.cyrene.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Remembrance' },
   onStart(sim, u, ctx) {
     if (u.kind !== 'char') return
