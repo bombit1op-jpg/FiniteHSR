@@ -2955,6 +2955,10 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
 - **E1 / A6 field checks**: both read "while Ashveil is on the field" but persisted
   after her defeat. `onUnitDeath` now removes `ash_e1` from enemies and
   `ash_first_fang` from allies.
+- **Log action grouping**: the triggered Talent FUA now opens its own
+  follow-up action (`followUp`/`endFollowUpAttack`), so a Souldragon-triggered
+  Ashveil FUA and the Souldragon's own FUA are separate cards instead of one
+  joint action. `tests/regression/action-grouping.ts` pins it.
 
 ### Remaining gaps
 
@@ -3504,3 +3508,10 @@ Paradise/Revel in Raging Tides/Sift Through Gilded Dreams. Engine:
 The Basic 4-hit split, Fervor checkpoints (10/20/30; E1/E2 40/50), Talent
 per-attack Fervor/Punchline, CB-gated Skill/Ult Elation, and "All In!" Aha
 enhancement are covered. No new mismatch found.
+
+### 2026-12-09 log grouping
+
+- In a real Aha Instant turn, the solo-Elation Elation Skill no longer opens a
+  separate `followUpAttack` card; its damage stays on the Aha Instant action
+  (participant rows). A standalone `onAhaInstant` call still gets the FUA
+  wrapper. Pinned by `tests/regression/action-grouping.ts`.

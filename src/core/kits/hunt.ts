@@ -1904,7 +1904,13 @@ export const ashveilKit: KitDef = {
     if (sim.attackNo() === (rt.ashLastSeq as number)) return
     rt.ashLastSeq = sim.attackNo()
     sim.gainEnergyFlat(ash, mult('ashveil', 'talent_a7', levelsOf(ctx).talent))
-    talentFua(sim, ash, ctx, target, false)
+    // The Talent FUA is its own bonus-action card, not part of the attacker's action.
+    followUp(sim, { source: ash.name, sourceId: ash.id, abilityName: 'Rancor: Enmity Reprisal' })
+    try {
+      talentFua(sim, ash, ctx, target, false)
+    } finally {
+      sim.logger.endFollowUpAttack()
+    }
   },
 
   /** E1/A6 read "While Ashveil is on the field"; both must drop when she is defeated. */

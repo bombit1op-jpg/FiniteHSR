@@ -1252,7 +1252,11 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
   // the Talent proc fires from inside onAfterAttack (mid-attack): keep the nested Elation hits
   // in the interrupted attack's sequence, else its later hits re-open a new one and Fervor leaks
   const noSeq = !inAha
-  if (soloFua) {
+  // Inside the real Aha Instant turn the Elation Skill is part of the Aha action, not a new
+  // follow-up card. A standalone `onAhaInstant` call (tests/probes) keeps the FUA wrapper.
+  const inAhaTurn = inAha && sim.logger.getActionContext()?.abilityName === 'aha_instant'
+  const wrapFua = soloFua && !inAhaTurn
+  if (wrapFua) {
     followUp(sim, { source: u.name, sourceId: u.id, abilityName: label, provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   }
   try {
@@ -1283,7 +1287,7 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
     // E2: +4 Fervor after using an Elation Skill
     if (eid >= 2) addFervor(sim, u, ctx, 4)
   } finally {
-    if (soloFua) sim.logger.endFollowUpAttack()
+    if (wrapFua) sim.logger.endFollowUpAttack()
   }
 }
 

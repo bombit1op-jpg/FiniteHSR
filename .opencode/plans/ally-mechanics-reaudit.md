@@ -67,6 +67,12 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Combat-log action grouping fixes**. A Souldragon-triggered
+  Ashveil Talent FUA now opens its own follow-up card (no more
+  "Souldragon + Ashveil" joint row). Aventurine • Waveflair's solo-Elation
+  Elation Skill inside a real Aha Instant stays on the Aha action card instead
+  of opening a separate bonus-attack card. Regression `action-grouping.ts` 2/2;
+  full suite 4203 cases, 0 unexpected.
 - 2026-12-09 - **Batch K (C82 Silver Wolf LV.999, C83 Mortenax Blade, C84 Rin
   Tohsaka, C85 Gilgamesh, C86 Himeko Nova, C87 Robin Summeretto, C88 Aventurine
   Waveflair)**. SW999 technique now fires its wave-start Top Loot Box; Mortenax
