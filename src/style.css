@@ -1572,6 +1572,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simActionDamageElement { display: inline-flex; align-items: center; }
 .simActionDamageElementIcon { width: 14px; height: 14px; display: inline-flex; }
 .simActionDamageElementIcon img { width: 14px; height: 14px; object-fit: contain; }
+.simActionDamageSource { color: #8b9aab; font-size: 0.625rem; }
 .simActionDamageSlash { color: #6b7280; margin: 0 1px; }
 .simActionSupportSummary { font-size: 0.625rem; font-variant-numeric: tabular-nums; }
 .simActionSupportSlash { color: #6b7280; }

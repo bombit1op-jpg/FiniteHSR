@@ -77,6 +77,8 @@ export interface CombatAttackRecord {
   hits: CombatHitRecord[]
   totalDamage: number
   shieldDamage: number
+  sourceId?: string
+  sourceName?: string
   abilityId?: string
   abilityName: string
   abilitySlot?: string
@@ -519,9 +521,16 @@ export function aggregateCombatActions(
     const hitVariant = (ownType ? hitNameOf(ownType) : undefined)
       // A skill that fell through to its Basic because the SP spend failed still names the Basic.
       ?? (actionKind === 'skill' ? hitNameOf('basic') : undefined)
-    const abilityName = !namedEvent && hitVariant && differentAbilityName(resolvedAbilityName, hitVariant)
+    const abilityNameBase = !namedEvent && hitVariant && differentAbilityName(resolvedAbilityName, hitVariant)
       ? hitVariant
       : resolvedAbilityName
+    // A summon turn / generic 'ability' action has no declared name; use the first damage label
+    // (e.g. "Souldragon FUA") instead of showing the literal "ability".
+    const firstDamageLabel = actionEvents.find(e => e.type === 'DAMAGE_DEALT')?.payload.label
+    const genericLabel = !namedEvent && isGenericAbilityName(abilityNameBase) && typeof firstDamageLabel === 'string'
+      ? firstDamageLabel
+      : undefined
+    const abilityName = genericLabel ? (hitAbilityName(genericLabel) ?? abilityNameBase) : abilityNameBase
     const ability = { abilityId, abilityName, abilitySlot }
     const rawAttacks = [...groupEventsByAttack(actionEvents)]
       .map(([attackId, attackEvents]) => buildAttackRecord(attackEvents, attackId, sim, baseCategory, ability))
@@ -896,6 +905,7 @@ function buildAttackRecord(
   const abilityEvent = attackEvents.find(e => e.type === 'ABILITY_USED') ?? first
   const localName = abilityNameOf(abilityEvent)
   const resolvedName = isGenericAbilityName(localName) ? actionAbility.abilityName : localName
+  const sourceEvent = attackEvents.find(e => e.type === 'DAMAGE_DEALT' || e.type === 'HIT_START') ?? first
   return {
     attackId,
     targetIds,
@@ -905,6 +915,8 @@ function buildAttackRecord(
       + (e.type === 'DAMAGE_DEALT' || e.type === 'BREAK_DAMAGE' || e.type === 'SUPERBREAK'
         ? Number(e.payload.amount ?? 0) : 0), 0),
     shieldDamage: attackEvents.reduce((sum, e) => sum + (e.type === 'SHIELD_ABSORBED' ? Number(e.payload.amount ?? 0) : 0), 0),
+    sourceId: sourceEvent.sourceId,
+    sourceName: sourceEvent.sourceId ? sim.roster.find(u => u.id === sourceEvent.sourceId)?.name ?? sourceEvent.source : sourceEvent.source,
     abilityId: ((abilityEvent.payload.abilityId ?? abilityEvent.payload.ability_id) as string | undefined) ?? actionAbility.abilityId,
     abilityName: resolvedName,
     abilitySlot: ((abilityEvent.payload.slot ?? abilityEvent.payload.abilitySlot) as string | undefined) ?? actionAbility.abilitySlot,

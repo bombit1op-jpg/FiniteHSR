@@ -330,17 +330,29 @@ export function damageRows(sim: Simulator): DamageRow[] {
   return [...rows.values()].filter(row => row.damage > 0)
 }
 
-export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string }> {
-  const byElement = new Map<string, number>()
-  for (const hit of action.attacks.flatMap(a => a.hits)) {
-    const amount = Math.max(0, Number(hit.damage) || 0)
-    if (amount <= 0) continue
-    const element = hit.attackType === 'true' ? 'True DMG' : (hit.element || fallbackElement || '')
-    byElement.set(element, (byElement.get(element) ?? 0) + amount)
+export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string; sourceName?: string }> {
+  const sources = new Set(action.attacks.map(a => a.sourceName).filter((n): n is string => !!n))
+  const multiSource = sources.size > 1
+  const byKey = new Map<string, { element: string; amount: number; color: string; sourceName?: string }>()
+  for (const attack of action.attacks) {
+    for (const hit of attack.hits) {
+      const amount = Math.max(0, Number(hit.damage) || 0)
+      if (amount <= 0) continue
+      const element = hit.attackType === 'true' ? 'True DMG' : (hit.element || fallbackElement || '')
+      const sourceName = multiSource ? attack.sourceName : undefined
+      const key = `${sourceName ?? ''}|${element}`
+      const existing = byKey.get(key)
+      if (existing) { existing.amount += amount; continue }
+      byKey.set(key, {
+        element,
+        amount,
+        color: element === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[element] ?? '#f2c94c'),
+        ...(sourceName ? { sourceName } : {}),
+      })
+    }
   }
-  return [...byElement.entries()]
-    .map(([element, amount]) => ({ element, amount, color: element === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[element] ?? '#f2c94c') }))
-    .sort((a, b) => b.amount - a.amount || a.element.localeCompare(b.element))
+  return [...byKey.values()]
+    .sort((a, b) => b.amount - a.amount || (a.sourceName ?? '').localeCompare(b.sourceName ?? '') || a.element.localeCompare(b.element))
 }
 
 export function damageDisplay(action: CombatActionRecord, fallbackElement?: string): { color: string; elation: boolean } {
@@ -386,7 +398,7 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
     const sourceElem = action.sourceId ? sim.roster.find(u => u.id === action.sourceId)?.elem : undefined
     const parts = damageElementParts(action, sourceElem)
     lines.push(`Урон: ${parts.length
-      ? parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}`).join(' / ')
+      ? parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}${p.sourceName ? ` (${p.sourceName})` : ''}`).join(' / ')
       : (action.totalDamage > 0 ? Math.round(action.totalDamage).toLocaleString() : '—')}`)
     if (action.toughnessDamage > 0) lines.push(`Tgh: ${Math.round(action.toughnessDamage).toLocaleString()}`)
 
@@ -1633,7 +1645,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const dmgSpan = el('span', 'simActionDamage')
       if (display.elation) dmgSpan.classList.add('elation')
       dmgSpan.style.color = display.color
-      dmgSpan.title = damageParts.map(p => `${p.element || 'Урон'}: ${p.amount.toLocaleString()}`).join(' / ')
+      dmgSpan.title = damageParts.map(p => `${p.element || 'Урон'}: ${p.amount.toLocaleString()}${p.sourceName ? ` (${p.sourceName})` : ''}`).join(' / ')
       if (damageParts.length === 0) {
         dmgSpan.textContent = `Урон: ${totalDamage > 0 ? totalDamage.toLocaleString() : '—'}`
       } else {
@@ -1654,6 +1666,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
             fallbackText: safeInitial(part.element), tint: part.color, title: part.element || 'Урон',
           }))
           dmgSpan.append(value, icon)
+          if (part.sourceName) {
+            const src = el('span', 'simActionDamageSource')
+            src.textContent = ` (${part.sourceName})`
+            dmgSpan.append(src)
+          }
         })
       }
       damageGroup.append(dmgSpan)

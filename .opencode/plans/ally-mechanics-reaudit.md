@@ -67,6 +67,11 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Combat-log attribution**. Mixed-source actions now render
+  damage as `amount element (source)`; a generic summon `ability` card uses its
+  first damage label (`Souldragon FUA`, not `ability`). This makes the
+  Souldragon card's Lightning part visibly the Bondmate's Additional (Ashveil),
+  while the dragon's own FUA remains Physical.
 - 2026-12-09 - **Log/UI cleanup follow-up**. Ashveil no longer opens empty
   `Rancor` cards at 0 Charge and its trigger gate uses the action-context id,
   so one action fires at most one Rancor even through nested `noSeq` hits. The

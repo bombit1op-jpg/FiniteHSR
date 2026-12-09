@@ -2964,6 +2964,11 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
   uses the action-context id (stable across a nested FUA and across the parent's
   `noSeq` hits) instead of `attackNo()`/`attackAct()`, so one multi-hit action
   cannot fire several Rancor casts.
+- **Log attribution**: a generic summon `ability` card now takes the first
+  damage label (e.g. `Souldragon FUA` instead of `ability`), and mixed-source
+  actions label each damage part by owner. The Souldragon card's Lightning part
+  is the Bondmate's (Ashveil) Additional DMG from Dan Heng's Ultimate, not the
+  dragon's Physical FUA.
 
 ### Remaining gaps
 

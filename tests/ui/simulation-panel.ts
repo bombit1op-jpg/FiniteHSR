@@ -534,6 +534,10 @@ export default async () => {
     { element: 'Quantum', damage: 100, attackType: 'add' },
   ] }] } as any)
   const multiElementColors = multiElementDamage.map(p => p.color)
+  const multiSourceDamage = damageElementParts({ attacks: [
+    { sourceName: 'Souldragon', hits: [{ element: 'Physical', damage: 7090, attackType: 'fua' }] },
+    { sourceName: 'Ashveil', hits: [{ element: 'Lightning', damage: 62029, attackType: 'add' }] },
+  ] } as any)
   const enemyVitalLabels = vitalLabelsForSnapshot({ kind: 'char', side: 'enemy' } as any)
   const trueSummonVitalLabels = vitalLabelsForSnapshot({ kind: 'summon', sharesOwnerBuffs: true })
   const memoSpriteVitalLabels = vitalLabelsForSnapshot({ kind: 'summon' })
@@ -831,6 +835,7 @@ export default async () => {
     raw('damage colors distinguish elements and mark elation', windDamage.color === '#5eead4' && elationDamage.elation && supportParts[0].color !== windDamage.color && supportParts[1].color !== '#67e8f9', `${windDamage.color} | ${JSON.stringify(elationDamage)} | ${JSON.stringify(supportParts)}`),
     raw('multi-element damage groups by element largest first', multiElementDamage.map(p => `${p.element}:${p.amount}`).join('|') === 'Quantum:100|Physical:10', JSON.stringify(multiElementDamage)),
     raw('multi-element damage parts keep element-specific colors', multiElementColors.length === 2 && multiElementColors[0] !== multiElementColors[1] && multiElementColors.every(color => /^#[0-9a-f]{6}$/i.test(color)), multiElementColors.join('|')),
+    raw('mixed-source damage parts name their owner', multiSourceDamage.map(p => `${p.sourceName}:${p.element}:${p.amount}`).join('|') === 'Ashveil:Lightning:62029|Souldragon:Physical:7090', JSON.stringify(multiSourceDamage)),
     raw('true damage marked as light-purple damage type', trueDamage.color === '#d8b4fe' && trueDamageParts.length === 1 && trueDamageParts[0].element === 'True DMG' && trueDamageParts[0].color === '#d8b4fe', `${trueDamage.color} | ${JSON.stringify(trueDamageParts)}`),
     raw('damage summary shows element icons after numbers', [...uiHost.querySelectorAll<HTMLElement>('.simActionDamageElement')].some(n => !!n.dataset.element && !!n.querySelector('img')), `icons=${uiHost.querySelectorAll('.simActionDamageElement').length}`),
     raw('enemy inspector shows toughness bar', toughnessBars.length > 0 && /Tgh/.test(toughnessText) && /\d+\/\d+/.test(toughnessText), toughnessText || 'none'),
