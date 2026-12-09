@@ -67,6 +67,10 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Mortenax Talent FUA visibility**. The 9-Charge extra Skill
+  now opens its own `followUpAttack` action/card instead of being folded into
+  the ally attack that filled the Charge. Regression `mortenax.ts` 2/2; full
+  suite 4213 cases, 0 unexpected.
 - 2026-12-09 - **Trailblazer variants (C89-C98, five unique kits)**. The ten
   `{NICKNAME}` rows are five duplicated raw entries; all five paths were
   rechecked. Destruction: E4 `critRateVsBroken` and Fighting Will main-hit

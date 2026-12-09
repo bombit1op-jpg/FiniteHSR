@@ -3065,7 +3065,14 @@ function addCharge(sim: SimApi, m: Unit, ctx: KitRuntime, n: number): void {
   if ((rt.mbChg as number) < cap) return
   rt.mbChg = 0
   sim.log(`${m.name} consumes ${cap} Charge → extra Skill (Follow-Up ATK)`)
-  rainOfBlades(sim, m, ctx, true)
+  // The extra Skill is a Follow-Up ATK: give it its own bonus-action card instead of
+  // folding it into the ally attack that filled the Charge.
+  followUp(sim, { source: m.name, sourceId: m.id, abilityName: 'A Rain of Blades Seals Fate (extra Skill)' })
+  try {
+    rainOfBlades(sim, m, ctx, true)
+  } finally {
+    sim.logger.endFollowUpAttack()
+  }
 }
 
 /** Skill A Rain of Blades Seals Fate: AoE main + 4 random instances, 10% Max HP cost, 0 SP */

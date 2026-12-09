@@ -3425,6 +3425,9 @@ Engine: `src/core/kits/nihility.ts` (`mortenaxBladeKit`). Regression:
 
 - Basic ATK ignored the action target and always hit `enemies[0]`; it now uses
   `manualTarget` for both the normal and Infinite-Fury forms.
+- The Talent's extra Skill at 9 Charge had `type:'fua'` damage but no action
+  wrapper, so the combat log folded it into the triggering ally attack. It now
+  opens its own `followUpAttack` action/card. Regression `mortenax.ts` 2/2.
 
 ### Remaining gaps
 
