@@ -13,6 +13,7 @@ regression/ally-mechanics-reaudit.ts :: C63.STAT.002 Talent boosts only the fina
 regression/ally-mechanics-reaudit.ts :: C63.ULT.002 non-Elite primary was reset by the extra-turn Enhanced Skill
 regression/atk.ts :: P1.05.STAT.008
 regression/eidolon.ts :: P1.23.EXEC.002 E1 and E2 gates fire only at their rank
+regression/elation-stat.ts :: P1.24.LOG.001 event stream, snapshots, and gear windows expose Elation stat evidence
 regression/engine-invariants.ts :: no turn has both an Ultimate and a Basic/Skill
 regression/follow-up-attack.ts :: P1.30.EXEC.001 — one ally attack fans out to distinct owner FUA activations
 regression/follow-up-attack.ts :: P1.30.EXEC.003 — Herta Talent fires when the qualifying hit kills the target
@@ -25,8 +26,8 @@ regression/punchline.ts :: P1.38.LOG.001
 regression/reaction.ts :: 3 enhanced counters drain the window
 regression/reaction.ts :: a 4th hit spends nothing
 regression/reaction.ts :: drained window reads 0
-verification/corpus.ts :: ALL SPECS PASSED
 verification/corpus.ts :: acheron / eidolons
+verification/corpus.ts :: ALL SPECS PASSED
 verification/corpus.ts :: archer / eidolons
 verification/corpus.ts :: archer / skill
 verification/corpus.ts :: arlan / skill

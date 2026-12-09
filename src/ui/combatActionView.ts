@@ -19,7 +19,7 @@ export type CombatActionCategory =
   | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'state' | 'system'
 
 export type CombatActionTag = Exclude<CombatActionCategory, 'system'>
-  | 'counter' | 'dot' | 'breakRestore' | 'aha'
+  | 'counter' | 'dot' | 'breakRestore' | 'aha' | 'elationSkill'
 
 export interface CombatHitRecord {
   hitIndex: number
@@ -852,7 +852,7 @@ function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; s
 }
 
 const TAG_ORDER: CombatActionTag[] = [
-  'aha', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
+  'aha', 'elationSkill', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
   'bonusAttack', 'counter', 'dot', 'breakRestore', 'summon', 'timer',
 ]
 
@@ -885,6 +885,8 @@ function categorizeTags(
     /(?:break|weakness)[^|]{0,24}(?:restore|recover)|(?:restore|recover)[^|]{0,24}(?:toughness|break)/.test(text)
   const summon = events.some(isAllySummonCreated)
   const aha = events.some(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'aha_instant')
+  const elationSkill = events.some(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'elationskill')
+    || /elation skill|great encore|signal overflow/.test(text)
   const ultimate = events.some(e =>
     e.payload.action === 'ult' || e.payload.actionKind === 'ult' ||
     e.payload.actionKind === 'ultimate' || e.payload.ult === true ||
@@ -896,14 +898,16 @@ function categorizeTags(
     events.some(e => e.type === 'BUFF_EXPIRED' || e.type === 'DEBUFF_EXPIRED' || e.type === 'DISPELLED')
   if (hasRealAttack && category !== 'enemyAttack') tags.add('attack')
   if (aha) tags.add('aha')
+  if (elationSkill) tags.add('elationSkill')
   if (followUp) tags.add('bonusAttack')
   if (counter) tags.add('counter')
   if (dot) tags.add('dot')
   if (breakRestore) tags.add('breakRestore')
   if (summon) tags.add('summon')
   if (ultimate && category !== 'enemyAttack') tags.add('ultimate')
-  if (extraTurn) tags.add('extraTurn')
+  if (extraTurn && !elationSkill) tags.add('extraTurn')
   if (effect && category !== 'enemyAttack') tags.add('effect')
+  if (elationSkill) tags.delete('extraTurn')
   return TAG_ORDER.filter(tag => tags.has(tag))
 }
 

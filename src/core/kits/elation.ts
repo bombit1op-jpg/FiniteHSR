@@ -47,6 +47,28 @@ function spendSpWithThrill(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
   return ok
 }
 
+/** Bloom! Winner Takes All: the enhanced Basic finisher. Uses the current Engagement
+ *  Farming stacks, grants its own 40 Energy / +1 SP and then the caller ends the state. */
+function sparxieBloom(sim: SimApi, u: Unit, rt: KitRuntime, lv: ReturnType<typeof levelsOf>, t: Unit): void {
+  const stacks = Math.max(1, (rt.engageCount as number) ?? 1)
+  const main = mult('sparxie', 'basic_en', lv.basic) + stacks * mult('sparxie', 'engage', lv.skill)
+  const adj = mult('sparxie', 'basic_en_a2', lv.basic) + stacks * mult('sparxie', 'engage_a2', lv.skill)
+  sim.gainSp(1)
+  sim.gainEnergy(u, 40)
+  const attacked = blastTargets(sim, u, t)
+  sim.hitBlast(u, t,
+    { type: 'basic', elem: 'Fire', mult: main, toughDmg: 20, label: 'Bloom (main)' },
+    { type: 'basic', elem: 'Fire', mult: adj, toughDmg: 10, label: 'Bloom (adj)' })
+  const adjT = attacked.filter(e => e.id !== t.id)
+  bonusCbElationHit(sim, u, t, mult('sparxie', 'talent_a3', lv.talent), 'Sleight (main)')
+  for (const e of adjT) if (!e.dead) bonusCbElationHit(sim, u, e, mult('sparxie', 'talent_a4', lv.talent), 'Sleight (adj)')
+  for (let i = 0; i < stacks; i++) {
+    const live = attacked.filter(e => !e.dead)
+    if (!live.length) break
+    bonusCbElationHit(sim, u, sim.rngPick(live), mult('sparxie', 'talent', lv.talent), `Sleight (stream ${i + 1}/${stacks})`, 'Fire')
+  }
+}
+
 /** Effective SP available to Sparxie = pool + Thrill banks. */
 function effSp(sim: SimApi, rt: KitRuntime): number {
   return sim.sp() + ((rt.thrill as number) ?? 0)
@@ -182,9 +204,9 @@ export const sparxieKit: KitDef = {
     }
 
     if (action.kind === 'skill' && spendSpWithThrill(sim, u, rt)) {
-      // 150102 sp_base is null: the skill grants no Energy. The first press starts the
-      // livestream and triggers Engagement Farming once; further presses while livestreaming
-      // are the repeatable Enhancement (each costs 1 SP/Thrill) before the Bloom finisher.
+      // 150102 sp_base is null: the skill grants no Energy. One turn: start/refresh the
+      // livestream, run Engagement Farming (each press costs 1 SP/Thrill), then Bloom.
+      sim.logger.emit({ type: 'ABILITY_USED', source: u.name, sourceId: u.id, payload: { action: 'skill', abilityName: "Boom! Sparxicle's Poppin'" } })
       rt.skillUses = ((rt.skillUses as number) ?? 0) + 1
       if ((rt.skillUses as number) > 20) {
         rt.livestream = false
@@ -194,19 +216,28 @@ export const sparxieKit: KitDef = {
         sim.log(`${u.name}: Enhancement disabled (SkillUseCount > 20)`)
         return
       }
-      if (rt.livestream === true) {
+      if (rt.livestream !== true) {
+        rt.livestream = true
+        rt.engageCount = 1
+        rt.engageLeft = mult('sparxie', 'skill', lv.skill)
+      } else {
         rt.engageCount = Math.min(20, ((rt.engageCount as number) ?? 0) + 1)
-        engageFarming(sim, u)
-        refreshSparxiePunchlineBuffs(sim, u)
-        sim.log(`${u.name} Engagement Farming stack ${rt.engageCount} (livestream)`)
-        return
       }
-      rt.livestream = true
-      rt.engageCount = 1
-      rt.engageLeft = mult('sparxie', 'skill', lv.skill)
       engageFarming(sim, u)
       refreshSparxiePunchlineBuffs(sim, u)
-      sim.log(`${u.name} Boom! livestream up (Engagement Farming ${rt.engageLeft}×, stack 1)`)
+      while (((rt.engageCount as number) ?? 0) < 2 && effSp(sim, rt) >= 1 && spendSpWithThrill(sim, u, rt)) {
+        rt.engageCount = ((rt.engageCount as number) ?? 0) + 1
+        engageFarming(sim, u)
+        refreshSparxiePunchlineBuffs(sim, u)
+      }
+      const t = manualTarget(sim, action, pick(sim, u)!)
+      if (t) sparxieBloom(sim, u, rt, lv, t)
+      rt.livestream = false
+      rt.engageLeft = 0
+      rt.engageCount = 0
+      rt.skillUses = 0
+      engagePoolsReset(sim, u)
+      sim.log(`${u.name} Boom! → Engagement Farming → Bloom (one action)`)
       return
     }
 

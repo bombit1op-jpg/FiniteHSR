@@ -709,9 +709,22 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   elationSkillOf(u: Unit, fixedPunchline?: number): void {
     const kit = u.kitId ? this.kits.get(u.kitId) : undefined
     if (!kit?.onAhaInstant) return
+    const parent = this.logger.getActionContext()
+    // The Elation Skill is its own action (and gets the `elationSkill` tag), even when it is
+    // triggered inside another Ultimate (Trailblazer Elation "May the Trailblaze Fly You Starward").
+    this.logger.turnStart(u.name, 'Elation Skill', {
+      action: 'elationSkill',
+      actionKind: 'elationSkill',
+      extra: true,
+      parentActionId: parent?.combatActionId,
+      abilityName: 'Elation Skill',
+    }, u.id)
     const prev = this.ahaFixedP
     this.ahaFixedP = fixedPunchline
-    try { kit.onAhaInstant(this, u, this.rt(u)) } finally { this.ahaFixedP = prev }
+    try { kit.onAhaInstant(this, u, this.rt(u)) } finally {
+      this.ahaFixedP = prev
+      this.logger.turnEnd(u.name, 'Elation Skill', u.id)
+    }
   }
   fireAhaInstant(): void { this.events.fireAhaInstant() }
   fireAllyTurnStart(ally: Unit): void { this.events.fireAllyTurnStart(ally) }
