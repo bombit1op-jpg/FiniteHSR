@@ -152,6 +152,24 @@ export function engageFarming(sim: SimApi, u: Unit): void {
   const chance = total > 0 ? grand0 / total : 0
   sim.log(`${u.name} Engagement Farming odds: ${grand0}/${total} (${(chance * 100).toFixed(1)}%)${forced ? ' — pity forces Grand' : ''}, pity ${pity0}`)
   const isGrand = forced || sim.rng() < chance
+  sim.logger.emit({
+    type: 'RESOURCE_CHANGED',
+    source: u.name,
+    target: u.name,
+    sourceId: u.id,
+    targetId: u.id,
+    payload: {
+      resource: 'Engagement Farming',
+      action: isGrand ? 'grand' : 'minor',
+      gift: isGrand ? 'Straight Fire' : 'Unreal Banger',
+      grand: grand0,
+      minor: minor0,
+      chance,
+      pity: pity0,
+      forced,
+      stack: (rt.engageCount as number) ?? 1,
+    },
+  })
   if (isGrand) {
     rt.engageGrand = Math.max(0, grand0 - 1)
     rt.engagePity = 0
