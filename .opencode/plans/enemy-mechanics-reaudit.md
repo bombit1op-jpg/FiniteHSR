@@ -45,6 +45,18 @@ toughness / resist), `docs/combat_mechanics/*.md`, authored behavior в
 (`savage_worldsplitting_spine`, `savage_survivors`, `savage_pyre`, `savage_ruination`).
 Вердикт: §56 whitelist и HP-триггер работают.
 
+## Подтверждённые пробелы (не исправлено)
+
+- **Banacademic Office (Charmony / Assistanana / Dreamweaver / Fortune).** Канон
+  (`gameplayNotes`): в Off-Class канале юнит использует свою Off-Class способность и
+  получает **Extra Action**, чтобы вернуть Classroom через "Change Banasyllabus".
+  В engine враг делает это отдельным обычным ходом. Нужен enemy extra-action primitive
+  (не `advance 100%`: это другой механизм по §11). Пока записано как deviation.
+- **Phase-body боссы кроме Savage God.** `phases` authored только у одного профиля;
+  у остальных второй набор способностей лежит в общей ротации либо отсутствует.
+- **Summon-боссы.** Pedicel / фрукты / рыцари / Ichor Memosprite / Cirrus — призывы
+  в основном не смоделированы; нужен owner/stat/timeline.
+
 ## Текущая картина (mechanics-audit.md)
 
 - Boss/elite базовых имён: **117**
