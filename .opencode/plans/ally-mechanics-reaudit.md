@@ -67,6 +67,13 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Batch F (C36 DHIL, C37 Xueyi, C38 Hanya, C40 Jiaoqiu, C41 Feixiao)**.
+  DHIL: adjacent splash is part of hits 4..N (no extra Outroar/Righteous Heart
+  stacks); E6 RES PEN scoped to the next Fulgurant Leap. Feixiao: A1 always
+  applies, Talent FUA retargets after a dead primary, ult WBE corrected
+  (100% only while unbroken), E6 RES PEN reaches the retagged Talent FUA.
+  Xueyi/Hanya/Jiaoqiu: no new mismatch (probes recorded). Full suite 4172 cases,
+  0 unexpected, 123 known (two stale Feixiao entries pruned).
 - 2026-12-09 - **C81 Evanescia** core recheck. Fixed Skill CB Elation target
   scope, E6 120-Energy cadence (1/5/9), live CRIT-DMG->Elation conversion, and
   canonical Participant-ID A2 conversion. Regression `evanescia.ts` 4/4; verify
@@ -215,12 +222,12 @@ Update the status column only after the protocol's exit criteria are met.
 | C33 | Guinaifen | Nihility/Fire | 1 | core rechecked 2026-12-09 |
 | C34 | Bailu | Abundance/Thunder | 1 | core rechecked 2026-12-09 |
 | C35 | Jingliu | Destruction/Ice | 1 | rechecked 2026-12-08 |
-| C36 | Dan Heng • Imbibitor Lunae | Destruction/Imaginary | 1 | pass-1 (needs recheck) |
-| C37 | Xueyi | Destruction/Quantum | 1 | pass-1 (needs recheck) |
-| C38 | Hanya | Harmony/Physical | 1 | pass-1 (needs recheck) |
+| C36 | Dan Heng • Imbibitor Lunae | Destruction/Imaginary | 1 | rechecked 2026-12-09 |
+| C37 | Xueyi | Destruction/Quantum | 1 | rechecked 2026-12-09 |
+| C38 | Hanya | Harmony/Physical | 1 | rechecked 2026-12-09 |
 | C39 | Huohuo | Abundance/Wind | 1 | rechecked 2026-12-08 |
-| C40 | Jiaoqiu | Nihility/Fire | 1 | pass-1 (needs recheck) |
-| C41 | Feixiao | The Hunt/Wind | 1 | pass-1 (needs recheck) |
+| C40 | Jiaoqiu | Nihility/Fire | 1 | rechecked 2026-12-09 |
+| C41 | Feixiao | The Hunt/Wind | 1 | rechecked 2026-12-09 |
 | C42 | Yunli | Destruction/Physical | 1 | pass-1 (needs recheck) |
 | C43 | Lingsha | Abundance/Fire | 1 | pass-1 (needs recheck) |
 | C44 | Moze | The Hunt/Thunder | 1 | pass-1 (needs recheck) |

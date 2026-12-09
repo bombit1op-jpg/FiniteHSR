@@ -602,10 +602,10 @@ export const danhengilKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const requested = Math.min(3, (ctx.stage as number) ?? 0)
     const squama = (ctx.squama as number) ?? 0
+    const primary = manualTarget(sim, action, enemies[0])
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
-      const primary = enemies[0]
       const main: HitOpts = { type: 'ult', mult: mult('danhengil', 'ult', lv.ult), toughDmg: 20, label: "Azure's Aqua Ablutes All", split: [0.3, 0.3, 0.4], onAfterHit: () => gainDhlHeart(sim, u, lv, eid) }
       sim.hitBlast(u, primary, main,
         { type: 'ult', mult: mult('danhengil', 'ult_a2', lv.ult), toughDmg: 10, label: "Azure's Aqua (adj)", split: [0.3, 0.3, 0.4] },
@@ -643,40 +643,48 @@ export const danhengilKit: KitDef = {
     }
     const st = STAGES[stage]
     if (stage > 0) sim.log(`Dan Heng IL: Dracore Libre stage ${stage} -> ${st.label}`)
+    // E6 "Reign, Returned": the RES PEN applies only to the next Fulgurant Leap, so it is a
+    // transient buff around this attack instead of a persistent stat buff on every action.
+    const e6 = (ctx.dhlE6 as number) ?? 0
+    if (stage === 3 && e6 > 0) {
+      sim.addBuff(u, {
+        id: 'dhl_e6', name: 'Reign, Returned', mods: [{ stat: 'resPen:Imaginary', value: 0.2 }],
+        stacks: e6, maxStacks: 3, turns: Infinity,
+      })
+    }
     const main: HitOpts = { type: 'basic', mult: mult('danhengil', st.slot, lv.basic), toughDmg: 15, label: st.label, onAfterHit: () => gainDhlHeart(sim, u, lv, eid) }
     if (st.split) main.split = st.split
     if (stage >= 2) main.onBeforeHit = (_target, hitIndex) => { if (hitIndex >= 4) gainDhlOutroar(sim, u, lv, eid) }
     if (stage >= 2) {
       const adjSlot = stage === 2 ? 'basic_en_a2_adj' : 'basic_en_a3_adj'
+      // Adjacent damage is simultaneous with hits 4..N of the SAME attack, not extra hits:
+      // `notes` splits adjacent damage into 2/4 hits but the attack itself only has 5/7 hits, so
+      // Outroar and Righteous Heart are granted by the primary hit callbacks above, once per hit.
       const adj: HitOpts = {
         type: 'basic', mult: mult('danhengil', adjSlot, lv.basic), toughDmg: 7.5, label: `${st.label} (adj)`,
-        // Adjacent hits start from the fourth hit: every one of them adds Outroar before and
-        // Righteous Heart after the hit.
-        onBeforeHit: () => gainDhlOutroar(sim, u, lv, eid),
-        onAfterHit: () => gainDhlHeart(sim, u, lv, eid),
       }
       if (stage === 2) adj.split = [0.5, 0.5]
       else adj.split = [0.25, 0.25, 0.25, 0.25]
-      sim.hitBlast(u, enemies[0], main, adj)
+      sim.hitBlast(u, primary, main, adj)
     } else {
-      sim.hit(u, enemies[0], main)
+      sim.hit(u, primary, main)
     }
     sim.gainEnergy(u, [20, 30, 35, 40][stage])
     if (stage === 0) sim.gainSp(1) // beneficent Lotus restores 1 SP (canon bp_add 1)
 
-    if (stage === 3) sim.removeBuff(u, 'dhl_e6') // E6 consumed by Fulgurant Leap
+    if (stage === 3) {
+      // E6 consumed by Fulgurant Leap
+      if (e6 > 0) sim.removeBuff(u, 'dhl_e6')
+      ctx.dhlE6 = 0
+    }
     ctx.stage = 0
   },
   onAllyUlt(sim, _ally, ctx) {
     // E6: after another ally's Ultimate, next Fulgurant Leap +20% Imaginary RES PEN (up to 3)
     if (((ctx.eidolon as number) ?? 0) < 6) return
-    const il = unitOfKit(sim, 'danhengil')
-    if (!il) return
-    sim.addBuff(il, {
-      id: 'dhl_e6', name: 'Reign, Returned', mods: [{ stat: 'resPen:Imaginary', value: 0.2 }],
-      turns: Infinity, maxStacks: 3,
-    })
-    sim.log('Dan Heng IL E6: Fulgurant Leap RES PEN +20% (stacking)')
+    if (!unitOfKit(sim, 'danhengil')) return
+    ctx.dhlE6 = Math.min(3, ((ctx.dhlE6 as number) ?? 0) + 1)
+    sim.log(`Dan Heng IL E6: Fulgurant Leap RES PEN +20% (stack ${ctx.dhlE6}/3)`)
   },
 }
 

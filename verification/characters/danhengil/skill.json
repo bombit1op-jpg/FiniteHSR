@@ -117,7 +117,7 @@
     {
       "id": "d_leap_adj",
       "layer": "structure",
-      "claim": "Fulgurant Leap hits both adjacent enemies with the canon 4-hit sequence (25% each): 8 events across two casts.",
+      "claim": "Fulgurant Leap hits both adjacent enemies with the canon 4-hit sequence (25% each): 16 events across two casts (2 adjacent targets x 4 hits x 2 casts).",
       "assertion": {
         "assert": "count",
         "of": {
@@ -125,7 +125,7 @@
           "source": "Dan Heng • Imbibitor Lunae",
           "label": "Fulgurant Leap (adj)"
         },
-        "value": 8
+        "value": 16
       }
     },
     {

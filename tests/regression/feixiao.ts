@@ -1,50 +1,75 @@
 /**
- * C56 feixiao — hit shapes + Ult attribution from hsr-data/characters.json:
- *   #122001 Basic  3 hits 20/20/60
- *   #122002 Skill  3 hits 34/33/33 + 1 extra Talent FUA
- *   #122003 Ult    six Blitz/Skyward + final Terrasplit; Skyward single, Blitz 2 hits
- *   #122009 Wind RES PEN (E6) must sit on the ATTACKER side, not the target.
+ * C41 Feixiao — raw 122001/122002/122003/122004/122007/122008/122009.
+ * Pins A1 Heavenpath, Talent FUA retargeting, E6 Ultimate-res-tagging, and the
+ * unbroken-only Weakness Break Efficiency on Terrasplit.
  */
-import { prepareBattle } from '../../src/core/battle'
+import { prepareBattle, type EnemySpec, type TeamSpec } from '../../src/core/battle'
+import type { BattleEvent } from '../../src/core/battlelog'
+import { mob } from '../_helpers/battle'
 import { t, type Case } from '../suites'
 
-type Ev = { type: string; payload?: { label?: string } }
+type Sim = ReturnType<typeof prepareBattle>
+const stats = { hp: 6000, atk: 1800, def: 600, spd: 120, critRate: 1, critDmg: 0.5 }
+
+function mk(team: TeamSpec[], enemy: EnemySpec = mob({ hp: 1e9 })): Sim {
+  const sim = prepareBattle({ team, enemy, cycles: 2, seed: 7, log: { debug: 6 } })
+  sim.initBattle()
+  return sim
+}
 
 export default (): Case[] => {
-  const sim = prepareBattle({
-    team: [{ kitId: 'feixiao', energyStartFrac: 1, eidolon: 6, stats: { hp: 12000, atk: 2200, def: 800, spd: 134, critRate: 0.8, critDmg: 1.6 } }],
-    enemy: { name: 'C56 Boss', count: 1, hp: 100_000_000, spd: 90, level: 80, toughness: 5000, weaknesses: ['Wind'], atk: 50 },
-    cycles: 1, seed: 7, log: { debug: 5 },
-  })
-  sim.initBattle()
-  const fx = sim.roster.find(u => u.kitId === 'feixiao')!
-  const kit = sim.kits.get('feixiao')!
-  const boss = sim.roster.find(u => u.side === 'enemy')!
-  const hitsFrom = (from: number, label: string) =>
-    (sim.logger.events as Ev[]).slice(from).filter(e => e.type === 'HIT_START' && e.payload?.label === label)
+  const cases: Case[] = []
 
-  let mark = sim.logger.events.length
-  kit.perform(sim, fx, { kind: 'basic' }, sim.rt(fx))
-  const bolts = hitsFrom(mark, 'Boltsunder')
+  // A1 Heavenpath is a bonus ability: +3 Flying Aureus regardless of the skill policy.
+  const a1 = mk([{ kitId: 'feixiao', stats, skillPriority: -1 }])
+  const a1Unit = a1.roster.find(u => u.kitId === 'feixiao')!
+  cases.push(t.ok('A1 Heavenpath grants +3 Flying Aureus even with skillPriority -1',
+    ((a1.rt(a1Unit).aureus as number) ?? 0) >= 3, `aureus=${a1.rt(a1Unit).aureus}`))
 
-  mark = sim.logger.events.length
-  kit.perform(sim, fx, { kind: 'skill' }, sim.rt(fx))
-  const waraxe = hitsFrom(mark, 'Waraxe')
-  const skillFua = hitsFrom(mark, 'Thunderhunt FUA')
+  // Talent FUA: when the attacked primary is already dead, hit a random living enemy.
+  const retarget = mk([
+    { kitId: 'feixiao', stats },
+    { kitId: 'march7th_the_hunt', stats },
+  ], mob({ hp: 1e9, count: 2 }))
+  const fx = retarget.roster.find(u => u.kitId === 'feixiao')!
+  const ally = retarget.roster.find(u => u.kitId === 'march7th_the_hunt')!
+  const foes = retarget.roster.filter(u => u.side === 'enemy')
+  foes[0].hp = 0
+  foes[0].dead = true
+  const at = retarget.logger.events.length
+  retarget.kits.get('feixiao')!.onAfterAttack!(retarget, ally, foes[0], 'basic', retarget.rt(fx))
+  const evs: BattleEvent[] = retarget.logger.events.slice(at)
+  const hits = evs.filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === fx.id)
+  cases.push(t.ok('Talent FUA retargets a random living enemy when the primary is dead',
+    hits.length > 0 && hits.every(e => e.targetId === foes[1].id),
+    `hits=${hits.length} targets=${JSON.stringify(hits.map(e => e.targetId))}`))
 
-  sim.rt(fx).aureus = 6
-  mark = sim.logger.events.length
-  kit.perform(sim, fx, { kind: 'ult' }, sim.rt(fx))
-  const skyward = hitsFrom(mark, 'Waraxe Skyward') // intact target → Skyward (single hit each)
-  const terrasplit = hitsFrom(mark, 'Terrasplit')
-  const e6OnEnemy = boss.buffs.some(b => b.id === 'feixiao_e6_respen')
+  // E6: Talent FUA is Ultimate DMG and receives the 20% All-Type RES PEN.
+  const e6 = mk([
+    { kitId: 'feixiao', stats, eidolon: 6 },
+    { kitId: 'march7th_the_hunt', stats },
+  ])
+  const e6Fx = e6.roster.find(u => u.kitId === 'feixiao')!
+  const e6Ally = e6.roster.find(u => u.kitId === 'march7th_the_hunt')!
+  const e6Foe = e6.roster.find(u => u.side === 'enemy' && !u.dead)!
+  const e6At = e6.logger.events.length
+  e6.kits.get('feixiao')!.onAfterAttack!(e6, e6Ally, e6Foe, 'basic', e6.rt(e6Fx))
+  const e6Fua = e6.logger.events.slice(e6At).find(e =>
+    e.type === 'DAMAGE_DEALT' && e.sourceId === e6Fx.id && e.payload.label === 'Thunderhunt FUA') as
+    (BattleEvent & { payload: { breakdown?: { resPen?: number } } }) | undefined
+  cases.push(t.ok('E6 Talent FUA carries the 20% All-Type RES PEN',
+    (e6Fua?.payload.breakdown?.resPen ?? 0) >= 0.2 - 1e-9, `resPen=${e6Fua?.payload.breakdown?.resPen}`))
 
-  return [
-    t.eq('Basic Boltsunder is 3 hits', bolts.length, 3),
-    t.eq('Skill Waraxe is 3 hits', waraxe.length, 3),
-    t.eq('Skill launches 1 extra Talent FUA', skillFua.length, 1),
-    t.eq('Ult performs 6 Waraxe Skyward on an intact target', skyward.length, 6),
-    t.eq('Ult ends with 1 Terrasplit', terrasplit.length, 1),
-    t.ok('E6 RES PEN sits on the attacker side, never on the enemy target', !e6OnEnemy),
-  ]
+  // 122003: +100% Weakness Break Efficiency only while the target is unbroken.
+  const wbe = mk([{ kitId: 'feixiao', stats }], mob({ hp: 1e9, toughness: 600, weaknesses: ['Wind'] }))
+  const wbeFx = wbe.roster.find(u => u.kitId === 'feixiao')!
+  wbe.rt(wbeFx).aureus = 6
+  const wbeAt = wbe.logger.events.length
+  wbe.kits.get('feixiao')!.perform!(wbe, wbeFx, { kind: 'ult' } as never, wbe.rt(wbeFx))
+  const wbeEvents = wbe.logger.events.slice(wbeAt).filter(e => e.type === 'TOUGHNESS_DAMAGE')
+  cases.push(t.ok('Terrasplit strikes use WBE +100% on an unbroken target',
+    wbeEvents.length > 0 && wbeEvents.every(e => Number(e.payload.wbe ?? 0) === 2),
+    `wbe=${JSON.stringify(wbeEvents.map(e => e.payload.wbe))}`))
+
+  return cases
 }

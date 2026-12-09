@@ -324,7 +324,7 @@ export const huohuoKit: KitDef = {
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
     // 1121701: DMG scales off Huohuo's Max HP (not ATK), 4 hits 20/20/20/40
-    sim.hit(u, enemies[0], { type: 'basic', elem: 'Wind', scaleStat: 'hp', statValue: eff(u).hp, mult: mult('huohuo', 'basic', lv.basic), toughDmg: 10, label: 'Banner: Stormcaller', split: [0.2, 0.2, 0.2, 0.4] })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', elem: 'Wind', scaleStat: 'hp', statValue: eff(u).hp, mult: mult('huohuo', 'basic', lv.basic), toughDmg: 10, label: 'Banner: Stormcaller', split: [0.2, 0.2, 0.2, 0.4] })
   },
 
   // Talent: Divine Provision heals ally at start of their turn

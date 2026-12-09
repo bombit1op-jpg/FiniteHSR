@@ -64,8 +64,8 @@
     {
       "id": "fx_skill_action",
       "layer": "structure",
-      "claim": "Waraxe (122002) is Feixiao's damaging Skill; the slower canon pool accrual lets the fixture cast it 4 times.",
-      "assertion": { "assert": "count", "of": { "type": "ABILITY_USED", "source": "Feixiao", "action": "skill" }, "value": 4 }
+      "claim": "Waraxe (122002) is Feixiao's damaging Skill; the slower canon pool accrual lets the fixture cast it 5 times.",
+      "assertion": { "assert": "count", "of": { "type": "ABILITY_USED", "source": "Feixiao", "action": "skill" }, "value": 5 }
     },
     {
       "id": "fx_no_attack_action",
@@ -155,8 +155,8 @@
     {
       "id": "fx_sp_loss",
       "layer": "structure",
-      "claim": "The 4 Skill casts spend 4 Skill Points.",
-      "assertion": { "assert": "count", "of": { "type": "SP_LOSS", "source": "Feixiao" }, "value": 4 }
+      "claim": "The 5 Skill casts spend 5 Skill Points.",
+      "assertion": { "assert": "count", "of": { "type": "SP_LOSS", "source": "Feixiao" }, "value": 5 }
     },
     {
       "id": "fx_points_pool",

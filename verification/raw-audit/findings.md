@@ -1017,9 +1017,10 @@ Engine: `src/core/kits/destruction.ts` (`danhengilKit`). Regression:
 ### Fixed
 
 - Divine Spear adjacent damage was a single hit. Added the raw `50% + 50%` split.
-- Adjacent Divine Spear/Fulgurant hits now also receive Outroar-before-hit and
-  Righteous Heart-after-hit callbacks, matching the raw “every hit” wording.
-  This changes the old recorded trace.
+- Adjacent Divine Spear/Fulgurant damage is a simultaneous part of hits 4..N, not
+  extra hits for Outroar/Righteous Heart. The 2026-12-04 adjacent callbacks were
+  reverted on 2026-12-09 after the raw `notes`/`simple_desc` were rechecked (see
+  the recheck below).
 - Dracore Libre no longer consumes a turn as a separate `enhance` action. Each
   Basic action selects stage `0-3` from `SP + Squama`; the stage is clamped so
   an unaffordable enhanced Basic cannot deal free damage. Stage `0` is the
@@ -1029,8 +1030,23 @@ Engine: `src/core/kits/destruction.ts` (`danhengilKit`). Regression:
 - A6 now uses `critDmgVsWeak:Imaginary`; E2 uses `pendingAdvancePct` so the
   100% advance lands on the next action after AV rebase.
 
-### Remaining gaps
+### 2026-12-09 recheck
 
+- Raw `simple_desc` for 121310/121312: "For each of the last 2/4 hits, obtains 1
+  stack of Outroar just before the hit." The attack itself "unleashes 5/7 hits";
+  adjacent damage is simultaneous with hits 4..N. Removed the adjacent
+  Outroar/Righteous Heart callbacks. 3-target Divine Spear now grants 5 Righteous
+  Heart / 2 Outroar (was 6/4), matching a solo target.
+- E6 "Reign, Returned" was a persistent `resPen:Imaginary` buff on every attack.
+  It is now a transient buff around the next Fulgurant Leap only; Divine
+  Spear/Transcendence/Ultimate no longer receive the 20%/stack. 3-stack cap kept.
+- Regression `danhengil.ts` 15/15 (new: 3-target hit accounting, E6 scoping);
+  `verify danhengil` 57/57, golden re-recorded.
+
+### Remaining gaps
+  adjacent targets. Adjacent hits therefore see the primary's final Outroar stack
+  (2/4) instead of the per-hit ramp (1..2 / 1..4). The hit count and final stacks
+  now match raw; only the early-adjacent damage is slightly high.
 - The runtime supports stages `0-3`, but the auto-decider always picks the
   highest affordable stage; there is no explicit action-payload field for a
   manual stage choice.
@@ -1078,6 +1094,12 @@ Engine: `src/core/kits/destruction.ts` (`xueyiKit`). Regression:
 - Follow-Up Karma gain from teammate attacks is counted per attack/hit with
   toughness reduction; raw text does not spell out multi-target granularity.
 
+### 2026-12-09 recheck
+
+Probe: a 60-Toughness Skill grants 6 Karma; the second triggers the 3-bounce FUA
+and applies 4 overflow; at E6 the 6-stack cap triggers on one 60-Toughness Skill.
+No new mismatch. Teammate multi-target granularity remains the gap above.
+
 ## C38 — Hanya (Harmony/Physical) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `121501`, `121502`, `121503`,
@@ -1117,6 +1139,13 @@ found for Hanya; behavior is covered indirectly by multi-kit fixtures.
   is a project convention, not a value present in the raw skill text.
 - Raw “once per turn” for E1 is interpreted as Hanya's own turn (`advThisTurn`
   reset in `onTurnStart`); the source does not explicitly say whose turn.
+
+### 2026-12-09 recheck
+
+Probe: Skill counts as the first Burden use (`payload 1`); ally Basic #1 triggers the
+first SP recovery (`payload 0`), #2 does not, #3 triggers the second and removes
+Burden; Sanction grants `+30%` DMG to the attacker. No new mismatch. SP caps at 5,
+so the probe's second recovery is invisible when the pool is already full.
 
 ## C39 - Huohuo (Abundance/Wind) - reaudited 2026-12-04, rechecked 2026-12-08
 
@@ -1247,6 +1276,67 @@ Engine: `src/core/kits/nihility.ts` (`jiaoqiuKit`). New regression:
   Basic/Skill for that turn (and a kit-decided Ultimate does the same).
   `tests/regression/auto-battle.ts` P1.07.EXEC.011 pins `ultimate + basic` in
   one turn.
+
+### 2026-12-09 recheck
+
+Probe: Basic/Skill/Ult apply Ashen Roast at the Talent chance; the Skill's explicit
+roll hits the primary only; the Ult equalizes every enemy to the battlefield max,
+then the Talent adds 1 per enemy; the Zone sets `vulnType:ult` 0.15 (0.162 at E5's
+Lv+2) and E4 ATK `-15%` only at E4+. E1 adds `+40%` vulnerability and the extra
+Talent stack. No new mismatch.
+
+## C41 — Feixiao (The Hunt/Wind) — audited 2026-12-09
+
+Raw sections: `hsr-data/characters.json` skills `122001`, `122002`, `122003`,
+`122004`, `122007`, `122008`, `122009`, `122014`; ranks E1–E6; bonus
+Heavenpath/Formshift/Boltcatch.
+
+Engine: `src/core/kits/hunt.ts` (`feixiaoKit`). Regression:
+`tests/regression/feixiao.ts` (4/4).
+
+### Raw → engine
+
+- Boltsunder `122001` L10 = `140%`, 3 hits `20/20/60`; engine split matches.
+- Waraxe `122002` L10 = `200%`, 3 hits `34/33/33`, then 1 extra Talent FUA
+  against the target; engine matches.
+- Terrasplit `122003` L10 = 6 Blitz/Skyward strikes (`60% + 30%` conditional)
+  plus the finishing `160%` (total `700%`); Flying Aureus cost `6`, max `12`.
+  Blitz `122008` is 2 hits `10/90` when broken; Skyward `122009` is 1 hit when
+  intact.
+- Talent `122004` L10 = FUA `110%`, once per turn, `+60%` DMG for 2 turns;
+  1 FA per 2 ally attacks; A1 `+3` at battle start and a no-FUA turn counts as
+  1 attack; E2 `+1` FA per ally FUA, 6/turn.
+- Technique `122007`: `+1` FA, wave-start AoE `200% +100%` per extra enemy
+  (cap `1000%`), guaranteed CRIT.
+- E1 `+10%` Ult DMG per strike (max 5); E4 FUA Toughness `+100%` and SPD `+8%`
+  for 2 turns; E6 retags Talent FUA as Ultimate, `+140%` mult, `+20%`
+  All-Type RES PEN.
+
+### Fixed
+
+- A1 Heavenpath was gated by `skillPriority >= 0`; the bonus ability is now
+  always applied (`+3` FA at battle start).
+- Talent FUA fizzled when the attacked primary was already dead. It now
+  retargets a random living enemy per the raw "if there is no primary target"
+  clause.
+- Terrasplit WBE used the `ult_a2` table (the `700%` total-damage parameter)
+  instead of the raw `100%` WBE parameter, and applied after a break. It now
+  gives `+100%` only while the target is unbroken.
+- E6's retagged Talent FUA now receives the `20%` All-Type RES PEN (transient
+  buff around the FUA), matching "Talent FUA is considered Ultimate DMG".
+- Fixture expectations for E1/E3 corrected to the base `payload.mult`
+  (`1.6`/`1.728`); the old `2.4`/`2.592` values included E1's `+50%` damage
+  boost, which `payload.mult` does not carry. Skill/SP counts updated to the
+  corrected A1 rotation (5 casts).
+
+### Remaining gaps
+
+- Memosprite/summon attacks do not trigger the Talent FUA (`kind === 'char'`
+  gate); the raw says "teammates" without spelling out summons.
+- The Technique's wave-2+ Toughness pierce quirk (the raw note calls it a
+  possible bug) is not modeled.
+- E1's `+10%` per strike is applied as a `boost:ult` buff; the raw "10% of the
+  original DMG" is approximated as an additive multiplier.
 
 ## C42 — Yunli (Destruction/Physical) — reaudited 2026-12-04
 

@@ -348,7 +348,7 @@ export const himekoKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('himeko', 'basic', lv.basic), toughDmg: 10, label: 'Sawblade Tuning', split: [0.4, 0.6] })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('himeko', 'basic', lv.basic), toughDmg: 10, label: 'Sawblade Tuning', split: [0.4, 0.6] })
     applyBurn(sim, u, enemies[0])
   },
 

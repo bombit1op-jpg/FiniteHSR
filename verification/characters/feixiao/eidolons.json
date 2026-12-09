@@ -251,7 +251,7 @@
     {
       "id": "fxa_e1_present",
       "layer": "parameters",
-      "claim": "E1 stacking +10% Ult DMG per Boltsunder/Waraxe raises Terrasplit 1.6 -> 2.4.",
+      "claim": "E1 Skyward I Quell stacks +10% Ult DMG after each Boltsunder/Waraxe, up to 5 (the base payload mult stays 1.6).",
       "fixtures": [
         "e1",
         "e2"
@@ -259,13 +259,12 @@
       "assertion": {
         "assert": "payload",
         "of": {
-          "type": "DAMAGE_DEALT",
-          "label": "Terrasplit"
+          "type": "BUFF_STACKED",
+          "payload": { "id": "feixiao_e1_ult" }
         },
-        "field": "mult",
-        "value": 2.4,
-        "tol": 0.01,
-        "pick": "first"
+        "field": "stacks",
+        "value": 5,
+        "tol": 0
       }
     },
     {
@@ -302,7 +301,7 @@
     {
       "id": "fxa_e3_present",
       "layer": "parameters",
-      "claim": "E3 Ultimate Lv.+2 raises Terrasplit 2.4 -> 2.592.",
+      "claim": "E3 Ultimate Lv.+2 raises the Terrasplit base multiplier 1.6 -> 1.728.",
       "fixtures": [
         "e3",
         "e4",
@@ -316,7 +315,7 @@
           "label": "Terrasplit"
         },
         "field": "mult",
-        "value": 2.592,
+        "value": 1.728,
         "tol": 0.01,
         "pick": "first"
       }
@@ -324,7 +323,7 @@
     {
       "id": "fxa_e3_locked",
       "layer": "parameters",
-      "claim": "Below E3 Terrasplit stays at 2.4.",
+      "claim": "Below E3 the Terrasplit base multiplier stays at 1.6.",
       "fixtures": [
         "e1",
         "e2"
@@ -336,7 +335,7 @@
           "label": "Terrasplit"
         },
         "field": "mult",
-        "value": 2.4,
+        "value": 1.6,
         "tol": 0.01,
         "pick": "first"
       }

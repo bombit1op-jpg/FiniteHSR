@@ -45,8 +45,6 @@ verification/corpus.ts :: cyrene / eidolons
 verification/corpus.ts :: danheng / skill
 verification/corpus.ts :: danhengperman / eidolons
 verification/corpus.ts :: danhengperman / skill
-verification/corpus.ts :: feixiao / eidolons
-verification/corpus.ts :: feixiao / skill
 verification/corpus.ts :: fugue / skill
 verification/corpus.ts :: fuxuan / skill
 verification/corpus.ts :: gallagher / eidolons

@@ -748,9 +748,18 @@ function thunderhuntFua(sim: SimApi, feixiao: Unit, ctx: KitRuntime, target?: Un
   const mult6 = eid >= 6 ? 2.4 : 1
   const type = eid >= 6 ? 'ult' as const : 'fua' as const
   const also: DmgType[] | undefined = eid >= 6 ? ['fua'] : undefined
-  const primary = target ?? sim.livingEnemiesOf(feixiao)[0]
-  if (primary)
+  // Raw: if there is no primary target available, attack a single random enemy instead.
+  let primary = target
+  if (!primary || primary.dead) {
+    const pool = sim.livingEnemiesOf(feixiao)
+    primary = pool.length ? sim.rngPick(pool) : undefined
+  }
+  if (primary) {
+    // E6 Homeward: Talent FUA is Ultimate DMG, so it also receives the 20% All-Type RES PEN.
+    if (eid >= 6) sim.addBuff(feixiao, { id: 'feixiao_e6_respen_fua', name: 'Homeward I Near (FUA Ult RES PEN)', mods: [{ stat: 'resPenAll', value: 0.2 }], turns: Infinity })
     sim.hit(feixiao, primary, { type, also, elem: 'Wind', mult: mult('feixiao', 'talent', lv.talent) * mult6, toughDmg: eid >= 4 ? 20 : 10, label: 'Thunderhunt FUA' })
+    if (eid >= 6) sim.removeBuff(feixiao, 'feixiao_e6_respen_fua')
+  }
   if (force) sim.log(`${feixiao.name} Thunderhunt FUA (Skill)`)
 }
 
@@ -801,10 +810,8 @@ export const feixiaoKit: KitDef = {
   },
   onStart(sim, u, ctx) {
     if (typeof ctx.energyStartFrac === 'number') (sim.rt(u) as FxRt).aureus = Math.min(AUREUS_MAX, Math.floor(AUREUS_MAX * ctx.energyStartFrac))
-    if ((ctx.skillPriority as number) >= 0) {
-      // A1 Heavenpath: +3 Flying Aureus at battle start
-      flyingAureus(sim, u, 3)
-    }
+    // A1 Heavenpath: +3 Flying Aureus at battle start (always, independent of skill policy)
+    flyingAureus(sim, u, 3)
     // A4 Formshift: FUA CRIT DMG +36%; Ultimate is considered a Follow-Up ATK
     sim.addBuff(u, { id: 'feixiao_formshift', name: 'Formshift', mods: [{ stat: 'critDmg:fua', value: 0.36 }], turns: Infinity })
     const rt = sim.rt(u) as FxRt
@@ -843,13 +850,15 @@ export const feixiaoKit: KitDef = {
         const blitzMult = mult('feixiao', 'blitz', lv.ult) + mult('feixiao', 'blitz_a2', lv.ult)
         const broken = target.broken
         const strike = broken ? 'Boltsunder Blitz' : 'Waraxe Skyward'
-        sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: blitzMult, toughDmg: 5, pierceRatio: 1, wbeBonus: 1, label: strike, ...(broken ? { split: [0.1, 0.9] } : {}) })
+        // 122003 #2: +100% Weakness Break Efficiency only while the target is still unbroken.
+        const wbe = broken ? 0 : 1
+        sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: blitzMult, toughDmg: 5, pierceRatio: 1, wbeBonus: wbe, label: strike, ...(broken ? { split: [0.1, 0.9] } : {}) })
         if (eid >= 1 && stacks < 5) {
           stacks++
           sim.addBuff(u, { id: 'feixiao_e1_ult', name: 'Skyward I Quell', mods: [{ stat: 'boost:ult', value: 0.1 }], turns: 1, stacks: 1, maxStacks: 5 })
         }
       }
-      sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: mult('feixiao', 'ult', lv.ult), toughDmg: 10, pierceRatio: 1, wbeBonus: 1, label: 'Terrasplit' })
+      sim.hit(u, target, { type: 'ult', also: ['fua'], elem: 'Wind', mult: mult('feixiao', 'ult', lv.ult), toughDmg: 10, pierceRatio: 1, wbeBonus: target.broken ? 0 : 1, label: 'Terrasplit' })
       if (eid >= 1) sim.removeBuff(u, 'feixiao_e1_ult')
       if (eid >= 6) sim.removeBuff(u, 'feixiao_e6_respen')
       sim.log(`${u.name} Ult: Terrasplit (+6 Blitz, E1 stacks ${stacks})`)

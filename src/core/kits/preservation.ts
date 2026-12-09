@@ -142,7 +142,7 @@ export const march7thKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, enemies[0], { type: 'basic', mult: mult('march7th', 'basic', lv.basic), toughDmg: 10, label: 'Frigid Cold Arrow' })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('march7th', 'basic', lv.basic), toughDmg: 10, label: 'Frigid Cold Arrow' })
   },
 
   // Talent Girl Power: a Shielded ally is attacked → immediately Counter (2/turn).
