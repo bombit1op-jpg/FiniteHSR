@@ -1834,6 +1834,88 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simUnitDebuffIcon { width: 16px; height: 16px; }
 .simInspectorEffectSection { grid-column: 1 / -1; }
 
+/* Action-card state strip (buffs/states under the HP bar) */
+.simActionStateStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 4px; }
+.simActionStateChip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 3px 1px 1px;
+  border: 1px solid #2a3a5a;
+  border-radius: 5px;
+  background: #0d1524;
+}
+.simActionStateChip.debuff, .simActionStateChip.dot, .simActionStateChip.control { border-color: #5a3030; background: #1e1212; }
+.simActionStateChip.counter { border-color: #5a4a1a; background: #1e1a0d; }
+.simActionStateIcon { width: 16px; height: 16px; border-radius: 3px; display: block; }
+.simActionStateValue { font-size: 0.5625rem; font-weight: 700; color: #f2c94c; font-variant-numeric: tabular-nums; padding-right: 2px; }
+.simActionStateBadge { position: absolute; right: -2px; bottom: -3px; font-size: 0.5rem; font-weight: 700; color: #fff; background: #111820; border: 1px solid #2a3a5a; border-radius: 4px; padding: 0 2px; line-height: 1.2; }
+.simActionStateTurns { position: absolute; left: -2px; top: -4px; font-size: 0.5rem; font-weight: 700; color: #cfe3ff; background: #101828; border: 1px solid #2a3a5a; border-radius: 4px; padding: 0 2px; line-height: 1.2; }
+
+/* Inspector: ally/enemy sub-tabs and unit picker */
+.simInspectorSubtabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.simInspectorSubtab {
+  background: #0d1520;
+  border: 1px solid #2a4a35;
+  color: #9aa7ba;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.simInspectorSubtab.active { color: #4ade80; border-color: #4ade80; background: #142a1c; }
+.simInspectorUnitPicker { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.simInspectorUnitTile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  background: #101812;
+  border: 1px solid #2a4a35;
+  border-radius: 8px;
+  padding: 5px 8px;
+  color: #e6ebf2;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+}
+.simInspectorUnitTile.active { border-color: #4ade80; background: #142a1c; box-shadow: 0 0 0 1px #4ade80 inset; }
+.simInspectorUnitTileIcon { width: 28px; height: 28px; border-radius: 5px; flex-shrink: 0; }
+.simInspectorUnitTileMeta { display: flex; flex-direction: column; min-width: 0; }
+.simInspectorUnitTileName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+.simInspectorUnitTileSub { font-size: 0.625rem; color: #8b98a8; }
+.simInspectorUnitDetail { min-height: 80px; }
+.simInspectorEmptyHint { padding: 12px; color: #7b8595; font-size: 0.75rem; border: 1px dashed #2a4a35; border-radius: 8px; }
+.simInspectorSideTitle { margin: 10px 0 6px; font-size: 0.6875rem; font-weight: 700; color: #8bd39b; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Inspector: full stat grid (mirrors the party tab) */
+.simInspectorStatsGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 8px; }
+.simInspectorStatCell { display: flex; align-items: center; gap: 6px; background: #0d1520; border: 1px solid #1e3328; border-radius: 6px; padding: 3px 6px; font-size: 0.6875rem; }
+.simInspectorStatCell .statBadge { flex-shrink: 0; }
+.simInspectorStatName { color: #9aa7ba; }
+.simInspectorStatValue { margin-left: auto; color: #e6ebf2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.simInspectorWeaknesses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+
+/* Inspector: game-like effect tiles */
+.simInspectorEffectTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
+.simInspectorEffectTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: #101812;
+  border: 1px solid #2a4a35;
+  border-radius: 8px;
+  padding: 6px;
+}
+.simInspectorEffectTile.debuff, .simInspectorEffectTile.dot, .simInspectorEffectTile.control { border-color: #5a3a3a; background: #211414; }
+.simInspectorEffectTileIcon { width: 30px; height: 30px; border-radius: 5px; }
+.simInspectorEffectTileName { font-size: 0.6875rem; font-weight: 600; color: #e6ebf2; line-height: 1.2; }
+.simInspectorEffectTileSource { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.5625rem; color: #8b98a8; line-height: 1.2; }
+.simInspectorEffectTileTurns { font-size: 0.5625rem; color: #cfe3ff; }
+
 /* Scrollbar styling */
 .simLogTimeline::-webkit-scrollbar,
 .simLogInspectorPane::-webkit-scrollbar,

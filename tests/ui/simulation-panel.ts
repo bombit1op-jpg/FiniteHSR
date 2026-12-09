@@ -203,6 +203,35 @@ export default async () => {
   await deltaRunBtn.onclick?.call(deltaRunBtn, undefined as unknown as PointerEvent)
   const deltaCards = [...deltaHost.querySelectorAll<HTMLElement>('.simCombatActionCard')]
 
+  // Focused UI probe for the reworked action inspector + action-card state strip.
+  const mechHost = doc.createElement('div')
+  doc.body.append(mechHost)
+  const mechStore = new PartyStore()
+  const mechKits = ['ashveil', 'mortenax_blade', 'silver_wolf_lv999', 'feixiao']
+  mechStore.active!.slots.forEach((slot, i) => mechStore.patchSlot(slot.id, {
+    kitId: mechKits[i], skillPriority: 2, energyStartFrac: 1,
+  }))
+  initSimulationPanel(mechHost, mechStore).refresh()
+  const mechSeed = [...mechHost.querySelectorAll<HTMLLabelElement>('label')]
+    .find(l => l.textContent === 'Seed')?.querySelector('input') as HTMLInputElement
+  mechSeed.value = '7'
+  const mechRunBtn = mechHost.querySelector<HTMLButtonElement>('.simRunBtn')!
+  await mechRunBtn.onclick?.call(mechRunBtn, undefined as unknown as PointerEvent)
+  const counterChipTitles = [...mechHost.querySelectorAll<HTMLElement>('.simActionStateChip.counter')]
+    .map(n => n.title)
+  const mechCards = [...mechHost.querySelectorAll<HTMLElement>('.simCombatActionCard')]
+  const mechFuaCard = mechCards.find(c => /Ashveil|Mortenax/.test(c.textContent ?? '')) ?? mechCards[0]
+  mechFuaCard?.click()
+  const mechEffectsTab = [...mechHost.querySelectorAll<HTMLButtonElement>('.simInspectorTab')]
+    .find(b => b.textContent === 'Эффекты')
+  mechEffectsTab?.click()
+  const sideTabs = [...mechHost.querySelectorAll<HTMLButtonElement>('.simInspectorSubtab')].map(b => b.textContent)
+  const unitTiles = [...mechHost.querySelectorAll<HTMLButtonElement>('.simInspectorUnitTile')]
+  const unitWithEffects = unitTiles.find(t => /[1-9]\d* эфф/.test(t.textContent ?? '')) ?? unitTiles[0]
+  unitWithEffects?.click()
+  const selectedEffectTiles = [...mechHost.querySelectorAll<HTMLElement>('.simInspectorEffectTile')]
+  const selectedEffectText = selectedEffectTiles.map(t => t.textContent ?? '').join(' | ')
+
   const cards = [...uiHost.querySelectorAll<HTMLElement>('.simCombatActionCard')]
   const tagBadges = [...uiHost.querySelectorAll<HTMLElement>('.simActionTag')]
   const multiTagCards = cards.filter(c => c.querySelectorAll('.simActionTag').length > 1)
@@ -775,6 +804,9 @@ export default async () => {
     raw('encounter art uses enemy icons', encounterIcons.includes(enemyIconUrl('Ice Edge') ?? '') && encounterIcons.some(src => decodeURIComponent(src).includes('Ice Edge (1)')), encounterIcons.join(' | ')),
     raw('hit rows omit damage breakdown', uiHost.querySelectorAll('.simInspectorHitBreakdown').length === 0, `breakdowns=${uiHost.querySelectorAll('.simInspectorHitBreakdown').length}`),
     raw('action inspector omits duplicated metadata grid', actionTabGridCount === 0, `grids=${actionTabGridCount}`),
+    raw('action cards show runtime mechanic counters', counterChipTitles.some(title => /Charge to FUA|FUA Charge/.test(title)), counterChipTitles.slice(0, 12).join(' | ')),
+    raw('action inspector exposes ally and enemy effect sub-tabs', sideTabs.includes('Союзники') && sideTabs.includes('Враги'), sideTabs.join('|')),
+    raw('unit click lists effects with source and duration', selectedEffectTiles.length > 0 && /Источник:/.test(selectedEffectText), `${selectedEffectTiles.length} tiles :: ${selectedEffectText.slice(0, 220)}`),
     raw('battle log shows HP energy and OD vitals', charVitalLabels.join(',') === 'HP,EN,ОД', charVitalLabels.join(',') || 'none'),
     raw('battle log labels targets by role', [...uiHost.querySelectorAll('.simActionTargetGroupLabel')].some(label => ['Attack Targets:', 'Buff Targets:', 'Debuff Targets:'].includes(label.textContent ?? '')), `labels=${[...uiHost.querySelectorAll('.simActionTargetGroupLabel')].map(label => label.textContent).join('|')}`),
     raw('effect summary carries stable source id', actions.some(a => a.effects.buffs.some(b => !!b.sourceId)), `withSource=${actions.filter(a => a.effects.buffs.some(b => !!b.sourceId)).length}`),

@@ -10,7 +10,7 @@ import { runBattle, ENEMY_PRESETS } from '../core/battle'
 import { resolveEncounter, type EncounterSpec, validateEncounter } from '../core/encounter'
 import { toTeamSpec } from './team'
 import { techniquesForRows } from './store'
-import { charIconUrl, iconNode, enemyIconUrl, charPortraitUrl, gearBadge, gearIconUrl, effectIconUrl, abilityIconUrl, statIconUrlForKey, summonIconUrl, elemIconUrl, metaBadge } from './icons'
+import { charIconUrl, iconNode, enemyIconUrl, charPortraitUrl, gearBadge, gearIconUrl, effectIconUrl, abilityIconUrl, statIconUrl, statIconUrlForKey, statBadge, summonIconUrl, elemIconUrl, metaBadge } from './icons'
 import { el, STAT_LABELS } from './dom'
 
 import { withBusy, showStatus } from './shell'
@@ -146,7 +146,7 @@ export function renderEventLog(action: CombatActionRecord): HTMLElement | undefi
   if (rows.length === 0) return undefined
   const details = el('details', 'simActionEvents')
   const summary = el('summary')
-  summary.textContent = `События: ${rows.length}`
+  summary.textContent = 'События'
   details.append(summary)
   for (const row of rows) {
     const item = el('div', 'simActionEventRow')
@@ -275,13 +275,6 @@ function unitIconUrl(unit: { name?: string; side?: string; kind?: string; kitId?
   return allyIconUrl(unit, sim)
 }
 
-function formatStateValue(value: unknown): string {
-  if (value === null || value === undefined || value === '' || value === false || value === 0) return ''
-  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(2)
-  if (Array.isArray(value)) return value.join(', ')
-  if (typeof value === 'object') return JSON.stringify(value)
-  return String(value)
-}
 
 const ACTION_ENTITY_COLORS = { timer: '#14b8a6', summon: '#e879f9' } as const
 const DAMAGE_ELEMENT_COLORS: Record<string, string> = {
@@ -296,7 +289,6 @@ const DAMAGE_ELEMENT_COLORS: Record<string, string> = {
 const HEAL_COLOR = '#b6ff3d'
 const SHIELD_COLOR = '#5f83ff'
 const TRUE_DAMAGE_COLOR = '#d8b4fe'
-const COUNTDOWN_STATE_KEY = /countdown|timer|cd(?:id|seq)/i
 
 export function supportSummaryParts(action: CombatActionRecord): Array<{ label: string; amount: number; color: string }> {
   const heal = action.effects.heals.reduce((sum, e) => sum + Math.max(0, Number(e.requested ?? e.amount) || 0), 0)
@@ -1525,6 +1517,118 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       return vitals
     }
 
+    interface RuntimeCounterMeta { label: string; icon?: string; max?: number | ((unit: SnapshotUnit) => number) }
+
+    const RUNTIME_COUNTER_META: Record<string, RuntimeCounterMeta> = {
+      ashCharge: { label: 'FUA Charge', icon: abilityIconUrl('Rancor: Enmity Reprisal'), max: 3 },
+      ashGlut: { label: 'Gluttony', icon: effectIconUrl('Gluttony') ?? abilityIconUrl('Rancor: Enmity Reprisal'), max: unit => (unit.eidolon ?? 0) >= 2 ? 18 : 12 },
+      mbChg: { label: 'Charge to FUA', icon: effectIconUrl('Charge') ?? abilityIconUrl('A Rain of Blades Seals Fate'), max: unit => (unit.eidolon ?? 0) >= 2 ? 7 : 9 },
+      mbOf: { label: 'Overflow Energy', icon: statIconUrl('Energy'), max: 80 },
+      swMmr: { label: 'Hidden MMR', icon: abilityIconUrl('I Carry, We Win') },
+      swEb: { label: 'Enhanced Basic', icon: abilityIconUrl('Bonus Stage: aWolf Instant') },
+      aureus: { label: 'Flying Aureus', icon: abilityIconUrl('Stormborn'), max: 12 },
+      mydeiCharge: { label: 'Charge', icon: abilityIconUrl('Godslayer Be God'), max: 200 },
+      newbud: { label: 'Newbud', icon: effectIconUrl('Newbud'), max: 34000 },
+      cyRec: { label: 'Recollection', icon: effectIconUrl('Recollection'), max: 27 },
+      thunderCore: { label: 'Thunder Core', icon: effectIconUrl('Thunder Core'), max: 3 },
+      evAcc: { label: 'Master Fox', icon: effectIconUrl('Master Fox'), max: 240 },
+      mw: { label: 'Moral Will', icon: effectIconUrl('Moral Will'), max: 8 },
+      thrill: { label: 'Thrill', icon: abilityIconUrl('Boom! Livestream On') },
+      engageLeft: { label: 'Engagement uses', icon: abilityIconUrl('Boom! Livestream On') },
+      engageGrand: { label: 'Grand Prize', icon: abilityIconUrl('Boom! Livestream On'), max: 3 },
+      engageMinor: { label: 'Minor Prize', icon: abilityIconUrl('Boom! Livestream On'), max: 25 },
+      engageCount: { label: 'Bloom stacks', icon: abilityIconUrl('Boom! Livestream On'), max: 3 },
+      sparxieE2: { label: '#AudienceKnows', icon: effectIconUrl('#AudienceKnows'), max: 4 },
+      karma: { label: 'Karma', icon: effectIconUrl('Karma') ?? abilityIconUrl('Karmic Perpetuation'), max: 8 },
+      karmaOvf: { label: 'Karma overflow', icon: effectIconUrl('Karma') ?? abilityIconUrl('Karmic Perpetuation'), max: 6 },
+      ink: { label: 'Ink', icon: effectIconUrl('Sealform') ?? abilityIconUrl('Nindō Supreme: Aishiteru'), max: 3 },
+      merit: { label: 'Merit', icon: effectIconUrl('Military Merit'), max: 8 },
+      pearlRep: { label: 'Repellency', icon: effectIconUrl('Repellency'), max: 10000 },
+      cipherTally: { label: 'Tally', icon: abilityIconUrl('Sleight of Sky') },
+      bingoCount: { label: 'Bingo count', icon: effectIconUrl('Blind Bet'), max: 3 },
+    }
+    const RUNTIME_SKIP = /(seq$|marks$|uses$|pity$|ids?$|flag|pending|used|done|lock|last|next|index|paused|resume|source|owner|eidolon|level|tier|wave|turn|^av$|^hp$|^maxhp$|^atk$|^def$|^spd$|^crit|^be$|^ehr$|^effres$|^energy$|^maxenergy$|^rank$|^shares|^target|^mark|^rng|^countdown|^max$)/i
+
+    function runtimeLabel(key: string): string {
+      return key
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[_-]+/g, ' ')
+        .replace(/^./, c => c.toUpperCase())
+    }
+
+    function runtimeCounterChips(unit: SnapshotUnit, sim: Simulator): HTMLElement[] {
+      void sim
+      const out: HTMLElement[] = []
+      for (const [key, value] of Object.entries(unit.runtime ?? {})) {
+        if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue
+        if (RUNTIME_SKIP.test(key) && !RUNTIME_COUNTER_META[key]) continue
+        const meta = RUNTIME_COUNTER_META[key] ?? {
+          label: runtimeLabel(key),
+          icon: effectIconUrl(runtimeLabel(key)) ?? abilityIconUrl(runtimeLabel(key)) ?? statIconUrlForKey(key),
+        }
+        const max = typeof meta.max === 'function' ? meta.max(unit) : meta.max
+        const chip = el('span', 'simActionStateChip counter')
+        chip.title = `${meta.label}: ${value}${max ? ` / ${max}` : ''}`
+        chip.append(iconNode(meta.icon, meta.label, {
+          cls: 'simActionStateIcon', size: 16, fit: 'contain',
+          fallbackText: safeInitial(meta.label), tint: '#f2c94c', title: chip.title,
+        }))
+        const text = el('span', 'simActionStateValue')
+        text.textContent = max ? `${value}/${max}` : String(value)
+        chip.append(text)
+        out.push(chip)
+      }
+      return out
+    }
+
+    function snapshotEffectChip(effect: any, kind: 'buff' | 'debuff' | 'dot' | 'control', sim: Simulator): HTMLElement {
+      void sim
+      const name = effect.name || effect.kind || '?'
+      const icon = effectIconFor({
+        name,
+        kind: kind === 'control' ? 'debuff' : kind,
+        sourceId: effect.sourceId,
+        mods: effect.mods,
+      })
+      const chip = el('span', `simActionStateChip ${kind}`)
+      chip.append(iconNode(icon, name, {
+        cls: 'simActionStateIcon', size: 16, fit: 'contain',
+        fallbackText: safeInitial(name), tint: kind === 'debuff' || kind === 'dot' || kind === 'control' ? '#ff9d9d' : '#7fb3ff', title: name,
+      }))
+      const stacks = Number(effect.stacks ?? 1)
+      const turns = effect.turns
+      if (stacks > 1) {
+        const badge = el('span', 'simActionStateBadge')
+        badge.textContent = `x${stacks}`
+        chip.append(badge)
+      }
+      if (turns !== undefined) {
+        const badge = el('span', 'simActionStateTurns')
+        badge.textContent = turns === Infinity ? '∞' : String(turns)
+        chip.append(badge)
+      }
+      chip.title = `${name}${stacks > 1 ? ` x${stacks}` : ''}${turns !== undefined ? ` · ${turns === Infinity ? '∞' : `${turns} ход.`}` : ''}`
+      return chip
+    }
+
+    function createActionStateStrip(action: CombatActionRecord, sim: Simulator): HTMLElement | undefined {
+      const snapshot = action.afterSnapshot ?? action.beforeSnapshot
+      const unit = snapshot?.units[action.sourceId ?? '']
+      if (!unit) return undefined
+      const strip = el('div', 'simActionStateStrip')
+      const groups: Array<[any[], 'buff' | 'debuff' | 'dot' | 'control']> = [
+        [unit.buffs, 'buff'],
+        [unit.debuffs, 'debuff'],
+        [unit.dots, 'dot'],
+        [unit.controls, 'control'],
+      ]
+      for (const [list, kind] of groups) {
+        for (const effect of list) strip.append(snapshotEffectChip(effect, kind, sim))
+      }
+      for (const chip of runtimeCounterChips(unit, sim)) strip.append(chip)
+      return strip.childElementCount > 0 ? strip : undefined
+    }
+
     function createActionCard(action: CombatActionRecord, sim: Simulator, onClick: () => void): HTMLElement {
       const entityKind = actionEntityKind(action)
       const card = el('div', `simCombatActionCard ${action.category}${entityKind ? ` ${entityKind}` : ''}`)
@@ -1596,6 +1700,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       sourceInfo.append(sourceName)
       const vitals = createActionVitals(action, sourceUnit)
       if (vitals) sourceInfo.append(vitals)
+      const stateStrip = createActionStateStrip(action, sim)
+      if (stateStrip) sourceInfo.append(stateStrip)
       sourceDiv.append(sourceInfo)
 
       const targetsDiv = renderActionTargets(action, sim)
@@ -1704,12 +1810,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ].filter(effect => !isNeutralEffect(effect))
       effectsSpan.textContent = `${visibleEffects.length} эфф.`
       summary.append(damageGroup, hitsSpan, effectsSpan)
-      const eventCount = loggableOtherEvents(action).length
-      if (eventCount > 0) {
-        const eventsSpan = el('span', 'simActionEvents')
-        eventsSpan.textContent = `${eventCount} событий`
-        summary.append(eventsSpan)
-      }
       if (totalShieldDamage > 0) {
         const shieldSpan = el('span', 'simActionShieldDamage')
         shieldSpan.textContent = `${totalShieldDamage.toLocaleString()} по щиту`
@@ -1860,7 +1960,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         tabEffects.classList.toggle('active', tab === 'effects')
         content.innerHTML = ''
         if (tab === 'action') renderActionTab(action, sim, content)
-        else if (tab === 'effects') renderEffectsTab(action, sim, content)
+        else if (tab === 'effects') renderEffectsTabGrouped(action, sim, content)
       }
 
       tabAction.onclick = () => showTab('action')
@@ -1912,31 +2012,39 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
       if (options.stats) {
         const labels = new Set(vitalLabelsForSnapshot(unit))
-        const stats: Array<[string, string]> = [
-          ...(labels.has('HP') ? [['HP', `${unit.hp.toLocaleString()} / ${unit.maxHp.toLocaleString()}`] as [string, string]] : []),
-          ...(labels.has('EN') ? [['Energy', `${unit.energy.toLocaleString()} / ${unit.maxEnergy.toLocaleString()}`] as [string, string]] : []),
-          ['AV', unit.av.toFixed(1)],
-          ['Toughness', `${unit.toughness.toLocaleString()} / ${unit.maxToughness.toLocaleString()}`],
-          ['ATK', unit.atk.toLocaleString()],
-          ['DEF', unit.def.toLocaleString()],
-          ['SPD', unit.spd.toFixed(1)],
-          ['CRIT Rate', `${(unit.critRate * 100).toFixed(1)}%`],
-          ['CRIT DMG', `${(unit.critDmg * 100).toFixed(1)}%`],
-          ['Break Effect', `${(unit.be * 100).toFixed(1)}%`],
-          ['EHR', `${(unit.ehr * 100).toFixed(1)}%`],
-          ['Eff RES', `${(unit.effRes * 100).toFixed(1)}%`],
+        const stats: Array<[string, string, string]> = [
+          ...(labels.has('HP') ? [['hp', 'HP', `${unit.hp.toLocaleString()} / ${unit.maxHp.toLocaleString()}`] as [string, string, string]] : []),
+          ...(labels.has('EN') ? [['energyMax', 'Energy', `${unit.energy.toLocaleString()} / ${unit.maxEnergy.toLocaleString()}`] as [string, string, string]] : []),
+          ['atk', 'ATK', unit.atk.toLocaleString()],
+          ['def', 'DEF', unit.def.toLocaleString()],
+          ['spd', 'SPD', unit.spd.toFixed(1)],
+          ['critRate', 'CRIT Rate', `${(unit.critRate * 100).toFixed(1)}%`],
+          ['critDmg', 'CRIT DMG', `${(unit.critDmg * 100).toFixed(1)}%`],
+          ['be', 'Break Effect', `${(unit.be * 100).toFixed(1)}%`],
+          ['ehr', 'Effect Hit Rate', `${(unit.ehr * 100).toFixed(1)}%`],
+          ['effRes', 'Effect RES', `${(unit.effRes * 100).toFixed(1)}%`],
         ]
-        const statsEl = el('div', 'simInspectorUnitStats')
-        for (const [key, value] of stats) {
-          const row = el('div', 'simStatMini')
-          const keyEl = el('span')
-          keyEl.textContent = key
-          const valueEl = el('span')
+        if (unit.maxToughness > 0) stats.push(['Toughness' as string, 'Toughness', `${unit.toughness.toLocaleString()} / ${unit.maxToughness.toLocaleString()}`])
+        stats.push(['spd', 'AV', unit.av.toFixed(1)])
+        const statsEl = el('div', 'simInspectorStatsGrid')
+        for (const [key, label, value] of stats) {
+          const cell = el('div', 'simInspectorStatCell')
+          cell.append(statBadge(key))
+          const nameEl = el('span', 'simInspectorStatName')
+          nameEl.textContent = STAT_LABELS[key] ?? label
+          const valueEl = el('span', 'simInspectorStatValue')
           valueEl.textContent = value
-          row.append(keyEl, valueEl)
-          statsEl.append(row)
+          cell.append(nameEl, valueEl)
+          statsEl.append(cell)
         }
         unitEl.append(statsEl)
+        if (unit.side === 'enemy' && unit.weaknesses?.length) {
+          const weak = el('div', 'simInspectorWeaknesses')
+          const caption = el('span', 'simInspectorStatName')
+          caption.textContent = 'Слабости'
+          weak.append(caption, weaknessIcons(unit) ?? el('span'))
+          unitEl.append(weak)
+        }
       }
 
       if (options.statuses) {
@@ -1951,29 +2059,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           unitEl.append(statusEl)
         }
 
-        const states: Array<[string, string]> = []
-        for (const [key, value] of Object.entries(unit.runtime ?? {})) {
-          if (COUNTDOWN_STATE_KEY.test(key)) continue
-          const text = formatStateValue(value)
-          if (text) states.push([key, text])
-        }
-        if (states.length > 0) {
+        const counters = runtimeCounterChips(unit, sim)
+        if (counters.length > 0) {
           const statesEl = el('div', 'simInspectorUnitStates')
-          for (const [key, value] of states) {
-            const chip = el('span', 'simStateChip')
-            chip.append(iconNode(effectIconUrl(key), key, {
-              cls: 'simStateIcon', size: 16, fit: 'contain',
-              fallbackText: safeInitial(key), tint: '#b8a1ff', title: `${key}: ${value}`,
-            }))
-            const text = el('span')
-            text.textContent = `${key}: ${value}`
-            chip.append(text)
-            statesEl.append(chip)
-          }
+          statesEl.append(...counters)
           unitEl.append(statesEl)
         }
 
-        if (options.debuffs) {
+        if (options.debuffs && !options.effects) {
           const debuffRows: Array<{ name: string; stacks: number; turns: number }> = []
           const seen = new Set<string>()
           for (const debuff of unit.debuffs) {
@@ -2009,18 +2102,52 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       }
 
       if (options.effects) {
-        const groups: Array<[string, typeof unit.buffs | typeof unit.debuffs, string]> = [
-          ['Баффы', unit.buffs, 'buffs'],
-          ['Дебаффы', unit.debuffs, 'debuffs'],
-          ['DoT', unit.dots as unknown as typeof unit.buffs, 'dots'],
+        const groups: Array<[any[], 'buff' | 'debuff' | 'dot' | 'control']> = [
+          [unit.buffs, 'buff'],
+          [unit.debuffs, 'debuff'],
+          [unit.dots, 'dot'],
+          [unit.controls, 'control'],
         ]
-        for (const [title, list, cls] of groups) {
-          if (list.length === 0) continue
-          const groupEl = el('div', `simInspectorUnitEffects ${cls}`)
-          const text = el('span')
-          text.textContent = `${title}: ${list.map(e => `${e.name}x${'stacks' in e ? e.stacks : 1}@${'turns' in e ? e.turns : '∞'}`).join(', ')}`
-          groupEl.append(text)
-          unitEl.append(groupEl)
+        const tiles: HTMLElement[] = []
+        for (const [list, kind] of groups) {
+          for (const effect of list) {
+            const name = String(effect.name || effect.id || '?')
+            const icon = effectIconFor({
+              name,
+              kind: kind === 'control' ? 'debuff' : kind,
+              sourceId: (effect as any).sourceId,
+              mods: (effect as any).mods,
+            })
+            const tile = el('div', `simInspectorEffectTile ${kind}`)
+            tile.append(iconNode(icon, name, {
+              cls: 'simInspectorEffectTileIcon', size: 30, fit: 'contain',
+              fallbackText: safeInitial(name), title: name,
+              tint: kind === 'buff' ? '#7fb3ff' : '#ff9d9d',
+            }))
+            const nameEl = el('span', 'simInspectorEffectTileName')
+            nameEl.textContent = name
+            tile.append(nameEl)
+            const source = effectSourceFor(effect as EffectIdentity, sim)
+            const sourceEl = el('span', 'simInspectorEffectTileSource')
+            sourceEl.textContent = `Источник: ${source.name}`
+            tile.append(sourceEl)
+            const stacks = Number((effect as any).stacks ?? 1)
+            const turns = (effect as any).turns
+            const meta: string[] = []
+            if (stacks > 1) meta.push(`x${stacks}`)
+            if (turns !== undefined) meta.push(turns === Infinity ? '∞' : `${turns} ход.`)
+            if (meta.length > 0) {
+              const turnsEl = el('span', 'simInspectorEffectTileTurns')
+              turnsEl.textContent = meta.join(' · ')
+              tile.append(turnsEl)
+            }
+            tiles.push(tile)
+          }
+        }
+        if (tiles.length > 0) {
+          const grid = el('div', 'simInspectorEffectTiles')
+          grid.append(...tiles)
+          unitEl.append(grid)
         }
       }
 
@@ -2033,7 +2160,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       snapshot: StateSnapshot | undefined,
       unitIds: string[],
       sim: Simulator,
-      options: { stats: boolean; statuses: boolean; effects: boolean; debuffs?: boolean }
+      options: { stats: boolean; statuses: boolean; effects: boolean; debuffs?: boolean; groupSide?: boolean }
     ): void {
       if (!snapshot) return
       const section = el('div', 'simInspectorSnapshotSection')
@@ -2041,34 +2168,121 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       title.textContent = `${label} · SP ${snapshot.sp}/${snapshot.maxSp}`
       section.append(title)
       let rendered = 0
-      for (const id of unitIds) {
-        const unit = snapshot.units[id]
-        if (!unit) continue
-        section.append(createSnapshotUnitEl(unit, sim, { ...options }))
-        rendered++
+      if (options.groupSide) {
+        for (const [side, sideLabel] of [['ally', 'Союзники'], ['enemy', 'Враги']] as const) {
+          const sideIds = unitIds.filter(id => snapshot.units[id]?.side === side)
+          if (sideIds.length === 0) continue
+          const sideTitle = el('h5', 'simInspectorSideTitle')
+          sideTitle.textContent = sideLabel
+          section.append(sideTitle)
+          for (const id of sideIds) {
+            section.append(createSnapshotUnitEl(snapshot.units[id], sim, { ...options }))
+            rendered++
+          }
+        }
+      } else {
+        for (const id of unitIds) {
+          const unit = snapshot.units[id]
+          if (!unit) continue
+          section.append(createSnapshotUnitEl(unit, sim, { ...options }))
+          rendered++
+        }
       }
       if (rendered > 0) content.append(section)
     }
 
+    function orderedSnapshotUnitIds(snapshot: StateSnapshot | undefined, sim: Simulator): string[] {
+      if (!snapshot) return []
+      const ids: string[] = []
+      for (const unit of sim.roster) if (snapshot.units[unit.id] && !ids.includes(unit.id)) ids.push(unit.id)
+      for (const id of Object.keys(snapshot.units)) if (!ids.includes(id)) ids.push(id)
+      return ids
+    }
+
     function renderActionTab(action: CombatActionRecord, sim: Simulator, content: HTMLElement): void {
       const afterSnapshot = action.afterSnapshot ?? action.beforeSnapshot
-      const ids = relevantSnapshotUnitIds(action, afterSnapshot, sim)
+      const beforeIds = orderedSnapshotUnitIds(action.beforeSnapshot, sim)
+      const afterIds = orderedSnapshotUnitIds(afterSnapshot, sim)
       appendSnapshotSection(
         content,
         'Характеристики до действия',
         action.beforeSnapshot,
-        ids,
+        beforeIds,
         sim,
-        { stats: true, statuses: false, effects: false }
+        { stats: true, statuses: false, effects: false, groupSide: true }
       )
       appendSnapshotSection(
         content,
         'Характеристики после действия',
         afterSnapshot,
-        ids,
+        afterIds,
         sim,
-        { stats: true, statuses: false, effects: false }
+        { stats: true, statuses: false, effects: false, groupSide: true }
       )
+    }
+
+    function renderEffectsTabGrouped(action: CombatActionRecord, sim: Simulator, content: HTMLElement): void {
+      const snapshot = action.afterSnapshot ?? action.beforeSnapshot
+      if (!snapshot) return
+      let side: 'ally' | 'enemy' = 'ally'
+      let selectedId: string | undefined
+
+      const subtabs = el('div', 'simInspectorSubtabs')
+      const allyBtn = el('button', 'simInspectorSubtab active')
+      allyBtn.type = 'button'
+      allyBtn.textContent = 'Союзники'
+      const enemyBtn = el('button', 'simInspectorSubtab')
+      enemyBtn.type = 'button'
+      enemyBtn.textContent = 'Враги'
+      subtabs.append(allyBtn, enemyBtn)
+
+      const picker = el('div', 'simInspectorUnitPicker')
+      const detail = el('div', 'simInspectorUnitDetail')
+      content.append(subtabs, picker, detail)
+
+      const repaint = (): void => {
+        allyBtn.classList.toggle('active', side === 'ally')
+        enemyBtn.classList.toggle('active', side === 'enemy')
+        picker.innerHTML = ''
+        const ids = orderedSnapshotUnitIds(snapshot, sim).filter(id => snapshot.units[id]?.side === side)
+        for (const id of ids) {
+          const unit = snapshot.units[id]
+          const tile = el('button', 'simInspectorUnitTile')
+          tile.type = 'button'
+          tile.classList.toggle('active', selectedId === id)
+          const iconUrl = unit.side === 'enemy' ? enemyIconUrl(unit.name) : unitIconUrl(unit, sim)
+          tile.append(iconNode(iconUrl, unit.name, {
+            cls: 'simInspectorUnitTileIcon', size: 28, fit: 'cover',
+            fallbackText: safeInitial(unit.name), tint: unit.side === 'enemy' ? '#f5d76e' : '#7fb3ff', title: unit.name,
+          }))
+          const meta = el('span', 'simInspectorUnitTileMeta')
+          const nameEl = el('span', 'simInspectorUnitTileName')
+          nameEl.textContent = unit.name
+          const count = unit.buffs.length + unit.debuffs.length + unit.dots.length + unit.controls.length
+          const subEl = el('span', 'simInspectorUnitTileSub')
+          const hpPct = unit.maxHp > 0 ? Math.round(unit.hp / unit.maxHp * 100) : 0
+          subEl.textContent = unit.dead ? 'Мёртв' : `${hpPct}% HP · ${count} эфф.`
+          meta.append(nameEl, subEl)
+          tile.append(meta)
+          tile.onclick = () => {
+            selectedId = selectedId === id ? undefined : id
+            repaint()
+          }
+          picker.append(tile)
+        }
+        detail.innerHTML = ''
+        if (!selectedId) {
+          const hint = el('div', 'simInspectorEmptyHint')
+          hint.textContent = side === 'ally' ? 'Выберите союзника, чтобы увидеть его эффекты' : 'Выберите врага, чтобы увидеть его эффекты'
+          detail.append(hint)
+          return
+        }
+        renderEffectsTab(action, sim, detail, selectedId)
+      }
+
+      allyBtn.onclick = () => { side = 'ally'; selectedId = undefined; repaint() }
+      enemyBtn.onclick = () => { side = 'enemy'; selectedId = undefined; repaint() }
+      repaint()
     }
 
     function renderEffectsTab(action: CombatActionRecord, sim: Simulator, content: HTMLElement, scopeId?: string): void {
