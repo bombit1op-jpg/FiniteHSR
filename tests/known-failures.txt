@@ -79,7 +79,6 @@ verification/corpus.ts :: march7th / skill
 verification/corpus.ts :: march7th_the_hunt / eidolons
 verification/corpus.ts :: moze / skill
 verification/corpus.ts :: pela / skill
-verification/corpus.ts :: phainon / skill
 verification/corpus.ts :: qingque / skill
 verification/corpus.ts :: rappa / eidolons
 verification/corpus.ts :: rappa / skill

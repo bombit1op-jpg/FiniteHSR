@@ -1221,7 +1221,6 @@ function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime):
   rt.ssActive = false
   rt.ssAwaited = 0
   sim.removeBuff(kh, 'ph_ss')
-  khaslanaHeal(sim, kh) // Talent: after using an attack, restore 20% Max HP
   sim.log(`Khaslana: Soulscorch Counter (${stacks} SS ×${factor.toFixed(2)})`)
 }
 
@@ -1473,8 +1472,6 @@ export const phainonKit: KitDef = {
       const krt = sim.rt(kh) as { ownerId?: string }
       krt.ownerId = u.id
       if (eid >= 2) sim.addBuff(kh, { id: 'ph_e2_pen', name: 'Bide in Flames', mods: [{ stat: 'resPen:Physical', value: 0.20 }], turns: Infinity })
-      // Talent: Khaslana is immune to Crowd Control debuffs.
-      sim.addBuff(kh, { id: 'ph_kh_cc', name: 'Khaslana (CC Immunity)', mods: [{ stat: 'controlRes', value: 1 }], turns: Infinity })
       sim.registerUnit(kh)
       sim.advance(kh, 1.0)
       khaslanaHeal(sim, kh)

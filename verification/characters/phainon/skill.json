@@ -46,7 +46,7 @@
     },
     {
       "id": "transform-full",
-      "env": "Phainon E6 solo (+6 Coreflame at battle start) vs three Elite (Quantum-weak) enemies, 8 cycles - the Ultimate gate opens on the first cycles, so the whole Khaslana action set runs: Territory Ruinous Irontomb, Bide in Flames, Bloodthorn Ferry, Soulscorch Edict/Counter, Stardeath Verdict and the Final Let There Be Light.",
+      "env": "Phainon E6 solo (+6 Coreflame at battle start) vs three Elite (Quantum-weak) enemies, 9 cycles - the Ultimate gate opens on the first cycles, so the whole Khaslana action set runs: Territory Ruinous Irontomb, Bide in Flames, Bloodthorn Ferry, Soulscorch Edict/Counter, Stardeath Verdict and the Final Let There Be Light.",
       "battle": {
         "team": [
           {
@@ -73,7 +73,7 @@
           ],
           "res": 0
         },
-        "cycles": 8,
+        "cycles": 9,
         "seed": 7
       },
       "input": {},

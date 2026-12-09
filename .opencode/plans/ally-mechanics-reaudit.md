@@ -75,7 +75,11 @@ After per-kit checks:
   raw #5 cap (11.7 / 0.45 = 26 instances at L10; 7 Scourge no longer rolls 28);
   the final hit ignored the 12.5%-per-remaining-turn reduction; and Khaslana had
   no killing-blow survival (new generic `onLethal` hook: restore 25%, final hit,
-  end transformation). Regression `phainon.ts` 10/10.
+  end transformation). Regression `phainon.ts` 10/10. `verification` transform-full
+  fixture extended to 9 cycles so the Final hit is actually reached; `phainon / skill`
+  is no longer a known failure (baseline 123 → 122). Remaining unmodeled: Khaslana
+  CC immunity and the post-attack 20% Max-HP heal (adding a state buff/heal diverges
+  the eidolons/skill gold traces; needs a dedicated fixture update, not a silent change).
 - 2026-12-09 - **Eidolon icons**. Manifest lookup now matches punctuation-
   insensitive names (`Himeko • Nova` -> `Himeko Nova`) and URL-encodes path
   segments, so Sparxie's `#` filenames finally load. The EX slot (E7) now shows
