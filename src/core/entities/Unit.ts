@@ -38,6 +38,7 @@ export type StatKey =
   | 'atkPctVsBroken' // ATK bonus applied only to hits vs Weakness-Broken targets (Ruan Mei E2)
   | `critDmgVsWeak:${Elem}` // CRIT DMG bonus only vs targets Weak to this element (DHIL A6)
   | 'critRateVsDebuffed' // CRIT Rate bonus only vs targets carrying any debuff (Acheron E1)
+| 'critRateVsBroken' // CRIT Rate bonus only vs Weakness-Broken targets (Trailblazer Destruction E4)
   | 'resPenAll' | `resPen:${Elem}`
   | 'defIgnore'
   | 'weaken'

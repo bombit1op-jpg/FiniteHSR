@@ -2161,10 +2161,8 @@ export const robinKit: KitDef = {
 }
 
 // ===== trailblazer_harmony  (was trailblazer_harmony.ts) =====
-const TOUGHNESS_BY_TYPE: Record<string, number> = { basic: 10, skill: 20, ult: 30, fua: 15, add: 10, elation: 10, break: 10 }
-
 function danceMult(sim: SimApi): number {
-  const n = sim.allies('enemy').length
+  const n = sim.allies('enemy').filter(e => !e.dead).length
   if (n >= 5) return 1.60
   if (n === 4) return 1.50
   if (n === 3) return 1.40
@@ -2262,14 +2260,19 @@ export const trailblazerHarmonyKit: KitDef = {
     sim.delay(victim, 0.3)
   },
 
-  // Backup Dancer: when allies attack broken enemies, convert toughness → Super Break
-  onAfterAttack(sim, attacker, target, dmgType, ctx) {
+  // Backup Dancer: one Super Break instance per action, using the attack's total Toughness Reduction
+  afterAttackWindow: 'attack',
+  onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, atkToughRed) {
     if (attacker.side !== 'ally') return
     if (target.side !== 'enemy' || target.dead || !target.broken) return
     if (!sim.hasBuff(attacker, 'tb_harm_bd')) return
-    const toughness = TOUGHNESS_BY_TYPE[dmgType] ?? 10
-    const dm = danceMult(sim)
-    sim.superBreak(attacker, target, toughness, dm)
+    const rt = ctx as { tbHarmBdSeq?: number }
+    const seq = sim.attackNo()
+    if (rt.tbHarmBdSeq === seq) return
+    rt.tbHarmBdSeq = seq
+    const toughness = atkToughRed ?? 0
+    if (toughness <= 0) return
+    sim.superBreak(attacker, target, toughness, danceMult(sim))
   },
 }
 

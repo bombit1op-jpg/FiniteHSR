@@ -103,7 +103,8 @@ export function dealDamage(ctx: DmgContext, rng: () => number): DmgResult {
 
   const vsBrokenM = ctx.scaleStat === 'atk' && target.broken ? 1 + sumMods(attacker.buffs, 'atkPctVsBroken') : 1
   const baseDmg = ctx.statValue * ctx.mult * vsBrokenM + (ctx.flat ?? 0)
-  const critRateBonus = target.buffs.some(b => b.debuff) ? sumMods(attacker.buffs, 'critRateVsDebuffed') : 0
+  const critRateBonus = (target.buffs.some(b => b.debuff) ? sumMods(attacker.buffs, 'critRateVsDebuffed') : 0)
+    + (target.broken ? sumMods(attacker.buffs, 'critRateVsBroken') : 0)
   const critDmgBonus = target.weaknesses.includes(ctx.elem) ? sumMods(attacker.buffs, `critDmgVsWeak:${ctx.elem}`) : 0
 
   let critMult = 1
@@ -190,11 +191,12 @@ export function dealElationDamage(ctx: DmgContext, rng: () => number): DmgResult
   const { attacker, target } = ctx
 
   const baseDmg = ctx.statValue * ctx.mult + (ctx.flat ?? 0)
+  const critRateBonus = target.broken ? sumMods(attacker.buffs, 'critRateVsBroken') : 0
 
   let critMult = 1
   let isCrit = false
   if (ctx.canCrit !== false) {
-    if (ctx.forceCrit || (() => { const cr = eff(attacker).critRate; return rng() < Math.min(1, Math.max(0, cr)) })()) {
+    if (ctx.forceCrit || (() => { const cr = eff(attacker).critRate + critRateBonus; return rng() < Math.min(1, Math.max(0, cr)) })()) {
       isCrit = true
       critMult = 1 + eff(attacker).critDmg
         + sumMods(attacker.buffs, `critDmg:elation`)

@@ -3515,3 +3515,61 @@ enhancement are covered. No new mismatch found.
   separate `followUpAttack` card; its damage stays on the Aha Instant action
   (participant rows). A standalone `onAhaInstant` call still gets the FUA
   wrapper. Pinned by `tests/regression/action-grouping.ts`.
+
+## C89-C98 - Trailblazer ({NICKNAME}) - 5 path variants - core recheck 2026-12-09
+
+The ten `{NICKNAME}` rows collapse to five unique kit ids (the paired raw
+entries share identical skill text): 8001/8002 Destruction, 8003/8004
+Preservation, 8005/8006 Harmony, 8007/8008 Remembrance, 8009/8010 Elation.
+Engine coverage is the five `trailblazer_*` kits. Regression:
+`tests/regression/trailblazer.ts` 8/8.
+
+### Destruction (`trailblazer_destruction`)
+
+- Basic `800101` 140%; Skill `800102` 125% main + adjacent; Ult `800103`
+  450% single or 270% + 162% Blast; Talent +20% ATK / +10% DEF per stack,
+  max 2; E1 +10 Energy on Ult kills; E2 5% ATK heal on Physical-weak hits;
+  E4 +25% CRIT Rate vs broken; E6 Talent on kill.
+- Fixed: E4 was missing; added a new `critRateVsBroken` stat and the
+  `tb_dest_e4` buff. Fighting Will was a one-turn target `vulnAll` (all
+  allies' damage); it is now a +25% main-hit multiplier for Skill / RIP
+  Home Run only.
+
+### Preservation (`trailblazer_preservation`)
+
+- Basic 140% +1 Magma Will (2 hits 50/50); Skill +50% mitigation, +1 Magma
+  Will, Taunt; Ult 100% ATK + 150% DEF AoE; Talent 6% DEF + 80 shield 2t;
+  enhanced Basic at 4 Magma Will consumes 4 for 180% + 72%; E1 +25%/+50% DEF
+  extra; E2 shield +2% DEF + 27; E4 start 4 Magma Will; E6 DEF +10% x3.
+- Fixed: Skill mitigation was 40%, raw is 50%. E1's enhanced extra hit hit
+  every enemy; it now hits only the primary.
+
+### Harmony (`trailblazer_harmony`)
+
+- Basic 140%; Skill 50% main + 4 random 50% (E6 6), first-hit Toughness
+  +100%; Ult Backup Dancer +30% BE 3t and Super Break conversion; Talent
+  +10 Energy on break; A3 also delays the broken enemy 30%.
+- Fixed: Backup Dancer Super Break fired per hit with a type-based Toughness
+  guess. It now resolves once per attack (`afterAttackWindow:'attack'`,
+  `attackNo` gate) using the attack's total Toughness Reduction. The A1
+  enemy count now ignores dead enemies.
+
+### Remembrance (`trailblazer_remembrance`)
+
+- Basic 140%; Skill summons Mem / heals 60% Mem Max HP + 10% Charge; Ult
+  summons Mem, +40% Charge, 240% Mem ATK AoE; Talent Mem 130 SPD, 80% TB
+  Max HP + 640, +1% Charge per 10 team Energy; enhanced Basic consumes 1
+  Epic for a joint 168% + 168% AoE + 10% Charge; Memosprite skills and
+  Mem's Support true DMG; Technique delay 50% + 100% AoE.
+- No new mismatch found. The 100% Charge "immediate action" is queued to the
+  next turn/action-end flush rather than dispatched inside the charge gain.
+
+### Elation (`trailblazer_elation`)
+
+- Basic 140% 2 hits 50/50; Skill 60% AoE + 20 Certified Banger; Ult +5
+  Punchline, ally +50% CRIT DMG 3t + CC dispel, Elation target +10 CB and an
+  immediate Elation Skill at fixed 20 Punchline, non-Elation advance 50%;
+  Talent +10 Energy / +3 Punchline per attack and 30% CB-scaled Elation on
+  Skill; A3 +2 CB on the next Skill after an Elation Skill.
+- Fixed: the Ult ignored `action.targetId` and picked the first Elation ally;
+  it now honors the selected ally. Added the missing CC dispel on the target.

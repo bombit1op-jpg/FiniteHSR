@@ -2946,6 +2946,9 @@ const TID = 'trailblazer_destruction'
 
   onStart(sim, u, _ctx) {
     sim.gainEnergy(u, 15) // Ready for Battle trace
+    // E4: +25% CRIT Rate when attacking a Weakness-Broken enemy.
+    if ((((_ctx.eidolon as number) ?? 0) >= 4))
+      sim.addBuff(u, { id: 'tb_dest_e4', name: 'E4: Broken-Target CRIT Rate', mods: [{ stat: 'critRateVsBroken', value: 0.25 }], turns: Infinity })
   },
 
   decide(sim, u, ctx) {
@@ -2966,9 +2969,9 @@ const TID = 'trailblazer_destruction'
       if (enemies.length <= 1) {
         sim.hit(u, t, { type: 'ult', elem: 'Physical', mult: mult(TID, 'ult', lv.ult), toughDmg: 30, label: 'Stardust Ace: Blowout Farewell Hit' })
       } else {
-        sim.addBuff(t, { id: 'tb_dest_fw', name: 'Fighting Will DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.25 }], turns: 1 })
+        // Fighting Will: +25% DMG to the target of Skill / Blowout: RIP Home Run only.
         sim.hitBlast(u, t,
-          { type: 'ult', elem: 'Physical', mult: mult(TID, 'ult_a2', lv.ult), toughDmg: 30, label: 'Blowout: RIP Home Run (main)' },
+          { type: 'ult', elem: 'Physical', mult: mult(TID, 'ult_a2', lv.ult) * 1.25, toughDmg: 30, label: 'Blowout: RIP Home Run (main)' },
           { type: 'ult', elem: 'Physical', mult: mult(TID, 'ult_a3', lv.ult), toughDmg: 20, label: 'Blowout: RIP Home Run (adj)' })
       }
       return
@@ -2976,9 +2979,8 @@ const TID = 'trailblazer_destruction'
 
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
-      sim.addBuff(t, { id: 'tb_dest_fw', name: 'Fighting Will DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.25 }], turns: 1 })
       sim.hitBlast(u, t,
-        { type: 'skill', elem: 'Physical', mult: mult(TID, 'skill', lv.skill), toughDmg: 20, label: 'RIP Home Run (main)' },
+        { type: 'skill', elem: 'Physical', mult: mult(TID, 'skill', lv.skill) * 1.25, toughDmg: 20, label: 'RIP Home Run (main)' },
         { type: 'skill', elem: 'Physical', mult: mult(TID, 'skill', lv.skill), toughDmg: 10, label: 'RIP Home Run (adj)' })
       return
     }

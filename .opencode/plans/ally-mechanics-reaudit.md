@@ -67,6 +67,14 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Trailblazer variants (C89-C98, five unique kits)**. The ten
+  `{NICKNAME}` rows are five duplicated raw entries; all five paths were
+  rechecked. Destruction: E4 `critRateVsBroken` and Fighting Will main-hit
+  scope. Preservation: Skill mitigation 50%, E1 extra hit only on the primary.
+  Harmony: Backup Dancer Super Break once per attack with total Toughness;
+  A1 ignores dead enemies. Elation: Ult honors the chosen ally and dispels CC.
+  Remembrance: no new mismatch. Regression `trailblazer.ts` 8/8; full suite
+  4211 cases, 0 unexpected.
 - 2026-12-09 - **Combat-log action grouping fixes**. A Souldragon-triggered
   Ashveil Talent FUA now opens its own follow-up card (no more
   "Souldragon + Ashveil" joint row). Aventurine • Waveflair's solo-Elation
@@ -308,14 +316,14 @@ Update the status column only after the protocol's exit criteria are met.
 | C86 | Himeko • Nova | Erudition/Fire | 1 | core rechecked 2026-12-09 |
 | C87 | Robin • Summeretto | Remembrance/Wind | 1 | core rechecked 2026-12-09 |
 | C88 | Aventurine • Waveflair | Elation/Quantum | 1 | core rechecked 2026-12-09 |
-| C89 | {NICKNAME} | Destruction/Physical | 1 | pending |
-| C90 | {NICKNAME} | Destruction/Physical | 1 | pending |
-| C91 | {NICKNAME} | Preservation/Fire | 1 | pending |
-| C92 | {NICKNAME} | Preservation/Fire | 1 | pending |
-| C93 | {NICKNAME} | Harmony/Imaginary | 1 | pending |
-| C94 | {NICKNAME} | Harmony/Imaginary | 1 | pending |
-| C95 | {NICKNAME} | Remembrance/Ice | 1 | pending |
-| C96 | {NICKNAME} | Remembrance/Ice | 1 | pending |
-| C97 | {NICKNAME} | Elation/Thunder | 1 | pending |
-| C98 | {NICKNAME} | Elation/Thunder | 1 | pending |
+| C89 | {NICKNAME} | Destruction/Physical | 1 | core rechecked 2026-12-09 |
+| C90 | {NICKNAME} | Destruction/Physical | 1 | core rechecked 2026-12-09 |
+| C91 | {NICKNAME} | Preservation/Fire | 1 | core rechecked 2026-12-09 |
+| C92 | {NICKNAME} | Preservation/Fire | 1 | core rechecked 2026-12-09 |
+| C93 | {NICKNAME} | Harmony/Imaginary | 1 | core rechecked 2026-12-09 |
+| C94 | {NICKNAME} | Harmony/Imaginary | 1 | core rechecked 2026-12-09 |
+| C95 | {NICKNAME} | Remembrance/Ice | 1 | core rechecked 2026-12-09 |
+| C96 | {NICKNAME} | Remembrance/Ice | 1 | core rechecked 2026-12-09 |
+| C97 | {NICKNAME} | Elation/Thunder | 1 | core rechecked 2026-12-09 |
+| C98 | {NICKNAME} | Elation/Thunder | 1 | core rechecked 2026-12-09 |
 

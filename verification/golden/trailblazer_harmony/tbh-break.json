@@ -133,7 +133,7 @@
   "ENERGY_GAIN|TBH|TBH|-|- [0,10,140,55]",
   "ACTION_DELAY|TBH|Beetle|-|- [0.3,125.9254]",
   "HIT_END|TBH|Beetle|-|skill [351,389326]",
-  "SUPERBREAK|TBH|Beetle|-|- [1.2,20,381947,7379]",
+  "SUPERBREAK|TBH|Beetle|-|- [1.2,11068,30,378258]",
   "ACTION_END|TBH|-|-|-",
   "CYCLE_END|-|-|-|- [2,307.6923]",
   "CYCLE_START|-|-|-|- [3,307.6923]",
@@ -142,12 +142,12 @@
   "ABILITY_USED|TBH|-|-|-",
   "SP_GAIN|TBH|-|-|- [1,1]",
   "ENERGY_GAIN|TBH|TBH|-|- [0,140,20,75]",
-  "HIT_START|TBH|Beetle|Swing Dance Etiquette|basic [1,10,1400,381947,60]",
+  "HIT_START|TBH|Beetle|Swing Dance Etiquette|basic [1,10,1400,378258,60]",
   "DAMAGE_CALCULATED|TBH|Beetle|-|basic [0,0,0,0,0,0,0.05,0.144,1,1400,16,781]",
-  "DAMAGE_DEALT|TBH|Beetle|Swing Dance Etiquette|basic [1,1400,381166,400000,781]",
-  "HIT_END|TBH|Beetle|-|basic [381166,781]",
-  "SUPERBREAK|TBH|Beetle|-|- [1.2,10,3689,377477]",
+  "DAMAGE_DEALT|TBH|Beetle|Swing Dance Etiquette|basic [1,1400,377477,400000,781]",
+  "HIT_END|TBH|Beetle|-|basic [377477,781]",
+  "SUPERBREAK|TBH|Beetle|-|- [1.2,10,3689,373788]",
   "ACTION_END|TBH|-|-|-",
-  "BATTLE_END|-|-|-|- [0,1,1,2,22523,29,307.6923,5]"
+  "BATTLE_END|-|-|-|- [0,1,1,2,26212,29,307.6923,5]"
  ]
 }

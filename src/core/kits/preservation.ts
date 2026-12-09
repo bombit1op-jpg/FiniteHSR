@@ -1073,8 +1073,8 @@ export const trailblazerPreservationKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       addMagmaWill(sim, u, 1)
-      // DMG reduction self (mitigation 40%)
-      sim.addBuff(u, { id: 'tb_pres_skill', name: 'Ever-Burning Amber', mods: [{ stat: 'mitigation', value: 0.40 }], turns: 1 })
+      // DMG reduction self (raw 800302 #1 = 50%)
+      sim.addBuff(u, { id: 'tb_pres_skill', name: 'Ever-Burning Amber', mods: [{ stat: 'mitigation', value: 0.50 }], turns: 1 })
       // The Strong Defend the Weak: all allies DMG taken -15% 1t
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.dead) continue
@@ -1097,10 +1097,10 @@ export const trailblazerPreservationKit: KitDef = {
       sim.hitBlast(u, t,
         { type: 'basic', elem: 'Fire', mult: mult('trailblazer_preservation', 'basic_en', lv.basic), toughDmg: 20, label: 'Ice-Breaking Light (enhanced main)' },
         { type: 'basic', elem: 'Fire', mult: mult('trailblazer_preservation', 'basic_en_a2', lv.basic), toughDmg: 10, label: 'Ice-Breaking Light (enhanced adj)' })
-      // E1: enhanced basic +50% DEF fire (flat extra)
+      // E1: enhanced basic +50% DEF fire (primary target, matching the normal Basic extra hit)
       if (eid >= 1) {
         const extraDef = Math.round(effDef(u) * 0.50)
-        for (const e of sim.livingEnemiesOf(u)) sim.hit(u, e, { type: 'basic', elem: 'Fire', flat: extraDef, label: 'E1 Enhanced Bonus' })
+        sim.hit(u, t, { type: 'basic', elem: 'Fire', flat: extraDef, label: 'E1 Enhanced Bonus' })
       }
       // Unwavering Gallantry: heal 5% MaxHP
       sim.heal(u, Math.round(u.maxHp * 0.05), u)

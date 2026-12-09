@@ -66,9 +66,9 @@
       "id": "tbp_skill_mit",
       "ability": "skill",
       "layer": "parameters",
-      "claim": "Skill Ever-Burning Amber grants the caster 40% DMG mitigation for 1 turn (tb_pres_skill).",
+      "claim": "Skill Ever-Burning Amber grants the caster 50% DMG mitigation for 1 turn (tb_pres_skill).",
       "fixtures": ["tbp-main"],
-      "assertion": { "assert": "buffStat", "id": "tb_pres_skill", "stat": "mitigation", "value": 0.4 }
+      "assertion": { "assert": "buffStat", "id": "tb_pres_skill", "stat": "mitigation", "value": 0.5 }
     },
     {
       "id": "tbp_sdw_mit",

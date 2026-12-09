@@ -524,8 +524,12 @@ export const trailblazerElationKit: KitDef = {
       let pick: Unit | undefined
       if (ela.length) pick = ela[0]
       else if (allies.length) pick = allies.reduce((best, a) => (eff(a).atk > eff(best).atk ? a : best), allies[0])
+      const chosen = action.targetId ? sim.find(action.targetId) : undefined
+      if (chosen && chosen.side === u.side && chosen.kind === 'char' && !chosen.dead && chosen.id !== u.id) pick = chosen
       if (pick) {
         sim.addBuff(pick, { id: 'tb_ela_ult', name: 'May the Trailblaze Fly You Starward', mods: [{ stat: 'critDmg', value: mult(TID, 'ult', lv.ult) }], turns: mult(TID, 'ult_a2', lv.ult) })
+        // 800903: also dispels Crowd Control debuffs on the target.
+        sim.dispel(pick, u)
         if (eid >= 2) sim.addBuff(pick, { id: 'tb_ela_e2', name: 'History in the Making', mods: [{ stat: 'elation', value: 0.12 }], turns: 2 })
         if (isElation(sim, pick)) {
           // has an Elation Skill: +CB, immediately use that Elation Skill 1 time
