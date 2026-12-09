@@ -81,6 +81,49 @@ const ENEMY_ICON_ALIAS: Record<string, string> = {
   'Sting': 'Gnaw Sting',
 }
 
+let ENEMY_ICON_INDEX: Map<string, string[]> | null = null
+const enemyKeyNorm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
+
+/** Prefer the base art, then the canonical boss/mode variants. Never silently picks an
+ *  unrelated enemy: every candidate is a normalized name match (exact or prefix). */
+function enemyIconCandidate(keys: string[]): string | undefined {
+  const suffixOrder = ['(Boss)', '(Complete)', '(Synthetic)', '(Phase 1)', '(Phase 2)', '(Projection)', '(Illusion)']
+  for (const suffix of suffixOrder) {
+    const hit = keys.find(k => k.endsWith(suffix))
+    if (hit) return hit
+  }
+  return keys.sort((a, b) => a.length - b.length)[0]
+}
+
+function enemyIconFromIndex(name: string): string | undefined {
+  if (!ENEMY_ICON_INDEX) {
+    ENEMY_ICON_INDEX = new Map()
+    for (const key of Object.keys(ENEMIES_ICONS)) {
+      const n = enemyKeyNorm(key)
+      const list = ENEMY_ICON_INDEX.get(n) ?? []
+      list.push(key)
+      ENEMY_ICON_INDEX.set(n, list)
+    }
+  }
+  const n = enemyKeyNorm(name)
+  const exact = ENEMY_ICON_INDEX.get(n)
+  if (exact?.length) {
+    const key = enemyIconCandidate(exact)!
+    return ENEMIES_ICONS[key]
+  }
+  // Prefix fallback covers phase bodies whose raw base name drops the "(Phase N)" suffix
+  // (Abundance Lotus → Phase 1, Destruction Lotus → Phase 2) and mode-only rows.
+  const prefixed: string[] = []
+  for (const [key, keys] of ENEMY_ICON_INDEX) {
+    if (n.length >= 5 && key.startsWith(n)) prefixed.push(...keys)
+  }
+  if (prefixed.length) {
+    const key = enemyIconCandidate(prefixed)!
+    return ENEMIES_ICONS[key]
+  }
+  return undefined
+}
+
 export function enemyIconUrl(name: string): string | undefined {
   const base = name.trim()
   const match = /^(.*?)\s*#(\d+)$/.exec(base)
@@ -92,6 +135,8 @@ export function enemyIconUrl(name: string): string | undefined {
     ?? ENEMIES_ICONS[unnumbered]
     ?? ENEMIES_ICONS[dash(key)]
     ?? ENEMIES_ICONS[dash(unnumbered)]
+    ?? enemyIconFromIndex(key)
+    ?? enemyIconFromIndex(unnumbered)
 }
 
 /** display-name keys of the stat/mechanic icon set (`public/icons/stats`) */
@@ -206,6 +251,22 @@ const EFFECT_ICON_ALIAS: Record<string, string> = {
   'Detonated (3 uses)': 'Detonated',
   'Safeguard (DMG taken -60%)': 'Safeguard',
   'War Armor (DMG taken -10%)': 'War Armor',
+  "Sizzlin' Tango DMG+30%": 'All DMG Boost',
+  'Circuit Connection Skill DMG+': 'All DMG Boost',
+  'Phantom Limb FUA DMG+': 'Follow-Up Attack Boost',
+  'An Gal Ta Ki Gal Se DMG Taken+': 'Vulnerability',
+  'Besotted Break Taken+': 'Vulnerability',
+  'Coup de Grâce DMG Taken+20%': 'Vulnerability',
+  'Dripping Mistscape Break Taken+': 'Vulnerability',
+  'Epiphany DMG Taken+': 'Vulnerability',
+  'Figment DMG Taken+': 'Vulnerability',
+  'Nihility Lock-On (DMG taken up)': 'Vulnerability',
+  'Ninjutsu Inscription: Withered Leaf Break Taken+': 'Vulnerability',
+  'Surprise Present DoT Taken+': 'Vulnerability',
+  'Unnerved CRIT DMG taken+': 'Vulnerability',
+  'Vengewise FUA Taken+': 'Vulnerability',
+  "Woe's Whisper DMG Taken+": 'Vulnerability',
+  'Reduced DMG (90%)': 'Safeguard',
   'Allow Changes? All-RES↓': 'Allow Changes?',
   'Allow Changes? Quantum Weakness': 'Allow Changes?',
   'Amphoreus SPD+': 'SPD Boost',
