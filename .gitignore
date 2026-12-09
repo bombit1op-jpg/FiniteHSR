@@ -75,3 +75,6 @@ __pycache__/
 .projectmem/watch.pid
 .projectmem/watch.log
 .projectmem/structure.json
+
+# local one-off probes; never commit them
+tmp_*
