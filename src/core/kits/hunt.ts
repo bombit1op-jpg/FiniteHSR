@@ -1901,11 +1901,12 @@ export const ashveilKit: KitDef = {
     const ash = ashVeil(sim)
     if (!ash || attacker === ash) return
     const rt = sim.rt(ash)
-    // Once per activation: `attackNo()` changes across a nested FUA, which would let one
-    // multi-hit attack trigger several Rancor casts. `attackAct()` is stable.
-    const act = sim.attackAct()
-    if (act === (rt.ashLastAct as string)) return
-    rt.ashLastAct = act
+    // Once per action: `attackNo()`/`attackAct()` change across a nested FUA, and the
+    // parent's `noSeq` hits (Mortenax's extra Skill) do not restore them. The action
+    // context id is stable across the nested FUA and across all parent hits.
+    const gate = sim.logger.getActionContext()?.combatActionId ?? `act:${sim.attackAct()}`
+    if (gate === (rt.ashLastAct as string)) return
+    rt.ashLastAct = gate
     sim.gainEnergyFlat(ash, mult('ashveil', 'talent_a7', levelsOf(ctx).talent))
     // No Charge -> no Follow-Up ATK: do not open an empty bonus-action card.
     const chargeNow = (rt.ashCharge as number) ?? 2

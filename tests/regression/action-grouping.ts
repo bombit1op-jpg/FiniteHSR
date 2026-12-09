@@ -57,6 +57,33 @@ export default (): Case[] => {
     !eAfter.some(e => e.type === 'ACTION_START' && e.payload.actionKind === 'followUpAttack' && e.sourceId === eU.id) &&
     !eAfter.some(e => e.type === 'DAMAGE_DEALT' && e.payload.label === 'Rancor: Enmity Reprisal')))
 
+  // Mortenax's noSeq extra Skill must trigger Ashveil's Rancor once, not once per hit.
+  const combo = prepareBattle({
+    team: [
+      { kitId: 'mortenax_blade', energyStartFrac: 1, stats },
+      { kitId: 'ashveil', stats },
+    ],
+    enemy: mob({ hp: 1e9, count: 2, toughness: 500, weaknesses: ['Lightning', 'Fire'] }),
+    cycles: 1, seed: 7, log: { debug: 6 },
+  })
+  combo.initBattle()
+  const cM = combo.roster.find(x => x.kitId === 'mortenax_blade')!
+  const cA = combo.roster.find(x => x.kitId === 'ashveil')!
+  const cFoes = combo.roster.filter(x => x.side === 'enemy')
+  combo.gainSp(2)
+  combo.newAttack()
+  combo.kits.get('ashveil')!.perform!(combo, cA, { kind: 'skill', targetId: cFoes[1].id } as never, combo.rt(cA))
+  combo.newAttack()
+  combo.kits.get('mortenax_blade')!.perform!(combo, cM, { kind: 'ult' } as never, combo.rt(cM))
+  combo.rt(cM).mbChg = 8
+  const cAt = combo.logger.events.length
+  combo.newAttack()
+  combo.hit(cA, cFoes[0], { type: 'basic', mult: 0.01, toughDmg: 5 })
+  const cAfter: BattleEvent[] = combo.logger.events.slice(cAt)
+  const rancorStarts = cAfter.filter(e => e.type === 'ACTION_START' && e.payload.actionKind === 'followUpAttack' &&
+    e.sourceId === cA.id && e.payload.action === 'Rancor: Enmity Reprisal')
+  cases.push(t.eq('One Mortenax extra Skill triggers one Rancor', rancorStarts.length, 1))
+
   // 2) Aha Instant: the solo-Elation Elation Skill shares the Aha combatActionId.
   const ahaSim = prepareBattle({
     team: [{ kitId: 'aventurine_waveflair', stats }],

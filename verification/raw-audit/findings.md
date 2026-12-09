@@ -2961,8 +2961,9 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
   joint action. `tests/regression/action-grouping.ts` pins it.
 - **Zero Charge / nested FUA**: the trigger no longer opens an empty
   `Rancor: Enmity Reprisal` card when Charge is 0, and the once-per-attack gate
-  uses `attackAct()` (stable across a nested FUA) instead of `attackNo()`, so
-  one multi-hit attack cannot fire several Rancor casts.
+  uses the action-context id (stable across a nested FUA and across the parent's
+  `noSeq` hits) instead of `attackNo()`/`attackAct()`, so one multi-hit action
+  cannot fire several Rancor casts.
 
 ### Remaining gaps
 
