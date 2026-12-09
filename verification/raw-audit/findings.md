@@ -1380,6 +1380,17 @@ was found.
   intended a Counter-only DEF shred versus a general debuff is not explicit in
   the dataset.
 
+### 2026-12-09 recheck
+
+- Technique `122107` now casts the full Intuit: Cull — main + adjacent Blast
+  plus the `#4` extra random hits — with E1's `+20%`/`+3` hits and the `+80%`
+  technique boost. Previously it skipped adjacent damage and E1 scaling.
+- E2's DEF-ignore is removed after the Counter instead of lingering as a
+  one-turn target debuff for every ally.
+- Regression `yunli.ts` 6/6 (new). The Cull `8-hit` split note (`12%×7 + 16%`)
+  is still modelled as the aggregate main/adjacent/extra multipliers; total
+  damage matches.
+
 ## C43 — Lingsha (Abundance/Fire) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `122201`, `122202`, `122203`,
@@ -1428,6 +1439,11 @@ was found.
 - “Prioritizes targets with Toughness >0 and Fire Weakness” falls back to a
   uniform random enemy when none qualify; raw does not define the fallback.
 
+### 2026-12-09 recheck
+
+- Fuyuan now despawns when Lingsha is knocked down, and E6 All-Type RES is
+  cleared (raw 122204). Regression `lingsha.ts` 3/3.
+
 ## C44 — Moze (The Hunt/Thunder) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `122301`, `122302`, `122303`,
@@ -1463,6 +1479,12 @@ Engine: `src/core/kits/hunt.ts` (`mozeKit`). Regression: `tests/regression/moze.
   attacks do not count as “ally” attacks for Moze's Additional/FUA cascade.
 - E2 is modeled as a target-side `critDmgTaken` buff on the Prey; numerically
   equivalent for ally attacks, but not an attacker-conditional stat.
+
+### 2026-12-09 recheck
+
+- The 9th Charge point now launches the third Talent FUA before Prey is
+  dispelled. The old `charge > 0` gate skipped the FUA at 0. Regression
+  `moze.ts` 3/3 (nine Additional hits → three 6-hit FUAs).
 
 ## C45 — March 7th • The Hunt (The Hunt/Imaginary) — reaudited 2026-12-04
 
@@ -1508,6 +1530,13 @@ Engine: `src/core/kits/hunt.ts` (`march7thTheHuntKit`). Regression:
 - A2 Filigree is represented by `pierceRatio` when the target is weak to
   Shifu’s Type; the Imaginary Break itself follows the engine’s normal Break
   element, not a dedicated Filigree break object.
+
+### 2026-12-09 recheck
+
+Probe: Skill designates Shifu (SPD `+10%` at L10), seven Shifu attacks reach 7
+Charge and Ascend; the Enhanced Basic consumes 7 Charge, applies Tide Tamer
+(`+60%` CRIT DMG / `+36%` BE) and does not restore SP; E2 adds its FUA and `+1`
+Charge (8 before the Enhanced Basic at E2). No new mismatch.
 
 ## C46 — Fugue (Nihility/Fire) — reaudited 2026-12-04
 
@@ -1556,6 +1585,18 @@ Engine: `src/core/kits/nihility.ts` (`fugueKit`). Verification:
   removed immediately, although the raw notes say either removal clears both.
 - Ultimate Toughness reduction uses a flat `30` per enemy; raw gives hit
   distribution but not an explicit total toughness number in the dataset.
+
+### 2026-12-09 recheck
+
+- Foxian Prayer is now removed from the previous bearer when the Skill targets
+  a new ally (raw: "only the most recent target").
+- Torrid Scorch and Foxian Prayer now end together: the Scorch countdown or the
+  bearer's death removes the prayer; prayer expiry zeroes Scorch. The enemy
+  DEF-down debuff no longer removes the prayer.
+- Solar Splendor now passes `pierceRatio: 1`, so it reduces Toughness on
+  non-Fire-weak enemies and triggers the Fire Break.
+- Regression `fugue.ts` 4/4 (new): prayer handoff, Scorch Blast, Ultimate
+  pierce, bearer-death cleanup.
 
 ## C47 — Gallagher (Abundance/Fire) — reaudited 2026-12-04
 

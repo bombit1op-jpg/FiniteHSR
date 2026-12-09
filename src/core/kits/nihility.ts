@@ -1612,15 +1612,33 @@ export const fugueKit: KitDef = {
   },
   onTurnStart(sim, u, _ctx) {
     // Torrid Scorch duration decreases at start of Fugue's every turn
-    const rt = sim.rt(u) as { scorch?: number }
+    const rt = sim.rt(u) as { scorch?: number; foxAll?: boolean }
     if (typeof rt.scorch === 'number') rt.scorch = Math.max(0, rt.scorch - 1)
+    if ((rt.scorch ?? 0) <= 0) {
+      // 122502 note: Torrid Scorch and Foxian Prayer are removed together.
+      for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.removeBuff(a, 'fox_prayer')
+    }
   },
-  onBuffExpire(sim, u, b) {
-    // Raw note: Foxian Prayer and Torrid Scorch are removed together if either ends naturally.
-    if (b.id === 'fox_prayer') {
-      for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'fugue_scorch')
-    } else if (b.id === 'fugue_scorch') {
-      for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.removeBuff(a, 'fox_prayer')
+  onAllyDeath(sim, ally, ctx) {
+    const rt = ctx as { scorch?: number; foxTargetId?: string; foxAll?: boolean }
+    if ((rt.scorch ?? 0) <= 0) return
+    if (!rt.foxAll && ally.id !== rt.foxTargetId) return
+    rt.scorch = 0
+    const fugue = unitOfKit(sim, 'fugue')
+    if (!fugue) return
+    for (const a of sim.allies(fugue.side)) if (a.kind === 'char' && !a.dead) sim.removeBuff(a, 'fox_prayer')
+    sim.log('Fugue: Foxian Prayer bearer down → Torrid Scorch removed')
+  },
+  onBuffExpire(sim, holder, b) {
+    // 122502 note: Foxian Prayer and Torrid Scorch end together. `fugue_scorch` is the
+    // enemy DEF-down debuff, not the Torrid Scorch state, so it must not remove the prayer.
+    if (b.id !== 'fox_prayer') return
+    const fugue = unitOfKit(sim, 'fugue')
+    if (!fugue) return
+    ;(sim.rt(fugue) as { scorch?: number }).scorch = 0
+    for (const a of sim.allies(fugue.side)) {
+      if (a.kind !== 'char' || a.dead || a.id === holder.id) continue
+      sim.removeBuff(a, 'fox_prayer')
     }
   },
   onUnitDeath(sim, u) {
@@ -1639,7 +1657,7 @@ export const fugueKit: KitDef = {
       // Solar Splendor: Fire AoE all enemies (ignores weakness for toughness; flat fire break)
       const um = mult('fugue', 'ult', lv.ult)
       for (const e of sim.livingEnemiesOf(u)) {
-        sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: um, toughDmg: 30, label: 'Solar Splendor', split: [0.6, 0.1, 0.1, 0.1, 0.1] })
+        sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: um, toughDmg: 30, pierceRatio: 1, label: 'Solar Splendor', split: [0.6, 0.1, 0.1, 0.1, 0.1] })
       }
       sim.log(`${u.name} Ult: Solar Splendor AoE ×${um.toFixed(2)}`)
       // E2: after ult, advance all allies by 24% (self advance lands on her next action).
@@ -1658,12 +1676,13 @@ export const fugueKit: KitDef = {
       const selected = action.targetId ? sim.find(action.targetId) : undefined
       const t = selected && selected.side === u.side && selected.kind === 'char' && !selected.dead ? selected : prayerTarget(sim, u)
       if (!t) { sim.gainSp(1); return }
-      const rt = sim.rt(u) as { scorch?: number; fugueFirstSkill?: boolean }
+      const rt = sim.rt(u) as { scorch?: number; fugueFirstSkill?: boolean; foxTargetId?: string; foxAll?: boolean }
       rt.scorch = mult('fugue', 'skill', lv.skill)
       sim.markAlliedTarget(t)
       const targets = eid >= 6 ? sim.allies(u.side).filter(a => a.kind === 'char' && !a.dead) : [t]
+      // 122502: Foxian Prayer only takes effect on the most recent Skill target.
+      for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.removeBuff(a, 'fox_prayer')
       for (const a of targets) {
-        sim.removeBuff(a, 'fox_prayer')
         const mods: Array<{ stat: StatKey; value: number }> = [
           { stat: 'be', value: mult('fugue', 'skill_a2', lv.skill) },
           { stat: 'toughPierce', value: mult('fugue', 'skill_a6', lv.skill) },
@@ -1672,6 +1691,8 @@ export const fugueKit: KitDef = {
         if (eid >= 4) mods.push({ stat: 'boost:break', value: 0.20 })
         sim.addBuff(a, { id: 'fox_prayer', name: 'Foxian Prayer', mods, turns: mult('fugue', 'skill', lv.skill) })
       }
+      rt.foxTargetId = t.id
+      rt.foxAll = eid >= 6
       const first = !(rt.fugueFirstSkill as boolean)
       if (first) { rt.fugueFirstSkill = true; sim.gainSp(1) }
       sim.gainEnergy(u, 30)

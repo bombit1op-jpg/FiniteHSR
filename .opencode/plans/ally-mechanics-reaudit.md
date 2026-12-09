@@ -67,6 +67,12 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Batch G (C42 Yunli, C43 Lingsha, C44 Moze, C45 March 7th Hunt,
+  C46 Fugue)**. Yunli: technique casts full Cull (adjacent, E1 hits/boost); E2
+  DEF-ignore scoped to the Counter. Lingsha: Fuyuan despawns on death. Moze:
+  third FUA at the 9th Charge. Fugue: Foxian Prayer handoff, Scorch/prayer
+  lifecycle, ult Toughness pierce. March 7th Hunt: no new mismatch. Corpus
+  0 unexpected; new regressions yunli 6/6, lingsha 3/3, moze 3/3, fugue 4/4.
 - 2026-12-09 - **Batch F (C36 DHIL, C37 Xueyi, C38 Hanya, C40 Jiaoqiu, C41 Feixiao)**.
   DHIL: adjacent splash is part of hits 4..N (no extra Outroar/Righteous Heart
   stacks); E6 RES PEN scoped to the next Fulgurant Leap. Feixiao: A1 always
@@ -228,11 +234,11 @@ Update the status column only after the protocol's exit criteria are met.
 | C39 | Huohuo | Abundance/Wind | 1 | rechecked 2026-12-08 |
 | C40 | Jiaoqiu | Nihility/Fire | 1 | rechecked 2026-12-09 |
 | C41 | Feixiao | The Hunt/Wind | 1 | rechecked 2026-12-09 |
-| C42 | Yunli | Destruction/Physical | 1 | pass-1 (needs recheck) |
-| C43 | Lingsha | Abundance/Fire | 1 | pass-1 (needs recheck) |
-| C44 | Moze | The Hunt/Thunder | 1 | pass-1 (needs recheck) |
-| C45 | March 7th | The Hunt/Imaginary | 1 | pass-1 (needs recheck) |
-| C46 | Fugue | Nihility/Fire | 1 | pass-1 (needs recheck) |
+| C42 | Yunli | Destruction/Physical | 1 | rechecked 2026-12-09 |
+| C43 | Lingsha | Abundance/Fire | 1 | rechecked 2026-12-09 |
+| C44 | Moze | The Hunt/Thunder | 1 | rechecked 2026-12-09 |
+| C45 | March 7th | The Hunt/Imaginary | 1 | rechecked 2026-12-09 |
+| C46 | Fugue | Nihility/Fire | 1 | rechecked 2026-12-09 |
 | C47 | Gallagher | Abundance/Fire | 1 | pass-1 (needs recheck) |
 | C48 | Argenti | Erudition/Physical | 1 | pass-1 (needs recheck) |
 | C49 | Ruan Mei | Harmony/Ice | 1 | pass-1 (needs recheck) |

@@ -2061,6 +2061,7 @@ function launchCounter(sim: SimApi, yunli: Unit, target: Unit, ctx: KitRuntime, 
     if (fallback) rt.yunliFiery = !useCull
     disarmWindow(rt, 'yunli_parry')
     sim.announceState(yunli, 'Parry', false)
+    if (eid >= 2) sim.removeBuff(target, 'yunli_e2_def') // DEF-ignore applies to this Counter only
     sim.removeBuff(yunli, 'yunli_parry_dr') // A2 20% mitigation is active only while Parry is
     sim.removeBuff(yunli, 'yunli_intuit_cd')
     if (eid >= 6) sim.removeBuff(yunli, 'yunli_e6')
@@ -2073,6 +2074,7 @@ function launchCounter(sim: SimApi, yunli: Unit, target: Unit, ctx: KitRuntime, 
   sim.hitBlast(yunli, target,
     mk(mult('yunli', 'talent', lv.talent), 'Flashforge Counter'),
     mk(mult('yunli', 'talent_a2', lv.talent), 'Flashforge Counter (adj)'))
+  if (eid >= 2) sim.removeBuff(target, 'yunli_e2_def') // DEF-ignore applies to this Counter only
   sim.gainEnergy(yunli, mult('yunli', 'talent_a3', lv.talent))
   sim.log(`${yunli.name} Flashforge Counter → ${target.name}`)
 }
@@ -2094,12 +2096,18 @@ export const yunliKit: KitDef = {
       const list = sim.livingEnemiesOf(u)
       if (!list.length) return
       const lv = levelsOf(ctx)
+      const eid = (ctx.eidolon as number) ?? 0
       const boost = 1.8 // #1: +80% DMG
+      const target = sim.rngPick(list)
       const mk = (m: number, label: string) =>
-        ({ type: 'fua' as const, elem: 'Physical' as const, mult: m * boost, toughDmg: 10, label })
-      sim.hit(u, sim.rngPick(list), mk(mult('yunli', 'ult', lv.ult), 'Posterior Precedence (Intuit: Cull)'))
-      const cullMult = mult('yunli', 'ult_a3', lv.ult)
-      for (let i = 0; i < 6; i++) {
+        ({ type: 'ult' as const, also: ['fua'] as DmgType[], elem: 'Physical' as const, mult: m * boost, toughDmg: 10, label })
+      // Intuit: Cull = main + adjacent + #4 extra random hits (E1 +3), all +80%.
+      sim.hitBlast(u, target,
+        mk(mult('yunli', 'ult', lv.ult) * intuitMult(eid), 'Posterior Precedence (Intuit: Cull)'),
+        mk(mult('yunli', 'ult_a2', lv.ult) * intuitMult(eid), 'Posterior Precedence (Intuit: Cull adj)'))
+      const cullMult = mult('yunli', 'ult_a3', lv.ult) * intuitMult(eid)
+      const cullHits = eid >= 1 ? 9 : 6
+      for (let i = 0; i < cullHits; i++) {
         const l2 = sim.livingEnemiesOf(u)
         if (!l2.length) break
         sim.hit(u, sim.rngPick(l2), mk(cullMult, 'Intuit: Cull (hit)'))

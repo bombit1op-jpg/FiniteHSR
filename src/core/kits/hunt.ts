@@ -1257,15 +1257,18 @@ export const mozeKit: KitDef = {
     const charge = (rt.charge as number) - 1
     rt.charge = charge
     const need = mult('moze', 'talent_a2', lv.talent)
-    const fuaNow = charge > 0 && charge % need === 0
+    // Every 3 Charge consumed launches 1 FUA; the 9th consumption also empties the pool and
+    // dispels Prey, so the third FUA must still fire (raw 122304: "for every 3 points").
+    const fuaNow = charge % need === 0
     sim.hit(moze, target, { type: 'add', elem: 'Lightning', mult: mult('moze', 'talent_a3', lv.talent), toughDmg: 0, label: 'Cascading Featherblade (Additional)', noSeq: true })
     if (eid >= 1) sim.gainEnergy(moze, 2)
     if (rt.preyId !== target.id) return
-    if (charge <= 0) {
+    if (fuaNow) fireFua(sim, moze, rt, target)
+    if (charge <= 0 && rt.preyId === target.id) {
       // Charge exhausted → Prey dispelled (A2 Daggerhold: +20% advance)
       clearPrey(sim, moze, rt, 0.2)
       sim.log('Departed dispelled (+20% AV)')
-    } else if (fuaNow) fireFua(sim, moze, rt, target)
+    }
   },
 
   // Prey defeated → Departed ends; A2 Daggerhold advances Moze 20% (own kill or ally kill)

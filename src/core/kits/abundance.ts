@@ -1256,5 +1256,15 @@ export const lingshaKit: KitDef = {
   onWaveStart(sim, u, ctx) {
     if (fuyuanOf(sim, u)) applyE6Res(sim, u, ctx)
   },
+  // 122204: Fuyuan disappears when Lingsha is knocked down.
+  onUnitDeath(sim, u, _ctx) {
+    if (u.kitId !== 'lingsha') return
+    const fy = fuyuanOf(sim, u)
+    if (!fy) return
+    sim.unregisterUnit(fy.id)
+    clearE6Res(sim, u)
+    sim.rt(u).fuyuanCount = 0
+    sim.log(`${u.name} is down → Fuyuan disappears`)
+  },
 }
 
