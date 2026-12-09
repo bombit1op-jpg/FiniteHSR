@@ -970,6 +970,11 @@ export const argentiKit: KitDef = {
     if (((ctx.eidolon as number) ?? 0) >= 1)
       sim.addBuff(u, { id: 'argenti_e1', name: 'A Lacuna in Kingdom of Aesthetics', mods: [{ stat: 'critDmg', value: stacks * 0.04 }], turns: 1 })
   },
+  // A2 Generosity: each enemy target entering combat regenerates 2 Energy (wave 1 included).
+  onWaveStart(sim, u) {
+    const n = sim.livingEnemiesOf(u).length
+    if (n > 0) sim.gainEnergy(u, 2 * n)
+  },
 }
 
 

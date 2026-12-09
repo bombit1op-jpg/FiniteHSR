@@ -67,6 +67,11 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Batch H (C47 Gallagher, C48 Argenti, C49 Ruan Mei, C50
+  Aventurine, C51 Dr. Ratio)**. Gallagher A4 is a real 100% advance; Argenti A2
+  Generosity implemented; Dr. Ratio Wiseman charges gate per attack. Ruan
+  Mei/Aventurine probes matched. Corpus 0 unexpected. New regressions:
+  gallagher 4/4, argenti 1/1, dr_ratio 2/2.
 - 2026-12-09 - **Batch G (C42 Yunli, C43 Lingsha, C44 Moze, C45 March 7th Hunt,
   C46 Fugue)**. Yunli: technique casts full Cull (adjacent, E1 hits/boost); E2
   DEF-ignore scoped to the Counter. Lingsha: Fuyuan despawns on death. Moze:
@@ -239,11 +244,11 @@ Update the status column only after the protocol's exit criteria are met.
 | C44 | Moze | The Hunt/Thunder | 1 | rechecked 2026-12-09 |
 | C45 | March 7th | The Hunt/Imaginary | 1 | rechecked 2026-12-09 |
 | C46 | Fugue | Nihility/Fire | 1 | rechecked 2026-12-09 |
-| C47 | Gallagher | Abundance/Fire | 1 | pass-1 (needs recheck) |
-| C48 | Argenti | Erudition/Physical | 1 | pass-1 (needs recheck) |
-| C49 | Ruan Mei | Harmony/Ice | 1 | pass-1 (needs recheck) |
-| C50 | Aventurine | Preservation/Imaginary | 1 | pass-1 (needs recheck) |
-| C51 | Dr. Ratio | The Hunt/Imaginary | 1 | pass-1 (needs recheck) |
+| C47 | Gallagher | Abundance/Fire | 1 | rechecked 2026-12-09 |
+| C48 | Argenti | Erudition/Physical | 1 | rechecked 2026-12-09 |
+| C49 | Ruan Mei | Harmony/Ice | 1 | rechecked 2026-12-09 |
+| C50 | Aventurine | Preservation/Imaginary | 1 | rechecked 2026-12-09 |
+| C51 | Dr. Ratio | The Hunt/Imaginary | 1 | rechecked 2026-12-09 |
 | C52 | Sparkle | Harmony/Quantum | 1 | pass-1 (needs recheck) |
 | C53 | Black Swan | Nihility/Wind | 1 | pass-1 (needs recheck) |
 | C54 | Acheron | Nihility/Thunder | 1 | pass-1 (needs recheck) |

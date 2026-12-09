@@ -1642,6 +1642,12 @@ Engine: `src/core/kits/abundance.ts` (`gallagherKit`). Regression:
 - The Talent heal uses Gallagher's Outgoing-Healing bonus and flat payload; raw
   does not specify whether the 640 is affected by the target's Incoming Healing.
 
+### 2026-12-09 recheck
+
+- A4 Organic Yeast now queues a real 100% Action Advance (`pendingAdvancePct`
+  in-turn, `advance` out-of-turn) instead of an `EXTRA_TURN`; the next action
+  still resolves as Nectar Blitz. Regression `gallagher.ts` 4/4.
+
 ## C48 — Argenti (Erudition/Physical) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `130201`, `130202`, `130203`,
@@ -1680,6 +1686,12 @@ suite was found.
   only the battle-start AoE and Energy are applied.
 - E2 is added after the Ultimate’s damage, so the Ultimate itself does not gain
   its own `+40%` ATK.
+
+### 2026-12-09 recheck
+
+- A2 Generosity was missing. Enemies entering combat now grant `2` Energy each
+  at every wave start (including battle start). Regression `argenti.ts` 1/1
+  (`energyStartFrac 0`, three enemies → 6 Energy).
 
 ## C49 — Ruan Mei (Harmony/Ice) — reaudited 2026-12-04
 
@@ -1725,6 +1737,12 @@ Engine: `src/core/kits/harmony.ts` (`ruanmeiKit`). Verification:
 - Zone removal on Ruan Mei’s death is handled only by normal buff expiry; there
   is no dedicated owner-death cleanup hook for `rm_field` / `rm_e1`.
 
+### 2026-12-09 recheck
+
+Probe: Skill applies Overtone DMG/WBE to all allies, Zone `+25%` All-Type RES
+PEN for 2 turns (E6 3), A2 Days Wane `+5` Energy at her turn start, and the
+owner-death hook removes the Zone/auras. No new mismatch.
+
 ## C50 — Aventurine (Preservation/Imaginary) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `130401`, `130402`, `130403`,
@@ -1763,6 +1781,13 @@ Engine: `src/core/kits/preservation.ts` (`aventurineKit`). Verification:
 - E6 is refreshed on Aventurine’s turn start; shield gains/losses between turns
   do not immediately change the damage bonus.
 
+### 2026-12-09 recheck
+
+Probe: A2 Hot Hand shields all allies at battle start, Talent adds Blind Bet on
+FW hits (extra when Aventurine is hit), 7 Blind Bet rolls the 7-hit DEF-scaled
+FUA, A3 Bingo shields all + lowest, and E4 adds the 3 hits and `+40%` DEF. No
+new mismatch.
+
 ## C51 — Dr. Ratio (The Hunt/Imaginary) — reaudited 2026-12-04
 
 Raw sections: `hsr-data/characters.json` skills `130501`, `130502`, `130503`,
@@ -1799,6 +1824,12 @@ Engine: `src/core/kits/hunt.ts` (`dr_ratioKit`). Verification:
 - Wiseman’s Folly consumes one charge per ally attack, but the engine does not
   model the exact “most recent Ultimate target” replacement ordering beyond the
   stored target id.
+
+### 2026-12-09 recheck
+
+- Wiseman's Folly charges were consumed per hit; a 3-hit ally Basic spent both
+  charges and launched two FUAs. The hook now gates on `attackNo()`, so one
+  attack = one charge/FUA. Regression `dr_ratio.ts` 2/2.
 
 ## C52 — Sparkle (Harmony/Quantum) — reaudited 2026-12-04
 

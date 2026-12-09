@@ -16,6 +16,7 @@
   "TOUGHNESS_DAMAGE|Argenti|Ice Edge|-|- [1,10,20,30]",
   "HIT_END|Argenti|Ice Edge|-|basic [388,4999612]",
   "ENERGY_GAIN|Argenti|Argenti|-|- [0,105,15,180]",
+  "ENERGY_GAIN|Argenti|Argenti|-|- [0,107,180,2]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"
  ]

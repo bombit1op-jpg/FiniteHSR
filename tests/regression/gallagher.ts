@@ -24,8 +24,12 @@ export default (): Case[] => {
   kit.perform(sim, gal, { kind: 'ult' }, sim.rt(gal))
 
   cases.push(t.ok('Ult applies Besotted', foe.buffs.some(b => (b as BuffLike).id === 'besotted')))
+  cases.push(t.ok('A4 Organic Yeast queues a 100% action advance (not an extra turn)',
+    ((sim.rt(gal).pendingAdvancePct as number) ?? 0) === 1, `pending=${sim.rt(gal).pendingAdvancePct}`))
 
-  // A4 Organic Yeast extra turn auto-casts the enhanced Basic (Nectar Blitz)
+  // The advanced turn then resolves the enhanced Basic (Nectar Blitz).
+  sim.newAttack()
+  kit.perform(sim, gal, { kind: 'basic' }, sim.rt(gal))
   const atkDown = (foe.buffs as BuffLike[]).find(b => b.id === 'gallagher_nectar_atk')
   const atkVal = atkDown?.mods.find(m => m.stat === 'atkPct')?.value
   cases.push(t.ok('Nectar Blitz reduces the target ATK (atkPct < 0)', (atkVal ?? 0) < 0, `${atkVal}`))

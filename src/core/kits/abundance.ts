@@ -78,9 +78,9 @@ export const gallagherKit: KitDef = {
       }
       // enhance next Basic into Nectar Blitz
       ctx.nectarReady = true
-      // A4 Organic Yeast: 100% Advance Forward after Ultimate (any cast).
-      // advance() during own turn is wiped by endTick (av<=0 → baseAv), so extra turn directly.
-      sim.grantExtraTurn(u)
+      // A4 Organic Yeast: 100% Action Advance after the Ultimate (AV -> 0, not an extra turn).
+      if (sim.ultCastOutOfTurn()) sim.advance(u, 1.0)
+      else sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 1.0)
       return
     }
 

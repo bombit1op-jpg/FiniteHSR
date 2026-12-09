@@ -1075,6 +1075,10 @@ export const dr_ratioKit: KitDef = {
     const rt = sim.rt(ratio)
     if (!rt.wisemanTarget || target.id !== (rt.wisemanTarget as string)) return
     if ((rt.wisemanCharges as number) <= 0) return
+    // "next 2 ally attacks" — one charge per attack, not per hit.
+    const seq = sim.attackNo()
+    if (rt.wisemanSeq === seq) return
+    rt.wisemanSeq = seq
     triggerFua(sim, ratio, target, ctx)
     rt.wisemanCharges = (rt.wisemanCharges as number) - 1
     if ((rt.wisemanCharges as number) <= 0) rt.wisemanTarget = undefined
