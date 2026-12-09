@@ -410,7 +410,7 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
     }
     const unitSnapshot = action.afterSnapshot?.units[action.sourceId ?? ''] ?? action.beforeSnapshot?.units[action.sourceId ?? '']
     const counters = Object.entries(unitSnapshot?.runtime ?? {})
-      .filter(([, value]) => typeof value === 'number' && value !== 0)
+      .filter(([key, value]) => typeof value === 'number' && value !== 0 && !COPY_RUNTIME_SKIP.has(key))
       .map(([key, value]) => `${COPY_RUNTIME_LABELS[key] ?? key} ${value}`)
     if (unitSnapshot?.cb) counters.push(`Certified Banger ${unitSnapshot.cb}`)
     if (counters.length) lines.push(`Ресурсы: ${counters.join(' · ')}`)
@@ -538,6 +538,7 @@ function isNeutralEffect(effect: any): boolean {
 }
 
 const ABSOLUTE_MOD_STATS = new Set<string>()
+const COPY_RUNTIME_SKIP = new Set(['energyStartFrac', 'skillUses', 'engageLeft', 'ex', 'eidolon'])
 const COPY_RUNTIME_LABELS: Record<string, string> = {
   thrill: 'Thrill', engageCount: 'Engagement', engageGrand: 'Grand', engageMinor: 'Minor',
   engagePity: 'Pity', engageLeft: 'EF uses', swMmr: 'Hidden MMR', aureus: 'Flying Aureus',
