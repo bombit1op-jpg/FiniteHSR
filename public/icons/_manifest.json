@@ -3621,7 +3621,7 @@
   },
   "eidolons": {
     "label": "Эйдолоны (скиллы персонажей)",
-    "count": 550,
+    "count": 582,
     "icons": [
       {
         "file": "eidolons/Acheron/E1_Silenced Sky Spake Sooth.png",
@@ -6352,6 +6352,186 @@
         "file": "eidolons/March 7th • The Hunt/E6_Me, the Best Girl in Sight.png",
         "name": "Me, the Best Girl in Sight",
         "character": "March 7th • The Hunt"
+      },
+      {
+        "file": "eidolons/Silver Wolf/E1_Social Engineering.png",
+        "name": "Social Engineering",
+        "character": "Silver Wolf"
+      },
+      {
+        "file": "eidolons/Silver Wolf/E2_Zombie Network.png",
+        "name": "Zombie Network",
+        "character": "Silver Wolf"
+      },
+      {
+        "file": "eidolons/Silver Wolf/E3_Payload.png",
+        "name": "Payload",
+        "character": "Silver Wolf"
+      },
+      {
+        "file": "eidolons/Silver Wolf/E4_Bounce Attack.png",
+        "name": "Bounce Attack",
+        "character": "Silver Wolf"
+      },
+      {
+        "file": "eidolons/Silver Wolf/E5_Brute Force Attack.png",
+        "name": "Brute Force Attack",
+        "character": "Silver Wolf"
+      },
+      {
+        "file": "eidolons/Silver Wolf/E6_Overlay Network.png",
+        "name": "Overlay Network",
+        "character": "Silver Wolf"
+      },
+      {
+        "file": "eidolons/Dan Heng • Imbibitor Lunae/E1_Tethered to Sky.png",
+        "name": "Tethered to Sky",
+        "character": "Dan Heng • Imbibitor Lunae"
+      },
+      {
+        "file": "eidolons/Dan Heng • Imbibitor Lunae/E2_Imperium On Cloud Nine.png",
+        "name": "Imperium On Cloud Nine",
+        "character": "Dan Heng • Imbibitor Lunae"
+      },
+      {
+        "file": "eidolons/Dan Heng • Imbibitor Lunae/E3_Clothed in Clouds.png",
+        "name": "Clothed in Clouds",
+        "character": "Dan Heng • Imbibitor Lunae"
+      },
+      {
+        "file": "eidolons/Dan Heng • Imbibitor Lunae/E4_Zephyr's Bliss.png",
+        "name": "Zephyr's Bliss",
+        "character": "Dan Heng • Imbibitor Lunae"
+      },
+      {
+        "file": "eidolons/Dan Heng • Imbibitor Lunae/E5_Fall is the Pride.png",
+        "name": "Fall is the Pride",
+        "character": "Dan Heng • Imbibitor Lunae"
+      },
+      {
+        "file": "eidolons/Dan Heng • Imbibitor Lunae/E6_Reign, Returned.png",
+        "name": "Reign, Returned",
+        "character": "Dan Heng • Imbibitor Lunae"
+      },
+      {
+        "file": "eidolons/Mortenax Blade/E1_Ere My Death, I Stood Unmade.png",
+        "name": "Ere My Death, I Stood Unmade",
+        "character": "Mortenax Blade"
+      },
+      {
+        "file": "eidolons/Mortenax Blade/E2_Ash Was My Heart, Yet the Flame Stayed.png",
+        "name": "Ash Was My Heart, Yet the Flame Stayed",
+        "character": "Mortenax Blade"
+      },
+      {
+        "file": "eidolons/Mortenax Blade/E3_Across the Shore, Wrath Laid Bare.png",
+        "name": "Across the Shore, Wrath Laid Bare",
+        "character": "Mortenax Blade"
+      },
+      {
+        "file": "eidolons/Mortenax Blade/E4_Odium I've Smitten, Thence Came the Blade.png",
+        "name": "Odium I've Smitten, Thence Came the Blade",
+        "character": "Mortenax Blade"
+      },
+      {
+        "file": "eidolons/Mortenax Blade/E5_I Severed My Woes, Knowing Death Begets Life.png",
+        "name": "I Severed My Woes, Knowing Death Begets Life",
+        "character": "Mortenax Blade"
+      },
+      {
+        "file": "eidolons/Mortenax Blade/E6_If Immortality Could Die, I Swore THEM Slain.png",
+        "name": "If Immortality Could Die, I Swore THEM Slain",
+        "character": "Mortenax Blade"
+      },
+      {
+        "file": "eidolons/Aeon ★ Aha/E1_Who Giggled at the Primordial Hush.png",
+        "name": "Who Giggled at the Primordial Hush?",
+        "character": "Aeon ★ Aha"
+      },
+      {
+        "file": "eidolons/Aeon ★ Aha/E2_Between THEIR Eyes and Yours.png",
+        "name": "Between THEIR Eyes and Yours",
+        "character": "Aeon ★ Aha"
+      },
+      {
+        "file": "eidolons/Aeon ★ Aha/E3_A Stacked Deck of Sorrow and Joy.png",
+        "name": "A Stacked Deck of Sorrow and Joy",
+        "character": "Aeon ★ Aha"
+      },
+      {
+        "file": "eidolons/Aeon ★ Aha/E4_A Joke's Fate Boxed in Black.png",
+        "name": "A Joke's Fate Boxed in Black",
+        "character": "Aeon ★ Aha"
+      },
+      {
+        "file": "eidolons/Aeon ★ Aha/E5_Moi Onstage and Me Offstage.png",
+        "name": "Moi Onstage and Me Offstage",
+        "character": "Aeon ★ Aha"
+      },
+      {
+        "file": "eidolons/Aeon ★ Aha/E6_For THEY Said You Are Elation.png",
+        "name": "For THEY Said: You Are Elation",
+        "character": "Aeon ★ Aha"
+      },
+      {
+        "file": "eidolons/Ellen/E1_Moods Packed and Ready.png",
+        "name": "Moods Packed and Ready",
+        "character": "Ellen"
+      },
+      {
+        "file": "eidolons/Ellen/E2_Pinch a Smile at the Mirror.png",
+        "name": "Pinch a Smile at the Mirror",
+        "character": "Ellen"
+      },
+      {
+        "file": "eidolons/Ellen/E3_The Morning Melts Sweet.png",
+        "name": "The Morning Melts Sweet",
+        "character": "Ellen"
+      },
+      {
+        "file": "eidolons/Ellen/E4_A Heart Served All the Same.png",
+        "name": "A Heart Served All the Same",
+        "character": "Ellen"
+      },
+      {
+        "file": "eidolons/Ellen/E5_The Ocean Swims Her Home.png",
+        "name": "The Ocean Swims Her Home",
+        "character": "Ellen"
+      },
+      {
+        "file": "eidolons/Ellen/E6_Fed, Rested, and Left Alone.png",
+        "name": "Fed, Rested, and Left Alone",
+        "character": "Ellen"
+      },
+      {
+        "file": "eidolons/Astra Yao/E1_Her Drumbeat Moves the Stars.png",
+        "name": "Her Drumbeat Moves the Stars",
+        "character": "Astra Yao"
+      },
+      {
+        "file": "eidolons/Astra Yao/E2_The Sun Sets in Her Eyes.png",
+        "name": "The Sun Sets in Her Eyes",
+        "character": "Astra Yao"
+      },
+      {
+        "file": "eidolons/Astra Yao/E3_Shh, the Wind Has Ears.png",
+        "name": "Shh, the Wind Has Ears",
+        "character": "Astra Yao"
+      },
+      {
+        "file": "eidolons/Astra Yao/E4_Toasted Alone on Both Sides.png",
+        "name": "Toasted Alone on Both Sides",
+        "character": "Astra Yao"
+      },
+      {
+        "file": "eidolons/Astra Yao/E5_The Stylus Scripts Her Soul.png",
+        "name": "The Stylus Scripts Her Soul",
+        "character": "Astra Yao"
+      },
+      {
+        "file": "eidolons/Astra Yao/E6_Until the Footlights Flare.png",
+        "name": "Until the Footlights Flare",
+        "character": "Astra Yao"
       }
     ]
   },
@@ -10636,6 +10816,27 @@
       {
         "file": "memosprites/Summer Songbirds.png",
         "name": "Summer Songbirds"
+      }
+    ]
+  },
+  "exEidolons": {
+    "label": "EX Eidolons",
+    "count": 3,
+    "icons": [
+      {
+        "file": "eidolons/Acheron/EX1_A Glance Through Rime to Bone.png",
+        "name": "A Glance Through Rime to Bone",
+        "character": "Acheron"
+      },
+      {
+        "file": "eidolons/Jing Yuan/EX1_One Quiet Cup of Thunder.png",
+        "name": "One Quiet Cup of Thunder",
+        "character": "Jing Yuan"
+      },
+      {
+        "file": "eidolons/Dan Heng • Imbibitor Lunae/EX1_Moonset Stills the Deep.png",
+        "name": "Moonset Stills the Deep",
+        "character": "Dan Heng • Imbibitor Lunae"
       }
     ]
   }

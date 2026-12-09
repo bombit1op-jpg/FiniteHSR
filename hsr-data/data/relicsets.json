@@ -1555,6 +1555,106 @@
       }
     }
   },
+  "133": {
+    "id": "133",
+    "name": "Dreamlit Actor",
+    "names": {
+      "en": "Dreamlit Actor",
+      "zh": "戏梦点星的伶人",
+      "ja": "星灯す夢芝居の伶人",
+      "ko": "꿈같은 유희 속 별을 밝히는 연극인"
+    },
+    "icon": "SpriteOutput/ItemIcon/71060.png",
+    "parts": {
+      "31331": {
+        "name": "Actor's Weeping Masque",
+        "desc": null,
+        "story": null
+      },
+      "31332": {
+        "name": "Actor's Vibrant Handfan",
+        "desc": null,
+        "story": null
+      },
+      "31333": {
+        "name": "Actor's Jester Garb",
+        "desc": null,
+        "story": null
+      },
+      "31334": {
+        "name": "Actor's Crescent Dance Boots",
+        "desc": null,
+        "story": null
+      }
+    },
+    "set_bonuses": {
+      "2": {
+        "desc": "Increases SPD by <unbreak>#1[i]%</unbreak>.",
+        "param_list": [
+          0.06
+        ]
+      },
+      "4": {
+        "desc": "When the wearer uses their Skill or Ultimate on one other ally target, increases the ability target's Elation by <unbreak>#1[i]%</unbreak>, lasting for <unbreak>#2[i]</unbreak> turn(s). If the wearer has <unbreak>#3[i]</unbreak> or more points of Certified Banger, additionally increases all ally targets' CRIT DMG by <unbreak>#4[i]%</unbreak>, lasting for <unbreak>#5[i]</unbreak> turn(s).",
+        "param_list": [
+          0.16,
+          3,
+          10,
+          0.12,
+          3
+        ]
+      }
+    }
+  },
+  "134": {
+    "id": "134",
+    "name": "The Edacious Heretic",
+    "names": {
+      "en": "The Edacious Heretic",
+      "zh": "贪噬禁果的异端",
+      "ja": "禁断の果実を貪る異端者",
+      "ko": "금단의 열매를 삼킨 이단"
+    },
+    "icon": "SpriteOutput/ItemIcon/71061.png",
+    "parts": {
+      "31341": {
+        "name": "Heretic's Cranial Apparatus",
+        "desc": null,
+        "story": null
+      },
+      "31342": {
+        "name": "Heretic's Injection Gloves",
+        "desc": null,
+        "story": null
+      },
+      "31343": {
+        "name": "Heretic's Straitjacket of Reason",
+        "desc": null,
+        "story": null
+      },
+      "31344": {
+        "name": "Heretic's Ravenous Ankle-Boots",
+        "desc": null,
+        "story": null
+      }
+    },
+    "set_bonuses": {
+      "2": {
+        "desc": "Increases CRIT DMG by <unbreak>#1[i]%</unbreak>.",
+        "param_list": [
+          0.16
+        ]
+      },
+      "4": {
+        "desc": "Increases DMG dealt by the wearer's Basic ATK by <unbreak>#1[i]%</unbreak>. When the wearer uses Basic ATK, increases the wearer's ATK by <unbreak>#2[i]%</unbreak>, lasting for <unbreak>#3[i]</unbreak> turn(s).",
+        "param_list": [
+          0.36,
+          0.2,
+          2
+        ]
+      }
+    }
+  },
   "301": {
     "id": "301",
     "name": "Space Sealing Station",
@@ -2479,6 +2579,72 @@
           200,
           0.002,
           0.32
+        ]
+      }
+    }
+  },
+  "329": {
+    "id": "329",
+    "name": "God's Moment of Joy",
+    "names": {
+      "en": "God's Moment of Joy",
+      "zh": "神的瞬息欢愉",
+      "ja": "神の刹那の愉悦",
+      "ko": "신의 순간의 환락"
+    },
+    "icon": "SpriteOutput/ItemIcon/71062.png",
+    "parts": {
+      "33295": {
+        "name": "Moment of Joy's Eternal Stage",
+        "desc": null,
+        "story": null
+      },
+      "33296": {
+        "name": "Moment of Joy's Magic Prop",
+        "desc": null,
+        "story": null
+      }
+    },
+    "set_bonuses": {
+      "2": {
+        "desc": "Increases the wearer's SPD by <unbreak>#1[i]%</unbreak>. When the wearer's Elation stat reaches <unbreak>#2[i]%</unbreak> or higher, advances the wearer's action by <unbreak>#3[i]%</unbreak> immediately upon entering combat.",
+        "param_list": [
+          0.06,
+          0.4,
+          0.4
+        ]
+      }
+    }
+  },
+  "330": {
+    "id": "330",
+    "name": "Subspace ASC Center",
+    "names": {
+      "en": "Subspace ASC Center",
+      "zh": "亚空异容所",
+      "ja": "亜空異容所",
+      "ko": "아공간 이상 사물 수용소"
+    },
+    "icon": "SpriteOutput/ItemIcon/71063.png",
+    "parts": {
+      "33305": {
+        "name": "ASC Dark Fissure",
+        "desc": null,
+        "story": null
+      },
+      "33306": {
+        "name": "ASC Negative Film",
+        "desc": null,
+        "story": null
+      }
+    },
+    "set_bonuses": {
+      "2": {
+        "desc": "Increases the wearer's SPD by <unbreak>#1[i]%</unbreak>. When the wearer's SPD reaches <unbreak>#2[i]</unbreak> or higher, increases all allies' Break Effect by <unbreak>#3[i]%</unbreak> after entering combat. This effect cannot stack.",
+        "param_list": [
+          0.06,
+          145,
+          0.18
         ]
       }
     }

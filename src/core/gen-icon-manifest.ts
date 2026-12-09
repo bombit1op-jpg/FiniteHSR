@@ -139,6 +139,18 @@ function buildEidolons(cat: Category): Record<string, string[]> {
   return byChar
 }
 
+function buildExEidolons(cat: Category): Record<string, string[]> {
+  const byChar: Record<string, string[]> = {}
+  for (const it of cat.icons) {
+    const m = it.file.match(/\/EX(\d+)_/)
+    if (!m) continue
+    const n = Number(m[1])
+    if (n < 1) continue
+    ;(byChar[it.character ?? '?'] ??= [])[n - 1] = toAppPath(it.file)
+  }
+  return byChar
+}
+
 /**
  * relic/planar piece art, keyed `setSlug -> slot -> path`. Slot order comes from the local
  * `relicsets.json` part order (HEAD/HAND/BODY/FOOT for cavern relics, NECK/OBJECT for planar),
@@ -263,6 +275,17 @@ function main(): void {
   }
   parts.push('}')
   parts.push('')
+
+  if (manifest.exEidolons) {
+    const exEid = buildExEidolons(manifest.exEidolons)
+    parts.push('export const EX_EIDOLON_ICONS: Record<string, string[]> = {')
+    for (const c of Object.keys(exEid).sort()) {
+      const max = Math.max(1, exEid[c].length)
+      parts.push(`  ${quote(c)}: [${Array.from({ length: max }, (_, i) => quote(exEid[c][i] ?? '')).join(', ')}],`)
+    }
+    parts.push('}')
+    parts.push('')
+  }
 
   const rp = buildRelicPieces(manifest.relicpieces)
   parts.push('export const RELICPIECES_ICONS: Record<string, Record<string, string>> = {')

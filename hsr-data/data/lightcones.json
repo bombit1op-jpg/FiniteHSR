@@ -11879,7 +11879,7 @@
     },
     "refinements": {
       "name": "Whisper",
-      "desc": "Increases the wearer's Elation by #1[i]%. When the wearer uses an Elation Skill, ignores #2[i]% of the target's DEF.",
+      "desc": "Increases the wearer's Elation by #1[i]%. During the use of Elation Skill by the wearer, ignores #2[i]% of the target's DEF.",
       "level": {
         "1": {
           "param_list": [
@@ -13115,7 +13115,7 @@
     },
     "refinements": {
       "name": "Overtake",
-      "desc": "Increases the wearer's ATK by #1[i]%. After the wearer uses a Follow-Up ATK, increases their CRIT DMG by #2[f1]% for #3[i] turn(s). This effect can stack up to #4[i] times.",
+      "desc": "Increases the wearer's ATK by #1[i]%. After the wearer uses Follow-Up ATK, increases their CRIT DMG by #2[f1]% for #3[i] turn(s). This effect can stack up to #4[i] times.",
       "level": {
         "1": {
           "param_list": [
@@ -13233,6 +13233,140 @@
       },
       {
         "equipment_id": 22008,
+        "promotion": 6,
+        "world_level_require": 5,
+        "max_level": 80,
+        "base_hp": 391.68,
+        "base_hp_add": 5.76,
+        "base_attack": 220.32,
+        "base_attack_add": 3.24,
+        "base_defence": 183.6,
+        "base_defence_add": 2.7
+      }
+    ],
+    "desc": null
+  },
+  "22009": {
+    "id": "22009",
+    "name": "See You at the World's End!",
+    "rarity": "CombatPowerLightconeRarity4",
+    "base_type": "Elation",
+    "names": {
+      "en": "See You at the World's End!",
+      "zh": "在世界尽头相会吧！",
+      "ja": "{RUBY_B#せかい}世界{RUBY_E#}の{RUBY_B#は}果{RUBY_E#}てで{RUBY_B#あ}会{RUBY_E#}おう！",
+      "ko": "세상 끝에서 만나자!"
+    },
+    "refinements": {
+      "name": "Conspirator",
+      "desc": "For every Elation character on the team, increase the wearer's CRIT DMG by #1[i]%. When Aeon ★ Aha is on the field, the wearer's CRIT DMG additionally increases by #2[i]%.",
+      "level": {
+        "1": {
+          "param_list": [
+            0.06,
+            0.12
+          ]
+        },
+        "2": {
+          "param_list": [
+            0.07,
+            0.14
+          ]
+        },
+        "3": {
+          "param_list": [
+            0.08,
+            0.16
+          ]
+        },
+        "4": {
+          "param_list": [
+            0.09,
+            0.18
+          ]
+        },
+        "5": {
+          "param_list": [
+            0.1,
+            0.2
+          ]
+        }
+      }
+    },
+    "stats": [
+      {
+        "equipment_id": 22009,
+        "player_level_require": 15,
+        "max_level": 20,
+        "base_hp": 38.4,
+        "base_hp_add": 5.76,
+        "base_attack": 21.6,
+        "base_attack_add": 3.24,
+        "base_defence": 18,
+        "base_defence_add": 2.7
+      },
+      {
+        "equipment_id": 22009,
+        "promotion": 1,
+        "world_level_require": 1,
+        "max_level": 30,
+        "base_hp": 84.48,
+        "base_hp_add": 5.76,
+        "base_attack": 47.52,
+        "base_attack_add": 3.24,
+        "base_defence": 39.6,
+        "base_defence_add": 2.7
+      },
+      {
+        "equipment_id": 22009,
+        "promotion": 2,
+        "world_level_require": 2,
+        "max_level": 40,
+        "base_hp": 145.92,
+        "base_hp_add": 5.76,
+        "base_attack": 82.08,
+        "base_attack_add": 3.24,
+        "base_defence": 68.4,
+        "base_defence_add": 2.7
+      },
+      {
+        "equipment_id": 22009,
+        "promotion": 3,
+        "world_level_require": 3,
+        "max_level": 50,
+        "base_hp": 207.36,
+        "base_hp_add": 5.76,
+        "base_attack": 116.64,
+        "base_attack_add": 3.24,
+        "base_defence": 97.2,
+        "base_defence_add": 2.7
+      },
+      {
+        "equipment_id": 22009,
+        "promotion": 4,
+        "world_level_require": 4,
+        "max_level": 60,
+        "base_hp": 268.8,
+        "base_hp_add": 5.76,
+        "base_attack": 151.2,
+        "base_attack_add": 3.24,
+        "base_defence": 126,
+        "base_defence_add": 2.7
+      },
+      {
+        "equipment_id": 22009,
+        "promotion": 5,
+        "world_level_require": 5,
+        "max_level": 70,
+        "base_hp": 330.24,
+        "base_hp_add": 5.76,
+        "base_attack": 185.76,
+        "base_attack_add": 3.24,
+        "base_defence": 154.8,
+        "base_defence_add": 2.7
+      },
+      {
+        "equipment_id": 22009,
         "promotion": 6,
         "world_level_require": 5,
         "max_level": 80,
@@ -21326,6 +21460,155 @@
     ],
     "desc": null
   },
+  "23055": {
+    "id": "23055",
+    "name": "Colors for Tomorrow",
+    "rarity": "CombatPowerLightconeRarity5",
+    "base_type": "Elation",
+    "names": {
+      "en": "Colors for Tomorrow",
+      "zh": "献给明日的色彩",
+      "ja": "{RUBY_B#あす}明日{RUBY_E#}に{RUBY_B#ささ}捧{RUBY_E#}げる{RUBY_B#いろ}色{RUBY_E#}",
+      "ko": "내일에 바치는 색채"
+    },
+    "refinements": {
+      "name": "Ink Splash",
+      "desc": "Increases the wearer's DEF by #1[i]%. When the wearer uses Elation Skill on all allies, increases DMG taken by all enemies by #4[i]%, lasting for #3[i] turn(s). Regenerates a fixed #2[i] Energy for the wearer, and restores HP equal to #5[i]% of the wearer's DEF for all allies.",
+      "level": {
+        "1": {
+          "param_list": [
+            0.48,
+            10,
+            3,
+            0.22,
+            0.1
+          ]
+        },
+        "2": {
+          "param_list": [
+            0.6,
+            10,
+            3,
+            0.275,
+            0.125
+          ]
+        },
+        "3": {
+          "param_list": [
+            0.72,
+            10,
+            3,
+            0.33,
+            0.15
+          ]
+        },
+        "4": {
+          "param_list": [
+            0.84,
+            10,
+            3,
+            0.385,
+            0.175
+          ]
+        },
+        "5": {
+          "param_list": [
+            0.96,
+            10,
+            3,
+            0.44,
+            0.2
+          ]
+        }
+      }
+    },
+    "stats": [
+      {
+        "equipment_id": 23055,
+        "player_level_require": 15,
+        "max_level": 20,
+        "base_hp": 48,
+        "base_hp_add": 7.2,
+        "base_attack": 21.6,
+        "base_attack_add": 3.24,
+        "base_defence": 27,
+        "base_defence_add": 4.05
+      },
+      {
+        "equipment_id": 23055,
+        "promotion": 1,
+        "world_level_require": 1,
+        "max_level": 30,
+        "base_hp": 105.6,
+        "base_hp_add": 7.2,
+        "base_attack": 47.52,
+        "base_attack_add": 3.24,
+        "base_defence": 59.4,
+        "base_defence_add": 4.05
+      },
+      {
+        "equipment_id": 23055,
+        "promotion": 2,
+        "world_level_require": 2,
+        "max_level": 40,
+        "base_hp": 182.4,
+        "base_hp_add": 7.2,
+        "base_attack": 82.08,
+        "base_attack_add": 3.24,
+        "base_defence": 102.6,
+        "base_defence_add": 4.05
+      },
+      {
+        "equipment_id": 23055,
+        "promotion": 3,
+        "world_level_require": 3,
+        "max_level": 50,
+        "base_hp": 259.2,
+        "base_hp_add": 7.2,
+        "base_attack": 116.64,
+        "base_attack_add": 3.24,
+        "base_defence": 145.8,
+        "base_defence_add": 4.05
+      },
+      {
+        "equipment_id": 23055,
+        "promotion": 4,
+        "world_level_require": 4,
+        "max_level": 60,
+        "base_hp": 336,
+        "base_hp_add": 7.2,
+        "base_attack": 151.2,
+        "base_attack_add": 3.24,
+        "base_defence": 189,
+        "base_defence_add": 4.05
+      },
+      {
+        "equipment_id": 23055,
+        "promotion": 5,
+        "world_level_require": 5,
+        "max_level": 70,
+        "base_hp": 412.8,
+        "base_hp_add": 7.2,
+        "base_attack": 185.76,
+        "base_attack_add": 3.24,
+        "base_defence": 232.2,
+        "base_defence_add": 4.05
+      },
+      {
+        "equipment_id": 23055,
+        "promotion": 6,
+        "world_level_require": 5,
+        "max_level": 80,
+        "base_hp": 489.6,
+        "base_hp_add": 7.2,
+        "base_attack": 220.32,
+        "base_attack_add": 3.24,
+        "base_defence": 275.4,
+        "base_defence_add": 4.05
+      }
+    ],
+    "desc": null
+  },
   "23056": {
     "id": "23056",
     "name": "The Finale of a Lie",
@@ -22546,7 +22829,7 @@
     },
     "refinements": {
       "name": "Waveriding",
-      "desc": "Increases the wearer's CRIT Rate by #1[i]%. When the wearer uses an Elation Skill, gains \"Updraft,\" which increases the wearer's SPD by #2[i]%. If the Elation Skill used is different from the last Elation Skill used, additionally gains \"Uptrend,\" which increases the wearer's Elation by #3[i]%.\\nAt the start of every wave or after the wearer uses their Elation Skill #4[i] time(s), recovers 1 Skill Point.",
+      "desc": "Increases the wearer's CRIT Rate by #1[i]%. When the wearer uses Elation Skill, gains \"Updraft,\" which increases the wearer's SPD by #2[i]%. If the Elation Skill used is different from the one used last time, additionally gains \"Uptrend,\" which increases the wearer's Elation by #3[i]%.\\nWhen every wave starts or after the wearer uses Elation Skill #4[i] time(s), recovers 1 Skill Point.",
       "level": {
         "1": {
           "param_list": [
@@ -22664,6 +22947,443 @@
       },
       {
         "equipment_id": 23064,
+        "promotion": 6,
+        "world_level_require": 5,
+        "max_level": 80,
+        "base_hp": 440.64,
+        "base_hp_add": 6.48,
+        "base_attack": 269.28,
+        "base_attack_add": 3.96,
+        "base_defence": 244.8,
+        "base_defence_add": 3.6
+      }
+    ],
+    "desc": null
+  },
+  "23065": {
+    "id": "23065",
+    "name": "Upon the First Echo of \"Aha\"",
+    "rarity": "CombatPowerLightconeRarity5",
+    "base_type": "Elation",
+    "names": {
+      "en": "Upon the First Echo of \"Aha\"",
+      "zh": "当第一声「阿哈」响起",
+      "ja": "はじめの「アッハ」が{RUBY_B#ひび}響{RUBY_E#}く{RUBY_B#とき}時{RUBY_E#}",
+      "ko": "「아하」가 처음 울리는 순간"
+    },
+    "refinements": {
+      "name": "Improv Tour",
+      "desc": "Increases the wearer's base SPD by #1[i]. When using Skill on one other ally, gains #2[i] Punchline. This effect can trigger at most once after a gap of every #3[i] turn(s). Then, enables all allies to ignore #4[i]% of the enemy target's DEF when they deal DMG during this battle. This effect cannot be stacked.",
+      "level": {
+        "1": {
+          "param_list": [
+            12,
+            10,
+            1,
+            0.16
+          ]
+        },
+        "2": {
+          "param_list": [
+            14,
+            12,
+            1,
+            0.18
+          ]
+        },
+        "3": {
+          "param_list": [
+            16,
+            14,
+            1,
+            0.2
+          ]
+        },
+        "4": {
+          "param_list": [
+            18,
+            16,
+            1,
+            0.22
+          ]
+        },
+        "5": {
+          "param_list": [
+            20,
+            18,
+            1,
+            0.24
+          ]
+        }
+      }
+    },
+    "stats": [
+      {
+        "equipment_id": 23065,
+        "player_level_require": 15,
+        "max_level": 20,
+        "base_hp": 43.2,
+        "base_hp_add": 6.48,
+        "base_attack": 26.4,
+        "base_attack_add": 3.96,
+        "base_defence": 24,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23065,
+        "promotion": 1,
+        "world_level_require": 1,
+        "max_level": 30,
+        "base_hp": 95.04,
+        "base_hp_add": 6.48,
+        "base_attack": 58.08,
+        "base_attack_add": 3.96,
+        "base_defence": 52.8,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23065,
+        "promotion": 2,
+        "world_level_require": 2,
+        "max_level": 40,
+        "base_hp": 164.16,
+        "base_hp_add": 6.48,
+        "base_attack": 100.32,
+        "base_attack_add": 3.96,
+        "base_defence": 91.2,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23065,
+        "promotion": 3,
+        "world_level_require": 3,
+        "max_level": 50,
+        "base_hp": 233.28,
+        "base_hp_add": 6.48,
+        "base_attack": 142.56,
+        "base_attack_add": 3.96,
+        "base_defence": 129.6,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23065,
+        "promotion": 4,
+        "world_level_require": 4,
+        "max_level": 60,
+        "base_hp": 302.4,
+        "base_hp_add": 6.48,
+        "base_attack": 184.8,
+        "base_attack_add": 3.96,
+        "base_defence": 168,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23065,
+        "promotion": 5,
+        "world_level_require": 5,
+        "max_level": 70,
+        "base_hp": 371.52,
+        "base_hp_add": 6.48,
+        "base_attack": 227.04,
+        "base_attack_add": 3.96,
+        "base_defence": 206.4,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23065,
+        "promotion": 6,
+        "world_level_require": 5,
+        "max_level": 80,
+        "base_hp": 440.64,
+        "base_hp_add": 6.48,
+        "base_attack": 269.28,
+        "base_attack_add": 3.96,
+        "base_defence": 244.8,
+        "base_defence_add": 3.6
+      }
+    ],
+    "desc": null
+  },
+  "23066": {
+    "id": "23066",
+    "name": "No Shifts on Rainy Days",
+    "rarity": "CombatPowerLightconeRarity5",
+    "base_type": "Destruction",
+    "names": {
+      "en": "No Shifts on Rainy Days",
+      "zh": "雨天请勿排班",
+      "ja": "{RUBY_B#あめ}雨{RUBY_E#}の{RUBY_B#ひ}日{RUBY_E#}はシフトに{RUBY_B#い}入{RUBY_E#}れないで",
+      "ko": "비 오는 날엔 근무 배정 금지"
+    },
+    "refinements": {
+      "name": "Slack Off",
+      "desc": "Increases the wearer's CRIT DMG by #1[i]% and Energy Regeneration Rate by #5[i]%. When the wearer uses a Basic ATK, they gain \"Snack,\" lasting for 2 turns. While \"Snack\" is active, the wearer's ATK increases by #2[i]%. At the start of battle or when the wearer uses their Ultimate, they gain \"Iced Drink,\" lasting for 3 turns. While \"Iced Drink\" is active, Basic ATK and Ultimate DMG dealt by the wearer ignores #3[i]% of the target's DEF. When the wearer has both \"Snack\" and \"Iced Drink\" simultaneously, they additionally gain \"Good Mood,\" and Basic ATK and Ultimate DMG dealt additionally ignores #4[i]% of the target's DEF.",
+      "level": {
+        "1": {
+          "param_list": [
+            0.24,
+            0.2,
+            0.12,
+            0.12,
+            0.12
+          ]
+        },
+        "2": {
+          "param_list": [
+            0.28,
+            0.23,
+            0.14,
+            0.14,
+            0.14
+          ]
+        },
+        "3": {
+          "param_list": [
+            0.32,
+            0.26,
+            0.16,
+            0.16,
+            0.16
+          ]
+        },
+        "4": {
+          "param_list": [
+            0.36,
+            0.29,
+            0.18,
+            0.18,
+            0.18
+          ]
+        },
+        "5": {
+          "param_list": [
+            0.4,
+            0.32,
+            0.2,
+            0.2,
+            0.2
+          ]
+        }
+      }
+    },
+    "stats": [
+      {
+        "equipment_id": 23066,
+        "player_level_require": 15,
+        "max_level": 20,
+        "base_hp": 43.2,
+        "base_hp_add": 6.48,
+        "base_attack": 26.4,
+        "base_attack_add": 3.96,
+        "base_defence": 24,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23066,
+        "promotion": 1,
+        "world_level_require": 1,
+        "max_level": 30,
+        "base_hp": 95.04,
+        "base_hp_add": 6.48,
+        "base_attack": 58.08,
+        "base_attack_add": 3.96,
+        "base_defence": 52.8,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23066,
+        "promotion": 2,
+        "world_level_require": 2,
+        "max_level": 40,
+        "base_hp": 164.16,
+        "base_hp_add": 6.48,
+        "base_attack": 100.32,
+        "base_attack_add": 3.96,
+        "base_defence": 91.2,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23066,
+        "promotion": 3,
+        "world_level_require": 3,
+        "max_level": 50,
+        "base_hp": 233.28,
+        "base_hp_add": 6.48,
+        "base_attack": 142.56,
+        "base_attack_add": 3.96,
+        "base_defence": 129.6,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23066,
+        "promotion": 4,
+        "world_level_require": 4,
+        "max_level": 60,
+        "base_hp": 302.4,
+        "base_hp_add": 6.48,
+        "base_attack": 184.8,
+        "base_attack_add": 3.96,
+        "base_defence": 168,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23066,
+        "promotion": 5,
+        "world_level_require": 5,
+        "max_level": 70,
+        "base_hp": 371.52,
+        "base_hp_add": 6.48,
+        "base_attack": 227.04,
+        "base_attack_add": 3.96,
+        "base_defence": 206.4,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23066,
+        "promotion": 6,
+        "world_level_require": 5,
+        "max_level": 80,
+        "base_hp": 440.64,
+        "base_hp_add": 6.48,
+        "base_attack": 269.28,
+        "base_attack_add": 3.96,
+        "base_defence": 244.8,
+        "base_defence_add": 3.6
+      }
+    ],
+    "desc": null
+  },
+  "23067": {
+    "id": "23067",
+    "name": "Shine Bright Like Her",
+    "rarity": "CombatPowerLightconeRarity5",
+    "base_type": "Harmony",
+    "names": {
+      "en": "Shine Bright Like Her",
+      "zh": "闪亮如她",
+      "ja": "{RUBY_B#かのじょ}彼女{RUBY_E#}のように{RUBY_B#かがや}耀{RUBY_E#}いて",
+      "ko": "밝게 빛나는 그녀처럼"
+    },
+    "refinements": {
+      "name": "Chant",
+      "desc": "Increases the wearer's ATK by #1[i]%. After the wearer uses their Ultimate, advances all allies' actions by #2[i]%, and the wearer gains \"Our Melody,\" which increases all allies' CRIT DMG by #3[i]%, lasting for #4[i] turn(s).",
+      "level": {
+        "1": {
+          "param_list": [
+            0.36,
+            0.24,
+            0.4,
+            4
+          ]
+        },
+        "2": {
+          "param_list": [
+            0.45,
+            0.24,
+            0.5,
+            4
+          ]
+        },
+        "3": {
+          "param_list": [
+            0.54,
+            0.24,
+            0.6,
+            4
+          ]
+        },
+        "4": {
+          "param_list": [
+            0.63,
+            0.24,
+            0.7,
+            4
+          ]
+        },
+        "5": {
+          "param_list": [
+            0.72,
+            0.24,
+            0.8,
+            4
+          ]
+        }
+      }
+    },
+    "stats": [
+      {
+        "equipment_id": 23067,
+        "player_level_require": 15,
+        "max_level": 20,
+        "base_hp": 43.2,
+        "base_hp_add": 6.48,
+        "base_attack": 26.4,
+        "base_attack_add": 3.96,
+        "base_defence": 24,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23067,
+        "promotion": 1,
+        "world_level_require": 1,
+        "max_level": 30,
+        "base_hp": 95.04,
+        "base_hp_add": 6.48,
+        "base_attack": 58.08,
+        "base_attack_add": 3.96,
+        "base_defence": 52.8,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23067,
+        "promotion": 2,
+        "world_level_require": 2,
+        "max_level": 40,
+        "base_hp": 164.16,
+        "base_hp_add": 6.48,
+        "base_attack": 100.32,
+        "base_attack_add": 3.96,
+        "base_defence": 91.2,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23067,
+        "promotion": 3,
+        "world_level_require": 3,
+        "max_level": 50,
+        "base_hp": 233.28,
+        "base_hp_add": 6.48,
+        "base_attack": 142.56,
+        "base_attack_add": 3.96,
+        "base_defence": 129.6,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23067,
+        "promotion": 4,
+        "world_level_require": 4,
+        "max_level": 60,
+        "base_hp": 302.4,
+        "base_hp_add": 6.48,
+        "base_attack": 184.8,
+        "base_attack_add": 3.96,
+        "base_defence": 168,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23067,
+        "promotion": 5,
+        "world_level_require": 5,
+        "max_level": 70,
+        "base_hp": 371.52,
+        "base_hp_add": 6.48,
+        "base_attack": 227.04,
+        "base_attack_add": 3.96,
+        "base_defence": 206.4,
+        "base_defence_add": 3.6
+      },
+      {
+        "equipment_id": 23067,
         "promotion": 6,
         "world_level_require": 5,
         "max_level": 80,

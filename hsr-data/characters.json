@@ -242,7 +242,8 @@
               5
             ]
           }
-        }
+        },
+        "notes": "If the ally's current HP percentage is 30% or higher, increases their Aggro by 500%."
       },
       "100103": {
         "id": 100103,
@@ -12912,7 +12913,7 @@
             ]
           }
         },
-        "notes": "Clara's second Eidolon, A Tight Embrace, increases her ATK by 30% for two turns after using this Ultimate.\nClara's sixth Eidolon, Long Company, grants an additional usage of Svarog's enhanced counterattack after this Ultimate is used."
+        "notes": "This ability increases Clara's Aggro by 500%.\nClara's second Eidolon, A Tight Embrace, increases her ATK by 30% for two turns after using this Ultimate.\nClara's sixth Eidolon, Long Company, grants an additional usage of Svarog's enhanced counterattack after this Ultimate is used."
       },
       "110704": {
         "id": 110704,
@@ -13083,7 +13084,8 @@
               5
             ]
           }
-        }
+        },
+        "notes": "This ability increases Clara's Aggro by 500%."
       }
     },
     "ranks": {
@@ -15125,7 +15127,8 @@
               5
             ]
           }
-        }
+        },
+        "notes": "The \"Survival Response\" state increases the targeted Destruction/Preservation ally's Aggro by 500%."
       },
       "111003": {
         "id": 111003,
@@ -18450,7 +18453,8 @@
               50
             ]
           }
-        }
+        },
+        "notes": "This ability is not affected by Energy Regeneration Rate."
       }
     },
     "ranks": {
@@ -27309,7 +27313,7 @@
     "relics": {
       "avatar_id": 1213,
       "set4": [
-        "134",
+        "The Edacious Heretic",
         "Musketeer of Wild Wheat",
         "Wastelander of Banditry Desert"
       ],
@@ -27708,7 +27712,7 @@
             ]
           }
         },
-        "notes": "For every 10 Toughness Reduction from this attack, Xueyi gains a DMG Boost equal to 25% of her Ultimate Level's maximum DMG Boost, capped when dealing 40 Toughness Reduction.\nThe DMG Boost gained from this attack affects Benediction's Additional DMG via Tingyun's Soothing Melody Skill."
+        "notes": "For every 10 Toughness Reduction from this attack, Xueyi gains a DMG Boost equal to 25% of her Ultimate Level's maximum DMG Boost, capped when dealing 40 Toughness Reduction."
       },
       "121404": {
         "id": 121404,
@@ -37590,7 +37594,7 @@
             ]
           }
         },
-        "notes": "The automatically triggered version of String Sings Slow Swirls will generate Energy for Ruan Mei.\nIf Ruan Mei is inflicted with a Crowd Control debuffCrowd Control debuffFreeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze. at the start of battle, she will not automatically trigger the Skill when the Crowd Control debuffCrowd Control debuffFreeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze. is dispelled in her next turn. However, the first manual usage of her Skill will not consume a Skill Point.\nThis Technique's Break DMG is multiplied by the number of Blessings in possession (up to a max of 20 Blessings will be taken into account).\nIn Simulated Universe: Unknowable Domain, every star of a Component counts as 1 Blessing in possession when calculating the Toughness Reduction increase and the Break DMG multiplier."
+        "notes": "The automatically triggered version of String Sings Slow Swirls will generate Energy for Ruan Mei.\nIf Ruan Mei is inflicted with a Crowd Control debuffCrowd Control debuffFreeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze, Paralysis. at the start of battle, she will not automatically trigger the Skill when the Crowd Control debuffCrowd Control debuffFreeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze, Paralysis. is dispelled in her next turn. However, the first manual usage of her Skill will not consume a Skill Point.\nThis Technique's Break DMG is multiplied by the number of Blessings in possession (up to a max of 20 Blessings will be taken into account).\nIn Simulated Universe: Unknowable Domain, every star of a Component counts as 1 Blessing in possession when calculating the Toughness Reduction increase and the Break DMG multiplier."
       }
     },
     "ranks": {
@@ -52883,7 +52887,7 @@
             ]
           }
         },
-        "notes": "This ability does not consume Skill Points.\nThis ability's DMG is dealt in 2 hits. The DMG distribution across hits is 50% + 50%.\nWhen the extra turnExtra TurnGain 1 extra turn that won't expend your remaining turns when taking action. During this extra turn, no Ultimate can be used. is cancelled by Crowd Control debuffsCrowd Control debuffFreeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze., on Mydei's next turn, automatically use this ability.\nMydei's first Eidolon, Frost Hones Spine of Steel, increases the DMG multiplier dealt by \"Godslayer Be God\" to the primary target by 30%. This ability now deals to all enemies Imaginary DMG equal to the DMG multiplier dealt to the primary target.\nMydei's sixth Eidolon, Legacy Scales Mound of Blood, lowers the Charge required for \"Godslayer Be God\" to 100 points."
+        "notes": "This ability does not consume Skill Points.\nThis ability's DMG is dealt in 2 hits. The DMG distribution across hits is 50% + 50%.\nWhen the extra turnExtra TurnGain 1 extra turn that won't expend your remaining turns when taking action. During this extra turn, no Ultimate can be used. is cancelled by Crowd Control debuffsCrowd Control debuffFreeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze, Paralysis., on Mydei's next turn, automatically use this ability.\nMydei's first Eidolon, Frost Hones Spine of Steel, increases the DMG multiplier dealt by \"Godslayer Be God\" to the primary target by 30%. This ability now deals to all enemies Imaginary DMG equal to the DMG multiplier dealt to the primary target.\nMydei's sixth Eidolon, Legacy Scales Mound of Blood, lowers the Charge required for \"Godslayer Be God\" to 100 points."
       }
     },
     "ranks": {
@@ -61546,7 +61550,7 @@
           "extra": {
             "10000011": {
               "name": "Crowd Control debuff",
-              "desc": "Freeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze.",
+              "desc": "Freeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze, Paralysis.",
               "param": []
             }
           },
@@ -64112,7 +64116,7 @@
           "extra": {
             "10000011": {
               "name": "Crowd Control debuff",
-              "desc": "Freeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze.",
+              "desc": "Freeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze, Paralysis.",
               "param": []
             }
           },
@@ -64510,7 +64514,7 @@
             },
             "10000011": {
               "name": "Crowd Control debuff",
-              "desc": "Freeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze.",
+              "desc": "Freeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze, Paralysis.",
               "param": []
             }
           },
@@ -66839,7 +66843,7 @@
             ]
           }
         },
-        "notes": "Engagement Farming can be casted up to 20 times in a single use of \"Bloom! Winner Takes All\".\nEngagement Farming can be used consecutively by holding the button on screen (E on PC, on Xbox, and on PlayStation)."
+        "notes": "Engagement Farming can be casted up to 20 times in a single use of \"Bloom! Winner Takes All\".\nEngagement Farming can be used consecutively by holding the button on screen (E on PC, on Xbox, and on PlayStation).\nSparxie can gain up to 3 \"Straight Fire\" in a cycle of Skill.\n\"Straight Fire\" is guaranteed within 7 repeated uses of Engagement Farming. The pity can be passed to subsequent cycles of Skill.\nDuring the first pity in combat, \"Straight Fire\" is guaranteed within 3 repeated uses of Engagement Farming."
       },
       "150110": {
         "id": 150110,
@@ -67071,6 +67075,39 @@
             ]
           }
         }
+      },
+      "150129": {
+        "id": 150129,
+        "name": "Faces of Elation ★ Hat Trick",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "When the Path of Elation ascends, Elation Skill's DMG multiplier increases by #5[i]% of its original multiplier, and ally targets ignore #1[i]% of the enemy target's DEF when dealing DMG. For every #2[i] \"Party Trick\" held, triggering \"Straight Fire\" additionally provides #3[i] Bliss, up to #4[i].",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.15,
+              10,
+              1,
+              8,
+              0.5
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.2,
+              10,
+              1,
+              12,
+              1.2
+            ]
+          }
+        }
       }
     },
     "ranks": {
@@ -67244,21 +67281,24 @@
     },
     "lightcones": [
       "Dazzled by a Flowery World",
-      "Today's Good Luck"
+      "Today's Good Luck",
+      "See You at the World's End!"
     ],
     "teams": [
       {
         "list": [
+          "Aeon ★ Aha",
           "Yao Guang",
-          "Sparkle",
           "Pearl"
         ],
         "alt": [
           [
+            "Sparkle",
             "Tribbie",
             "{NICKNAME}"
           ],
           [
+            "Sparkle",
             "Tribbie",
             "{NICKNAME}"
           ],
@@ -67277,12 +67317,13 @@
       {
         "list": [
           "Silver Wolf LV.<unbreak>999</unbreak>",
-          "Yao Guang",
+          "Aeon ★ Aha",
           "Pearl"
         ],
         "alt": [
           [],
           [
+            "Yao Guang",
             "Sparkle",
             "Tribbie",
             "{NICKNAME}"
@@ -68007,6 +68048,37 @@
             ]
           }
         }
+      },
+      "150229": {
+        "id": 150229,
+        "name": "Faces of Elation ★ Mind Reading",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "When the Path of Elation ascends, the DMG multiplier of the \"Great Boon\" effect increases by an amount equal to #1[i]% of its original value. After using Ultimate, Yao Guang regenerates a fixed amount of #2[i] Energy and gains #4[i] Bliss.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.2,
+              12,
+              0,
+              10
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.4,
+              30,
+              0,
+              10
+            ]
+          }
+        }
       }
     },
     "ranks": {
@@ -68179,50 +68251,22 @@
     "teams": [
       {
         "list": [
-          "Sparxie",
-          "Sparkle",
+          "Silver Wolf LV.<unbreak>999</unbreak>",
+          "Aeon ★ Aha",
           "Pearl"
         ],
         "alt": [
           [],
           [
-            "Tribbie",
+            "Sparxie",
             "{NICKNAME}"
           ],
           [
-            "Dan Heng • Permansor Terrae",
             "Hyacine",
-            "Huohuo",
-            "Lingsha",
-            "Aventurine",
-            "Fu Xuan",
-            "Luocha",
-            "Gallagher"
-          ]
-        ]
-      },
-      {
-        "list": [
-          "Tribbie",
-          "Cyrene",
-          "Hyacine"
-        ],
-        "alt": [
-          [
-            "Evernight",
-            "Cipher",
-            "{NICKNAME}"
-          ],
-          [
-            "Evernight",
-            "Cipher",
-            "{NICKNAME}"
-          ],
-          [
             "Dan Heng • Permansor Terrae",
+            "Huohuo",
             "Lingsha",
             "Aventurine",
-            "Huohuo",
             "Fu Xuan",
             "Luocha",
             "Gallagher"
@@ -68231,19 +68275,41 @@
       },
       {
         "list": [
-          "Archer",
-          "Sparkle",
-          "Dan Heng • Permansor Terrae"
+          "Evanescia",
+          "Aeon ★ Aha",
+          "Pearl"
         ],
         "alt": [
           [],
           [
-            "Tribbie",
-            "Cipher",
             "{NICKNAME}"
           ],
           [
             "Hyacine",
+            "Dan Heng • Permansor Terrae",
+            "Huohuo",
+            "Lingsha",
+            "Aventurine",
+            "Fu Xuan",
+            "Luocha",
+            "Gallagher"
+          ]
+        ]
+      },
+      {
+        "list": [
+          "Aventurine • Waveflair",
+          "Aeon ★ Aha",
+          "Pearl"
+        ],
+        "alt": [
+          [],
+          [
+            "{NICKNAME}"
+          ],
+          [
+            "Hyacine",
+            "Dan Heng • Permansor Terrae",
             "Huohuo",
             "Lingsha",
             "Aventurine",
@@ -68343,7 +68409,7 @@
         "type": "BPSkill",
         "type_name": "Skill",
         "tag": "Defence",
-        "desc": "Gains #1[i] point(s) of \"Certified Banger,\" restores HP for all ally targets equal to #2[f1]% of Pearl's DEF plus #3[i], and additionally restores HP for the ally target with the lowest current HP percentage equal to #2[f1]% of Pearl's DEF plus #3[i].",
+        "desc": "Gains #1[i] point(s) of \"Certified Banger,\" restores HP for all ally targets equal to #2[f1]% of Pearl's DEF plus #3[i], and additionally restores HP for the ally target with the lowest current HP percentage by an amount equal to #2[f1]% of Pearl's DEF plus #3[i].",
         "sp_base": 30,
         "bp_need": 1,
         "bp_add": null,
@@ -68476,7 +68542,7 @@
         "type": "Ultra",
         "type_name": "Ultimate",
         "tag": "Support",
-        "desc": "Gains #3[i] point(s) of \"Certified Banger\". Uses \"Deep Learning\" on one designated ally character other than this unit, making the target the \"Aesthetic Archetype.\"\nWhen there are 1/2/3 or more Elation characters on the team, advances the \"Aesthetic Archetype's\" action by #4[i]%/#5[i]%/#6[i]%. When there are 4 or more Elation characters on the team, the \"Aesthetic Archetype\" gains 1 extra turn. At the start of this extra turn, the \"Aesthetic Archetype\" gains #8[i] point(s) of \"Certified Banger\" and #7[i] point(s) of Punchline, which are removed at the end of the extra turn.\nWhile in \"Deep Learning,\" Basic ATK \"Brushstroke: Trace the Severed Stream\" is enhanced to \"Brushstroke: Render the Great Wave.\" If the \"Aesthetic Archetype\" is on the Path of Elation, it is instead enhanced to \"Brushstroke: Imagenate the Starry Night.\" After attacking, additionally deals #2[i]% Ice Elation DMG. This Elation DMG is calculated using the \"Aesthetic Archetype's\" stats. \"Deep Learning\" has #1[i] point(s) of Charge. After Pearl uses an Enhanced Basic ATK, 1 point of Charge is consumed. If no Charge remains after taking action, \"Deep Learning\" ends.",
+        "desc": "Gains #3[i] point(s) of \"Certified Banger\". Uses \"Deep Learning\" on one designated ally character other than this unit, making the target the \"Aesthetic Archetype.\"\nWhen there are 1/2/(3 or more) Elation characters on the team, advances the \"Aesthetic Archetype's\" action by #4[i]%/#5[i]%/#6[i]% respectively. When there are 4 or more Elation characters on the team, the \"Aesthetic Archetype\" gains 1 extra turn. At the start of this extra turn, the \"Aesthetic Archetype\" gains #8[i] point(s) of \"Certified Banger\" and #7[i] point(s) of Punchline, which are removed at the end of the extra turn.\nWhile \"Deep Learning,\" Basic ATK \"Brushstroke: Trace the Severed Stream\" gets enhanced to \"Brushstroke: Render the Great Wave.\" If the \"Aesthetic Archetype\" is on the Path of Elation, it is instead enhanced to \"Brushstroke: Imagenate the Starry Night.\" And after attacking, additionally deals #2[i]% Ice Elation DMG. This Elation DMG is calculated based on the \"Aesthetic Archetype's\" stats. \"Deep Learning\" has #1[i] point(s) of Charge. After Pearl uses an Enhanced Basic ATK, 1 point of Charge is consumed. If no Charge remains after taking action, \"Deep Learning\" ends.",
         "sp_base": 5,
         "bp_need": -1,
         "bp_add": null,
@@ -68676,7 +68742,8 @@
               30
             ]
           }
-        }
+        },
+        "notes": "The additional Elation DMG dealt by Pearl while in \"Deep Learning\" only uses the \"Aesthetic Archetype's\" following stats: CRIT Rate, CRIT DMG, Elation, and Damage RES PEN."
       },
       "150304": {
         "id": 150304,
@@ -68684,7 +68751,7 @@
         "type": null,
         "type_name": "Talent",
         "tag": "Defence",
-        "desc": "Pearl can use \"Certified Banger\" as Repellency. Each point of \"Certified Banger\" is equal to #5[i] point(s) of Repellency. When an ally target takes DMG, Pearl can consume Repellency to block #2[i]% of the DMG for the ally target. Pearl's \"Certified Banger\" lasts indefinitely and has a max limit of #3[i].\nWhen an ally target's current HP percentage is #1[i]% or lower, DMG taken is reduced by #4[i]%.",
+        "desc": "Pearl can use \"Certified Banger\" as Repellency. Each point of \"Certified Banger\" is equivalent to #5[i] point(s) of Repellency. When an ally target takes DMG, Pearl can consume Repellency to offset #2[i]% of that DMG for the ally target. Pearl's \"Certified Banger\" lasts indefinitely and has a max limit of #3[i].\nWhen an ally target's current HP percentage is #1[i]% or lower, their DMG taken gets reduced by #4[i]%.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
@@ -68864,7 +68931,7 @@
         "type": "Maze",
         "type_name": "Technique",
         "tag": "Support",
-        "desc": "After using Technique, gains \"Aesthetic Archetype.\" When switching active characters, \"Aesthetic Archetype\" transfers to the active character. At the start of the next battle, Pearl gains #2[i] \"Certified Banger\" and applies \"Deep Learning\" to the character with \"Aesthetic Archetype.\" This \"Deep Learning\" has #1[i] Charge. Pearl can only apply \"Deep Learning\" to characters other than herself.",
+        "desc": "After using Technique, gains \"Aesthetic Archetype.\" When switching active characters, \"Aesthetic Archetype\" transfers to the currently active character. At the start of the next battle, Pearl gains #2[i] \"Certified Banger\" and applies \"Deep Learning\" on the character with \"Aesthetic Archetype.\" This \"Deep Learning\" has #1[i] Charge. Pearl can only apply \"Deep Learning\" on characters other than herself.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
@@ -68884,7 +68951,7 @@
         "type": "Normal",
         "type_name": "Basic ATK",
         "tag": "AoEAttack",
-        "desc": "Deals Ice DMG equal to #1[i]% of Pearl's DEF to all enemies, restores HP for all ally targets equal to #2[f1]% of Pearl's DEF plus #4[i], and additionally restores HP for the ally target with the lowest current HP percentage equal to #2[f1]% of Pearl's DEF plus #4[i]. When in possession of \"Certified Banger\", additionally deals #5[i]% Ice Elation DMG.",
+        "desc": "Deals Ice DMG equal to #1[i]% of Pearl's DEF to all enemies, restores HP for all ally targets equal to #2[f1]% of Pearl's DEF plus #4[i], and additionally restores HP for the ally target with the lowest current HP percentage by an amount equal to #2[f1]% of Pearl's DEF plus #4[i]. While holding \"Certified Banger\", additionally deals #5[i]% Ice Elation DMG.",
         "sp_base": 30,
         "bp_need": -1,
         "bp_add": 1,
@@ -68997,7 +69064,7 @@
         "type": "Normal",
         "type_name": "Basic ATK",
         "tag": "AoEAttack",
-        "desc": "Deals Ice DMG equal to #1[i]% of Pearl's DEF to all enemies. Restores HP for all ally targets equal to #2[f1]% of Pearl's DEF plus #4[i], and additionally restores HP for the ally with the lowest current HP percentage equal to #2[f1]% of Pearl's DEF plus #4[i].",
+        "desc": "Deals Ice DMG equal to #1[i]% of Pearl's DEF to all enemies. Restores HP for all ally targets equal to #2[f1]% of Pearl's DEF plus #4[i], and additionally restores HP for the ally with the lowest current HP percentage by an amount equal to #2[f1]% of Pearl's DEF plus #4[i].",
         "sp_base": 30,
         "bp_need": -1,
         "bp_add": 1,
@@ -69100,7 +69167,7 @@
         "type": "ElationDamage",
         "type_name": "Elation Skill",
         "tag": "Support",
-        "desc": "When there are 1/2/3/4 or more Elation characters in the team, this causes all ally targets to additionally deal Elation DMG of their corresponding Type equal to #1[f1]%/#2[f1]%/#3[f1]%/#4[f1]% to the attack target after their next attack.",
+        "desc": "When there are 1/2/3/(4 or more) Elation characters in the team, then after all ally targets use their next attack, enables them to additionally deal Elation DMG of their corresponding Type to the attack target, equal to #1[f1]%/#2[f1]%/#3[f1]%/#4[f1]% respectively.",
         "sp_base": 5,
         "bp_need": -1,
         "bp_add": null,
@@ -69240,6 +69307,36 @@
               0.5
             ]
           }
+        },
+        "notes": "This ability's Elation DMG always uses the attacker's Certified Banger for DMG calculation."
+      },
+      "150329": {
+        "id": 150329,
+        "name": "Faces of Elation ★ Leaping Off the Page",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Support",
+        "desc": "When the Path of Elation ascends, the upper limit for Pearl's \"Party Trick\" increases to #1[i]. When the extra turn granted by the Ultimate ends, #2[i]% of the \"Certified Banger\" and #3[i]% of the Punchline gained at the start of the extra turn are retained.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              75,
+              0.1,
+              0.1
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              75,
+              0.2,
+              0.2
+            ]
+          }
         }
       }
     },
@@ -69247,7 +69344,7 @@
       "1": {
         "id": 150301,
         "name": "Nestle That Pearl in Uninked Tides",
-        "desc": "When the number of Elation Path characters on the team equals 2/3/4 or more, increases Elation for all allies by 10%/20%/60%. When an ally target is struck with fatal damage, instead of becoming knocked down, immediately restores HP equal to 50% of their Max HP. This effect can trigger 2 time(s) per battle.",
+        "desc": "When the number of Elation Path characters on the team equals 2/3/(4 or more), increases Elation for all allies by 10%/20%/60% respectively. If an ally target takes fatal damage, they will not get knocked down. Instead, immediately restores their HP by an amount equal to 50% of their Max HP. This effect can trigger 2 time(s) per battle.",
         "param_list": [
           0.1,
           0.2,
@@ -69259,7 +69356,7 @@
       "2": {
         "id": 150302,
         "name": "Crop That Dappled Dawn",
-        "desc": "Merrymakes all ally targets' Elation DMG by 15%. When using Ultimate, causes other ally Elation characters (excluding Pearl and \"Aesthetic Archetype\") to also trigger the action advance effect, and increases the \"Certified Banger\" and Punchline gained at the start of the extra turn provided by the Ultimate by 100%.",
+        "desc": "Merrymakes all ally targets' Elation DMG by 15%. When using Ultimate, causes other ally Elation characters (excluding Pearl and \"Aesthetic Archetype\") to also trigger the action advance effect. And the \"Certified Banger\" and Punchline gained at the start of the extra turn provided by the Ultimate increase by 100%.",
         "param_list": [
           0.15,
           1
@@ -69274,7 +69371,7 @@
       "4": {
         "id": 150304,
         "name": "Study That Veiled Smile",
-        "desc": "Increases the Elation DMG multiplier provided by the Elation Skill for all allies by 100%.",
+        "desc": "The Elation DMG provided by Elation Skill to all ally targets has its multiplier increased by 100% of its original multiplier.",
         "param_list": [
           1
         ]
@@ -69288,7 +69385,7 @@
       "6": {
         "id": 150306,
         "name": "Compute Life From One Shell",
-        "desc": "While in \"Deep Learning,\" all allies' All-Type RES PEN increases by 20%. Pearl's Enhanced Basic ATK additionally deals Ice Elation DMG equal to 240% of the stats of \"Aesthetic Archetype.\"",
+        "desc": "While \"Deep Learning,\" all ally targets' All-Type RES PEN increases by 20%. Pearl's Enhanced Basic ATK additionally deals 240% Ice Elation DMG, which is calculated based on the stats of \"Aesthetic Archetype.\"",
         "param_list": [
           0.2,
           2.4
@@ -69317,15 +69414,15 @@
     "bonus_abilities": [
       {
         "name": "Panoptic Vision",
-        "desc": "When Pearl's DEF is 2400 or higher, increases this unit's Elation by 32%. For every 100 DEF exceeded, increases this unit's Elation by 3%. Up to a max of 3600 excess DEF can be taken into account for this effect. Pearl gains a bonus to Outgoing Healing equal to 20% of this unit's Elation."
+        "desc": "When Pearl's DEF is 2400 or higher, increases this unit's Elation by 32%. For every 100 DEF exceeding that threshold, increases this unit's Elation by 3%. Up to a max of 3600 excess DEF can be taken into account for this effect. Pearl gains Outgoing Healing Boost, equal to 20% of this unit's Elation."
       },
       {
         "name": "Sensory Latitude",
-        "desc": "While possessing \"Certified Banger,\" all ally targets' Effect RES increases by 50%. When an ally target's turn begins, Pearl gains 5 point(s) of \"Certified Banger,\" up to a max of 50 point(s) of \"Certified Banger.\" The obtainable amount of \"Certified Banger\" resets at the start of Pearl's turn. When using Enhanced Basic ATK or Skill, dispels 1 debuff(s) from all ally targets."
+        "desc": "While holding \"Certified Banger,\" increases all ally targets' Effect RES by 50%. When an ally target's turn begins, Pearl gains 5 point(s) of \"Certified Banger,\" up to a max of 50 point(s) of \"Certified Banger.\" The obtainable amount of \"Certified Banger\" resets at the start of Pearl's turn. When using Enhanced Basic ATK or Skill, dispels 1 debuff(s) from all ally targets."
       },
       {
         "name": "Aesthetic Firewall",
-        "desc": "After entering combat and using Ultimate, if the \"Aesthetic Archetype\" is an Elation character, their next Ultimate use regenerates a fixed 90 Energy for Pearl. This effect cannot stack."
+        "desc": "After entering combat or using Ultimate, if the \"Aesthetic Archetype\" is an Elation character, their next use of Ultimate regenerates a fixed 90 Energy for Pearl. This effect cannot stack."
       }
     ],
     "byLevel": {
@@ -69381,7 +69478,7 @@
     "relics": {
       "avatar_id": 1503,
       "set4": [
-        "133",
+        "Dreamlit Actor",
         "Diviner of Distant Reach",
         "Messenger Traversing Hackerspace"
       ],
@@ -69414,7 +69511,7 @@
       ]
     },
     "lightcones": [
-      "23055",
+      "Colors for Tomorrow",
       "Mushy Shroomy's Adventures"
     ],
     "teams": [
@@ -71082,6 +71179,37 @@
             ]
           }
         }
+      },
+      "150529": {
+        "id": 150529,
+        "name": "Faces of Elation ★ Pages to Petals",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "When the Path of Elation ascends, overflow Energy can accumulate up to #3[i]. After using Ultimate, clears this accumulation to regenerate an equal amount of Energy. This instance of regeneration will not trigger the Talent's Certified Banger gain effect. The DMG dealt ignores #2[i]% of the enemy target's DEF. For every #4[i] \"Party Trick\" accumulated, the DMG multiplier of the next Ultimate and the multiplier of the Elation DMG dealt by that Ultimate via the Talent increases by #1[i]% of their respective original values. This effect cannot stack.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.75,
+              0.1,
+              60,
+              480
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              1.5,
+              0.24,
+              240,
+              480
+            ]
+          }
+        }
       }
     },
     "ranks": {
@@ -71257,22 +71385,23 @@
     "lightcones": [
       "Until the Flowers Bloom Again",
       "Today's Good Luck",
-      "Tomorrow, Together"
+      "See You at the World's End!"
     ],
     "teams": [
       {
         "list": [
+          "Aeon ★ Aha",
           "Yao Guang",
-          "Sparxie",
           "Pearl"
         ],
         "alt": [
           [
-            "{NICKNAME}"
+            "{NICKNAME}",
+            "Sparxie"
           ],
           [
             "{NICKNAME}",
-            "Tribbie",
+            "Sparxie",
             "Sunday",
             "Cyrene",
             "Sparkle",
@@ -72045,7 +72174,7 @@
             ]
           }
         },
-        "notes": "The 100 bounces are split into 34 hits + 34 hits + 32 hits.\nThe stackable Original DMG Multiplier effect is displayed as the rank on the UI's cartridge: S (0 stack), SS (1 stack), and SSS (2 stacks).\nIf all current enemies are defeated during the progression of the stages when facing enemies (either as part of respawning enemies or wave formats), the remaining part(s) of the attack will be held off until the remaining enemies arrive.\nThis includes bounces; e.g if 20 bounces from the first set cleared the present enemies, the remaining 14 bounces will be used on the next wave.\nWhen enemies with Shared HP are reduced to 0 HP, it does not end this abilty early or trigger any effects related to doing so."
+        "notes": "The 100 bounces are split into 34 hits + 34 hits + 32 hits.\nThe stackable Original DMG Multiplier effect is displayed as the rank on the UI's cartridge: S (0 stack), SS (1 stack), and SSS (2 stacks).\nIf all current enemies are defeated during the progression of the stages when facing enemies (either as part of respawning enemies or wave formats), the remaining part(s) of the attack will be held off until the remaining enemies arrive.\nThis will not apply onto some enemies with Shared HP.\nWhen used against enemies with a Voracity Corrosion level of 2 or higher, this attack will avoid overflow damage onto them as long as all enemies present on the field are defeated."
       },
       "150610": {
         "id": 150610,
@@ -72426,6 +72555,35 @@
             ]
           }
         }
+      },
+      "150629": {
+        "id": 150629,
+        "name": "Faces of Elation ★ Holographic Mirage",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "When the Path of Elation ascends, \"Hidden MMR\" can overflow up to #1[i] after reaching its upper limit. Increases CRIT DMG by #3[i]%. For every 1 point of \"Party Trick\" gained, simultaneously grants \"Hidden MMR\" equal to #2[i]% of that amount.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              360,
+              0.2,
+              0.4
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              999,
+              0.4,
+              0.4
+            ]
+          }
+        }
       }
     },
     "ranks": {
@@ -72593,7 +72751,8 @@
     },
     "lightcones": [
       "Welcome to the Cosmic City",
-      "Today's Good Luck"
+      "Today's Good Luck",
+      "See You at the World's End!"
     ],
     "teams": [
       {
@@ -77978,6 +78137,1158 @@
   },
   {
     "id": null,
+    "name": "Aeon ★ Aha",
+    "rarity": "CombatPowerAvatarRarityType5",
+    "base_type": "Elation",
+    "damage_type": "Quantum",
+    "sp_need": 8,
+    "names": null,
+    "skills": {
+      "151101": {
+        "id": 151101,
+        "name": "Starfrost, Showtime!",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "SingleAttack",
+        "desc": "Deals #1[i]% Quantum Elation DMG to one designated enemy target.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": 1,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.25,
+              1
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.3,
+              1
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              0.35,
+              1
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              0.4,
+              1
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              0.45,
+              1
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              0.5,
+              1
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              0.55,
+              1
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              0.6,
+              1
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              0.65,
+              1
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              0.7,
+              1
+            ]
+          }
+        },
+        "notes": "This ability's Elation DMG always uses Certified Banger for DMG calculation."
+      },
+      "151102": {
+        "id": 151102,
+        "name": "This Emanator Was Certified by Aha™",
+        "type": "BPSkill",
+        "type_name": "Skill",
+        "tag": "Support",
+        "desc": "Enables one designated ally character (excluding this unit) to gain the \"Emanator of Elation\" state, then immediately launches Follow-up ATK, dealing #2[i]% Quantum Elation DMG to all enemies. The \"Emanator of Elation\" state lasts for the entire battle until it switches to the next target. The target with the \"Emanator of Elation\" state has their Elation stat increased by #1[i]% and, at the start of their turn, enables Aeon ★ Aha to gain #6[i] point(s) of \"Wishpower.\"",
+        "sp_base": null,
+        "bp_need": 1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.1,
+              0.25,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.11,
+              0.275,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              0.12,
+              0.3,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              0.13,
+              0.325,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              0.14,
+              0.35,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              0.15,
+              0.375,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              0.1625,
+              0.40625,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              0.175,
+              0.4375,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              0.1875,
+              0.46875,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              0.2,
+              0.5,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              0.21,
+              0.525,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              0.22,
+              0.55,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              0.23,
+              0.575,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              0.24,
+              0.6,
+              0,
+              0,
+              1,
+              1
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              0.25,
+              0.625,
+              0,
+              0,
+              1,
+              1
+            ]
+          }
+        },
+        "notes": "This ability's Elation DMG always uses Certified Banger for DMG calculation."
+      },
+      "151103": {
+        "id": 151103,
+        "name": "Aha! Let There Be Laughter",
+        "type": "Ultra",
+        "type_name": "Ultimate",
+        "tag": "AoEAttack",
+        "desc": "Aha's action advances by #5[i]%. Aeon ★ Aha gains the \"Faces of Elation\" state, lasting for #6[i] turn(s). This duration decreases by 1 at the start of Aeon ★ Aha's every turn. Deals #2[i]% Quantum Elation DMG to all enemies. Then, deals #3[i] instance(s) of DMG, with each instance dealing #4[i]% Quantum Elation DMG to one random enemy.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              8,
+              1.2,
+              5,
+              0.36,
+              0.2,
+              3
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              8,
+              1.28,
+              5,
+              0.384,
+              0.2,
+              3
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              8,
+              1.36,
+              5,
+              0.408,
+              0.2,
+              3
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              8,
+              1.44,
+              5,
+              0.432,
+              0.2,
+              3
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              8,
+              1.52,
+              5,
+              0.456,
+              0.2,
+              3
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              8,
+              1.6,
+              5,
+              0.48,
+              0.2,
+              3
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              8,
+              1.7,
+              5,
+              0.51,
+              0.2,
+              3
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              8,
+              1.8,
+              5,
+              0.54,
+              0.2,
+              3
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              8,
+              1.9,
+              5,
+              0.57,
+              0.2,
+              3
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              8,
+              2,
+              5,
+              0.6,
+              0.2,
+              3
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              8,
+              2.08,
+              5,
+              0.624,
+              0.2,
+              3
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              8,
+              2.16,
+              5,
+              0.648,
+              0.2,
+              3
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              8,
+              2.24,
+              5,
+              0.672,
+              0.2,
+              3
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              8,
+              2.32,
+              5,
+              0.696,
+              0.2,
+              3
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              8,
+              2.4,
+              5,
+              0.72,
+              0.2,
+              3
+            ]
+          }
+        },
+        "notes": "This ability's Elation DMG always uses Certified Banger for DMG calculation."
+      },
+      "151104": {
+        "id": 151104,
+        "name": "Work Wonders with THEM",
+        "type": null,
+        "type_name": "Talent",
+        "tag": "Enhance",
+        "desc": "Can activate Ultimate after \"Wishpower\" reaches #8[i]. After reaching its upper limit, Wishpower can still overflow up to #11[i]. After using Basic ATK, Skill, or Elation Skill, Aeon ★ Aha gains #7[i] \"Wishpower.\" After allies' Punchline reaches #2[i] for the first time, Aeon ★ Aha will immediately gain #3[i] \"Wishpower\" and then increase all allies' CRIT DMG by #9[i]%, lasting for #10[i] turn(s). This can trigger again after Aha's turn ends.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.2,
+              3,
+              10
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.22,
+              3,
+              10
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.24,
+              3,
+              10
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.26,
+              3,
+              10
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.28,
+              3,
+              10
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.3,
+              3,
+              10
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.325,
+              3,
+              10
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.35,
+              3,
+              10
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.375,
+              3,
+              10
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.4,
+              3,
+              10
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.42,
+              3,
+              10
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.44,
+              3,
+              10
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.46,
+              3,
+              10
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.48,
+              3,
+              10
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              1,
+              40,
+              1,
+              0,
+              20,
+              8,
+              1,
+              8,
+              0.5,
+              3,
+              10
+            ]
+          }
+        }
+      },
+      "151106": {
+        "id": 151106,
+        "name": "Attack",
+        "type": "MazeNormal",
+        "type_name": null,
+        "tag": "MazeAttack",
+        "desc": "Attacks an enemy, and after entering combat, reduces their Toughness of the corresponding Type.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": []
+          }
+        }
+      },
+      "151107": {
+        "id": 151107,
+        "name": "ABRACADABRA!",
+        "type": "Maze",
+        "type_name": "Technique",
+        "tag": "Enhance",
+        "desc": "After using Technique, creates a Special Dimension around this unit, lasting for #2[i] second(s). Enemies within this Special Dimension get inflicted with \"Optical Illusion.\" Once inflicted with \"Optical Illusion,\" they cannot detect ally targets. After entering combat, Aha immediately gains 1 extra turn where a fixed amount of #1[i] Punchline is taken into account. This turn does not consume Punchline. Only 1 dimension effect created by allies can exist at the same time.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              20,
+              20
+            ]
+          }
+        }
+      },
+      "151120": {
+        "id": 151120,
+        "name": "Yes Aha At Full Moon",
+        "type": "ElationDamage",
+        "type_name": "Elation Skill",
+        "tag": "AoEAttack",
+        "desc": "Always gets used at the end of Aha Instant regardless of Participant ID. Deals #1[i]% Quantum Elation DMG to all enemies, and deals True DMG based on #2[i]% of total non-True DMG dealt by ally targets during this Aha Instant, distributed evenly among all enemies.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.3,
+              0.2
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.33,
+              0.2
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              0.36,
+              0.2
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              0.39,
+              0.2
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              0.42,
+              0.2
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              0.45,
+              0.2
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              0.4875,
+              0.2
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              0.525,
+              0.2
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              0.5625,
+              0.2
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              0.6,
+              0.2
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              0.63,
+              0.2
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              0.66,
+              0.2
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              0.69,
+              0.2
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              0.72,
+              0.2
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              0.75,
+              0.2
+            ]
+          }
+        }
+      },
+      "151129": {
+        "id": 151129,
+        "name": "Faces of Elation ★ Ex Nihilo",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "While holding the \"Faces of Elation\" state, Aeon ★ Aha enables allies' Path of Elation to ascend, and enhances Punchline and \"Certified Banger\" into Bliss and \"Party Trick,\" respectively. Bliss recovers #1[i]% of its consumed amount when Aha Instant ends. During \"Faces of Elation,\" Aeon ★ Aha's CRIT Rate increases by #3[i]%, and the DMG dealt ignores #2[i]% of the enemy target's DEF.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.1,
+              0.3,
+              0.12
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.1,
+              0.6,
+              0.2
+            ]
+          }
+        },
+        "notes": "\"Elation\" Path Ascension also activates the following characters' Innate Traces:\nYao Guang: Faces of Elation ★ Mind Reading\nSparxie: Faces of Elation ★ Hat Trick\nSilver Wolf LV.999: Faces of Elation ★ Holographic Mirage\nEvanescia: Faces of Elation ★ Pages to Petals\nTrailblazer (Elation): Faces of Elation ★ Plot Armor\nAventurine • Waveflair: Faces of Elation ★ Three-Card Monte\nPearl: Faces of Elation ★ Leaping Off the Page\nAeonic AuthorityThe True Story of AhaEnhance"
+      },
+      "151131": {
+        "id": 151131,
+        "name": "The True Story of Aha",
+        "type": null,
+        "type_name": "Aeonic Authority",
+        "tag": "Enhance",
+        "desc": "When Aeon ★ Aha or a teammate deals DMG, additionally applies the \"Elation Debt\" effect onto the enemy target, equal to #1[i]% of their HP loss. Elation Debt persists through the enemy target's phase transition, capped at #3[i]% of the target's Max HP.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.25,
+              1,
+              0.1
+            ]
+          }
+        }
+      }
+    },
+    "ranks": {
+      "1": {
+        "id": 151101,
+        "name": "Who Giggled at the Primordial Hush?",
+        "desc": "When entering combat, immediately gains 5 \"Wishpower.\" When Aeon ★ Aha is present, Elation DMG dealt by all ally targets merrymakes by 15%.",
+        "param_list": [
+          5,
+          0.15
+        ]
+      },
+      "2": {
+        "id": 151102,
+        "name": "Between THEIR Eyes and Yours",
+        "desc": "Enhances the \"Elation\" Path Ascension effects: \n#{series_ref_skill_desc:UIText_SeriesSkillDescFormat,151129,2}",
+        "param_list": []
+      },
+      "3": {
+        "id": 151103,
+        "name": "A Stacked Deck of Sorrow and Joy",
+        "desc": "Ultimate Lv. +2, up to a maximum of Lv. 15.\nBasic ATK Lv. +1, up to a maximum of Lv. 10.\nElation Skill Lv. +1, up to a maximum of Lv. 15.",
+        "param_list": []
+      },
+      "4": {
+        "id": 151104,
+        "name": "A Joke's Fate Boxed in Black",
+        "desc": "The multiplier of the True DMG dealt by Elation Skill increases by 25% of its original value. When Aeon ★ Aha deals Elation DMG, an additional 100% of the total \"Certified Banger\" held by teammates will be taken into account.",
+        "param_list": [
+          1,
+          0.25
+        ]
+      },
+      "5": {
+        "id": 151105,
+        "name": "Moi Onstage and Me Offstage",
+        "desc": "Skill Lv. +2, up to a maximum of Lv. 15.\nTalent Lv. +2, up to a maximum of Lv. 15.\nElation Skill Lv. +1, up to a maximum of Lv. 15.",
+        "param_list": []
+      },
+      "6": {
+        "id": 151106,
+        "name": "For THEY Said: You Are Elation",
+        "desc": "Enemy targets always carry an \"Elation Debt\" effect that claims at least 20% of their Max HP. After Aeon ★ Aha uses Ultimate for the first time, Aha's action advances by 100%, and Aha gains 100 Punchline.",
+        "param_list": [
+          0.2,
+          100,
+          1
+        ]
+      }
+    },
+    "memosprite": null,
+    "stat_bonus": [
+      {
+        "property": "CriticalChanceBase",
+        "value": 0.12
+      },
+      {
+        "property": "CriticalDamageBase",
+        "value": 0.373
+      },
+      {
+        "property": "SpeedDelta",
+        "value": 5
+      }
+    ],
+    "bonus_abilities": [
+      {
+        "name": "A Prank on Aeons",
+        "desc": "Skill's Follow-Up ATK additionally deals 20% Elation DMG of the same Type as the target who holds the \"Emanator of Elation\" state, and recovers 1 Skill Point(s). This additionally dealt Elation DMG is not considered as an instance of attack."
+      },
+      {
+        "name": "A Carnival in Whimsy",
+        "desc": "When receiving healing or a Shield provided by a teammate, gains 1 \"Wishpower.\" This can be triggered up to 1 time(s). The trigger count resets after the Ultimate is used."
+      },
+      {
+        "name": "A Box of Everything",
+        "desc": "When Aeon ★ Aha's SPD reaches 125/150 or higher, the Elation stat increases by 120%/150%, respectively. When combat starts, own action advances by 30%."
+      }
+    ],
+    "byLevel": {
+      "10": {
+        "hp": 206,
+        "atk": 133,
+        "def": 100,
+        "spd": 94
+      },
+      "20": {
+        "hp": 277,
+        "atk": 180,
+        "def": 135,
+        "spd": 94
+      },
+      "30": {
+        "hp": 406,
+        "atk": 263,
+        "def": 197,
+        "spd": 94
+      },
+      "40": {
+        "hp": 534,
+        "atk": 346,
+        "def": 259,
+        "spd": 94
+      },
+      "50": {
+        "hp": 662,
+        "atk": 429,
+        "def": 322,
+        "spd": 94
+      },
+      "60": {
+        "hp": 791,
+        "atk": 512,
+        "def": 384,
+        "spd": 94
+      },
+      "70": {
+        "hp": 919,
+        "atk": 595,
+        "def": 446,
+        "spd": 94
+      },
+      "80": {
+        "hp": 1047,
+        "atk": 679,
+        "def": 509,
+        "spd": 94
+      }
+    },
+    "relics": {
+      "avatar_id": 1511,
+      "set4": [
+        "Dreamlit Actor",
+        "Diviner of Distant Reach",
+        "Sacerdos' Relived Ordeal"
+      ],
+      "set2": [
+        "God's Moment of Joy",
+        "Sprightly Vonwacq",
+        "Broken Keel"
+      ],
+      "main": [
+        {
+          "slot": "body",
+          "stat": "CRIT Rate"
+        },
+        {
+          "slot": "foot",
+          "stat": "SPD"
+        },
+        {
+          "slot": "neck",
+          "stat": "HP%"
+        },
+        {
+          "slot": "object",
+          "stat": "DEF%"
+        }
+      ],
+      "subs": [
+        "CRIT Rate",
+        "CRIT DMG",
+        "SPD"
+      ]
+    },
+    "lightcones": [
+      "Upon the First Echo of \"Aha\"",
+      "Tomorrow, Together",
+      "Mushy Shroomy's Adventures"
+    ],
+    "teams": [
+      {
+        "list": [
+          "Silver Wolf LV.<unbreak>999</unbreak>",
+          "Yao Guang",
+          "Pearl"
+        ],
+        "alt": [
+          [],
+          [
+            "Sparxie",
+            "{NICKNAME}"
+          ],
+          [
+            "Hyacine",
+            "Dan Heng • Permansor Terrae",
+            "Huohuo",
+            "Lingsha",
+            "Aventurine",
+            "Fu Xuan",
+            "Luocha",
+            "Gallagher"
+          ]
+        ]
+      },
+      {
+        "list": [
+          "Evanescia",
+          "Yao Guang",
+          "Pearl"
+        ],
+        "alt": [
+          [],
+          [
+            "{NICKNAME}"
+          ],
+          [
+            "Hyacine",
+            "Dan Heng • Permansor Terrae",
+            "Huohuo",
+            "Lingsha",
+            "Aventurine",
+            "Fu Xuan",
+            "Luocha",
+            "Gallagher"
+          ]
+        ]
+      },
+      {
+        "list": [
+          "Aventurine • Waveflair",
+          "Yao Guang",
+          "Pearl"
+        ],
+        "alt": [
+          [],
+          [
+            "{NICKNAME}"
+          ],
+          [
+            "Hyacine",
+            "Dan Heng • Permansor Terrae",
+            "Huohuo",
+            "Lingsha",
+            "Aventurine",
+            "Fu Xuan",
+            "Luocha",
+            "Gallagher"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": null,
     "name": "Robin • Summeretto",
     "rarity": "CombatPowerAvatarRarityType5",
     "base_type": "Remembrance",
@@ -78547,7 +79858,7 @@
             ]
           }
         },
-        "notes": "While Fever is active, Only by Chasing the Wind replaces the current battle music."
+        "notes": "When the \"Fever\" state is entered, it will trigger a Follow-Up Action of Robin • Summeretto.\nThe Summer Songbirds' base SPD (171) is equal to 180% of Robin's base SPD (95), and they will permanently have bonus SPD equal to 180% of Robin's out-of-combat bonus SPD. The Summer Songbirds' initial SPD will not be affected by any changes to Robin's SPD in combat, whether before or after they were summoned.\nWhile Fever is active, Only by Chasing the Wind replaces the current battle music.\nThis does not apply to enemies with unique battle themes, such as Echo of War Enemies, Argenti, and The Past, Present, and Eternal Show."
       },
       "151206": {
         "id": 151206,
@@ -78635,7 +79946,7 @@
       "6": {
         "id": 151206,
         "name": "A Song Yet Unnamed",
-        "desc": "Increases the Memosprite Skill's DMG multiplier by 100% of its original value. While in the \"Fever\" state, Robin • Summeretto can store her Ultimate up to 2 times. After entering the \"Fever\" state for the first time in this battle or when the the \"Fever\" countdown's turn starts, regenerates a fixed 140 Energy.",
+        "desc": "Increases the Memosprite Skill's DMG multiplier by 100% of its original value. While in the \"Fever\" state, Robin • Summeretto can store her Ultimate up to 2 times. After entering the \"Fever\" state for the first time in this battle or when the \"Fever\" countdown's turn starts, regenerates a fixed 140 Energy.",
         "param_list": [
           1,
           140,
@@ -79859,7 +81170,8 @@
               1
             ]
           }
-        }
+        },
+        "notes": "When Aventurine • Waveflair uses his Elation Skill, Cheers! To Summer's Blaze/All In! To Summer's Blaze, during the Extra Turn of this ability, the Aha mask in the bottom right corner is replaced by SoulGlad."
       },
       "151306": {
         "id": 151306,
@@ -80180,6 +81492,37 @@
           }
         },
         "notes": "The additional instance(s) of bounce DMG via consuming \"Fervor\" do not reduce Toughness."
+      },
+      "151329": {
+        "id": 151329,
+        "name": "Faces of Elation ★ Three-Card Monte",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "When the Path of Elation ascends, if Aeon ★ Aha is the only Elation teammate, then in the Trace \"Revel in Raging Tides,\" the effect that normally requires Aventurine • Waveflair to be the only Elation character will also become active. And this effect is enhanced: The SPD of all allies increases by #2[i]%. After a teammate attacks, Aventurine • Waveflair additionally gains #3[i] \"Fervor\" and #4[i] Bliss.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0,
+              0.15,
+              1,
+              1
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0,
+              0.25,
+              2,
+              2
+            ]
+          }
+        }
       }
     },
     "ranks": {
@@ -80393,13 +81736,14 @@
       },
       {
         "list": [
+          "Aeon ★ Aha",
           "Yao Guang",
-          "Robin • Summeretto",
           "Pearl"
         ],
         "alt": [
           [],
           [
+            "Robin • Summeretto",
             "Tribbie",
             "Mortenax Blade",
             "Cyrene",
@@ -80408,8 +81752,7 @@
             "Robin",
             "{NICKNAME}",
             "Cipher",
-            "Jiaoqiu",
-            "Tingyun"
+            "Jiaoqiu"
           ],
           [
             "Hyacine",
@@ -80435,6 +81778,2203 @@
           [
             "Huohuo",
             "Dan Heng • Permansor Terrae",
+            "Lingsha",
+            "Aventurine",
+            "Fu Xuan",
+            "Luocha",
+            "Gallagher"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": null,
+    "name": "Ellen",
+    "rarity": "CombatPowerAvatarRarityType5",
+    "base_type": "Destruction",
+    "damage_type": "Ice",
+    "sp_need": 240,
+    "names": null,
+    "skills": {
+      "151401": {
+        "id": 151401,
+        "name": "Saw Teeth Trimming",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "SingleAttack",
+        "desc": "Deals Ice DMG equal to #1[i]% of Ellen's ATK to one designated enemy.",
+        "sp_base": 20,
+        "bp_need": -1,
+        "bp_add": 1,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.5
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.6
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              0.7
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              0.8
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              0.9
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              1
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              1.1
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              1.2
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              1.3
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              1.4
+            ]
+          }
+        }
+      },
+      "151402": {
+        "id": 151402,
+        "name": "Blizzard du Jour",
+        "type": "BPSkill",
+        "type_name": "Skill",
+        "tag": "Blast",
+        "desc": "Gains #3[i] \"Shark's Gotta Bite.\" Inflicts the \"Bite Mark\" state on one designated enemy, increasing the Basic ATK DMG taken by #5[i]%. Then, deals Ice DMG equal to #1[i]% of Ellen's ATK to that target, while simultaneously dealing Ice DMG equal to #2[i]% of Ellen's ATK to adjacent targets. At the start of an ally target's turn or when they take action, if there are no enemy targets in the \"Bite Mark\" state, Ellen causes the enemy target with the highest current HP to become afflicted with \"Bite Mark.\"",
+        "sp_base": 30,
+        "bp_need": 1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              2,
+              1.2,
+              1,
+              3,
+              0.1
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              2.2,
+              1.32,
+              1,
+              3,
+              0.11
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              2.4,
+              1.44,
+              1,
+              3,
+              0.12
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              2.6,
+              1.56,
+              1,
+              3,
+              0.13
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              2.8,
+              1.68,
+              1,
+              3,
+              0.14
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              3,
+              1.8,
+              1,
+              3,
+              0.15
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              3.25,
+              1.95,
+              1,
+              3,
+              0.1625
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              3.5,
+              2.1,
+              1,
+              3,
+              0.175
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              3.75,
+              2.25,
+              1,
+              3,
+              0.1875
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              4,
+              2.4,
+              1,
+              3,
+              0.2
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              4.2,
+              2.52,
+              1,
+              3,
+              0.21
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              4.4,
+              2.64,
+              1,
+              3,
+              0.22
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              4.6,
+              2.76,
+              1,
+              3,
+              0.23
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              4.8,
+              2.88,
+              1,
+              3,
+              0.24
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              5,
+              3,
+              1,
+              3,
+              0.25
+            ]
+          }
+        }
+      },
+      "151403": {
+        "id": 151403,
+        "name": "Welcome to the Ice Age",
+        "type": "Ultra",
+        "type_name": "Ultimate",
+        "tag": "AoEAttack",
+        "desc": "Deals Ice DMG equal to #1[i]% of Ellen's ATK to all enemies, and additionally deals Ice DMG equal to #2[i]% of Ellen's ATK to enemy targets in the \"Bite Mark\" state.",
+        "sp_base": 5,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              2,
+              1.2
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              2.2,
+              1.32
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              2.4,
+              1.44
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              2.6,
+              1.56
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              2.8,
+              1.68
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              3,
+              1.8
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              3.25,
+              1.95
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              3.5,
+              2.1
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              3.75,
+              2.25
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              4,
+              2.4
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              4.2,
+              2.52
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              4.4,
+              2.64
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              4.6,
+              2.76
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              4.8,
+              2.88
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              5,
+              3
+            ]
+          }
+        }
+      },
+      "151404": {
+        "id": 151404,
+        "name": "Better Call Bangboo",
+        "type": null,
+        "type_name": "Talent",
+        "tag": "SingleAttack",
+        "desc": "At the start of the battle, summons \"Sharkboo\" with an initial SPD of #1[i]. When \"Sharkboo\" takes action, they launch Follow-Up ATK, dealing Ice DMG equal to #2[i]% of Ellen's ATK to one enemy. \"Sharkboo\" will prioritize attacking targets in the \"Bite Mark\" state.\nEllen has a \"Shark's Gotta Bite\" limit of 6. When an ally character uses a Basic ATK, Skill, or Ultimate to attack, Ellen gains #3[i] \"Shark's Gotta Bite.\"\n\"Ice Sea Diving\" cannot trigger the effects of \"Better Call Bangboo\" to gain \"Shark's Gotta Bite.\"",
+        "sp_base": 5,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              200,
+              3,
+              1
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              200,
+              3.3,
+              1
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              200,
+              3.6,
+              1
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              200,
+              3.9,
+              1
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              200,
+              4.2,
+              1
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              200,
+              4.5,
+              1
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              200,
+              4.875,
+              1
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              200,
+              5.25,
+              1
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              200,
+              5.625,
+              1
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              200,
+              6,
+              1
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              200,
+              6.3,
+              1
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              200,
+              6.6,
+              1
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              200,
+              6.9,
+              1
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              200,
+              7.2,
+              1
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              200,
+              7.5,
+              1
+            ]
+          }
+        }
+      },
+      "151405": {
+        "id": 151405,
+        "name": "Zoned In on Zero",
+        "type": null,
+        "type_name": "Talent",
+        "tag": "Enhance",
+        "desc": "When Astra Yao is in the team:\nAfter Ellen uses her Ultimate, she dispels Astra Yao's Crowd Control debuffs, then triggers \"Zoned In on Zero\" and automatically uses \"Ice Sea Diving\" 1 time. She then immediately triggers Astra Yao's \"Minuet Pianissimo\" and grants Astra Yao 1 extra turn that can be used to insert an Ultimate.\nAfter Astra Yao uses her Ultimate, she dispels Ellen's Crowd Control debuffs, then triggers \"Zoned In on Zero\" and automatically uses \"Cadenza Cascade\" 1 time. She then immediately triggers Ellen's \"Saw Teeth Trimming.\" This use of \"Saw Teeth Trimming\" additionally grants Ellen 1 \"Shark's Gotta Bite.\" After this attack ends, Ellen's \"Ice Sea Diving\" is triggered 1 more time.\n\"Ice Sea Diving\" triggered by \"Zoned In on Zero\" does not consume \"Shark's Gotta Bite\" and additionally deals Ice DMG equal to #1[i]% of Ellen's ATK to one random enemy, prioritizing the primary target of this use of \"Ice Sea Diving\" and its adjacent targets, bouncing #2[i] time(s) in total.",
+        "sp_base": 5,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              1,
+              3
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              1.1,
+              3
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              1.2,
+              3
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              1.3,
+              3
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              1.4,
+              3
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              1.5,
+              3
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              1.625,
+              3
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              1.75,
+              3
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              1.875,
+              3
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              2,
+              3
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              2.1,
+              3
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              2.2,
+              3
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              2.3,
+              3
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              2.4,
+              3
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              2.5,
+              3
+            ]
+          }
+        }
+      },
+      "151406": {
+        "id": 151406,
+        "name": "Attack",
+        "type": "MazeNormal",
+        "type_name": null,
+        "tag": "MazeAttack",
+        "desc": "Attacks an enemy, and after entering combat, reduces the enemy target's Toughness of the corresponding Type.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": []
+          }
+        }
+      },
+      "151407": {
+        "id": 151407,
+        "name": "Roaming Hunt",
+        "type": "Maze",
+        "type_name": "Technique",
+        "tag": "Enhance",
+        "desc": "Using the Technique grants the \"Roaming\" state for #1[i] seconds. While in the \"Roaming\" state, this unit moves forward rapidly, blocking all enemy attacks while moving. Using an attack or stopping while in the \"Roaming\" state ends it prematurely. After actively attacking an enemy and entering combat, this unit gains #2[i] \"Shark's Gotta Bite,\" regenerates #3[i] Energy, and deals Ice DMG equal to #4[i]% of Ellen's ATK to all enemies.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              20,
+              3,
+              10,
+              0.5
+            ]
+          }
+        }
+      },
+      "151408": {
+        "id": 151408,
+        "name": "Ice Sea Diving",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "Blast",
+        "desc": "Consumes all \"Shark's Gotta Bite,\" inflicting the \"Bite Mark\" state on the primary target and dealing Ice DMG equal to #1[i]% of Ellen's ATK to it. Deals Ice DMG equal to #2[i]% of Ellen's ATK to adjacent targets.\nActivation Condition: \"Ice Sea Diving\" activates when \"Shark's Gotta Bite\" is 3 or higher. If the \"Shark's Gotta Bite\" consumed exceeds 3, each additional \"Shark's Gotta Bite\" consumed deals 1 instance of Ice DMG equal to #3[i]% of Ellen's ATK to one random enemy, prioritizing the primary target of this \"Ice Sea Diving\" and its adjacent targets.\nThis attack does not recover Skill Points.",
+        "sp_base": 20,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              2,
+              1.2,
+              1
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              2.4,
+              1.44,
+              1.2
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              2.8,
+              1.68,
+              1.4
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              3.2,
+              1.92,
+              1.6
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              3.6,
+              2.16,
+              1.8
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              4,
+              2.4,
+              2
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              4.4,
+              2.64,
+              2.2
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              4.8,
+              2.88,
+              2.4
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              5.2,
+              3.12,
+              2.6
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              5.6,
+              3.36,
+              2.8
+            ]
+          }
+        }
+      },
+      "151410": {
+        "id": 151410,
+        "name": "Ice Sea Diving",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "Blast",
+        "desc": null,
+        "sp_base": 20,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": []
+          },
+          "2": {
+            "level": 2,
+            "params": []
+          },
+          "3": {
+            "level": 3,
+            "params": []
+          },
+          "4": {
+            "level": 4,
+            "params": []
+          },
+          "5": {
+            "level": 5,
+            "params": []
+          },
+          "6": {
+            "level": 6,
+            "params": []
+          },
+          "7": {
+            "level": 7,
+            "params": []
+          },
+          "8": {
+            "level": 8,
+            "params": []
+          },
+          "9": {
+            "level": 9,
+            "params": []
+          },
+          "10": {
+            "level": 10,
+            "params": []
+          }
+        }
+      },
+      "151412": {
+        "id": 151412,
+        "name": "Saw Teeth Trimming",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "SingleAttack",
+        "desc": null,
+        "sp_base": 20,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": []
+          },
+          "2": {
+            "level": 2,
+            "params": []
+          },
+          "3": {
+            "level": 3,
+            "params": []
+          },
+          "4": {
+            "level": 4,
+            "params": []
+          },
+          "5": {
+            "level": 5,
+            "params": []
+          },
+          "6": {
+            "level": 6,
+            "params": []
+          },
+          "7": {
+            "level": 7,
+            "params": []
+          },
+          "8": {
+            "level": 8,
+            "params": []
+          },
+          "9": {
+            "level": 9,
+            "params": []
+          },
+          "10": {
+            "level": 10,
+            "params": []
+          }
+        }
+      },
+      "151418": {
+        "id": 151418,
+        "name": "Ice Sea Diving",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "Blast",
+        "desc": null,
+        "sp_base": 20,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              2,
+              1.2
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              2.2,
+              1.44
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              2.4,
+              1.68
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              2.6,
+              1.92
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              2.8,
+              2.16
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              3,
+              2.4
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              3.25,
+              2.64
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              3.5,
+              2.88
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              3.75,
+              3.12
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              4,
+              3.36
+            ]
+          }
+        }
+      }
+    },
+    "ranks": {
+      "1": {
+        "id": 151401,
+        "name": "Moods Packed and Ready",
+        "desc": "When Ellen's turn begins, she gains 4 point(s) of \"Shark's Gotta Bite.\" When Ellen uses \"Ice Sea Diving,\" the Ice RES PEN of all DMG dealt by this use of \"Ice Sea Diving\" increases by 20%. If this use of \"Ice Sea Diving\" consumes 6 points of \"Shark's Gotta Bite,\" Ellen's action advances by 25% after this attack ends.",
+        "param_list": [
+          0.25,
+          4,
+          0.2
+        ]
+      },
+      "2": {
+        "id": 151402,
+        "name": "Pinch a Smile at the Mirror",
+        "desc": "After Ellen uses \"Ice Sea Diving,\" \"Sharkboo\" immediately uses a Follow-Up ATK. When using each attack, \"Sharkboo\" causes Ellen to additionally gain 1 \"Shark's Gotta Bite,\" and increases all CRIT DMG dealt by her next \"Ice Sea Diving\" by 40%. This effect does not stack.",
+        "param_list": [
+          1,
+          0.4
+        ]
+      },
+      "3": {
+        "id": 151403,
+        "name": "The Morning Melts Sweet",
+        "desc": "Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+        "param_list": []
+      },
+      "4": {
+        "id": 151404,
+        "name": "A Heart Served All the Same",
+        "desc": "When Ellen uses \"Ice Sea Diving,\" all DMG dealt by this use of \"Ice Sea Diving\" ignores 24% of the targets' DEF.",
+        "param_list": [
+          0.24
+        ]
+      },
+      "5": {
+        "id": 151405,
+        "name": "The Ocean Swims Her Home",
+        "desc": "Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+        "param_list": []
+      },
+      "6": {
+        "id": 151406,
+        "name": "Fed, Rested, and Left Alone",
+        "desc": "When Ellen uses \"Ice Sea Diving,\" the Ice RES PEN of all DMG dealt by this use of \"Ice Sea Diving\" increases by 20%. After Ellen uses her Ultimate, she gains 1 stack(s) of \"Revelry Instant.\" The max limit of \"Revelry Instant\" stacks is 2. While possessing \"Revelry Instant,\" after Ellen's turn or \"Zoned In on Zero\" ends, 1 stack of \"Revelry Instant\" is immediately consumed, granting Ellen 1 extra turn during which she can use her Ultimate, and she gains 6 point(s) of \"Shark's Gotta Bite.\"",
+        "param_list": [
+          1,
+          2,
+          6,
+          0.2
+        ]
+      }
+    },
+    "memosprite": null,
+    "stat_bonus": [
+      {
+        "property": "CriticalChanceBase",
+        "value": 0.187
+      },
+      {
+        "property": "IceAddedRatio",
+        "value": 0.144
+      },
+      {
+        "property": "SpeedDelta",
+        "value": 5
+      }
+    ],
+    "bonus_abilities": [
+      {
+        "name": "Roaming Mode",
+        "desc": "For every ally target other than Ellen that provides Ellen with at least 1 active buff, Ellen's CRIT DMG increases by 64%, up to a max of 2 ally targets taken into account. When 2 ally targets are taken into account, DMG dealt by Ellen additionally increases by 48%."
+      },
+      {
+        "name": "Diving Status",
+        "desc": "At the start of the battle, Ellen gains 3 point(s) of \"Shark's Gotta Bite.\" After \"Shark's Gotta Bite\" reaches its max limit, every 1 excess point of \"Shark's Gotta Bite\" Ellen gains advances her action by 10%. This effect can trigger 2 time(s) per Ellen's turn, and this trigger count resets when Ellen's turn ends."
+      },
+      {
+        "name": "Dining Etiquette",
+        "desc": "After \"Sharkboo\" attacks a target, Ellen gains 1 point of \"Shark's Gotta Bite.\" This effect can trigger at most once per \"Sharkboo\" action."
+      }
+    ],
+    "byLevel": {
+      "10": {
+        "hp": 237,
+        "atk": 149,
+        "def": 105,
+        "spd": 96
+      },
+      "20": {
+        "hp": 319,
+        "atk": 200,
+        "def": 141,
+        "spd": 96
+      },
+      "30": {
+        "hp": 466,
+        "atk": 293,
+        "def": 206,
+        "spd": 96
+      },
+      "40": {
+        "hp": 613,
+        "atk": 386,
+        "def": 272,
+        "spd": 96
+      },
+      "50": {
+        "hp": 761,
+        "atk": 478,
+        "def": 337,
+        "spd": 96
+      },
+      "60": {
+        "hp": 908,
+        "atk": 571,
+        "def": 402,
+        "spd": 96
+      },
+      "70": {
+        "hp": 1055,
+        "atk": 664,
+        "def": 468,
+        "spd": 96
+      },
+      "80": {
+        "hp": 1203,
+        "atk": 756,
+        "def": 533,
+        "spd": 96
+      }
+    },
+    "relics": {
+      "avatar_id": 1514,
+      "set4": [
+        "The Edacious Heretic",
+        "Musketeer of Wild Wheat"
+      ],
+      "set2": [
+        "Rutilant Arena",
+        "Space Sealing Station",
+        "City of Converging Stars"
+      ],
+      "main": [
+        {
+          "slot": "body",
+          "stat": "CRIT Rate"
+        },
+        {
+          "slot": "foot",
+          "stat": "SPD"
+        },
+        {
+          "slot": "neck",
+          "stat": "Ice DMG"
+        },
+        {
+          "slot": "object",
+          "stat": "Energy Regen"
+        }
+      ],
+      "subs": [
+        "CRIT Rate",
+        "CRIT DMG",
+        "ATK%",
+        "SPD"
+      ]
+    },
+    "lightcones": [
+      "No Shifts on Rainy Days",
+      "On the Fall of an Aeon",
+      "Brighter Than the Sun"
+    ],
+    "teams": [
+      {
+        "list": [
+          "Astra Yao",
+          "Robin • Summeretto",
+          "Hyacine"
+        ],
+        "alt": [
+          [],
+          [
+            "Tribbie",
+            "Mortenax Blade",
+            "Cyrene",
+            "Sparkle",
+            "Sunday",
+            "Robin",
+            "{NICKNAME}",
+            "Cipher",
+            "Jiaoqiu"
+          ],
+          [
+            "Pearl",
+            "Dan Heng • Permansor Terrae",
+            "Huohuo",
+            "Lingsha",
+            "Aventurine",
+            "Fu Xuan",
+            "Luocha",
+            "Gallagher"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": null,
+    "name": "Astra Yao",
+    "rarity": "CombatPowerAvatarRarityType5",
+    "base_type": "Harmony",
+    "damage_type": "Quantum",
+    "sp_need": 240,
+    "names": null,
+    "skills": {
+      "151501": {
+        "id": 151501,
+        "name": "Pirouette Pianissimo",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "SingleAttack",
+        "desc": "Deals Quantum DMG equal to #1[i]% of Astra Yao's ATK to one designated enemy.",
+        "sp_base": 20,
+        "bp_need": -1,
+        "bp_add": 1,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.5
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.6
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              0.7
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              0.8
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              0.9
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              1
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              1.1
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              1.2
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              1.3
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              1.4
+            ]
+          }
+        }
+      },
+      "151502": {
+        "id": 151502,
+        "name": "Shine for You in Every Hue",
+        "type": "BPSkill",
+        "type_name": "Skill",
+        "tag": "Support",
+        "desc": "Increases the ATK of all ally targets by an amount equal to #1[i]% of Astra Yao's ATK plus #3[i], and enhances Astra Yao's Basic ATK into \"Cadenza Cascade,\" lasting for #2[i] turn(s). At the start of this unit's every turn, this duration decreases by 1.",
+        "sp_base": 30,
+        "bp_need": 1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.12,
+              3,
+              150
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.132,
+              3,
+              165
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              0.144,
+              3,
+              180
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              0.156,
+              3,
+              195
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              0.168,
+              3,
+              210
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              0.18,
+              3,
+              225
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              0.195,
+              3,
+              243.75
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              0.21,
+              3,
+              262.5
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              0.225,
+              3,
+              281.25
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              0.24,
+              3,
+              300
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              0.252,
+              3,
+              315
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              0.264,
+              3,
+              330
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              0.276,
+              3,
+              345
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              0.288,
+              3,
+              360
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              0.3,
+              3,
+              375
+            ]
+          }
+        }
+      },
+      "151503": {
+        "id": 151503,
+        "name": "Astral Encore",
+        "type": "Ultra",
+        "type_name": "Ultimate",
+        "tag": "AoEAttack",
+        "desc": "Deals Quantum DMG equal to #1[i]% of Astra Yao's ATK to all enemies and deploys a Zone that lasts for #2[i] turn(s). At the start of this unit's every turn, the Zone's duration decreases by 1. While the Zone is active, DMG taken by all enemies increases by #3[i]%. After an ally character uses a Basic ATK to attack enemies, Astra Yao deals 1 instance of Quantum Additional DMG equal to #4[i]% of her ATK to the target hit by this Basic ATK.",
+        "sp_base": 5,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              1.6,
+              4,
+              0.16,
+              0.2
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              1.76,
+              4,
+              0.176,
+              0.22
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              1.92,
+              4,
+              0.192,
+              0.24
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              2.08,
+              4,
+              0.208,
+              0.26
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              2.24,
+              4,
+              0.224,
+              0.28
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              2.4,
+              4,
+              0.24,
+              0.3
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              2.6,
+              4,
+              0.26,
+              0.325
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              2.8,
+              4,
+              0.28,
+              0.35
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              3,
+              4,
+              0.3,
+              0.375
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              3.2,
+              4,
+              0.32,
+              0.4
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              3.36,
+              4,
+              0.336,
+              0.42
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              3.52,
+              4,
+              0.352,
+              0.44
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              3.68,
+              4,
+              0.368,
+              0.46
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              3.84,
+              4,
+              0.384,
+              0.48
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              4,
+              4,
+              0.4,
+              0.5
+            ]
+          }
+        }
+      },
+      "151504": {
+        "id": 151504,
+        "name": "Play the Galaxy's Message",
+        "type": null,
+        "type_name": "Talent",
+        "tag": "Enhance",
+        "desc": "When an ally target attacks an enemy, Astra Yao gains 1 \"Syncopation.\" Each \"Syncopation\" increases DMG dealt by all ally targets' Basic ATK by #1[f1]%. This effect lasts for #2[i] turn(s), and its duration decreases by 1 at the start of this unit's every turn. Astra Yao can gain a maximum of #3[i] \"Syncopation.\"",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.025,
+              3,
+              10
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.0275,
+              3,
+              10
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              0.03,
+              3,
+              10
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              0.0325,
+              3,
+              10
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              0.035,
+              3,
+              10
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              0.0375,
+              3,
+              10
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              0.040625,
+              3,
+              10
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              0.04375,
+              3,
+              10
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              0.046875,
+              3,
+              10
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              0.05,
+              3,
+              10
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              0.0525,
+              3,
+              10
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              0.055,
+              3,
+              10
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              0.0575,
+              3,
+              10
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              0.06,
+              3,
+              10
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              0.0625,
+              3,
+              10
+            ]
+          }
+        }
+      },
+      "151505": {
+        "id": 151505,
+        "name": "Zoned In on Zero",
+        "type": null,
+        "type_name": "Talent",
+        "tag": "Enhance",
+        "desc": "When Ellen is in the team:\nAfter Astra Yao uses her Ultimate, dispels Crowd Control debuffs on Ellen, then triggers \"Zoned In on Zero,\" automatically uses \"Cadenza Cascade\" 1 time, then immediately triggers Ellen's \"Saw Teeth Trimming,\" additionally granting Ellen 1 point of \"Shark's Gotta Bite.\" After this \"Saw Teeth Trimming\" attack ends, it triggers Ellen's \"Ice Sea Diving\" 1 more time.\nAfter Ellen uses her Ultimate, dispels Crowd Control debuffs on Astra Yao, then triggers \"Zoned In on Zero,\" automatically uses \"Ice Sea Diving\" 1 time, immediately triggers Astra Yao's \"Minuet Pianissimo,\" and grants Astra Yao 1 extra turn in which an Ultimate can be inserted.\nWhen Ellen is not in the team: After Astra Yao uses her Ultimate, additionally regenerates #1[i] Energy.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              40
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              40
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              40
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              40
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              40
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              40
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              40
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              40
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              40
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              40
+            ]
+          },
+          "11": {
+            "level": 11,
+            "params": [
+              40
+            ]
+          },
+          "12": {
+            "level": 12,
+            "params": [
+              40
+            ]
+          },
+          "13": {
+            "level": 13,
+            "params": [
+              40
+            ]
+          },
+          "14": {
+            "level": 14,
+            "params": [
+              40
+            ]
+          },
+          "15": {
+            "level": 15,
+            "params": [
+              40
+            ]
+          }
+        }
+      },
+      "151506": {
+        "id": 151506,
+        "name": "Attack",
+        "type": "MazeNormal",
+        "type_name": null,
+        "tag": "MazeAttack",
+        "desc": "Attacks an enemy, and after entering combat, reduces the enemy target's Toughness of the corresponding Type.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": []
+          }
+        }
+      },
+      "151507": {
+        "id": 151507,
+        "name": "An Overture in Reverie",
+        "type": "Maze",
+        "type_name": "Technique",
+        "tag": "Support",
+        "desc": "After using Technique, automatically triggers Skill 1 time at the start of the next battle. This trigger does not consume Skill Points.",
+        "sp_base": null,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              20
+            ]
+          }
+        }
+      },
+      "151508": {
+        "id": 151508,
+        "name": "Cadenza Cascade",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "AoEAttack",
+        "desc": "Deals Quantum DMG equal to #1[i]% of Astra Yao's ATK to all enemies.",
+        "sp_base": 30,
+        "bp_need": -1,
+        "bp_add": 1,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.8
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.96
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              1.12
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              1.28
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              1.44
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              1.6
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              1.76
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              1.92
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              2.08
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              2.24
+            ]
+          }
+        }
+      },
+      "151510": {
+        "id": 151510,
+        "name": "Cadenza Cascade",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "AoEAttack",
+        "desc": null,
+        "sp_base": 30,
+        "bp_need": -1,
+        "bp_add": 1,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": []
+          },
+          "2": {
+            "level": 2,
+            "params": []
+          },
+          "3": {
+            "level": 3,
+            "params": []
+          },
+          "4": {
+            "level": 4,
+            "params": []
+          },
+          "5": {
+            "level": 5,
+            "params": []
+          },
+          "6": {
+            "level": 6,
+            "params": []
+          },
+          "7": {
+            "level": 7,
+            "params": []
+          },
+          "8": {
+            "level": 8,
+            "params": []
+          },
+          "9": {
+            "level": 9,
+            "params": []
+          },
+          "10": {
+            "level": 10,
+            "params": []
+          }
+        }
+      },
+      "151512": {
+        "id": 151512,
+        "name": "Minuet Pianissimo",
+        "type": "Normal",
+        "type_name": "Basic ATK",
+        "tag": "Blast",
+        "desc": "Deals Quantum DMG equal to #1[i]% of Astra Yao's ATK to a designated enemy, and Quantum DMG equal to #2[i]% of Astra Yao's ATK to adjacent targets.",
+        "sp_base": 10,
+        "bp_need": -1,
+        "bp_add": 1,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.9,
+              0.45
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              1.08,
+              0.54
+            ]
+          },
+          "3": {
+            "level": 3,
+            "params": [
+              1.26,
+              0.63
+            ]
+          },
+          "4": {
+            "level": 4,
+            "params": [
+              1.44,
+              0.72
+            ]
+          },
+          "5": {
+            "level": 5,
+            "params": [
+              1.62,
+              0.81
+            ]
+          },
+          "6": {
+            "level": 6,
+            "params": [
+              1.8,
+              0.9
+            ]
+          },
+          "7": {
+            "level": 7,
+            "params": [
+              1.98,
+              0.99
+            ]
+          },
+          "8": {
+            "level": 8,
+            "params": [
+              2.16,
+              1.08
+            ]
+          },
+          "9": {
+            "level": 9,
+            "params": [
+              2.34,
+              1.17
+            ]
+          },
+          "10": {
+            "level": 10,
+            "params": [
+              2.52,
+              1.26
+            ]
+          }
+        }
+      }
+    },
+    "ranks": {
+      "1": {
+        "id": 151501,
+        "name": "Her Drumbeat Moves the Stars",
+        "desc": "While the Zone is active, after an ally character uses an attack that deals Basic ATK DMG, they additionally deal 1 instance of True DMG equal to 24% of the total DMG of this attack to the hit target with the highest current HP. The Energy regeneration effect of the Trace \"Filigree Aria\" increases to 20.",
+        "param_list": [
+          0.24,
+          20
+        ]
+      },
+      "2": {
+        "id": 151502,
+        "name": "The Sun Sets in Her Eyes",
+        "desc": "The Skill increases the ATK of all allies by an amount equal to 12% of Astra Yao's ATK. Each \"Syncopation\" additionally increases all allies' CRIT DMG by 4%, up to a max increase of 40%.",
+        "param_list": [
+          0.12,
+          0.04,
+          0.4
+        ]
+      },
+      "3": {
+        "id": 151503,
+        "name": "Shh, the Wind Has Ears",
+        "desc": "Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+        "param_list": []
+      },
+      "4": {
+        "id": 151504,
+        "name": "Toasted Alone on Both Sides",
+        "desc": "The DMG multiplier of \"Cadenza Cascade\" increases by 60% of the original multiplier, and the DMG multiplier of the Ultimate increases by 100% of the original multiplier.",
+        "param_list": [
+          1,
+          0.6
+        ]
+      },
+      "5": {
+        "id": 151505,
+        "name": "The Stylus Scripts Her Soul",
+        "desc": "Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+        "param_list": []
+      },
+      "6": {
+        "id": 151506,
+        "name": "Until the Footlights Flare",
+        "desc": "While the Zone is active, all ally targets' All-Type RES PEN increases by 20%. After Astra Yao uses her Ultimate, regenerates a fixed 240 Energy. This effect can be triggered again after every 4 Ultimate(s) used. At the start of combat, Astra Yao gains 10 \"Syncopation.\"",
+        "param_list": [
+          0.2,
+          240,
+          4,
+          10
+        ]
+      }
+    },
+    "memosprite": null,
+    "stat_bonus": [
+      {
+        "property": "AttackAddedRatio",
+        "value": 0.18
+      },
+      {
+        "property": "QuantumAddedRatio",
+        "value": 0.224
+      },
+      {
+        "property": "SpeedDelta",
+        "value": 5
+      }
+    ],
+    "bonus_abilities": [
+      {
+        "name": "Fantasia Scale",
+        "desc": "Increases CRIT Rate by 50%. When Astra Yao's ATK exceeds 2000, for every 200 ATK above that, increases this unit's CRIT DMG by 20%, up to a max increase of 200%."
+      },
+      {
+        "name": "Filigree Aria",
+        "desc": "When using \"Cadenza Cascade,\" additionally regenerates 10 Energy."
+      },
+      {
+        "name": "Nevernight Tour",
+        "desc": "When an ally target uses Basic ATK, Astra Yao additionally gains 1 \"Syncopation.\" While possessing \"Syncopation,\" DMG dealt by all ally targets increases by 40%."
+      }
+    ],
+    "byLevel": {
+      "10": {
+        "hp": 244,
+        "atk": 130,
+        "def": 90,
+        "spd": 99
+      },
+      "20": {
+        "hp": 329,
+        "atk": 175,
+        "def": 122,
+        "spd": 99
+      },
+      "30": {
+        "hp": 481,
+        "atk": 255,
+        "def": 178,
+        "spd": 99
+      },
+      "40": {
+        "hp": 633,
+        "atk": 336,
+        "def": 235,
+        "spd": 99
+      },
+      "50": {
+        "hp": 785,
+        "atk": 417,
+        "def": 291,
+        "spd": 99
+      },
+      "60": {
+        "hp": 937,
+        "atk": 498,
+        "def": 347,
+        "spd": 99
+      },
+      "70": {
+        "hp": 1089,
+        "atk": 578,
+        "def": 404,
+        "spd": 99
+      },
+      "80": {
+        "hp": 1241,
+        "atk": 659,
+        "def": 460,
+        "spd": 99
+      }
+    },
+    "relics": {
+      "avatar_id": 1515,
+      "set4": [
+        "The Edacious Heretic",
+        "Genius of Brilliant Stars",
+        "Eagle of Twilight Line"
+      ],
+      "set2": [
+        "Lushaka, the Sunken Seas",
+        "Sprightly Vonwacq",
+        "Space Sealing Station"
+      ],
+      "main": [
+        {
+          "slot": "body",
+          "stat": "ATK%"
+        },
+        {
+          "slot": "foot",
+          "stat": "SPD"
+        },
+        {
+          "slot": "neck",
+          "stat": "ATK%"
+        },
+        {
+          "slot": "object",
+          "stat": "Energy Regen"
+        }
+      ],
+      "subs": [
+        "CRIT Rate",
+        "CRIT DMG",
+        "ATK%",
+        "SPD"
+      ]
+    },
+    "lightcones": [
+      "Shine Bright Like Her",
+      "Dance! Dance! Dance!",
+      "If Time Were a Flower"
+    ],
+    "teams": [
+      {
+        "list": [
+          "Ellen",
+          "Robin • Summeretto",
+          "Hyacine"
+        ],
+        "alt": [
+          [
+            "Dan Heng • Imbibitor Lunae"
+          ],
+          [
+            "Tribbie",
+            "Mortenax Blade",
+            "Cyrene",
+            "Sparkle",
+            "Sunday",
+            "Robin",
+            "{NICKNAME}",
+            "Cipher",
+            "Jiaoqiu"
+          ],
+          [
+            "Pearl",
+            "Dan Heng • Permansor Terrae",
+            "Huohuo",
             "Lingsha",
             "Aventurine",
             "Fu Xuan",
@@ -88153,7 +91693,8 @@
               5
             ]
           }
-        }
+        },
+        "notes": "When the designated ally uses their Elation Skill during the Extra Turn of this ability, the Aha mask in the bottom right corner is replaced by glowsticks.\nIf the designated ally can use multiple Elation Skills, this ability only triggers the use of the one with the lowest Participant ID."
       },
       "800904": {
         "id": 800904,
@@ -88457,6 +91998,35 @@
               8,
               0.25,
               0.75
+            ]
+          }
+        }
+      },
+      "800929": {
+        "id": 800929,
+        "name": "Faces of Elation ★ Plot Armor",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "When the Path of Elation ascends, the Ultimate's CRIT DMG boost effect additionally increases by #1[i]% and applies to all allies. Before the Ultimate triggers Aeon ★ Aha's Elation Skill, additionally triggers one instance of the Trailblazer's Elation Skill. And the DMG multiplier of this Elation Skill increases by #2[i]% of its original value, and is calculated based on the highest value of \"Party Trick\" held by ally characters. For the Aeon ★ Aha's Elation Skill triggered afterward, its True DMG is instead calculated as #3[i]% of the DMG dealt by the aforementioned Trailblazer's Elation Skill, and is distributed evenly among all enemies.",
+        "sp_base": 5,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.2,
+              2,
+              0.2
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.3,
+              3,
+              0.2
             ]
           }
         }
@@ -89080,7 +92650,8 @@
               5
             ]
           }
-        }
+        },
+        "notes": "When the designated ally uses their Elation Skill during the Extra Turn of this ability, the Aha mask in the bottom right corner is replaced by glowsticks.\nIf the designated ally can use multiple Elation Skills, this ability only triggers the use of the one with the lowest Participant ID."
       },
       "801004": {
         "id": 801004,
@@ -89384,6 +92955,35 @@
               8,
               0.25,
               0.75
+            ]
+          }
+        }
+      },
+      "801029": {
+        "id": 801029,
+        "name": "Faces of Elation ★ Plot Armor",
+        "type": null,
+        "type_name": "Innate Trace",
+        "tag": "Enhance",
+        "desc": "When the Path of Elation ascends, the Ultimate's CRIT DMG boost effect additionally increases by #1[i]% and applies to all allies. Before the Ultimate triggers Aeon ★ Aha's Elation Skill, additionally triggers one instance of the Trailblazer's Elation Skill. And the DMG multiplier of this Elation Skill increases by #2[i]% of its original value, and is calculated based on the highest value of \"Party Trick\" held by ally characters. For the Aeon ★ Aha's Elation Skill triggered afterward, its True DMG is instead calculated as #3[i]% of the DMG dealt by the aforementioned Trailblazer's Elation Skill, and is distributed evenly among all enemies.",
+        "sp_base": 5,
+        "bp_need": -1,
+        "bp_add": null,
+        "levels": {
+          "1": {
+            "level": 1,
+            "params": [
+              0.2,
+              2,
+              0.2
+            ]
+          },
+          "2": {
+            "level": 2,
+            "params": [
+              0.3,
+              3,
+              0.2
             ]
           }
         }

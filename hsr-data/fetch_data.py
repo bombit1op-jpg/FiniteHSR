@@ -18,7 +18,8 @@ ap.add_argument("--no-enrich", action="store_true", help="skip name enrichment")
 _args = ap.parse_args()
 ONLY = {x.strip().lower() for x in _args.only.split(",") if x.strip()} if _args.only else None
 
-CHAR_PATH = r"C:\.projects\CalcFun\hsr-data\characters.json"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CHAR_PATH = os.path.join(ROOT, "hsr-data", "characters.json")
 DATA_DIR  = os.path.join(os.path.dirname(CHAR_PATH), "data")
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"}
 FANDOM_API = "https://honkai-star-rail.fandom.com/api.php"
@@ -378,10 +379,8 @@ with open(CHAR_PATH, 'w', encoding='utf-8') as f:
     json.dump(all_chars, f, indent=2, ensure_ascii=False)
 print(f'\nSaved {len(all_chars)} characters')
 
-if _args.no_enrich:
-    print('--no-enrich: skipping enrichment')
-else:
-    enrich_names()
+# Name enrichment runs after the light-cone/relic-set sections so newly fetched
+# ids resolve to their display names in the same run.
 
 # ── Light Cones ──────────────────────────────────────────────────────────────
 if not ONLY:
@@ -393,15 +392,13 @@ if not ONLY:
         has_lc_detail = True
     except Exception:
         has_lc_detail = False
-    lc_en = {}
-    try: lc_en = json.loads(fetch(f'{base}/en/lightcone.json'))
-    except Exception: pass
+    lc_en = lc_base
     if has_lc_detail and lc_en:
         print(f'Total: {len(lc_base)}')
         lightcones = {}
         for i, (lid, info) in enumerate(lc_base.items()):
             en_lc = lc_en.get(lid, {})
-            nm = en_lc.get('name', info.get('en', lid))
+            nm = en_lc.get('name') or en_lc.get('en') or info.get('en', lid)
             if i % 20 == 0: print(f'  [{i+1}/{len(lc_base)}] {nm}...', end=' ', flush=True)
             try:
                 det = json.loads(fetch(f'{base}/en/lightcone/{lid}.json'))
@@ -426,8 +423,11 @@ if not ONLY:
         for lc in lightcones.values():
             if lc.get('base_type') in PATH_MAP: lc['base_type'] = PATH_MAP[lc['base_type']]
             if lc.get('desc'): lc['desc'] = strip_html(lc['desc'])
-            for ref in lc.get('refinements', {}).values():
-                if isinstance(ref, dict) and ref.get('desc'): ref['desc'] = strip_html(ref['desc'])
+            refs = lc.get('refinements')
+            if isinstance(refs, dict):
+                if refs.get('desc'): refs['desc'] = strip_html(refs['desc'])
+                for ref in (refs.get('level') or {}).values():
+                    if isinstance(ref, dict) and ref.get('desc'): ref['desc'] = strip_html(ref['desc'])
             for s in lc.get('stats', []): s.pop('promotion_cost_list', None)
         with open(os.path.join(DATA_DIR, 'lightcones.json'), 'w', encoding='utf-8') as f:
             json.dump(lightcones, f, indent=2, ensure_ascii=False)
@@ -445,15 +445,13 @@ if not ONLY:
         has_rs_detail = True
     except Exception:
         has_rs_detail = False
-    rs_en = {}
-    try: rs_en = json.loads(fetch(f'{base}/en/relicset.json'))
-    except Exception: pass
+    rs_en = rs_base
     if has_rs_detail and rs_en:
         print(f'Total: {len(rs_base)}')
         relicsets = {}
         for i, (rid, info) in enumerate(rs_base.items()):
             en_r = rs_en.get(rid, {})
-            nm = en_r.get('name', info.get('en', rid))
+            nm = en_r.get('name') or en_r.get('en') or info.get('en', rid)
             try:
                 det = json.loads(fetch(f'{base}/en/relicset/{rid}.json'))
                 relicsets[rid] = {'id': rid, 'name': det.get('name', nm),
@@ -495,5 +493,10 @@ if _args.fandom:
     with open(os.path.join(DATA_DIR, 'combat_mechanics.json'), 'w', encoding='utf-8') as f:
         json.dump(combat_data, f, indent=2, ensure_ascii=False)
     print('Fandom combat mechanics saved')
+
+if _args.no_enrich:
+    print('--no-enrich: skipping enrichment')
+else:
+    enrich_names()
 
 print('\nDone.')
