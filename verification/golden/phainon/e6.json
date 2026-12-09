@@ -168,6 +168,7 @@
   "BUFF_APPLIED|-|Phainon|-|- [1]",
   "BUFF_APPLIED|-|Khaslana|-|- [1,Infinity]",
   "SUMMON_CREATED|Phainon|Khaslana|-|- [153.8462,5697,5697,65]",
+  "STAT_CHANGED|Phainon|Phainon|-|-",
   "ACTION_ADVANCE|Phainon|Khaslana|-|- [0,1]",
   "HEAL_CALCULATED|Khaslana|Khaslana|-|- [0,0,1,1139,1139]",
   "HEAL_APPLIED|Khaslana|Khaslana|-|- [0,0,0,5697,5697]",

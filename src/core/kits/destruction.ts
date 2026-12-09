@@ -1155,6 +1155,7 @@ function clearTerritory(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   rt.ssAwaited = 0
   sim.removeBuff(u, 'ph_tatk')
   sim.removeBuff(u, 'ph_thp')
+  sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { state: 'Khaslana', active: false } })
   // A1: transformation ends → +3 Coreflame; overflow returns as well.
   gainCoreflame(sim, u, (rt.overflow ?? 0) + 3, ctx)
   rt.overflow = 0
@@ -1473,6 +1474,7 @@ export const phainonKit: KitDef = {
       krt.ownerId = u.id
       if (eid >= 2) sim.addBuff(kh, { id: 'ph_e2_pen', name: 'Bide in Flames', mods: [{ stat: 'resPen:Physical', value: 0.20 }], turns: Infinity })
       sim.registerUnit(kh)
+      sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { state: 'Khaslana', active: true } })
       sim.advance(kh, 1.0)
       khaslanaHeal(sim, kh)
       sim.log(`Phainon transforms into Khaslana (SPD ${kh.base.spd}, Scourge 4, 8 extra turns)`)
