@@ -21,6 +21,9 @@
 - [x] **Sparxie**: livestream is an enhancement loop, not a state card. First Skill
       starts it and triggers Engagement Farming; further Skill presses spend SP/Thrill
       and add stacks; Bloom uses the stacks then finalizes. No `STAT_CHANGED` card.
+      Video `The Actual Probability of Sparxie's Skill` confirms 3 Grand / 25 Minor /
+      28 total, pity carries over EBA, odds reset on EBA, 20-use cap; log now prints
+      the live grand chance and pity state.
 - [x] **Cyrene**: Demiurge extra action is merged into Cyrene's Ultimate card (one
       displayed turn), with its hits/damage retained; no false `extraTurn` tag.
 - [ ] **Phainon**: full raw rebuild of the Khaslana stance: allies leave the field,
