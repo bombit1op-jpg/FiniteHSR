@@ -1175,7 +1175,12 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 .simMain { display: flex; gap: 24px; flex: 1; min-height: 500px; }
 .simLeft { flex: 0 0 380px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.simRight { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; overflow-y: auto; }
+.simRight { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (max-width: 980px) {
+  .simMain { flex-direction: column; }
+  .simLeft { flex: none; width: 100%; }
+  .simRight { width: 100%; }
+}
 
 .simSection { background: #0c1410; border: 1px solid #2a4a35; border-radius: 8px; padding: 12px; }
 .simSection h2 { margin: 0 0 12px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8bd39b; border-bottom: 1px solid #2a4a35; padding-bottom: 8px; }
@@ -1255,7 +1260,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simCharStatLabel { color: #9aa7ba; font-size: 0.75rem; }
 .simCharStatValue { color: #e6ebf2; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 
-.simLogContainer { max-height: 400px; overflow: auto; background: #0d1117; border: 1px solid #1e2530; border-radius: 8px; padding: 8px; font: 0.75rem/1.5 Consolas, monospace; white-space: pre-wrap;  overscroll-behavior: contain;}
+.simLogContainer { background: #0d1117; border: 1px solid #1e2530; border-radius: 8px; padding: 8px; font: 0.75rem/1.5 Consolas, monospace; white-space: pre-wrap; }
 .simLogLine { white-space: pre-wrap; font-family: Consolas, monospace; padding: 2px 4px; border-radius: 4px; }
 @media (hover: hover) { .simLogLine:hover { background: rgba(255,255,255,0.02); } }
 
@@ -1412,28 +1417,31 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 }
 
 .simLogTimelinePane {
-  min-height: 1500px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
 .simLogTimeline {
   min-height: 0;
-  height: 1500px;
-  max-height: 1500px;
+  height: auto;
+  max-height: none;
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
+  overflow: visible;
   padding: 4px;
 }
 
 .simLogInspectorPane {
   position: sticky;
-  top: 8px;
+  top: 70px;
   align-self: start;
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh - 90px);
   overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+  .simLogWorkspace { grid-template-columns: 1fr; }
+  .simLogInspectorPane { position: static; max-height: none; }
 }
 
 .simCombatActionCard {

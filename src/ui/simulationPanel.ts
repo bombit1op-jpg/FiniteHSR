@@ -1414,7 +1414,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (typeof IntersectionObserver !== 'undefined') {
         timelineObserver = new IntersectionObserver(entries => {
           if (entries.some(entry => entry.isIntersecting)) renderPage()
-        }, { root: timeline, rootMargin: '400px' })
+        }, { root: null, rootMargin: '400px' })
         timelineObserver.observe(sentinel)
         renderPage()
       } else {

@@ -2959,6 +2959,10 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
   follow-up action (`followUp`/`endFollowUpAttack`), so a Souldragon-triggered
   Ashveil FUA and the Souldragon's own FUA are separate cards instead of one
   joint action. `tests/regression/action-grouping.ts` pins it.
+- **Zero Charge / nested FUA**: the trigger no longer opens an empty
+  `Rancor: Enmity Reprisal` card when Charge is 0, and the once-per-attack gate
+  uses `attackAct()` (stable across a nested FUA) instead of `attackNo()`, so
+  one multi-hit attack cannot fire several Rancor casts.
 
 ### Remaining gaps
 

@@ -67,6 +67,12 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-09 - **Log/UI cleanup follow-up**. Ashveil no longer opens empty
+  `Rancor` cards at 0 Charge and its trigger gate uses `attackAct()`, so one
+  multi-hit activation fires at most one Rancor. The Simulation page log now
+  uses the page scroll instead of a fixed 1500px inner timeline; the inspector
+  is sticky below the topbar and the log-inspector grid stacks under 900px.
+  Full suite 4214 cases, 0 unexpected.
 - 2026-12-09 - **Mortenax Talent FUA visibility**. The 9-Charge extra Skill
   now opens its own `followUpAttack` action/card instead of being folded into
   the ally attack that filled the Charge. Regression `mortenax.ts` 2/2; full

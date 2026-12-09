@@ -1901,9 +1901,15 @@ export const ashveilKit: KitDef = {
     const ash = ashVeil(sim)
     if (!ash || attacker === ash) return
     const rt = sim.rt(ash)
-    if (sim.attackNo() === (rt.ashLastSeq as number)) return
-    rt.ashLastSeq = sim.attackNo()
+    // Once per activation: `attackNo()` changes across a nested FUA, which would let one
+    // multi-hit attack trigger several Rancor casts. `attackAct()` is stable.
+    const act = sim.attackAct()
+    if (act === (rt.ashLastAct as string)) return
+    rt.ashLastAct = act
     sim.gainEnergyFlat(ash, mult('ashveil', 'talent_a7', levelsOf(ctx).talent))
+    // No Charge -> no Follow-Up ATK: do not open an empty bonus-action card.
+    const chargeNow = (rt.ashCharge as number) ?? 2
+    if (chargeNow <= 0) return
     // The Talent FUA is its own bonus-action card, not part of the attacker's action.
     followUp(sim, { source: ash.name, sourceId: ash.id, abilityName: 'Rancor: Enmity Reprisal' })
     try {

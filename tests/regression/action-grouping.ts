@@ -28,12 +28,34 @@ export default (): Case[] => {
   ash.kits.get('ashveil')!.perform!(ash, ashU, { kind: 'skill' }, ash.rt(ashU))
   const at = ash.logger.events.length
   ash.newAttack()
-  ash.hit(ashAlly, bait, { type: 'basic', mult: 0.01, toughDmg: 5 })
+  ash.hit(ashAlly, bait, { type: 'basic', mult: 0.01, toughDmg: 5, split: [1 / 3, 1 / 3, 1 / 3] })
   const after: BattleEvent[] = ash.logger.events.slice(at)
   const fuaStart = after.filter(e => e.type === 'ACTION_START' && e.payload.actionKind === 'followUpAttack' && e.sourceId === ashU.id)
   const fuaHit = after.filter(e => e.type === 'DAMAGE_DEALT' && e.payload.label === 'Rancor: Enmity Reprisal')
   cases.push(t.ok('Triggered Ashveil Talent FUA opens its own action card',
     fuaStart.length === 1 && fuaHit.length > 0, `starts=${fuaStart.length} hits=${fuaHit.length}`))
+
+  // No Charge -> no empty FUA card.
+  const empty = prepareBattle({
+    team: [{ kitId: 'ashveil', stats }, { kitId: 'danheng', stats }],
+    enemy: mob({ hp: 1e9, count: 1, toughness: 500, weaknesses: ['Lightning'] }),
+    cycles: 1, seed: 7, log: { debug: 6 },
+  })
+  empty.initBattle()
+  const eU = empty.roster.find(x => x.kitId === 'ashveil')!
+  const eAlly = empty.roster.find(x => x.kitId === 'danheng')!
+  const eFoe = empty.roster.find(x => x.side === 'enemy')!
+  empty.gainSp(2)
+  empty.newAttack()
+  empty.kits.get('ashveil')!.perform!(empty, eU, { kind: 'skill' }, empty.rt(eU))
+  empty.rt(eU).ashCharge = 0
+  const eAt = empty.logger.events.length
+  empty.newAttack()
+  empty.hit(eAlly, eFoe, { type: 'basic', mult: 0.01, toughDmg: 5 })
+  const eAfter: BattleEvent[] = empty.logger.events.slice(eAt)
+  cases.push(t.ok('Zero Charge does not create an empty FUA card',
+    !eAfter.some(e => e.type === 'ACTION_START' && e.payload.actionKind === 'followUpAttack' && e.sourceId === eU.id) &&
+    !eAfter.some(e => e.type === 'DAMAGE_DEALT' && e.payload.label === 'Rancor: Enmity Reprisal')))
 
   // 2) Aha Instant: the solo-Elation Elation Skill shares the Aha combatActionId.
   const ahaSim = prepareBattle({
