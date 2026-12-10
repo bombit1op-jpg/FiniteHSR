@@ -335,9 +335,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'storm_meteor', name: 'Watchful Meteor', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 0.75, turns: 2, chance: 1.0 }] },
       { id: 'storm_walker', name: 'Wind Walker', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.2, adjMult: 2.2, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 0.75, turns: 2, chance: 1.0 }] },
       { id: 'storm_crossbow', name: 'Windfall Storm', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Wind' }] },
+      { id: 'storm_willing', name: 'Willing Wind', targetRule: 'self', require: { buff: 'storm_bug' }, effects: [
+        { op: 'summon', names: ['Windspawn'], count: 4 },
+      ] },
     ],
-    ai: new PatternAI(['storm_meteor', 'storm_walker', 'storm_crossbow']),
+    ai: new PatternAI(['storm_meteor', 'storm_walker', 'storm_willing', 'storm_crossbow']),
     passive: {
+      onSpawn(sim, self) {
+        if (/\(Bug\)/.test(self.name)) sim.addBuff(self, { id: 'storm_bug', name: 'Willing Wind', mods: [], turns: Infinity, sourceId: self.id })
+      },
       onAfterAttack(sim, self, targets) {
         if (!targets.some(t => !t.dead && t.dots.some(d => d.kind === 'WindShear'))) return
         sim.addBuff(self, {
@@ -484,8 +490,27 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'direwolf_disintegration', name: 'Disintegration Order', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }, { op: 'dot', kind: 'Bleed', fromMaxHp: 0.20, turns: 2, chance: 0.75 }] },
       { id: 'direwolf_dismantle', name: 'Dismantle', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }, { op: 'dot', kind: 'Bleed', fromMaxHp: 0.20, turns: 2, chance: 0.75 }] },
+      { id: 'direwolf_speedup', name: 'Combat Speed-Up', targetRule: 'self', require: { buff: 'direwolf_aether' }, effects: [
+        { op: 'buff', to: 'self', buff: { id: 'direwolf_pressure', name: 'Pressure', mods: [{ stat: 'atkPct', value: 0.05 }, { stat: 'spdPct', value: 0.05 }], turns: Infinity, stacks: 3, maxStacks: 99 } },
+      ] },
     ],
-    ai: new PatternAI(['direwolf_lock', 'direwolf_felling', 'direwolf_disintegration', 'direwolf_dismantle']),
+    ai: new PatternAI(['direwolf_lock', 'direwolf_felling', 'direwolf_speedup', 'direwolf_disintegration', 'direwolf_dismantle']),
+    passive: {
+      onSpawn(sim, self) {
+        if (!/\(Aether Spirit Enemy\)/.test(self.name)) return
+        sim.addBuff(self, { id: 'direwolf_aether', name: 'Aether Spirit', mods: [], turns: Infinity, sourceId: self.id })
+        sim.addBuff(self, { id: 'direwolf_pressure', name: 'Pressure', mods: [{ stat: 'atkPct', value: 0.05 }, { stat: 'spdPct', value: 0.05 }], turns: Infinity, stacks: 3, maxStacks: 99, sourceId: self.id })
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        if (!sim.hasBuff(self, 'direwolf_aether') || ability?.id !== 'direwolf_felling') return
+        const target = targets.find(t => !t.dead)
+        if (!target) return
+        const lost = 1 - target.hp / Math.max(1, target.maxHp)
+        if (sim.rng() >= 0.30 + lost * 0.70) return
+        sim.hit(self, target, { type: 'fua', mult: 1.0, elem: 'Physical', label: 'Dismantle' })
+        sim.addBuff(self, { id: 'direwolf_pressure', name: 'Pressure', mods: [{ stat: 'atkPct', value: 0.05 }, { stat: 'spdPct', value: 0.05 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+      },
+    },
   },
   // Automaton Grizzly (Elite, Physical): Destruction Order single 300%; Ram single 200%; Detonation
   // Order summons Automaton Spider ×2; Enrage Order taunts all targets (50% base chance, 2 turns);
@@ -496,12 +521,38 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'grizzly_destruction', name: 'Destruction Order', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
       { id: 'grizzly_ram', name: 'Ram', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
       { id: 'grizzly_detonation', name: 'Detonation Order', targetRule: 'self', effects: [
-        { op: 'summon', names: ['Automaton Spider'], count: 2 },
+        { op: 'summon', names: ['Automaton Spider'], count: 2, initialBuff: { id: 'spider_timed', name: 'Timed Module', turns: 2 } },
       ] },
       { id: 'grizzly_enrage', name: 'Enrage Order', targetRule: 'self', effects: [{ op: 'taunt', chance: 0.5, turns: 2 }] },
       { id: 'grizzly_overcombust', name: 'Overcombust Order', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.6, elem: 'Physical' }] },
     ],
     ai: new PatternAI(['grizzly_detonation', 'grizzly_enrage', 'grizzly_overcombust', 'grizzly_destruction', 'grizzly_ram']),
+    // Firepower Refactor (Complete variant): on lethal, leave a Firepower Recovery countdown; when
+    // it resolves the Grizzly returns at 50% HP with a stacking DMG buff. Raw exposes no turn/%
+    // values, so the engine uses one countdown turn and +30% per revive (authored approximation).
+    passive: {
+      onKilled(sim, self) {
+        if (!/\(Complete\)/.test(self.name)) return
+        if (sim.rt(self).firepowerRecovering) return
+        sim.rt(self).firepowerRecovering = true
+        const seq = ((sim.rt(self).firepowerRecoveries as number) ?? 0) + 1
+        sim.rt(self).firepowerRecoveries = seq
+        sim.scheduleCountdown(self, {
+          id: `grizzly_firepower_${self.id}_${seq}`,
+          name: 'Firepower Recovery',
+          side: 'enemy', elem: 'Physical', spd: 100,
+          onEnd(s, owner) {
+            delete s.rt(owner).firepowerRecovering
+            s.revive(owner, Math.floor(owner.maxHp * 0.5), owner)
+            s.addBuff(owner, {
+              id: 'grizzly_firepower', name: 'Firepower Refactor',
+              mods: [{ stat: 'dmgAll', value: 0.30 }], turns: Infinity, maxStacks: 3, sourceId: owner.id,
+            })
+            s.log(`${owner.name} returns from Firepower Recovery (Firepower Refactor +30% DMG)`)
+          },
+        })
+      },
+    },
   },
   // Canvas Peacock (Elite, Physical): The Stroke single 200%; Sweeping Hues single 200% + Paint
   // Additional DMG (100% ATK, modelled as a second hit); Dancing Splendor AoE 250% + Paint add

@@ -3984,10 +3984,27 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
     actions and no logger invariant errors.
 - `queueEnemyExtraAction` now emits an observable log line when it queues a unit.
 
+### Eighth pass — variant-specific recovery / summons / Pressure
+
+- Automaton Grizzly (Complete): `Firepower Refactor` recovery countdown added. On lethal
+  it schedules a `Firepower Recovery` timer; when it resolves the Grizzly revives at 50% HP
+  with a stacking +30% DMG buff. Authored approximation because raw exposes no turn/% values.
+  Normal Grizzly (MoC) still dies normally.
+- Stormbringer (Bug): `Willing Wind` added (state-gated by the Bug marker), summons 4
+  Windspawn. Normal Stormbringer skips it.
+- Automaton Direwolf (Aether Spirit Enemy): starts with 3 Pressure stacks; Pressure raises
+  ATK/SPD per stack; Combat Speed-Up adds 3; Felling Order can proc a Dismantle follow-up
+  and +1 Pressure (chance scales with target lost HP). Authored 5%/stack because raw gives
+  no magnitude.
+- Grizzly Detonation Order now arms its 2 summoned Spiders with Timed Module immediately;
+  Ram is gated off while Timed Module is active.
+- Added `CountdownSpec.onEnd` for dead-owner recovery timers and `summon.initialBuff`.
+- Check ID: `tests/regression/enemy-variants.ts` (7).
+
 ### Remaining gaps (MoC 1.0 roster, next batches)
-- Remaining enemy gaps: Automaton Grizzly Firepower Refactor (turn count / DMG
-  values not exposed in raw); Stormbringer Willing Wind (Bug variant only);
-  Direwolf Pressure; Spiders summoned by Grizzly still keep Ram.
+- Remaining enemy gaps: Grizzly Firepower Refactor values are authored (raw has none);
+  Direwolf Pressure magnitude authored at 5%/stack; Stormbringer/Grizzly summoned-unit
+  behavior only tested through the variant markers.
 - Frigid Prowler / Voidranger / Imaginary Weaver Aether Spirit variants (Cryo-
   Extraction, on-kill immediate action, first-action advance) are not in the 1.0
   roster but still use the normal behavior fallback.

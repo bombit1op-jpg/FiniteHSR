@@ -868,14 +868,15 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
 
   private timerTurn(t: Unit): void {
     const ctx = this.s.rt(t)
-    const owner = this.s.find(ctx.ownerId as string)
+    const owner = this.s.roster.find(u => u.id === ctx.ownerId)
     this.s.log(`-- ${t.name} countdown finished`)
     // no ACTION_END: a countdown resolves inside its owner's action, so it must not claim an ACT of
     // its own, and an END without a START breaks the §3 ID pairing. SUMMON_DESPAWNED (unregisterUnit,
     // next line) already carries the fact that the timer unit is gone. verify() enforces the pairing.
     if (owner) {
-      const kit = this.s.kits.get(owner.kitId!)
+      const kit = owner.kitId ? this.s.kits.get(owner.kitId) : undefined
       ;(kit as KitDef & { onCcEnd?: (sim: Simulator, u: Unit, ctx: KitRuntime) => void })?.onCcEnd?.(this.s, owner, this.s.rt(owner))
+      ;(ctx.countdownOnEnd as ((sim: Simulator, u: Unit) => void) | undefined)?.(this.s, owner)
     }
     t.dead = true
     this.s.unregisterUnit(t.id)

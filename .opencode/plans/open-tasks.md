@@ -86,9 +86,11 @@
 - [x] Full MoC 1.0 roster regression: 10 stages × 2 nodes, 33 cards, all
       behaviors/patterns/87 ability executions, plus a real Stage 1 encounter.
       `tests/regression/enemy-moc-roster.ts`.
-- [ ] Remaining enemy gaps: Automaton Grizzly Firepower Refactor (raw page gives no
-      turn/DMG values); Stormbringer Willing Wind (Bug); Direwolf Pressure;
-      Grizzly-summoned Spiders keep Ram.
+- [x] Variant mechanics: Grizzly (Complete) Firepower Recovery revive, Stormbringer
+      (Bug) Willing Wind ×4, Direwolf (Aether) Pressure, summoned Spiders Timed
+      Module/no Ram. `tests/regression/enemy-variants.ts`.
+- [ ] Remaining approximations: Grizzly recovery duration/% and Direwolf Pressure
+      magnitude are authored (raw has no values).
 - [ ] Aether Spirit / Complete / Illusion variant behaviors where their mechanics
       differ from the base profile (Frigid Prowler Cryo-Extraction, Voidranger
       Trampler on-kill immediate action, Imaginary Weaver first-action advance).

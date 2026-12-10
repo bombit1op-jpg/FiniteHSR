@@ -57,7 +57,7 @@ export type EnemyEffect =
    *  raw enemy catalog; the field cap is 5 enemy units. Canon: Gepard Siege Support, Cocolia Omen of
    *  Everlasting Freeze, Svarog Boost Deployment, Bronya Coordinated Reinforcement, Automaton
    *  Grizzly Detonation Order. A random name is chosen per summon when `names` has >1 entry. */
-  | { op: 'summon'; names: string[]; count?: number; weaknesses?: Elem[]; display?: string }
+  | { op: 'summon'; names: string[]; count?: number; weaknesses?: Elem[]; display?: string; initialBuff?: { id: string; name: string; mods?: Mod[]; turns?: number; stacks?: number; maxStacks?: number } }
   /** heal a fraction of Max HP — the actor (`self`, default) or the actor's living allies. `of`
    *  picks the denominator: the recipient's Max HP (default) or the actor's (e.g. Automaton Hound's
    *  "25% of this unit's Max HP" team heal). */
@@ -269,6 +269,7 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
             : (count > 1 ? `${name} #${i + 1}` : name)
           const spawned = sim.addEnemy({ ...spec, name: display, wave, rank: spec.rank })
           sim.rt(spawned).ownerId = actor.id
+          if (e.initialBuff) sim.addBuff(spawned, { ...e.initialBuff, mods: e.initialBuff.mods ?? [], sourceId: actor.id })
           sim.log(`${actor.name} summons ${display}`, {
             type: 'SUMMON_CREATED', source: actor.name, sourceId: actor.id,
             target: display, targetId: spawned.id,
@@ -295,9 +296,11 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         break
       }
       case 'buff':
-        for (const t of recipients(sim, actor, e.to, targets)) {
-          if (t.dead) continue
-          sim.addBuff(t, { ...e.buff, sourceId: actor.id })
+        for (let i = 0; i < (e.buff.stacks ?? 1); i++) {
+          for (const t of recipients(sim, actor, e.to, targets)) {
+            if (t.dead) continue
+            sim.addBuff(t, { ...e.buff, stacks: 1, sourceId: actor.id })
+          }
         }
         break
       case 'shield':

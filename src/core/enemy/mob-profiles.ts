@@ -591,8 +591,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // ---- Batch 3 — on-killing-blow (death-rattle) family --------------------------------------
   'Automaton Spider': {
     abilities: [
-      { id: 'spider_ram', name: 'Ram', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
-      { id: 'spider_timed', name: 'Timed Module', targetRule: 'self', effects: [
+      { id: 'spider_ram', name: 'Ram', targetRule: 'single', require: { noBuff: 'spider_timed' }, effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
+      { id: 'spider_timed', name: 'Timed Module', targetRule: 'self', require: { noBuff: 'spider_timed' }, effects: [
         { op: 'buff', to: 'self', buff: { id: 'spider_timed', name: 'Timed Module', mods: [], turns: 2 } },
       ] },
       { id: 'spider_explode', name: 'Self-Exploding Module', targetRule: 'blast', require: { buff: 'spider_timed' }, effects: [

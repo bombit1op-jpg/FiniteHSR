@@ -492,6 +492,7 @@ cfg: SimConfig
   scheduleCountdown(owner: Unit, spec: CountdownSpec): Unit {
     const t = makeCountdown(spec)
     this.rt(t).ownerId = owner.id
+    this.rt(t).countdownOnEnd = spec.onEnd
     this.registerUnit(t)
     return t
   }

@@ -382,6 +382,17 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     portraitWrap.append(portrait, clearSlotBtn)
     // Drag the whole portrait (not the picker's small icon): move to an empty slot, swap on occupied.
     let dragGhost: HTMLElement | undefined
+    const ensureDragGhost = (): HTMLElement => {
+      if (dragGhost) return dragGhost
+      dragGhost = el('div', 'pcDragGhost')
+      const ghostIcon = el('img', 'pcDragGhostIcon') as HTMLImageElement
+      ghostIcon.src = charIconUrl(row.kitId) ?? ''
+      ghostIcon.alt = ''
+      ghostIcon.draggable = false
+      dragGhost.append(ghostIcon)
+      document.body.append(dragGhost)
+      return dragGhost
+    }
     const clearDragVisual = () => {
       clearDragVisuals()
       dragGhost = undefined
@@ -389,6 +400,9 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     if (row.kitId) {
       portraitWrap.draggable = true
       portraitWrap.title = 'Перетащите, чтобы переместить персонажа'
+      // Warm the icon before the drag starts so Chrome has a painted image for setDragImage.
+      portraitWrap.addEventListener('pointerenter', ensureDragGhost)
+      portraitWrap.addEventListener('pointerdown', ensureDragGhost)
       portraitWrap.addEventListener('dragstart', e => {
         const dt = e.dataTransfer
         if (!dt) return
@@ -396,14 +410,9 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         dt.setData(SLOT_DRAG_MIME, row.id)
         dt.setData('text/plain', row.id)
         // Small character ICON follows the cursor; the source portrait is visually cleared.
-        dragGhost = el('div', 'pcDragGhost')
-        const ghostIcon = el('img', 'pcDragGhostIcon') as HTMLImageElement
-        ghostIcon.src = charIconUrl(row.kitId) ?? ''
-        ghostIcon.alt = ''
-        ghostIcon.draggable = false
-        dragGhost.append(ghostIcon)
-        document.body.append(dragGhost)
-        dt.setDragImage(dragGhost, 24, 24)
+        const ghost = ensureDragGhost()
+        const ghostIcon = ghost.querySelector('img')
+        dt.setDragImage(ghostIcon?.complete ? ghostIcon : ghost, 32, 32)
         portrait.style.visibility = 'hidden'
         portraitWrap.classList.add('dragging')
         root.classList.add('dragSource')

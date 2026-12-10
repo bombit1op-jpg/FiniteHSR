@@ -593,10 +593,10 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 }
 .pcDragGhost {
   position: fixed;
-  top: -120px;
-  left: -120px;
-  width: 48px;
-  height: 48px;
+  top: -160px;
+  left: -160px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid #8fd694;

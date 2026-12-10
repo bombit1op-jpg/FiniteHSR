@@ -1,4 +1,5 @@
 import type { Elem, Unit } from '../entities/Unit'
+import type { SimApi } from '../kit'
 
 /**
  * §10/§17 scheduled countdown entity.
@@ -21,6 +22,8 @@ export interface CountdownSpec {
   weaknesses?: Elem[]
   /** copied onto the timer for kits that key behaviour on `kitId`; `onCcEnd` dispatch is by OWNER */
   kitId?: string
+  /** optional owner callback fired when the countdown resolves (including a dead owner) */
+  onEnd?: (sim: SimApi, owner: Unit) => void
 }
 
 export function makeCountdown(spec: CountdownSpec): Unit {
