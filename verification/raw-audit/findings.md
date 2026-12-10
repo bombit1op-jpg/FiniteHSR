@@ -3972,6 +3972,18 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
   cross-checked against their raw pages: current values/mechanics match.
 - Check IDs: `enemy-mob-mechanics` (5), `enemy-elite-charges` (6).
 
+### Seventh pass — full MoC 1.0 roster regression
+
+- Added `tests/regression/enemy-moc-roster.ts` (6 cases):
+  - 10 stages × 2 nodes present;
+  - every displayed card resolves an authored behavior;
+  - every EnemySpec has positive HP/SPD/ATK and level;
+  - every ability is reachable from the AI pattern and every pattern id exists;
+  - all 87 authored ability executions run without throwing and emit events;
+  - a real `endgameSetup('MoC','1.0','Stage_1')` encounter completes with enemy
+    actions and no logger invariant errors.
+- `queueEnemyExtraAction` now emits an observable log line when it queues a unit.
+
 ### Remaining gaps (MoC 1.0 roster, next batches)
 - Remaining enemy gaps: Automaton Grizzly Firepower Refactor (turn count / DMG
   values not exposed in raw); Stormbringer Willing Wind (Bug variant only);

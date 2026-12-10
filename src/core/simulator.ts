@@ -838,7 +838,9 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
 
   /** Queue a real enemy Extra Action; TurnManager runs it without touching AV. */
   queueEnemyExtraAction(u: Unit): void {
-    if (!u.dead && u.side === 'enemy') this.enemyExtraQueue.push(u)
+    if (u.dead || u.side !== 'enemy') return
+    this.enemyExtraQueue.push(u)
+    this.log(`${u.name} will act again [Extra Action queued]`)
   }
 
   private cancelExtraTurn(u: Unit, reason: string): void {
