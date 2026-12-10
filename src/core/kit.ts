@@ -244,6 +244,9 @@ export interface SimApi {
   /** Queue a real enemy Extra Action (no AV rewrite): the target acts again after the current
    *  action resolves, before the next timeline turn. Canon: Bronya "Combat Redeployment". */
   queueEnemyExtraAction(u: Unit): void
+  /** Queue an extra Aha Instant with fixed Punchline; it resolves after the current action
+   *  without moving Aha's main timeline AV. (Yao Guang Ultimate.) */
+  grantAhaExtra(fixedP: number): void
   /** §P5 cross-kit action deferral: re-issue an ALREADY-DECIDED action at the current point of the
    *  timeline, classified as an Extra Turn (`ctx.extraRelease`) without granting a further timeline
    *  action. Distinct from `grantExtraTurn`, whose self-granted Extra Turns carry kit-specific

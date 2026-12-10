@@ -112,6 +112,7 @@ const p = this.turnPrologue(u)
     this.dispatchTurn(u)
     this.s.drainExtraTurns()
     this.drainEnemyExtraTurns()
+    this.drainAhaExtras()
     this.endTick(u)
   }
 
@@ -222,6 +223,7 @@ const p = this.turnPrologue(u)
     else this.dispatchTurn(u)
     this.s.drainExtraTurns()
     this.drainEnemyExtraTurns()
+    this.drainAhaExtras()
     this.endTick(u)
   }
 
@@ -567,6 +569,23 @@ const p = this.turnPrologue(u)
       const cg = this.s.gearMap.get(u.id)
       cg?.cone?.onEnemyTurnStart?.(this.s, u, e, cg.coneSi)
       if (u.kitId) this.s.kits.get(u.kitId)?.onEnemyTurnStart?.(this.s, u, e, this.s.rt(u))
+    }
+  }
+
+  /** Resolve queued extra Aha Instants without moving Aha's main timeline AV. */
+  private drainAhaExtras(): void {
+    while (this.s.ahaExtraQueue.length) {
+      const item = this.s.ahaExtraQueue.shift()!
+      const a = this.s.aha
+      if (!a || a.dead) continue
+      const prev = this.s.ahaFixedP
+      this.s.ahaFixedP = item.fixedP
+      try {
+        this.s.log(`>> Aha gains an extra Aha Instant (fixed Punchline ${item.fixedP})`)
+        this.ahaTurn()
+      } finally {
+        this.s.ahaFixedP = prev
+      }
     }
   }
 

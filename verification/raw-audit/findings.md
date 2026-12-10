@@ -4058,3 +4058,19 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
   - Copy/combat text now prints `ОД: +N` for SP gains, so the +2 is visible.
 - Verification: Pearl/SW999/Sparxie fixtures and goldens re-recorded. SW999 E1
   seeded aWolf-Instant count is now 11 (MMR hook changes the loop).
+
+### Team layout / Aha extra / light-cone raw audit
+
+- Team card details: `.pcBody-details` no longer forces `display:flex`; the
+  `pcDetailsGrid` two-column layout works, so ХАРАКТЕРИСТИКИ sits in the right
+  column instead of below the cone/traces.
+- Yao Guang Ultimate: fixed-Punchline Aha is now queued as an **extra Aha
+  Instant** (`grantAhaExtra`) instead of setting `Aha.av = 0`; Aha's main timeline
+  AV no longer moves. Regression `aha-yao-extra.ts`.
+- Added the five raw light cones missing from the implementation:
+  `See You at the World's End!`, `Colors for Tomorrow`,
+  `Upon the First Echo of "Aha"`, `No Shifts on Rainy Days`,
+  `Shine Bright Like Her` (stats/passives from `lightcones.json`, icons added).
+- Added `tests/golden/gear/cone-raw-audit.ts`: raw/impl name parity, rarity/Path,
+  level-80 base HP/ATK/DEF and a passive-declaration gate for all 174 cones.
+- `LIGHT CONE COVERAGE — 174/174 exercised` in the verification report.

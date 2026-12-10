@@ -2126,6 +2126,70 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
       if (typeof t === 'object' && t.kind === 'char' && t.side === u.side) sim.addBuff(t, gearBuff('brimming', 'Elation Brimming', [{ stat: 'elation', value: 0.12 + 0.03 * (si - 1) }], 2))
     },
   },
+  {
+    id: 'see_you_worlds_end', name: "See You at the World's End!", rarity: 4, path: 'Elation',
+    hp: 846, atk: 476, def: 397,
+    onStart: (sim, u, si) => {
+      const n = sim.allies('ally').filter(a => !a.dead && a.kind === 'char' && a.base.path === 'Elation').length
+      const per = 0.06 + 0.01 * (si - 1)
+      const aha = (sim as unknown as { aha?: Unit }).aha
+      const bonus = aha && !aha.dead ? 0.12 + 0.02 * (si - 1) : 0
+      sim.addBuff(u, gearBuff('worlds_end_cd', "World's End CRIT DMG", [{ stat: 'critDmg', value: n * per + bonus }], Infinity))
+    },
+  },
+  {
+    id: 'colors_tomorrow', name: 'Colors for Tomorrow', rarity: 5, path: 'Elation',
+    hp: 1058, atk: 476, def: 595,
+    mods: si => [{ stat: 'defPct', value: 0.48 + 0.12 * (si - 1) }],
+    onElationSkill: (sim, u, si) => {
+      const vuln = 0.22 + 0.055 * (si - 1)
+      for (const e of sim.allies('enemy')) if (!e.dead) sim.addBuff(e, gearBuff('colors_vuln', 'Colors for Tomorrow', [{ stat: 'vulnAll', value: vuln }], 3))
+      sim.gainEnergyFlat(u, 10)
+      const heal = eff(u).def * (0.10 + 0.025 * (si - 1))
+      for (const a of sim.allies('ally')) if (!a.dead && a.kind === 'char') sim.heal(a, heal, u)
+    },
+  },
+  {
+    id: 'first_echo_aha', name: 'Upon the First Echo of "Aha"', rarity: 5, path: 'Elation',
+    hp: 952, atk: 582, def: 529,
+    mods: si => [{ stat: 'spdFlat', value: 12 + 2 * (si - 1) }],
+    onAfterSkill: (sim, u, target, si) => {
+      if (!target || target.side !== u.side || target.kind !== 'char' || target.id === u.id) return
+      const rt = sim.rt(u)
+      if (rt.firstEchoTurn === sim.battleTurn) return
+      rt.firstEchoTurn = sim.battleTurn
+      sim.gainPunchline(10 + 2 * (si - 1), u)
+      const ignore = 0.16 + 0.02 * (si - 1)
+      for (const a of sim.allies('ally')) if (!a.dead && a.kind === 'char') sim.addBuff(a, gearBuff('first_echo_ignore', 'First Echo DEF Ignore', [{ stat: 'defIgnore', value: ignore }], Infinity))
+    },
+  },
+  {
+    id: 'no_shifts_rainy', name: 'No Shifts on Rainy Days', rarity: 5, path: 'Destruction',
+    hp: 952, atk: 582, def: 529,
+    mods: si => [{ stat: 'critDmg', value: 0.24 + 0.04 * (si - 1) }, { stat: 'err', value: 0.12 + 0.02 * (si - 1) }],
+    onStart: (sim, u, si) => sim.addBuff(u, gearBuff('rainy_iced', 'Iced Drink', [], 3)),
+    onAfterUlt: (sim, u, si) => sim.addBuff(u, gearBuff('rainy_iced', 'Iced Drink', [], 3)),
+    onAfterAttack: (sim, u, _t, dmgType, si) => {
+      if (dmgType !== 'basic') return
+      sim.addBuff(u, gearBuff('rainy_snack', 'Snack', [{ stat: 'atkPct', value: 0.20 + 0.03 * (si - 1) }], 2))
+      if (sim.hasBuff(u, 'rainy_iced')) sim.addBuff(u, gearBuff('rainy_good', 'Good Mood', [], 2))
+    },
+    hitMods: (sim, u, _t, type, si) => {
+      if (type !== 'basic' && type !== 'ult') return []
+      let v = sim.hasBuff(u, 'rainy_iced') ? 0.12 + 0.02 * (si - 1) : 0
+      if (sim.hasBuff(u, 'rainy_good')) v += 0.12 + 0.02 * (si - 1)
+      return v > 0 ? [{ stat: 'defIgnore', value: v }] : []
+    },
+  },
+  {
+    id: 'shine_bright_her', name: 'Shine Bright Like Her', rarity: 5, path: 'Harmony',
+    hp: 952, atk: 582, def: 529,
+    mods: si => [{ stat: 'atkPct', value: 0.36 + 0.09 * (si - 1) }],
+    onAfterUlt: (sim, u, si) => {
+      for (const a of sim.allies('ally')) if (!a.dead && a.kind === 'char') sim.advance(a, 0.24)
+      for (const a of sim.allies('ally')) if (!a.dead && a.kind === 'char') sim.addBuff(a, gearBuff('our_melody', 'Our Melody', [{ stat: 'critDmg', value: 0.40 + 0.10 * (si - 1) }], 4))
+    },
+  },
 ]
 
 // ---------------------------------------------------------------- relic sets

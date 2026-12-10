@@ -71,6 +71,8 @@ export class Simulator implements SimApi {
   private extraQueue: Array<{ u: Unit; allowUlt: boolean; opts?: { onStart?: () => void; onEnd?: () => void } }> = []
   /** Enemy Extra Actions queued by an ability; drained by TurnManager after the current action. */
   enemyExtraQueue: Unit[] = []
+  /** Aha Instant extras granted by an Ultimate (Yao Guang): they do not move Aha's main AV bar. */
+  ahaExtraQueue: Array<{ fixedP: number; parentActionId?: string }> = []
   /** after-attack reactions deferred across a kit's mandatory follow-up (Ashveil Ultimate). */
   private afterAttackDefer = 0
   private deferredAfterAttack: Array<{
@@ -862,6 +864,12 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       const next = this.extraQueue.shift()!
       this.grantExtraTurn(next.u, next.allowUlt, false, next.opts)
     }
+  }
+
+  /** Queue an extra Aha Instant with fixed Punchline (does not touch Aha's main AV). */
+  grantAhaExtra(fixedP: number): void {
+    if (!this.aha || this.aha.dead) return
+    this.ahaExtraQueue.push({ fixedP, parentActionId: this.logger.getActionContext()?.combatActionId })
   }
 
   /** Queue a real enemy Extra Action; TurnManager runs it without touching AV. */

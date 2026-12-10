@@ -1945,7 +1945,7 @@
  },
  "lightcones": {
   "label": "Световые конусы",
-  "count": 169,
+  "count": 174,
   "icons": [
    {
     "file": "lightcones/A Dream Scented in Wheat.png",
@@ -2622,6 +2622,26 @@
    {
     "file": "lightcones/Yet Hope Is Priceless.png",
     "name": "Yet Hope Is Priceless"
+   },
+   {
+    "file": "lightcones/See You at the World's End!.png",
+    "name": "See You at the World's End!"
+   },
+   {
+    "file": "lightcones/Colors for Tomorrow.png",
+    "name": "Colors for Tomorrow"
+   },
+   {
+    "file": "lightcones/Upon the First Echo of Aha.png",
+    "name": "Upon the First Echo of \"Aha\""
+   },
+   {
+    "file": "lightcones/No Shifts on Rainy Days.webp",
+    "name": "No Shifts on Rainy Days"
+   },
+   {
+    "file": "lightcones/Shine Bright Like Her.webp",
+    "name": "Shine Bright Like Her"
    }
   ]
  },

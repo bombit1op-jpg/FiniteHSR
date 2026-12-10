@@ -3,7 +3,7 @@
  * Maps stable display keys (character/Light Cone/set/stat/... names) to committed icon paths.
  * Keys are display names because that is the identity the raw game data and the manifest share;
  * the UI call sites do the id -> name lookup through the existing gear/kit tables.
- * Source: public/icons/_manifest.json (2562 files).
+ * Source: public/icons/_manifest.json (2567 files).
  */
 
 export const CHARACTERS_ICONS: Record<string, string> = {
@@ -510,6 +510,7 @@ export const LIGHTCONES_ICONS: Record<string, string> = {
   'Carve the Moon, Weave the Clouds': '/icons/lightcones/Carve the Moon, Weave the Clouds.png',
   'Chorus': '/icons/lightcones/Chorus.png',
   'Collapsing Sky': '/icons/lightcones/Collapsing Sky.png',
+  'Colors for Tomorrow': '/icons/lightcones/Colors for Tomorrow.png',
   'Concert for Two': '/icons/lightcones/Concert for Two.png',
   'Cornucopia': '/icons/lightcones/Cornucopia.png',
   'Cruising in the Stellar Sea': '/icons/lightcones/Cruising in the Stellar Sea.png',
@@ -579,6 +580,7 @@ export const LIGHTCONES_ICONS: Record<string, string> = {
   'Night on the Milky Way': '/icons/lightcones/Night on the Milky Way.png',
   'Ninja Record- Sound Hunt': '/icons/lightcones/Ninja Record- Sound Hunt.png',
   'Ninjutsu Inscription- Dazzling Evilbreaker': '/icons/lightcones/Ninjutsu Inscription- Dazzling Evilbreaker.png',
+  'No Shifts on Rainy Days': '/icons/lightcones/No Shifts on Rainy Days.webp',
   'Nowhere to Run': '/icons/lightcones/Nowhere to Run.png',
   'On the Fall of an Aeon': '/icons/lightcones/On the Fall of an Aeon.png',
   'Only Silence Remains': '/icons/lightcones/Only Silence Remains.png',
@@ -604,11 +606,13 @@ export const LIGHTCONES_ICONS: Record<string, string> = {
   'Sailing Towards a Second Life': '/icons/lightcones/Sailing Towards a Second Life.png',
   'Scent Alone Stays True': '/icons/lightcones/Scent Alone Stays True.png',
   'See You at the End': '/icons/lightcones/See You at the End.png',
+  'See You at the World\'s End!': '/icons/lightcones/See You at the World\'s End!.png',
   'Shadowburn': '/icons/lightcones/Shadowburn.png',
   'Shadowed by Night': '/icons/lightcones/Shadowed by Night.png',
   'Shared Feeling': '/icons/lightcones/Shared Feeling.png',
   'Shattered Home': '/icons/lightcones/Shattered Home.png',
   'She Already Shut Her Eyes': '/icons/lightcones/She Already Shut Her Eyes.png',
+  'Shine Bright Like Her': '/icons/lightcones/Shine Bright Like Her.webp',
   'Sleep Like the Dead': '/icons/lightcones/Sleep Like the Dead.png',
   'Sneering': '/icons/lightcones/Sneering.png',
   'Solitary Healing': '/icons/lightcones/Solitary Healing.png',
@@ -644,6 +648,7 @@ export const LIGHTCONES_ICONS: Record<string, string> = {
   'Under the Blue Sky': '/icons/lightcones/Under the Blue Sky.png',
   'Until the Flowers Bloom Again': '/icons/lightcones/Until the Flowers Bloom Again.png',
   'Unto Tomorrow\'s Morrow': '/icons/lightcones/Unto Tomorrow\'s Morrow.png',
+  'Upon the First Echo of "Aha"': '/icons/lightcones/Upon the First Echo of Aha.png',
   'Victory In a Blink': '/icons/lightcones/Victory In a Blink.png',
   'Void': '/icons/lightcones/Void.png',
   'Warmth Shortens Cold Nights': '/icons/lightcones/Warmth Shortens Cold Nights.png',

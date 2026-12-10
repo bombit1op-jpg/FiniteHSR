@@ -376,17 +376,17 @@ export const yao_guangKit: KitDef = {
         if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_rpen', name: 'Hexagram of Feathered Fortune', mods: [{ stat: 'resPenAll', value: mult('yao_guang', 'ult_a2', lv.ult) }], turns: mult('yao_guang', 'ult_a3', lv.ult) })
       }
       const fixP = eid(ctx) >= 1 ? 40 : mult('yao_guang', 'ult_a4', lv.ult)
-      const ahaApi = sim as unknown as { aha?: Unit; ahaFixedP?: number }
+      const ahaApi = sim as unknown as { aha?: Unit }
       const aha = ahaApi.aha
       if (aha) {
-        ahaApi.ahaFixedP = fixP
-        aha.av = 0
         if (eid(ctx) >= 4) {
           for (const a of sim.allies('ally')) {
             if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_e4', name: 'Auspices Mirrored In Decalight', mods: [{ stat: 'elSkillDmg', value: 0.5 }], turns: 1, sourceId: aha.id, tickOnSource: true })
           }
         }
-        sim.log(`${u.name}: Aha granted an extra turn (fixed Punchline ${fixP})`)
+        // Extra Aha Instant with fixed Punchline; Aha's main timeline AV is untouched.
+        sim.grantAhaExtra(fixP)
+        sim.log(`${u.name}: Aha granted an extra Aha Instant (fixed Punchline ${fixP})`)
       }
       return
     }
