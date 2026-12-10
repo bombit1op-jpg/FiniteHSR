@@ -5,6 +5,7 @@ import { counterFiredSeq, enterEnemyCounter, enemyCounterOf, markCounterFired, r
 import { ENEMY_BARRIER_BUFF_ID, enemyDefenseOf } from './defense'
 import { debuffResMult, effectHitRateOf, effectResOf, type DebuffCategory } from '../combat/StatResolver'
 import { applyAlienDream } from '../effects/AlienDream'
+import { enemyAtLevel } from '../endgame'
 
 /** §53 — an enemy ability is a declared list of effects, not a bespoke action method.
  *
@@ -17,7 +18,7 @@ export type EnemyTargetRule = 'single' | 'aoe' | 'blast' | 'self' | 'random'
 
 export type EnemyEffect =
   /** one direct hit on a resolved single target (uses the shared damage pipeline) */
-  | { op: 'attack'; mult: number; hits?: number; type?: DmgType; elem?: Elem }
+  | { op: 'attack'; mult: number; hits?: number; type?: DmgType; elem?: Elem; bonusMult?: number; bonusIfDot?: string }
   /** primary + neighbouring targets (Blast shape), all through the shared pipeline */
   | { op: 'blast'; mult: number; adjMult: number; type?: DmgType; elem?: Elem }
   /** every living ally of the actor (AoE shape) */
@@ -43,6 +44,11 @@ export type EnemyEffect =
    *  `advance 100%`, this does NOT rewrite AV: the unit acts again between its normal turns and
    *  keeps its existing timeline slot. `buff` is applied to the same chosen recipient(s) once. */
   | { op: 'extraAction'; to?: 'self' | 'allies' | 'alliesOther' | 'allyRandom' | 'allyRandomOther' | 'targets'; buff?: { id: string; name: string; mods: Mod[]; turns?: number } }
+  /** Summon enemy units through the shared battle roster. The stat/weakness template comes from the
+   *  raw enemy catalog; the field cap is 5 enemy units. Canon: Gepard Siege Support, Cocolia Omen of
+   *  Everlasting Freeze, Svarog Boost Deployment, Bronya Coordinated Reinforcement, Automaton
+   *  Grizzly Detonation Order. A random name is chosen per summon when `names` has >1 entry. */
+  | { op: 'summon'; names: string[]; count?: number; weaknesses?: Elem[]; display?: string }
   /** heal a fraction of Max HP — the actor (`self`, default) or the actor's living allies. `of`
    *  picks the denominator: the recipient's Max HP (default) or the actor's (e.g. Automaton Hound's
    *  "25% of this unit's Max HP" team heal). */
@@ -148,7 +154,8 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
       case 'attack': {
         const t = targets[0]
         if (!t) break
-        for (let i = 0; i < (e.hits ?? 1); i++) sim.hit(actor, t, hitOpts(e.mult, ability, e.type, e.elem))
+        const bonus = e.bonusIfDot && t.dots.some(d => d.kind === e.bonusIfDot) ? (e.bonusMult ?? 0) : 0
+        for (let i = 0; i < (e.hits ?? 1); i++) sim.hit(actor, t, hitOpts(e.mult + bonus, ability, e.type, e.elem))
         break
       }
       case 'blast': {
@@ -215,6 +222,31 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
           if (t.dead) continue
           if (e.buff) sim.addBuff(t, { ...e.buff, sourceId: actor.id })
           sim.queueEnemyExtraAction(t)
+        }
+        break
+      }
+      case 'summon': {
+        const alive = sim.allies(actor.side).filter(u => !u.dead)
+        const room = Math.max(0, 5 - alive.length)
+        const count = Math.min(e.count ?? 1, room)
+        const wave = (actor as Unit & { wave?: number }).wave ?? 1
+        for (let i = 0; i < count; i++) {
+          const name = e.names.length === 1 ? e.names[0]! : e.names[sim.rngInt(e.names.length)]!
+          const spec = enemyAtLevel(name, actor.base.level, 1, e.weaknesses)
+          if (!spec) {
+            sim.log(`${actor.name} fails to summon ${name} (no raw template)`, { type: 'NOTE' })
+            continue
+          }
+          const display = e.display
+            ? (count > 1 ? `${e.display} #${i + 1}` : e.display)
+            : (count > 1 ? `${name} #${i + 1}` : name)
+          const spawned = sim.addEnemy({ ...spec, name: display, wave, rank: spec.rank })
+          sim.rt(spawned).ownerId = actor.id
+          sim.log(`${actor.name} summons ${display}`, {
+            type: 'SUMMON_CREATED', source: actor.name, sourceId: actor.id,
+            target: display, targetId: spawned.id,
+            payload: { name: display, ownerId: actor.id, rank: spec.rank },
+          })
         }
         break
       }

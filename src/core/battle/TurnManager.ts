@@ -648,6 +648,8 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     } else {
       const chosen = this.selectBehaviorTargets(e, targets, ab.targetRule)
       executeEnemyAbility(this.s, e, ab, chosen)
+      const passiveTargets = ab.targetRule === 'self' ? [] : (chosen.length ? chosen : targets)
+      behavior.passive?.onAfterAttack?.(this.s, e, passiveTargets, ab)
     }
     this.s.logger.turnEnd(e.name, ab.id, e.id)
   }

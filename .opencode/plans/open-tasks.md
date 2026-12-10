@@ -65,9 +65,17 @@
          Beetle/Hound/Spider.
       For each: raw skill table, target rule, values, timing, buffs/debuffs/DoT,
       summons, phase, action economy, event/card semantics.
-- [ ] Enemy summon primitive (owner, AV, lifecycle, attribution): Gepard Siege
-      Support, Cocolia Omen, Svarog Boost Deployment, Bronya Coordinated
-      Reinforcement, Automaton Grizzly Detonation Order.
+- [x] Enemy summon primitive (`summon` op): raw template, 5-unit cap, `ownerId`,
+      `SUMMON_CREATED`; wired Gepard/Cocolia/Svarog/Bronya/Grizzly/Frigid/
+      Silvermane Lieutenant. `tests/regression/enemy-summons.ts`.
+- [x] Elite passives: `EnemyPassive.onAfterAttack`; Stormbringer Storm Cyclone,
+      Searing Prowler Melt + SPD, Decaying Shadow Imprison; Ice Out of Space
+      Frozen-target bonus. `tests/regression/enemy-elite-passives.ts`.
+- [ ] Elite raw batch 2: Decaying Shadow Gauge Recollection (9 stacks, hit drain,
+      charge interrupt); Blaze Out of Space Spontaneous Combustion + Rain of
+      Purifying Flames; Ice Out of Space Everwinter Rain; Automaton Direwolf
+      Felling Order/Pressure follow-up; Automaton Grizzly Enrage Order + Firepower
+      Refactor; Mask of No Thought / Voidranger Trampler cross-check.
 - [ ] Aether Spirit / Complete / Illusion variant behaviors where their mechanics
       differ from the base profile (Frigid Prowler Cryo-Extraction, Voidranger
       Trampler on-kill immediate action, Imaginary Weaver first-action advance).

@@ -3905,13 +3905,40 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Svarog (Boss): Oppressive Embrace now restrains + 50% target Max HP, Disabling
   Field deals 50% Max HP; removed the placeholder 300% ATK versions.
 
-### Remaining gaps (MoC 1.0 roster, next batches)
+### Second pass — summons and elite passives
 
-- No enemy summon primitive yet: Gepard Siege Support, Cocolia Omen of Everlasting
-  Freeze, Svarog Boost Deployment, Bronya Coordinated Reinforcement.
+- Added `EnemyEffect 'summon'`: resolves the raw enemy template through `enemyAtLevel`,
+  joins the battle roster with `ownerId`, respects the 5-unit field cap, and emits
+  `SUMMON_CREATED`. Wired:
+  - Gepard (Boss) Siege Support: Gunner/Cannoneer + lock-on.
+  - Cocolia (Boss) Omen of Everlasting Freeze: 2 Ice Edges.
+  - Svarog (Boss) Boost Deployment: Auxiliary Robot Arm Unit.
+  - Bronya (Boss) Coordinated Reinforcement: Soldier/Gunner.
+  - Automaton Grizzly Detonation Order: 2 Automaton Spiders.
+  - Frigid Prowler Summon Otherling: 2 Everwinter Shadewalkers.
+  - Silvermane Lieutenant Reinforcement: Soldier/Gunner.
+- Added `EnemyPassive.onAfterAttack` (resolved targets), fired by `TurnManager` after
+  each authored ability. Restored:
+  - Stormbringer Storm Cyclone (+8% ATK/stack, max 5, 2t) after hitting a Wind-Sheared target.
+  - Searing Prowler Melt (+6% DMG/stack, max 5, 3t) after hitting a Burned target.
+  - Decaying Shadow Fleeting Veil 20% base chance to Imprison (50% delay) the target it attacks.
+  - Searing Prowler High-Temperature Operation now also grants SPD +100.
+  - Ice Out of Space Chilling Lament +100% ATK vs a Frozen target.
+- Check IDs: `tests/regression/enemy-summons.ts` (4),
+  `tests/regression/enemy-elite-passives.ts` (3).
+
+### Remaining gaps (MoC 1.0 roster, next batches)
+- Elites still needing raw work: Decaying Shadow Gauge Recollection (9 stacks, hit
+  drain, charge interrupt); Blaze Out of Space Spontaneous Combustion → Rain of
+  Purifying Flames; Ice Out of Space Everwinter Rain; Automaton Direwolf Felling
+  Order follow-up + Pressure; Automaton Grizzly Enrage Order (Taunt) + Firepower
+  Refactor; Stormbringer Willing Wind (Bug variant only); Mask of No Thought /
+  Voidranger Trampler cross-check.
 - Frigid Prowler / Voidranger / Imaginary Weaver Aether Spirit variants (Cryo-
   Extraction, on-kill immediate action, first-action advance) are not in the 1.0
   roster but still use the normal behavior fallback.
 - Per-mob audit for the 33 unique MoC 1.0 enemies is tracked in
-  `.opencode/plans/open-tasks.md`; only bosses received the raw-value pass here.
-- Check IDs: `tests/regression/enemy-moc-actions.ts` (11 cases).
+  `.opencode/plans/open-tasks.md`; bosses + half the elites received the raw pass.
+- Check IDs: `tests/regression/enemy-moc-actions.ts` (11),
+  `tests/regression/enemy-summons.ts` (4),
+  `tests/regression/enemy-elite-passives.ts` (3).

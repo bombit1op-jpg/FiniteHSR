@@ -72,6 +72,7 @@ export function abilityDimensions(a: EnemyAbilityDefinition): string[] {
       case 'advanceSelf': d.add('timeline'); break
       case 'advance': d.add('timeline'); break
       case 'extraAction': d.add('timeline'); if (e.buff) d.add('buff'); break
+      case 'summon': d.add('summon'); break
       case 'heal': d.add('heal'); break
       case 'dot': d.add('dot'); break
       case 'buff': d.add('buff'); break

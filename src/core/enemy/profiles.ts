@@ -293,8 +293,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // Decaying Shadow (Elite, Imaginary): Fleeting Gilded Spikes single 300%; Fleeting Punishment
   // single 500%; Binding of the Golden Age charges (Gauge Recollection marker). Passive Fleeting
-  // Veil — flat 10% DMG reduction. Deviation: the 20% Imprisonment counter-attack and the
-  // stack-drain charge-interrupt are not modelled.
+  // Veil — flat 10% DMG reduction + 20% base chance to Imprison (50% delay) the target it attacks.
+  // Deviation: the 9-stack gauge drain / charge-interrupt is not modelled.
   'Decaying Shadow': {
     abilities: [
       { id: 'decay_spikes', name: 'Fleeting Gilded Spikes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
@@ -304,11 +304,19 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['decay_spikes', 'decay_punishment', 'decay_binding']),
     passive: {
       onSpawn(sim, self) { sim.addBuff(self, { id: 'decay_veil', name: 'Fleeting Veil', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id }) },
+      onAfterAttack(sim, self, targets) {
+        for (const t of targets) {
+          if (t.dead || sim.rng() >= 0.20) continue
+          sim.applyDot(t, { kind: 'Imprisonment', elem: 'Imaginary', turns: 1, baseDmg: 0, sourceUnit: self })
+          sim.delay(t, 0.5)
+          sim.addBuff(t, { id: 'imprisonSpd', name: 'Imprisoned SPD-10%', mods: [{ stat: 'spdDown', value: 0.1 }], sourceId: self.id, debuff: true })
+        }
+      },
     },
   },
   // Stormbringer (Elite, Wind): Watchful Meteor single 300% + Wind Shear (75%×2t, max 5); Wind
   // Walker blast 220% + Wind Shear; Wind-Twisting Crossbow charges, then Windfall Storm (AoE Wind).
-  // Deviation: the Storm Cyclone ATK-up-on-Wind-Sheared passive is not modelled.
+  // Talent Storm Cyclone: attacking a Wind-Sheared target grants ATK +8%/stack (max 5, 2t).
   Stormbringer: {
     abilities: [
       { id: 'storm_meteor', name: 'Watchful Meteor', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 0.75, turns: 2, chance: 1.0 }] },
@@ -316,23 +324,42 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'storm_crossbow', name: 'Windfall Storm', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Wind' }] },
     ],
     ai: new PatternAI(['storm_meteor', 'storm_walker', 'storm_crossbow']),
+    passive: {
+      onAfterAttack(sim, self, targets) {
+        if (!targets.some(t => !t.dead && t.dots.some(d => d.kind === 'WindShear'))) return
+        sim.addBuff(self, {
+          id: 'storm_cyclone', name: 'Storm Cyclone',
+          mods: [{ stat: 'atkPct', value: 0.08 }], turns: 2, maxStacks: 5, sourceId: self.id,
+        })
+      },
+    },
   },
   // Searing Prowler (Elite, Fire): Crimson Blade single 300% + Burn (50%×3t); Combustion Slash blast
-  // 400%/250%; High-Temperature Operation self ATK +20% (+ SPD omitted). Deviation: the Melt
-  // DMG-up-on-Burned passive is not modelled.
+  // 400%/250%; High-Temperature Operation self ATK +20% + SPD +100 (break-dispelled).
+  // Talent Melt: attacking a Burned target grants DMG +6%/stack (max 5, 3t).
   'Searing Prowler': {
     abilities: [
       { id: 'sear_blade', name: 'Crimson Blade', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.5, turns: 3, chance: 1.0 }] },
       { id: 'sear_slash', name: 'Combustion Slash', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.0, adjMult: 2.5, elem: 'Fire' }] },
-      { id: 'sear_hotop', name: 'High-Temperature Operation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sear_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.20 }], turns: 3 } }] },
+      { id: 'sear_hotop', name: 'High-Temperature Operation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sear_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.20 }, { stat: 'spdFlat', value: 100 }], turns: 3 } }] },
     ],
     ai: new PatternAI(['sear_blade', 'sear_slash', 'sear_hotop']),
+    passive: {
+      onAfterAttack(sim, self, targets) {
+        if (!targets.some(t => !t.dead && t.dots.some(d => d.kind === 'Burn'))) return
+        sim.addBuff(self, {
+          id: 'sear_melt', name: 'Melt',
+          mods: [{ stat: 'dmgAll', value: 0.06 }], turns: 3, maxStacks: 5, sourceId: self.id,
+        })
+      },
+    },
   },
-  // Ice Out of Space (Elite, Ice): Chilling Lament single 250% (bonus vs a Frozen target →
-  // deviation); Frosty Absorption enters the Freezing Point state (marker).
+  // Ice Out of Space (Elite, Ice): Chilling Lament single 250% (+100% ATK when the target is
+  // Frozen and this unit is in the Freezing Point state); Frosty Absorption enters Freezing Point
+  // (marker). Deviation: the released Everwinter Rain ability is not in the raw skill list.
   'Ice Out of Space': {
     abilities: [
-      { id: 'ice_lament', name: 'Chilling Lament', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Ice' }] },
+      { id: 'ice_lament', name: 'Chilling Lament', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, bonusMult: 1.0, bonusIfDot: 'Freeze', elem: 'Ice' }] },
       { id: 'ice_frosty', name: 'Frosty Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'ice_freezing', name: 'Freezing Point', mods: [], turns: Infinity } }] },
     ],
     ai: new PatternAI(['ice_lament', 'ice_frosty']),
@@ -361,14 +388,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['trampler_arrow', 'trampler_endbow', 'trampler_rule', 'trampler_war', 'trampler_projection']),
   },
   // Silvermane Lieutenant (Elite, Physical): Assault single 300%; Shield Reflect enters a Counter
-  // (retaliates with Pierce on a single-target attack). Deviation: "Reinforcement" (summon) is not
-  // modelled (no summon primitive).
+  // (retaliates with Pierce on a single-target attack); Reinforcement summons a Soldier or Gunner.
   'Silvermane Lieutenant': {
     abilities: [
       { id: 'lt_assault', name: 'Assault', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
       { id: 'lt_reflect', name: 'Shield Reflect', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'lt_pierce', name: 'Pierce', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] } }] },
+      { id: 'lt_reinforcement', name: 'Reinforcement', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Silvermane Soldier', 'Silvermane Gunner'], count: 1 },
+      ] },
     ],
-    ai: new PatternAI(['lt_assault', 'lt_reflect']),
+    ai: new PatternAI(['lt_reinforcement', 'lt_assault', 'lt_reflect']),
   },
   // Abundance Sprite: Malefic Ape (Elite, Quantum): Fiery Majesty self DMG +20%/stack (max 3, 2t);
   // Simian Strike single Quantum 475%. Deviation: the Gusto resource / Wrathful Roar are not
@@ -380,16 +409,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['ape_fiery', 'ape_strike']),
   },
-  // Frigid Prowler (Elite, Ice): Ice Wheel Fist single 300%; Frozen Storm AoE 100% + Deep Freeze
-  // (modelled as the Freeze control); Frost Crush single 300% + 50% delay. Deviation: "Summon
-  // Otherling" / "Devour Otherling" are not modelled (no summon primitive).
+  // Frigid Prowler (Elite, Ice): Ice Wheel Fist single 300%; Summon Otherling summons Everwinter
+  // Shadewalkers; Frozen Storm AoE 100% + Deep Freeze (Freeze); Frost Crush single 300% + 50% delay.
   'Frigid Prowler': {
     abilities: [
       { id: 'frigid_fist', name: 'Ice Wheel Fist', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
+      { id: 'frigid_summon', name: 'Summon Otherling', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Everwinter Shadewalker'], count: 2 },
+      ] },
       { id: 'frigid_storm', name: 'Frozen Storm', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.0, elem: 'Ice' }, { op: 'control', kind: 'Freeze', chance: 1.0, turns: 1 }] },
       { id: 'frigid_crush', name: 'Frost Crush', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }, { op: 'delay', pct: 0.5 }] },
     ],
-    ai: new PatternAI(['frigid_fist', 'frigid_storm', 'frigid_crush']),
+    ai: new PatternAI(['frigid_summon', 'frigid_storm', 'frigid_crush', 'frigid_fist']),
   },
 
   // ---- Batch 22 — elite rank, part 2 (summoners / charge / support / duellists) ----------------
@@ -427,16 +458,19 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['direwolf_lock', 'direwolf_disintegration', 'direwolf_dismantle']),
   },
-  // Automaton Grizzly (Elite, Physical): Destruction Order single 300%; Ram single 200%; Overcombust
-  // Order charges then releases Purge Order on all targets (released ability absent → authored AoE
-  // 300%). Deviation: Detonation Order (summon Automaton Spider ×2) and Enrage Order (Taunt all).
+  // Automaton Grizzly (Elite, Physical): Destruction Order single 300%; Ram single 200%; Detonation
+  // Order summons Automaton Spider ×2; Overcombust Order charges then releases Purge Order on all
+  // targets (released ability absent → authored AoE 300%). Deviation: Enrage Order (Taunt all).
   'Automaton Grizzly': {
     abilities: [
       { id: 'grizzly_destruction', name: 'Destruction Order', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
       { id: 'grizzly_ram', name: 'Ram', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
+      { id: 'grizzly_detonation', name: 'Detonation Order', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Automaton Spider'], count: 2 },
+      ] },
       { id: 'grizzly_overcombust', name: 'Overcombust Order', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['grizzly_overcombust', 'grizzly_destruction', 'grizzly_ram']),
+    ai: new PatternAI(['grizzly_detonation', 'grizzly_overcombust', 'grizzly_destruction', 'grizzly_ram']),
   },
   // Canvas Peacock (Elite, Physical): The Stroke single 200%; Sweeping Hues single 200% + Paint
   // Additional DMG (100% ATK, modelled as a second hit); Dancing Splendor AoE 250% + Paint add
@@ -1022,8 +1056,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'bronya_redeploy', name: 'Combat Redeployment', targetRule: 'self', effects: [
         { op: 'extraAction', to: 'allyRandomOther' },
       ] },
+      { id: 'bronya_reinforce', name: 'Coordinated Reinforcement', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Silvermane Soldier', 'Silvermane Gunner'], count: 1 },
+      ] },
     ],
-    ai: new PatternAI(['bronya_bullet', 'bronya_redeploy']),
+    ai: new PatternAI(['bronya_reinforce', 'bronya_bullet', 'bronya_redeploy']),
   },
 
   // ── Batch 26 — bosses, part 2 ────────────────────────────────────────────────────────────────
@@ -1070,13 +1107,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['yanqing_verging', 'yanqing_ballad', 'yanqing_ironthorn', 'yanqing_wind', 'yanqing_jadecarve']),
   },
-  // Cocolia (Boss, Ice): Chill of Bone-Piercing Coagulation single 300%; Hoarfrost of Eternal
-  // Isolation single 150% + Freeze; Wrath of Winterland Saints charges (+25% DMG, 1 turn) then
-  // releases Punishment of Endless Winter (absent → authored AoE Ice 300%); Icy Wind AoE 200%.
-  // Deviation: Omen of Everlasting Freeze (Ice Edges summon) and Intensifying Cold are not modelled.
+  // Cocolia (Boss, Ice): Chill of Bone-Piercing Coagulation single 300%; Omen of Everlasting Freeze
+  // summons Ice Edges; Hoarfrost of Eternal Isolation single 150% + Freeze; Wrath of Winterland
+  // Saints charges (+25% DMG, 1 turn) then releases Punishment of Endless Winter (absent → authored
+  // AoE Ice 300%); Icy Wind AoE 200%.
+  // Deviation: Intensifying Cold is not modelled.
   'Cocolia': {
     abilities: [
       { id: 'cocolia_chill', name: 'Chill of Bone-Piercing Coagulation', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
+      { id: 'cocolia_omen', name: 'Omen of Everlasting Freeze', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Ice Edge (1)', 'Ice Edge (2)'], count: 2, display: 'Ice Edge' },
+      ] },
       { id: 'cocolia_hoarfrost', name: 'Hoarfrost of Eternal Isolation', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Ice' }, { op: 'control', kind: 'Freeze', chance: 1.0, turns: 1 }] },
       { id: 'cocolia_wrath', name: 'Wrath of Winterland Saints', targetRule: 'aoe', cast: 1, effects: [
         { op: 'buff', to: 'self', buff: { id: 'cocolia_wrath', name: 'Wrath of Winterland Saints', mods: [{ stat: 'dmgAll', value: 0.25 }], turns: 1 } },
@@ -1084,7 +1125,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'cocolia_icywind', name: 'Icy Wind', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Ice' }] },
     ],
-    ai: new PatternAI(['cocolia_wrath', 'cocolia_hoarfrost', 'cocolia_icywind', 'cocolia_chill']),
+    ai: new PatternAI(['cocolia_omen', 'cocolia_wrath', 'cocolia_hoarfrost', 'cocolia_icywind', 'cocolia_chill']),
   },
   // Cocolia, Mother of Deception (Boss, Ice/Imaginary): Bone-Shattering Cold single 350%; Harbinger
   // of Annihilation locks on then uses Soulrend Coldstream (authored single Ice 350%); Genesis Chord
@@ -1221,7 +1262,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'gepard_fist', name: 'Fist of Conviction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
       { id: 'gepard_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Ice' }] },
-      { id: 'gepard_siege', name: 'Siege Support', targetRule: 'self', effects: [{ op: 'lockon' }] },
+      { id: 'gepard_siege', name: 'Siege Support', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Silvermane Gunner', 'Silvermane Cannoneer'], count: 1 },
+        { op: 'lockon' },
+      ] },
       { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'barrier', to: 'alliesOther' }] },
     ],
     ai: new PatternAI(['gepard_smite', 'gepard_fist', 'gepard_garrison', 'gepard_siege']),
@@ -1649,13 +1693,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['idol_beat', 'idol_net', 'idol_mic']),
   },
   // Svarog (Boss, Physical): Banishing Punch single 300%; Burning Beam single 300% + 30% Delay;
-  // Oppressive Embrace restrains and deals 50% of the target's Max HP; Disabling Field deals 50%
-  // Max HP to the restrained target; Overload Warning charge -> authored AoE 300%. Deviation:
-  // Boost Deployment / Emergency / Tactical Support summons (Auxiliary Robot Arm) are not modelled.
+  // Boost Deployment summons the Auxiliary Robot Arm Unit; Oppressive Embrace restrains and deals
+  // 50% of the target's Max HP; Disabling Field deals 50% Max HP to the restrained target; Overload
+  // Warning charge -> authored AoE 300%.
   'Svarog': {
     abilities: [
       { id: 'svarog_punch', name: 'Banishing Punch', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
       { id: 'svarog_beam', name: 'Burning Beam', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }, { op: 'delay', pct: 0.30 }] },
+      { id: 'svarog_boost', name: 'Boost Deployment', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Auxiliary Robot Arm Unit'], count: 1 },
+      ] },
       { id: 'svarog_embrace', name: 'Oppressive Embrace', targetRule: 'single', effects: [
         { op: 'atrophy', fromMaxHp: 0.5, to: 'targets', elem: 'Physical', label: 'Oppressive Embrace' },
         { op: 'debuff', buff: { id: 'svarog_restrain', name: 'Restrained', mods: [], turns: 2 } },
@@ -1665,7 +1712,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'svarog_overload', name: 'Overload Warning', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['svarog_overload', 'svarog_embrace', 'svarog_field', 'svarog_beam', 'svarog_punch']),
+    ai: new PatternAI(['svarog_boost', 'svarog_overload', 'svarog_embrace', 'svarog_field', 'svarog_beam', 'svarog_punch']),
   },
   // Swarm: True Sting (Boss, Wind): Time to Battle single 250%; War Gear single 300%; Cyclonic
   // Swarm AoE 200%; Ready Order charge -> authored AoE 200%. Deviation: Propagation / Meiotic
