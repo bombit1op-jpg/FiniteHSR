@@ -41,7 +41,6 @@ verification/corpus.ts :: blade / skill
 verification/corpus.ts :: boothill / skill
 verification/corpus.ts :: cipher / skill
 verification/corpus.ts :: clara / skill
-verification/corpus.ts :: cyrene / eidolons
 verification/corpus.ts :: danheng / skill
 verification/corpus.ts :: danhengperman / eidolons
 verification/corpus.ts :: danhengperman / skill
@@ -89,7 +88,6 @@ verification/corpus.ts :: requirement ult_energy_refund_5
 verification/corpus.ts :: rin / eidolons
 verification/corpus.ts :: rin / skill
 verification/corpus.ts :: robin / skill
-verification/corpus.ts :: robin_summeretto / skill
 verification/corpus.ts :: ruanmei / skill
 verification/corpus.ts :: saber / skill
 verification/corpus.ts :: sampo / eidolons
@@ -97,7 +95,6 @@ verification/corpus.ts :: sampo / skill
 verification/corpus.ts :: seele / eidolons
 verification/corpus.ts :: seele / skill
 verification/corpus.ts :: serval / eidolons
-verification/corpus.ts :: silver_wolf_lv999 / eidolons
 verification/corpus.ts :: silverwolf / eidolons
 verification/corpus.ts :: silverwolf / skill
 verification/corpus.ts :: sushang / eidolons
