@@ -225,7 +225,7 @@
         "of": {
           "type": "HIT_START",
           "source": "Ashveil",
-          "label": "Rancor: Enmity Reprisal",
+          "label": "Enhanced Talent Follow-Up (Ultimate)",
           "attackType": "fua"
         }
       }
@@ -369,7 +369,7 @@
           {
             "type": "HIT_START",
             "source": "Ashveil",
-            "label": "Rancor: Enmity Reprisal"
+            "label": "Enhanced Talent Follow-Up (Ultimate)"
           }
         ]
       }

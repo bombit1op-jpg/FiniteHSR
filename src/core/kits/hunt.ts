@@ -1776,7 +1776,7 @@ function refreshAshE1(sim: SimApi, ctx: KitRuntime): void {
 }
 
 /** Talent Follow-Up ATK vs the Bait: consumes 1 Charge (unless enhanced), gains #5 Gluttony. */
-function talentFua(sim: SimApi, u: Unit, ctx: KitRuntime, bait: Unit, enhanced: boolean): void {
+function talentFua(sim: SimApi, u: Unit, ctx: KitRuntime, bait: Unit, enhanced: boolean, label = 'Rancor: Enmity Reprisal'): void {
   const lv = levelsOf(ctx)
   const rt = sim.rt(u)
   const crt: number = (rt.ashCharge as number) ?? 2
@@ -1786,7 +1786,7 @@ function talentFua(sim: SimApi, u: Unit, ctx: KitRuntime, bait: Unit, enhanced: 
   }
   addGlut(sim, u, ctx, mult('ashveil', 'talent_a5', lv.talent))
   sim.log(`Ashveil: Talent FUA vs ${bait.name} (Charge ${crt}→${rt.ashCharge as number}, Gluttony →${ashGlutOf(sim, u)})`)
-  sim.hit(u, bait, { type: 'fua', mult: mult('ashveil', 'talent_a4', lv.talent), elem: 'Lightning', toughDmg: 10, label: 'Rancor: Enmity Reprisal', split: ASH_TEN })
+  sim.hit(u, bait, { type: 'fua', mult: mult('ashveil', 'talent_a4', lv.talent), elem: 'Lightning', toughDmg: 10, label, split: ASH_TEN })
   // A2 Damnation Trail: a Follow-Up killing blow grants +1 Gluttony
   if (bait.dead) addGlut(sim, u, ctx, 1)
 }
@@ -1818,29 +1818,36 @@ export const ashveilKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
-      const bait = ensureBait(sim, manualTarget(sim, action, enemies[0]))
+      let bait = ensureBait(sim, manualTarget(sim, action, enemies[0]))
       sim.hit(u, bait, { type: 'ult', mult: mult('ashveil', 'ult', lv.ult), elem: 'Lightning', toughDmg: 20, label: 'Banquet: Insatiable Appetite', split: ASH_TWENTY })
       sideDefDown(sim, mult('ashveil', 'skill_a4', lv.skill))
       const rt = sim.rt(u)
       rt.ashCharge = Math.min(3, ((rt.ashCharge as number) ?? 2) + mult('ashveil', 'ult_a2', lv.ult))
       // A2 Damnation Trail: "When Ashveil uses Ultimate, gains 2 Gluttony" — before the FUA chain
       addGlut(sim, u, ctx, 2)
-      // one free enhanced FUA that does not consume Charge
-      talentFua(sim, u, ctx, bait, true)
+      // one free enhanced FUA that does not consume Charge, then the Gluttony chain — both are
+      // reported as the Ultimate's own Follow-Up action, not folded into the Ultimate card.
+      if (bait.dead) bait = ensureBait(sim)
       if (eid_ashveil(ctx) >= 4) sim.addBuff(u, { id: 'ash_e4', name: 'Heed: Swallow Truth Whole', mods: [{ stat: 'atkPct', value: 0.4 }], turns: 3 })
-      // Gluttony chain: ≥4 → consume 4 → deal, continue to a new Bait on kill
-      const step = mult('ashveil', 'ult_a3', lv.ult)
-      while (ashGlutOf(sim, u) >= step) {
-        addGlut(sim, u, ctx, -step)
-        const b = baitOf(sim)
-        if (!b) break
-        // canon #150403 note: the additional enhanced-FUA instances do NOT reduce Toughness
-        sim.hit(u, b, { type: 'fua', mult: mult('ashveil', 'ult_a4', lv.ult), elem: 'Lightning', toughDmg: 0, label: 'Enhanced Talent Follow-Up' })
-        if (b.dead) addGlut(sim, u, ctx, 1) // A2 Damnation Trail: FUA killing blow → +1 Gluttony
-        // Only a killing blow promotes a new Bait; a surviving Bait stays the target.
-        if (b.dead) ensureBait(sim)
-        // E2 Knock: each enhanced FUA refunds 35% of the removed Gluttony
-        if (eid_ashveil(ctx) >= 2) addGlut(sim, u, ctx, Math.ceil(step * 0.35))
+      followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Enhanced Talent Follow-Up' })
+      try {
+        talentFua(sim, u, ctx, bait, true, 'Enhanced Talent Follow-Up (Ultimate)')
+        // Gluttony chain: ≥4 → consume 4 → deal, continue to a new Bait on kill
+        const step = mult('ashveil', 'ult_a3', lv.ult)
+        while (ashGlutOf(sim, u) >= step) {
+          addGlut(sim, u, ctx, -step)
+          const b = baitOf(sim)
+          if (!b) break
+          // canon #150403 note: the additional enhanced-FUA instances do NOT reduce Toughness
+          sim.hit(u, b, { type: 'fua', mult: mult('ashveil', 'ult_a4', lv.ult), elem: 'Lightning', toughDmg: 0, label: 'Enhanced Talent Follow-Up' })
+          if (b.dead) addGlut(sim, u, ctx, 1) // A2 Damnation Trail: FUA killing blow → +1 Gluttony
+          // Only a killing blow promotes a new Bait; a surviving Bait stays the target.
+          if (b.dead) ensureBait(sim)
+          // E2 Knock: each enhanced FUA refunds 35% of the removed Gluttony
+          if (eid_ashveil(ctx) >= 2) addGlut(sim, u, ctx, Math.ceil(step * 0.35))
+        }
+      } finally {
+        sim.logger.endFollowUpAttack()
       }
       return
     }

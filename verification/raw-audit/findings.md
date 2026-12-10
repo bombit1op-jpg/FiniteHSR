@@ -3211,6 +3211,11 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
   follow-up action (`followUp`/`endFollowUpAttack`), so a Souldragon-triggered
   Ashveil FUA and the Souldragon's own FUA are separate cards instead of one
   joint action. `tests/regression/action-grouping.ts` pins it.
+- **Ultimate FUA card** (150403): the free enhanced Talent FUA and its Gluttony
+  chain now open their own `Enhanced Talent Follow-Up` action after the Ultimate
+  card, instead of being folded into `Banquet: Insatiable Appetite`. The free hit
+  is labeled `Enhanced Talent Follow-Up (Ultimate)`; ordinary ally-triggered
+  Rancor FUAs keep their label. Covered by `ashveil.ts` and re-recorded goldens.
 - **Zero Charge / nested FUA**: the trigger no longer opens an empty
   `Rancor: Enmity Reprisal` card when Charge is 0, and the once-per-attack gate
   uses the action-context id (stable across a nested FUA and across the parent's

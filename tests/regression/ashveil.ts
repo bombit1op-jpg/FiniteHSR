@@ -36,6 +36,7 @@ export default (): Case[] => {
   mark = sim.logger.events.length
   kit.perform(sim, ash, { kind: 'ult' }, sim.rt(ash))
   const banquet = hitsFrom(mark, 'Banquet: Insatiable Appetite')
+  const ultFua = hitsFrom(mark, 'Enhanced Talent Follow-Up (Ultimate)')
   const rancor = hitsFrom(mark, 'Rancor: Enmity Reprisal')
   const gluttony = hitsFrom(mark, 'Enhanced Talent Follow-Up')
 
@@ -107,7 +108,8 @@ export default (): Case[] => {
   return [
     t.eq('Skill #1 is 2 hits (60% + 40%)', flog.map(h => h.payload?.frac), [0.6, 0.4]),
     t.eq('Ult #1 is 20 hits (5% × 20)', banquet.length, 20),
-    t.eq('Talent FUA is 10 hits (10% × 10)', rancor.length, 10),
+    t.eq('Ultimate immediately launches its enhanced Talent FUA (10 hits)', ultFua.length, 10),
+    t.eq('the Ultimate FUA is no longer reported as the ordinary Rancor hit', rancor.length, 0),
     t.ok('Gluttony chain fired at least one additional instance', gluttony.length > 0, `${gluttony.length}`),
     t.ok('Gluttony additional instances do NOT reduce Toughness (toughDmg 0)', gluttony.every(h => h.payload?.toughDmg === 0),
       gluttony.map(h => h.payload?.toughDmg).join(',')),
