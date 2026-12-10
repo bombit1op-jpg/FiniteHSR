@@ -342,15 +342,16 @@ export default async () => {
     }
     const fromKit = slots[sourceIdx]!.kitId
     if (sourceWrap && targetCard) fire(sourceWrap, 'dragstart')
-    const ghost = doc.body.querySelector('.pcDragGhost')
+    const ghost = doc.body.querySelector<HTMLElement>('.pcDragGhost')
+    const ghostIcon = ghost?.querySelector<HTMLImageElement>('img')?.getAttribute('src') ?? ''
     const portraitHidden = sourceWrap?.querySelector<HTMLElement>('.charPortrait')?.style.visibility === 'hidden'
     if (targetCard) fire(targetCard, 'drop')
-    const ghostAfterDrop = !doc.body.querySelector('.pcDragGhost')
+    const sourceReset = doc.body.querySelectorAll('.partyCard.dragSource').length === 0
     const moved = pStore.active!.slots[targetIdx]?.kitId === fromKit
       && pStore.active!.slots[sourceIdx]?.kitId === slots[targetIdx]!.kitId
-    cases.push(raw('dragstart shows an icon ghost and clears the source portrait', !!ghost && portraitHidden,
-      `ghost=${!!ghost} hidden=${portraitHidden}`))
-    cases.push(raw('drop removes the drag ghost', ghostAfterDrop, `ghost=${!ghostAfterDrop}`))
+    cases.push(raw('dragstart shows a round icon ghost and clears the source portrait',
+      !!ghost && !!ghostIcon && portraitHidden, `ghost=${!!ghost} icon=${ghostIcon} hidden=${portraitHidden}`))
+    cases.push(raw('drop clears the drag source highlight', sourceReset, `sources=${!sourceReset}`))
     cases.push(raw('drop swaps the dragged character into the target slot', moved,
       pStore.active!.slots.map(s => s.kitId || '-').join('|')))
     // restore the original order for the shared store consumed by later suites
