@@ -25,6 +25,8 @@ import type { TeamRowState } from '../../src/ui/store'
  * for the summed substat value (§Task 7).
  */
 
+const SLOT_DRAG_MIME_TEST = 'application/x-finitehsr-party-slot'
+
 const row = (id: string, kitId = 'seele'): TeamRowState =>
   ({ id, kitId, stats: {}, coneId: '', si: 1, relic1: '', relic2: '', planar: '', eidolon: 0, levels: { basic: 6, skill: 10, ult: 10, talent: 10 }, traces: true, techniqueUses: 0, skillPriority: 0, skillPattern: 'auto', skillRotation: '', strategy: {}, pieces: [] })
 
@@ -313,6 +315,50 @@ export default async () => {
   // the mounted panel mirrors its active party into the shared store slice — undo that so this
   // suite cannot leak rows into team-spec/techniques (which assert on an exact team slice)
   for (const r of [...store.getState().team]) store.dispatch({ type: 'team/remove', id: r.id })
+
+  // ---- portrait drag & drop: source clears + icon ghost, drop moves the slot ---------------
+  {
+    pHandle.render()
+    const slots = pStore.active!.slots
+    const sourceIdx = slots.findIndex(s => !!s.kitId)
+    const targetIdx = slots.findIndex((s, i) => !!s.kitId && i !== sourceIdx)
+    const cards = [...host.querySelectorAll<HTMLElement>('.partyCard')]
+    const sourceCard = cards[sourceIdx]
+    const targetCard = cards[targetIdx]
+    const sourceWrap = sourceCard?.querySelector<HTMLElement>('.pcPortraitWrap')
+    const dragData: Record<string, string> = {}
+    const dt = {
+      types: [SLOT_DRAG_MIME_TEST, 'text/plain'],
+      effectAllowed: 'all',
+      dropEffect: 'none',
+      setData(type: string, value: string) { dragData[type] = value },
+      getData(type: string) { return dragData[type] ?? '' },
+      setDragImage() {},
+    }
+    const fire = (el: HTMLElement, type: string) => {
+      const ev = new win.Event(type, { bubbles: true, cancelable: true }) as unknown as Event & { dataTransfer: unknown }
+      Object.defineProperty(ev, 'dataTransfer', { value: dt })
+      el.dispatchEvent(ev)
+    }
+    const fromKit = slots[sourceIdx]!.kitId
+    if (sourceWrap && targetCard) fire(sourceWrap, 'dragstart')
+    const ghost = doc.body.querySelector('.pcDragGhost')
+    const portraitHidden = sourceWrap?.querySelector<HTMLElement>('.charPortrait')?.style.visibility === 'hidden'
+    if (targetCard) fire(targetCard, 'drop')
+    const ghostAfterDrop = !doc.body.querySelector('.pcDragGhost')
+    const moved = pStore.active!.slots[targetIdx]?.kitId === fromKit
+      && pStore.active!.slots[sourceIdx]?.kitId === slots[targetIdx]!.kitId
+    cases.push(raw('dragstart shows an icon ghost and clears the source portrait', !!ghost && portraitHidden,
+      `ghost=${!!ghost} hidden=${portraitHidden}`))
+    cases.push(raw('drop removes the drag ghost', ghostAfterDrop, `ghost=${!ghostAfterDrop}`))
+    cases.push(raw('drop swaps the dragged character into the target slot', moved,
+      pStore.active!.slots.map(s => s.kitId || '-').join('|')))
+    // restore the original order for the shared store consumed by later suites
+    pStore.moveSlot(pStore.active!.slots[targetIdx]!.id, pStore.active!.slots[sourceIdx]!.id)
+    pHandle.render()
+    // the panel only mirrors slots into the shared store on render — clear it again
+    for (const r of [...store.getState().team]) store.dispatch({ type: 'team/remove', id: r.id })
+  }
 
   return cases
 }

@@ -21,7 +21,7 @@ import { LIGHT_CONES } from '../core/gear'
 import type { TeamRowState } from './store'
 import {
   metaBadge, updateMetaBadges, gearBadge, updateGearBadge, statBadge, ratingTierClass,
-  charPortrait, updateCharPortrait, abilityBadge, gearIconUrl,
+  charPortrait, updateCharPortrait, abilityBadge, gearIconUrl, charIconUrl,
 } from './icons'
 import { ABILITY_NAMES } from '../core/abilityNames'
 import { buildPieceEditors, pieceOf, toTeamSpec, type PieceEditor } from './team'
@@ -179,7 +179,21 @@ export interface PartyPanelHandle {
 let sharedStore: PartyStore | null = null
 
 /** mounted panel per host — a route re-enter re-renders instead of rebuilding/duplicating state */
+/** Remove any drag ghost/source highlight left by a card drag (drop may rebuild the source card
+ *  before the browser fires `dragend`, so cleanup cannot live only in the source closure). */
+function clearDragVisuals(): void {
+  document.querySelectorAll('.pcDragGhost').forEach(n => n.remove())
+  document.querySelectorAll<HTMLElement>('.partyCard.dragSource').forEach(c => c.classList.remove('dragSource'))
+  document.querySelectorAll<HTMLElement>('.pcPortraitWrap.dragging').forEach(w => w.classList.remove('dragging'))
+  document.querySelectorAll<HTMLElement>('.pcPortraitWrap .charPortrait').forEach(p => {
+    if (p.style.visibility === 'hidden') p.style.visibility = ''
+  })
+}
+
 const mounted = new WeakMap<HTMLElement, PartyPanelHandle>()
+
+/** Custom drag payload so a card drag never gets confused with text/ability drags. */
+const SLOT_DRAG_MIME = 'application/x-finitehsr-party-slot'
 
 /** the live party store (one per app session); created lazily so tests can inject their own */
 export function partyStore(): PartyStore {
@@ -367,6 +381,11 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     const portraitWrap = el('div', 'pcPortraitWrap')
     portraitWrap.append(portrait, clearSlotBtn)
     // Drag the whole portrait (not the picker's small icon): move to an empty slot, swap on occupied.
+    let dragGhost: HTMLElement | undefined
+    const clearDragVisual = () => {
+      clearDragVisuals()
+      dragGhost = undefined
+    }
     if (row.kitId) {
       portraitWrap.draggable = true
       portraitWrap.title = 'Перетащите, чтобы переместить персонажа'
@@ -374,16 +393,29 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         const dt = e.dataTransfer
         if (!dt) return
         dt.effectAllowed = 'move'
+        dt.setData(SLOT_DRAG_MIME, row.id)
         dt.setData('text/plain', row.id)
-        dt.setDragImage(portrait, portrait.clientWidth / 2 || 40, portrait.clientHeight / 2 || 40)
+        // Small character ICON follows the cursor; the source portrait is visually cleared.
+        dragGhost = el('div', 'pcDragGhost')
+        const ghostIcon = el('img', 'pcDragGhostIcon') as HTMLImageElement
+        ghostIcon.src = charIconUrl(row.kitId) ?? ''
+        ghostIcon.alt = ''
+        ghostIcon.draggable = false
+        dragGhost.append(ghostIcon)
+        document.body.append(dragGhost)
+        dt.setDragImage(dragGhost, 24, 24)
+        portrait.style.visibility = 'hidden'
         portraitWrap.classList.add('dragging')
+        root.classList.add('dragSource')
       })
-      portraitWrap.addEventListener('dragend', () => portraitWrap.classList.remove('dragging'))
+      portraitWrap.addEventListener('dragend', clearDragVisual)
     }
+    const hasSlotPayload = (dt: DataTransfer | null): boolean =>
+      !!dt && Array.from(dt.types ?? []).some(t => t === SLOT_DRAG_MIME || t === 'text/plain')
     root.addEventListener('dragover', e => {
-      if (!e.dataTransfer?.types.includes('text/plain')) return
+      if (!hasSlotPayload(e.dataTransfer)) return
       e.preventDefault()
-      e.dataTransfer.dropEffect = 'move'
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
       root.classList.add('dragOver')
     })
     root.addEventListener('dragleave', e => {
@@ -392,7 +424,9 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     root.addEventListener('drop', e => {
       e.preventDefault()
       root.classList.remove('dragOver')
-      const fromId = e.dataTransfer?.getData('text/plain')
+      const dt = e.dataTransfer
+      const fromId = dt?.getData(SLOT_DRAG_MIME) || dt?.getData('text/plain')
+      clearDragVisual()
       if (!fromId || fromId === row.id) return
       store.moveSlot(fromId, row.id)
       render()

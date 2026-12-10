@@ -580,7 +580,32 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 /* big full-character art: element-tinted backdrop, art anchored to the bottom */
 .pcPortraitWrap { position: relative; }
 .pcPortraitWrap[draggable="true"] { cursor: grab; }
-.pcPortraitWrap.dragging { opacity: 0.55; cursor: grabbing; }
+.pcPortraitWrap.dragging { cursor: grabbing; }
+.partyCard.dragSource .pcPortraitWrap { opacity: 0.28; }
+.partyCard.dragSource .pcPortraitWrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px dashed #4a6a55;
+  border-radius: 12px;
+  background: rgba(10, 20, 15, 0.35);
+  pointer-events: none;
+}
+.pcDragGhost {
+  position: fixed;
+  top: -120px;
+  left: -120px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #8fd694;
+  background: #0d1524;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  z-index: 10000;
+}
+.pcDragGhostIcon { width: 100%; height: 100%; object-fit: cover; display: block; }
 .partyCard.dragOver { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80 inset; }
 .pcPortraitWrap .pcClear { position: absolute; top: 6px; right: 6px; display: none; width: 22px; height: 22px; border-radius: 999px; border: 1px solid #2a332d; background: rgba(12, 20, 16, .8); color: #9aa7ba; cursor: pointer; }
 @media (hover: hover) { .pcPortraitWrap:hover .pcClear { display: inline-flex; align-items: center; justify-content: center; padding: 0; } }
