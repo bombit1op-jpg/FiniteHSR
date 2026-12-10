@@ -1827,11 +1827,17 @@ export const ashveilKit: KitDef = {
       addGlut(sim, u, ctx, 2)
       // one free enhanced FUA that does not consume Charge, then the Gluttony chain — both are
       // reported as the Ultimate's own Follow-Up action, not folded into the Ultimate card.
-      if (bait.dead) bait = ensureBait(sim)
+      if (bait.dead) {
+        const next = sim.allies('enemy').find(e => !e.dead)
+        if (!next) return // all enemies died to the Ultimate: the enhanced FUA ends
+        bait = ensureBait(sim, next)
+      }
       if (eid_ashveil(ctx) >= 4) sim.addBuff(u, { id: 'ash_e4', name: 'Heed: Swallow Truth Whole', mods: [{ stat: 'atkPct', value: 0.4 }], turns: 3 })
       followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Enhanced Talent Follow-Up' })
       try {
         talentFua(sim, u, ctx, bait, true, 'Enhanced Talent Follow-Up (Ultimate)')
+        // If that free enhanced FUA kills the Bait, the Gluttony chain continues on a new Bait.
+        if (bait.dead && sim.allies('enemy').some(e => !e.dead)) ensureBait(sim)
         // Gluttony chain: ≥4 → consume 4 → deal, continue to a new Bait on kill
         const step = mult('ashveil', 'ult_a3', lv.ult)
         while (ashGlutOf(sim, u) >= step) {

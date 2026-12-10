@@ -3202,6 +3202,10 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
   new Bait.
 - **Bait promotion on death** (150402): when the Bait dies, the lowest-HP living
   enemy immediately becomes the new Bait (checked after each ally attack).
+- **Ultimate FUA kill transfer** (150403): if the free enhanced FUA kills the Bait,
+  a new Bait is promoted before the Gluttony chain, so the chain continues instead
+  of stopping on a dead Bait. If the Ultimate itself killed the Bait, the FUA starts
+  on the new Bait; if every enemy is dead, the FUA ends.
 - **E6 All-Type RES↓** (150406 rank): was applied from battle start. Raw says
   "while the Bait exists"; it is now applied by `ensureBait` and only then.
 - **E1 / A6 field checks**: both read "while Ashveil is on the field" but persisted

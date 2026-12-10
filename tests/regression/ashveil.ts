@@ -92,6 +92,25 @@ export default (): Case[] => {
   s4.hit(pela4, foes4[0], { type: 'basic', elem: 'Physical', mult: 1, toughDmg: 0, label: 'Bait kill probe' })
   const newBait = foes4.find(e => !e.dead && e.buffs.some(b => b.id === 'ash_bait'))
 
+  // ---- Bait death during the Ultimate/FUA: chain transfers to the next Bait -----------------
+  const s6 = prepareBattle({
+    team: [{ kitId: 'ashveil', energyStartFrac: 1, stats: { hp: 12000, atk: 2200, def: 800, spd: 110, critRate: 0, critDmg: 1.5 } }],
+    enemy: { name: 'C84 Transfer Foe', count: 2, hp: 5_000, spd: 90, level: 80, toughness: 1000, weaknesses: ['Lightning'] as never, atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  s6.initBattle()
+  const ash6 = s6.roster.find(u => u.kitId === 'ashveil')!
+  const foes6 = s6.roster.filter(u => u.side === 'enemy')
+  s6.rt(ash6).ashGlut = 8
+  ash6.energy = ash6.maxEnergy
+  const mark6 = s6.logger.events.length
+  s6.kits.get('ashveil')!.perform(s6, ash6, { kind: 'ult', targetId: foes6[0]!.id } as never, s6.rt(ash6))
+  const transferHits = (s6.logger.events as Array<Ev & { target?: string }>).slice(mark6)
+    .filter(e => e.type === 'HIT_START' && (e.payload?.label === 'Enhanced Talent Follow-Up' || e.payload?.label === 'Enhanced Talent Follow-Up (Ultimate)'))
+  const hitSecond = transferHits.some(h => h.target === foes6[1]!.name)
+  const transferCase = t.ok('Ultimate FUA/Gluttony chain transfers to a new Bait after a kill',
+    !!foes6[0]!.dead && hitSecond, transferHits.map(h => `${h.payload?.label}:${h.target}`).join(' | '))
+
   // ---- E6 RES↓ only while a Bait exists; E1/A6 drop when Ashveil is defeated ----
   const s5 = prepareBattle({ team: [ashTeam(6), { kitId: 'pela', stats: { hp: 12000, atk: 1200, def: 800, spd: 105 } }], enemy: { ...foeSpec, count: 1 }, cycles: 1, seed: 7, log: { debug: 5 } })
   s5.initBattle()
@@ -109,6 +128,7 @@ export default (): Case[] => {
     t.eq('Skill #1 is 2 hits (60% + 40%)', flog.map(h => h.payload?.frac), [0.6, 0.4]),
     t.eq('Ult #1 is 20 hits (5% × 20)', banquet.length, 20),
     t.eq('Ultimate immediately launches its enhanced Talent FUA (10 hits)', ultFua.length, 10),
+    transferCase,
     t.eq('the Ultimate FUA is no longer reported as the ordinary Rancor hit', rancor.length, 0),
     t.ok('Gluttony chain fired at least one additional instance', gluttony.length > 0, `${gluttony.length}`),
     t.ok('Gluttony additional instances do NOT reduce Toughness (toughDmg 0)', gluttony.every(h => h.payload?.toughDmg === 0),
