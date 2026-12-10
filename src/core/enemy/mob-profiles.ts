@@ -258,9 +258,18 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   'Silvermane Cannoneer': {
     abilities: [
+      { id: 'cannoneer_support', name: 'Covering Support', targetRule: 'self', effects: [{ op: 'support', to: 'allyRandomOther' }] },
       { id: 'cannoneer_barrage', name: 'Barrage', targetRule: 'blast', effects: [{ op: 'blast', mult: 1.3, adjMult: 1.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['cannoneer_barrage']),
+    ai: new PatternAI(['cannoneer_support', 'cannoneer_barrage']),
+    passive: {
+      onAllyAttack(sim, self, attacker, targets) {
+        if (sim.rt(self).supportTargetId !== attacker.id) return
+        const primary = targets.find(t => !t.dead)
+        if (!primary) return
+        sim.hitBlast(self, primary, { type: 'fua', mult: 2.2, elem: 'Physical', label: 'Covering Support' }, { type: 'fua', mult: 1.5, elem: 'Physical', label: 'Covering Support' })
+      },
+    },
   },
 
   // ---- Imaginary Voidrangers ---------------------------------------------------------------
@@ -384,9 +393,16 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'weaver_carolbeam', name: 'Carolbeam', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Imaginary' }] },
       { id: 'weaver_carolburst', name: 'Carolburst', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'weaver_reverberating', name: 'Reverberating Carol', targetRule: 'blast', effects: [{ op: 'blast', mult: 1.8, adjMult: 1.8, elem: 'Imaginary' }] },
+      { id: 'weaver_reverberating', name: 'Reverberating Carol', targetRule: 'blast', effects: [
+        { op: 'blast', mult: 1.8, adjMult: 1.8, elem: 'Imaginary' },
+        { op: 'buff', to: 'self', buff: { id: 'weaver_defensive', name: 'Defensive Position', mods: [], turns: 2 } },
+      ] },
+      { id: 'weaver_carolburst_charged', name: 'Carolburst', targetRule: 'single', require: { buff: 'weaver_defensive' }, effects: [
+        { op: 'attack', mult: 4.5, elem: 'Imaginary' },
+        { op: 'dispelSelf', id: 'weaver_defensive' },
+      ] },
     ],
-    ai: new PatternAI(['weaver_carolbeam', 'weaver_carolburst', 'weaver_reverberating']),
+    ai: new PatternAI(['weaver_reverberating', 'weaver_carolburst_charged', 'weaver_carolbeam', 'weaver_carolburst']),
   },
 
   // ---- Support / healer --------------------------------------------------------------------

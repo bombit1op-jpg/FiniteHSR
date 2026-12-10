@@ -44,6 +44,13 @@ export type EnemyEffect =
    *  `advance 100%`, this does NOT rewrite AV: the unit acts again between its normal turns and
    *  keeps its existing timeline slot. `buff` is applied to the same chosen recipient(s) once. */
   | { op: 'extraAction'; to?: 'self' | 'allies' | 'alliesOther' | 'allyRandom' | 'allyRandomOther' | 'targets'; buff?: { id: string; name: string; mods: Mod[]; turns?: number } }
+  /** Force every living player character to target the actor (canon: Automaton Grizzly "Enrage
+   *  Order" — Taunt all targets). Uses the shared forced-target mark; auto AI honours it. */
+  | { op: 'taunt'; chance?: number; turns?: number }
+  /** Mark one friendly ally (except the actor) as the supported unit; the actor's
+   *  `onAllyAttack` passive reacts when that ally attacks. Canon: Silvermane Cannoneer
+   *  "Covering Support". */
+  | { op: 'support'; to?: 'allyRandomOther' }
   /** Summon enemy units through the shared battle roster. The stat/weakness template comes from the
    *  raw enemy catalog; the field cap is 5 enemy units. Canon: Gepard Siege Support, Cocolia Omen of
    *  Everlasting Freeze, Svarog Boost Deployment, Bronya Coordinated Reinforcement, Automaton
@@ -373,6 +380,23 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
           }
           sim.log(`${actor.name} locks onto ${pinned.name} — all enemy attacks target them (Vuln +${Math.round(vuln * 100)}%)`)
         }, 'Nihility\'s Command')
+        break
+      }
+      case 'taunt': {
+        const turns = e.turns ?? 2
+        for (const t of sim.allies('ally')) {
+          if (t.dead || t.kind !== 'char') continue
+          if (rollsResist(sim, actor, t, e.chance ?? 1, 'Control')) continue
+          sim.addTargetOverride(t, actor, turns)
+        }
+        sim.log(`${actor.name} taunts all targets (${turns} turn(s))`)
+        break
+      }
+      case 'support': {
+        const target = recipients(sim, actor, e.to ?? 'allyRandomOther', targets)[0]
+        if (!target) break
+        sim.rt(actor).supportTargetId = target.id
+        sim.log(`${actor.name} provides Covering Support to ${target.name}`)
         break
       }
       case 'oneOf':

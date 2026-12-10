@@ -459,8 +459,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['direwolf_lock', 'direwolf_disintegration', 'direwolf_dismantle']),
   },
   // Automaton Grizzly (Elite, Physical): Destruction Order single 300%; Ram single 200%; Detonation
-  // Order summons Automaton Spider ×2; Overcombust Order charges then releases Purge Order on all
-  // targets (released ability absent → authored AoE 300%). Deviation: Enrage Order (Taunt all).
+  // Order summons Automaton Spider ×2; Enrage Order taunts all targets (50% base chance, 2 turns);
+  // Overcombust Order charges then releases Purge Order on all targets (released ability absent →
+  // authored AoE 300%). Deviation: Firepower Refactor revive/stacks.
   'Automaton Grizzly': {
     abilities: [
       { id: 'grizzly_destruction', name: 'Destruction Order', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
@@ -468,9 +469,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'grizzly_detonation', name: 'Detonation Order', targetRule: 'self', effects: [
         { op: 'summon', names: ['Automaton Spider'], count: 2 },
       ] },
+      { id: 'grizzly_enrage', name: 'Enrage Order', targetRule: 'self', effects: [{ op: 'taunt', chance: 0.5, turns: 2 }] },
       { id: 'grizzly_overcombust', name: 'Overcombust Order', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['grizzly_detonation', 'grizzly_overcombust', 'grizzly_destruction', 'grizzly_ram']),
+    ai: new PatternAI(['grizzly_detonation', 'grizzly_enrage', 'grizzly_overcombust', 'grizzly_destruction', 'grizzly_ram']),
   },
   // Canvas Peacock (Elite, Physical): The Stroke single 200%; Sweeping Hues single 200% + Paint
   // Additional DMG (100% ATK, modelled as a second hit); Dancing Splendor AoE 250% + Paint add

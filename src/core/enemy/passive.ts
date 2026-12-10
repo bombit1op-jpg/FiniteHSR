@@ -29,6 +29,8 @@ export interface EnemyPassive {
   onHitTaken?(sim: SimApi, self: Unit, attacker: Unit, ability?: AbilityType): void
   /** after this unit's authored ability resolves (once per turn, with the resolved targets). */
   onAfterAttack?(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }): void
+  /** after ANOTHER friendly enemy resolves an authored ability (Covering Support reactions). */
+  onAllyAttack?(sim: SimApi, self: Unit, attacker: Unit, targets: Unit[], ability?: { id: string; name: string }): void
   onTurnStart?(sim: SimApi, self: Unit): void
   onTurnEnd?(sim: SimApi, self: Unit): void
   onKilled?(sim: SimApi, self: Unit, killer: Unit): void

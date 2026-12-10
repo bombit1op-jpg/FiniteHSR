@@ -3927,13 +3927,25 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Check IDs: `tests/regression/enemy-summons.ts` (4),
   `tests/regression/enemy-elite-passives.ts` (3).
 
+### Third pass — elite state machines and support
+
+- Imaginary Weaver now follows raw: Reverberating Carol enters `Defensive Position`,
+  and the next Carolburst resolves through a state-gated charged ability (250% × 1.8,
+  then clears the state).
+- Automaton Grizzly `Enrage Order` added: 50% base chance to Taunt every living
+  character for 2 turns (shared forced-target mark; auto AI honours it).
+- Silvermane Cannoneer `Covering Support` added: marks one non-Cannoneer ally; when
+  that ally attacks, the Cannoneer performs a 220%/150% Physical follow-up blast.
+  New `EnemyPassive.onAllyAttack` hook.
+- Check ID: `tests/regression/enemy-elite-mechanics.ts` (4).
+
 ### Remaining gaps (MoC 1.0 roster, next batches)
 - Elites still needing raw work: Decaying Shadow Gauge Recollection (9 stacks, hit
   drain, charge interrupt); Blaze Out of Space Spontaneous Combustion → Rain of
   Purifying Flames; Ice Out of Space Everwinter Rain; Automaton Direwolf Felling
-  Order follow-up + Pressure; Automaton Grizzly Enrage Order (Taunt) + Firepower
-  Refactor; Stormbringer Willing Wind (Bug variant only); Mask of No Thought /
-  Voidranger Trampler cross-check.
+  Order follow-up + Pressure; Automaton Grizzly Firepower Refactor; Stormbringer
+  Willing Wind (Bug variant only); Mask of No Thought / Voidranger Trampler
+  cross-check.
 - Frigid Prowler / Voidranger / Imaginary Weaver Aether Spirit variants (Cryo-
   Extraction, on-kill immediate action, first-action advance) are not in the 1.0
   roster but still use the normal behavior fallback.

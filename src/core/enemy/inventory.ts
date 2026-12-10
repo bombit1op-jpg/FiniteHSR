@@ -89,6 +89,8 @@ export function abilityDimensions(a: EnemyAbilityDefinition): string[] {
       case 'drainEnergyFlat': d.add('resource'); break
       case 'guard': d.add('defense'); break
       case 'lockon': d.add('forced-target'); d.add('vulnerability'); break
+      case 'taunt': d.add('forced-target'); break
+      case 'support': d.add('buff'); break
       case 'oneOf': d.add('rng-branch'); break
     }
   }

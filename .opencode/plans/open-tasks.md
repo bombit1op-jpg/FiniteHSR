@@ -71,11 +71,15 @@
 - [x] Elite passives: `EnemyPassive.onAfterAttack`; Stormbringer Storm Cyclone,
       Searing Prowler Melt + SPD, Decaying Shadow Imprison; Ice Out of Space
       Frozen-target bonus. `tests/regression/enemy-elite-passives.ts`.
-- [ ] Elite raw batch 2: Decaying Shadow Gauge Recollection (9 stacks, hit drain,
+- [x] Elite state machines/support: Imaginary Weaver Defensive Position →
+      charged Carolburst; Automaton Grizzly Enrage Order taunt; Silvermane
+      Cannoneer Covering Support follow-up (`EnemyPassive.onAllyAttack`).
+      `tests/regression/enemy-elite-mechanics.ts`.
+- [ ] Elite raw batch 3: Decaying Shadow Gauge Recollection (9 stacks, hit drain,
       charge interrupt); Blaze Out of Space Spontaneous Combustion + Rain of
       Purifying Flames; Ice Out of Space Everwinter Rain; Automaton Direwolf
-      Felling Order/Pressure follow-up; Automaton Grizzly Enrage Order + Firepower
-      Refactor; Mask of No Thought / Voidranger Trampler cross-check.
+      Felling Order/Pressure follow-up; Automaton Grizzly Firepower Refactor;
+      Mask of No Thought / Voidranger Trampler cross-check.
 - [ ] Aether Spirit / Complete / Illusion variant behaviors where their mechanics
       differ from the base profile (Frigid Prowler Cryo-Extraction, Voidranger
       Trampler on-kill immediate action, Imaginary Weaver first-action advance).
