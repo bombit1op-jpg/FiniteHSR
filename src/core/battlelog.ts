@@ -200,7 +200,7 @@ export interface BattleEvent {
   combatActionId?: string
   attackId?: string
   parentActionId?: string
-  actionCategory?: 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'system' | 'followUpAttack'
+  actionCategory?: 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'system' | 'followUpAttack' | 'coupDeMain'
 }
 
 export interface StateSnapshot {
@@ -499,8 +499,9 @@ export class BattleLogger {
   }
 
   /** Start a Follow-Up Attack with its own combatActionId */
-  startFollowUpAttack(parentActionId: string | undefined, meta: { source: string; sourceId: string; abilityName: string; provenance?: BattleEvent['provenance']; deathRattle?: boolean }): void {
-    const ids = this.nextActionIds('followUpAttack', parentActionId)
+  startFollowUpAttack(parentActionId: string | undefined, meta: { source: string; sourceId: string; abilityName: string; provenance?: BattleEvent['provenance']; deathRattle?: boolean; category?: 'followUpAttack' | 'coupDeMain' | 'extraTurn' }): void {
+    const category = meta.category ?? 'followUpAttack'
+    const ids = this.nextActionIds(category, parentActionId)
     const parentAtkNo = this.atkNo
     const parentHitNo = this.hitNo
     const parentDmgNo = this.dmgNo
@@ -511,7 +512,7 @@ export class BattleLogger {
       combatActionId: ids.combatActionId,
       attackId: ids.attackId,
       actionId,
-      actionCategory: 'followUpAttack',
+      actionCategory: category,
       parentActionId: ids.parentActionId,
       provenance: meta.provenance,
       source: meta.source,
@@ -523,14 +524,14 @@ export class BattleLogger {
       parentTrgNo,
     })
 
-    this.emit({ type: 'ACTION_START', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: 'followUpAttack', extra: true, provenance: meta.provenance, ...(meta.deathRattle ? { deathRattle: true } : {}) } })
-    this.emit({ type: 'ABILITY_USED', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: 'followUpAttack', extra: true } })
+    this.emit({ type: 'ACTION_START', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true, provenance: meta.provenance, ...(meta.deathRattle ? { deathRattle: true } : {}) } })
+    this.emit({ type: 'ABILITY_USED', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true } })
   }
 
   /** End a Follow-Up Attack */
   endFollowUpAttack(): void {
     const ctx = this.getActionContext()
-    if (!ctx || ctx.actionCategory !== 'followUpAttack') return
+    if (!ctx || (ctx.actionCategory !== 'followUpAttack' && ctx.actionCategory !== 'coupDeMain' && ctx.actionCategory !== 'extraTurn')) return
     try {
       this.emit({ type: 'ACTION_END', source: ctx.source, sourceId: ctx.sourceId, actionId: ctx.actionId, payload: { action: ctx.abilityName } })
     } finally {

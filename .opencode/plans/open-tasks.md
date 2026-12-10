@@ -28,7 +28,19 @@
       displayed turn), with its hits/damage retained; no false `extraTurn` tag.
 - [ ] **Phainon**: full raw rebuild of the Khaslana stance: allies leave the field,
       ability set swaps, stance state is visible in the log/UI, E1/A2/E2/E4/E6 and
-      lethal/final-hit rules. Current implementation is only partially surfaced.
+      lethal/final-hit rules. Core recheck done: ally departure/return, CC immunity,
+      Bide in Flames once-per-turn, Pyric targeting, Shine with Valor on exit, and
+      refreshed goldens. Ability-set mode, per-attack 20% heal, E4 stacks, E6 True
+      DMG, the Bide energy clause, and the Khaslana extra-turn window (8 extra turns
+      inside one 60%-base-SPD countdown: baseAv/8 per action; final hit on the 8th)
+      are in. Remaining: transformation triggered during an ally turn
+      (buff extension/current-turn end) and the multi-wave matrix.
+- [x] **Elation / Remembrance deep recheck** (2026-12-10): Elation Skill level
+      (`el_skill`) fixed in Sparxie/Yao/TB/Pearl; Cyrene Verse -> Reunion bounded to one
+      same-turn cast; Pearl Talent mitigation scale, A2 CB budget and A3 re-arm;
+      Waveflair A2 CRIT DMG now stacks to 6; TB-Remembrance Enhanced Basic charge level.
+      Focused verify passes for all 14 kits. Remaining Yao/Sparxie/CC/100-bounce gaps are
+      tracked in `verification/raw-audit/findings.md`.
 - [ ] Cyrene `This Ode` target review (auto currently prefers the long Ode / higher
       ATK carrier, so Cerydra can win over Anaxa).
 

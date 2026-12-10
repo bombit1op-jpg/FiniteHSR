@@ -204,7 +204,8 @@ export function dealElationDamage(ctx: DmgContext, rng: () => number): DmgResult
     }
   }
 
-  const defM = defMultiplier(attacker.base.level, target.base.level, target, ctx.defIgnore ?? 0, attacker.buffs)
+  const elationDefIgnore = sumMods(attacker.buffs, 'defIgnoreElation')
+  const defM = defMultiplier(attacker.base.level, target.base.level, target, (ctx.defIgnore ?? 0) + elationDefIgnore, attacker.buffs)
   const resM = resFactor(target, attacker.buffs, ctx.elem)
   const vulnM = vulnFactor(sumMods(target.buffs, 'vulnAll') + sumMods(target.buffs, 'vulnElation'))
   const mitM = mitigationMult(target)
@@ -222,7 +223,7 @@ export function dealElationDamage(ctx: DmgContext, rng: () => number): DmgResult
       critRate: eff(a).critRate, critDmg: eff(a).critDmg,
       critBonus: sumMods(a.buffs, 'critDmg:elation') + sumMods(target.buffs, 'critDmgTaken:elation'),
       crit: isCrit, boost: 0, weaken: sumMods(a.buffs, 'weaken'),
-      defPen: 1 - resolvedDefMod(a.buffs, target, ctx.defIgnore ?? 0),
+      defPen: 1 - resolvedDefMod(a.buffs, target, (ctx.defIgnore ?? 0) + elationDefIgnore),
       res: target.res[ctx.elem] ?? 0,
       resAll: sumMods(target.buffs, 'resAll'), resRed: sumMods(target.buffs, `resRed:${ctx.elem}`),
       resPen: buffSum3(a.buffs, 'resPenAll', `resPen:${ctx.elem}`), resMult: resM,

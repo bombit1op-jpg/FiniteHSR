@@ -19,10 +19,12 @@ export default () => {
     cycles: 8,
   })
   const owner = tr.sim.roster.find(u => u.kitId === 'phainon')!
-  const kh = tr.sim.roster.find(u => u.kind === 'transformed')
+  const kh = all(tr, 'SUMMON_CREATED').find(n => n.payload.kind === 'transformed') as unknown as
+    { payload: Record<string, unknown> } | undefined
+  // Khaslana never takes a normal ACTION_START: his countdown grants EXTRA_TURN actions.
   const khStarts = tr.nodes
     .map((n, i) => ({ n, i }))
-    .filter(x => x.n.type === 'ACTION_START' && x.n.source === 'Khaslana')
+    .filter(x => x.n.type === 'EXTRA_TURN' && x.n.target === 'Khaslana')
     .map(x => x.i)
   const ownerStartsWhileTransformed = tr.nodes
     .map((n, i) => ({ n, i }))
@@ -79,7 +81,8 @@ export default () => {
   return [
     // transform
     chk('transform entity registered', tr, { assert: 'present', of: { type: 'SUMMON_CREATED', payload: { kind: 'transformed' } } }),
-    raw('transformed entity is distinct from its owner', !!kh && kh.id !== owner.id, `kh=${kh?.id ?? '-'} owner=${owner.id}`),
+    raw('transformed entity is distinct from its owner', !!kh && !!kh.payload.ownerId && kh.payload.ownerId !== kh.payload.id,
+      `kh=${String(kh?.payload.id ?? '-')} owner=${String(kh?.payload.ownerId ?? '-')}`),
     raw('owner is parked while the transform owns the order', khStarts.length > 0 && ownerStartsWhileTransformed === 0,
       `khStarts=${khStarts.length} ownerBetween=${ownerStartsWhileTransformed}`),
     raw('transform damage joins the owner account, not a second one', transformAccounts.length === 1 && transformAccounts[0] === owner.id,

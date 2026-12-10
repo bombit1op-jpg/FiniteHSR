@@ -55,10 +55,12 @@ export function vitalLabelsForSnapshot(unit: Pick<SnapshotUnit, 'kind' | 'shares
   const trueSummon = !!unit.sharesOwnerBuffs
   const memoSprite = unit.kind === 'summon' && !trueSummon
   const enemy = unit.side === 'enemy'
+  // Khaslana replaces EN/SP with the Scourge gauge (rendered from ultResource).
+  const transformed = unit.kind === 'transformed'
   return [
     ...(trueSummon ? [] : ['HP']),
-    ...(enemy || trueSummon || memoSprite ? [] : ['EN']),
-    ...(enemy ? [] : ['ОД']),
+    ...(enemy || trueSummon || memoSprite || transformed ? [] : ['EN']),
+    ...(enemy || transformed ? [] : ['ОД']),
   ]
 }
 
@@ -374,7 +376,7 @@ export function damageDisplay(action: CombatActionRecord, fallbackElement?: stri
 let combatLogCopyHandler: ((event: ClipboardEvent) => void) | undefined
 
 const COPY_TAG_TEXT: Record<string, string> = {
-  attack: 'Атака', bonusAttack: 'Бонус-атака', extraTurn: 'Доп.Ход', ultimate: 'Ультимейт',
+  attack: 'Атака', bonusAttack: 'Бонус-атака', extraTurn: 'Доп.Ход', ultimate: 'Ультимейт', coupDeMain: 'Coup de Main',
   enemyAttack: 'Атака врага', technique: 'Техника', summon: 'Призыв', timer: 'Таймер',
   effect: 'Эффект', counter: 'Контратака', dot: 'DoT', breakRestore: 'Восстановление из пробития', death: 'Смерть', state: 'Состояние',
 }
@@ -661,9 +663,10 @@ function effectIconFor(effect: { name: string; kind?: EffectKind; sourceId?: str
     const statIcon = statIconUrlForKey(mod.stat)
     if (statIcon) return statIcon
   }
-  if (effect.kind === 'shield') return effectIconUrl('Shield')
-  if (effect.kind === 'debuff' || effect.kind === 'dot' || effect.kind === 'removal') return effectIconUrl('DoT')
-  return effectIconUrl('Buff')
+  // Always render an image: a missing manifest key must not degrade to a letter chip.
+  if (effect.kind === 'shield') return effectIconUrl('Shield') ?? '/icons/buffs/Shield.png'
+  if (effect.kind === 'debuff' || effect.kind === 'dot' || effect.kind === 'removal') return effectIconUrl('DoT') ?? '/icons/buffs/DoT.png'
+  return effectIconUrl('Buff') ?? '/icons/buffs/Buff.png'
 }
 
 function entityIconUrl(unit: { name?: string; side?: string; kitId?: string; ownerId?: string } | undefined, sim: Simulator): string | undefined {
@@ -1795,12 +1798,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       header.append(meta)
 
       const sourceDiv = el('div', 'simActionSource')
-      const attributedIds = action.sourceIds?.length ? action.sourceIds : (action.sourceId ? [action.sourceId] : [])
-      const attributed = attributedIds.map((id, i) => {
-        const unit = sim.roster.find(u => u.id === id)
-        const name = action.sourceNames?.[i] ?? unit?.name ?? id
-        return { unit, name }
-      })
+      // The card belongs to the unit whose turn it is. Extra damage sources (an ally's support
+      // reaction such as Pearl's Deep Learning) still appear in the damage split and hit list,
+      // but they are not co-attackers and must not rename the turn.
+      const owner = sourceUnit
+        ? { unit: sourceUnit, name: action.sourceName }
+        : { unit: undefined, name: action.sourceName }
+      const attributed = [owner]
       const iconWrap = el('span', 'simActionSourceIcon')
       iconWrap.style.display = 'inline-flex'
       iconWrap.style.gap = '2px'
@@ -1814,8 +1818,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (iconWrap.childElementCount > 0) sourceDiv.append(iconWrap)
       const sourceInfo = el('div', 'simActionSourceInfo')
       const sourceName = el('span', 'simActionSourceName')
-      // Joint attacks have more than one damage source; show both names, not only the action owner.
-      sourceName.textContent = attributed.length ? attributed.map(entry => entry.name).join(' + ') : action.sourceName
+      sourceName.textContent = action.sourceName
       sourceInfo.append(sourceName)
       const vitals = createActionVitals(action, sourceUnit)
       const stateStrip = createActionStateStrip(action, sim)
@@ -1990,6 +1993,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         enemyAttack: '#ef4444',
         bonusAttack: '#f59e0b',
         extraTurn: '#22c55e',
+        coupDeMain: '#f97316',
         ultimate: '#a855f7',
         technique: '#14b8a6',
         summon: '#e879f9',
@@ -2005,6 +2009,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       attack: 'Атака',
       bonusAttack: 'Бонус-атака',
       extraTurn: 'Доп.Ход',
+      coupDeMain: 'Coup de Main',
       ultimate: 'Ультимейт',
       enemyAttack: 'Атака Врага',
       technique: 'Техника',
@@ -2021,6 +2026,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       attack: 'Атака',
       bonusAttack: 'Бонус-атака',
       extraTurn: 'Доп.Ход',
+      coupDeMain: 'Coup de Main',
       ultimate: 'Ультимейт',
       enemyAttack: 'Атака Врага',
       technique: 'Техника',
@@ -2040,6 +2046,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       attack: '#3b82f6',
       bonusAttack: '#f59e0b',
       extraTurn: '#22c55e',
+      coupDeMain: '#f97316',
       ultimate: '#a855f7',
       enemyAttack: '#ef4444',
       technique: '#14b8a6',
@@ -2070,7 +2077,10 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const h4 = el('h4')
       h4.textContent = 'Инспектор действия'
       const idSpan = el('span', 'simLogInspectorId')
-      idSpan.textContent = `№${action.order} | ${action.category} | AV ${action.av.toFixed(1)} | ACT ${action.turn} | ${formatSpDelta(action.spDelta)} ОД`
+      const src = sim.roster.find(u => u.id === action.sourceId)
+      const gauge = src?.kind === 'transformed' ? sim.ultResourceOf(src) : undefined
+      const resourceText = gauge ? `${gauge.label} ${gauge.value}/${gauge.max}` : `${formatSpDelta(action.spDelta)} ОД`
+      idSpan.textContent = `№${action.order} | ${action.category} | AV ${action.av.toFixed(1)} | ACT ${action.turn} | ${resourceText}`
       idSpan.style.color = '#e6ebf2'
       header.append(h4, idSpan)
       inspectorPanel.append(header)

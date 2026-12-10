@@ -61,6 +61,45 @@ export default (): Case[] => {
   const plainBoons = (sim.logger.events.slice(markPlain) as Array<{ type: string; payload?: Record<string, unknown> }>)
     .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Great Boon')
 
+  // "If this attack consumes Skill Points, additionally triggers Great Boon 1 time."
+  const boonRun = (spend: boolean, kind: 'basic' | 'skill'): number => {
+    sim.addCb(yg, 20)
+    rt.ygBoonSeq = -1
+    rt.ygBoonBusy = false
+    const markRun = sim.logger.events.length
+    sim.logger.turnStart(ally.name, kind, {}, ally.id)
+    try {
+      if (spend && sim.spendSp(1)) { /* real SP-spending action */ }
+      sim.hit(ally, foes[0], { type: kind, elem: 'Physical', mult: 1, toughDmg: 0, label: 'Boon SP probe' })
+    } finally {
+      sim.logger.turnEnd(ally.name, kind, ally.id)
+    }
+    return (sim.logger.events.slice(markRun) as Array<{ type: string; payload?: Record<string, unknown> }>)
+      .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Great Boon').length
+  }
+  sim.gainSp(3)
+  const boonSpSkill = boonRun(true, 'skill')
+  const boonFreeSkill = boonRun(false, 'skill')
+  const boonBasic = boonRun(false, 'basic')
+
+  // E1: Elation-only DEF ignore, not a global DEF-ignore buff.
+  const e1 = prepareBattle({
+    team: [{ kitId: 'yao_guang', eidolon: 1, stats: { hp: 6000, atk: 1500, def: 800, spd: 135 } }],
+    enemy: { name: 'E1 Foe', count: 1, hp: 1_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e1.initBattle()
+  const e1Yg = e1.roster.find(u => u.kitId === 'yao_guang')!
+  const e1Buff = e1Yg.buffs.find(b => b.id === 'yg_e1')
+  const e1Global = e1Buff?.mods.some(m => m.stat === 'defIgnore') ?? false
+  const e1Elation = e1Buff?.mods.find(m => m.stat === 'defIgnoreElation')?.value ?? 0
+
+  // Basic ATK regenerates 1 Skill Point (universal Basic ATK rule).
+  sim.drainSp(Math.max(0, sim.sp() - 2))
+  const spBasicBefore = sim.sp()
+  kit.perform(sim, yg, { kind: 'basic' }, sim.rt(yg))
+  const basicSpGain = sim.sp() - spBasicBefore
+
   yg.energy = yg.maxEnergy
   const plBefore = sim.punchlinePool()
   kit.perform(sim, yg, { kind: 'ult' }, sim.rt(yg))
@@ -70,12 +109,18 @@ export default (): Case[] => {
     t.ok('Skill: Zone shares Elation with allies', zoneEl1 > 0, `${zoneEl1}`),
     t.ok('A Zone recast does not feed its own Elation back into the converted share',
       Math.abs(zoneEl2 - zoneEl1) < 1e-9, `${zoneEl1} -> ${zoneEl2}`),
+    t.eq('Yao Guang Basic ATK regenerates 1 Skill Point', basicSpGain, 1),
     t.eq('While the Zone is active, Yao\'s Basic grants 3 Punchline', inZone, 3),
     t.eq('After the Zone expires, Yao\'s Basic grants no Punchline', noZone, 0),
     t.ok('Great Boon hits the attacked target', boons.length === 1 && boons[0]?.target === foes[1].name,
       boons.map(b => b.target).join(',')),
     t.eq('An Elation Skill attack procs Great Boon once', skillBoons.length, 1),
     t.eq('Plain (non-Skill) Elation DMG does not proc Great Boon', plainBoons.length, 0),
+    t.eq('An SP-spending attack procs Great Boon twice', boonSpSkill, 2),
+    t.eq('A free Skill that spends no SP procs Great Boon once', boonFreeSkill, 1),
+    t.eq('A Basic ATK procs Great Boon once', boonBasic, 1),
+    t.eq('E1 keeps a dedicated Elation-only DEF-ignore stat', e1Elation, 0.2),
+    t.eq('E1 does not apply a global DEF-ignore buff', e1Global, false),
     t.ok('Ultimate: grants Punchline', sim.punchlinePool() > plBefore, `${plBefore} -> ${sim.punchlinePool()}`),
     t.ok('Ultimate: grants team All-Type RES PEN', pen > 0, `${pen}`),
   ]

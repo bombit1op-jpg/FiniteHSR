@@ -99,6 +99,8 @@ export interface SimApi {
   lastAbilityTarget?: Unit | 'team'
   /** unit currently mid-turn (drives own-turn-only gate hooks, e.g. Death Flower HP-loss trigger) */
   currentActor?: Unit
+  /** resolve a unit's turn synchronously (soulscorch forces enemy turns) */
+  takeTurn(u: Unit): void
   readonly wave: number
   /** current Skill Point cap (5 by default; SP-limit kits raise and restore it) */
   maxSp: number
@@ -187,6 +189,12 @@ export interface SimApi {
   account(name: string, skill: string, dmg: number): void
 
   spendSp(n: number): boolean
+  /** true when the current action/attack already consumed SP (Yao Guang Great Boon) */
+  spentSpThisAction(): boolean
+  /** notify a target that one of Cyrene's named Odes was applied to it (Ode to Worldbearing hook) */
+  notifyOdeApplied(target: Unit, odeName: string): void
+  /** let other ally kits intercept an action before it resolves (Cerydra Coup de Main) */
+  tryBeforeAction(actor: Unit, action: Action): boolean
   /** enemy drain: remove up to n SP from the shared pool without ally-spend hooks */
   drainSp(n: number): void
   /** consume an alternative resource as equivalent SP use without draining the shared pool */
@@ -519,6 +527,9 @@ export interface KitDef {
   /** Mortenax Blade A0: withhold the Ult at full Energy to bank the 80 overflow Energy pool
    *  (the sim auto-casts the Ult at full Energy, so `decide` never gets the chance). */
   holdUlt?(sim: SimApi, u: Unit, ctx: KitRuntime): boolean
+  /** A kit-specific exception to the one-Ult-per-turn guard: Cyrene's Verse ◦ Vow ∞
+   *  immediately enables a second Ultimate (Reunion at First Sight) in the same turn. */
+  allowSecondUlt?(sim: SimApi, u: Unit, ctx: KitRuntime): boolean
   /** Moze: "Moze can still use his Ultimate during his Departed state" (Talent 122304 note). A
    *  Departed char has no turns at all, so the sim resolves the full-Energy Ult off-order instead
    *  (no turnPrologue/endTick: DoT ticks and buff decay stay frozen while Departed). */
@@ -539,8 +550,8 @@ export interface KitDef {
   onCcEnd?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   /** §P5 cross-kit action interception. Fires for EVERY living ally kit BEFORE the acting unit's
    *  ability resolves. Return true to HIJACK the action: the actor's `perform` is then skipped and
-   *  the hijacking kit resolves it itself (Cerydra Coup de Main: cast the copy, then
-   *  `releaseAsExtraTurn(actor, action)` for the original). */
+   *  the hijacking kit resolves it itself (Cerydra Coup de Main: resolve the original free of its
+   *  cost, then the paid copy). */
   onBeforeAction?(sim: SimApi, actor: Unit, action: Action, ctx: KitRuntime): boolean
   /** §P4 Assist Skill offer. Fires for EVERY living ally kit BEFORE `actor`'s turn is decided;
    *  return true if this kit offers `actor` a granted Assist Skill right now (Himeko • Nova Talent
@@ -562,7 +573,11 @@ export interface KitDef {
   /** When an ally's turn begins (fires for OTHER kits, not the acting unit's) */
   onAllyTurnStart?(sim: SimApi, ally: Unit, ctx: KitRuntime): void
   /** another ally's ability targets `target` (Dan Heng Talent trigger) */
-  onAllyTargeted?(sim: SimApi, target: Unit, caster: Unit, ctx: KitRuntime): void
+  onAllyTargeted?(sim: SimApi, target: Unit, caster: Unit, ctx: KitRuntime, single?: boolean): void
+  /** Cyrene's Demiurge applied one of the named "This Ode" buffs to this unit. */
+  onOdeApplied?(sim: SimApi, odeName: string, ctx: KitRuntime): void
+  /** display name for a summon/transformed turn before its action starts (Khaslana). */
+  summonActionName?(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): string | undefined
   /** fired on EVERY unit's action end (ally or enemy) — canon <after any target takes action> (Hyacine Take Sky) */
   onAllyActionEnd?(sim: SimApi, actor: Unit, ctx: KitRuntime): void
   /** When an ally memosprite starts its AV-timeline turn (before the owner's onSummonTurn). */

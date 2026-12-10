@@ -74,6 +74,13 @@ export class TurnManager {
  *  Departed chars stay rooted (no turns, no buff/DoT ticks), are not valid enemy targets, and
  *  re-enter at their SPD position once the state ends. */
   departed(u: Unit): boolean {
+    // A summon/countdown owned by a departed character is off the order too: DHPT's
+    // Souldragon must not act before/while Khaslana owns the field.
+    if (u.side === 'ally' && (u.kind === 'summon' || u.kind === 'timer')) {
+      const ownerId = this.s.rt(u).ownerId
+      const owner = ownerId ? this.s.find(String(ownerId)) : undefined
+      if (owner && owner.kind === 'char' && this.departed(owner)) return true
+    }
     if (u.side !== 'ally' || u.kind !== 'char') return false
     if (u.departedFlag) return true
     return this.s.roster.some(v => v !== u && !v.dead && v.side === 'ally' && v.kind === 'transformed')
@@ -269,7 +276,9 @@ const p = this.turnPrologue(u)
       }
     }
     if (u.dead) return
-    if (u.av <= 0) u.av = this.s.baseAv(u)
+    // Khaslana's stance fits N extra turns into ONE inherited-SPD window: the kit sets
+    // `avDivisor = N`, so each action lands at baseAv/N (19.65 AV at E0/spd 106).
+    if (u.av <= 0) u.av = this.s.baseAv(u) / (Number(this.s.rt(u).avDivisor) || 1)
     // own-turn action advance lands on the NEXT action; kits set this instead of calling
     // sim.advance during their own turn (end-of-turn AV rebase would wipe it).
     const pending = this.s.rt(u).pendingAdvancePct as number | undefined
@@ -415,11 +424,21 @@ const p = this.turnPrologue(u)
       this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
       this.castUlt(kit, u, ctx, false)
       this.s.logger.turnEnd(u.name, 'ultimate', u.id)
+      // A transformation Ultimate (Ruinous Irontomb) removes the caster from the order:
+      // he must not resolve a normal Phainon Basic/Skill after becoming Khaslana.
+      if (this.departed(u)) {
+        this.s.log(`.. ${u.name} leaves the action order after the Ultimate`)
+        ctx.inExtraTurn = false
+        ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+        return
+      }
     }
     if (!u.dead) {
       let chosen = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
-      // An Ultimate already resolved this turn must not be chosen a second time.
-      if (ultThisTurn && chosen.kind === 'ult') chosen = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
+      // An Ultimate already resolved this turn must not be chosen a second time unless the kit
+      // explicitly permits it (Cyrene: Verse ◦ Vow ∞ -> immediate Reunion at First Sight).
+      if (ultThisTurn && chosen.kind === 'ult' && !kit.allowSecondUlt?.(this.s, u, ctx))
+        chosen = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
       const targeted = autoTargetAction(this.s, u, chosen)
       // §P4: a granted Assist Skill replaces the actor's own ability for this turn (Himeko • Nova
       // Talent 151004 — an ally may spend its turn using the Assist Skill instead of acting).
@@ -431,6 +450,12 @@ const p = this.turnPrologue(u)
         this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
         this.castUlt(kit, u, ctx, false)
         this.s.logger.turnEnd(u.name, 'ultimate', u.id)
+        if (this.departed(u)) {
+          this.s.log(`.. ${u.name} leaves the action order after the Ultimate`)
+          ctx.inExtraTurn = false
+          ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+          return
+        }
         // The Ultimate does not consume the turn: resolve the unit's normal action now.
         let normal = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
         if (normal.kind === 'ult') normal = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
@@ -546,7 +571,10 @@ const p = this.turnPrologue(u)
 
   enemyTurn(e: Unit, tc: number): void {
     // departed chars are off-field (untargetable) — the real "depart" gate: skip them as targets
-    const targets = this.s.allies('ally').filter(a => isFieldUnit(a) && a.kind !== 'transformed' && !this.departed(a))
+    // Khaslana IS the field target while the stance is active; only hidden/departed units
+    // are filtered out. (The old `kind !== 'transformed'` left enemies with zero targets and
+    // skipped their turns, which also stalled Soulscorch's deferred Counter.)
+    const targets = this.s.allies('ally').filter(a => isFieldUnit(a) && !this.departed(a))
     if (!targets.length) return
     this.fireEnemyTurnStartHooks(e)
     const behavior = enemyBehavior(e.name)
@@ -793,8 +821,14 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     const ownerKit = this.s.kits.get(owner.kitId!)
     // Summons own their turn via their kit's onSummonTurn (Lightning-Lord, Numby, Garmentmaker, ...).
     if (ownerKit?.onSummonTurn) {
+      const extra = s.kind === 'transformed'
       this.s.fireAllyMemospriteTurnStart(s)
-      this.s.logger.turnStart(s.name, 'ability', { kind: s.kind, owner: owner.name, ownerId: ctx.ownerId }, s.id)
+      if (extra) {
+        this.s.log(`>> ${s.name} gains an Extra Turn!`)
+        this.s.logger.emit({ type: 'EXTRA_TURN', target: s.name, targetId: s.id, sourceId: s.id, payload: { extra: true, ability: 'Extra Turn' } })
+      }
+      const actionName = extra ? (ownerKit.summonActionName?.(this.s, s, owner, this.s.rt(owner)) ?? 'Extra Turn') : 'ability'
+      this.s.logger.turnStart(s.name, actionName, { kind: s.kind, owner: owner.name, ownerId: ctx.ownerId, extra, ...(extra ? { abilityName: actionName } : {}) }, s.id)
       ownerKit.onSummonTurn(this.s, s, owner, this.s.rt(owner))
       this.s.fireAllyMemospriteAct(s)
       this.s.logger.turnEnd(s.name, 'ability', s.id)

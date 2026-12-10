@@ -71,6 +71,7 @@
   "ACTION_SCHEDULED|-|Yao Guang|-|- [0,181.8182,64.171]",
   "ACTION_START|Yao Guang|-|-|- [10000,130,180,3,9534]",
   "ABILITY_USED|Yao Guang|-|-|-",
+  "SP_GAIN|Yao Guang|-|-|- [1,4]",
   "ENERGY_GAIN|Yao Guang|Yao Guang|-|- [0,160,180,30]",
   "HIT_START|Yao Guang|Elite|Whistlebolt Sings Joy|basic [1,2000,30,300,5989476]",
   "DAMAGE_CALCULATED|Yao Guang|Elite|-|basic [0,0,0,0,0,0,0.16,0.237,0.9,2000,782,8]",
@@ -115,7 +116,7 @@
   "DAMAGE_CALCULATED|Yao Guang|Elite|-|elation [0,0,0,0,0,0,0.16,0.237,1,16,1668,1826.2134]",
   "DAMAGE_DEALT|Yao Guang|Elite|Let Thy Fortune (random)|elation [1,1668,1826.2134,5976894,6000000]",
   "HIT_END|Yao Guang|Elite|-|elation [1668,5976894]",
-  "SP_GAIN|Aha|-|-|- [1,4]",
+  "SP_GAIN|Aha|-|-|- [1,5]",
   "RESOURCE_CHANGED|Yao Guang|Yao Guang|-|- [27,3,3,4]",
   "RESOURCE_CHANGED|Aha|-|-|- [0,4]",
   "RESOURCE_CHANGED|Aha|-|-|- [1,1]",
@@ -130,7 +131,7 @@
   "CYCLE_END|-|-|-|- [2,272.7273]",
   "CYCLE_START|-|-|-|- [272.7273,3]",
   "ACTION_SCHEDULED|-|Yao Guang|-|- [0,272.7273,50.505]",
-  "ACTION_START|Yao Guang|-|-|- [10000,170,180,4,9068]",
+  "ACTION_START|Yao Guang|-|-|- [10000,170,180,5,9068]",
   "ABILITY_USED|Yao Guang|-|-|-",
   "ENERGY_GAIN|Yao Guang|Yao Guang|-|- [0,10,180,180]",
   "ENERGY_FULL|Yao Guang|Yao Guang|-|-",
@@ -153,6 +154,6 @@
   "ENERGY_LOSS|Yao Guang|-|-|- [0,180]",
   "ENERGY_GAIN|Yao Guang|Yao Guang|-|- [0,180,5,5]",
   "ACTION_END|Yao Guang|-|-|-",
-  "BATTLE_END|-|-|-|- [1,2,25855,272.7273,30,4,7,9]"
+  "BATTLE_END|-|-|-|- [1,2,25855,272.7273,30,5,7,9]"
  ]
 }

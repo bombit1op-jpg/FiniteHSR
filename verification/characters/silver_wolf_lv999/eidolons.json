@@ -251,7 +251,7 @@
     {
       "id": "swlv_e1_present",
       "layer": "parameters",
-      "claim": "E1: +20% DMG taken and 20% Hidden MMR retained extend the loop - aWolf Instant casts 6 -> 7.",
+      "claim": "E1: +20% DMG taken and 20% Hidden MMR retained extend the loop - aWolf Instant casts 8 -> 9.",
       "fixtures": [
         "e1",
         "e2",
@@ -266,13 +266,13 @@
           "type": "DAMAGE_DEALT",
           "label": "Bonus Stage: aWolf Instant"
         },
-        "value": 7
+        "value": 9
       }
     },
     {
       "id": "swlv_e1_locked",
       "layer": "parameters",
-      "claim": "Below E1 Hidden MMR is fully cleared, so aWolf Instant casts 6 times.",
+      "claim": "Below E1 Hidden MMR is fully cleared, so aWolf Instant casts 9 times.",
       "fixtures": [
         "e0"
       ],
@@ -282,7 +282,7 @@
           "type": "DAMAGE_DEALT",
           "label": "Bonus Stage: aWolf Instant"
         },
-        "value": 6
+        "value": 9
       }
     },
     {

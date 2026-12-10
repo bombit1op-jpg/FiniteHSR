@@ -72,7 +72,7 @@ function hpPick(candidates: Unit[], highest: boolean): Unit {
 export function resolveTargets(ctx: TargetContext): TargetSelection {
   const eligible = ctx.candidates
     .map((unit, index) => ({ unit, weight: ctx.weights?.[index] ?? baseWeight(unit) }))
-    .filter(({ unit }) => isFieldUnit(unit) && unit.kind !== 'timer' && unit.kind !== 'transformed')
+    .filter(({ unit }) => isFieldUnit(unit) && unit.kind !== 'timer')
   const candidates = eligible.map(({ unit }) => unit)
   const weights = eligible.map(({ weight }) => weight)
   const names = candidates.map(u => u.name)

@@ -1,11 +1,11 @@
 /**
  * C70 Phainon — E2 adds one Khaslana extra turn when Verdict consumes 4+ Scourge;
  * A3 does not gain a second ATK-surge stack at transformation start.
- * Extended 2026-12-09: Verdict #5 cap, E1 kill-scaled SPD inheritance, A2 energy-regen
- * Coreflame, Khaslana killing-blow survival + reduced final hit.
+ * Extended 2026-12-09: Verdict #5 cap, E1 kill-scaled SPD inheritance, Bide in Flames
+ * once per turn, Pyric Corpus on teammate targeting, ally departure/return, and
+ * Khaslana killing-blow survival + reduced final hit.
  */
 import { prepareBattle } from '../../src/core/battle'
-import { eff } from '../../src/core/combat/StatResolver'
 import { t, case_, type Case } from '../suites'
 
 const transform = (eidolon: number, kills = 0) => {
@@ -29,6 +29,7 @@ export default (): Case[] => {
   const e2 = transform(2)
   const e2Before = Number(e2.sim.rt(e2.ph).extraLeft)
   e2.kit.onSummonTurn!(e2.sim, e2.kh, e2.ph, e2.sim.rt(e2.ph))
+  const e2Immediate = Number(e2.sim.rt(e2.kh).pendingAdvancePct ?? 0) === 1
   const e0Before = Number(e0.sim.rt(e0.ph).extraLeft)
   e0.kit.onSummonTurn!(e0.sim, e0.kh, e0.ph, e0.sim.rt(e0.ph))
 
@@ -37,8 +38,9 @@ export default (): Case[] => {
   const e1NoKills = transform(1, 0)
   const e1Spd = e1.kh.base.spd
   const e1BaseSpd = e1NoKills.kh.base.spd
-  const e1ExpectedBase = Math.round(eff(e1NoKills.ph).spd * 0.66)
-  const e1ExpectedKills = Math.round(eff(e1.ph).spd * 0.72)
+  // "SPD set at 60% of Khaslana's base SPD" — inheritance reads the base, not live buffs.
+  const e1ExpectedBase = Math.round(e1NoKills.ph.base.spd * 0.66)
+  const e1ExpectedKills = Math.round(e1.ph.base.spd * 0.72)
 
   // Verdict cap (#5): 7 Scourge × 4 = 28 instances, capped to 26 at L10 (11.7 / 0.45).
   const capCase = transform(0)
@@ -55,7 +57,7 @@ export default (): Case[] => {
   const khGone = !lethal.sim.roster.some(u => u.id === lethal.kh.id)
   const survived = lethal.sim.logLines.some(l => l.includes('survives the killing blow'))
 
-  // A2: Energy Regeneration from a teammate's ability → +1 Coreflame; own energy does nothing.
+  // Bide in Flames: a teammate heal/shield grants +45% DMG once per turn.
   const a2 = prepareBattle({
     team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }, { kitId: 'natasha' }],
     enemy: { name: 'C70 A2', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 0, weaknesses: ['Physical'], atk: 50 },
@@ -64,24 +66,260 @@ export default (): Case[] => {
   a2.initBattle()
   const ph = a2.roster.find(u => u.kitId === 'phainon')!
   const nat = a2.roster.find(u => u.kitId === 'natasha')!
+  const a2Kit = a2.kits.get('phainon')!
+  a2.rt(ph).coreflame = 3
+  a2Kit.onAllyHeal!(a2, ph, 100, a2.rt(ph))
+  a2Kit.onAllyHeal!(a2, ph, 100, a2.rt(ph))
+  const bideSameTurn = a2.buffLog.filter(e => e.id === 'ph_a2').length
+  a2.battleTurn = a2.battleTurn + 1
+  a2Kit.onAllyHeal!(a2, ph, 100, a2.rt(ph))
+  const bideNextTurn = a2.buffLog.filter(e => e.id === 'ph_a2').length
+  a2.rt(ph).coreflame = 3
+  a2Kit.onAllyTargeted!(a2, ph, nat, a2.rt(ph))
+  const afterTargeted = Number(a2.rt(ph).coreflame)
   a2.rt(ph).coreflame = 3
   a2.currentActor = nat
   a2.gainEnergy(ph, 25)
-  const afterTeammate = Number(a2.rt(ph).coreflame)
+  const afterTeammateEnergy = Number(a2.rt(ph).coreflame)
   a2.currentActor = ph
   a2.gainEnergy(ph, 25)
-  const afterSelf = Number(a2.rt(ph).coreflame)
+  const afterSelfEnergy = Number(a2.rt(ph).coreflame)
+
+  // Ruinous Irontomb hides the other teammates; leaving restores them.
+  const party = prepareBattle({
+    team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }, { kitId: 'natasha' }],
+    enemy: { name: 'C70 Party', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  party.initBattle()
+  const partyPh = party.roster.find(u => u.kitId === 'phainon')!
+  const partyNat = party.roster.find(u => u.kitId === 'natasha')!
+  party.rt(partyPh).coreflame = 12
+  party.kits.get('phainon')!.perform(party, partyPh, { kind: 'ult' }, party.rt(partyPh))
+  const partyKh = party.roster.find(u => u.name === 'Khaslana')!
+  const hidden = partyNat.departedFlag === true
+  const ccImmune = partyKh.buffs.some(b => b.id === 'ph_cc_immune' && b.mods.some(m => m.stat === 'controlRes' && m.value === 1))
+  const khaslanaMode = party.availableAbilities(partyKh).mode === 'khaslana'
+  const stanceEvent = party.logger.events.some(e => e.type === 'STAT_CHANGED' && e.payload?.state === 'Khaslana' && e.payload?.active === true)
+  party.kill(party.roster.find(u => u.side === 'enemy')!, partyKh)
+  const restored = partyNat.departedFlag === false
+
+  // CC immunity is a real gate on the shared DoT path, not a cosmetic stat.
+  party.applyDot(partyKh, { kind: 'Freeze', elem: 'Ice', turns: 1, baseDmg: 0, sourceUnit: partyPh } as never)
+  const ccBlocked = partyKh.dots.length === 0
+  party.applyDot(partyNat, { kind: 'Freeze', elem: 'Ice', turns: 1, baseDmg: 0, sourceUnit: partyPh } as never)
+  const ccLands = partyNat.dots.length === 1
+
+  const healCase = transform(0)
+  healCase.kh.hp = 100
+  healCase.kit.onSummonTurn!(healCase.sim, healCase.kh, healCase.ph, healCase.sim.rt(healCase.ph))
+  const attackHeal = healCase.kh.hp > 100
+
+  // E4: Soulscorch Edict starts with 5 stacks (1 + 4).
+  const e4 = transform(4)
+  e4.sim.rt(e4.ph).extraLeft = 3
+  e4.sim.rt(e4.ph).scourge = 0
+  e4.kit.onSummonTurn!(e4.sim, e4.kh, e4.ph, e4.sim.rt(e4.ph))
+  const e4Stacks = Number(e4.sim.rt(e4.ph).ssStacks)
+
+  // E6: Verdict's follow-up True DMG is 36% of the attack to the highest-HP enemy.
+  const e6 = transform(6)
+  e6.sim.rt(e6.ph).extraLeft = 3
+  e6.sim.rt(e6.ph).scourge = 4
+  const isTrue = (e: { type: string; attackType?: string }) => e.type === 'DAMAGE_DEALT' && e.attackType === 'true'
+  const trueBefore = e6.sim.logger.events.filter(isTrue).length
+  e6.kit.onSummonTurn!(e6.sim, e6.kh, e6.ph, e6.sim.rt(e6.ph))
+  const trueAfter = e6.sim.logger.events.filter(isTrue).length
+
+  // Soulscorch Counter waits for every advanced enemy to finish acting.
+  let counterEarly = 0, counterAfterLast = 0
+  {
+    const s = transform(0)
+    s.sim.rt(s.ph).extraLeft = 8
+    s.sim.rt(s.ph).ssActive = true
+    s.sim.rt(s.ph).ssAwaited = 2
+    s.sim.rt(s.ph).ssStacks = 1
+    s.sim.logLines.length = 0
+    const counterLine = (l: string) => l.includes('Khaslana: Soulscorch Counter')
+    s.kit.onSummonTurn!(s.sim, s.kh, s.ph, s.sim.rt(s.ph))
+    counterEarly = s.sim.logLines.filter(counterLine).length
+    const foe = s.sim.roster.find(u => u.side === 'enemy')!
+    s.kit.onEnemyTurnEnd!(s.sim, s.ph, foe, s.sim.rt(s.ph))
+    counterEarly += s.sim.logLines.filter(counterLine).length
+    s.kit.onEnemyTurnEnd!(s.sim, s.ph, foe, s.sim.rt(s.ph))
+    counterAfterLast = s.sim.logLines.filter(counterLine).length
+  }
+
+  // Coup de Main: the original resolves first (no Scourge spend), then the paid copy on its own card.
+  let coupVerdictHits = 0, coupScourgeAfter = -1, coupVerdictFrames = 0
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } },
+        { kitId: 'cerydra', stats: { hp: 8000, atk: 1200, def: 800, spd: 120 } },
+      ],
+      enemy: { name: 'C70 Coup', count: 1, hp: 50_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const c = s.roster.find(u => u.kitId === 'cerydra')!
+    s.rt(p).coreflame = 12
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const kh = s.find(`kh_${p.id}`)!
+    s.rt(c).mmId = p.id
+    s.rt(c).peerage = true
+    s.rt(c).charge = 6
+    s.rt(p).scourge = 5
+    s.rt(p).extraLeft = 8
+    const mark = s.logger.events.length
+    s.takeTurn(kh)
+    const verdictDmg = (s.logger.events.slice(mark) as Array<{ type: string; combatActionId?: string; payload?: Record<string, unknown> }>)
+      .filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Stardeath Verdict (hits)')
+    coupVerdictHits = verdictDmg.length
+    coupVerdictFrames = new Set(verdictDmg.map(e => String(e.combatActionId))).size
+    coupScourgeAfter = Number(s.rt(p).scourge ?? 0)
+  }
+
+  // A departed ally's summon (DHPT's Souldragon) is off the order during Khaslana.
+  let summonSkipped = false
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } },
+        { kitId: 'danhengperman', stats: { hp: 9000, atk: 1000, def: 1200, spd: 130 } },
+      ],
+      enemy: { name: 'C70 Summon', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const dh = s.roster.find(u => u.kitId === 'danhengperman')!
+    s.currentActor = dh
+    s.kits.get('danhengperman')!.perform(s, dh, { kind: 'skill' }, s.rt(dh))
+    s.rt(p).coreflame = 12
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const sd = s.roster.find(u => u.name === 'Souldragon')
+    if (sd) {
+      const mark = s.logger.events.length
+      s.takeTurn(sd)
+      summonSkipped = (s.logger.events.slice(mark) as Array<{ type: string; targetId?: string }>)
+        .some(e => e.type === 'ACTION_SKIPPED' && e.targetId === sd.id)
+    }
+  }
+
+  // Transformation Ultimate must not also resolve a normal Phainon Basic/Skill.
+  let ultBasicHits = -1
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }],
+      enemy: { name: 'C70 Ult', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    s.rt(p).coreflame = 12
+    s.charTurn(p)
+    ultBasicHits = (s.logger.events as Array<{ type: string; source?: string; payload?: Record<string, unknown> }>)
+      .filter(e => e.type === 'HIT_START' && e.source === p.name && e.payload?.label === 'Stride to Deliverance').length
+  }
+
+  // Buff inheritance: Phainon's non-stat buffs move to Khaslana with Infinity duration;
+  // stat buffs already baked into the mirrored base/crit are not copied.
+  let inheritedKeep = false
+  let inheritedForever = false
+  let bakedNotCopied = false
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }],
+      enemy: { name: 'C70 Buff', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 50 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    s.rt(p).coreflame = 12
+    s.addBuff(p, { id: 'probe_keep', name: 'Probe Keep', mods: [{ stat: 'dmgAll', value: 0.1 }], turns: 2 })
+    s.addBuff(p, { id: 'probe_atk', name: 'Probe ATK', mods: [{ stat: 'atkPct', value: 0.5 }], turns: 2 })
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const k = s.find(`kh_${p.id}`)!
+    const keep = k.buffs.find(b => b.id === 'probe_keep')
+    inheritedKeep = keep?.mods.some(m => m.stat === 'dmgAll' && m.value === 0.1) === true
+    inheritedForever = keep?.turns === Infinity
+    bakedNotCopied = !k.buffs.some(b => b.id === 'probe_atk')
+    for (let i = 0; i < 3; i++) s.endTick(k)
+    inheritedKeep = inheritedKeep && k.buffs.some(b => b.id === 'probe_keep')
+  }
+
+  // Khaslana's countdown: no normal turns, exactly 8 extra turns, final hit on the 8th.
+  let clockSpd = 0, clockExtra = 0, clockNormal = 0, clockFinal = 0, clockImmediate = false
+  {
+    const run = prepareBattle({
+      team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 500, def: 800, spd: 100 }, eidolon: 0 }],
+      enemy: { name: 'C70 Clock', count: 1, hp: 1_000_000_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 1 },
+      cycles: 16, seed: 7, log: { debug: 5 },
+    })
+    run.initBattle()
+    const runPh = run.roster.find(u => u.kitId === 'phainon')!
+    run.rt(runPh).coreflame = 12
+    run.kits.get('phainon')!.perform(run, runPh, { kind: 'ult' }, run.rt(runPh))
+    const runKh = run.find(`kh_${runPh.id}`)!
+    const extraSpd = runKh.base.spd
+    run.loop()
+    const all = run.logger.events as Array<{ type: string; sourceId?: string; raw?: string; payload?: Record<string, unknown> }>
+    const endIdx = all.findIndex(e => (e.raw ?? '').includes('Khaslana transformation ends'))
+    const upto = endIdx < 0 ? all : all.slice(0, endIdx + 1)
+    const extraTurns = upto.filter(e => e.type === 'EXTRA_TURN' && e.sourceId === runKh.id).length
+    const normalTurns = upto.filter(e => e.type === 'ACTION_START' && e.sourceId === runKh.id && e.payload?.extra !== true).length
+    const finalHits = upto.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Final: Let There Be Light').length
+    const trEv = all.find(e => e.type === 'STAT_CHANGED' && e.payload?.state === 'Khaslana' && e.payload?.active === true) as
+      ((typeof all)[number] & { time?: number }) | undefined
+    const firstExtra = all.find(e => e.type === 'EXTRA_TURN' && e.sourceId === runKh.id) as
+      ((typeof all)[number] & { time?: number }) | undefined
+    clockImmediate = !!trEv && !!firstExtra && Math.abs((firstExtra.time ?? 0) - (trEv.time ?? 0)) < 1e-6
+    clockSpd = extraSpd
+    clockExtra = extraTurns
+    clockNormal = normalTurns
+    clockFinal = finalHits
+  }
 
   return [
     t.eq('A3 does not add a second ATK-surge stack at transformation start', e0.sim.rt(e0.ph).surge, 1),
     t.eq('E2 Verdict +4 Scourge adds one extra turn', e2.sim.rt(e2.ph).extraLeft, e2Before),
+    t.ok('E2 extra turn resolves immediately at the same AV', e2Immediate),
     t.eq('E0 Verdict does not add an extra turn', e0.sim.rt(e0.ph).extraLeft, e0Before - 1),
     t.ok('E2 grants Physical RES PEN to Khaslana',
       !!e2.kh.buffs.find(b => b.id === 'ph_e2_pen' && b.mods.some(m => m.stat === 'resPen:Physical' && m.value === 0.2))),
     t.eq('E1 inherits 66% SPD with no kills', e1BaseSpd, e1ExpectedBase),
     t.eq('E1 adds 1.5% SPD inheritance per kill (4 kills → 72%)', e1Spd, e1ExpectedKills),
     case_('Verdict #5 caps random instances at Scourge 7', !!verdictLine && verdictLine.includes('26 hits'), verdictLine ?? 'no line'),    case_('Khaslana survives a killing blow and ends the transformation', khGone && survived && !lethal.sim.rt(lethal.ph).territory, `gone=${khGone} survived=${survived} territory=${lethal.sim.rt(lethal.ph).territory}`),
-    t.eq('A2 teammate Energy Regeneration grants +1 Coreflame', afterTeammate, 4),
-    t.eq('A2 own Energy does not grant Coreflame', afterSelf, 4),
+    t.eq('Bide in Flames triggers once per turn', bideSameTurn, 1),
+    t.eq('Bide in Flames re-arms on the next turn', bideNextTurn, 2),
+    t.eq('Pyric Corpus still grants Coreflame on teammate targeting', afterTargeted, 4),
+    t.eq('Bide in Flames teammate Energy Regeneration grants +1 Coreflame', afterTeammateEnergy, 4),
+    t.eq('Bide in Flames own Energy does not grant Coreflame', afterSelfEnergy, 4),
+    t.ok('Ruinous Irontomb hides other teammates and returns them on exit', hidden && restored, `hidden=${hidden} restored=${restored}`),
+    t.ok('Khaslana is immune to Crowd Control', ccImmune, String(ccImmune)),
+    t.ok('Khaslana rejects a directly applied CC DoT', ccBlocked, `dots=${partyKh.dots.length}`),
+    t.ok('An ally without Control RES still receives the same CC DoT', ccLands, `dots=${partyNat.dots.length}`),
+    t.ok('Khaslana exposes its own ability-set mode', khaslanaMode, String(khaslanaMode)),
+    t.ok('Khaslana stance is visible as STAT_CHANGED', stanceEvent, String(stanceEvent)),
+    t.ok('Khaslana heals 20% Max HP after an attack', attackHeal, `hp=${healCase.kh.hp}/${healCase.kh.maxHp}`),
+    t.eq('E4 Soulscorch Edict starts at 5, then +1 per enemy action', e4Stacks, 8),
+    t.ok('E6 Verdict adds 36% True DMG to the highest-HP enemy', trueAfter > trueBefore, `${trueBefore}->${trueAfter}`),
+    t.ok('Coup original and copy both land Verdict hits', coupVerdictHits >= 40, `hits=${coupVerdictHits}`),
+    t.eq('Coup original and copy are separate cards', coupVerdictFrames, 2),
+    t.eq('Coup copy spends the Scourge the original kept', coupScourgeAfter, 0),
+    t.eq('Soulscorch Counter does not fire before all advanced enemies act', counterEarly, 0),
+    t.eq('Soulscorch Counter fires when the last advanced enemy finishes', counterAfterLast, 1),
+    t.ok('A departed ally\'s summon is skipped during Khaslana', summonSkipped, String(summonSkipped)),
+    t.eq('Transformation Ultimate does not also use a Phainon Basic ATK', ultBasicHits, 0),
+    t.ok('Khaslana inherits Phainon\'s non-stat buffs', inheritedKeep, String(inheritedKeep)),
+    t.ok('Inherited buffs do not expire by turns', inheritedForever, String(inheritedForever)),
+    t.ok('Already-mirrored stat buffs are not copied (no double ATK)', bakedNotCopied, String(bakedNotCopied)),
+    t.ok('First Khaslana extra turn is at the transformation AV', clockImmediate, String(clockImmediate)),
+    t.eq('Khaslana extra-turn SPD is 60% of base SPD', clockSpd, 60),
+    t.eq('Khaslana gets exactly 8 extra turns', clockExtra, 8),
+    t.eq('Khaslana never takes a normal ACTION_START turn', clockNormal, 0),
+    t.eq('The 8th extra turn is the Final hit', clockFinal, 1),
   ]
 }

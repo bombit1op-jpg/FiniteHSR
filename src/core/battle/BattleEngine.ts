@@ -73,7 +73,15 @@ export class BattleEngine {
       }
       this.s.log(`${u.name} Technique: ${t.name}`)
       this.s.logger.emit({ type: 'TECHNIQUE_APPLIED', source: u.name, sourceId: u.id, payload: { technique: t.name, kind: t.kind ?? 'buff', kitId: a.kitId } })
-      t.apply(this.s, u, this.s.rt(u))
+      // The Technique caster is the acting unit for ally-target hooks (Cerydra Merit,
+      // DHPT Bondmate) even though no turn is running yet. Keep `currentActor` untouched
+      // so technique event-source attribution stays byte-identical.
+      this.s.techniqueCaster = u
+      try {
+        t.apply(this.s, u, this.s.rt(u))
+      } finally {
+        this.s.techniqueCaster = undefined
+      }
     }
   }
 

@@ -78,7 +78,7 @@
         "assert": "present",
         "of": {
           "type": "NOTE",
-          "log": "Robin • Summeretto uses Ascend That Rhapsody in Blue: Boothill is the Special Guest \\(\\+\\d+ Energy, advance 100%\\)"
+          "log": "Robin • Summeretto uses Ascend That Rhapsody in Blue: Boothill is the Special Guest \\(\\+\\d+ Energy, advance 100%(?:: AV [^)]*)?\\)"
         }
       }
     },
@@ -210,7 +210,7 @@
         "before": [
           {
             "type": "NOTE",
-            "log": "Robin • Summeretto uses Ascend That Rhapsody in Blue: Boothill is the Special Guest \\(\\+\\d+ Energy, advance 100%\\)"
+            "log": "Robin • Summeretto uses Ascend That Rhapsody in Blue: Boothill is the Special Guest \\(\\+\\d+ Energy, advance 100%(?:: AV [^)]*)?\\)"
           }
         ],
         "after": [
@@ -273,7 +273,7 @@
         "value": 2,
         "of": {
           "type": "NOTE",
-          "log": "Robin • Summeretto uses Ascend That Rhapsody in Blue: Boothill is the Special Guest \\(\\+\\d+ Energy, advance 100%\\)"
+          "log": "Robin • Summeretto uses Ascend That Rhapsody in Blue: Boothill is the Special Guest \\(\\+\\d+ Energy, advance 100%(?:: AV [^)]*)?\\)"
         }
       }
     },

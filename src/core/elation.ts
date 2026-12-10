@@ -207,7 +207,7 @@ export function greatEncore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.fireElationSkill(u, 'great_encore') // diviner 4pc: once-per-battle team Elation buff on the wearer's Elation Skill
   const rt = sim.rt(u)
   const char = u.kitId ?? ''
-  const lv = (ctx.levels as { skill?: number })?.skill ?? 10
+  const lv = (ctx.levels as { el_skill?: number; skill?: number })?.el_skill ?? (ctx.levels as { skill?: number })?.skill ?? 10
   const eid = (ctx.eidolon as number) ?? 0
   const base = mult(char, 'el_skill_a3', lv) ?? 20
   const instances = eid >= 6 ? Math.min(40, base + sim.punchlinePool()) : base

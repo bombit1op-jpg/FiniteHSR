@@ -6,6 +6,7 @@ import { isElation, type CBStack } from './elation'
 import { applyOverride, type TargetOverride } from './combat/TargetOverride'
 import { type Action, type ActiveTerritory, type HitOpts, type KitDef, type KitRuntime, type LossInterceptor, type LossKind, type SimApi, type TerritorySpec } from './kit'
 import { baseAv as timelineBaseAv, advance as timelineAdvance, delay as timelineDelay, rescaleAv as timelineRescaleAv } from './timeline/Timeline'
+import { abilityName as abilityDisplayName } from './abilityNames'
 import { ActionQueue } from './timeline/ActionQueue'
 import { TurnManager } from './battle/TurnManager'
 import { BattleState } from './battle/BattleState'
@@ -112,8 +113,8 @@ export class Simulator implements SimApi {
       }
       return
     }
-    // §P5: a kit may intercept and re-issue this action (Cerydra Coup de Main). The hijack resolves
-    // the original itself through `releaseAsExtraTurn`, so the normal perform must not also run.
+    // §P5: a kit may intercept this action (Cerydra Coup de Main), which resolves the original first
+    // and the paid copy itself, so the normal perform must not also run.
     if (this.events.resolveBeforeAction(u, action)) return
     const prev = this.pressedAbilityByUnit.get(u.id)
     this.pressedAbilityByUnit.set(u.id, action.kind === 'enhance' ? 'basic' : action.kind)
@@ -233,6 +234,8 @@ cfg: SimConfig
   private set _punchlinePeak(v: number) { this.state._punchlinePeak = v }
   get currentActor(): Unit | undefined { return this.state.currentActor }
   set currentActor(v: Unit | undefined) { this.state.currentActor = v }
+  /** pre-combat Technique caster — ally-target hooks during the technique have no turn actor */
+  techniqueCaster?: Unit
   get toughRed(): number { return this.state.toughRed }
   set toughRed(v: number) { this.state.toughRed = v }
   get attackToughRed(): number { return this.state.attackToughRed }
@@ -377,6 +380,22 @@ cfg: SimConfig
     this.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'lose', amount: removed, total, stacks: arr.length }, raw })
   }
   gainSp(n: number): void { this.res.gain(n) }
+  /** combatActionIds whose action consumed SP (Yao Guang Great Boon's "SP-consuming attack"). */
+  private spentSpActions = new Set<string>()
+  markSpSpentThisAction(): void {
+    const id = this.logger.getActionContext()?.combatActionId
+    if (id) this.spentSpActions.add(id)
+  }
+  spentSpThisAction(): boolean {
+    const id = this.logger.getActionContext()?.combatActionId
+    return !!id && this.spentSpActions.has(id)
+  }
+  notifyOdeApplied(target: Unit, odeName: string): void {
+    this.kits.get(target.kitId ?? '')?.onOdeApplied?.(this, odeName, this.rt(target))
+  }
+  tryBeforeAction(actor: Unit, action: Action): boolean {
+    return this.events.resolveBeforeAction(actor, action)
+  }
   /** true while a free action (Cerydra Coup de Main copy) is resolving. */
   inFreeAction(): boolean { return this.freeActionDepth > 0 }
   spendSp(n: number): boolean { return this.inFreeAction() ? true : this.res.spend(n) }
@@ -405,7 +424,7 @@ cfg: SimConfig
     this.roster.push(u); u.av = this.baseAv(u)
     if (u.kind !== 'char') {
       const oid = this.runtimes.get(u.id)?.ownerId as string | undefined
-      this.logger.emit({ type: 'SUMMON_CREATED', source: this.summonerName(u) ?? u.name, target: u.name, sourceId: oid, targetId: u.id, ownerId: oid, payload: { kind: u.kind, side: u.side, spd: Math.round(u.base.spd * 10) / 10, hp: u.hp, maxHp: u.maxHp, av: u.av, element: u.elem } })
+      this.logger.emit({ type: 'SUMMON_CREATED', source: this.summonerName(u) ?? u.name, target: u.name, sourceId: oid, targetId: u.id, ownerId: oid, payload: { id: u.id, ownerId: oid, kind: u.kind, side: u.side, spd: Math.round(u.base.spd * 10) / 10, hp: u.hp, maxHp: u.maxHp, av: u.av, element: u.elem } })
     }
   }
   unregisterUnit(id: string): void {
@@ -840,9 +859,26 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     return this.lastHitTarget
   }
 
-  /** §P5b Cerydra Coup de Main: execute the already-decided action as a free follow-up copy.
-   *  Gets its own action/ability identity and does not pay SP (the original Extra Turn still does).
-   *  A carrier runtime flag prevents the copy from being re-hijacked by Coup de Main. */
+  /** Coup de Main original: the carrier's skill resolves FIRST and pays no SP/resource cost.
+   *  The free copy is launched afterwards by `performActionCopy`, and that copy pays. */
+  performCoupOriginal(u: Unit, action: Action): void {
+    if (u.dead) return
+    const kit = this.kits.get(u.kitId!)
+    if (!kit) return
+    const ctx = this.rt(u)
+    const prev = ctx.coupOriginal === true
+    ctx.coupOriginal = true
+    this.freeActionDepth++
+    try {
+      this.performAbility(kit, u, action, ctx)
+      if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
+    } finally {
+      this.freeActionDepth--
+      ctx.coupOriginal = prev
+    }
+  }
+
+  /** Coup de Main copy: its own `coupDeMain` card AFTER the original; it pays resources. */
   performActionCopy(u: Unit, action: Action, label = 'Coup de Main'): void {
     if (u.dead) return
     const kit = this.kits.get(u.kitId!)
@@ -850,20 +886,20 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     const ctx = this.rt(u)
     const prevCopy = ctx.coupCopyAction === true
     const parentActionId = this.logger.getActionContext()?.combatActionId
+    const copiedName = action.abilityName ?? abilityDisplayName(u.kitId!, action.kind) ?? label
     this.logger.startFollowUpAttack(parentActionId, {
       source: u.name,
       sourceId: u.id,
-      abilityName: label,
+      abilityName: copiedName,
+      category: 'coupDeMain',
       provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name },
     })
     ctx.coupCopyAction = true
-    this.freeActionDepth++
     try {
       this.newAttack()
       this.performAbility(kit, u, action, ctx)
       if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
     } finally {
-      this.freeActionDepth--
       ctx.coupCopyAction = prevCopy
       this.logger.endFollowUpAttack()
     }
@@ -888,29 +924,35 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       const parentActionId = this.logger.getActionContext()?.combatActionId
       const ids = this.logger.nextActionIds('extraTurn', parentActionId)
       const actionId = this.logger.beginAction()
+      // The card is the ORIGINAL copied ability, not a generic "Re-issued Action"/"Attack".
+      const name = action.abilityName ?? 'Re-issued Action'
       this.logger.pushActionContext({
         combatActionId: ids.combatActionId,
         attackId: ids.attackId,
         actionId,
         actionCategory: 'extraTurn',
         parentActionId: ids.parentActionId,
-        provenance: { sourceKind: 'ability', abilityName: 'Re-issued Action', triggeredByUnitId: u.id, triggeredByUnitName: u.name },
+        provenance: { sourceKind: 'ability', abilityName: name, triggeredByUnitId: u.id, triggeredByUnitName: u.name },
         source: u.name,
         sourceId: u.id,
-        abilityName: 'Re-issued Action',
+        abilityName: name,
       })
       pushed = true
-      this.logger.emit({ type: 'EXTRA_TURN', target: u.name, targetId: u.id, sourceId: u.id, payload: { extra: true, ability: 'Re-issued Action' } })
+      this.logger.emit({ type: 'ACTION_START', source: u.name, sourceId: u.id, actionId, payload: { action: name, actionKind: 'extraTurn', extra: true, reissued: true } })
+      this.logger.emit({ type: 'EXTRA_TURN', target: u.name, targetId: u.id, sourceId: u.id, payload: { extra: true, ability: name } })
       this.logger.emit({
         type: 'ABILITY_USED', source: u.name, sourceId: u.id,
-        payload: { action: action.kind, actionKind: action.kind, extra: true, reissued: true },
+        payload: { action: name, actionKind: 'extraTurn', extra: true, reissued: true },
       })
 
       this.newAttack()
       this.performAbility(kit, u, action, ctx)
       if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
     } finally {
-      if (pushed) this.logger.popActionContext()
+      if (pushed) {
+        this.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: action.abilityName ?? 'Re-issued Action' } })
+        this.logger.popActionContext()
+      }
       ctx.extraRelease = prevExtraRelease
     }
     if (!u.dead) this.fireAllyMemospriteAct(u)
@@ -1116,14 +1158,14 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   /** kits call this when their current skill/ult targets ally/allies; fires the target's gear onAllyAbility */
   markAlliedTarget(t: Unit | 'team'): void {
     this.lastAbilityTarget = t
-    const caster = this.currentActor
+    const caster = this.currentActor ?? this.techniqueCaster
     if (!caster) return
     if (t === 'team') {
-      for (const a of this.allies('ally')) if (a.kind === 'char') this.events.fireAllyTargeted(a, caster)
+      for (const a of this.allies('ally')) if (a.kind === 'char') this.events.fireAllyTargeted(a, caster, false)
       return
     }
     this.gearMap.get(t.id)?.relicSets4?.forEach(s => s.onAllyAbility?.(this, t, caster))
-    this.events.fireAllyTargeted(t, caster)
+    this.events.fireAllyTargeted(t, caster, true)
   }
 
   enemyTurn(e: Unit, tc: number): void { this.turns.enemyTurn(e, tc) }

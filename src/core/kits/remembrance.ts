@@ -2003,7 +2003,13 @@ function gainStory(sim: SimApi, owner: Unit): void {
   if ((rt.cyStory as number) >= 3) {
     rt.cyStory = 0
     const demi = demiurgeOf(sim, owner)
-    if (demi) { demiAct(sim, demi); sim.log('Demiurge Story full → extra turn + auto Minuet') }
+    // 1141526: the Story-fueled extra turn "automatically uses Minuet of Blooms and Plumes" —
+    // it must not spend the turn on This Ode.
+    if (demi) {
+      rt.cyDemiMinuet = true
+      sim.log('Demiurge Story full → extra turn + auto Minuet')
+      demiAct(sim, demi)
+    }
   }
 }
 
@@ -2067,6 +2073,8 @@ function odeTargetScore(sim: SimApi, a: Unit, applied: Set<string>): number {
   const ode = a.kitId ? ODE_BY_KIT[a.kitId] : undefined
   let s = eff(a).atk / 1000
   if (ode) s += ode.long ? 13 : 5
+  // Ode to Worldbearing is Phainon-specific and feeds his transformation: apply it first.
+  if (a.kitId === 'phainon') s += 20
   if (applied.has(a.id)) s -= 30
   if (ODE_DAMAGE_PATHS.has(a.base.path ?? '')) s += 2
   return s
@@ -2084,26 +2092,43 @@ function demiurgeTurn(sim: SimApi, demi: Unit): void {
   const enemies = sim.livingEnemiesOf(owner)
   if (!enemies.length) return
 
-  // First Demiurge act: "This Ode, to All Lives" — buff strongest ally (dmgAll, 2 turns).
-  if (rt.cyFirstOde !== true) {
-    rt.cyFirstOde = true
-    const allies = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== owner.id)
-    if (allies.length) {
-      const applied = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
-      const target = allies.reduce((m, a) => (odeTargetScore(sim, a, applied) > odeTargetScore(sim, m, applied) ? a : m), allies[0])
+  // "This Ode, to All Lives": buff first, damage later. Every Demiurge turn applies the
+  // next ally's Ode until all living allies carry theirs, then Minuet/Ode to Ego starts.
+  // The Story-triggered extra turn is the exception: it auto-casts Minuet.
+  const minuetOnly = rt.cyDemiMinuet === true
+  rt.cyDemiMinuet = false
+  if (!minuetOnly) {
+    // While Khaslana owns the field the other chars are hidden (including Phainon, whose
+    // own `departedFlag` is false): do not waste an Ode on an off-field target.
+    const anyTransformed = sim.units().some(v => v.side === 'ally' && v.kind === 'transformed' && !v.dead)
+    const allies = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== owner.id && !a.departedFlag && !anyTransformed)
+    const odeSet = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
+    rt.cyOdeSet = odeSet
+    const pending = allies.filter(a => !odeSet.has(a.id))
+    if (pending.length) {
+      const target = pending.reduce((m, a) => (odeTargetScore(sim, a, odeSet) > odeTargetScore(sim, m, odeSet) ? a : m), pending[0])
       const mods: Array<{ stat: 'dmgAll'; value: number }> = [{ stat: 'dmgAll', value: mult('cyrene', 'mem_skill_en_a2', lv.skill) }]
-      const turns = mult('cyrene', 'mem_skill_en_a3', lv.skill)
+      const long = target.kitId ? ODE_BY_KIT[target.kitId]?.long === true : false
+      const turns = long ? Infinity : mult('cyrene', 'mem_skill_en_a3', lv.skill)
       const odeName = (target.kitId && ODE_BY_KIT[target.kitId]?.name) ?? 'This Ode, to All Lives'
-      sim.addBuff(target, { id: 'cy_ode', name: odeName, mods, turns })
-      // canon: buff also applies to the target's memosprite
-      for (const s of sim.allies('ally')) if (s.kind === 'summon' && sim.rt(s).ownerId === target.id) sim.addBuff(s, { id: 'cy_ode', name: odeName, mods, turns })
-      const odeSet = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
-      rt.cyOdeSet = odeSet
-      odeSet.add(target.id)
-      sim.log(`-- Demiurge casts ${odeName} on ${target.name} (+${(mods[0].value * 100).toFixed(0)}% DMG, ${turns} turns)`)
-    } else sim.log('-- Demiurge: no ally for This Ode')
-    return
+      // Separate action card: Ultimate → state → buff application (the Ode is its own cast).
+      sim.logger.turnStart(demi.name, 'ability', { extra: true, abilityName: `This Ode: ${odeName}`, owner: owner.name, ownerId: owner.id }, demi.id)
+      try {
+        sim.addBuff(target, { id: 'cy_ode', name: odeName, mods, turns })
+        // canon: buff also applies to the target's memosprite
+        for (const s of sim.allies('ally')) if (s.kind === 'summon' && sim.rt(s).ownerId === target.id) sim.addBuff(s, { id: 'cy_ode', name: odeName, mods, turns })
+        odeSet.add(target.id)
+        sim.notifyOdeApplied(target, odeName)
+        sim.log(`-- Demiurge casts ${odeName} (Support) on ${target.name} (+${(mods[0].value * 100).toFixed(0)}% DMG, ${turns === Infinity ? 'entire battle' : `${turns} turns`})`)
+      } finally {
+        sim.logger.turnEnd(demi.name, 'ability', demi.id)
+      }
+    } else if (allies.length === 0) {
+      sim.log('-- Demiurge: no ally for This Ode')
+    }
+    if (pending.length) return
   }
+  rt.cyFirstOde = true
 
   // Minuet of Blooms and Plumes + Ode to Ego. 1141526: "For every 1 different teammate (excluding
   // Demiurge) from whom Cyrene has gained 'Recollection', additionally deals 1 instance" — Recollection
@@ -2209,10 +2234,18 @@ export const cyreneKit: KitDef = {
     a3Gate(sim, u)
     applyFuture(sim, u)
   },
+  allowSecondUlt(sim, u) {
+    const rt = sim.rt(u) as { cyReunionReady?: boolean }
+    // Verse ◦ Vow ∞ notes: after the cast Cyrene keeps >=12 Recollection and may use
+    // Reunion at First Sight once in that same turn. Only a Verse cast arms it, and
+    // the Reunion use consumes the flag (otherwise every later turn would double-cast).
+    return u.kind === 'char' && rt.cyReunionReady === true
+  },
   decide(sim, u, ctx) {
     if (u.kind === 'summon') return { kind: 'basic' }
-    const rt = sim.rt(u) as { cyRipples?: boolean; cyRec?: number }
+    const rt = sim.rt(u) as { cyRipples?: boolean; cyRec?: number; cyReunionReady?: boolean }
     const rec = (rt.cyRec as number) ?? 0
+    if (rt.cyReunionReady === true && rec >= ULT_COST) return { kind: 'ult' } // Reunion right after Verse
     if (rt.cyRipples === true) return { kind: rec >= ULT_COST ? 'ult' : 'basic' } // Reunion at First Sight
     // Партнёрский буфф выдаёт УЛЬТА (Verse ◦ Vow ∞), не навык, поэтому буфф-first = дойти до ульты:
     // ульта стоит первым, а навык (3 Recollection, свой урон 0) и так предпочитается базовому
@@ -2235,6 +2268,7 @@ export const cyreneKit: KitDef = {
         // Reunion at First Sight — Ripples-state ult, drains 12, Demiurge extra turn + Story.
         if (rec < ULT_COST) return
         rt.cyRec = rec - ULT_COST
+        rt.cyReunionReady = false
         ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
         const demi = demiurgeOf(sim, u)
         if (demi) demiAct(sim, demi)
@@ -2248,6 +2282,7 @@ export const cyreneKit: KitDef = {
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       rt.cyVerseUsed = true
       rt.cyRipples = true
+      rt.cyReunionReady = true
       rt.cyZone = Infinity
       const demi = summonDemi(sim, u, ctx)
       const cr = mult('cyrene', 'ult_a3', lv.ult)
@@ -2262,6 +2297,14 @@ export const cyreneKit: KitDef = {
       // gate is the sim's own auto-ult readiness (energy == max), so an ally at 0 Energy is skipped.
       sim.announceState(u, 'Ripples of Past Reverie', true)
       sim.log(`${u.name} Ultimate: Ripples of Past Reverie (CRIT +${(cr * 100).toFixed(1)}%, Zone permanent); activates all teammates' Ultimates`)
+      for (const a of sim.allies('ally')) {
+        if (a === u || a.kind !== 'char' || a.dead) continue
+        // Entering Ripples fills every teammate's Energy bar before their Ultimate is activated.
+        if (a.maxEnergy > 0 && a.energy < a.maxEnergy) {
+          sim.gainEnergy(a, a.maxEnergy - a.energy)
+          sim.log(`${a.name}: Energy set to max (${a.energy}/${a.maxEnergy}) by Ripples of Past Reverie`)
+        }
+      }
       for (const a of sim.allies('ally')) {
         if (a === u || a.kind !== 'char' || a.dead) continue
         if (sim.activateAllyUlt(a)) sim.log(`${a.name} activates Ultimate from Verse ◦ Vow ∞`)
@@ -2584,7 +2627,7 @@ export const trailblazerRemembranceKit: KitDef = {
         sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult('trailblazer_remembrance', 'basic_en', lv.basic), toughDmg: 5, label: 'Script Tomorrow (TB)' })
         sim.hit(mem, e, { type: 'basic', elem: 'Ice', mult: mult('trailblazer_remembrance', 'basic_en_a2', lv.basic), toughDmg: 5, label: 'Script Tomorrow (Mem)' })
       }
-      addMemCharge(sim, u, mult('trailblazer_remembrance', 'basic_en_a3', 1) * 100, mem)
+      addMemCharge(sim, u, mult('trailblazer_remembrance', 'basic_en_a3', lv.basic) * 100, mem)
       return
     }
 

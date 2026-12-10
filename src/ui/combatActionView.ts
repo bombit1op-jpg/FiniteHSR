@@ -15,7 +15,7 @@ import { abilityName as abilityDisplayName } from '../core/abilityNames'
 import { ELATION_PARTICIPANTS, elationParticipantId, elationParticipantSkill } from '../core/elation'
 
 export type CombatActionCategory =
-  | 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate'
+  | 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'coupDeMain'
   | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'state' | 'system'
 
 export type CombatActionTag = Exclude<CombatActionCategory, 'system'>
@@ -827,12 +827,13 @@ function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; s
     ?? events.find(e => typeof e.payload.actionKind === 'string')?.payload.actionKind as string | undefined
   if (explicit) {
     if (explicit === 'followUpAttack') return 'bonusAttack'
+    if (explicit === 'coupDeMain') return 'coupDeMain'
     if (explicit === 'attack' && sourceUnit?.side === 'enemy') return 'enemyAttack'
     // An ally "attack" action is only an attack when it actually contains attack events;
     // a buff/heal Skill otherwise falls through to `effect`.
     if (explicit !== 'attack' && (explicit === 'extraTurn' || explicit === 'ultimate' || explicit === 'bonusAttack' ||
-        explicit === 'enemyAttack' || explicit === 'technique' || explicit === 'summon' || explicit === 'timer' ||
-        explicit === 'effect' || explicit === 'system')) return explicit
+        explicit === 'coupDeMain' || explicit === 'enemyAttack' || explicit === 'technique' || explicit === 'summon' ||
+        explicit === 'timer' || explicit === 'effect' || explicit === 'system')) return explicit
   }
 
   if (events.some(e => e.type === 'TECHNIQUE_APPLIED')) return 'technique'
@@ -853,7 +854,7 @@ function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; s
 
 const TAG_ORDER: CombatActionTag[] = [
   'aha', 'elationSkill', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
-  'bonusAttack', 'counter', 'dot', 'breakRestore', 'summon', 'timer',
+  'bonusAttack', 'coupDeMain', 'counter', 'dot', 'breakRestore', 'summon', 'timer',
 ]
 
 function categorizeTags(
@@ -875,6 +876,7 @@ function categorizeTags(
     e.actionCategory === 'followUpAttack' ||
     e.payload.actionKind === 'followUpAttack' ||
     (Array.isArray(e.payload.tags) && e.payload.tags.includes('fua')))
+  const coupCopy = events.some(e => e.payload.actionKind === 'coupDeMain' || e.payload.coupCopy === true)
   const counter = events.some(e =>
     e.payload.counter === true || e.payload.counterAttack === true || e.payload.isCounter === true) ||
     /counter(?:attack)?/.test(text)
@@ -899,7 +901,9 @@ function categorizeTags(
   if (hasRealAttack && category !== 'enemyAttack') tags.add('attack')
   if (aha) tags.add('aha')
   if (elationSkill) tags.add('elationSkill')
-  if (followUp) tags.add('bonusAttack')
+  // A copied ability is not a Follow-Up Attack even when the copied hits are FUA-typed.
+  if (followUp && category !== 'coupDeMain') tags.add('bonusAttack')
+  if (coupCopy) tags.add('coupDeMain')
   if (counter) tags.add('counter')
   if (dot) tags.add('dot')
   if (breakRestore) tags.add('breakRestore')

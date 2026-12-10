@@ -2,6 +2,258 @@
 > Gap closure pass 2026-12-03: per-character `Remaining gap` lines below are historical.
 > See `### Gap closure pass` near the end for current status.
 
+## 2026-12-10 — Elation / Remembrance deep recheck (C64, C69, C71, C74, C76-C79, C81, C82, C87, C88, C95-C98)
+
+Scope: every Elation and Remembrance kit plus the Remembrance Trailblazer variants, re-read
+against `hsr-data/characters.json` skills, ranks and bonus abilities.
+
+### Engine bugs fixed
+
+- **Elation Skill used the wrong ability level.** `greatEncore` (Sparxie),
+  `yaoElationSkill`, the TB Elation `elationSkill`, and Pearl's `onAhaInstant`
+  read `skill`/`talent` instead of `lv.el_skill`. Raw E3/E5 bump only the Elation
+  Skill, so every damage number after E3 was low (and Pearl's E3 number was high).
+  All four now use `lv.el_skill ?? lv.skill`.
+- **Cyrene's same-turn follow-up was unbounded.** `allowSecondUlt` stayed true while
+  Ripples had 12+ Recollection, so the turn-start and action Ultimates could both
+  fire every turn. It is now armed only by the Verse ◦ Vow ∞ cast and cleared by the
+  Reunion at First Sight cast; the regression asserts exactly one extra Ult.
+- **Pearl Talent mitigation was hard-coded `30%`.** It now reads
+  `talent_a4` (`30%` at L10, `37.5%` at L15). A2's per-ally-turn CB gain now stops
+  at the raw 50-point budget and resets on Pearl's turn. A3 Aesthetic Firewall
+  re-arms on Pearl's next Ultimate.
+- **Aventurine • Waveflair A2 did not stack.** "Can trigger up to 6 times" now uses
+  `maxStacks: 6` on the team CRIT DMG buff instead of refreshing one +48% copy.
+- **Trailblazer (Remembrance) Enhanced Basic charge** used level 1 instead of the
+  current Basic ATK level.
+
+### Evidence
+
+- `tests/regression/pearl.ts` 11/11 adds the A2 50-CB cap and A3 re-arm.
+- `tests/regression/ally-mechanics-reaudit.ts` adds the Waveflair A2 stacking case.
+- `tests/regression/cyrene.ts` 5/5 asserts the immediate Reunion and the single
+  same-turn follow-up.
+- `npm run verify -- <kit>` passes for sparxie, yao_guang, pearl, evanescia,
+  silver_wolf_lv999, aventurine_waveflair, trailblazer_elation, aglaea, castorice,
+  hyacine, evernight, cyrene, robin_summeretto, trailblazer_remembrance.
+  Goldens were re-recorded for the kits whose Elation Skill level changed and for
+  Cyrene's Reunion; the affected requirement numbers were updated to the raw-correct
+  values.
+
+### Checked in the follow-up pass (2026-12-10)
+
+- **Yao Guang SP-spent Great Boon**: `ResourceSystem.spend` / `spendEquivalentSp`
+  now stamp the current `combatActionId`; `sim.spentSpThisAction()` drives the second
+  Great Boon proc. A real SP-spending attack procs twice, a free Skill once, a Basic
+  once. `yao_guang.ts` 14/14.
+- **Yao Guang E1 Elation-only DEF ignore**: new `defIgnoreElation` stat, applied only
+  by `dealElationDamage`. E1 no longer boosts Basic/Skill physical damage; the
+  requirement asserts the Elation-only stat.
+- **Yao Guang Basic ATK had no SP gain**: the Basic branch only granted Energy, so the
+  card's `ОД` never moved. It now regenerates 1 SP like every Basic ATK. `yao_guang.ts`
+  15/15; yao_guang goldens re-recorded.
+- **Support damage is not a joint attack**: Sparxie's card showed `Sparxie + Pearl`
+  because Pearl's Deep Learning hits appear inside the action. The combat-log header
+  now always names the turn owner; the damage split still shows `(Pearl)` separately.
+  No core change: the extra damage is legitimate, only the title was wrong.
+- **Crowd-Control immunity**: `DotSystem.apply` now rejects Freeze/Imprisonment/
+  Entanglement for any unit at `controlRes >= 1`, whichever path applies the CC.
+  `phainon.ts` asserts Khaslana blocks a directly applied Freeze while a normal ally
+  still receives it.
+- **Silver Wolf LV.999 Enhanced Basic**: the 336% ATK total is now 100 real bounces
+  (34 + 34 + 32, each on its own random enemy) and the Final Hit is split evenly
+  across all enemies. `silverwolf_lv999.ts` 5/5 asserts 100 bounce hits and one
+  final hit per enemy.
+
+### Remaining gaps
+
+- Sparxie's livestream exit / per-Engagement-Farming SP policy is unchanged.
+- Silver Wolf LV.999 does not yet re-implant Absolute Weakness for enemies that enter
+  after a wave start.
+
+## 2026-12-10 — Khaslana extra-turn countdown (Phainon 140803/140805)
+
+Raw 140803: "Khaslana does not enter his own turn, but has 8 Khaslana's extra turns,
+with a SPD set at 60% of Khaslana's base SPD. When the last of Khaslana's extra turns
+starts, immediately launches a final hit..." E1 raises the inheritance ratio to 66%
+plus 1.5% per kill; E2's Verdict adds one more extra turn.
+
+### Engine fix
+
+- Extra-turn SPD reads Phainon's **base** SPD × the E1 ratio, not the live in-combat
+  SPD. At the reported signature build (base 106, E0) that is 63.6 SPD, so the whole
+  stance window is `10000 / 63.6 = 157.23 AV`.
+- The 8 extra turns are distributed **inside that one window**, not one per window:
+  the first action is immediate at the Ultimate's AV, later actions land
+  `157.23 / 8 = 19.654 AV` apart. The kit sets `avDivisor = 8` and `endTick`
+  re-schedules the transformed unit at `baseAv / 8`.
+- Each action is logged as an extra turn (`EXTRA_TURN`, `ACTION_START.extra = true`),
+  so Khaslana never takes a normal `[Атака]` turn.
+- The 8th extra turn starts with the final hit (960% ATK at L10, evenly split), then
+  `clearTerritory` ends the stance.
+- E1 raises the ratio (66% + 1.5% per kill → shorter window and shorter per-action
+  AV); E2's Verdict extra turn adds one more action at the same interval.
+- Soulscorch resolves every enemy's turn synchronously when the Edict is cast.
+  Khaslana is targetable while transformed (the old resolver excluded
+  `kind:'transformed'`, so enemies had zero targets and their turns were skipped).
+  The Counter waits until every advanced enemy has acted; an enemy that dies counts
+  as finished. A summon/countdown owned by a departed character (DHPT's Souldragon)
+  is off the order and cannot act before Khaslana.
+- The lethal final-hit reduction keeps working.
+
+### Evidence
+
+- `tests/regression/phainon.ts` 26/26 adds: SPD = 60% of base, exactly 8
+  `EXTRA_TURN` events, zero non-extra `ACTION_START` turns, one final hit on the 8th.
+- Probe at base 106: 63.6 SPD, 157.23 AV window, actions at 19.65/39.31/.../157.23,
+  final hit on 157.23.
+- `npm run verify -- phainon` 41/41; phainon goldens re-recorded for the new
+  fractional SPD and 8-in-window spacing. `khaslana.ts` 4/4.
+
+### Remaining gaps
+
+- The multi-wave Khaslana matrix (wave clears mid-window, re-transform while the
+  window is live) is still broader than the regression.
+
+## 2026-12-10 — Phainon Coreflame sources + Cyrene Ode to Worldbearing
+
+### Coreflame
+
+- Pyric Corpus now counts only **single-target** ally abilities (`markAlliedTarget`
+  carries a `single` flag; `team` buffs no longer feed Coreflame).
+- DHPT's Bondmate designation (`designateBondmate`) now calls the ally-target hook,
+  so both its Skill and Technique grant +1 Coreflame when Phainon is chosen.
+- Cerydra's Technique now has a caster during pre-combat (`techniqueCaster`) without
+  changing `currentActor`, so `applyMerit` reaches Phainon's hook while technique
+  event attribution stays identical.
+- `gainEnergyFlat` now fires `onEnergyRegenReceived` for Energy-less kits, so trace
+  / light-cone / technique Energy Regeneration from a teammate grants +1 Coreflame.
+- `gainCoreflame` never clamps down; the Ode can push the pool to 18 (6 excess).
+
+### Ode to Worldbearing (Cyrene)
+
+- Demiurge now prioritises applying "This Ode" to every living ally before starting
+  Minuet/Ode to Ego damage. Phainon is scored first (the Ode is Phainon-specific);
+  the buff/log names the concrete Ode (`Ode to Worldbearing (Support)`), and long
+  Odes are permanent (`Infinity`) per "effective for the entire battle".
+- Entering Ripples now fills every living teammate's Energy bar to its maximum before
+  activating their Ultimates (a 0-Energy teammate still casts).
+- The combat log separates the verse Ultimate, the Ripples state entry and the Ode
+  buff application into three action cards (`This Ode: <name>` is its own card).
+- Applying Ode to Worldbearing to Phainon gives +6 Coreflame and sets
+  `eternalIgnition`.
+- On transform: excess Coreflame above 12 gives Khaslana +12% CRIT DMG per point
+  (cap +72%); Eternal Ignition gives +16% CRIT Rate for the battle.
+- With Eternal Ignition, depleted extra turns refresh to 8 and grant +4 Scourge
+  instead of ending the stance. Every extra turn starts with 15% current-HP cost,
+  and every Khaslana attack adds 5×10%-ATK Fire Additional DMG to random enemies.
+
+### Evidence
+
+- `tests/regression/coreflame.ts` 7/7: Cerydra/DHPT Skill+Technique, team-buff
+  exclusion, teammate/own flat Energy Regeneration.
+- `tests/regression/ode.ts` 12/12: Ode priority/name, +6 Coreflame, Eternal
+  Ignition, +72% CRIT DMG, +16% CRIT Rate, 15% HP cost, 5 Fire AD, refresh/+4
+  Scourge.
+- Full suite 4279 cases, 2 unexpected (missing `reference/total_guide.txt`), 115 known.
+
+### Buff inheritance into Khaslana
+
+- On transformation Khaslana now inherits every non-debuff buff Phainon had. Stat
+  mods already baked into the mirrored base/crit (`atkPct/flat`, `defPct/flat`,
+  `hpPct/flat`, `spdPct/flat`, `critRate`, `critDmg`) are stripped, so ATK/CRIT are
+  not double-counted; the rest (DMG%, RES PEN, Elation, shields, …) carries over.
+- Inherited buffs get `turns: Infinity`, so Khaslana's turns never tick them down.
+- `phainon.ts` 29/29 asserts the inherited buff keeps its dmgAll mod, stays after
+  three end-ticks, and that an ATK% buff is not copied.
+
+### Military Merit display / icons
+
+- Added a visible `cerydra_merit` buff on the carrier named "Military Merit",
+  `turns: Infinity`, with `stacks` equal to Cerydra's Charge (refresh on every
+  Charge change / Peerage revert). It now renders as a stacked buff chip and uses
+  the committed `/icons/buffs/Military Merit.png`.
+- Buff/effect icons now always resolve to an image: the generic Buff/Shield/DoT PNG
+  is the fallback, and small (<=32px) effect icons load eagerly instead of lazy so
+  scroll cards cannot leave them blank. `cerydra.ts` 32/32 asserts the buff + stacks.
+
+### Transformation Ultimate
+
+- Phainon's Ultimate `perform` fell through into the Basic branch after transforming,
+  so the ult card also contained Stride to Deliverance. Added the missing `return`;
+  the TurnManager also aborts the rest of a normal turn when an Ultimate departs the
+  caster. `phainon.ts` 30/30 asserts zero Stride hits in the transformation turn.
+
+### Enemy field cap
+
+- Aurumaton Gatekeeper's Sanction summon used `livingEnemiesOf(self)`, which flips to
+  the opposite side for an enemy, so the 5-unit cap never applied. Because the newly
+  spawned Dragonfish can die inside the same multi-hit action, a living-count check
+  still respawned them and the action card listed 6+. The Talent now spawns its two
+  Dragonfish exactly once per battle (`sanctionSummoned`), keeps the 5-unit field cap
+  and uses a unique `#seq` name. `field-cap.ts` 4/4.
+
+### Coup de Main integration
+
+- Added a regression that goes through `sim.performAbility` (not only a direct
+  `onBeforeAction` call): the copy resolves and the original is re-issued as an
+  Extra Turn. `cerydra.ts` 30/30.
+- Cerydra now resolves the Peerage carrier through the transformed owner id, and
+  Khaslana's extra-turn skills route through `sim.tryBeforeAction`, so Coup de Main
+  also duplicates Khaslana's Soulscorch/Verdict skills while the stance is active.
+- The Coup card now uses the **copied ability name** and its own `coupDeMain`
+  category/tag (`Coup de Main`), not `followUpAttack`/bonus-attack. The original is
+  still re-issued as an Extra Turn. `cerydra.ts` 33/33.
+- E2's Verdict 4+ Scourge extra turn now advances the next Khaslana turn to the same
+  AV (`pendingAdvancePct = 1`), i.e. an immediate extra action, instead of merely
+  adding a future turn to the countdown.
+- Cerydra's Peerage follow-up card is now category `extraTurn` (Доп.Ход), not
+  bonus-attack.
+- Khaslana's extra-turn cards get their concrete ability name before the action
+  starts (`summonActionName`): Creation: Bloodthorn Ferry, Calamity: Soulscorch
+  Edict, Foundation: Stardeath Verdict, Final: Let There Be Light. Buff-only Edict
+  no longer shows a generic "ability" title.
+- Coup de Main order is now **original first, then the paid copy** (user-specified,
+  and both cards are visible): the carrier's own skill card resolves with no
+  SP/resource spend, then the copy resolves on its own `coupDeMain` card with
+  Cerydra's bonuses and pays the cost. The earlier "copy first, original as a
+  re-issued Extra Turn" model produced an empty carrier card and is removed.
+- A Coup-de-Main free original does not spend resources: Verdict reads the Scourge
+  pool without zeroing it (and does not grant E2's extra turn) while `coupOriginal`
+  is set; Bloodthorn does not bank its +2. The copy zeroes the pool and grants the
+  E2 extra turn. `phainon.ts` 38/38 asserts two separate Verdict cards.
+- `action-deferral.ts` 9/9 covers the order, single SP payment and flag cleanup.
+
+### Cyrene Odes beyond Worldbearing, Anaxa Talent naming (2026-12-10)
+
+- `This Ode, to All Lives` used to hand out a bare `dmgAll` buff for every ally;
+  only Ode to Worldbearing had a real effect. Added:
+  - **Ode to Reason (Anaxa)**: +1 SP for the team, Anaxa acts immediately
+    (`immediateAction`), Skill gets +3 DMG instances for 1 turn, and the next
+    Basic/Skill grants **True Knowledge** (Erudition ATK% + Skill DMG% for 1 turn).
+  - **Ode to Earth (DHPT)**: Bondmate +X% DMG while the Ode is held, Souldragon
+    advances 100%, its next 3 attacks add Bondmate-type Additional DMG
+    (`#4% × Bondmate's Shield Effect`), and the next Souldragon action is
+    Ultimate-enhanced (150% shield) **without** consuming `dhEnh`.
+  - **Ode to Law (Cerydra)**: Military Merit holder +X% CRIT DMG; after Coup de
+    Main ends Cerydra gains +1 Charge.
+  `ode.ts` 23/23.
+- Ode to Ego: the Story-fueled Demiurge extra turn now **auto-casts Minuet**; it
+  no longer spends the turn on another `This Ode` (`cyDemiMinuet`).
+- Anaxa Talent additional Skill: the extra-turn card now carries the Skill name
+  (`Fractal, Exiles Fallacy`) instead of the Basic the SP check would pick, and a
+  Cerydra Coup copy no longer chains the Talent (raw: the additional Skill cannot
+  trigger the effect again). `anaxa.ts` 3/3.
+- Still unimplemented Odes: Genesis, Romance, Passage, Strife, Life and Death,
+  Sky, Trickery, Ocean, Time — they apply only the shared `dmgAll` buff.
+
+### Remaining gaps
+
+- Cyrene's auto Ode target is still a heuristic (Phainon first, then long Ode/ATK);
+  a full per-team carrier policy is not modelled.
+- Ode effects exist for Worldbearing, Reason, Earth, Law; the other Chrysos Odes
+  still need their raw mechanics.
+
 ## C01 — March 7th (Preservation/Ice) — verified 2026-12-02
 
 Raw sections: `hsr-data/characters.json` skills `100101`, `100102`, `100103`, `100104`,
@@ -3586,3 +3838,43 @@ Engine coverage is the five `trailblazer_*` kits. Regression:
   Skill; A3 +2 CB on the next Skill after an Elation Skill.
 - Fixed: the Ult ignored `action.targetId` and picked the first Elation ally;
   it now honors the selected ally. Added the missing CC dispel on the target.
+## C70 - Phainon post-audit rebuild - 2026-12-09
+
+Follow-up on the open "full raw rebuild" task for Khaslana.
+
+Engine: `src/core/kits/destruction.ts` (`phainonKit`). Verification:
+`phainon.ts` 20/20, `npm run verify -- phainon` 41/41 requirements PASS,
+phainon goldens re-recorded.
+
+### Fixed
+
+- Ruinous Irontomb now actually sets `departedFlag` on every other living
+  character teammate and restores only those allies when the transformation
+  ends. A teammate already Departed by its own kit is not overwritten.
+- Khaslana gains `controlRes: 1`, matching the raw "immune to Crowd Control
+  debuffs" clause.
+- Bide in Flames now uses the correct name/effect: +45% DMG for 4 turns when a
+  teammate heals or shields Phainon, at most once per turn. The old model added
+  it on every heal/shield and labelled it March to Oblivion.
+- Pyric Corpus now listens to teammate ability targeting (`onAllyTargeted`)
+  instead of treating heal/shield as the only targeting path.
+- Bide in Flames now covers its full raw text: the heal/shield +45% DMG buff
+  (once per turn) and the teammate Energy-Regeneration -> +1 Coreflame clause.
+  The first pass mistakenly removed the Coreflame clause from a partial raw copy.
+- Shine with Valor is now granted on every transformation exit, including the
+  killing-blow path. The duplicate end-of-turn grant was removed.
+
+- Khaslana now exposes `availableAbilities().mode = 'khaslana'` with its own
+  ability variant set, and the post-attack 20% Max-HP heal is applied by each
+  attack branch instead of once at the end of the extra turn. Final-hit healing
+  remains part of the killing-blow/final-turn path.
+
+### Remaining gaps
+
+- Full per-eidolon transformation matrix (E0/E1/E2/E4/E6, all three action
+  branches, multi-wave and lethal) is still broader than the current regression.
+- `sim.availableAbilities` is descriptive for Khaslana; the actual three-action
+  policy remains in `onSummonTurn` because the availability interface exposes
+  only basic/skill/ult, not a three-skill set.
+- Transformation triggered during an ally target's turn does not yet extend that
+  ally's buff durations by 1 turn or force the current turn to end.

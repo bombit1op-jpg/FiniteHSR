@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Pearl/ranks/1..6",
     "confidence": "verified",
-    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 increases Elation by 10/20/60% at >=2/3/4 Elation chars and grants a fatal-hit save - needs a second Elation ally, not present here (deviation); E2 Merrymakes allies Elation DMG +15% (pearl_e2 merrymake 0.15); E3 Ult Lv.+2/Basic Lv.+1/Elation Skill Lv.+1 raises Render the Great Wave 1.0 -> 1.1; E4 doubles the Elation Skill multiplier (Dissolve Reason into Elation 1594.3387 -> 3188.6773); E5 Skill/Talent Lv.+2/Elation Skill Lv.+1 raises it again 3188.6773 -> 3507.5451; E6 All-Type RES PEN +20% while in Deep Learning (pearl_e6 resPenAll 0.2) plus an extra Ice Elation hit (label \"Compute Life From One Shell (E6)\"). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
+    "note": "Cumulative ladder: rank E_n grants E_1..E_n. E1 increases Elation by 10/20/60% at >=2/3/4 Elation chars and grants a fatal-hit save - needs a second Elation ally, not present here (deviation); E2 Merrymakes allies Elation DMG +15% (pearl_e2 merrymake 0.15); E3 Ult Lv.+2/Basic Lv.+1/Elation Skill Lv.+1 raises Render the Great Wave 1.0 -> 1.1; E4 doubles the Elation Skill multiplier (Dissolve Reason into Elation 1674.0556 -> 3348.1112); E5 Skill/Talent Lv.+2/Elation Skill Lv.+1 raises it again 3188.6773 -> 3507.5451; E6 All-Type RES PEN +20% while in Deep Learning (pearl_e6 resPenAll 0.2) plus an extra Ice Elation hit (label \"Compute Life From One Shell (E6)\"). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
   },
   "fixtures": [
     {
@@ -437,7 +437,7 @@
           "label": "Dissolve Reason into Elation"
         },
         "field": "mult",
-        "value": 1594.3386668028425,
+        "value": 1674.0556001429845,
         "tol": 0.01,
         "pick": "first"
       }
@@ -476,7 +476,7 @@
           "label": "Dissolve Reason into Elation"
         },
         "field": "mult",
-        "value": 3188.677333605685,
+        "value": 3348.111200285969,
         "tol": 0.01,
         "pick": "first"
       }

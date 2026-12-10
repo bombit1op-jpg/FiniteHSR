@@ -1105,6 +1105,16 @@ interface PhainonRt extends KitRuntime {
   extraLeft?: number
   /** E1: enemies defeated this battle — SPD inheritance 66% +1.5% each, cap 84% */
   kills?: number
+  /** A2 Bide in Flames: one buff trigger per turn */
+  bideTurn?: number
+  /** allies hidden by the Ruinous Irontomb transformation, restored on exit */
+  departedAllies?: string[]
+  /** last extra turn: the action card is the final hit */
+  khFinal?: boolean
+  /** Cyrene's Ode to Worldbearing: transformation never ends, extra turns refresh */
+  eternalIgnition?: boolean
+  /** Eternal Ignition Additional DMG: once per attack identity */
+  eiSeq?: number
 }
 
 function khaslanaOf(sim: SimApi, u: Unit): Unit | undefined {
@@ -1117,6 +1127,62 @@ function refreshKhaslana(sim: SimApi, u: Unit, kh: Unit): void {
   kh.base.level = u.base.level
 }
 
+/** Stats already baked into Khaslana's mirrored base/crit (eff(Phainon) + critOwner). Copying
+ *  these again would double the stat, so only the non-stat part of each buff is inherited. */
+const KH_BAKED_STATS = new Set([
+  'atkPct', 'atkFlat', 'defPct', 'defFlat', 'hpPct', 'hpFlat', 'spdPct', 'spdFlat',
+  'critRate', 'critDmg',
+])
+
+/** Phainon's buffs persist into Khaslana and stop ticking (Infinity), per raw 140803/140805. */
+function inheritPhainonBuffs(sim: SimApi, owner: Unit, kh: Unit): void {
+  for (const b of owner.buffs) {
+    if (isDebuff(b)) continue
+    const mods = b.mods.filter(m => !KH_BAKED_STATS.has(m.stat)).map(m => ({ ...m }))
+    const shield = b.shield !== undefined && b.shield > 0 ? b.shield : undefined
+    if (mods.length === 0 && shield === undefined) continue
+    sim.addBuff(kh, {
+      ...b,
+      mods,
+      ...(shield !== undefined ? { shield } : {}),
+      turns: Infinity,
+    })
+  }
+}
+
+/** Action policy for one Khaslana extra turn (Scourge-spending Verdict first, then build/Edict). */
+function khaslanaActionName(sim: SimApi, owner: Unit, leftOverride?: number): { kind: 'basic' | 'skill'; name: string } {
+  const rt = gains(sim, owner)
+  if ((rt.scourge ?? 0) >= 4) return { kind: 'skill', name: 'Foundation: Stardeath Verdict' }
+  const left = leftOverride ?? rt.extraLeft ?? 0
+  if (left === EXTRA_TURNS - 1 || left % 2 === 1) return { kind: 'basic', name: 'Creation: Bloodthorn Ferry' }
+  return { kind: 'skill', name: 'Calamity: Soulscorch Edict' }
+}
+
+/** Resolve the named Khaslana ability (the extra-turn card carries the name). */
+function khaslanaResolve(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime, name: string): void {
+  const main = sim.livingEnemiesOf(owner)[0]
+  if (name === 'Foundation: Stardeath Verdict') verdict(sim, kh, owner, ctx)
+  else if (name === 'Calamity: Soulscorch Edict') soulscorch(sim, kh, owner, ctx)
+  else bloodthorn(sim, kh, owner, ctx, main)
+}
+
+/** Last extra turn: final hit. Without Ode to Worldbearing the stance ends; with Eternal
+ *  Ignition the 8 extra turns refresh and 4 Scourge are granted instead. */
+function khaslanaFinal(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
+  finalHit(sim, kh, owner, ctx)
+  const rt = gains(sim, owner)
+  if (rt.eternalIgnition === true) {
+    rt.extraLeft = EXTRA_TURNS
+    rt.scourge = Math.min(7, (rt.scourge ?? 0) + 4)
+    sim.log('Eternal Ignition: extra turns refreshed, +4 Scourge')
+    return
+  }
+  clearTerritory(sim, owner, ctx)
+  sim.unregisterUnit(kh.id)
+  sim.log('Khaslana transformation ends')
+}
+
 function gains(sim: SimApi, u: Unit): PhainonRt {
   const rt = sim.rt(u) as PhainonRt
   if (typeof rt.coreflame !== 'number') rt.coreflame = 0
@@ -1127,7 +1193,8 @@ function gainCoreflame(sim: SimApi, u: Unit, n: number, ctx: KitRuntime): void {
   const rt = gains(sim, u)
   const before = rt.coreflame!
   const cap = ((ctx.eidolon as number) ?? 0) >= 6 ? Infinity : COREFLAME_CAP + 3
-  rt.coreflame = Math.min(cap, before + n)
+  // Never clamp DOWN: Ode to Worldbearing can push Coreflame to 18 (6 excess for +72% CD).
+  rt.coreflame = Math.max(before, Math.min(cap, before + n))
   if (rt.coreflame !== before) sim.log(`Phainon: Coreflame ${before} → ${rt.coreflame}`)
   void ctx
 }
@@ -1153,15 +1220,25 @@ function clearTerritory(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.clearTerritory(`ph_territory:${u.id}`)
   rt.ssActive = false
   rt.ssAwaited = 0
+  rt.khFinal = false
   sim.removeBuff(u, 'ph_tatk')
   sim.removeBuff(u, 'ph_thp')
+  // Restore only the allies this transformation hid, not a teammate that was already
+  // Departed for its own kit (Moze).
+  for (const id of rt.departedAllies ?? []) {
+    const ally = sim.find(id)
+    if (ally && !ally.dead) ally.departedFlag = false
+  }
+  rt.departedAllies = []
   sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { state: 'Khaslana', active: false } })
-  // A1: transformation ends → +3 Coreflame; overflow returns as well.
+  // March to Oblivion: transformation ends → +3 Coreflame; overflow returns as well.
   gainCoreflame(sim, u, (rt.overflow ?? 0) + 3, ctx)
   rt.overflow = 0
+  // Shine with Valor: entering combat and ending transformation each grant +50% ATK.
+  atkSurge(sim, u)
   for (const a of sim.allies('ally')) {
     if (a.kind === 'char' && !a.dead)
-      sim.addBuff(a, { id: 'ph_end_spd', name: 'Shine with Valor', mods: [{ stat: 'spdPct', value: 0.15 }], turns: 1 })
+      sim.addBuff(a, { id: 'ph_end_spd', name: 'Khaslana departure SPD', mods: [{ stat: 'spdPct', value: 0.15 }], turns: 1 })
   }
 }
 
@@ -1177,10 +1254,12 @@ function atkSurge(sim: SimApi, u: Unit): void {
 function bloodthorn(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime, target: Unit): void {
   const lv = levelsOf(ctx)
   const rt = sim.rt(owner) as { scourge?: number }
-  rt.scourge = Math.min(7, (rt.scourge ?? 0) + 2)
+  // Coup's free ORIGINAL deals damage but does not bank Scourge; the paid copy grants +2.
+  if (sim.rt(kh).coupOriginal !== true) rt.scourge = Math.min(7, (rt.scourge ?? 0) + 2)
   sim.hitBlast(kh, target,
     { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic', lv.basic), toughDmg: 20, label: 'Bloodthorn Ferry (main)', split: [0.3, 0.7] },
     { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic_a2', lv.basic), toughDmg: 10, label: 'Bloodthorn Ferry (adj)' })
+  khaslanaHeal(sim, kh)
 }
 
 /** "Calamity: Soulscorch Edict" (140809): +Scourge per enemy +1 Soulscorch state. All enemies
@@ -1199,9 +1278,18 @@ function soulscorch(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   // while Soulscorch, Khaslana takes 75% reduced DMG
   sim.removeBuff(kh, 'ph_ss')
   sim.addBuff(kh, { id: 'ph_ss', name: 'Soulscorch Edict', mods: [{ stat: 'mitigation', value: 0.75 }], turns: Infinity })
-  // all living enemies immediately take action (Action Advance 100%, ignores Delay)
-  for (const e of sim.livingEnemiesOf(owner)) sim.immediateAction(e)
-  sim.log(`Khaslana: Soulscorch Edict (+${nEn} Scourge, ${rt.ssStacks} SS — enemies advance)`)
+  sim.log(`Khaslana: Soulscorch Edict (+${nEn} Scourge, ${rt.ssStacks} SS — enemies act)`)
+  // "causes all enemies to immediately take action": resolve their turns in sequence
+  // right here, then the deferred Counter fires at the end of the LAST enemy's turn.
+  const prevActor = sim.currentActor
+  try {
+    for (const e of [...sim.livingEnemiesOf(owner)]) {
+      if (e.dead) continue
+      sim.takeTurn(e)
+    }
+  } finally {
+    sim.currentActor = prevActor
+  }
 }
 
 /** The deferred Counter: Physical DMG to ALL enemies (mem_edict) + mem_edict_a2 instances of
@@ -1210,6 +1298,8 @@ function soulscorch(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
 function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   const rt = gains(sim, owner)
   if (!rt.ssActive) return
+  // The Counter resolves only after EVERY enemy advanced by the Edict has acted.
+  if ((rt.ssAwaited ?? 0) > 0) return
   const lv = levelsOf(ctx)
   const stacks = rt.ssStacks ?? 1
   const factor = 1 + SS_STACK_BOOST * stacks
@@ -1222,7 +1312,19 @@ function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime):
   rt.ssActive = false
   rt.ssAwaited = 0
   sim.removeBuff(kh, 'ph_ss')
+  khaslanaHeal(sim, kh)
   sim.log(`Khaslana: Soulscorch Counter (${stacks} SS ×${factor.toFixed(2)})`)
+}
+
+/** An enemy that was advanced by Soulscorch can no longer act: count it as finished. */
+function soulscorchEnemyGone(sim: SimApi, owner: Unit): void {
+  const rt = gains(sim, owner)
+  if (!rt.ssActive || (rt.ssAwaited ?? 0) <= 0) return
+  rt.ssAwaited = (rt.ssAwaited ?? 0) - 1
+  if (rt.ssAwaited <= 0) {
+    const kh = khaslanaOf(sim, owner)
+    if (kh) soulscorchCounter(sim, kh, owner, sim.rt(owner))
+  }
 }
 
 /** "Foundation: Stardeath Verdict": consume Scourge -> lots of hits + even AoE when >=4. */
@@ -1230,9 +1332,12 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const rt = gains(sim, owner)
+  // Coup's free ORIGINAL resolves first and does not consume Scourge; the Coup copy
+  // follows on its own card and pays the pool.
+  const freeOriginal = sim.rt(kh).coupOriginal === true
   for (const b of kh.buffs.filter(isDebuff)) sim.removeBuff(kh, b.id)
   const sc = Math.max(0, rt.scourge ?? 0)
-  rt.scourge = 0
+  if (!freeOriginal) rt.scourge = 0
   const per = mult('phainon', 'mem_verdict_a2', lv.skill)
   // Raw skill #5: the per-Scourge random-instance total is capped (11.7 / 0.45 = 26 at L10).
   const capMul = mult('phainon', 'mem_verdict', lv.skill) * 2.6
@@ -1244,10 +1349,12 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
     const em = mult('phainon', 'mem_verdict', lv.skill) / Math.max(1, targets.length)
     for (const e of targets)
       total += sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: em, toughDmg: 30, label: 'Stardeath Verdict (AoE)' })
-    if (eid >= 2) {
-      // E2: Verdict consuming 4+ Scourge grants 1 additional Khaslana extra turn.
+    if (eid >= 2 && !freeOriginal) {
+      // E2: Verdict consuming 4+ Scourge grants 1 additional Khaslana extra turn —
+      // an immediate one at this AV, not just one more turn in the countdown.
       rt.extraLeft = (rt.extraLeft ?? 0) + 1
-      sim.log('Khaslana E2: Verdict consumed 4+ Scourge → +1 extra turn')
+      sim.rt(kh).pendingAdvancePct = 1
+      sim.log('Khaslana E2: Verdict consumed 4+ Scourge → immediate extra turn')
     }
   }
   const targets = sim.livingEnemiesOf(owner)
@@ -1255,6 +1362,7 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
     const highest = targets.reduce((m, e) => e.hp > m.hp ? e : m)
     sim.trueDamage(kh, highest, Math.round(total * 0.36))
   }
+  khaslanaHeal(sim, kh)
   sim.log(`Khaslana: Stardeath Verdict (${sc} Scourge → ${instances} hits)`)
 }
 
@@ -1290,6 +1398,14 @@ function pyric(sim: SimApi, target: Unit, ctx: KitRuntime, byTeammate: boolean):
   }
 }
 
+/** Bide in Flames: once per turn when a teammate heals or shields Phainon. */
+function bideInFlames(sim: SimApi, target: Unit, ctx: KitRuntime): void {
+  const rt = gains(sim, target)
+  if (rt.bideTurn === sim.battleTurn) return
+  rt.bideTurn = sim.battleTurn
+  sim.addBuff(target, { id: 'ph_a2', name: 'Bide in Flames', mods: [{ stat: 'dmgAll', value: 0.45 }], turns: 4 })
+}
+
 export const phainonKit: KitDef = {
   id: 'phainon',
   name: 'Phainon',
@@ -1302,7 +1418,15 @@ export const phainonKit: KitDef = {
     return rt.coreflame! >= COREFLAME_CAP && !khaslanaOf(sim, u) && sim.livingEnemiesOf(u).length > 0
   } },
   ultConsumption: 'none',
-  ultResource: (sim, u) => ({ label: 'Coreflame', value: Math.round(gains(sim, u).coreflame ?? 0), max: COREFLAME_CAP }),
+  ultResource: (sim, u) => {
+    // Khaslana's active gauge is Scourge (stored on the Phainon owner runtime).
+    if (u.kind === 'transformed' && u.id.startsWith('kh_')) {
+      const owner = sim.find(String(sim.rt(u).ownerId ?? ''))
+      const scourge = owner ? (gains(sim, owner).scourge ?? 0) : 0
+      return { label: 'Scourge', value: Math.round(scourge), max: 7 }
+    }
+    return { label: 'Coreflame', value: Math.round(gains(sim, u).coreflame ?? 0), max: COREFLAME_CAP }
+  },
   base: { ...PROG.phainon.base, level: 80, critRate: 0.05, critDmg: 0.5 },
   // 140807 "Beginning of the End": allies +25 Energy and Phainon +2 Scourge +1 SP on entry, then
   // AoE 200% ATK Physical at the start of each wave. (Scourge is a Khaslana-form resource, not held
@@ -1335,6 +1459,7 @@ export const phainonKit: KitDef = {
   onKill(sim, u) {
     const rt = gains(sim, u)
     rt.kills = (rt.kills ?? 0) + 1
+    soulscorchEnemyGone(sim, u)
   },
   onAllyKill(sim, _killer, _victim, ctx) {
     void ctx
@@ -1342,32 +1467,71 @@ export const phainonKit: KitDef = {
     if (u) {
       const rt = gains(sim, u)
       rt.kills = (rt.kills ?? 0) + 1
+      soulscorchEnemyGone(sim, u)
     }
   },
-  // A2 "Undying Resolve": receiving healing from a teammate → +45% DMG for 4 turns
-  // (Phainon has no self-heal, so any heal on him is from a teammate; shield half now real
-  //  via kit hook onAllyShield, fired in sim.addBuff when an ally receives a Buff.shield)
+  // Cyrene's long Ode to Worldbearing (Support): +6 Coreflame and Eternal Ignition.
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Worldbearing') return
+    const u = unitOfKit(sim, 'phainon')
+    if (!u) return
+    const rt = gains(sim, u)
+    const before = rt.coreflame ?? 0
+    // +6 Coreflame; the Ode is allowed to overflow to 18 (6 excess = the +72% CD cap).
+    const cap = ((ctx.eidolon as number) ?? 0) >= 6 ? Infinity : COREFLAME_CAP + 6
+    rt.coreflame = Math.max(before, Math.min(cap, before + 6))
+    rt.eternalIgnition = true
+    sim.log(`Phainon: Ode to Worldbearing → Coreflame ${before} → ${rt.coreflame}, Eternal Ignition`)
+  },
+  // A2 "Bide in Flames": receiving healing or a Shield from a teammate → +45% DMG for 4 turns,
+  // at most once per turn. Coreflame/CRIT DMG targeting is handled by onAllyTargeted below.
   onAllyHeal(sim, target, _amount, ctx) {
     if (target.kind !== 'char' || target.kitId !== 'phainon') return
-    pyric(sim, target, ctx, true)
-    sim.addBuff(target, { id: 'ph_a2', name: 'March to Oblivion', mods: [{ stat: 'dmgAll', value: 0.45 }], turns: 4 })
+    bideInFlames(sim, target, ctx)
   },
   onAllyShield(sim, target, _amount, ctx) {
     if (target.kind !== 'char' || target.kitId !== 'phainon') return
-    pyric(sim, target, ctx, true)
-    sim.addBuff(target, { id: 'ph_a2', name: 'March to Oblivion', mods: [{ stat: 'dmgAll', value: 0.45 }], turns: 4 })
+    bideInFlames(sim, target, ctx)
   },
-  // 140804: an enemy targeting Phainon with an attack → +1 Coreflame, no CD buff
-  onAllyHit(sim, _attacker, target, _dmg, ctx) {
-    pyric(sim, target, ctx, false)
+  // 140804 Pyric Corpus: a teammate's ability targeting Phainon grants Coreflame and CRIT DMG.
+  onAllyTargeted(sim, target, caster, ctx, single = true) {
+    if (target.kind !== 'char' || target.kitId !== 'phainon') return
+    if (caster.id === target.id) return
+    // Pyric Corpus reads "targeted by an ability": a team-wide buff/heal is not a
+    // single-ally target and must not add Coreflame.
+    if (single === false) return
+    pyric(sim, target, ctx, caster.side === 'ally' && caster.kind === 'char')
   },
-  // A2 "Bide in Flames": receiving Energy Regeneration from a TEAMMATE's ability → +1 Coreflame.
-  // Phainon has no Energy bar, so this is the energy-less regen hook; `currentActor` is the source.
+  // Bide in Flames second clause: Energy Regeneration from a teammate's ability -> +1 Coreflame.
   onEnergyRegenReceived(sim, u, amount, ctx) {
     if (amount <= 0) return
     const src = sim.currentActor
     if (!src || src.id === u.id || src.side !== 'ally' || src.kind !== 'char') return
     gainCoreflame(sim, u, 1, ctx)
+  },
+  // 140804: an enemy targeting Phainon with an attack → +1 Coreflame, no CD buff
+  onAllyHit(sim, _attacker, target, _dmg, ctx) {
+    pyric(sim, target, ctx, false)
+  },
+  // Ode to Worldbearing: after each Khaslana attack, 5 Fire Additional DMG instances
+  // (10% ATK each) to random enemies. Once per attack identity, never on Additional DMG.
+  onAfterAttack(sim, attacker, _target, dmgType, _ctx) {
+    if (attacker.kind !== 'transformed' || !attacker.id.startsWith('kh_')) return
+    if (dmgType === 'add') return
+    const owner = unitOfKit(sim, 'phainon')
+    if (!owner) return
+    const rt = gains(sim, owner)
+    if (rt.eternalIgnition !== true) return
+    const seq = sim.attackNo()
+    if (rt.eiSeq === seq) return
+    rt.eiSeq = seq
+    for (let i = 0; i < 5; i++) {
+      const pool = sim.livingEnemiesOf(owner)
+      if (!pool.length) break
+      sim.hit(attacker, sim.rngPick(pool), {
+        type: 'add', elem: 'Fire', mult: 0.10, noSeq: true, noAfterAttack: true, label: 'Eternal Ignition',
+      })
+    }
   },
   // Khaslana Talent: a killing blow does not knock him down — restore 25% Max HP, immediately
   // launch the final hit (reduced by the remaining extra turns), then end the transformation.
@@ -1394,47 +1558,84 @@ export const phainonKit: KitDef = {
     rt.ssAwaited = (rt.ssAwaited ?? 0) - 1
     if (rt.ssAwaited! <= 0) soulscorchCounter(sim, kh, u, ctx)
   },
+  availability(_sim, u) {
+    // Khaslana is a mode with its own ability set: Bloodthorn / Soulscorch / Verdict.
+    // The transformed unit has no standard Ultimate; its actions are resolved by onSummonTurn.
+    if (u.kind === 'transformed' && u.id.startsWith('kh_'))
+      return { mode: 'khaslana', variant: { basic: 'bloodthorn', skill: 'soulscorch', ult: null } }
+    return DEFAULT_AVAILABILITY
+  },
+  /** Name the upcoming Khaslana card before onSummonTurn resolves it (Edict has no hits). */
+  summonActionName(sim, summon, owner) {
+    if (summon.kind !== 'transformed') return undefined
+    const rt = gains(sim, owner)
+    const left = (rt.extraLeft ?? EXTRA_TURNS) - 1
+    if (left <= 0) return 'Final: Let There Be Light'
+    return khaslanaActionName(sim, owner, left).name
+  },
   decide(sim, u, ctx) {
+    if (u.kind === 'transformed' && u.id.startsWith('kh_')) {
+      const owner = sim.find(String(sim.rt(u).ownerId ?? ''))
+      if (!owner) return { kind: 'basic' }
+      const rt = gains(sim, owner)
+      if (rt.khFinal === true) return { kind: 'basic', abilityName: 'Final: Let There Be Light' }
+      const next = khaslanaActionName(sim, owner)
+      return { kind: next.kind, abilityName: next.name }
+    }
     const rt = gains(sim, u)
     if (rt.coreflame! >= COREFLAME_CAP && !khaslanaOf(sim, u) && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
     if (sim.sp() >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
   },
+  /** One Khaslana extra turn (the transformed unit is scheduled at baseAv/8). */
   onSummonTurn(sim, kh, owner, ctx) {
     const rt = sim.rt(owner) as PhainonRt
-    const eid = (ctx.eidolon as number) ?? 0
     if (typeof rt.extraLeft !== 'number') rt.extraLeft = EXTRA_TURNS
     rt.extraLeft!--
     refreshKhaslana(sim, owner, kh)
+    // Ode to Worldbearing: every extra turn starts with 15% current-HP consumption.
+    if (rt.eternalIgnition === true) {
+      const cost = Math.round(kh.hp * 0.15)
+      if (cost > 0) {
+        sim.hpChange(kh, -cost, 'cost', { floor: 1 })
+        sim.log(`Eternal Ignition: Khaslana consumes ${cost} HP (15% current)`)
+      }
+    }
     // 140809: Soulscorch still active at the start of Khaslana's extra turn → Counter fires now
     if (rt.ssActive) soulscorchCounter(sim, kh, owner, ctx)
-    // Final hit on the last extra turn, then end the transformation
     if (rt.extraLeft! <= 0) {
-      finalHit(sim, kh, owner, ctx)
-      clearTerritory(sim, owner, ctx)
-      sim.unregisterUnit(kh.id)
-      atkSurge(sim, owner) // A3: transformation ends -> +50% ATK
-      sim.log('Khaslana transformation ends')
+      khaslanaFinal(sim, kh, owner, ctx)
       return
     }
-    // Turn policy: alternate Enhanced Basic (build Scourge), Soulscorch Edict (reload+counter),
-    // Stardeath Verdict (spend). Ensures all three fire across the 8-turn window.
-    const sc = rt.scourge ?? 0
-    const main = sim.livingEnemiesOf(owner)[0]
-    if (sc >= 4) {
-      verdict(sim, kh, owner, ctx)
-    } else if ((rt.extraLeft! === EXTRA_TURNS - 1) || (rt.extraLeft! % 2 === 1)) {
-      // early turns / odd turns: build with Enhanced Basic
-      bloodthorn(sim, kh, owner, ctx, main)
-    } else {
-      soulscorch(sim, kh, owner, ctx)
-    }
-    if (eid >= 1) sim.log('Khaslana E1: SPD inheritance') // E1 modeled via base SPD already
-    khaslanaHeal(sim, kh)
+    const next = khaslanaActionName(sim, owner)
+    const action = { kind: next.kind, abilityName: next.name }
+    // Cerydra's Peerage/Coup de Main can hijack Khaslana's Skill too (the carrier is
+    // the transformed owner, not the `kh_` unit id).
+    if (sim.tryBeforeAction(kh, action)) return
+    khaslanaResolve(sim, kh, owner, ctx, next.name)
   },
   perform(sim, u, action, ctx) {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
+
+    if (u.kind === 'transformed' && u.id.startsWith('kh_')) {
+      const owner = sim.find(String(sim.rt(u).ownerId ?? ''))
+      if (!owner) return
+      const rt = gains(sim, owner)
+      // The extra-turn action card carries Khaslana's own runtime id; levels/eidolon live on the
+      // owner, so pass the owner context to every helper or E2/E4/E6 silently drop out.
+      const octx = sim.rt(owner)
+      refreshKhaslana(sim, owner, u)
+      // Soulscorch still active at the start of the extra turn → Counter fires first.
+      if (rt.ssActive) soulscorchCounter(sim, u, owner, octx)
+      if (rt.khFinal === true) {
+        rt.khFinal = false
+        khaslanaFinal(sim, u, owner, octx)
+        return
+      }
+      khaslanaResolve(sim, u, owner, octx, action.abilityName ?? khaslanaActionName(sim, owner).name)
+      return
+    }
 
     if (action.kind === 'ult') {
       const rt = gains(sim, u)
@@ -1462,10 +1663,12 @@ export const phainonKit: KitDef = {
       sim.addBuff(u, { id: 'ph_tatk', name: 'He Who Bears the World Must Burn', mods: [{ stat: 'atkPct', value: mult('phainon', 'mem_talent', lv.talent) }] })
       sim.addBuff(u, { id: 'ph_thp', name: 'He Who Bears the World Must Burn', mods: [{ stat: 'hpPct', value: mult('phainon', 'mem_talent_a5', lv.talent) }] })
       const ratio = eid >= 1 ? Math.min(0.84, 0.66 + 0.015 * (rt.kills ?? 0)) : 0.60 // E1: +1.5% per kill
+      // "SPD set at 60% of Khaslana's base SPD": the inheritance reads Phainon's BASE SPD,
+      // not the live in-combat SPD (gear/buff SPD must not shorten the 8-turn countdown).
       const khHp = Math.round(eff(u).hp)
       const kh: Unit = {
         id: `kh_${u.id}`, name: 'Khaslana', side: 'ally', kind: 'transformed', elem: 'Physical',
-        base: { level: 80, hp: khHp, atk: sim.effAtk(u), def: eff(u).def, spd: Math.max(1, Math.round(eff(u).spd * ratio)) },
+        base: { level: 80, hp: khHp, atk: sim.effAtk(u), def: eff(u).def, spd: Math.max(1, u.base.spd * ratio) },
         hp: khHp, maxHp: khHp, energy: 0, maxEnergy: 0, av: 0,
         buffs: [], dots: [], toughness: 0, maxToughness: 0, broken: false,
         weaknesses: [], res: {}, kitId: u.kitId,
@@ -1474,11 +1677,37 @@ export const phainonKit: KitDef = {
       krt.ownerId = u.id
       if (eid >= 2) sim.addBuff(kh, { id: 'ph_e2_pen', name: 'Bide in Flames', mods: [{ stat: 'resPen:Physical', value: 0.20 }], turns: Infinity })
       sim.registerUnit(kh)
+      // Ruinous Irontomb: every other teammate departs and cannot take action.
+      rt.departedAllies = []
+      for (const a of sim.allies('ally')) {
+        if (a.kind !== 'char' || a.id === u.id || a.dead || a.departedFlag) continue
+        a.departedFlag = true
+        rt.departedAllies.push(a.id)
+      }
       sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { state: 'Khaslana', active: true } })
+      // 140805: Khaslana is immune to Crowd Control debuffs.
+      sim.addBuff(kh, { id: 'ph_cc_immune', name: 'Khaslana CC Immunity', mods: [{ stat: 'controlRes', value: 1 }], turns: Infinity })
+      // Keep every Phainon buff on Khaslana; durations become permanent while the stance lasts.
+      inheritPhainonBuffs(sim, u, kh)
+      // Ode to Worldbearing: excess Coreflame → CRIT DMG (+12% each, cap 72%) and
+      // Eternal Ignition → CRIT Rate +16% for the rest of the battle.
+      if (rt.eternalIgnition === true) {
+        const cd = Math.min(0.72, Math.max(0, rt.overflow ?? 0) * 0.12)
+        if (cd > 0) sim.addBuff(kh, { id: 'ph_ei_cd', name: 'Eternal Ignition (Ode to Worldbearing)', mods: [{ stat: 'critDmg', value: cd }], turns: Infinity })
+        sim.addBuff(kh, { id: 'ph_ei_cr', name: 'Eternal Ignition', mods: [{ stat: 'critRate', value: 0.16 }], turns: Infinity })
+      }
       sim.log('Ruinous Irontomb: all allies depart; only Khaslana acts')
-      sim.advance(kh, 1.0)
+      // 140803: the 60%-SPD countdown is ONE window (baseAv(kh) = 157.23 AV at base 106);
+      // the 8 extra turns are evenly distributed inside it, so each action lands at
+      // baseAv/8 = 19.65 AV. `avDivisor` makes endTick re-schedule at that fraction.
+      const krt2 = sim.rt(kh)
+      krt2.avDivisor = EXTRA_TURNS
+      // First extra turn is immediate at the Ultimate's AV; later ones are baseAv/8 apart.
+      kh.av = 0
+      if (eid >= 1) sim.log('Khaslana E1: SPD inheritance')
       khaslanaHeal(sim, kh)
-      sim.log(`Phainon transforms into Khaslana (SPD ${kh.base.spd}, Scourge 4, 8 extra turns)`)
+      rt.khFinal = false
+      sim.log(`Phainon transforms into Khaslana (SPD ${kh.base.spd}, window ${(sim.baseAv(kh)).toFixed(2)} AV, 8 extra turns)`)
       return
     }
 

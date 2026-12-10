@@ -320,20 +320,21 @@ function yaoSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 
 function yaoElationSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
+  const elv = lv.el_skill ?? lv.skill
   const enemies = sim.livingEnemiesOf(u)
   const pool = sim.punchlinePool()
   const boost = eid(ctx) >= 6 ? 2 : 1
   sim.fireElationSkill(u, 'let_thy_fortune')
-  const woe = mult('yao_guang', 'el_skill_a3', lv.talent)
-  const turns = mult('yao_guang', 'el_skill_a4', lv.talent)
+  const woe = mult('yao_guang', 'el_skill_a3', elv)
+  const turns = mult('yao_guang', 'el_skill_a4', elv)
   for (const e of enemies) sim.addBuff(e, { id: 'yg_woe', name: "Woe's Whisper DMG Taken+", mods: [{ stat: 'vulnAll', value: woe }], turns, debuff: true })
   for (const e of [...sim.allies('enemy')]) {
-    if (!e.dead) elationSkillHit(sim, u, e, mult('yao_guang', 'el_skill_a2', lv.talent) * boost, 'Let Thy Fortune Burst', u.elem, true, pool)
+    if (!e.dead) elationSkillHit(sim, u, e, mult('yao_guang', 'el_skill_a2', elv) * boost, 'Let Thy Fortune Burst', u.elem, true, pool)
   }
-  for (let i = 0; i < mult('yao_guang', 'el_skill_a5', lv.talent); i++) {
+  for (let i = 0; i < mult('yao_guang', 'el_skill_a5', elv); i++) {
     const targets = sim.allies('enemy').filter(x => !x.dead)
     if (!targets.length) break
-    elationSkillHit(sim, u, sim.rngPick(targets), mult('yao_guang', 'el_skill_a6', lv.talent) * boost, 'Let Thy Fortune (random)', u.elem, true, pool)
+    elationSkillHit(sim, u, sim.rngPick(targets), mult('yao_guang', 'el_skill_a6', elv) * boost, 'Let Thy Fortune (random)', u.elem, true, pool)
   }
   sim.gainSp(1)
 }
@@ -395,6 +396,7 @@ export const yao_guangKit: KitDef = {
       return
     }
 
+    sim.gainSp(1) // Basic ATK regenerates 1 Skill Point
     sim.gainEnergy(u, 30) // Basic ATK Energy increases to 30
     const primary = manualTarget(sim, action, enemies[0])
     sim.hitBlast(u, primary, { type: 'basic', mult: mult('yao_guang', 'basic', lv.basic), elem: 'Physical', toughDmg: 30, label: 'Whistlebolt Sings Joy' }, { type: 'basic', mult: mult('yao_guang', 'basic_a2', lv.basic), elem: 'Physical', toughDmg: 15, label: 'Whistlebolt (adjacent)' })
@@ -412,10 +414,10 @@ export const yao_guangKit: KitDef = {
     }
     // A1 Poised and Sated: CRIT DMG +60%
     sim.addBuff(u, { id: 'yg_a1', name: 'Poised and Sated', mods: [{ stat: 'critDmg', value: 0.6 }], turns: Infinity })
-    // E1: all allies ignore 20% DEF on Elation DMG (flatten to all DMG)
+    // E1: while dealing Elation DMG, all allies ignore 20% of the target's DEF.
     if (eid(ctx) >= 1) {
       for (const a of sim.allies('ally')) {
-        if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_e1', name: 'Chuckle Chimes Where Jade Falls', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: Infinity })
+        if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_e1', name: 'Chuckle Chimes Where Jade Falls', mods: [{ stat: 'defIgnoreElation', value: 0.2 }], turns: Infinity })
       }
     }
     // E6: all allies Merrymake +25%
@@ -469,7 +471,9 @@ export const yao_guangKit: KitDef = {
     rt.ygBoonSeq = boonSeq
     rt.ygBoonBusy = true
     const lv = levelsOf(ctx)
-    const count = 1 + (dmgType === 'skill' ? 1 : 0) // SP-consuming attacks Boon twice
+    // "If this attack consumes Skill Points, additionally triggers Great Boon 1 time":
+    // read the real per-action SP spend, not the ability type (free Skills spend nothing).
+    const count = 1 + (sim.spentSpThisAction() ? 1 : 0)
     const src = eff(attacker).elation >= eff(u).elation ? attacker : u
     // "to 1 random target hit": stay inside the attack's hit target instead of any living
     // enemy. The per-attack dedup above resolves this on the first hit of the attack.
@@ -504,6 +508,7 @@ function tbMaxCbHit(sim: SimApi, u: Unit, base: number, label: string): void {
  *  else the shared team pool. */
 function elationSkill(sim: SimApi, u: Unit, ctx: KitRuntime, pm?: number): void {
   const lv = levelsOf(ctx)
+  const elv = lv.el_skill ?? lv.skill
   const eid = (ctx.eidolon as number) ?? 0
   sim.fireElationSkill(u, 'trailblazer_elation')
   const enemies = sim.livingEnemiesOf(u)
@@ -519,14 +524,14 @@ function elationSkill(sim: SimApi, u: Unit, ctx: KitRuntime, pm?: number): void 
   const skill = eff(u).elSkillDmg
   const pmult = pm ?? punchlineMult(sim.punchlinePool())
   const m = (base: number) => elationLevelMultiplier(u.base.level) * base * (1 + el) * pmult * (1 + merry) * (1 + skill)
-  const n = mult(TID, 'el_skill', lv.skill) // 8 random-target instances
+  const n = mult(TID, 'el_skill', elv) // 8 random-target instances
   for (let i = 0; i < n; i++) {
     const e = sim.rngPick(enemies)
     if (e.dead || e.hp <= 0) continue
-    sim.hit(u, e, { type: 'elation', elem: 'Lightning', statValue: 1, mult: m(mult(TID, 'el_skill_a2', lv.skill)), label: 'I Said "Elation," Did I Stutter? (random)' })
+    sim.hit(u, e, { type: 'elation', elem: 'Lightning', statValue: 1, mult: m(mult(TID, 'el_skill_a2', elv)), label: 'I Said "Elation," Did I Stutter? (random)' })
   }
   // last: el_skill_a3%, split evenly among all enemies
-  const each = mult(TID, 'el_skill_a3', lv.skill) / enemies.length
+  const each = mult(TID, 'el_skill_a3', elv) / enemies.length
   for (const e of enemies) {
     if (e.dead || e.hp <= 0) continue
     sim.hit(u, e, { type: 'elation', elem: 'Lightning', statValue: 1, mult: m(each), label: 'I Said "Elation," Did I Stutter? (split)' })
@@ -760,6 +765,7 @@ export const pearlKit: KitDef = {
     r.pearlArchetype = undefined
     r.pearlE1 = 2
     r.pearlFirewall = 1
+    r.pearlA2Gain = 0
 
     // A0 Panoptic Vision: DEF≥2400 → Elation +32%, +3% per 100 DEF over (cap 3600 excess); OHB = 20% Elation
     const def = sim.effDef(u)
@@ -788,7 +794,7 @@ export const pearlKit: KitDef = {
       let left = dmg
       let absorbed = 0
       if (t.maxHp > 0 && t.hp / t.maxHp <= 0.5) {
-        const m = left * 0.3
+        const m = left * mult(PID, 'talent_a4', levelsOf(ctx).talent)
         absorbed += m
         left -= m
       }
@@ -814,14 +820,24 @@ export const pearlKit: KitDef = {
     addRep(rt(sim, gainer), pts)
   },
 
-  // A2 Sensory Latitude: ally turn begins → Pearl +5 CB (cap 50); while holding CB, all allies Effect RES +50%
+  // A2 Sensory Latitude: ally turn begins → Pearl +5 CB, up to 50 per Pearl turn;
+  // while holding CB, all allies gain Effect RES +50% for 2 turns.
   onAllyTurnStart(sim, _ally, _ctx) {
     const p = pearlOf(sim)
     if (!p || p.dead) return
-    addRep(rt(sim, p), 5)
-    if (rep(rt(sim, p)) > 0) {
+    const r = rt(sim, p)
+    const already = (r.pearlA2Gain as number) ?? 0
+    if (already < 50) {
+      addRep(r, 5)
+      r.pearlA2Gain = already + 5
+    }
+    if (rep(r) > 0) {
       for (const a of sim.allies('ally')) if (a.kind === 'char') sim.addBuff(a, { id: 'pearl_a2', name: 'Sensory Latitude', mods: [{ stat: 'effRes', value: 0.5 }], turns: 2 })
     }
+  },
+  // A2: the 50-CB budget resets at the start of Pearl's own turn.
+  onTurnStart(sim, u) {
+    rt(sim, u).pearlA2Gain = 0
   },
 
   // E1: fatal damage on an ally → restore 50% Max HP instead of knockdown (2×/battle)
@@ -899,9 +915,10 @@ export const pearlKit: KitDef = {
   // Aha Instant: Pearl uses her Elation Skill
   onAhaInstant(sim, u, ctx) {
     const lv = levelsOf(ctx)
+    const elv = lv.el_skill ?? lv.skill
     const eid = (ctx.eidolon as number) ?? 0
     const ec = elationCount(sim)
-    let base = ec >= 4 ? mult(PID, 'el_skill_a4', lv.skill) : ec >= 3 ? mult(PID, 'el_skill_a3', lv.skill) : ec >= 2 ? mult(PID, 'el_skill_a2', lv.skill) : mult(PID, 'el_skill', lv.skill)
+    let base = ec >= 4 ? mult(PID, 'el_skill_a4', elv) : ec >= 3 ? mult(PID, 'el_skill_a3', elv) : ec >= 2 ? mult(PID, 'el_skill_a2', elv) : mult(PID, 'el_skill', elv)
     if (eid >= 4) base *= 2
     const r = rt(sim, u)
     r.pearlElPct = base
@@ -941,6 +958,7 @@ export const pearlKit: KitDef = {
         }
         r.pearlArchetype = arch.id
         r.pearlDeep = mult(PID, 'ult', lv.ult) // Deep Learning charges (3)
+        r.pearlFirewall = 1 // A3 re-arms "after entering combat or using Ultimate"
         sim.addBuff(arch, { id: 'pearl_deep', name: 'Deep Learning', mods: [], turns: 999 })
         sim.log(`Pearl Ult: Deep Learning on ${arch.name}`)
         if (eid >= 6) for (const a of sim.allies('ally')) sim.addBuff(a, { id: 'pearl_e6', name: 'Compute Life From One Shell', mods: [{ stat: 'resPenAll', value: 0.2 }], turns: 999 })
@@ -1475,7 +1493,7 @@ energyMax: 130,
     if (((r.awSift as number) ?? 0) < 6) {
       r.awSift = ((r.awSift as number) ?? 0) + 1
       for (const a of sim.allies('ally')) {
-        if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'aw_a2_team', name: 'Sift Through Gilded Dreams', mods: [{ stat: 'critDmg', value: 0.48 }], turns: 3 })
+        if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'aw_a2_team', name: 'Sift Through Gilded Dreams', mods: [{ stat: 'critDmg', value: 0.48 }], turns: 3, maxStacks: 6 })
       }
       addFervor(sim, aw, r, 2)
     }
@@ -1662,6 +1680,7 @@ function enterGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   r.swEb = mult(PID_silver_wolf_lv999, 'talent_a5', lv.talent)
   r.swE2Marks = 0
   // resumable "Bonus Stage" sequence (wave-clear pause state)
+  r.swResumeBounce = 0
   r.swResumeSet = 0
   r.swResumeBoxPending = false
   r.swResumeBoxes = 0
@@ -1682,6 +1701,7 @@ function exitGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   r.swGod = false
   zoneBuff(sim, u, false)
   r.swPaused = false
+  r.swResumeBounce = 0
   r.swResumeSet = 0
   r.swResumeBoxPending = false
   r.swResumeBoxes = 0
@@ -1816,6 +1836,7 @@ export const silverWolfLv999Kit: KitDef = {
     r.swE2Marks = 0
     r.swLoot = 0
     r.swBuffExt = -1
+    r.swResumeBounce = 0
     r.swResumeSet = 0
     r.swResumeBoxPending = false
     r.swResumeBoxes = 0
@@ -1893,18 +1914,20 @@ export const silverWolfLv999Kit: KitDef = {
       const perStack = mult(PID_silver_wolf_lv999, 'basic_en_a8', lv.basic)
       const stacks = Math.min(maxStacks, Math.floor(mmrOf(r) / step))
       const total = mult(PID_silver_wolf_lv999, 'basic_en', lv.basic) * (1 + stacks * perStack)
-      // 100 bounces split 34 + 34 + 32 (150608 notes). Each SET is collapsed into one hit on a
-      // random enemy (the standing multi-hit collapse); Top Loot Box fires after each set, up to
-      // basic_en_a5 = 3 times. The sequence is resumable across a wave clear.
-      const sets = [0.34, 0.34, 0.32]
+      // 150608: the 336% ATK total is split evenly into 100 bounces (34 + 34 + 32 per
+      // set), each bounce picking its own random enemy. Top Loot Box fires after each set,
+      // up to basic_en_a5 = 3 times. The sequence is resumable across a wave clear.
+      const bounces = Math.round(mult(PID_silver_wolf_lv999, 'basic_en_a3', lv.basic))
+      const perBounce = total / Math.max(1, bounces)
+      const setEnds = [34, 68, bounces]
       const maxBoxes = Math.round(mult(PID_silver_wolf_lv999, 'basic_en_a5', lv.basic))
-      let si = (r.swResumeSet as number) ?? 0
+      let bi = (r.swResumeBounce as number) ?? 0
       let boxPending = r.swResumeBoxPending === true
       let boxesDone = (r.swResumeBoxes as number) ?? 0
       let finalPending = r.swResumeFinal === true
 
       const pause = (why: string): void => {
-        r.swResumeSet = si
+        r.swResumeBounce = bi
         r.swResumeBoxPending = boxPending
         r.swResumeBoxes = boxesDone
         r.swResumeFinal = finalPending
@@ -1920,9 +1943,12 @@ export const silverWolfLv999Kit: KitDef = {
 
       while (true) {
         if (finalPending) {
-          if (!sim.livingEnemiesOf(u).length) { pause('final hit held'); return }
-          for (const e of sim.livingEnemiesOf(u)) {
-            elationHit(sim, u, e, mult(PID_silver_wolf_lv999, 'basic_en_a4', lv.basic), 'aWolf Instant: Final Hit', 'Imaginary', true, undefined, true)
+          const pool = sim.livingEnemiesOf(u)
+          if (!pool.length) { pause('final hit held'); return }
+          // Final Hit: #4 = 140% ATK split evenly among all enemies.
+          const perFinal = mult(PID_silver_wolf_lv999, 'basic_en_a4', lv.basic) / pool.length
+          for (const e of pool) {
+            elationHit(sim, u, e, perFinal, 'aWolf Instant: Final Hit', 'Imaginary', true, undefined, true)
           }
           finalPending = false
           break
@@ -1934,17 +1960,17 @@ export const silverWolfLv999Kit: KitDef = {
           boxPending = false
           continue
         }
-        if (si >= sets.length) { finalPending = true; continue }
+        if (bi >= bounces) { finalPending = true; continue }
         const pool = sim.livingEnemiesOf(u)
         if (!pool.length) { pause('bounces held'); return }
-        const label = si === 0 ? 'Bonus Stage: aWolf Instant' : 'Bonus Stage: aWolf Instant (set)'
-        elationHit(sim, u, sim.rngPick(pool), total * sets[si], label, 'Imaginary', true, undefined, true)
-        si++
-        if (boxesDone < maxBoxes) boxPending = true
+        const label = bi === 0 ? 'Bonus Stage: aWolf Instant' : 'Bonus Stage: aWolf Instant (bounce)'
+        elationHit(sim, u, sim.rngPick(pool), perBounce, label, 'Imaginary', true, undefined, true)
+        bi++
+        if (setEnds.includes(bi) && boxesDone < maxBoxes) boxPending = true
       }
 
-      sim.log(`${u.name} Enhanced Basic (${mult(PID_silver_wolf_lv999, 'basic_en_a3', lv.basic)} bounces in 3 sets, ${stacks} MMR boost stack(s))`)
-      r.swResumeSet = 0
+      sim.log(`${u.name} Enhanced Basic (${bounces} bounces in 3 sets, ${stacks} MMR boost stack(s))`)
+      r.swResumeBounce = 0
       r.swResumeBoxPending = false
       r.swResumeBoxes = 0
       r.swResumeFinal = false

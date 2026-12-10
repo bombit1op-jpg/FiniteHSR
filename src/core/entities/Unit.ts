@@ -41,6 +41,7 @@ export type StatKey =
 | 'critRateVsBroken' // CRIT Rate bonus only vs Weakness-Broken targets (Trailblazer Destruction E4)
   | 'resPenAll' | `resPen:${Elem}`
   | 'defIgnore'
+  | 'defIgnoreElation' // DEF ignore applied only to Elation DMG (Yao Guang E1)
   | 'weaken'
   // target-side debuffs
   | 'vulnAll' | `vuln:${Elem}` | `vulnType:${DmgType}` | 'dotVuln'

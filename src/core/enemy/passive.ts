@@ -294,7 +294,10 @@ export function sanctionSummon(opt: SanctionSummonOpts = {}): EnemyPassive {
   const count = opt.count ?? 2
   const control = new Set(['Freeze', 'Imprisonment', 'Entanglement'])
   return {
-    onSpawn(sim, self) { sim.rt(self).sanctionStacks = 0 },
+    onSpawn(sim, self) {
+      sim.rt(self).sanctionStacks = 0
+      sim.rt(self).sanctionSummoned = 0
+    },
     onHitTaken(sim, self, attacker, ability) {
       if (attacker.side !== 'ally' || (ability !== 'skill' && ability !== 'ult')) return
       if (self.dead || self.broken || self.dots.some(d => control.has(d.kind))) return
@@ -311,12 +314,26 @@ export function sanctionSummon(opt: SanctionSummonOpts = {}): EnemyPassive {
       sim.addBuff(self, { id: 'gatekeeper_sanction', name: 'Sanction Mode', mods: [], turns: Infinity, sourceId: self.id })
       sim.advance(self, 1)
       const wave = (self as Unit & { wave?: number }).wave ?? 1
-      for (let i = 0; i < count; i++) {
+      // HSR caps the enemy field at 5: never exceed it and never duplicate the two
+      // Illumination Dragonfish that are already alive. Summon names keep a stable
+      // sequence so repeated procs do not create three "#1/#2" pairs.
+      // `livingEnemiesOf(self)` flips to the caster's opposite side; for an enemy self we
+      // need the enemy roster directly.
+      const alive = sim.allies('enemy').filter(u => !u.dead)
+      const room = Math.max(0, 5 - alive.length)
+      const rtSelf = sim.rt(self)
+      // The Talent summons its two Dragonfish once; later procs must not re-add them
+      // (and the 5-unit field cap still applies if the encounter already has 4+ units).
+      const summoned = (rtSelf.sanctionSummoned as number) ?? 0
+      const toSpawn = Math.max(0, Math.min(count - summoned, room))
+      let seq = (rtSelf.sanctionSummonSeq as number) ?? 0
+      for (let i = 0; i < toSpawn; i++) {
+        seq++
         const spec = enemyAtLevel(summonName, self.base.level, 1, opt.weaknesses)
         const spawned = spec
-          ? sim.addEnemy({ ...spec, name: `${summonName} #${i + 1}`, wave })
+          ? sim.addEnemy({ ...spec, name: `${summonName} #${seq}`, wave })
           : sim.addEnemy({
-              name: `${summonName} #${i + 1}`, hp: Math.round(self.maxHp * 0.25), spd: self.base.spd,
+              name: `${summonName} #${seq}`, hp: Math.round(self.maxHp * 0.25), spd: self.base.spd,
               level: self.base.level, toughness: 30, weaknesses: opt.weaknesses ?? ['Physical'],
               atk: self.base.atk, wave,
             })
@@ -325,6 +342,8 @@ export function sanctionSummon(opt: SanctionSummonOpts = {}): EnemyPassive {
           target: spawned.name, targetId: spawned.id, payload: { name: spawned.name },
         })
       }
+      rtSelf.sanctionSummonSeq = seq
+      rtSelf.sanctionSummoned = summoned + toSpawn
     },
   }
 }

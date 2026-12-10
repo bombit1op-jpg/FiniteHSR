@@ -14,17 +14,22 @@ export default () => {
     cycles: 8,
   })
   const created = all(c, 'SUMMON_CREATED').filter(n => n.payload.kind === 'transformed')
-  const kh = c.sim.roster.find(u => u.kind === 'transformed')
+  const khEv = created[0] as unknown as { payload: Record<string, unknown> } | undefined
   const khDmg = all(c, 'DAMAGE_DEALT').filter(n => n.source === 'Khaslana')
-  const lastOwnerAct = c.nodes.filter(n => n.type === 'ABILITY_USED' && n.source === 'Phainon')
-    .map(n => c.nodes.indexOf(n)).pop() ?? -1
   const firstKhDmg = khDmg.length ? c.nodes.indexOf(khDmg[0]!) : -1
+  const khGone = c.nodes.findIndex(n => n.type === 'SUMMON_DESPAWNED' && n.target === 'Khaslana')
+  // The owner must not act inside the transformation window (after Khaslana's first
+  // damage, before Khaslana despawns). Phainon may act again after the window.
+  const ownerDuringTransform = c.nodes
+    .map((n, i) => ({ n, i }))
+    .filter(x => x.n.type === 'ABILITY_USED' && x.n.source === 'Phainon'
+      && x.i > firstKhDmg && (khGone < 0 || x.i < khGone)).length
   return [
     chk('transformed entity registered', c, { assert: 'present', of: { type: 'SUMMON_CREATED', payload: { kind: 'transformed' } } }),
-    raw('transformed entity is distinct from its owner', created.length > 0 && kh !== undefined && c.sim.rt(kh).ownerId !== kh.id,
-      `ownerId=${kh ? String(c.sim.rt(kh).ownerId) : '?'}`),
+    raw('transformed entity is distinct from its owner', !!khEv && !!khEv.payload.ownerId && khEv.payload.ownerId !== khEv.payload.id,
+      `id=${String(khEv?.payload.id ?? '?')} ownerId=${String(khEv?.payload.ownerId ?? '?')}`),
     raw('damage is attributed to the transformed entity', khDmg.length > 0, `hits=${khDmg.length}`),
-    raw('owner stops acting once transformed', lastOwnerAct >= 0 && firstKhDmg > lastOwnerAct,
-      `lastOwnerAct#${lastOwnerAct} firstKhDmg#${firstKhDmg}`),
+    raw('owner stops acting once transformed', firstKhDmg >= 0 && ownerDuringTransform === 0,
+      `firstKhDmg#${firstKhDmg} ownerDuring=${ownerDuringTransform} khGone#${khGone}`),
   ]
 }

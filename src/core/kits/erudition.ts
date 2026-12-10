@@ -1815,7 +1815,10 @@ function doSkillFull(sim: SimApi, u: Unit, primary: Unit, lv: AbilityLevels, rt:
   addAnaxaWeakness(sim, u, primary, lv)
   e1Def(sim, primary, rt)
 
-  const bounceCount = mult('anaxa', 'skill_a2', lv.skill)
+  // Cyrene's Ode to Reason: "Skill has #1 more instances of DMG, lasting for 1 turn".
+  const odeReason = u.buffs.find(b => b.id === 'axa_ode_reason')
+  const odeExtra = typeof odeReason?.payload === 'number' ? odeReason.payload : 0
+  const bounceCount = mult('anaxa', 'skill_a2', lv.skill) + odeExtra
   const hitSet = rt.axaBounceHits as Set<string>
   hitSet.clear()
   hitSet.add(primary.id)
@@ -1845,6 +1848,23 @@ function pickBounceTarget(sim: SimApi, u: Unit, hitSet: Set<string>): Unit | und
   const t = sim.rngPick(enemies)
   hitSet.add(t.id)
   return t
+}
+
+/** Cyrene's Ode to Reason: "the next time Anaxa uses Basic ATK or Skill, he gains True Knowledge" —
+ *  all Erudition characters gain ATK and Skill DMG until the start of Anaxa's next turn. */
+function trueKnowledge(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const cy = unitOfKit(sim, 'cyrene')
+  const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
+  const atk = mult('cyrene', 'mem_skill_en7_a3', clv.skill)
+  const skillDmg = mult('cyrene', 'mem_skill_en7_a2', clv.skill)
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a.dead || a.base.path !== 'Erudition') continue
+    sim.addBuff(a, {
+      id: 'axa_true_knowledge', name: 'True Knowledge', turns: 1,
+      mods: [{ stat: 'atkPct', value: atk }, { stat: 'boost:skill', value: skillDmg }],
+    } as never)
+  }
+  sim.log(`Anaxa: True Knowledge — Erudition ATK +${(atk * 100).toFixed(0)}%, Skill DMG +${(skillDmg * 100).toFixed(0)}%`)
 }
 
 export const anaxaKit: KitDef = {
@@ -1902,6 +1922,23 @@ export const anaxaKit: KitDef = {
     }
   },
 
+  /** Cyrene's Ode to Reason (141519 / 1141518): 1 SP for the team, Anaxa acts immediately, Skill
+   *  gets +3 DMG instances for 1 turn, and his next Basic/Skill grants True Knowledge. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Reason') return
+    const u = unitOfKit(sim, 'anaxa')
+    if (!u) return
+    const cy = unitOfKit(sim, 'cyrene')
+    const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
+    const extra = mult('cyrene', 'mem_skill_en7', clv.skill)
+    const sp = mult('cyrene', 'mem_skill_en7_a4', clv.skill)
+    if (sp > 0) sim.gainSp(sp)
+    sim.addBuff(u, { id: 'axa_ode_reason', name: 'Ode to Reason', mods: [], turns: 1, payload: extra } as never)
+    sim.rt(u).axaTrueKnowledge = true
+    sim.immediateAction(u)
+    sim.log(`Anaxa: Ode to Reason → +${extra} Skill instances, immediate action, next Basic/Skill grants True Knowledge`)
+  },
+
   onEnemyTurnStart(sim, _u, enemy, _ctx) {
     const sub = enemy.buffs.find(b => b.id === 'axa_sub')
     if (sub) {
@@ -1919,6 +1956,8 @@ export const anaxaKit: KitDef = {
   },
 
   decide(sim, u, _ctx) {
+    // Talent additional Skill: the card must be the Skill, never the Basic the SP check would pick.
+    if (sim.rt(u).axaExtraTurn) return { kind: 'skill', abilityName: 'Fractal, Exiles Fallacy' }
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
     if (sim.sp() >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
@@ -1973,9 +2012,11 @@ export const anaxaKit: KitDef = {
 
       const primary = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
       doSkillFull(sim, u, primary, lv, rt)
+      if (rt.axaTrueKnowledge) { rt.axaTrueKnowledge = false; trueKnowledge(sim, u, ctx) }
 
-      // Talent: after Basic/Skill on a Qualitative Disclosure enemy → 1 additional Skill instance
-      if (primary.buffs.some(b => b.id === 'axa_disclosure')) {
+      // Talent: after Basic/Skill on a Qualitative Disclosure enemy → 1 additional Skill instance.
+      // A Cerydra Coup copy is a copy of that use, not a new one: it must not chain the Talent.
+      if (primary.buffs.some(b => b.id === 'axa_disclosure') && rt.coupCopyAction !== true) {
         rt.axaExtraTurn = true
         rt.axaExtraTarget = primary.id
         sim.grantExtraTurn(u)
@@ -1990,9 +2031,10 @@ export const anaxaKit: KitDef = {
     const target = enemies.reduce((m, e) => (e.hp < m.hp ? e : m), enemies[0])
     hitA(sim, u, target, { type: 'basic', elem: 'Wind', mult: mult('anaxa', 'basic', lv.basic), toughDmg: 10, label: 'Pain, Brews Truth' }, lv)
     addAnaxaWeakness(sim, u, target, lv)
+    if (rt.axaTrueKnowledge) { rt.axaTrueKnowledge = false; trueKnowledge(sim, u, ctx) }
 
     // Talent: after Basic on a Qualitative Disclosure enemy → 1 additional Skill instance
-    if (target.buffs.some(b => b.id === 'axa_disclosure')) {
+    if (target.buffs.some(b => b.id === 'axa_disclosure') && rt.coupCopyAction !== true) {
       rt.axaExtraTurn = true
       rt.axaExtraTarget = target.id
       sim.grantExtraTurn(u)

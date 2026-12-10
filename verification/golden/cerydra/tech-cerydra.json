@@ -12,7 +12,9 @@
   "BUFF_APPLIED|Cerydra|Cerydra|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Cerydra|-|-|-",
   "ENERGY_GAIN|Cerydra|Cerydra|-|- [0,130,30,95]",
+  "BUFF_APPLIED|Cerydra|Cerydra|-|- [1,8,Infinity]",
   "BUFF_APPLIED|Cerydra|Cerydra|-|- [1]",
+  "BUFF_APPLIED|Cerydra|Cerydra|-|- [1,8,Infinity]",
   "BUFF_APPLIED|Cerydra|Cerydra|-|- [1,3]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,1]"

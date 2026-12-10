@@ -86,5 +86,27 @@ export default (): Case[] => {
   cases.push(t.ok('E6: the Technique\'s Deep Learning grants the +20% All-Type RES PEN to allies',
     !!tp.buffs.find(b => b.id === 'pearl_e6') && !!ts.buffs.find(b => b.id === 'pearl_e6')))
 
+  // ---- A2 "up to 50 CB" budget (5 per ally turn) ----
+  {
+    const pk = base.kits.get('pearl')!
+    base.rt(pearl).pearlRep = 0
+    base.rt(pearl).pearlA2Gain = 0
+    for (let i = 0; i < 12; i++) pk.onAllyTurnStart!(base, mate, base.rt(pearl))
+    cases.push(t.eq('A2 ally-turn CB gain is capped at 50 per Pearl turn', base.rt(pearl).pearlRep as number, 10000))
+  }
+
+  // ---- A3 Aesthetic Firewall re-arms after Pearl's Ultimate ----
+  {
+    const pk = ult.kits.get('pearl')!
+    const arch = ult.find(archId)!
+    const e0 = up.energy
+    pk.onAllyUlt!(ult, arch, ult.rt(up))
+    cases.push(t.ok('A3 Aesthetic Firewall grants +90 Energy to Pearl on the Archetype ult',
+      up.energy > e0 && (ult.rt(up).pearlFirewall as number) === 0))
+    up.energy = up.maxEnergy
+    pk.perform(ult, up, { kind: 'ult' }, ult.rt(up))
+    cases.push(t.eq('A3 re-arms on Pearl\'s next Ultimate', ult.rt(up).pearlFirewall as number, 1))
+  }
+
   return cases
 }

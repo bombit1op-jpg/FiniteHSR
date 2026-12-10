@@ -67,6 +67,54 @@ After per-kit checks:
 
 ## Progress log
 
+- 2026-12-10 - **Elation / Remembrance deep recheck (C64, C69, C71, C74,
+  C76-C79, C81, C82, C87, C88, C95-C98)**. Fixed the Elation Skill reading the
+  wrong ability level in Sparxie / Yao Guang / TB Elation / Pearl (E3/E5 only bump
+  `el_skill`); bounded Cyrene's Verse -> Reunion follow-up to one same-turn cast;
+  restored Pearl's scaled Talent mitigation, the A2 50-CB budget and the A3
+  re-arm; made Waveflair's A2 team CRIT DMG stack to 6; fixed TB-Remembrance's
+  Enhanced Basic charge level. New regression cases in `pearl.ts` and
+  `ally-mechanics-reaudit.ts`; Elation Skill / Cyrene goldens re-recorded.
+  All 14 focused `verify` runs pass. Also rebuilt Phainon's Khaslana stance as a real
+  8-extra-turn window (one 60%-base-SPD countdown, actions at baseAv/8, final hit on
+  the 8th); `phainon.ts` 26/26 and phainon goldens refreshed. Same pass: Coreflame is
+  now single-target only (Cerydra/DHPT Skill+Technique covered, team buffs excluded,
+  flat trace Energy Regeneration counted), and Cyrene's Ode to Worldbearing grants
+  Phainon +6 Coreflame / Eternal Ignition with the Khaslana CRIT buffs, HP cost,
+  Additional DMG and extra-turn refresh. `coreflame.ts` 7/7, `ode.ts` 12/12.
+  Khaslana now inherits all Phainon buffs with permanent duration (stat buffs already
+  mirrored are stripped), and Coup de Main has a full `performAbility` integration
+  regression plus transformed-owner support (Khaslana Soulscorch/Verdict can be
+  duplicated). Military Merit is now a visible stacked buff, buff icons always fall
+  back to an image/eager-load, Phainon's ult no longer falls through into a Basic,
+  and the Gatekeeper summon now spawns its two Dragonfish only once (5-unit cap).
+  Khaslana's first extra turn is immediate at the Ultimate's AV; Cyrene's Ripples
+  fills teammate Energy and splits Ult/state/Ode into separate cards. Khaslana is
+  targetable while transformed, Soulscorch resolves all enemy turns synchronously and
+  counters after the last one, and departed-ally summons (Souldragon) are off-order.
+  Coup de Main cards carry the copied ability name and a dedicated tag (no FUA),
+  Peerage is an Extra Turn card, each Khaslana ability is named on its card, and
+  E2's Verdict extra turn is immediate. Coup de Main resolves the **original first
+  with no cost**, then the paid copy on its own card (Cerydra's bonuses, resources
+  spent there).
+  `phainon.ts` 38/38, `cerydra.ts` 33/33, `action-deferral.ts` 9/9,
+  `field-cap.ts` 4/4, `cyrene.ts` 7/7.
+- 2026-12-10 - **Cyrene Odes + Anaxa Talent**: `onOdeApplied` now implements Ode to
+  Reason (SP, immediate action, +3 Skill instances, True Knowledge), Ode to Earth
+  (Souldragon advance, non-consuming Ultimate enhancement, Bondmate-type Additional
+  DMG), and Ode to Law (Merit CRIT DMG, +1 Charge after Coup). The Story-fueled
+  Demiurge extra turn auto-casts Minuet instead of another Ode. Anaxa's Talent extra
+  Skill is named as the Skill and a Coup copy no longer chains it. `ode.ts` 23/23,
+  `anaxa.ts` 3/3.
+  Remaining gaps listed in `verification/raw-audit/findings.md`.
+- 2026-12-09 - **C70 Phainon post-audit rebuild**: Ruinous Irontomb now hides
+  teammates and restores only the allies it hid; Khaslana CC immunity; correct
+  Bide in Flames once-per-turn; Pyric targeting via `onAllyTargeted`; removed
+  the unsupported Energy-Regeneration Coreflame hook; Shine with Valor on every
+  transformation exit. Regression 20/20, verify 41/41, phainon goldens refreshed.
+  Ability-set mode, per-attack 20% heal, E4 Soulscorch starts, E6 True DMG and the
+  Bide in Flames Energy-Regeneration clause are in; the multi-wave/full
+  transformation matrix remains.
 - 2026-12-09 - **C70 Phainon recheck (raw 140804/140805/140807 + ranks 1-6)**.
   Fixed: E1 SPD inheritance was hardcoded to 66% (now 66% + 1.5% per enemy
   defeated, cap 84%); A2 "Bide in Flames" never gained Coreflame from a

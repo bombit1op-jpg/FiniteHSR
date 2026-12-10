@@ -41,6 +41,7 @@ export class ResourceSystem {
     if (!Number.isFinite(n) || n <= 0 || this.pool < n) return false
     this.pool -= n
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool } })
+    this.s.markSpSpentThisAction()
     this.onSpSpent(n)
     dhilOnSpSpend(this.s, n)
     return true
@@ -61,6 +62,7 @@ export class ResourceSystem {
   spendEquivalentSp(n: number, resource: string): boolean {
     if (!Number.isFinite(n) || n <= 0) return false
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool, equivalent: resource } })
+    this.s.markSpSpentThisAction()
     this.onSpSpent(n)
     dhilOnSpSpend(this.s, n)
     return true
@@ -122,7 +124,12 @@ export class ResourceSystem {
 
   /** flat energy regen — NOT multiplied by ERR (light cones / sets / wave-start / techniques) */
   gainEnergyFlat(u: Unit, base: number): void {
-    if (u.maxEnergy <= 0) return
+    if (u.maxEnergy <= 0) {
+      // Energy-less kits still SEE trace/gear Energy Regeneration (Phainon A2 → +1 Coreflame).
+      const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
+      kit?.onEnergyRegenReceived?.(this.s, u, base, this.s.rt(u))
+      return
+    }
     const amount = base
     const wasFull = u.energy >= u.maxEnergy
     const before = u.energy

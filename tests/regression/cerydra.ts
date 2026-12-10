@@ -47,6 +47,18 @@ export default (): Case[] => {
     out.push(case_(`E${eid} Merit DEF-ignore`, eid === 0 ? Number.isNaN(def) : near(def, 0.16), `defIgnore=${def}`))
   }
 
+  // Military Merit is a visible carrier state whose badge is Cerydra's Charge.
+  {
+    const s = setup(0)
+    const cer = unit(s, 'cerydra'), mate = unit(s, 'danheng')
+    s.gainSp(5)
+    s.rt(cer).charge = 5
+    kit.perform(s, cer, { kind: 'skill', targetId: mate.id }, s.rt(cer))
+    const merit = mate.buffs.find(b => b.id === 'cerydra_merit')
+    out.push(case_('Military Merit buff is visible on the carrier', merit?.name === 'Military Merit', merit?.name ?? 'missing'))
+    out.push(case_('Military Merit badge equals Cerydra Charge', merit?.stacks === 6 && s.rt(cer).charge === 6, `stacks=${merit?.stacks} charge=${s.rt(cer).charge}`))
+  }
+
   // E4 is additive +2.4; E5's Ult+2 raises the base before the additive term.
   for (const [eid, expected] of [[4, 4.8], [5, 4.992]] as const) {
     const s = setup(eid)
@@ -125,14 +137,37 @@ export default (): Case[] => {
     kit.onBeforeAction!(s, mate, { kind: 'skill', targetId: target.id }, s.rt(cer))
     const hits = s.logger.events.filter(e => e.type === 'HIT_START' && e.source === mate.name && e.payload.label === 'Cloudlancer Art: Torrent')
     const onTarget = hits.filter(e => e.target === target.name).length
-    const coupAbility = s.logger.events.filter(e => e.type === 'ABILITY_USED' && e.source === mate.name && e.payload.action === 'Coup de Main').length
-    out.push(case_('Coup copy uses carrier hit profile', hits.length === 8, `hits=${hits.length}`))
-    out.push(case_('Coup copy and original share the target', onTarget === 8, `targetHits=${onTarget}`))
+    const coupEvents = s.logger.events.filter(e => e.type === 'ABILITY_USED' && e.source === mate.name && e.payload.actionKind === 'coupDeMain')
+    const coupAbility = coupEvents.length
+    const coupName = String((coupEvents[0] as { payload?: Record<string, unknown> } | undefined)?.payload?.action ?? '')
+    out.push(case_('Coup original + copy both use the carrier hit profile', hits.length === 8, `hits=${hits.length}`))
+    out.push(case_('Coup original + copy share the target', onTarget === 8, `targetHits=${onTarget}`))
     out.push(case_('Coup copy has one own ability event', coupAbility === 1, `count=${coupAbility}`))
-    out.push(case_('Coup pays one SP (copy free)', s.sp() === sp0 - 1, `sp ${sp0}->${s.sp()}`))
+    out.push(case_('Coup card carries the copied ability name', coupName === 'Cloudlancer Art: Torrent', coupName))
+    out.push(case_('Coup original is free, the copy pays one SP', s.sp() === sp0 - 1, `sp ${sp0}->${s.sp()}`))
     out.push(case_('E1 Peerage Skill-only DEF-ignore', s.buffLog.some(e => e.id === 'cerydra_e1_skilldef' && near((e.mods ?? []).find(m => m.stat === 'defIgnore')?.value ?? NaN, 0.2)), 'cerydra_e1_skilldef=0.20'))
-    out.push(case_('Coup Peerage reverted after original', s.rt(cer).peerage === false && s.rt(cer).charge === 2, `peerage=${String(s.rt(cer).peerage)} charge=${String(s.rt(cer).charge)}`))
-    out.push(case_('Coup no re-hijack / clean lock', s.rt(cer).coupLock === false && s.rt(mate).extraRelease === false, `lock=${String(s.rt(cer).coupLock)}`))
+    out.push(case_('Coup Peerage reverted after original + copy', s.rt(cer).peerage === false && s.rt(cer).charge === 2, `peerage=${String(s.rt(cer).peerage)} charge=${String(s.rt(cer).charge)}`))
+    out.push(case_('Coup no re-hijack / clean lock', s.rt(cer).coupLock === false && s.rt(mate).coupOriginal === false && s.rt(mate).coupCopyAction === false,
+      `lock=${String(s.rt(cer).coupLock)}`))
+  }
+
+  // Coup de Main through the real performAbility path (not only a direct hook call):
+  // the original resolves first, then the Coup copy on its own card.
+  {
+    const s = setup(1)
+    const cer = unit(s, 'cerydra'), mate = unit(s, 'danheng')
+    const target = s.livingEnemiesOf(cer)[1]!
+    s.gainSp(5)
+    s.rt(cer).mmId = mate.id
+    s.rt(cer).peerage = true
+    s.rt(cer).charge = 8
+    const mark = s.logger.events.length
+    s.performAbility(kitById('danheng')!, mate, { kind: 'skill', targetId: target.id }, s.rt(mate))
+    const evs = s.logger.events.slice(mark) as Array<{ type: string; sourceId?: string; payload?: Record<string, unknown> }>
+    const coup = evs.filter(e => e.type === 'ABILITY_USED' && e.payload?.actionKind === 'coupDeMain').length
+    const hits = evs.filter(e => e.type === 'HIT_START' && e.payload?.label === 'Cloudlancer Art: Torrent').length
+    out.push(case_('Coup fires through performAbility', coup === 1, `coup=${coup}`))
+    out.push(case_('Original and copy both resolve through performAbility', hits === 8, `hits=${hits}`))
   }
 
   // Coup rejects ally-target / self-Skill cases.

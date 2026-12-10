@@ -137,10 +137,10 @@ const g = this.s.gearMap.get(u.id)
     }
   }
 
-  fireAllyTargeted(target: Unit, caster: Unit): void {
+  fireAllyTargeted(target: Unit, caster: Unit, single = true): void {
     for (const u of this.listeners()) {
       if (!u.kitId || u.id === caster.id) continue
-      this.s.kits.get(u.kitId)?.onAllyTargeted?.(this.s, target, caster, this.s.rt(u))
+      this.s.kits.get(u.kitId)?.onAllyTargeted?.(this.s, target, caster, this.s.rt(u), single)
     }
   }
 

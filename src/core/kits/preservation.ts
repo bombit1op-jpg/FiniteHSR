@@ -575,6 +575,8 @@ function designateBondmate(sim: SimApi, u: Unit, ctx: KitRuntime, bond: Unit): v
     sim.removeBuff(prev, 'dh_e6_def')
   }
   rt.dhBondmate = bond.id
+  // "An ability that targets one ally" feeds Phainon's Pyric Corpus (single-target only).
+  sim.markAlliedTarget(bond)
   sim.log(`${u.name} targets Bondmate ${bond.name}`, { type: 'TARGET_SELECTED', source: u.name, target: bond.name, sourceId: u.id, targetId: bond.id, payload: { role: 'bondmate' } })
   const eid = (ctx.eidolon as number) ?? 0
   // A0 Empyreanity: Bondmate ATK +15% of DH ATK
@@ -629,14 +631,19 @@ function dragonAct(sim: SimApi, d: Unit, u: Unit, ctx: KitRuntime): void {
     if (deb) sim.removeBuff(a, deb.id)
   }
   const enhanced = (rt.dhEnh as number) > 0
+  const odeShield = (rt.dhOdeShield as number) ?? 0
+  // Ode to Earth enables the next action's Ultimate enhancement without consuming dhEnh.
+  const odeEnhanced = odeShield > 0
   // shield all allies (talent% of DH ATK + flat); E2 doubles the shield provided in this instance
   let sdShield = eff(u).atk * mult('danhengperman', 'talent', lv.talent) + mult('danhengperman', 'talent_a2', lv.talent)
   if (enhanced && eid >= 2) sdShield *= 2
+  // Ode to Earth: "the Shield Effect provided by Souldragon is #5% of its original Shield Effect".
+  if (odeEnhanced) sdShield *= odeShield
   for (const a of sim.allies('ally')) if (isFieldUnit(a)) grantShield(sim, u, a, sdShield, mult('danhengperman', 'talent_a3', 1), lv)
   // A6 Sublimity: extra shield 5% ATK + 100 to the lowest-shield ally (every dragon action)
   const ls = lowestShieldAlly(sim, u)
   if (ls) grantShield(sim, u, ls, eff(u).atk * 0.05 + 100, mult('danhengperman', 'talent_a3', 1), lv)
-  if (enhanced) {
+  if (enhanced || odeEnhanced) {
     // Enhanced FUA: landed BY THE SOULDRAGON (Phys, %DH ATK via the dragon's shared stats,
     // 4 hits 25% each, canon note). The Bondmate's Additional DMG below is dealt by the
     // Bondmate itself - its own element, dmg type 'add'.
@@ -655,7 +662,19 @@ function dragonAct(sim: SimApi, d: Unit, u: Unit, ctx: KitRuntime): void {
       sim.hit(bond, top, { type: 'add', noSeq: true, flat: Math.round(eff(bond).atk * 0.40), label: 'Sublimity DMG' })
     }
     sim.log(`${d.name} enhanced FUA + Bondmate DMG`)
-    rt.dhEnh = (rt.dhEnh as number) - 1
+    if (enhanced) rt.dhEnh = (rt.dhEnh as number) - 1
+  }
+  // Ode to Earth: the next #3 Souldragon attacks deal Additional DMG of the Bondmate's Type,
+  // equal to #4% of the Bondmate's Shield Effect.
+  const odeActs = (rt.dhOdeActs as number) ?? 0
+  if (odeActs > 0) {
+    rt.dhOdeActs = odeActs - 1
+    const shieldEffect = bond.buffs.reduce((sum, b) => sum + (b.shield ?? 0), 0)
+    const amount = Math.round(shieldEffect * ((rt.dhOdeAdd as number) ?? 0))
+    if (amount > 0) {
+      for (const e of sim.livingEnemiesOf(u)) sim.hit(bond, e, { type: 'add', noSeq: true, flat: amount, label: 'Ode to Earth DMG' })
+      sim.log(`${d.name}: Ode to Earth Additional DMG ${amount} (${odeActs - 1} attack(s) left)`)
+    }
   }
   sim.log(`${d.name} acts: shields all allies, dispels debuffs`)
 }
@@ -744,6 +763,31 @@ export const danhengpermanKit: KitDef = {
   // Souldragon owns its action on its real AV timeline (initial SPD 165)
   onSummonTurn(sim, d, u, ctx) {
     dragonAct(sim, d, u, ctx)
+  },
+
+  /** Cyrene's Ode to Earth (1141525): Bondmate deals +X% DMG while DH holds the Ode, Souldragon
+   *  advances 100%, and its next action is Ultimate-enhanced (150% shield) without consuming dhEnh. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Earth') return
+    const u = unitOfKit(sim, 'danhengperman')
+    if (!u) return
+    const cy = unitOfKit(sim, 'cyrene')
+    const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
+    const rt = sim.rt(u)
+    const bondPct = mult('cyrene', 'mem_skill_en14', clv.skill)
+    rt.dhOdeActs = mult('cyrene', 'mem_skill_en14_a3', clv.skill)
+    rt.dhOdeAdd = mult('cyrene', 'mem_skill_en14_a4', clv.skill)
+    rt.dhOdeShield = mult('cyrene', 'mem_skill_en14_a5', clv.skill)
+    const bond = sim.find((rt.dhBondmate as string) ?? '')
+    if (bond) sim.addBuff(bond, {
+      id: 'dh_ode_earth', name: 'Ode to Earth', turns: mult('cyrene', 'mem_skill_en_a3', clv.skill),
+      mods: [{ stat: 'dmgAll', value: bondPct }],
+    } as never)
+    const d = dragon(sim, u)
+    if (d) {
+      sim.immediateAction(d)
+      sim.log(`${u.name}: Ode to Earth → Bondmate +${(bondPct * 100).toFixed(0)}% DMG, Souldragon advances 100%`)
+    }
   },
   // Souldragon disappears when Dan Heng is knocked down
   onUnitDeath(sim, u) {

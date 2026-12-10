@@ -1261,7 +1261,7 @@ const CHARGE_CAP = 8
 const PEERAGE_AT = 6
 
 const CERYDRA_CC_NAMES = ['Freeze', 'Entanglement', 'Imprisonment', 'Dominance', 'Outrage', 'Strong Reverberation', 'Alien Dream', 'Snarelock', 'Terrified', 'Action Lock', 'Happiness Puppet', 'Grudge Ablaze']
-const MERIT_CARRIER_BUFFS = ['cerydra_atk', 'cerydra_def', 'cerydra_peer', 'cerydra_e2', 'cerydra_e6', 'cerydra_e1_skilldef']
+const MERIT_CARRIER_BUFFS = ['cerydra_merit', 'cerydra_atk', 'cerydra_def', 'cerydra_peer', 'cerydra_e2', 'cerydra_e6', 'cerydra_e1_skilldef']
 
 type CerydraRt = {
   mmId?: string
@@ -1271,6 +1271,8 @@ type CerydraRt = {
   coupLock?: boolean
   lastCarrySeq?: number
   a2Done?: boolean
+  /** Ode to Law: Charge granted when Coup de Main ends (1141523). */
+  cyOdeLawCharge?: number
   levels?: AbilityLevels
 }
 type CerydraAction = { kind?: string; targetId?: string }
@@ -1360,6 +1362,21 @@ function clearMerit(sim: SimApi, u: Unit): void {
   rt.lastCarrySeq = undefined
 }
 
+/** Visible "Military Merit" state on the carrier; the badge count is Cerydra's Charge. */
+function refreshMeritStacks(sim: SimApi, u: Unit, target: Unit, rt: CerydraRt): void {
+  const stacks = Math.max(1, Math.min(CHARGE_CAP, rt.charge ?? 0))
+  sim.removeBuff(target, 'cerydra_merit')
+  sim.addBuff(target, {
+    id: 'cerydra_merit',
+    name: 'Military Merit',
+    sourceId: u.id,
+    mods: [],
+    turns: Infinity,
+    stacks,
+    maxStacks: CHARGE_CAP,
+  } as never)
+}
+
 function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   const rt = sim.rt(u) as CerydraRt
   // Talent: Merit only affects the most recent target; when the target changes, Charge resets to 0
@@ -1371,6 +1388,7 @@ function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
     rt.charge = 0
   }
   rt.mmId = target.id
+  refreshMeritStacks(sim, u, target, rt)
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   sim.markAlliedTarget(target)
@@ -1443,7 +1461,7 @@ function cleanseCrowdControl(sim: SimApi, u: Unit, target: Unit): void {
 function emitPeerageFollowUp(sim: SimApi, u: Unit): void {
   const parent = sim.logger.getActionContext()?.combatActionId
   sim.logger.startFollowUpAttack(parent, {
-    source: u.name, sourceId: u.id, abilityName: 'Peerage',
+    source: u.name, sourceId: u.id, abilityName: 'Peerage', category: 'extraTurn',
     provenance: cerydraProv(u, '141202', "Pawn's Promotion", 'skill'),
   })
   sim.logger.endFollowUpAttack()
@@ -1482,8 +1500,15 @@ function revertPeerage(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     // Merit → Merit: drop only Peerage; E1 16% / E2 / E6 stay on the carrier.
     sim.removeBuff(target, 'cerydra_peer')
     sim.removeBuff(target, 'cerydra_e1_skilldef')
+    refreshMeritStacks(sim, u, target, rt)
   }
   sim.log(`${u.name}: Coup de Main → Peerage reverted (Charge ${rt.charge})`)
+  // Ode to Law: "After Coup de Main ends, Cerydra immediately gains #2 Charge."
+  const odeCharge = (rt.cyOdeLawCharge as number) ?? 0
+  if (odeCharge > 0) {
+    rt.cyOdeLawCharge = 0
+    gainCharge(sim, u, odeCharge, ctx)
+  }
   void ctx
 }
 
@@ -1492,6 +1517,8 @@ function gainCharge(sim: SimApi, u: Unit, n: number, ctx: KitRuntime): void {
   const before = rt.charge ?? 0
   rt.charge = Math.min(CHARGE_CAP, before + n)
   if (rt.charge !== before) sim.log(`${u.name}: Charge ${before} → ${rt.charge}`)
+  const carrier = carrierOf(sim, rt)
+  if (carrier) refreshMeritStacks(sim, u, carrier, rt)
   maybePeerage(sim, u, ctx)
 }
 
@@ -1574,18 +1601,34 @@ export const cerydraKit: KitDef = {
     if (sim.sp() >= 1 && (rt0.charge ?? 0) < CHARGE_CAP) return { kind: 'skill' }
     return { kind: 'basic' }
   },
-  // §P5 Coup de Main: the Peerage carrier's Skill is hijacked BEFORE it resolves — the copy is cast
-  // immediately (Follow-Up, no SP), then the ORIGINAL is released in an Extra Turn. Raw 141202 notes:
-  // "Copy and immediately use the ability about to be used, then use the original ability... the
-  // original ability will be released in an Extra Turn."
+  // §P5 Coup de Main: Peerage is already active. The carrier's Skill resolves FIRST (free of
+  // SP/resource cost), then Cerydra's copy follows on its own card and pays. Raw 141202 notes:
+  // "Copy and immediately use the ability about to be used, then use the original ability..."
+  onOdeApplied(sim, odeName, ctx) {
+    // 1141523 Ode to Law: Merit holder CRIT DMG +X%; after Coup de Main ends, +1 Charge.
+    if (odeName !== 'Ode to Law') return
+    const u = unitOfKit(sim, 'cerydra')
+    if (!u) return
+    const cy = unitOfKit(sim, 'cyrene')
+    const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
+    const rt = sim.rt(u) as CerydraRt
+    rt.cyOdeLawCharge = mult('cyrene', 'mem_skill_en12_a2', clv.skill)
+    const carrier = carrierOf(sim, rt)
+    if (carrier) sim.addBuff(carrier, {
+      id: 'cerydra_ode_law_cd', name: 'Ode to Law', turns: Infinity,
+      mods: [{ stat: 'critDmg', value: mult('cyrene', 'mem_skill_en12', clv.skill) }],
+    } as never)
+  },
   onBeforeAction(sim, actor, action, ctx) {
     if (action.kind !== 'skill') return false
-    const a = sim.rt(actor) as { extraRelease?: boolean; coupCopyAction?: boolean }
-    if (a.extraRelease || a.coupCopyAction) return false // never re-hijack the copy/released original
+    const a = sim.rt(actor) as { extraRelease?: boolean; coupCopyAction?: boolean; coupOriginal?: boolean }
+    if (a.extraRelease || a.coupCopyAction || a.coupOriginal) return false // never re-hijack the copy/original
     const u = unitOfKit(sim, 'cerydra')
     if (!u || actor.id === u.id) return false // Cerydra's own Skill is support, not Coup de Main
     const rt = sim.rt(u) as CerydraRt
-    if (rt.mmId !== actor.id || !rt.peerage || rt.coupLock) return false
+    // Khaslana is Phainon's transformed form: the Merit/Peerage carrier follows the owner id.
+    const carrierId = actor.kind === 'transformed' ? String(sim.rt(actor).ownerId ?? actor.id) : actor.id
+    if (rt.mmId !== carrierId || !rt.peerage || rt.coupLock) return false
     if (!sim.livingEnemiesOf(u).length) return false
     // Raw: Coup triggers on "using their Skill on enemy targets". A manual ally target is enough
     // to reject; auto skills have no targetId, so a support-skill copy remains a documented gap.
@@ -1593,10 +1636,12 @@ export const cerydraKit: KitDef = {
       const t = sim.find(action.targetId)
       if (t && t.side !== 'enemy') return false
     }
-    const ext = sim as SimApi & { performActionCopy?: (u: Unit, action: { kind: 'skill'; targetId?: string }, label: string) => void }
-    if (!ext.performActionCopy) return false
+    const ext = sim as SimApi & {
+      performCoupOriginal?: (u: Unit, action: { kind: 'skill'; targetId?: string }) => void
+      performActionCopy?: (u: Unit, action: { kind: 'skill'; targetId?: string }, label: string) => void
+    }
+    if (!ext.performActionCopy || !ext.performCoupOriginal) return false
     rt.coupLock = true
-    sim.log(`${u.name}: Coup de Main copy (${actor.name} Skill)`)
     try {
       if (((ctx.eidolon as number) ?? 0) >= 1) {
         sim.addBuff(actor, {
@@ -1605,8 +1650,10 @@ export const cerydraKit: KitDef = {
           mods: [{ stat: 'defIgnore', value: 0.20 }], turns: 1,
         })
       }
+      // Original resolves first with no SP/resource cost; the Coup copy follows and pays.
+      ext.performCoupOriginal(actor, action)
+      sim.log(`${u.name}: Coup de Main — original free, then the paid copy`)
       ext.performActionCopy(actor, action, 'Coup de Main')
-      sim.releaseAsExtraTurn(actor, action)
       revertPeerage(sim, u, ctx)
     } finally {
       sim.removeBuff(actor, 'cerydra_e1_skilldef')

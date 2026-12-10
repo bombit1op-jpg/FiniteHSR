@@ -509,7 +509,9 @@ export function iconNode(url: string | undefined, alt: string, opts: {
     img.src = url
     img.alt = alt
     if (opts.size) { img.width = opts.size; img.height = opts.size }
-    img.loading = 'lazy'
+    // Small buff/effect icons sit inside scrollable cards: lazy loading leaves them
+    // blank until a scroll event, which reads as "missing icons". Load them eagerly.
+    img.loading = (opts.size ?? 0) <= 32 ? 'eager' : 'lazy'
     img.decoding = 'async'
     img.style.objectFit = opts.fit ?? 'contain'
     img.onerror = () => { img.style.display = 'none'; chip.style.display = '' }

@@ -55,6 +55,14 @@ export default (): Case[] => {
     kit.onAfterAttack!(sim, ally, boss, 'basic', sim.rt(aw), 100, 10, 'basic')
     cases.push(t.eq('C89.STAT.004 A2 teammate attack grants team +48% CRIT DMG', modOf(hasBuff(aw, 'aw_a2_team'), 'critDmg'), 0.48))
     cases.push(t.eq('C89.STAT.005 A2 teammate attack adds +1 talent Fervor and +2 A2 Fervor', sim.rt(aw).awFervor, 3))
+    // A2 "can trigger up to 6 times": repeated teammate attacks stack the same team CRIT DMG.
+    for (let i = 0; i < 2; i++) {
+      sim.rt(aw).awLastSeq = -1
+      kit.onAfterAttack!(sim, ally, boss, 'basic', sim.rt(aw), 100, 10, 'basic')
+    }
+    const a2Team = hasBuff(aw, 'aw_a2_team')
+    cases.push(t.eq('C89.STAT.006 A2 teammate CRIT DMG stacks per trigger (3/6)', a2Team?.stacks ?? 1, 3))
+    cases.push(t.eq('C89.STAT.007 A2 stack value stays +48% per stack', modOf(a2Team, 'critDmg'), 0.48))
   }
 
   // ---------------- C82 trailblazer_elation ----------------
