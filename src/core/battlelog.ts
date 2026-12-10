@@ -200,7 +200,7 @@ export interface BattleEvent {
   combatActionId?: string
   attackId?: string
   parentActionId?: string
-  actionCategory?: 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'system' | 'followUpAttack' | 'coupDeMain'
+  actionCategory?: 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'system' | 'followUpAttack' | 'coupDeMain' | 'effect'
 }
 
 export interface StateSnapshot {
@@ -499,7 +499,7 @@ export class BattleLogger {
   }
 
   /** Start a Follow-Up Attack with its own combatActionId */
-  startFollowUpAttack(parentActionId: string | undefined, meta: { source: string; sourceId: string; abilityName: string; provenance?: BattleEvent['provenance']; deathRattle?: boolean; category?: 'followUpAttack' | 'coupDeMain' | 'extraTurn' }): void {
+  startFollowUpAttack(parentActionId: string | undefined, meta: { source: string; sourceId: string; abilityName: string; provenance?: BattleEvent['provenance']; deathRattle?: boolean; category?: 'followUpAttack' | 'coupDeMain' | 'extraTurn' | 'effect' }): void {
     const category = meta.category ?? 'followUpAttack'
     const ids = this.nextActionIds(category, parentActionId)
     const parentAtkNo = this.atkNo
@@ -528,10 +528,25 @@ export class BattleLogger {
     this.emit({ type: 'ABILITY_USED', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true } })
   }
 
-  /** End a Follow-Up Attack */
-  endFollowUpAttack(): void {
+  /** Rename the action currently on top of the stack (and its already-emitted ACTION_START).
+   *  Used when a queued effect's display title is only known after its resolution. */
+  renameCurrentAction(name: string): void {
     const ctx = this.getActionContext()
-    if (!ctx || (ctx.actionCategory !== 'followUpAttack' && ctx.actionCategory !== 'coupDeMain' && ctx.actionCategory !== 'extraTurn')) return
+    if (!ctx) return
+    ctx.abilityName = name
+    for (let i = this.events.length - 1; i >= 0; i--) {
+      const e = this.events[i]
+      if (e.combatActionId !== ctx.combatActionId) continue
+      if (e.type === 'ACTION_START' || e.type === 'ABILITY_USED') {
+        e.payload = { ...e.payload, action: name }
+        if (e.type === 'ACTION_START') break
+      }
+    }
+  }
+
+  /** End a Follow-Up Attack */
+  endFollowUpAttack(): void {    const ctx = this.getActionContext()
+    if (!ctx || (ctx.actionCategory !== 'followUpAttack' && ctx.actionCategory !== 'coupDeMain' && ctx.actionCategory !== 'extraTurn' && ctx.actionCategory !== 'effect')) return
     try {
       this.emit({ type: 'ACTION_END', source: ctx.source, sourceId: ctx.sourceId, actionId: ctx.actionId, payload: { action: ctx.abilityName } })
     } finally {

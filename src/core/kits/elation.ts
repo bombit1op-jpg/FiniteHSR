@@ -1716,18 +1716,23 @@ function exitGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   sim.log(`${u.name} exits Godmode Player (Hidden MMR ${keep > 0 ? `-> ${keep}` : 'cleared'})`)
 }
 
-/** "Top Loot Box": Elation DMG split across enemies, then 1 random gift.
- *  Rolls the fixed chance first and cuts it by ult_a4 on a success.
- *  `gated` = the Ult's own "while holding Certified Banger" version; the Enhanced
- *  Basic triggers the box from its own sentence and is never CB-gated. */
-function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, force = false): boolean {
+const LOOT_GIFTS = ['Big Flipping Sword', 'Kaboom Eggsplosion', 'Funky Munch Bean'] as const
+
+/** Roll the Top Loot Box chance at trigger time (chance decay must happen before the next SP
+ *  spend). The damage + gift stay in their original RNG order inside `topLootBoxApply`. */
+function topLootBoxChance(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, force = false): boolean {
   const r = rt_silver_wolf_lv999(sim, u)
   const lv = levelsOf(ctx)
   const chance = force ? 1 : gated && sim.cbOf(u) <= 0 ? 0 : ((r.swLoot as number) ?? 0)
   if (chance <= 0) return false
   if (!force && sim.rng() >= chance) return false
   if (!force) r.swLoot = chance * mult(PID_silver_wolf_lv999, 'ult_a4', lv.ult)
+  return true
+}
 
+function topLootBoxApply(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean): number {
+  const r = rt_silver_wolf_lv999(sim, u)
+  const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   const base = mult(PID_silver_wolf_lv999, 'ult_a3', lv.ult)
   let dealt = 0
@@ -1756,6 +1761,16 @@ function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, force
     addMmr(sim, u, ctx, n)
     sim.log(`${u.name} Top Loot Box -> Funky Munch Bean (+${n} Punchline)`)
   }
+  return gift
+}
+
+/** "Top Loot Box": Elation DMG split across enemies, then 1 random gift.
+ *  Rolls the fixed chance first and cuts it by ult_a4 on a success.
+ *  `gated` = the Ult's own "while holding Certified Banger" version; the Enhanced
+ *  Basic triggers the box from its own sentence and is never CB-gated. */
+function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, force = false): boolean {
+  if (!topLootBoxChance(sim, u, ctx, gated, force)) return false
+  topLootBoxApply(sim, u, ctx, gated)
   return true
 }
 
@@ -1771,7 +1786,21 @@ export function swOnSpSpend(sim: SimApi, n: number): void {
   const sw = unitOfKit(sim, PID_silver_wolf_lv999)
   if (!sw || !rt_silver_wolf_lv999(sim, sw).swGod) return
   const ctx = sim.rt(sw)
-  for (let i = 0; i < n; i++) topLootBox(sim, sw, ctx, true)
+  for (let i = 0; i < n; i++) {
+    if (!topLootBoxChance(sim, sw, ctx, true)) continue
+    // One separate "Effect" card per successful box, titled by the gift rolled inside.
+    const parent = sim.logger.getActionContext()?.combatActionId
+    sim.logger.startFollowUpAttack(parent, {
+      source: sw.name, sourceId: sw.id, abilityName: 'Top Loot Box', category: 'effect',
+    })
+    let gift = 2
+    try {
+      gift = topLootBoxApply(sim, sw, ctx, true)
+    } finally {
+      sim.logger.renameCurrentAction(LOOT_GIFTS[gift]!)
+      sim.logger.endFollowUpAttack()
+    }
+  }
 }
 
 /** E6: enemies entering combat are implanted with "Absolute Weakness". */

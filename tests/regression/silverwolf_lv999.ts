@@ -5,6 +5,7 @@
  */
 import { prepareBattle } from '../../src/core/battle'
 import type { BattleEvent } from '../../src/core/battlelog'
+import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
 import { mob } from '../_helpers/battle'
 import { t, type Case } from '../suites'
 
@@ -43,9 +44,31 @@ export default (): Case[] => {
   const finalHits = ev.filter(e => e.type === 'DAMAGE_DEALT' && e.payload.label === 'aWolf Instant: Final Hit')
   const finalMults = new Set(finalHits.map(e => Number(e.payload.mult)))
 
+  const q = prepareBattle({
+    team: [{ kitId: 'silver_wolf_lv999', stats }, { kitId: 'danheng', stats }],
+    enemy: mob({ hp: 1e9, count: 2, toughness: 300, weaknesses: ['Imaginary'] }),
+    cycles: 1, seed: 7, log: { debug: 6 },
+  })
+  q.initBattle()
+  const qSw = q.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+  q.rt(qSw).swGod = true
+  q.addCb(qSw, 20)
+  for (let i = 0; i < 3; i++) {
+    q.rt(qSw).swLoot = 1
+    q.spendSp(1)
+  }
+  const lootCards = q.logger.events.filter(e => e.type === 'ACTION_START' && e.payload?.actionKind === 'effect') as BattleEvent[]
+  const titles = lootCards.map(e => String(e.payload?.action ?? ''))
+  const giftNames = new Set(['Big Flipping Sword', 'Kaboom Eggsplosion', 'Funky Munch Bean'])
+  const uiCards = aggregateCombatActions(q.logger.events, q, collectSnapshots(q.logger))
+    .filter(a => a.category === 'effect' && a.sourceName === qSw.name && giftNames.has(a.abilityName))
+
   return [
     t.ok('Technique adds the fixed 99 Certified Banger (on top of the 20 starting CB)', sim.cbOf(sw) >= 99, `cb=${sim.cbOf(sw)}`),
     t.ok('Technique triggers a Top Loot Box at wave start', boxes.length >= 2, `boxes=${boxes.length}`),
+    t.eq('each SP-spend Top Loot Box opens its own Effect card', lootCards.length, 3),
+    t.ok('Effect cards are titled by the rolled gift', titles.length === 3 && titles.every(n => giftNames.has(n)), titles.join('|')),
+    t.eq('the UI groups each Top Loot Box as an Effect card', uiCards.length, 3),
     t.eq('Enhanced Basic deals 100 individual bounces, not 3 collapsed sets', bounceHits.length, 100),
     t.eq('Final Hit hits every enemy', finalHits.length, 3),
     t.eq('Final Hit is split evenly across enemies', finalMults.size, 1),

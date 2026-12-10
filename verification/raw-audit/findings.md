@@ -3681,6 +3681,10 @@ Engine: `src/core/kits/elation.ts` (`silverWolfLv999Kit`). Regressions:
 - Technique `150607` added 99 Certified Banger at wave start but never fired
   the promised Top Loot Box. `onWaveStart` now forces one `topLootBox` (chance
   1, fixed CB pool) per wave.
+- Zone SP-spend Top Loot Boxes now open one separate `effect` card per successful
+  box, titled by the rolled gift (`Big Flipping Sword` / `Kaboom Eggsplosion` /
+  `Funky Munch Bean`). Damage/gift RNG order is unchanged, so seeded verification
+  counts stay stable; only the action card boundary/title changes.
 
 ### Remaining gaps
 
