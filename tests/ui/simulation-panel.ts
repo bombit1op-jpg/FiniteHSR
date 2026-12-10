@@ -234,6 +234,13 @@ export default async () => {
   unitWithEffects?.click()
   const selectedEffectTiles = [...mechHost.querySelectorAll<HTMLElement>('.simInspectorEffectTile')]
   const selectedEffectText = selectedEffectTiles.map(t => t.textContent ?? '').join(' | ')
+  const effectChangeRows = [...mechHost.querySelectorAll<HTMLElement>('.simActionEffectChanges')]
+  const effectChangeChips = effectChangeRows.flatMap(row => [...row.querySelectorAll<HTMLElement>('.simActionStateChip')])
+  const effectChangeImages = effectChangeRows.flatMap(row => [...row.querySelectorAll<HTMLImageElement>('img')])
+  const effectChangesIconBound = effectChangeRows.length > 0
+    && effectChangeChips.length > 0
+    && effectChangeChips.every(chip => !!chip.querySelector('img'))
+    && effectChangeImages.every(img => (img.getAttribute('src') ?? '').startsWith('/icons/'))
 
   const cards = [...uiHost.querySelectorAll<HTMLElement>('.simCombatActionCard')]
   const tagBadges = [...uiHost.querySelectorAll<HTMLElement>('.simActionTag')]
@@ -809,6 +816,7 @@ export default async () => {
     raw('action inspector omits duplicated metadata grid', actionTabGridCount === 0, `grids=${actionTabGridCount}`),
     raw('action cards show runtime mechanic counters', counterChipTitles.some(title => /Charge to FUA|FUA Charge/.test(title)), counterChipTitles.slice(0, 12).join(' | ')),
     raw('state chips sit inside the vitals row', stateStripBesideVitals, `rows=${vitalsRows.length}`),
+    raw('log cards show applied/removed effect icons', effectChangesIconBound, `rows=${effectChangeRows.length} images=${effectChangeImages.length}`),
     raw('non-energy Ultimate bar shows the real gauge', vitalLabelTexts.includes('Flying Aureus'), vitalLabelTexts.join('|')),
     raw('action inspector exposes ally and enemy effect sub-tabs', sideTabs.includes('Союзники') && sideTabs.includes('Враги'), sideTabs.join('|')),
     raw('unit click lists effects with source and duration', selectedEffectTiles.length > 0 && /Источник:/.test(selectedEffectText), `${selectedEffectTiles.length} tiles :: ${selectedEffectText.slice(0, 220)}`),

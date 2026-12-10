@@ -1855,7 +1855,10 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 }
 .simActionStateChip:not(.counter) .simActionStateIcon { margin: 0 auto; }
 .simActionStateChip.debuff, .simActionStateChip.dot, .simActionStateChip.control { border-color: #5a3030; background: #1e1212; }
+.simActionStateChip.shield { border-color: #2f4a6a; background: #101a26; }
 .simActionStateChip.counter { border-color: #5a4a1a; background: #1e1a0d; }
+.simActionEffectChanges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.simActionEffectChanges .simActionStateChip.removed { opacity: 0.5; border-style: dashed; }
 .simActionStateIcon { width: 22px; height: 22px; border-radius: 4px; display: block; }
 .simActionStateValue { font-size: 0.6875rem; font-weight: 700; color: #f2c94c; font-variant-numeric: tabular-nums; padding-right: 3px; }
 .simActionStateBadge { position: absolute; right: -3px; bottom: -4px; font-size: 0.625rem; font-weight: 700; color: #fff; background: #111820; border: 1px solid #2a3a5a; border-radius: 5px; padding: 0 3px; line-height: 1.25; }

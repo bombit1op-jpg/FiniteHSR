@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom'
 import { raw } from '../_helpers/battle'
-import { charBadge, updateCharBadge, gearBadge, updateGearBadge, gearIconUrl, pieceBadge, updatePieceBadge, relicPieceIconUrl } from '../../src/ui/icons'
+import { charBadge, updateCharBadge, gearBadge, updateGearBadge, gearIconUrl, pieceBadge, updatePieceBadge, relicPieceIconUrl, effectIconUrl } from '../../src/ui/icons'
 import { KITS } from '../../src/core/kits'
 import { CHARACTERS_ICONS, LIGHTCONES_ICONS, RELICSETS_ICONS, RELICPIECES_ICONS } from '../../src/ui/iconManifest'
 
@@ -70,7 +70,17 @@ export default () => {
   const pieceEmptyFallback = pb.querySelector('img') === null && (pb.textContent ?? '').includes('?')
   const pieceNoInvented = pieceImg === '' || pieceImg.startsWith('/icons/relicpieces/')
 
+  const battleStatuses = [
+    'Bait', 'Deep Learning', 'Desperate Deathmatch', 'Duel', 'Fleeting Veil',
+    "Heaven's Binds", 'Hemotort Glower', 'Hesitation', 'Inky Fog of a Near-Death Dream',
+    "King's Acknowledgement", "King's Burden", 'Lavish Fruits', 'Maddening',
+    'Mirror Cognition (transform)', 'Prana-Siphon', 'Rot', 'Seance', 'Special Guest',
+    'Wind Through Keyhole',
+  ]
+  const unresolvedStatuses = battleStatuses.filter(name => !(effectIconUrl(name) ?? '').startsWith('/icons/'))
+
   return [
+    raw('battle log status names resolve to local icons', unresolvedStatuses.length === 0, unresolvedStatuses.join(', ') || 'ok'),
     raw('portrait badge resolves a real <img> from the manifest', hasRealIcon, `${pela.name} -> ${imgSrc}`),
     raw('img carries alt text and lazy loading', altOk && lazyOk, `${img?.getAttribute('alt')}/${img?.getAttribute('loading')}`),
     raw('character switch repaints the same badge to the new portrait', switched, String(hookImg?.getAttribute('src'))),

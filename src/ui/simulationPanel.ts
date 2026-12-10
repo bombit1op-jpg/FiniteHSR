@@ -1689,7 +1689,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       return out
     }
 
-    function snapshotEffectChip(effect: any, kind: 'buff' | 'debuff' | 'dot' | 'control', sim: Simulator): HTMLElement {
+    function snapshotEffectChip(effect: any, kind: 'buff' | 'debuff' | 'dot' | 'control' | 'shield', sim: Simulator): HTMLElement {
       void sim
       const name = effect.name || effect.kind || '?'
       const icon = effectIconFor({
@@ -1701,7 +1701,9 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const chip = el('span', `simActionStateChip ${kind}`)
       chip.append(iconNode(icon, name, {
         cls: 'simActionStateIcon', size: 20, fit: 'contain',
-        fallbackText: safeInitial(name), tint: kind === 'debuff' || kind === 'dot' || kind === 'control' ? '#ff9d9d' : '#7fb3ff', title: name,
+        fallbackText: safeInitial(name),
+        tint: kind === 'debuff' || kind === 'dot' || kind === 'control' ? '#ff9d9d' : kind === 'shield' ? '#5f83ff' : '#7fb3ff',
+        title: name,
       }))
       const stacks = Number(effect.stacks ?? 1)
       const turns = effect.turns
@@ -1718,6 +1720,37 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const modText = (effect.mods ?? []).map((m: any) => formatEffectModTotal(m, stacks)).join(', ')
       chip.title = `${name}${stacks > 1 ? ` x${stacks}` : ''}${turns !== undefined ? ` · ${turns === Infinity ? '∞' : `${turns} ход.`}` : ''}${modText ? ` · ${modText}` : ''}`
       return chip
+    }
+
+    /** Inline icons for every buff/debuff/DoT/shield event on the card, including target-side effects. */
+    function createActionEffectChanges(action: CombatActionRecord, sim: Simulator): HTMLElement | undefined {
+      const chips: HTMLElement[] = []
+      const seen = new Set<string>()
+      const add = (effect: any, kind: 'buff' | 'debuff' | 'dot' | 'control' | 'shield', removed = false) => {
+        if (!effect?.name || isNeutralEffect(effect)) return
+        const name = String(effect.name)
+        const key = `${removed ? '-' : '+'}|${kind}|${name}|${effect.targetId ?? ''}`
+        if (seen.has(key)) return
+        seen.add(key)
+        const chip = snapshotEffectChip(effect, kind, sim)
+        if (removed) chip.classList.add('removed')
+        const stacks = Number(effect.stacks ?? 1)
+        const turns = effect.turns
+        const duration = turns === undefined ? '' : turns === Infinity ? ' · ∞' : ` · ${turns} ход.`
+        const target = effect.targetName ? ` → ${effect.targetName}` : ''
+        chip.title = `${removed ? 'Снято' : 'Наложено'}: ${name}${stacks > 1 ? ` x${stacks}` : ''}${duration}${target}`
+        chips.push(chip)
+      }
+      for (const effect of action.effects.buffs) add(effect, 'buff')
+      for (const effect of action.effects.debuffs) add(effect, 'debuff')
+      for (const effect of action.effects.dots) add(effect, 'dot')
+      for (const effect of action.effects.controls ?? []) add(effect, 'control')
+      for (const effect of action.effects.shields) add(effect, 'shield')
+      for (const effect of action.effects.removals) add(effect, effect.kind, true)
+      if (chips.length === 0) return undefined
+      const row = el('div', 'simActionEffectChanges')
+      row.append(...chips)
+      return row
     }
 
     function createActionStateStrip(action: CombatActionRecord, sim: Simulator): HTMLElement | undefined {
@@ -1951,6 +1984,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (participantsEl) bodyParts.push(participantsEl)
       if (targetsDiv) bodyParts.push(targetsDiv)
       bodyParts.push(summary)
+      const effectChanges = createActionEffectChanges(action, sim)
+      if (effectChanges) bodyParts.push(effectChanges)
       card.append(...bodyParts)
 
       if (allHits.length > 0) {
