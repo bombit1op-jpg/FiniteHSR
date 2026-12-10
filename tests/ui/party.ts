@@ -354,6 +354,15 @@ export default async () => {
     cases.push(raw('drop clears the drag source highlight', sourceReset, `sources=${!sourceReset}`))
     cases.push(raw('drop swaps the dragged character into the target slot', moved,
       pStore.active!.slots.map(s => s.kitId || '-').join('|')))
+    // second drag after the swap must use the NEW occupant's icon, not the stale closure
+    const firstSrc = ghostIcon
+    const afterCards = [...host.querySelectorAll<HTMLElement>('.partyCard')]
+    const newSourceWrap = afterCards[sourceIdx]?.querySelector<HTMLElement>('.pcPortraitWrap')
+    if (newSourceWrap) fire(newSourceWrap, 'dragstart')
+    const secondSrc = doc.body.querySelector<HTMLImageElement>('.pcDragGhost img')?.getAttribute('src') ?? ''
+    if (newSourceWrap) fire(newSourceWrap, 'dragend')
+    cases.push(raw('after a swap the next drag uses the new slot occupant icon',
+      !!firstSrc && !!secondSrc && secondSrc !== firstSrc, `${firstSrc} -> ${secondSrc}`))
     // restore the original order for the shared store consumed by later suites
     pStore.moveSlot(pStore.active!.slots[targetIdx]!.id, pStore.active!.slots[sourceIdx]!.id)
     pHandle.render()

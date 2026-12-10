@@ -399,38 +399,34 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     portraitWrap.append(portrait, clearSlotBtn)
     // Drag the whole portrait (not the picker's small icon): move to an empty slot, swap on occupied.
     const setGhostIcon = () => {
+      const kitId = liveRow().kitId
       const { icon } = dragGhostNode()
-      const src = charIconUrl(row.kitId) ?? ''
+      const src = kitId ? (charIconUrl(kitId) ?? '') : ''
       if (icon.getAttribute('src') !== src) icon.src = src
     }
     const clearDragVisual = () => clearDragVisuals()
-    if (row.kitId) {
-      const iconUrl = charIconUrl(row.kitId)
-      if (iconUrl) {
-        const preload = document.createElement('img')
-        preload.src = iconUrl
-      }
-      portraitWrap.draggable = true
-      portraitWrap.title = 'Перетащите, чтобы переместить персонажа'
-      // Warm the icon before the drag starts so Chrome has a painted round preview.
-      portraitWrap.addEventListener('pointerenter', setGhostIcon)
-      portraitWrap.addEventListener('pointerdown', setGhostIcon)
-      portraitWrap.addEventListener('dragstart', e => {
-        const dt = e.dataTransfer
-        if (!dt) return
-        dt.effectAllowed = 'move'
-        dt.setData(SLOT_DRAG_MIME, row.id)
-        dt.setData('text/plain', row.id)
-        // ALWAYS use the round container; using the raw <img> here is what produced the square crop.
-        const { ghost } = dragGhostNode()
-        setGhostIcon()
-        dt.setDragImage(ghost, 36, 36)
-        portrait.style.visibility = 'hidden'
-        portraitWrap.classList.add('dragging')
-        root.classList.add('dragSource')
-      })
-      portraitWrap.addEventListener('dragend', clearDragVisual)
-    }
+    portraitWrap.draggable = !!row.kitId
+    portraitWrap.title = 'Перетащите, чтобы переместить персонажа'
+    // Warm the icon before the drag starts so Chrome has a painted round preview.
+    portraitWrap.addEventListener('pointerenter', setGhostIcon)
+    portraitWrap.addEventListener('pointerdown', setGhostIcon)
+    portraitWrap.addEventListener('dragstart', e => {
+      const live = liveRow()
+      if (!live.kitId) return
+      const dt = e.dataTransfer
+      if (!dt) return
+      dt.effectAllowed = 'move'
+      dt.setData(SLOT_DRAG_MIME, live.id)
+      dt.setData('text/plain', live.id)
+      // ALWAYS use the round container; using the raw <img> here is what produced the square crop.
+      const { ghost } = dragGhostNode()
+      setGhostIcon()
+      dt.setDragImage(ghost, 36, 36)
+      portrait.style.visibility = 'hidden'
+      portraitWrap.classList.add('dragging')
+      root.classList.add('dragSource')
+    })
+    portraitWrap.addEventListener('dragend', clearDragVisual)
     const hasSlotPayload = (dt: DataTransfer | null): boolean =>
       !!dt && Array.from(dt.types ?? []).some(t => t === SLOT_DRAG_MIME || t === 'text/plain')
     root.addEventListener('dragover', e => {
@@ -889,8 +885,14 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
 
     view.refresh = () => {
       const kitId = liveRow().kitId
+      portraitWrap.draggable = !!kitId
       if (kitId !== renderedKit) {
         renderedKit = kitId
+        const iconUrl = kitId ? charIconUrl(kitId) : ''
+        if (iconUrl) {
+          const preload = document.createElement('img')
+          preload.src = iconUrl
+        }
         // the trace set and the Technique count are kit-dependent — re-resolve them
         buildTraces(kitId)
         fillTechnique(kitId)
