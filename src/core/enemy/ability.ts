@@ -26,7 +26,7 @@ export type EnemyEffect =
   /** N individually-resolved hits, each on a RANDOM living target (canon [Bounce], e.g. Sky-Piercing
    *  Lance). Ignores the resolved `targets` and re-reads the live pool per hit; the character-side
    *  random multi-hit already carries this shape (no adjacent splash passed). */
-  | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem }
+  | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem; dot?: { kind: 'Burn' | 'Bleed' | 'Shock' | 'WindShear'; mult?: number; fromMaxHp?: number; turns?: number; stacks?: number; chance?: number } }
   | { op: 'atrophy'; mult?: number; fromMaxHp?: number; hits?: number; to?: 'targets' | 'random' | 'all'; elem?: Elem; hpAbove?: number; fallbackMult?: number; ifBuff?: string; label?: string }
   | { op: 'corrosion'; hpRatio: number; to?: 'targets' | 'all'; chance?: number }
   /** Action Delay on the resolved targets */
@@ -180,7 +180,21 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         const hits = e.hitsFromBuff
           ? (actor.buffs.find(b => b.id === e.hitsFromBuff)?.stacks ?? 0)
           : e.hits
-        if (hits > 0) sim.hitRandom(actor, hits, hitOpts(e.mult, ability, e.type, e.elem))
+        if (e.dot) {
+          for (let i = 0; i < hits; i++) {
+            const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
+            if (!pool.length) break
+            const t = pool[sim.rngInt(pool.length)]!
+            sim.hit(actor, t, hitOpts(e.mult, ability, e.type, e.elem))
+            if (t.dead) continue
+            const dot = e.dot
+            if (rollsResist(sim, actor, t, dot.chance ?? 1, dot.kind)) continue
+            const baseDmg = Math.max(0, Math.floor(sim.effAtk(actor) * (dot.mult ?? 0) + t.maxHp * (dot.fromMaxHp ?? 0)))
+            sim.applyDot(t, { kind: dot.kind, elem: DOT_ELEM[dot.kind], turns: dot.turns ?? 2, baseDmg, stacks: dot.stacks ?? 1, sourceUnit: actor })
+          }
+        } else if (hits > 0) {
+          sim.hitRandom(actor, hits, hitOpts(e.mult, ability, e.type, e.elem))
+        }
         break
       }
       case 'atrophy': {

@@ -81,10 +81,12 @@
 - [x] Mob batch 1: Trampler Spiral Arrow self-lock + 600%/Entanglement End of
       Bow; Automaton Beetle single-ally Barrier; Automaton Spider Timed Module →
       500% Self-Exploding Module → self-destruct. `enemy-mob-mechanics.ts`.
-- [ ] Remaining enemy gaps: Automaton Grizzly Firepower Refactor; Stormbringer
-      Willing Wind (Bug); Blaze per-hit Enkindle; Direwolf Pressure; Voidranger
-      Reaver/Distorter/Eliminator and Automaton Hound cross-check; then the rest
-      of the MoC 1.0 mob list.
+- [x] Grizzly Purge Order 360%; Blaze per-hit Enkindle; Voidranger/Hound/Mask
+      cross-check. `enemy-elite-charges.ts`, `enemy-mob-mechanics.ts`.
+- [ ] Remaining enemy gaps: Automaton Grizzly Firepower Refactor (raw page gives no
+      turn/DMG values); Stormbringer Willing Wind (Bug); Direwolf Pressure;
+      Grizzly-summoned Spiders keep Ram; then a full regression sweep of the MoC 1.0
+      roster in one encounter.
 - [ ] Aether Spirit / Complete / Illusion variant behaviors where their mechanics
       differ from the base profile (Frigid Prowler Cryo-Extraction, Voidranger
       Trampler on-kill immediate action, Imaginary Weaver first-action advance).

@@ -51,8 +51,10 @@ export default (): Case[] => {
     executeEnemyAbility(sim, actor, abilities.find(a => a.id === 'blaze_absorption')!, [])
     const before = sim.logger.events.length
     executeEnemyAbility(sim, actor, abilities.find(a => a.id === 'blaze_rain')!, [])
-    const hits = sim.logger.events.slice(before).filter(e => e.type === 'HIT_START' && e.source === actor.name).length
-    cases.push(raw('Rain of Purifying Flames is 5 hits in Spontaneous Combustion', hits === 5, `hits=${hits}`))
+    const later = sim.logger.events.slice(before)
+    const hits = later.filter(e => e.type === 'HIT_START' && e.source === actor.name).length
+    const dot = later.filter(e => e.type === 'DOT_APPLIED' && e.source === actor.name).length
+    cases.push(raw('Rain of Purifying Flames is 5 hits + per-hit Enkindle', hits === 5 && dot > 0, `hits=${hits} dots=${dot}`))
   }
 
   {

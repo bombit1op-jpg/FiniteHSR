@@ -389,7 +389,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'blaze_inferno', name: 'Bellowing Inferno', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.5, turns: 2, chance: 1.0 }] },
       { id: 'blaze_absorption', name: 'Blazing Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_combustion', name: 'Spontaneous Combustion', mods: [], turns: 2 } }] },
       { id: 'blaze_rain', name: 'Rain of Purifying Flames', targetRule: 'random', require: { buff: 'blaze_combustion' }, effects: [
-        { op: 'bounce', mult: 1.0, hits: 5, elem: 'Fire' },
+        { op: 'bounce', mult: 1.0, hits: 5, elem: 'Fire', dot: { kind: 'Burn', mult: 0.5, turns: 2, chance: 1.0 } },
       ] },
       { id: 'blaze_molten', name: 'Molten Fusion', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.30 }], turns: 2, maxStacks: 3 } }] },
     ],
@@ -489,8 +489,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // Automaton Grizzly (Elite, Physical): Destruction Order single 300%; Ram single 200%; Detonation
   // Order summons Automaton Spider ×2; Enrage Order taunts all targets (50% base chance, 2 turns);
-  // Overcombust Order charges then releases Purge Order on all targets (released ability absent →
-  // authored AoE 300%). Deviation: Firepower Refactor revive/stacks.
+  // Overcombust Order charges then releases Purge Order on all targets (360% ATK).
+  // Deviation: Firepower Refactor revive/stacks; summoned Spiders keep Ram.
   'Automaton Grizzly': {
     abilities: [
       { id: 'grizzly_destruction', name: 'Destruction Order', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
@@ -499,7 +499,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'summon', names: ['Automaton Spider'], count: 2 },
       ] },
       { id: 'grizzly_enrage', name: 'Enrage Order', targetRule: 'self', effects: [{ op: 'taunt', chance: 0.5, turns: 2 }] },
-      { id: 'grizzly_overcombust', name: 'Overcombust Order', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
+      { id: 'grizzly_overcombust', name: 'Overcombust Order', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.6, elem: 'Physical' }] },
     ],
     ai: new PatternAI(['grizzly_detonation', 'grizzly_enrage', 'grizzly_overcombust', 'grizzly_destruction', 'grizzly_ram']),
   },

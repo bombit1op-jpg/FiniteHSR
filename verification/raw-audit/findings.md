@@ -3962,11 +3962,20 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
   self-destruct added (`selfDestruct` op).
 - Check ID: `tests/regression/enemy-mob-mechanics.ts` (4).
 
+### Sixth pass — Purge Order and per-hit Enkindle
+
+- Automaton Grizzly `Overcombust Order` release (`Purge Order`) corrected from the
+  300% placeholder to raw 360% ATK AoE.
+- Blaze Out of Space `Rain of Purifying Flames` now applies Enkindle per bounce hit
+  (5 rolls), not as a single post-ability DoT.
+- Voidranger Reaver/Distorter/Eliminator, Automaton Hound and Mask of No Thought
+  cross-checked against their raw pages: current values/mechanics match.
+- Check IDs: `enemy-mob-mechanics` (5), `enemy-elite-charges` (6).
+
 ### Remaining gaps (MoC 1.0 roster, next batches)
-- Remaining enemy gaps: Automaton Grizzly Firepower Refactor; Stormbringer Willing
-  Wind (Bug variant only); Blaze per-hit Enkindle; Direwolf Pressure; Voidranger
-  Reaver/Distorter/Eliminator and Automaton Hound cross-check; rest of the MoC 1.0
-  mob list.
+- Remaining enemy gaps: Automaton Grizzly Firepower Refactor (turn count / DMG
+  values not exposed in raw); Stormbringer Willing Wind (Bug variant only);
+  Direwolf Pressure; Spiders summoned by Grizzly still keep Ram.
 - Frigid Prowler / Voidranger / Imaginary Weaver Aether Spirit variants (Cryo-
   Extraction, on-kill immediate action, first-action advance) are not in the 1.0
   roster but still use the normal behavior fallback.
