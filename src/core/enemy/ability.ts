@@ -26,7 +26,7 @@ export type EnemyEffect =
   /** N individually-resolved hits, each on a RANDOM living target (canon [Bounce], e.g. Sky-Piercing
    *  Lance). Ignores the resolved `targets` and re-reads the live pool per hit; the character-side
    *  random multi-hit already carries this shape (no adjacent splash passed). */
-  | { op: 'bounce'; mult: number; hits: number; type?: DmgType; elem?: Elem }
+  | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem }
   | { op: 'atrophy'; mult?: number; fromMaxHp?: number; hits?: number; to?: 'targets' | 'random' | 'all'; elem?: Elem; hpAbove?: number; fallbackMult?: number; ifBuff?: string; label?: string }
   | { op: 'corrosion'; hpRatio: number; to?: 'targets' | 'all'; chance?: number }
   /** Action Delay on the resolved targets */
@@ -174,9 +174,13 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
       case 'aoe':
         sim.hitAoe(actor, hitOpts(e.mult, ability, e.type, e.elem))
         break
-      case 'bounce':
-        sim.hitRandom(actor, e.hits, hitOpts(e.mult, ability, e.type, e.elem))
+      case 'bounce': {
+        const hits = e.hitsFromBuff
+          ? (actor.buffs.find(b => b.id === e.hitsFromBuff)?.stacks ?? 0)
+          : e.hits
+        if (hits > 0) sim.hitRandom(actor, hits, hitOpts(e.mult, ability, e.type, e.elem))
         break
+      }
       case 'atrophy': {
         if (e.ifBuff && !sim.hasBuff(actor, e.ifBuff)) break
         const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)

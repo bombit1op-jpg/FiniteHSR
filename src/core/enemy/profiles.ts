@@ -292,18 +292,31 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['ascended_rite', 'ascended_vulturnus', 'ascended_thorns', 'ascended_prana']),
   },
   // Decaying Shadow (Elite, Imaginary): Fleeting Gilded Spikes single 300%; Fleeting Punishment
-  // single 500%; Binding of the Golden Age charges (Gauge Recollection marker). Passive Fleeting
-  // Veil — flat 10% DMG reduction + 20% base chance to Imprison (50% delay) the target it attacks.
-  // Deviation: the 9-stack gauge drain / charge-interrupt is not modelled.
+  // single 500%; Binding of the Golden Age enters the 9-stack Gauge Recollection charge, then
+  // Liberation of the Golden Age bounces 225% × remaining stacks and fails at 0. Every attack on
+  // the Shadow removes 1 stack. Passive Fleeting Veil — 10% DMG reduction + 20% base chance to
+  // Imprison (50% delay) the target it attacks.
   'Decaying Shadow': {
     abilities: [
       { id: 'decay_spikes', name: 'Fleeting Gilded Spikes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'decay_punishment', name: 'Fleeting Punishment', targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }] },
-      { id: 'decay_binding', name: 'Binding of the Golden Age', targetRule: 'self', cast: 1, effects: [{ op: 'buff', to: 'self', buff: { id: 'decay_gauge', name: 'Gauge Recollection', mods: [], turns: Infinity } }] },
+      { id: 'decay_binding', name: 'Binding of the Golden Age', targetRule: 'self', effects: [
+        { op: 'buff', to: 'self', buff: { id: 'decay_gauge', name: 'Gauge Recollection', mods: [], turns: 2, stacks: 9, maxStacks: 9 } },
+      ] },
+      { id: 'decay_liberation', name: 'Liberation of the Golden Age', targetRule: 'random', require: { buff: 'decay_gauge' }, effects: [
+        { op: 'bounce', mult: 2.25, hits: 0, hitsFromBuff: 'decay_gauge', elem: 'Imaginary' },
+        { op: 'dispelSelf', id: 'decay_gauge' },
+      ] },
     ],
-    ai: new PatternAI(['decay_spikes', 'decay_punishment', 'decay_binding']),
+    ai: new PatternAI(['decay_binding', 'decay_liberation', 'decay_spikes', 'decay_punishment']),
     passive: {
       onSpawn(sim, self) { sim.addBuff(self, { id: 'decay_veil', name: 'Fleeting Veil', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id }) },
+      onHitTaken(sim, self) {
+        const gauge = self.buffs.find(b => b.id === 'decay_gauge')
+        if (!gauge) return
+        gauge.stacks = Math.max(0, (gauge.stacks ?? 1) - 1)
+        if ((gauge.stacks ?? 0) <= 0) sim.removeBuff(self, 'decay_gauge')
+      },
       onAfterAttack(sim, self, targets) {
         for (const t of targets) {
           if (t.dead || sim.rng() >= 0.20) continue
@@ -355,25 +368,32 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // Ice Out of Space (Elite, Ice): Chilling Lament single 250% (+100% ATK when the target is
-  // Frozen and this unit is in the Freezing Point state); Frosty Absorption enters Freezing Point
-  // (marker). Deviation: the released Everwinter Rain ability is not in the raw skill list.
+  // Frozen and this unit is in the Freezing Point state); Frosty Absorption enters Freezing Point;
+  // Everwinter Rain AoE 200% + 60% base chance to Freeze while in that state.
   'Ice Out of Space': {
     abilities: [
       { id: 'ice_lament', name: 'Chilling Lament', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, bonusMult: 1.0, bonusIfDot: 'Freeze', elem: 'Ice' }] },
-      { id: 'ice_frosty', name: 'Frosty Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'ice_freezing', name: 'Freezing Point', mods: [], turns: Infinity } }] },
+      { id: 'ice_frosty', name: 'Frosty Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'ice_freezing', name: 'Freezing Point', mods: [], turns: 2 } }] },
+      { id: 'ice_rain', name: 'Everwinter Rain', targetRule: 'aoe', require: { buff: 'ice_freezing' }, effects: [
+        { op: 'aoe', mult: 2.0, elem: 'Ice' },
+        { op: 'control', kind: 'Freeze', chance: 0.6, turns: 1 },
+      ] },
     ],
-    ai: new PatternAI(['ice_lament', 'ice_frosty']),
+    ai: new PatternAI(['ice_frosty', 'ice_rain', 'ice_lament']),
   },
   // Blaze Out of Space (Elite, Fire): Bellowing Inferno single 250% + Enkindle (Fire DoT 50%×2t,
-  // modelled as Burn); Blazing Absorption enters Spontaneous Combustion (marker); Molten Fusion self
-  // ATK +30%/stack (max 3, 2t).
+  // modelled as Burn); Blazing Absorption enters Spontaneous Combustion, enabling Rain of Purifying
+  // Flames (5×100% Fire bounce + Enkindle); Molten Fusion self ATK +30%/stack (max 3, 2t).
   'Blaze Out of Space': {
     abilities: [
       { id: 'blaze_inferno', name: 'Bellowing Inferno', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.5, turns: 2, chance: 1.0 }] },
-      { id: 'blaze_absorption', name: 'Blazing Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_combustion', name: 'Spontaneous Combustion', mods: [], turns: Infinity } }] },
+      { id: 'blaze_absorption', name: 'Blazing Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_combustion', name: 'Spontaneous Combustion', mods: [], turns: 2 } }] },
+      { id: 'blaze_rain', name: 'Rain of Purifying Flames', targetRule: 'random', require: { buff: 'blaze_combustion' }, effects: [
+        { op: 'bounce', mult: 1.0, hits: 5, elem: 'Fire' },
+      ] },
       { id: 'blaze_molten', name: 'Molten Fusion', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.30 }], turns: 2, maxStacks: 3 } }] },
     ],
-    ai: new PatternAI(['blaze_inferno', 'blaze_absorption', 'blaze_molten']),
+    ai: new PatternAI(['blaze_absorption', 'blaze_rain', 'blaze_inferno', 'blaze_molten']),
   },
   // Voidranger: Trampler (Elite, Quantum): Unreal Projection single 300%; Rule of Force single 400%;
   // War Trample blast 250%; Spiral Arrow locks on, then End of Bow (single 400%).
@@ -447,16 +467,21 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['gatekeeper_dread', 'gatekeeper_restraint']),
     passive: sanctionSummon({ threshold: 3, summonName: 'Entranced Ingenium: Illumination Dragonfish', count: 2 }),
   },
-  // Automaton Direwolf (Elite, Physical): Lock On Target — pins a random character (the follow-up
-  // "Felling Order" is absent → deviation); Disintegration Order / Dismantle — single 250% + high
-  // chance 1 Bleed stack (authored 20% Max-HP×2t).
+  // Automaton Direwolf (Elite, Physical): Lock On Target pins a random character; the next action
+  // casts Felling Order (10 × 50% ATK + Bleed). Disintegration Order / Dismantle — single 250% +
+  // high chance 1 Bleed stack (authored 20% Max-HP×2t). Deviation: Pressure stacks and the
+  // unshielded-target Dismantle rider are not modelled.
   'Automaton Direwolf': {
     abilities: [
       { id: 'direwolf_lock', name: 'Lock On Target', targetRule: 'random', effects: [{ op: 'lockon' }] },
+      { id: 'direwolf_felling', name: 'Felling Order', targetRule: 'single', effects: [
+        { op: 'attack', mult: 0.5, hits: 10, elem: 'Physical' },
+        { op: 'dot', kind: 'Bleed', fromMaxHp: 0.05, turns: 2, chance: 1.0 },
+      ] },
       { id: 'direwolf_disintegration', name: 'Disintegration Order', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }, { op: 'dot', kind: 'Bleed', fromMaxHp: 0.20, turns: 2, chance: 0.75 }] },
       { id: 'direwolf_dismantle', name: 'Dismantle', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }, { op: 'dot', kind: 'Bleed', fromMaxHp: 0.20, turns: 2, chance: 0.75 }] },
     ],
-    ai: new PatternAI(['direwolf_lock', 'direwolf_disintegration', 'direwolf_dismantle']),
+    ai: new PatternAI(['direwolf_lock', 'direwolf_felling', 'direwolf_disintegration', 'direwolf_dismantle']),
   },
   // Automaton Grizzly (Elite, Physical): Destruction Order single 300%; Ram single 200%; Detonation
   // Order summons Automaton Spider ×2; Enrage Order taunts all targets (50% base chance, 2 turns);

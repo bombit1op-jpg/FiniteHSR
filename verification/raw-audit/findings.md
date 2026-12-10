@@ -3939,13 +3939,22 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
   New `EnemyPassive.onAllyAttack` hook.
 - Check ID: `tests/regression/enemy-elite-mechanics.ts` (4).
 
+### Fourth pass — elite charge/state abilities
+
+- Decaying Shadow `Binding of the Golden Age` grants 9 Gauge Recollection stacks;
+  every attack removes one; `Liberation of the Golden Age` bounces 225% once per
+  remaining stack and fails at zero. Added `bounce.hitsFromBuff`.
+- Blaze Out of Space `Rain of Purifying Flames` added (5 × 100% Fire bounce,
+  state-gated by Spontaneous Combustion). Per-hit Enkindle remains a deviation.
+- Ice Out of Space `Everwinter Rain` added (200% AoE + 60% Freeze, state-gated by
+  Freezing Point).
+- Automaton Direwolf `Felling Order` added (10 × 50% ATK + Bleed, follows Lock On).
+- Check ID: `tests/regression/enemy-elite-charges.ts` (6).
+
 ### Remaining gaps (MoC 1.0 roster, next batches)
-- Elites still needing raw work: Decaying Shadow Gauge Recollection (9 stacks, hit
-  drain, charge interrupt); Blaze Out of Space Spontaneous Combustion → Rain of
-  Purifying Flames; Ice Out of Space Everwinter Rain; Automaton Direwolf Felling
-  Order follow-up + Pressure; Automaton Grizzly Firepower Refactor; Stormbringer
+- Elites still needing raw work: Automaton Grizzly Firepower Refactor; Stormbringer
   Willing Wind (Bug variant only); Mask of No Thought / Voidranger Trampler
-  cross-check.
+  cross-check. Blaze Rain per-hit Enkindle and Direwolf Pressure remain deviations.
 - Frigid Prowler / Voidranger / Imaginary Weaver Aether Spirit variants (Cryo-
   Extraction, on-kill immediate action, first-action advance) are not in the 1.0
   roster but still use the normal behavior fallback.

@@ -75,11 +75,12 @@
       charged Carolburst; Automaton Grizzly Enrage Order taunt; Silvermane
       Cannoneer Covering Support follow-up (`EnemyPassive.onAllyAttack`).
       `tests/regression/enemy-elite-mechanics.ts`.
-- [ ] Elite raw batch 3: Decaying Shadow Gauge Recollection (9 stacks, hit drain,
-      charge interrupt); Blaze Out of Space Spontaneous Combustion + Rain of
-      Purifying Flames; Ice Out of Space Everwinter Rain; Automaton Direwolf
-      Felling Order/Pressure follow-up; Automaton Grizzly Firepower Refactor;
-      Mask of No Thought / Voidranger Trampler cross-check.
+- [x] Elite charge/state batch: Decaying Shadow 9-stack Gauge + Liberation bounce,
+      Blaze Rain of Purifying Flames, Ice Everwinter Rain, Direwolf Felling Order.
+      `tests/regression/enemy-elite-charges.ts`.
+- [ ] Elite raw batch 4: Automaton Grizzly Firepower Refactor (revive + stacking
+      DMG); Mask of No Thought / Voidranger Trampler cross-check; Blaze per-hit
+      Enkindle and Direwolf Pressure deviations.
 - [ ] Aether Spirit / Complete / Illusion variant behaviors where their mechanics
       differ from the base profile (Frigid Prowler Cryo-Extraction, Voidranger
       Trampler on-kill immediate action, Imaginary Weaver first-action advance).
