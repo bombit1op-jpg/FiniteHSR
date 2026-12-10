@@ -240,7 +240,7 @@ export interface SimApi {
   rt(u: Unit): KitRuntime
 
   /** immediate extra action without consuming the timeline slot (Seele) */
-  grantExtraTurn(u: Unit, allowUlt?: boolean, queued?: boolean): void
+  grantExtraTurn(u: Unit, allowUlt?: boolean, queued?: boolean, opts?: { onStart?: () => void; onEnd?: () => void }): void
   /** Queue a real enemy Extra Action (no AV rewrite): the target acts again after the current
    *  action resolves, before the next timeline turn. Canon: Bronya "Combat Redeployment". */
   queueEnemyExtraAction(u: Unit): void
@@ -572,6 +572,8 @@ export interface KitDef {
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
   onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number, elationSkillAttack?: boolean): void
+  /** this unit gained `amount` shared Punchline (positive only). */
+  onPunchlineGain?(sim: SimApi, u: Unit, amount: number, ctx: KitRuntime): void
   onAdditionalDamage?(sim: SimApi, attacker: Unit, target: Unit, ctx: KitRuntime, dmg?: number, appliedDmg?: number): void
   /** Resolution window for this kit's `onAfterAttack` (§13). Default `hit` = per-hit (historical
    *  order). `attack` = defer to the end of the whole attack, so the attack's own remaining hits

@@ -63,12 +63,27 @@ export default (): Case[] => {
   const uiCards = aggregateCombatActions(q.logger.events, q, collectSnapshots(q.logger))
     .filter(a => a.category === 'effect' && a.sourceName === qSw.name && giftNames.has(a.abilityName))
 
+  const mmrSim = prepareBattle({
+    team: [{ kitId: 'silver_wolf_lv999', stats }, { kitId: 'danheng', stats }],
+    enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Imaginary'] }),
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  mmrSim.initBattle()
+  const mmrSw = mmrSim.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+  mmrSim.rt(mmrSw).swMmr = 0
+  mmrSim.gainPunchline(7)
+  const mmrFromPunchline = Number(mmrSim.rt(mmrSw).swMmr ?? 0)
+  mmrSim.gainPunchline(-7)
+  const mmrAfterSpend = Number(mmrSim.rt(mmrSw).swMmr ?? 0)
+
   return [
     t.ok('Technique adds the fixed 99 Certified Banger (on top of the 20 starting CB)', sim.cbOf(sw) >= 99, `cb=${sim.cbOf(sw)}`),
     t.ok('Technique triggers a Top Loot Box at wave start', boxes.length >= 2, `boxes=${boxes.length}`),
     t.eq('each SP-spend Top Loot Box opens its own Effect card', lootCards.length, 3),
     t.ok('Effect cards are titled by the rolled gift', titles.length === 3 && titles.every(n => giftNames.has(n)), titles.join('|')),
     t.eq('the UI groups each Top Loot Box as an Effect card', uiCards.length, 3),
+    t.eq('gaining Punchline grants the same Hidden MMR', mmrFromPunchline, 7),
+    t.eq('spending Punchline never removes Hidden MMR', mmrAfterSpend, 7),
     t.eq('Enhanced Basic deals 100 individual bounces, not 3 collapsed sets', bounceHits.length, 100),
     t.eq('Final Hit hits every enemy', finalHits.length, 3),
     t.eq('Final Hit is split evenly across enemies', finalMults.size, 1),

@@ -340,7 +340,8 @@ export function damageRows(sim: Simulator): DamageRow[] {
 
 export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string; sourceName?: string }> {
   const sources = new Set(action.attacks.map(a => a.sourceName).filter((n): n is string => !!n))
-  const multiSource = sources.size > 1
+  const isAha = action.tags?.includes('aha') === true
+  const multiSource = sources.size > 1 && !isAha
   const byKey = new Map<string, { element: string; amount: number; color: string; sourceName?: string }>()
   for (const attack of action.attacks) {
     for (const hit of attack.hits) {
@@ -450,6 +451,11 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
       const n = Number(loss.payload?.n ?? 0)
       const eq = typeof loss.payload?.equivalent === 'string' ? ` (${loss.payload.equivalent})` : ''
       lines.push(`ОД: -${n}${eq}`)
+    }
+    const spGains = action.events.filter(e => e.type === 'SP_GAIN')
+    for (const gain of spGains) {
+      const n = Number(gain.payload?.n ?? 0)
+      if (n > 0) lines.push(`ОД: +${n}`)
     }
     const energyRows = action.effects.energyChanges.filter(row => row.delta !== 0)
     for (const row of energyRows) {

@@ -865,7 +865,7 @@ export const pearlKit: KitDef = {
     }
   },
 
-  onAfterAttack(sim, attacker, _target, dmgType, ctx, _dmg) {
+  onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg) {
     const pearl = pearlOf(sim)
     if (!pearl || pearl.dead) return
     const r = rt(sim, pearl)
@@ -886,11 +886,12 @@ export const pearlKit: KitDef = {
       const low = sim.lowestHpAlly(pearl)
       if (low) sim.heal(low, heal, pearl)
       // after attacking: +0.6% Ice Elation DMG using the Archetype's stats
-      for (const e of en) elationFrom(sim, attacker, attacker, e, mult(PID, 'ult_a2', lv.ult), 'Ice', 'Deep Learning')
-      // Elation-path Archetype: +0.2% Ice Elation DMG while Pearl holds CB
-      if (isEl && rep(r) > 0) for (const e of en) elationFrom(sim, attacker, attacker, e, mult(PID, 'basic_en_a5', lv.basic), 'Ice', 'Imagenate the Starry Night (CB)')
-      // E6: +240% Ice Elation DMG using the Archetype's stats
-      if (eid >= 6) for (const e of en) elationFrom(sim, attacker, attacker, e, 2.4, 'Ice', 'Compute Life From One Shell (E6)')
+      // Deep Learning: Pearl's additional Ice Elation DMG, using the Archetype's stats.
+      for (const e of en) elationFrom(sim, pearl, attacker, e, mult(PID, 'ult_a2', lv.ult), 'Ice', 'Deep Learning')
+      // Elation-path Archetype: Pearl's +0.2% Ice Elation DMG while Pearl holds CB
+      if (isEl && rep(r) > 0) for (const e of en) elationFrom(sim, pearl, pearl, e, mult(PID, 'basic_en_a5', lv.basic), 'Ice', 'Imagenate the Starry Night (CB)')
+      // E6: Pearl's +240% Ice Elation DMG using the Archetype's stats
+      if (eid >= 6) for (const e of en) elationFrom(sim, pearl, attacker, e, 2.4, 'Ice', 'Compute Life From One Shell (E6)')
       // A2 Sensory Latitude: the Enhanced Basic ATK dispels 1 debuff from all allies.
       pearlDispel(sim, pearl)
 
@@ -902,11 +903,12 @@ export const pearlKit: KitDef = {
       }
     }
 
-    // Elation Skill "Dissolve Reason into Elation": ally deals extra Elation DMG after their next attack
+    // Elation Skill "Dissolve Reason into Elation": the ally's next attack additionally deals
+    // Elation DMG of that ally's Type to the ATTACK TARGET only.
     if (sim.hasBuff(attacker, 'pearl_el') && r.pearlElSeq !== sim.attackNo()) {
       r.pearlElSeq = sim.attackNo()
       const pct = (r.pearlElPct as number) ?? 0
-      for (const e of sim.livingEnemiesOf(pearl)) elationFrom(sim, attacker, attacker, e, pct, attacker.elem, 'Dissolve Reason into Elation', true)
+      if (!target.dead) elationFrom(sim, attacker, attacker, target, pct, attacker.elem, 'Dissolve Reason into Elation', true)
       sim.removeBuff(attacker, 'pearl_el')
     }
     r.pearlBusy = false
@@ -972,13 +974,11 @@ export const pearlKit: KitDef = {
           const mul = eid >= 2 ? 2 : 1
           const cbGain = mult(PID, 'ult_a8', lv.ult) * mul // #8 CB to the Aesthetic Archetype
           const punch = mult(PID, 'ult_a7', lv.ult) * mul // #7 Punchline, temporary
-          // Granted at the start of the Archetype's extra turn and removed at its end; the
-          // synchronous extra turn makes "before/after grantExtraTurn" the exact window.
-          sim.addCb(arch, cbGain)
-          sim.gainPunchline(punch)
-          sim.grantExtraTurn(arch)
-          sim.removeCb(arch, cbGain)
-          sim.gainPunchline(-punch)
+          // Granted at the actual start of the Archetype's extra turn and removed at its end.
+          sim.grantExtraTurn(arch, false, false, {
+            onStart: () => { sim.addCb(arch, cbGain); sim.gainPunchline(punch) },
+            onEnd: () => { sim.removeCb(arch, cbGain); sim.gainPunchline(-punch) },
+          })
         }
       }
       // +5 energy from castUlt
@@ -1758,7 +1758,6 @@ function topLootBoxApply(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean):
   } else {
     const n = mult(PID_silver_wolf_lv999, 'ult_a6', lv.ult)
     sim.gainPunchline(n)
-    addMmr(sim, u, ctx, n)
     sim.log(`${u.name} Top Loot Box -> Funky Munch Bean (+${n} Punchline)`)
   }
   return gift
@@ -1875,6 +1874,11 @@ export const silverWolfLv999Kit: KitDef = {
     refreshFalseEnding(sim, u)
   },
 
+  /** Talent: whenever Silver Wolf gains Punchline, she gains the same amount of Hidden MMR. */
+  onPunchlineGain(sim, u, amount, ctx) {
+    addMmr(sim, u, ctx, amount)
+  },
+
   /** E6 Absolute Weakness applies to enemies that enter combat (wave start). */
   onWaveStart(sim, u, ctx) {
     // Technique: Funky Munch Bean triggers a guaranteed Top Loot Box worth 99 CB at each wave start.
@@ -1926,7 +1930,6 @@ export const silverWolfLv999Kit: KitDef = {
       if (!sim.spendSp(1)) return
       const p = mult(PID_silver_wolf_lv999, 'skill_a2', lv.skill)
       sim.gainPunchline(p)
-      addMmr(sim, u, ctx, p)
       sim.hitAoe(u, { type: 'skill', elem: 'Imaginary', mult: mult(PID_silver_wolf_lv999, 'skill', lv.skill), toughDmg: 30, label: 'Trigger Happy' })
       cbBonus(sim, u, lv, enemies, 'Trigger Happy')
       return
@@ -2025,8 +2028,6 @@ export const silverWolfLv999Kit: KitDef = {
     const lv = levelsOf(ctx)
     const lvl = lv.el_skill ?? lv.skill
     const enhanced = !!r.swGod
-    // A2: Punchline in the pool at the moment of the Elation Skill
-    const pool = sim.punchlinePool()
     sim.fireElationSkill(u, enhanced ? 'honkai_dmg_demo' : 'pro_gamer_move')
     if (enhanced) {
       const instances = mult(PID_silver_wolf_lv999, 'el_skill_en_a2', lvl)
@@ -2042,8 +2043,6 @@ export const silverWolfLv999Kit: KitDef = {
       addMmr(sim, u, ctx, mult(PID_silver_wolf_lv999, 'el_skill', lvl))
       sim.log(`${u.name} Pro-Gamer Move`)
     }
-    if (pool >= 40) addMmr(sim, u, ctx, 40)
-    else if (pool >= 20) addMmr(sim, u, ctx, 20)
   },
 
   onTurnStart(sim, u) {

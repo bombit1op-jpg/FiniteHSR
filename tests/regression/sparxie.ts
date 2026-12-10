@@ -7,6 +7,7 @@
  * the first Bloom, and Sleight's adjacent/random procs stay inside the attacked set.
  */
 import { prepareBattle } from '../../src/core/battle'
+import { engageFarming } from '../../src/core/elation'
 import { t, type Case } from '../suites'
 
 export default (): Case[] => {
@@ -59,6 +60,32 @@ export default (): Case[] => {
     .map(e => Number(e.payload?.mult))
     .find(m => Number.isFinite(m) && m > 0 && m < 5)
 
+  // ---- Straight Fire pity: 1/7 → 1/6 ... → guaranteed on the 7th SP ----
+  const pity = prepareBattle({
+    team: [{ kitId: 'sparxie', stats: { hp: 10000, atk: 2000, def: 600, spd: 110 } }],
+    enemy: { name: 'C77 Pity Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 0, weaknesses: ['Fire'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  pity.initBattle()
+  const pitySp = pity.roster.find(u => u.kitId === 'sparxie')!
+  const pr = pity.rt(pitySp)
+  pr.engageGrand = 3
+  pr.engageMinor = 25
+  pr.engagePity = 0
+  let before = pity.logger.events.length
+  engageFarming(pity, pitySp)
+  const firstChance = Number((pity.logger.events.slice(before).find(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming')?.payload?.chance ?? 0))
+  pr.engagePity = 3
+  before = pity.logger.events.length
+  engageFarming(pity, pitySp)
+  const fourthChance = Number((pity.logger.events.slice(before).find(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming')?.payload?.chance ?? 0))
+  pr.engagePity = 6
+  pr.engageGrand = 3
+  pity.drainSp(pity.sp())
+  before = pity.logger.events.length
+  engageFarming(pity, pitySp)
+  const pityGift = pity.logger.events.slice(before).find(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming')?.payload?.gift
+
   return [
     t.ok('A2 Frenzy caps at +80% CRIT DMG for all allies', cdOf(sp) >= 0.7999 && cdOf(ally) >= 0.7999, `${cdOf(sp)}/${cdOf(ally)}`),
     t.ok('E1 #GoingViral caps at +15% All-Type RES PEN for all allies', penOf(sp) >= 0.1499 && penOf(ally) >= 0.1499, `${penOf(sp)}/${penOf(ally)}`),
@@ -71,5 +98,10 @@ export default (): Case[] => {
       stream.map(e => e.target).join(',')),
     t.ok('The Skill spends all available SP/Thrill on Engagement Farming before Bloom',
       mainFrac !== undefined && Math.abs(mainFrac - (1 + giftCount * 0.2)) < 1e-9, `main=${mainFrac} gifts=${giftCount}`),
+    t.ok('Straight Fire chance is 1/7, then 1/4 after three failed SP spends',
+      Math.abs(firstChance - 1 / 7) < 1e-9 && Math.abs(fourthChance - 1 / 4) < 1e-9,
+      `${firstChance}/${fourthChance}`),
+    t.ok('the 7th SP spend guarantees Straight Fire and recovers 2 SP',
+      pityGift === 'Straight Fire' && pity.sp() === 2, `gift=${pityGift} sp=${pity.sp()}`),
   ]
 }

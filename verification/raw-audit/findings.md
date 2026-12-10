@@ -4030,3 +4030,31 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Check IDs: `tests/regression/enemy-moc-actions.ts` (11),
   `tests/regression/enemy-summons.ts` (4),
   `tests/regression/enemy-elite-passives.ts` (3).
+
+## 2026-12-10 — Aha / Pearl / SW999 / Sparxie correction pass
+
+### Fixed
+
+- Aha Instant damage summary no longer appends `(Sparxie)` / `(Yao Guang)` source
+  annotations; Aha cards show element totals only.
+- Pearl:
+  - Deep Learning's additional Ice Elation DMG is owned by **Pearl** and scales from
+    the Aesthetic Archetype's stats.
+  - The Enhanced Basic CB extra and E6 240% extra are Pearl-owned Ice Elation DMG;
+    only the Elation Skill's ally bonus is "Elation DMG of their corresponding Type".
+  - Dissolve Reason now hits only the ally's **attack target**, not every enemy.
+  - Pearl's Ultimate grants the temporary CB/Punchline at the actual start of the
+    Aesthetic Archetype's extra turn and removes them at its end (grant callbacks on
+    `grantExtraTurn`).
+- Silver Wolf LV.999:
+  - Hidden MMR now increases by the same amount whenever she gains Punchline
+    (`KitDef.onPunchlineGain`), including Pearl's temporary extra-turn Punchline even
+    when the Ultimate targeted another ally.
+  - Removed the duplicate MMR adds on Trigger Happy / Funky Munch Bean / Honkai-DMG
+    Demo, which previously double-counted Punchline.
+- Sparxie:
+  - Straight Fire pity is now 1/7, 1/6, 1/5 ... and guaranteed on the 7th SP spent;
+    it still recovers 2 SP.
+  - Copy/combat text now prints `ОД: +N` for SP gains, so the +2 is visible.
+- Verification: Pearl/SW999/Sparxie fixtures and goldens re-recorded. SW999 E1
+  seeded aWolf-Instant count is now 11 (MMR hook changes the loop).

@@ -49,12 +49,14 @@ export default (): Case[] => {
       { kitId: 'pearl', stats: { hp: 9000, atk: 500, def: 2400, spd: 100 }, energyStartFrac: 1 },
       { kitId: 'sparxie', stats: { hp: 9000, atk: 2000, def: 600, spd: 110 } },
       { kitId: 'yao_guang', stats: { hp: 9000, atk: 1500, def: 800, spd: 105 }, skillPriority: -1 },
-      { kitId: 'evanescia', stats: { hp: 9000, atk: 1200, def: 700, spd: 115 } },
+      { kitId: 'silver_wolf_lv999', stats: { hp: 9000, atk: 1200, def: 700, spd: 115 } },
     ],
     enemy, cycles: 1, seed: 7, log: { debug: 5 },
   })
   ult.initBattle()
   const up = ult.roster.find(u => u.kitId === 'pearl')!
+  const sw = ult.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+  const swMmrBefore = Number(ult.rt(sw).swMmr ?? 0)
   up.energy = up.maxEnergy
   const repBefore = ult.rt(up).pearlRep as number
   const mark = ult.logger.events.length
@@ -71,6 +73,41 @@ export default (): Case[] => {
   cases.push(t.ok('The temporary #7=60 Punchline is granted then removed',
     punch.some(e => p(e).action === 'gain' && p(e).amount === 60) && punch.some(e => p(e).action === 'spend' && p(e).amount === 60),
     punch.map(e => `${p(e).action}:${p(e).amount}`).join(',')))
+  cases.push(t.ok('Pearl Ult temporary Punchline feeds Silver Wolf Hidden MMR even off-target',
+    Number(ult.rt(sw).swMmr ?? 0) - swMmrBefore >= 60,
+    `mmr ${swMmrBefore} -> ${ult.rt(sw).swMmr}`))
+
+  // ---- Deep Learning Ice Elation DMG belongs to Pearl; Dissolve only hits the attack target ----
+  {
+    const d = prepareBattle({
+      team: [
+        { kitId: 'pearl', stats: { hp: 9000, atk: 500, def: 2400, spd: 100 } },
+        { kitId: 'sparxie', stats: { hp: 9000, atk: 2000, def: 600, spd: 110 } },
+      ],
+      enemy: { ...enemy, count: 2 }, cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    d.initBattle()
+    const dp = d.roster.find(u => u.kitId === 'pearl')!
+    const ds = d.roster.find(u => u.kitId === 'sparxie')!
+    const foes = d.roster.filter(u => u.side === 'enemy')
+    d.rt(dp).pearlArchetype = ds.id
+    d.rt(dp).pearlDeep = 1
+    d.rt(dp).pearlElPct = 0.4
+    d.rt(dp).pearlElSeq = -1
+    d.addBuff(ds, { id: 'pearl_deep', name: 'Deep Learning', mods: [], turns: 999 })
+    d.addBuff(ds, { id: 'pearl_el', name: 'Dissolve Reason into Elation', mods: [], turns: 2 })
+    const m = d.logger.events.length
+    d.hit(ds, foes[0]!, { type: 'basic', elem: 'Fire', mult: 1, toughDmg: 10, label: 'Enhanced Basic probe' })
+    const slice = d.logger.events.slice(m) as Array<{ type: string; source?: string; target?: string; element?: string; payload?: Record<string, unknown> }>
+    const deep = slice.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Deep Learning')
+    const dissolve = slice.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Dissolve Reason into Elation')
+    cases.push(t.ok('Deep Learning additional Ice Elation DMG is attributed to Pearl',
+      deep.length > 0 && deep.every(e => e.source === dp.name && e.element === 'Ice'),
+      `${deep.map(e => `${e.source}/${e.element}`).join(',')}`))
+    cases.push(t.ok('Dissolve Reason deals corresponding-Type Elation DMG only to the attack target',
+      dissolve.length > 0 && dissolve.every(e => e.target === foes[0]!.name && e.element === 'Fire'),
+      `${dissolve.map(e => `${e.target}/${e.element}`).join(',')}`))
+  }
 
   // ---- E6 Technique Deep Learning also carries the RES PEN ----
   const tech = prepareBattle({

@@ -821,6 +821,13 @@ export default async () => {
     raw('action inspector exposes ally and enemy effect sub-tabs', sideTabs.includes('Союзники') && sideTabs.includes('Враги'), sideTabs.join('|')),
     raw('unit click lists effects with source and duration', selectedEffectTiles.length > 0 && /Источник:/.test(selectedEffectText), `${selectedEffectTiles.length} tiles :: ${selectedEffectText.slice(0, 220)}`),
     raw('battle log shows HP energy and OD vitals', charVitalLabels.join(',') === 'HP,EN,ОД', charVitalLabels.join(',') || 'none'),
+    raw('Aha damage parts omit per-source annotations', damageElementParts({
+      tags: ['aha'],
+      attacks: [
+        { sourceName: 'Sparxie', hits: [{ damage: 10, element: 'Fire' }] },
+        { sourceName: 'Yao Guang', hits: [{ damage: 5, element: 'Physical' }] },
+      ],
+    } as never).every(part => !part.sourceName), 'aha summary'),
     raw('battle log labels targets by role', [...uiHost.querySelectorAll('.simActionTargetGroupLabel')].some(label => ['Attack Targets:', 'Buff Targets:', 'Debuff Targets:'].includes(label.textContent ?? '')), `labels=${[...uiHost.querySelectorAll('.simActionTargetGroupLabel')].map(label => label.textContent).join('|')}`),
     raw('effect summary carries stable source id', actions.some(a => a.effects.buffs.some(b => !!b.sourceId)), `withSource=${actions.filter(a => a.effects.buffs.some(b => !!b.sourceId)).length}`),
     raw('E0 renders in simulation party card', e0Text === 'E0', e0Text),

@@ -68,7 +68,7 @@ export class Simulator implements SimApi {
   /** battle state — av/wave/cycle, attack identity, actor/target, damage accounting (L87);
    *  all fields below are exposed through thin get/set accessors (see "BattleState accessors") */
   readonly state = new BattleState()
-  private extraQueue: Array<{ u: Unit; allowUlt: boolean }> = []
+  private extraQueue: Array<{ u: Unit; allowUlt: boolean; opts?: { onStart?: () => void; onEnd?: () => void } }> = []
   /** Enemy Extra Actions queued by an ability; drained by TurnManager after the current action. */
   enemyExtraQueue: Unit[] = []
   /** after-attack reactions deferred across a kit's mandatory follow-up (Ashveil Ultimate). */
@@ -331,6 +331,10 @@ cfg: SimConfig
         sourceId: typeof from === 'string' ? undefined : from?.id,
         payload: { resource: 'Punchline', action: n > 0 ? 'gain' : 'spend', amount: Math.abs(n), total: this.punchline },
       })
+    }
+    if (n > 0) {
+      const sw = this.roster.find(u => u.kitId === 'silver_wolf_lv999' && !u.dead)
+      if (sw) this.kits.get('silver_wolf_lv999')?.onPunchlineGain?.(this, sw, n, this.rt(sw))
     }
     if (n > 0 && !this.aha && this.cfg.aha !== false) this.addAha()
   }
@@ -793,9 +797,9 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
 
   /** Extra action without consuming a timeline slot. `queued` defers it to the current action end,
    *  matching the Ultimate/Extra Turn queue for Resurgence/Circuit/Qingque chains. */
-  grantExtraTurn(u: Unit, allowUlt = false, queued = false): void {
+  grantExtraTurn(u: Unit, allowUlt = false, queued = false, opts?: { onStart?: () => void; onEnd?: () => void }): void {
     if (queued) {
-      this.extraQueue.push({ u, allowUlt })
+      this.extraQueue.push({ u, allowUlt, opts })
       return
     }
     if (u.dead) {
@@ -836,6 +840,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
         },
       })
 
+      opts?.onStart?.()
       if (action.kind === 'ult') {
         this.performAbility(kit, u, allowUlt ? action : { kind: 'basic' }, ctx)
       } else if (!allowUlt || !this.turns.activateAllyUlt(u)) {
@@ -843,9 +848,11 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       }
       if (!u.dead) this.fireAllyMemospriteAct(u)
     } finally {
-      if (pushed) this.logger.popActionContext()
-      this.currentActor = prevActor
-      ctx.inExtraTurn = prevInExtra
+      try { opts?.onEnd?.() } finally {
+        if (pushed) this.logger.popActionContext()
+        this.currentActor = prevActor
+        ctx.inExtraTurn = prevInExtra
+      }
     }
   }
 
@@ -853,7 +860,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   drainExtraTurns(): void {
     while (this.extraQueue.length) {
       const next = this.extraQueue.shift()!
-      this.grantExtraTurn(next.u, next.allowUlt)
+      this.grantExtraTurn(next.u, next.allowUlt, false, next.opts)
     }
   }
 

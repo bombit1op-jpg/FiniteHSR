@@ -133,9 +133,9 @@
     {
       "id": "p_deep_elation_hit",
       "layer": "interactions",
-      "claim": "Deep Learning adds Ice Elation DMG owned by the Archetype (Hook).",
+      "claim": "Deep Learning adds Pearl-owned Ice Elation DMG (scaled by the Archetype's stats).",
       "fixtures": ["duo-deep"],
-      "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Hook", "label": "Deep Learning" } }
+      "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Pearl", "label": "Deep Learning" } }
     },
     {
       "id": "p_a0_ohb",
@@ -166,7 +166,7 @@
       "assertion": {
         "assert": "ordering",
         "before": [{ "type": "ABILITY_USED", "source": "Pearl", "action": "ultimate" }],
-        "after": [{ "type": "HIT_START", "source": "Hook", "label": "Deep Learning" }]
+        "after": [{ "type": "HIT_START", "source": "Pearl", "label": "Deep Learning" }]
       }
     },
     {
