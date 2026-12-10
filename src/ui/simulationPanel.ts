@@ -401,7 +401,11 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
       if (snap.shield > 0) vite.push(`Щит ${Math.round(snap.shield)}`)
       if (snap.maxToughness > 0) vite.push(`Tgh ${Math.round(snap.toughness)}/${Math.round(snap.maxToughness)}`)
       const teamSnap = action.afterSnapshot ?? action.beforeSnapshot
-      if (teamSnap) vite.push(`ОД ${teamSnap.sp}/${teamSnap.maxSp}${action.spDelta ? ` (${action.spDelta > 0 ? '+' : ''}${action.spDelta})` : ''}`)
+      if (teamSnap) {
+        const spTotals = actionSpTotals(action)
+        const split = spTotals.spent || spTotals.gained ? `; потрачено ${spTotals.spent}, получено ${spTotals.gained}` : ''
+        vite.push(`ОД ${teamSnap.sp}/${teamSnap.maxSp}${action.spDelta ? ` (${action.spDelta > 0 ? '+' : ''}${action.spDelta}${split})` : split ? ` (${split.slice(2)})` : ''}`)
+      }
       lines.push(vite.join(' | '))
     }
 
@@ -515,6 +519,17 @@ function actionEntityKind(action: CombatActionRecord): keyof typeof ACTION_ENTIT
 function formatSpDelta(delta: number | undefined): string {
   const value = Math.round(Number(delta ?? 0))
   return `${value >= 0 ? '+' : ''}${value}`
+}
+
+/** Separate gross SP gained / spent inside one action (the net `spDelta` hides refills). */
+function actionSpTotals(action: CombatActionRecord): { spent: number; gained: number } {
+  let spent = 0
+  let gained = 0
+  for (const c of action.effects.spChanges) {
+    if (c.delta < 0) spent += -c.delta
+    else gained += c.delta
+  }
+  return { spent, gained }
 }
 
 function formatSignedWhole(delta: number): string {
@@ -1613,7 +1628,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       } else if (labels.has('EN')) {
         vitals.append(vitalBar('EN', snap.energy, snap.maxEnergy, '#60a5fa', undefined, formatEnergyDelta(energyDelta), 'simActionEnergyDelta'))
       }
-      if (labels.has('ОД')) vitals.append(vitalBar('ОД', teamSnapshot?.sp ?? 0, teamSnapshot?.maxSp ?? 5, '#f2c94c', undefined, `${formatSpDelta(action.spDelta)} ОД`, 'simActionSpDelta', undefined, teamSnapshot?.maxSp ?? 5))
+      if (labels.has('ОД')) {
+        const t = actionSpTotals(action)
+        const split = t.spent || t.gained ? ` · −${t.spent}/+${t.gained}` : ''
+        vitals.append(vitalBar('ОД', teamSnapshot?.sp ?? 0, teamSnapshot?.maxSp ?? 5, '#f2c94c', undefined, `${formatSpDelta(action.spDelta)} ОД${split}`, 'simActionSpDelta', undefined, teamSnapshot?.maxSp ?? 5))
+      }
       if (snap.side === 'enemy' && snap.maxToughness > 0) {
         const tough = vitalBar('Tgh', snap.toughness, snap.maxToughness, '#c9a7ff', undefined, undefined, undefined, weaknessIcons(snap))
         tough.classList.add('simToughnessBar')
