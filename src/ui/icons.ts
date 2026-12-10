@@ -236,7 +236,7 @@ export function abilityBadge(name: string): HTMLElement {
   return node
 }
 
-const EFFECT_ICON_TABLES = [BUFFS_ICONS, DEBUFFS_ICONS, STATES_ICONS, ABILITIES_ICONS, STATS_ICONS]
+const EFFECT_ICON_TABLES = [BUFFS_ICONS, DEBUFFS_ICONS, STATES_ICONS, ABILITIES_ICONS, STATS_ICONS, MEMOSPRITES_ICONS, SUMMONS_ICONS]
 
 const EFFECT_ICON_ALIAS: Record<string, string> = {
   'A4 Effect RES': 'Effect RES',
@@ -251,6 +251,27 @@ const EFFECT_ICON_ALIAS: Record<string, string> = {
   'Detonated (3 uses)': 'Detonated',
   'Safeguard (DMG taken -60%)': 'Safeguard',
   'War Armor (DMG taken -10%)': 'War Armor',
+  'War Armor destroyed': 'War Armor',
+  'Weakened': 'Weaken',
+  'Pyrograph Arcanum Ult Taken+': 'Pyrograph Arcanum',
+  'Bait': 'Rancor: Enmity Reprisal',
+  'Deep Learning': "Appraise Soul's Ground",
+  'Desperate Deathmatch': 'Blood Surge',
+  'Duel': 'Blood Surge',
+  'Fleeting Veil': 'Safeguard',
+  "Heaven's Binds": 'SPD Boost',
+  'Hemotort Glower': 'SPD Boost',
+  'Hesitation': 'Action Lock',
+  'Inky Fog of a Near-Death Dream': 'Safeguard',
+  "King's Acknowledgement": 'Gate of Babylon',
+  "King's Burden": '"Amuse Me to the Fullest"',
+  'Lavish Fruits': 'Gauge Recollection',
+  'Maddening': 'Maddened',
+  'Prana-Siphon': 'HP Cap',
+  'Rot': 'Skygash',
+  'Seance': 'HP',
+  'Special Guest': 'Ascend That Rhapsody in Blue',
+  "Hero's Hauteur": 'CRIT DMG',
   "Sizzlin' Tango DMG+30%": 'All DMG Boost',
   'Circuit Connection Skill DMG+': 'All DMG Boost',
   'Phantom Limb FUA DMG+': 'Follow-Up Attack Boost',

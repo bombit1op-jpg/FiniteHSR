@@ -7735,7 +7735,7 @@
  },
  "states": {
   "label": "Состояния / прочие эффекты",
-  "count": 266,
+  "count": 291,
   "icons": [
    {
     "file": "states/Abundance Buff.png",
@@ -8800,6 +8800,106 @@
    {
     "file": "states/Zagreus's Blessing.png",
     "name": "Zagreus's Blessing"
+   },
+   {
+    "file": "states/Aqua Reign.png",
+    "name": "Aqua Reign"
+   },
+   {
+    "file": "states/Archerion.png",
+    "name": "Archerion"
+   },
+   {
+    "file": "states/Demon Quell.png",
+    "name": "Demon Quell"
+   },
+   {
+    "file": "states/Endurance.png",
+    "name": "Endurance"
+   },
+   {
+    "file": "states/Exploration Techniques.png",
+    "name": "Exploration Techniques"
+   },
+   {
+    "file": "states/Faster Than Light.png",
+    "name": "Faster Than Light"
+   },
+   {
+    "file": "states/Formshift.png",
+    "name": "Formshift"
+   },
+   {
+    "file": "states/Gentle Blade.png",
+    "name": "Gentle Blade"
+   },
+   {
+    "file": "states/Hero's Hauteur.png",
+    "name": "Hero's Hauteur"
+   },
+   {
+    "file": "states/Integrity.png",
+    "name": "Integrity"
+   },
+   {
+    "file": "states/Inverted Torch.png",
+    "name": "Inverted Torch"
+   },
+   {
+    "file": "states/Jolt Anew.png",
+    "name": "Jolt Anew"
+   },
+   {
+    "file": "states/Ladylike Poise.png",
+    "name": "Ladylike Poise"
+   },
+   {
+    "file": "states/Naivete.png",
+    "name": "Naivete"
+   },
+   {
+    "file": "states/Nourished Joviality.png",
+    "name": "Nourished Joviality"
+   },
+   {
+    "file": "states/Puppet.png",
+    "name": "Puppet"
+   },
+   {
+    "file": "states/Soul, Tempered ad Mortem.png",
+    "name": "Soul, Tempered ad Mortem"
+   },
+   {
+    "file": "states/Spice Up.png",
+    "name": "Spice Up"
+   },
+   {
+    "file": "states/The Cursed One.png",
+    "name": "The Cursed One"
+   },
+   {
+    "file": "states/Through the Valley.png",
+    "name": "Through the Valley"
+   },
+   {
+    "file": "states/Under Protection.png",
+    "name": "Under Protection"
+   },
+   {
+    "file": "states/Vita Infinita.png",
+    "name": "Vita Infinita"
+   },
+   {
+    "file": "states/Winning Hand.png",
+    "name": "Winning Hand"
+   },
+   {
+    "file": "states/Mirror Cognition (transform).png",
+    "name": "Mirror Cognition (transform)"
+   },
+   {
+    "file": "states/Wind Through Keyhole.png",
+    "name": "Wind Through Keyhole"
    }
   ]
  },
