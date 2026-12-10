@@ -11,7 +11,7 @@
   "fixtures": [
     {
       "id": "duo-deep",
-      "env": "Pearl E0 + Hook E0 vs an Ice/Physical-weak Elite (Lv120, 6M HP, 300 Toughness), 3 cycles, seed 7 - Hook is Pearl's Elation Archetype and demonstrates Deep Learning",
+      "env": "Pearl E0 + Hook E0 vs an Ice/Physical-weak Elite (Lv120, 6M HP, 300 Toughness), 5 cycles, seed 7 - Hook is Pearl's Elation Archetype and demonstrates Deep Learning",
       "battle": {
         "team": [
           {
@@ -20,7 +20,7 @@
             "eidolon": 0
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": { "hp": 10000, "atk": 2000, "def": 600, "spd": 130 },
             "eidolon": 0
           }
@@ -36,7 +36,7 @@
           "weaknesses": ["Ice", "Physical"],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     },
@@ -51,7 +51,7 @@
             "eidolon": 6
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": { "hp": 10000, "atk": 2000, "def": 600, "spd": 130 },
             "eidolon": 0
           }
@@ -67,7 +67,7 @@
           "weaknesses": ["Ice", "Physical"],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     }
@@ -178,3 +178,5 @@
     }
   ]
 }
+
+

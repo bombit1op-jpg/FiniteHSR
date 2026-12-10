@@ -1933,29 +1933,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ].filter(effect => !isNeutralEffect(effect))
       effectsSpan.textContent = `${visibleEffects.length} эфф.`
       summary.append(damageGroup, hitsSpan, effectsSpan)
-      const gifts = action.events.filter(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming')
-      if (gifts.length) {
-        const giftSpan = el('span', 'simActionGift')
-        giftSpan.textContent = gifts.map(g => {
-          const p = g.payload as Record<string, unknown>
-          return `${String(p.gift ?? '?')} · Grand ${Number(p.grand ?? 0)}/${Number(p.grand ?? 0) + Number(p.minor ?? 0)} (${(Number(p.chance ?? 0) * 100).toFixed(1)}%) · pity ${Number(p.pity ?? 0)}`
-        }).join(' / ')
-        summary.append(giftSpan)
-      }
-      const spLosses = action.events.filter(e => e.type === 'SP_LOSS')
-      if (spLosses.length) {
-        const totalSp = spLosses.reduce((sum, e) => sum + Math.abs(Number(e.payload?.n ?? 1)), 0)
-        const resources = [...new Set(spLosses.map(e => typeof e.payload?.equivalent === 'string' ? String(e.payload.equivalent) : 'SP'))]
-        const spSpan = el('span', 'simActionSpCost')
-        spSpan.textContent = `ОД: −${totalSp} (${resources.join('+')})`
-        summary.append(spSpan)
-      }
-      const stacks = gifts.length
-      if (stacks > 0) {
-        const stackSpan = el('span', 'simActionGift')
-        stackSpan.textContent = `Engagement Farming: ${stacks}/20`
-        summary.append(stackSpan)
-      }
       if (isAha) {
         const pool = action.afterSnapshot?.punchline ?? action.beforeSnapshot?.punchline ?? 0
         const punchlineSpan = el('span', 'simActionPunchline')

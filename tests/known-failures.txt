@@ -26,8 +26,8 @@ regression/punchline.ts :: P1.38.LOG.001
 regression/reaction.ts :: 3 enhanced counters drain the window
 regression/reaction.ts :: a 4th hit spends nothing
 regression/reaction.ts :: drained window reads 0
-verification/corpus.ts :: acheron / eidolons
 verification/corpus.ts :: ALL SPECS PASSED
+verification/corpus.ts :: acheron / eidolons
 verification/corpus.ts :: archer / eidolons
 verification/corpus.ts :: archer / skill
 verification/corpus.ts :: arlan / skill
@@ -116,7 +116,6 @@ verification/corpus.ts :: welt / eidolons
 verification/corpus.ts :: xueyi / eidolons
 verification/corpus.ts :: xueyi / skill
 verification/corpus.ts :: yanqing / skill
-verification/corpus.ts :: yao_guang / eidolons
 verification/corpus.ts :: yukong / skill
 verification/corpus.ts :: yunli / eidolons
 verification/corpus.ts :: yunli / skill

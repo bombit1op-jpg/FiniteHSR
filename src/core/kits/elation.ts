@@ -225,7 +225,7 @@ export const sparxieKit: KitDef = {
       }
       engageFarming(sim, u)
       refreshSparxiePunchlineBuffs(sim, u)
-      while (((rt.engageCount as number) ?? 0) < 2 && effSp(sim, rt) >= 1 && spendSpWithThrill(sim, u, rt)) {
+      while (((rt.engageCount as number) ?? 0) < 20 && effSp(sim, rt) >= 1 && spendSpWithThrill(sim, u, rt)) {
         rt.engageCount = ((rt.engageCount as number) ?? 0) + 1
         engageFarming(sim, u)
         refreshSparxiePunchlineBuffs(sim, u)
@@ -352,9 +352,13 @@ export const yao_guangKit: KitDef = {
     zone: true,
     apply(sim, u, ctx) { yaoSkill(sim, u, ctx) },
   },
-  decide(sim, _u, ctx) {
+  decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) < 0) return { kind: 'basic' }
-    return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
+    const zone = (sim.rt(u).ygZone as number) ?? 0
+    // Skill only deploys/refreshes the Decalight Zone; while it is up, Basic is the
+    // SP-positive/Punchline action. Spamming Skill just drains the team's SP.
+    if (zone <= 0 && sim.sp() >= 1) return { kind: 'skill' }
+    return { kind: 'basic' }
   },
   onAhaInstant(sim, u, ctx) {
     yaoElationSkill(sim, u, ctx)
@@ -909,7 +913,15 @@ export const pearlKit: KitDef = {
 
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
-    return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
+    const r = rt(sim, u)
+    const low = sim.lowestHpAlly(u)
+    // Skill is a heal/CB button, not a default. Basic is SP-positive and still hits;
+    // use Skill only when someone needs healing or Repellency is low.
+    const needHeal = !!low && low.maxHp > 0 && low.hp / low.maxHp < 0.7
+    const needCb = ((r.pearlRep as number) ?? 0) < 3000
+    // Do not default to Skill at 1 SP: keep a 3-SP buffer, or heal/CB when actually needed.
+    if (sim.sp() >= 3 || (sim.sp() >= 1 && (needHeal || needCb))) return { kind: 'skill' }
+    return { kind: 'basic' }
   },
 
   perform(sim, u, action, ctx) {

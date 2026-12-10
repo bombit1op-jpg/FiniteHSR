@@ -1702,8 +1702,9 @@ export const hookKit: KitDef = {
     // E6 also applies to Burn DoT ticks on Burned enemies.
     if (eid(ctx) >= 6) sim.addBuff(u, { id: 'hook_e6_dot', name: 'Always Ready to Punch and Kick (DoT)', mods: [{ stat: 'boost:dot', value: 0.2 }], turns: 999 })
   },
-  decide(sim, u, _ctx) {
+  decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
+    if ((ctx.skillPriority as number) < 0) return { kind: 'basic' }
     if (sim.sp() >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
   },

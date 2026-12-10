@@ -1861,8 +1861,6 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simActionStateBadge { position: absolute; right: -3px; bottom: -4px; font-size: 0.625rem; font-weight: 700; color: #fff; background: #111820; border: 1px solid #2a3a5a; border-radius: 5px; padding: 0 3px; line-height: 1.25; }
 .simActionStateTurns { position: absolute; left: -3px; top: -4px; font-size: 0.625rem; font-weight: 700; color: #cfe3ff; background: #101828; border: 1px solid #2a3a5a; border-radius: 5px; padding: 0 3px; line-height: 1.25; }
 .simActionPunchline { font-size: 0.6875rem; font-weight: 700; color: #e879f9; }
-.simActionGift { font-size: 0.6875rem; font-weight: 700; color: #f2c94c; }
-.simActionSpCost { font-size: 0.6875rem; font-weight: 700; color: #c084fc; }
 
 /* Inspector: ally/enemy sub-tabs and unit picker */
 .simInspectorSubtabs { display: flex; gap: 6px; margin-bottom: 10px; }

@@ -53,6 +53,7 @@ export default (): Case[] => {
   const stream = hits.filter(e => String(e.payload?.label ?? '').startsWith('Sleight (stream'))
   const attacked = new Set([foes[0].id, foes[1].id, foes[2].id])
   const spLosses = evs.filter(e => e.type === 'SP_LOSS')
+  const giftCount = evs.filter(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming').length
   const mainFrac = evs
     .filter(e => e.type === 'DAMAGE_CALCULATED' && e.targetId === foes[1].id)
     .map(e => Number(e.payload?.mult))
@@ -68,7 +69,7 @@ export default (): Case[] => {
     t.ok('150104 Talent instances only pick attacked targets',
       stream.length > 0 && stream.every(e => attacked.has(e.targetId ?? '')),
       stream.map(e => e.target).join(',')),
-    t.ok('The Skill runs two Engagement Farming stacks before Bloom (1.0 + 0.4 main)',
-      mainFrac !== undefined && Math.abs(mainFrac - 1.4) < 1e-9, `${mainFrac}`),
+    t.ok('The Skill spends all available SP/Thrill on Engagement Farming before Bloom',
+      mainFrac !== undefined && Math.abs(mainFrac - (1 + giftCount * 0.2)) < 1e-9, `main=${mainFrac} gifts=${giftCount}`),
   ]
 }

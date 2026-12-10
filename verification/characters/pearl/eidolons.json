@@ -24,7 +24,7 @@
             "eidolon": 0
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": {
               "hp": 10000,
               "atk": 2000,
@@ -48,7 +48,7 @@
           ],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     },
@@ -68,7 +68,7 @@
             "eidolon": 1
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": {
               "hp": 10000,
               "atk": 2000,
@@ -92,7 +92,7 @@
           ],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     },
@@ -112,7 +112,7 @@
             "eidolon": 2
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": {
               "hp": 10000,
               "atk": 2000,
@@ -136,7 +136,7 @@
           ],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     },
@@ -156,7 +156,7 @@
             "eidolon": 3
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": {
               "hp": 10000,
               "atk": 2000,
@@ -180,7 +180,7 @@
           ],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     },
@@ -200,7 +200,7 @@
             "eidolon": 4
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": {
               "hp": 10000,
               "atk": 2000,
@@ -224,7 +224,7 @@
           ],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     },
@@ -244,7 +244,7 @@
             "eidolon": 5
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": {
               "hp": 10000,
               "atk": 2000,
@@ -268,7 +268,7 @@
           ],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     },
@@ -288,7 +288,7 @@
             "eidolon": 6
           },
           {
-            "kitId": "hook",
+            "kitId": "hook", "skillPriority": -1,
             "stats": {
               "hp": 10000,
               "atk": 2000,
@@ -312,7 +312,7 @@
           ],
           "res": 0
         },
-        "cycles": 3,
+        "cycles": 5,
         "seed": 7
       }
     }
@@ -542,3 +542,5 @@
   ],
   "golds": []
 }
+
+
