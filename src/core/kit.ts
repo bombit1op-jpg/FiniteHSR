@@ -291,6 +291,10 @@ export interface SimApi {
 
   /** Fire onAfterAttack hooks across all kits; atkToughRed = attack's toughness damage incl. Broken targets */
   fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number): void
+  /** defer all after-attack reactions until `endAfterAttackDefer` (Ashveil Ultimate resolves
+   *  its mandatory FUA before teammate on-after-attack procs). */
+  beginAfterAttackDefer(): void
+  endAfterAttackDefer(): void
   fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void
   /** Fire the wearer's gear onElationSkill hooks (Diviner once-per-battle team Elation buff); identity = which Elation Skill (sim standard 'great_encore') */
   fireElationSkill(u: Unit, identity?: string): void

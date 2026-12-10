@@ -1818,6 +1818,8 @@ export const ashveilKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
+      sim.beginAfterAttackDefer()
+      try {
       let bait = ensureBait(sim, manualTarget(sim, action, enemies[0]))
       sim.hit(u, bait, { type: 'ult', mult: mult('ashveil', 'ult', lv.ult), elem: 'Lightning', toughDmg: 20, label: 'Banquet: Insatiable Appetite', split: ASH_TWENTY })
       sideDefDown(sim, mult('ashveil', 'skill_a4', lv.skill))
@@ -1856,6 +1858,9 @@ export const ashveilKit: KitDef = {
         sim.logger.endFollowUpAttack()
       }
       return
+      } finally {
+        sim.endAfterAttackDefer()
+      }
     }
 
     if (action.kind === 'skill') {

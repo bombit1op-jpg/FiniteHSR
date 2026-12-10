@@ -111,6 +111,33 @@ export default (): Case[] => {
   const transferCase = t.ok('Ultimate FUA/Gluttony chain transfers to a new Bait after a kill',
     !!foes6[0]!.dead && hitSecond, transferHits.map(h => `${h.payload?.label}:${h.target}`).join(' | '))
 
+  // ---- trigger order: Ultimate FUA before teammate on-ult reaction, then its Rancor ----
+  const s7 = prepareBattle({
+    team: [
+      { kitId: 'ashveil', energyStartFrac: 1, stats: { hp: 12000, atk: 2200, def: 800, spd: 110, critRate: 0, critDmg: 1.5 } },
+      { kitId: 'aventurine_waveflair', energyStartFrac: 0, eidolon: 2, stats: { hp: 12000, atk: 1200, def: 800, spd: 105 } },
+    ],
+    enemy: { ...foeSpec, hp: 100_000_000, count: 1 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  s7.initBattle()
+  const ash7 = s7.roster.find(u => u.kitId === 'ashveil')!
+  const av7 = s7.roster.find(u => u.kitId === 'aventurine_waveflair')!
+  s7.rt(ash7).ashGlut = 8
+  ash7.energy = ash7.maxEnergy
+  s7.rt(av7).awFervor = 48
+  s7.rt(av7).awThresh = 4
+  const mark7 = s7.logger.events.length
+  s7.kits.get('ashveil')!.perform(s7, ash7, { kind: 'ult' }, s7.rt(ash7))
+  const started = (s7.logger.events as Array<{ type: string; source?: string; payload?: { action?: string } }>).slice(mark7)
+    .filter(e => e.type === 'ACTION_START')
+  const idxEnhanced = started.findIndex(e => e.payload?.action === 'Enhanced Talent Follow-Up')
+  const idxCheers = started.findIndex(e => e.source?.startsWith('Aventurine') && String(e.payload?.action).includes('Cheers'))
+  const idxRancor = started.findIndex(e => e.payload?.action === 'Rancor: Enmity Reprisal')
+  const orderCase = t.ok('Ultimate FUA resolves before teammate reactions, then Rancor follows',
+    idxEnhanced >= 0 && idxCheers > idxEnhanced && idxRancor > idxCheers,
+    started.map(e => `${e.source}:${e.payload?.action}`).join(' | '))
+
   // ---- E6 RES↓ only while a Bait exists; E1/A6 drop when Ashveil is defeated ----
   const s5 = prepareBattle({ team: [ashTeam(6), { kitId: 'pela', stats: { hp: 12000, atk: 1200, def: 800, spd: 105 } }], enemy: { ...foeSpec, count: 1 }, cycles: 1, seed: 7, log: { debug: 5 } })
   s5.initBattle()
@@ -129,6 +156,7 @@ export default (): Case[] => {
     t.eq('Ult #1 is 20 hits (5% × 20)', banquet.length, 20),
     t.eq('Ultimate immediately launches its enhanced Talent FUA (10 hits)', ultFua.length, 10),
     transferCase,
+    orderCase,
     t.eq('the Ultimate FUA is no longer reported as the ordinary Rancor hit', rancor.length, 0),
     t.ok('Gluttony chain fired at least one additional instance', gluttony.length > 0, `${gluttony.length}`),
     t.ok('Gluttony additional instances do NOT reduce Toughness (toughDmg 0)', gluttony.every(h => h.payload?.toughDmg === 0),

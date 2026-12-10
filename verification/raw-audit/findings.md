@@ -3220,6 +3220,10 @@ ranks E1-E6; bonuses Damnation Trail/Phantom Limb/First Fang. Engine:
   card, instead of being folded into `Banquet: Insatiable Appetite`. The free hit
   is labeled `Enhanced Talent Follow-Up (Ultimate)`; ordinary ally-triggered
   Rancor FUAs keep their label. Covered by `ashveil.ts` and re-recorded goldens.
+- **Ultimate FUA ordering** (150403): after-attack reactions are deferred while the
+  Ultimate resolves its mandatory FUA. Order is now `Ultimate → Enhanced Talent
+  Follow-Up → teammate on-ult reaction (e.g. Aventurine Cheers) → Rancor triggered
+  by that reaction`, matching the raw "Then, immediately launches" wording.
 - **Zero Charge / nested FUA**: the trigger no longer opens an empty
   `Rancor: Enmity Reprisal` card when Charge is 0, and the once-per-attack gate
   uses the action-context id (stable across a nested FUA and across the parent's

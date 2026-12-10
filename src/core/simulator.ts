@@ -71,6 +71,12 @@ export class Simulator implements SimApi {
   private extraQueue: Array<{ u: Unit; allowUlt: boolean }> = []
   /** Enemy Extra Actions queued by an ability; drained by TurnManager after the current action. */
   enemyExtraQueue: Unit[] = []
+  /** after-attack reactions deferred across a kit's mandatory follow-up (Ashveil Ultimate). */
+  private afterAttackDefer = 0
+  private deferredAfterAttack: Array<{
+    attacker: Unit; target: Unit; dmgType: DmgType; dmg?: number; atkToughRed?: number
+    abilityType?: AbilityType; memoSkill?: boolean; appliedDmg?: number
+  }> = []
   /** current attack sequence number (for once-per-attack gates) */
   attackNo(): number { return this.state.attackSeq }
   /** current activation identity — stable across a mid-chain dmg-type switch, unlike attackNo() */
@@ -724,7 +730,21 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   // ---------- events ----------
   // dispatch lives in EventBus; these one-liners keep the SimApi surface kits/gear/probes code against
   fireGear(kind: 'onAfterSkill' | 'onAfterUlt' | 'onKill', u: Unit, extra?: Unit, outOfTurn = false): void { this.events.fireGear(kind, u, extra, outOfTurn) }
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean): void { this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack) }
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean): void {
+    if (this.afterAttackDefer > 0) {
+      this.deferredAfterAttack.push({ attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg })
+      return
+    }
+    this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack)
+  }
+  beginAfterAttackDefer(): void { this.afterAttackDefer++ }
+  endAfterAttackDefer(): void {
+    if (this.afterAttackDefer > 0) this.afterAttackDefer--
+    if (this.afterAttackDefer > 0) return
+    const q = this.deferredAfterAttack
+    this.deferredAfterAttack = []
+    for (const a of q) this.events.fireAfterAttack(a.attacker, a.target, a.dmgType, a.dmg, a.atkToughRed, a.abilityType, a.memoSkill, a.appliedDmg)
+  }
   fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void { this.events.fireAdditionalDamage(attacker, target, dmg, appliedDmg) }
   fireElationSkill(u: Unit, identity?: string): void { this.events.fireElationSkill(u, identity) }
   /** Use another unit's Elation Skill once (TB Elation Ultimate), optionally with a fixed Punchline pool. */
