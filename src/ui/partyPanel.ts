@@ -179,10 +179,25 @@ export interface PartyPanelHandle {
 let sharedStore: PartyStore | null = null
 
 /** mounted panel per host — a route re-enter re-renders instead of rebuilding/duplicating state */
-/** Remove any drag ghost/source highlight left by a card drag (drop may rebuild the source card
- *  before the browser fires `dragend`, so cleanup cannot live only in the source closure). */
+/** One persistent round drag preview shared by every card. Creating it once at panel mount means
+ *  Chrome has already painted it before the first drag, so `setDragImage` never falls back to the
+ *  raw portrait and never shows a square-cropped <img>. */
+let sharedDragGhost: HTMLElement | undefined
+let sharedDragGhostIcon: HTMLImageElement | undefined
+function dragGhostNode(): { ghost: HTMLElement; icon: HTMLImageElement } {
+  if (!sharedDragGhost || !sharedDragGhostIcon) {
+    sharedDragGhost = el('div', 'pcDragGhost')
+    sharedDragGhostIcon = el('img', 'pcDragGhostIcon') as HTMLImageElement
+    sharedDragGhostIcon.alt = ''
+    sharedDragGhostIcon.draggable = false
+    sharedDragGhost.append(sharedDragGhostIcon)
+    document.body.append(sharedDragGhost)
+  }
+  return { ghost: sharedDragGhost, icon: sharedDragGhostIcon }
+}
+
+/** Reset highlights/visibility; the shared ghost deliberately survives so the next drag is warm. */
 function clearDragVisuals(): void {
-  document.querySelectorAll('.pcDragGhost').forEach(n => n.remove())
   document.querySelectorAll<HTMLElement>('.partyCard.dragSource').forEach(c => c.classList.remove('dragSource'))
   document.querySelectorAll<HTMLElement>('.pcPortraitWrap.dragging').forEach(w => w.classList.remove('dragging'))
   document.querySelectorAll<HTMLElement>('.pcPortraitWrap .charPortrait').forEach(p => {
@@ -212,6 +227,8 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   host.innerHTML = ''
   const root = el('div', 'partyRoot')
   host.append(root)
+  // warm the shared round drag preview before any card can be dragged
+  dragGhostNode()
 
   // top bar: compact party header (name + pencil/+/-), click name to pick party
   const head = el('header', 'partyHead')
@@ -381,38 +398,33 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     const portraitWrap = el('div', 'pcPortraitWrap')
     portraitWrap.append(portrait, clearSlotBtn)
     // Drag the whole portrait (not the picker's small icon): move to an empty slot, swap on occupied.
-    let dragGhost: HTMLElement | undefined
-    const ensureDragGhost = (): HTMLElement => {
-      if (dragGhost) return dragGhost
-      dragGhost = el('div', 'pcDragGhost')
-      const ghostIcon = el('img', 'pcDragGhostIcon') as HTMLImageElement
-      ghostIcon.src = charIconUrl(row.kitId) ?? ''
-      ghostIcon.alt = ''
-      ghostIcon.draggable = false
-      dragGhost.append(ghostIcon)
-      document.body.append(dragGhost)
-      return dragGhost
+    const setGhostIcon = () => {
+      const { icon } = dragGhostNode()
+      const src = charIconUrl(row.kitId) ?? ''
+      if (icon.getAttribute('src') !== src) icon.src = src
     }
-    const clearDragVisual = () => {
-      clearDragVisuals()
-      dragGhost = undefined
-    }
+    const clearDragVisual = () => clearDragVisuals()
     if (row.kitId) {
+      const iconUrl = charIconUrl(row.kitId)
+      if (iconUrl) {
+        const preload = document.createElement('img')
+        preload.src = iconUrl
+      }
       portraitWrap.draggable = true
       portraitWrap.title = 'Перетащите, чтобы переместить персонажа'
-      // Warm the icon before the drag starts so Chrome has a painted image for setDragImage.
-      portraitWrap.addEventListener('pointerenter', ensureDragGhost)
-      portraitWrap.addEventListener('pointerdown', ensureDragGhost)
+      // Warm the icon before the drag starts so Chrome has a painted round preview.
+      portraitWrap.addEventListener('pointerenter', setGhostIcon)
+      portraitWrap.addEventListener('pointerdown', setGhostIcon)
       portraitWrap.addEventListener('dragstart', e => {
         const dt = e.dataTransfer
         if (!dt) return
         dt.effectAllowed = 'move'
         dt.setData(SLOT_DRAG_MIME, row.id)
         dt.setData('text/plain', row.id)
-        // Small character ICON follows the cursor; the source portrait is visually cleared.
-        const ghost = ensureDragGhost()
-        const ghostIcon = ghost.querySelector('img')
-        dt.setDragImage(ghostIcon?.complete ? ghostIcon : ghost, 32, 32)
+        // ALWAYS use the round container; using the raw <img> here is what produced the square crop.
+        const { ghost } = dragGhostNode()
+        setGhostIcon()
+        dt.setDragImage(ghost, 36, 36)
         portrait.style.visibility = 'hidden'
         portraitWrap.classList.add('dragging')
         root.classList.add('dragSource')
