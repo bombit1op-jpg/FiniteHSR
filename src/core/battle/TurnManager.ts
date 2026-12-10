@@ -111,6 +111,7 @@ const p = this.turnPrologue(u)
     if (p === 'frozen') return
     this.dispatchTurn(u)
     this.s.drainExtraTurns()
+    this.drainEnemyExtraTurns()
     this.endTick(u)
   }
 
@@ -201,7 +202,6 @@ const p = this.turnPrologue(u)
     else if (u.kind === 'timer') this.timerTurn(u)
     else if (u.kind === 'aha') this.ahaTurn()
   }
-
   async takeTurnI(u: Unit): Promise<void> {
     if (u.dead) return
     if (this.departed(u)) {
@@ -221,6 +221,7 @@ const p = this.turnPrologue(u)
     if (u.kind === 'char') await this.charTurnI(u)
     else this.dispatchTurn(u)
     this.s.drainExtraTurns()
+    this.drainEnemyExtraTurns()
     this.endTick(u)
   }
 
@@ -569,7 +570,27 @@ const p = this.turnPrologue(u)
     }
   }
 
-  enemyTurn(e: Unit, tc: number): void {
+  /** Run queued enemy Extra Actions after the current action, without consuming AV.
+   *  Depth guard keeps a mis-authored self-loop (e.g. an unconditional "act again") finite. */
+  private drainEnemyExtraTurns(): void {
+    let guard = 0
+    while (this.s.enemyExtraQueue.length && guard++ < 32) {
+      const e = this.s.enemyExtraQueue.shift()!
+      if (e.dead) continue
+      this.s.log(`>> ${e.name} acts again [Extra Action]`)
+      this.s.logger.emit({
+        type: 'EXTRA_TURN', source: e.name, target: e.name, sourceId: e.id, targetId: e.id,
+        payload: { extra: true, action: 'enemy_extra_action' },
+      })
+      this.enemyTurn(e, this.s.turnCount.get(e.id) ?? 0, true)
+    }
+    if (this.s.enemyExtraQueue.length) {
+      this.s.log(`.. enemy Extra Action queue capped (${this.s.enemyExtraQueue.length} dropped)`)
+      this.s.enemyExtraQueue.length = 0
+    }
+  }
+
+  enemyTurn(e: Unit, tc: number, extra = false): void {
     // departed chars are off-field (untargetable) — the real "depart" gate: skip them as targets
     // Khaslana IS the field target while the stance is active; only hidden/departed units
     // are filtered out. (The old `kind !== 'transformed'` left enemies with zero targets and
@@ -582,20 +603,20 @@ const p = this.turnPrologue(u)
     // a countdown entity that reached 0 in its own onTurnStart leaves the battle now (Trotter flee) —
     // it must not take its turn afterwards
     if (e.dead) return
-    if (behavior) this.runEnemyBehavior(e, tc, targets, behavior)
-    else this.defaultEnemyAttack(e, tc, targets)
+    if (behavior) this.runEnemyBehavior(e, tc, targets, behavior, extra)
+    else this.defaultEnemyAttack(e, tc, targets, extra)
     this.fireEnemyTurnEnd(e)
     if (!e.dead) behavior?.passive?.onTurnEnd?.(this.s, e)
   }
 
   /** built-in enemy action: single attack each turn, AoE every third turn against 2+ targets */
-  private defaultEnemyAttack(e: Unit, tc: number, targets: Unit[]): void {
+  private defaultEnemyAttack(e: Unit, tc: number, targets: Unit[], extra = false): void {
     // mint a fresh attack identity: this path bypasses `hit`/DamagePipeline, so without it a
     // once-per-attack gate (Mortenax A1, Jingliu tally) would leak one stale seq across the battle
     this.s.mintEnemyAttack(e)
     const atkPower = (e as EnemyExt).atkPower ?? 800
 this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math.round(e.toughness)}/${e.maxToughness}${this.stateSuffix(e)}`)
-    this.s.logger.turnStart(e.name, 'attack', { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc }, e.id)
+    this.s.logger.turnStart(e.name, 'attack', { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
     if (tc % 3 === 0 && targets.length > 1) {
       this.s.log(`${e.name} uses AoE attack`)
       this.emitTargetSelected(e, this.enemyTarget(e, targets, 'aoe'), 'aoe')
@@ -611,17 +632,17 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   /** §54 — one enemy turn driven by a declarative behavior: AI picks an ability (or charges a
    *  §55 telegraph), targets resolve by the ability's `targetRule`, effects run through the shared
    *  pipeline. Falls back to the built-in attack when the AI yields nothing. */
-  private runEnemyBehavior(e: Unit, tc: number, targets: Unit[], behavior: EnemyBehavior): void {
+  private runEnemyBehavior(e: Unit, tc: number, targets: Unit[], behavior: EnemyBehavior, extra = false): void {
     let active = behavior
     if (behavior.phases?.length) {
       const rt = evaluateEnemyPhase(this.s, this.s.logger, e, behavior.phases, tc)
       active = { ...behavior, abilities: filterPhaseAbilities(behavior.abilities, behavior.phases, rt) }
     }
     const action = chooseEnemyAction(this.s, e, targets.length, active)
-    if (!action) { this.defaultEnemyAttack(e, tc, targets); return }
+    if (!action) { this.defaultEnemyAttack(e, tc, targets, extra); return }
     const ab = action.ability
     this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math.round(e.toughness)}/${e.maxToughness} [${ab.name}]${this.stateSuffix(e)}`)
-    this.s.logger.turnStart(e.name, ab.id, { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, phase: action.phase, ability: ab.name }, e.id)
+    this.s.logger.turnStart(e.name, ab.id, { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, phase: action.phase, ability: ab.name, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
     if (action.phase === 'charge') {
       this.s.logger.note(`${e.name} is charging ${ab.name}`)
     } else {

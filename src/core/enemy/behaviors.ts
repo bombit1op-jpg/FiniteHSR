@@ -18,7 +18,12 @@ export function enemyBehavior(name: string): EnemyBehavior | undefined {
   // Duplicate spawns in one group get a " #N" display suffix (battle.ts spawn loop). The behavior is
   // authored under the base name, so strip that suffix before the fallback — multi-enemy waves of an
   // authored enemy otherwise silently dropped to the default attack.
-  return BEHAVIORS.get(name) ?? BEHAVIORS.get(name.replace(/ #\d+$/, ''))
+  const key = name.replace(/ #\d+$/, '')
+  // Endgame cards carry the raw variant title ("Gepard (Boss)", "Bronya (Boss)"); the authored
+  // behavior is registered under the base display name. Exact variant keys still win, so a future
+  // variant-specific profile can override the fallback without changing this resolver.
+  const base = key.replace(/ \((?:Boss|Complete|Illusion|Aether Spirit Enemy|Bug|Apocalyptic Shadow)\)$/, '')
+  return BEHAVIORS.get(key) ?? (base !== key ? BEHAVIORS.get(base) : undefined)
 }
 
 export function unregisterEnemyBehavior(name: string): void {

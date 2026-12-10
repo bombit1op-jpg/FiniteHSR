@@ -3878,3 +3878,40 @@ phainon goldens re-recorded.
   only basic/skill/ult, not a three-skill set.
 - Transformation triggered during an ally target's turn does not yet extend that
   ally's buff durations by 1 turn or force the current turn to end.
+
+## C71 - Enemy audit, MoC 1.0 action economy - 2026-12-10
+
+Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.json`
+(Boss/Complete/Illusion/Aether Spirit variants), `docs/combat_mechanics`.
+
+### Fixed
+
+- Endgame cards keep the raw variant title (`Gepard (Boss)`, `Bronya (Boss)`,
+  `Cocolia (Boss)`, `Svarog (Boss)`). `enemyBehavior()` only stripped ` #N`, so all
+  four 1.0 bosses fell through to the built-in attack. It now falls back from a
+  variant suffix (`Boss|Complete|Illusion|Aether Spirit Enemy|Bug|Apocalyptic
+  Shadow`) to the authored base behavior, while exact variant keys still win.
+- Added a real enemy `extraAction` primitive. It queues an Extra Action after the
+  current action and does not rewrite AV, unlike `advance 100%`. It emits
+  `EXTRA_TURN` (`enemy_extra_action`) and supports a paired buff on the same
+  recipient.
+- Bronya (Boss) "Combat Redeployment" now grants exactly one non-Bronya ally a real
+  Extra Action. Old model advanced the whole enemy team by 100% and applied the
+  Complete-only +20% DMG buff to every ally.
+- Cocolia (Boss) restored to raw Boss values: Chill 300%, Icy Wind 200%, Wrath
+  charge +25% DMG; removed Complete-only Reverberating Ice / Doomsday Ice Cascade.
+- Gepard (Boss): removed Complete/Illusion-only Tit for Tat; Garrison Aura Field
+  is a Barrier on another friendly unit; Siege Support keeps the lock-on.
+- Svarog (Boss): Oppressive Embrace now restrains + 50% target Max HP, Disabling
+  Field deals 50% Max HP; removed the placeholder 300% ATK versions.
+
+### Remaining gaps (MoC 1.0 roster, next batches)
+
+- No enemy summon primitive yet: Gepard Siege Support, Cocolia Omen of Everlasting
+  Freeze, Svarog Boost Deployment, Bronya Coordinated Reinforcement.
+- Frigid Prowler / Voidranger / Imaginary Weaver Aether Spirit variants (Cryo-
+  Extraction, on-kill immediate action, first-action advance) are not in the 1.0
+  roster but still use the normal behavior fallback.
+- Per-mob audit for the 33 unique MoC 1.0 enemies is tracked in
+  `.opencode/plans/open-tasks.md`; only bosses received the raw-value pass here.
+- Check IDs: `tests/regression/enemy-moc-actions.ts` (11 cases).

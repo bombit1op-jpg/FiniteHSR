@@ -19,9 +19,10 @@ const ability = (enemy: string, id: string): EnemyAbilityDefinition => {
   return a
 }
 
-/** minimal stub: records `advance` targets and stores buffs, so recipient resolution is observable */
+/** minimal stub: records `advance`/`extraAction` targets and stores buffs, so recipient resolution is observable */
 function harness() {
   const advanced: string[] = []
+  const extras: string[] = []
   const units: Unit[] = []
   const mk = (id: string): Unit => {
     const u = { id, name: id, side: 'enemy', kind: 'enemy', dead: false, buffs: [] } as unknown as Unit
@@ -31,11 +32,12 @@ function harness() {
   const sim = {
     allies: (side: string) => units.filter(u => u.side === side && !u.dead),
     advance: (u: Unit) => { advanced.push(u.id) },
+    queueEnemyExtraAction: (u: Unit) => { extras.push(u.id) },
     addBuff: (u: Unit, b: { id: string }) => { u.buffs.push(b as never) },
     log: () => {},
     logger: { emit: () => {} },
   } as unknown as SimApi
-  return { sim, mk, advanced }
+  return { sim, mk, advanced, extras }
 }
 
 const stub = (buffs: { id: string }[] = []): Unit => ({ id: 'e', name: 'e', buffs } as unknown as Unit)
@@ -43,12 +45,12 @@ const stub = (buffs: { id: string }[] = []): Unit => ({ id: 'e', name: 'e', buff
 export default () => {
   const cases = []
 
-  // ---- advance {to:'alliesOther'}: the actor is excluded (real mob ability) --------------------
+  // ---- extraAction {to:'alliesOther'}: the actor is excluded (real mob ability) -----------------
   cases.push((() => {
     const h = harness(); const a = h.mk('A'); h.mk('B')
     executeEnemyAbility(h.sim, a, ability("Dreamjolt Troupe's Winder Goon", 'winder_alarm'), [])
-    return t.ok('alliesOther(advance): every OTHER living ally advances, never the actor',
-      h.advanced.length === 1 && h.advanced[0] === 'B', h.advanced.join(','))
+    return t.ok('alliesOther(extraAction): every OTHER living ally acts again, never the actor',
+      h.extras.length === 1 && h.extras[0] === 'B' && h.advanced.length === 0, h.extras.join(','))
   })())
 
   // ---- buff {to:'alliesOther'}: the actor is excluded (real boss ability) ----------------------
@@ -73,8 +75,8 @@ export default () => {
   cases.push((() => {
     const h = harness(); const a = h.mk('A')
     executeEnemyAbility(h.sim, a, ability("Dreamjolt Troupe's Winder Goon", 'winder_alarm'), [])
-    return t.ok('alliesOther solo: with no other ally nothing is advanced (no self-advance)',
-      h.advanced.length === 0, h.advanced.join(','))
+    return t.ok('alliesOther solo: with no other ally nothing acts again (no self-action)',
+      h.extras.length === 0, h.extras.join(','))
   })())
 
   // ---- real boss require gate: Forcefield rotation (Daybreak Squadron) -------------------------

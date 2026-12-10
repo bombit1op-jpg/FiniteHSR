@@ -241,6 +241,9 @@ export interface SimApi {
 
   /** immediate extra action without consuming the timeline slot (Seele) */
   grantExtraTurn(u: Unit, allowUlt?: boolean, queued?: boolean): void
+  /** Queue a real enemy Extra Action (no AV rewrite): the target acts again after the current
+   *  action resolves, before the next timeline turn. Canon: Bronya "Combat Redeployment". */
+  queueEnemyExtraAction(u: Unit): void
   /** §P5 cross-kit action deferral: re-issue an ALREADY-DECIDED action at the current point of the
    *  timeline, classified as an Extra Turn (`ctx.extraRelease`) without granting a further timeline
    *  action. Distinct from `grantExtraTurn`, whose self-granted Extra Turns carry kit-specific

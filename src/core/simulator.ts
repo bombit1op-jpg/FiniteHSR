@@ -69,6 +69,8 @@ export class Simulator implements SimApi {
    *  all fields below are exposed through thin get/set accessors (see "BattleState accessors") */
   readonly state = new BattleState()
   private extraQueue: Array<{ u: Unit; allowUlt: boolean }> = []
+  /** Enemy Extra Actions queued by an ability; drained by TurnManager after the current action. */
+  enemyExtraQueue: Unit[] = []
   /** current attack sequence number (for once-per-attack gates) */
   attackNo(): number { return this.state.attackSeq }
   /** current activation identity — stable across a mid-chain dmg-type switch, unlike attackNo() */
@@ -832,6 +834,11 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       const next = this.extraQueue.shift()!
       this.grantExtraTurn(next.u, next.allowUlt)
     }
+  }
+
+  /** Queue a real enemy Extra Action; TurnManager runs it without touching AV. */
+  queueEnemyExtraAction(u: Unit): void {
+    if (!u.dead && u.side === 'enemy') this.enemyExtraQueue.push(u)
   }
 
   private cancelExtraTurn(u: Unit, reason: string): void {

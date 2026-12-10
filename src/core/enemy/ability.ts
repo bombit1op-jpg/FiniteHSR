@@ -38,6 +38,11 @@ export type EnemyEffect =
    *  "Break Time! Chaaarge!" advances the player team, Winder Goon "Wake-Up Alarm" makes every
    *  friendly unit *apart from itself* act immediately. */
   | { op: 'advance'; pct: number; to?: 'allies' | 'alliesOther' | 'targets' }
+  /** Real Extra Action (canon: Bronya "Combat Redeployment" — causes a friendly unit to act
+   *  immediately; Frigid Prowler "Cryo-Extraction" — immediately take another action). Unlike
+   *  `advance 100%`, this does NOT rewrite AV: the unit acts again between its normal turns and
+   *  keeps its existing timeline slot. `buff` is applied to the same chosen recipient(s) once. */
+  | { op: 'extraAction'; to?: 'self' | 'allies' | 'alliesOther' | 'allyRandom' | 'allyRandomOther' | 'targets'; buff?: { id: string; name: string; mods: Mod[]; turns?: number } }
   /** heal a fraction of Max HP — the actor (`self`, default) or the actor's living allies. `of`
    *  picks the denominator: the recipient's Max HP (default) or the actor's (e.g. Automaton Hound's
    *  "25% of this unit's Max HP" team heal). */
@@ -205,6 +210,14 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
       case 'advance':
         for (const t of e.to === 'targets' ? targets : sim.allies(actor.side).filter(u => !u.dead && (e.to !== 'alliesOther' || u.id !== actor.id))) sim.advance(t, e.pct)
         break
+      case 'extraAction': {
+        for (const t of recipients(sim, actor, e.to, targets)) {
+          if (t.dead) continue
+          if (e.buff) sim.addBuff(t, { ...e.buff, sourceId: actor.id })
+          sim.queueEnemyExtraAction(t)
+        }
+        break
+      }
       case 'heal': {
         for (const t of recipients(sim, actor, e.to, targets)) {
           const basis = (e.of === 'actor' ? actor.maxHp : t.maxHp) * e.frac
@@ -365,11 +378,15 @@ const DOT_ELEM: Record<'Burn' | 'Bleed' | 'Shock' | 'WindShear', Elem> = {
  *  attacker's forced target. Shared so kits/tests can reference it without magic strings. */
 export const ENEMY_LOCK = 'enemy_lockon'
 
-function recipients(sim: SimApi, actor: Unit, to: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom' = 'self', targets: Unit[] = []): Unit[] {
+function recipients(sim: SimApi, actor: Unit, to: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom' | 'allyRandomOther' = 'self', targets: Unit[] = []): Unit[] {
   if (to === 'allies') return sim.allies(actor.side).filter(u => !u.dead)
   if (to === 'alliesOther') return sim.allies(actor.side).filter(u => !u.dead && u.id !== actor.id)
   if (to === 'allyRandom') {
     const alive = sim.allies(actor.side).filter(u => !u.dead)
+    return alive.length ? [sim.rngPick(alive)] : []
+  }
+  if (to === 'allyRandomOther') {
+    const alive = sim.allies(actor.side).filter(u => !u.dead && u.id !== actor.id)
     return alive.length ? [sim.rngPick(alive)] : []
   }
   if (to === 'targets') return targets.filter(u => !u.dead)

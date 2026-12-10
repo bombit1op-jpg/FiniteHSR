@@ -1306,13 +1306,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // ---- Batch 15: charge/support, Reverberation, Ice death-rattle, War-Armor buffer --------------
   // "Set Alarm" (Charge) is a telegraphed cast whose release, "Wake-Up Alarm", makes every OTHER
-  // friendly unit act immediately — modelled as a full Action Advance that excludes the actor
-  // (`advance {to:'alliesOther'}`). "Wake-Up Punch" is the plain single physical attack.
-  // Deviation: the charge/release pair shares one ability (shown as Wake-Up Alarm) and the
-  // "immediately act" amount is authored as 100% (the data gives no percentage).
+  // friendly unit act immediately — a real Extra Action for each ally except the actor
+  // (`extraAction {to:'alliesOther'}`). "Wake-Up Punch" is the plain single physical attack.
+  // Deviation: the charge/release pair shares one ability (shown as Wake-Up Alarm).
   "Dreamjolt Troupe's Winder Goon": {
     abilities: [
-      { id: 'winder_alarm', name: 'Wake-Up Alarm', targetRule: 'self', cast: 1, effects: [{ op: 'advance', to: 'alliesOther', pct: 1.0 }] },
+      { id: 'winder_alarm', name: 'Wake-Up Alarm', targetRule: 'self', cast: 1, effects: [{ op: 'extraAction', to: 'alliesOther' }] },
       { id: 'winder_punch', name: 'Wake-Up Punch', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }] },
     ],
     ai: new PatternAI(['winder_alarm', 'winder_punch']),

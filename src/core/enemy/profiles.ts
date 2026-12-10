@@ -1012,17 +1012,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['hoolay_decimation', 'hoolay_claws', 'hoolay_fang']),
     passive: moonRage(),
   },
-  // Bronya (Boss, Wind): Windrider Bullet single 300%; Combat Redeployment grants a friendly unit
-  // (except Bronya) +20% DMG for 1 turn and makes them act immediately. Deviation: the Coordinated
-  // Reinforcement summon (Silvermane Soldiers/Gunners), Toughness Protection, Tacit Teamwork
-  // (Gepard/Bronya swap), Carried By Inertia, the ally debuff-dispel portion of Combat Redeployment
-  // (no friendly-dispel op) and the Illusion mode are not modelled.
+  // Bronya (Boss, Wind): Windrider Bullet single 300%; Combat Redeployment dispels a friendly
+  // unit (except Bronya) and makes them act immediately (real Extra Action). Deviation: the
+  // Coordinated Reinforcement summon, Toughness Protection, Tacit Teamwork (Gepard/Bronya swap),
+  // Carried By Inertia, the ally debuff-dispel portion and the Illusion mode are not modelled.
   'Bronya': {
     abilities: [
       { id: 'bronya_bullet', name: 'Windrider Bullet', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }] },
       { id: 'bronya_redeploy', name: 'Combat Redeployment', targetRule: 'self', effects: [
-        { op: 'buff', to: 'alliesOther', buff: { id: 'bronya_redeploy', name: 'Combat Redeployment', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 } },
-        { op: 'advance', pct: 1.0, to: 'alliesOther' },
+        { op: 'extraAction', to: 'allyRandomOther' },
       ] },
     ],
     ai: new PatternAI(['bronya_bullet', 'bronya_redeploy']),
@@ -1047,13 +1045,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['caco_variation', 'caco_maestoso', 'caco_grazioso', 'caco_vaneggiando', 'caco_afflitto', 'caco_phonation']),
   },
   // Cirrus (Boss, Wind): Soulsplit makes it untargetable until its allies die; Rapid Gambit makes
-  // every friendly unit act immediately; Hesitation is a stalled action (marker). Modelled as an
-  // ally-wide Action Advance + a no-op marker. Deviation: Soulsplit's target-immunity + 5% Max-HP
-  // loss per ally killed and the Complete-mode Rapid Gambit variants (Urge/Adapt/Slay) are not
-  // modelled.
+  // every friendly unit act immediately (real Extra Actions); Hesitation is a stalled action
+  // (marker). Deviation: Soulsplit's target-immunity + 5% Max-HP loss per ally killed and the
+  // Complete-mode Rapid Gambit variants (Urge/Adapt/Slay) are not modelled.
   'Cirrus': {
     abilities: [
-      { id: 'cirrus_gambit', name: 'Rapid Gambit', targetRule: 'self', effects: [{ op: 'advance', pct: 1.0, to: 'allies' }] },
+      { id: 'cirrus_gambit', name: 'Rapid Gambit', targetRule: 'self', effects: [{ op: 'extraAction', to: 'allies' }] },
       { id: 'cirrus_hesitation', name: 'Hesitation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'cirrus_hesitation', name: 'Hesitation', mods: [], turns: Infinity } }] },
     ],
     ai: new PatternAI(['cirrus_gambit', 'cirrus_hesitation']),
@@ -1073,22 +1070,21 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['yanqing_verging', 'yanqing_ballad', 'yanqing_ironthorn', 'yanqing_wind', 'yanqing_jadecarve']),
   },
-  // Cocolia (Boss, Ice): Chill of Bone-Piercing Coagulation single 225%; Hoarfrost of Eternal
-  // Isolation single 150% + Freeze; Wrath of Winterland Saints charges then releases Punishment of
-  // Endless Winter (absent → authored AoE Ice 300%); Reverberating Ice blast 375%/150%; Icy Wind AoE
-  // 150%; Doomsday Ice Cascade AoE 150% + Freeze a random target. Deviation: the Ice Edges summon,
-  // Intensifying Cold, the Bronya-sourced Combat Redeployment / Windrider Bullet, the phase machine
-  // and the Illusion mode are not modelled.
+  // Cocolia (Boss, Ice): Chill of Bone-Piercing Coagulation single 300%; Hoarfrost of Eternal
+  // Isolation single 150% + Freeze; Wrath of Winterland Saints charges (+25% DMG, 1 turn) then
+  // releases Punishment of Endless Winter (absent → authored AoE Ice 300%); Icy Wind AoE 200%.
+  // Deviation: Omen of Everlasting Freeze (Ice Edges summon) and Intensifying Cold are not modelled.
   'Cocolia': {
     abilities: [
-      { id: 'cocolia_chill', name: 'Chill of Bone-Piercing Coagulation', targetRule: 'single', effects: [{ op: 'attack', mult: 2.25, elem: 'Ice' }] },
+      { id: 'cocolia_chill', name: 'Chill of Bone-Piercing Coagulation', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
       { id: 'cocolia_hoarfrost', name: 'Hoarfrost of Eternal Isolation', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Ice' }, { op: 'control', kind: 'Freeze', chance: 1.0, turns: 1 }] },
-      { id: 'cocolia_wrath', name: 'Wrath of Winterland Saints', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Ice' }] },
-      { id: 'cocolia_reverb', name: 'Reverberating Ice', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.75, adjMult: 1.5, elem: 'Ice' }] },
-      { id: 'cocolia_icywind', name: 'Icy Wind', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Ice' }] },
-      { id: 'cocolia_cascade', name: 'Doomsday Ice Cascade', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Ice' }, { op: 'control', kind: 'Freeze', chance: 1.0, turns: 1 }] },
+      { id: 'cocolia_wrath', name: 'Wrath of Winterland Saints', targetRule: 'aoe', cast: 1, effects: [
+        { op: 'buff', to: 'self', buff: { id: 'cocolia_wrath', name: 'Wrath of Winterland Saints', mods: [{ stat: 'dmgAll', value: 0.25 }], turns: 1 } },
+        { op: 'aoe', mult: 3.0, elem: 'Ice' },
+      ] },
+      { id: 'cocolia_icywind', name: 'Icy Wind', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Ice' }] },
     ],
-    ai: new PatternAI(['cocolia_wrath', 'cocolia_reverb', 'cocolia_hoarfrost', 'cocolia_chill', 'cocolia_cascade', 'cocolia_icywind']),
+    ai: new PatternAI(['cocolia_wrath', 'cocolia_hoarfrost', 'cocolia_icywind', 'cocolia_chill']),
   },
   // Cocolia, Mother of Deception (Boss, Ice/Imaginary): Bone-Shattering Cold single 350%; Harbinger
   // of Annihilation locks on then uses Soulrend Coldstream (authored single Ice 350%); Genesis Chord
@@ -1217,19 +1213,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
 
   // ── Batch 27 — bosses, part 3 ────────────────────────────────────────────────────────────────
   // Gepard (Boss, Ice): Fist of Conviction single 300%; Smite of Frost single 450%; Garrison Aura
-  // Field grants a Barrier; Siege Support Locks On; Tit for Tat enters the Counter state and
-  // retaliates with Smite of Frost. Deviation: the Silvermane Gunner/Cannoneer summons, the
-  // Collective Shield (40% Max HP × allies) + Toughness protection, Will of Steel and the
-  // Complete/Illusion phase machine (Balanced Warfare support state) are not modelled.
+  // Field grants a Barrier to another friendly unit; Siege Support Locks On. Deviation: the
+  // Silvermane Gunner/Cannoneer summon, the Collective Shield (40% Max HP × allies) + Toughness
+  // protection, Will of Steel, Tit for Tat (Complete/Illusion only) and the Balanced Warfare phase
+  // machine are not modelled.
   'Gepard': {
     abilities: [
       { id: 'gepard_fist', name: 'Fist of Conviction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
       { id: 'gepard_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Ice' }] },
-      { id: 'gepard_siege', name: 'Siege Support', targetRule: 'single', effects: [{ op: 'lockon' }] },
-      { id: 'gepard_retaliate', name: 'Tit for Tat', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'gepard_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Ice' }] } }] },
-      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'shield', frac: 0.10, to: 'allies' }, { op: 'barrier', to: 'allyRandom' }] },
+      { id: 'gepard_siege', name: 'Siege Support', targetRule: 'self', effects: [{ op: 'lockon' }] },
+      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'barrier', to: 'alliesOther' }] },
     ],
-    ai: new PatternAI(['gepard_smite', 'gepard_fist', 'gepard_siege', 'gepard_retaliate', 'gepard_garrison']),
+    ai: new PatternAI(['gepard_smite', 'gepard_fist', 'gepard_garrison', 'gepard_siege']),
   },
   // Guide of Withering and Decay (Boss, Quantum): To Stay the Fallen single 400% + 15% Max HP
   // Atrophy in Fragrance of Death; To Bury the Slumbered distributes 1200% (authored AoE 600%) +
@@ -1654,18 +1649,23 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['idol_beat', 'idol_net', 'idol_mic']),
   },
   // Svarog (Boss, Physical): Banishing Punch single 300%; Burning Beam single 300% + 30% Delay;
-  // Disabling Field / Oppressive Embrace single 300%; Overload Warning charge -> authored AoE 300%.
-  // Deviation: Boost Deployment / Emergency / Tactical Support summons (Auxiliary Robot Arm,
-  // Oppressive Embrace Restrain + 50% Target Max HP DMG) and Overload Counter are not modelled.
+  // Oppressive Embrace restrains and deals 50% of the target's Max HP; Disabling Field deals 50%
+  // Max HP to the restrained target; Overload Warning charge -> authored AoE 300%. Deviation:
+  // Boost Deployment / Emergency / Tactical Support summons (Auxiliary Robot Arm) are not modelled.
   'Svarog': {
     abilities: [
       { id: 'svarog_punch', name: 'Banishing Punch', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
       { id: 'svarog_beam', name: 'Burning Beam', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }, { op: 'delay', pct: 0.30 }] },
-      { id: 'svarog_field', name: 'Disabling Field', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
-      { id: 'svarog_embrace', name: 'Oppressive Embrace', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
+      { id: 'svarog_embrace', name: 'Oppressive Embrace', targetRule: 'single', effects: [
+        { op: 'atrophy', fromMaxHp: 0.5, to: 'targets', elem: 'Physical', label: 'Oppressive Embrace' },
+        { op: 'debuff', buff: { id: 'svarog_restrain', name: 'Restrained', mods: [], turns: 2 } },
+      ] },
+      { id: 'svarog_field', name: 'Disabling Field', targetRule: 'single', effects: [
+        { op: 'atrophy', fromMaxHp: 0.5, to: 'targets', elem: 'Physical', label: 'Disabling Field' },
+      ] },
       { id: 'svarog_overload', name: 'Overload Warning', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['svarog_overload', 'svarog_beam', 'svarog_punch', 'svarog_embrace', 'svarog_field']),
+    ai: new PatternAI(['svarog_overload', 'svarog_embrace', 'svarog_field', 'svarog_beam', 'svarog_punch']),
   },
   // Swarm: True Sting (Boss, Wind): Time to Battle single 250%; War Gear single 300%; Cyclonic
   // Swarm AoE 200%; Ready Order charge -> authored AoE 200%. Deviation: Propagation / Meiotic

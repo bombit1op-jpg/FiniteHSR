@@ -46,8 +46,31 @@
 
 ## Enemies
 
-- [ ] Per-mob mechanics audit against raw (not only the 250-behavior smoke).
-- [ ] Boss/elite phase, summon and channel mechanics; fix root causes + regressions.
+- [x] Variant-title behavior resolution: MoC 1.0 `Gepard/Bronya/Cocolia/Svarog (Boss)`
+      now resolve their authored behavior instead of the built-in attack.
+      `tests/regression/enemy-moc-actions.ts`.
+- [x] Real enemy Extra Action primitive (`extraAction`, queued after the current
+      action, no AV rewrite). Bronya (Boss) Combat Redeployment uses it for exactly
+      one non-Bronya ally; it no longer advances the whole enemy team.
+- [x] First raw-value pass for the four MoC 1.0 bosses (Cocolia 300/200, Gepard
+      Boss kit, Svarog 50% Max-HP Embrace/Field, Bronya Boss redeploy).
+- [ ] MoC 1.0 roster audit, all 33 unique enemies. Order:
+      1. Bosses: Gepard, Bronya, Cocolia, Svarog — remaining summon/phase/barrier
+         details, multi-action windows, skill rotation vs raw.
+      2. Elites: Guardian Shadow, Decaying Shadow, Stormbringer, Mask of No Thought,
+         Blaze/Ice Out of Space, Searing/Frigid Prowler, Automaton Grizzly/Direwolf,
+         Voidranger: Trampler.
+      3. Mobs: Silvermane family, Shadewalkers, Frostspawn/Flamespawn, Weavers,
+         Antibaryon/Baryon, Voidranger Reaver/Distorter/Eliminator, Automaton
+         Beetle/Hound/Spider.
+      For each: raw skill table, target rule, values, timing, buffs/debuffs/DoT,
+      summons, phase, action economy, event/card semantics.
+- [ ] Enemy summon primitive (owner, AV, lifecycle, attribution): Gepard Siege
+      Support, Cocolia Omen, Svarog Boost Deployment, Bronya Coordinated
+      Reinforcement, Automaton Grizzly Detonation Order.
+- [ ] Aether Spirit / Complete / Illusion variant behaviors where their mechanics
+      differ from the base profile (Frigid Prowler Cryo-Extraction, Voidranger
+      Trampler on-kill immediate action, Imaginary Weaver first-action advance).
 
 ## UI
 
