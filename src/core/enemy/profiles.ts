@@ -396,11 +396,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['blaze_absorption', 'blaze_rain', 'blaze_inferno', 'blaze_molten']),
   },
   // Voidranger: Trampler (Elite, Quantum): Unreal Projection single 300%; Rule of Force single 400%;
-  // War Trample blast 250%; Spiral Arrow locks on, then End of Bow (single 400%).
+  // War Trample blast 250%; Spiral Arrow locks the Trampler onto one target, then End of Bow
+  // (single 600% + 100% base Entanglement with 50% delay).
   'Voidranger: Trampler': {
     abilities: [
-      { id: 'trampler_arrow', name: 'Spiral Arrow', targetRule: 'random', effects: [{ op: 'lockon' }] },
-      { id: 'trampler_endbow', name: 'End of Bow', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Quantum' }] },
+      { id: 'trampler_arrow', name: 'Spiral Arrow', targetRule: 'random', effects: [{ op: 'lockon', selfOnly: true }] },
+      { id: 'trampler_endbow', name: 'End of Bow', targetRule: 'single', effects: [
+        { op: 'attack', mult: 6.0, elem: 'Quantum' },
+        { op: 'control', kind: 'Entanglement', chance: 1.0, turns: 1 },
+      ] },
       { id: 'trampler_rule', name: 'Rule of Force', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Quantum' }] },
       { id: 'trampler_war', name: 'War Trample', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 2.5, elem: 'Quantum' }] },
       { id: 'trampler_projection', name: 'Unreal Projection', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }] },
@@ -1293,7 +1297,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'summon', names: ['Silvermane Gunner', 'Silvermane Cannoneer'], count: 1 },
         { op: 'lockon' },
       ] },
-      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'barrier', to: 'alliesOther' }] },
+      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'barrier', to: 'allyRandomOther' }] },
     ],
     ai: new PatternAI(['gepard_smite', 'gepard_fist', 'gepard_garrison', 'gepard_siege']),
   },

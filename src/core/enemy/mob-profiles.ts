@@ -590,8 +590,17 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
 
   // ---- Batch 3 — on-killing-blow (death-rattle) family --------------------------------------
   'Automaton Spider': {
-    abilities: [{ id: 'spider_ram', name: 'Ram', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] }],
-    ai: new PatternAI(['spider_ram']),
+    abilities: [
+      { id: 'spider_ram', name: 'Ram', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
+      { id: 'spider_timed', name: 'Timed Module', targetRule: 'self', effects: [
+        { op: 'buff', to: 'self', buff: { id: 'spider_timed', name: 'Timed Module', mods: [], turns: 2 } },
+      ] },
+      { id: 'spider_explode', name: 'Self-Exploding Module', targetRule: 'blast', require: { buff: 'spider_timed' }, effects: [
+        { op: 'blast', mult: 5.0, adjMult: 5.0, elem: 'Fire' },
+        { op: 'selfDestruct' },
+      ] },
+    ],
+    ai: new PatternAI(['spider_ram', 'spider_timed', 'spider_explode']),
     // Chains of Destruction: on a killing blow, deal Fire DMG (120% of this unit's Max HP, 20
     // Toughness) to the ADJACENT friendly units (its own neighbours).
     passive: {
@@ -1051,15 +1060,13 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['eliminator_cannon', 'eliminator_cannon', 'eliminator_barrier']),
   },
-  // "Unstable Forcefield": single Phys 300% and a Barrier to allies. Canon targets ONE friendly;
-  // the shared `shield` op has no single-friendly recipient so it shields the whole side (deviation).
+  // "Unstable Forcefield": single Phys 300% and a Barrier to ONE other friendly unit.
   'Automaton Beetle': {
     abilities: [
       {
         id: 'beetle_forcefield', name: 'Unstable Forcefield', targetRule: 'single', effects: [
           { op: 'attack', mult: 3.0, elem: 'Physical' },
-          { op: 'shield', frac: 1.0, to: 'allies' },
-          { op: 'barrier', to: 'allyRandom' },
+          { op: 'barrier', to: 'allyRandomOther' },
         ],
       },
     ],

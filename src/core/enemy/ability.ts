@@ -51,6 +51,8 @@ export type EnemyEffect =
    *  `onAllyAttack` passive reacts when that ally attacks. Canon: Silvermane Cannoneer
    *  "Covering Support". */
   | { op: 'support'; to?: 'allyRandomOther' }
+  /** The actor kills itself after the ability resolves (Automaton Spider Self-Exploding Module). */
+  | { op: 'selfDestruct' }
   /** Summon enemy units through the shared battle roster. The stat/weakness template comes from the
    *  raw enemy catalog; the field cap is 5 enemy units. Canon: Gepard Siege Support, Cocolia Omen of
    *  Everlasting Freeze, Svarog Boost Deployment, Bronya Coordinated Reinforcement, Automaton
@@ -74,7 +76,7 @@ export type EnemyEffect =
   /** grant a damage-absorbing HP shield (fraction of the recipient's Max HP) to the actor
    *  (`self`, default) or the actor's living allies (§57 `routeEnemyDamage` absorbs it) */
   | { op: 'shield'; frac: number; to?: 'self' | 'allies' }
-  | { op: 'barrier'; to?: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom' }
+  | { op: 'barrier'; to?: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom' | 'allyRandomOther' }
   /** §61 enter a Counter state: the next single-target ally attack on the actor makes it act
    *  immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect"). */
   | { op: 'counter'; ability: EnemyAbilityDefinition; exit?: 'once' | 'manual' }
@@ -96,7 +98,7 @@ export type EnemyEffect =
    *  the FORCED single-target of every living attacker-side enemy (`addTargetOverride`, §25 — ticks
    *  per forced pick) and apply a vulnerability debuff to that unit. `vuln` (default 10%) is the
    *  DMG-taken-increase amount; `turns` (default 4) is the mark window in forced picks. */
-  | { op: 'lockon'; vuln?: number; turns?: number; chance?: number }
+  | { op: 'lockon'; vuln?: number; turns?: number; chance?: number; selfOnly?: boolean }
   /** strip one of the actor's OWN buffs (Voidranger: Eliminator "Thermal Barrier" clears its
    *  Overloaded state). `id` removes exactly that buff, nothing else. */
   | { op: 'dispelSelf'; id: string }
@@ -380,6 +382,7 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
           sim.addBuff(pinned, { id: ENEMY_LOCK, name: 'Nihility Lock-On (DMG taken up)', mods: [{ stat: 'vulnAll', value: vuln }], turns, sourceId: actor.id, debuff: true })
           for (const atk of sim.units()) {
             if (atk.dead || atk.side !== actor.side) continue
+            if (e.selfOnly && atk.id !== actor.id) continue
             sim.addTargetOverride(atk, pinned, turns)
           }
           sim.log(`${actor.name} locks onto ${pinned.name} — all enemy attacks target them (Vuln +${Math.round(vuln * 100)}%)`)
@@ -403,6 +406,9 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         sim.log(`${actor.name} provides Covering Support to ${target.name}`)
         break
       }
+      case 'selfDestruct':
+        if (!actor.dead) sim.kill(actor, actor)
+        break
       case 'oneOf':
         if (e.effects.length) executeEnemyAbility(sim, actor, { ...ability, effects: [e.effects[sim.rngInt(e.effects.length)]] }, targets)
         break

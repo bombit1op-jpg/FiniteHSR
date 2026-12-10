@@ -3951,10 +3951,22 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Automaton Direwolf `Felling Order` added (10 × 50% ATK + Bleed, follows Lock On).
 - Check ID: `tests/regression/enemy-elite-charges.ts` (6).
 
+### Fifth pass — Trampler and mob mechanics
+
+- Voidranger: Trampler Spiral Arrow now pins only the Trampler (`lockon.selfOnly`);
+  End of Bow restored to 600% ATK + 100% base Entanglement.
+- Automaton Beetle Unstable Forcefield no longer shields the whole side: it now
+  grants the Barrier to exactly one other friendly unit (`barrier.allyRandomOther`).
+  Gepard Garrison uses the same single-other-ally recipient.
+- Automaton Spider Timed Module → Self-Exploding Module (500% Fire Blast) →
+  self-destruct added (`selfDestruct` op).
+- Check ID: `tests/regression/enemy-mob-mechanics.ts` (4).
+
 ### Remaining gaps (MoC 1.0 roster, next batches)
-- Elites still needing raw work: Automaton Grizzly Firepower Refactor; Stormbringer
-  Willing Wind (Bug variant only); Mask of No Thought / Voidranger Trampler
-  cross-check. Blaze Rain per-hit Enkindle and Direwolf Pressure remain deviations.
+- Remaining enemy gaps: Automaton Grizzly Firepower Refactor; Stormbringer Willing
+  Wind (Bug variant only); Blaze per-hit Enkindle; Direwolf Pressure; Voidranger
+  Reaver/Distorter/Eliminator and Automaton Hound cross-check; rest of the MoC 1.0
+  mob list.
 - Frigid Prowler / Voidranger / Imaginary Weaver Aether Spirit variants (Cryo-
   Extraction, on-kill immediate action, first-action advance) are not in the 1.0
   roster but still use the normal behavior fallback.

@@ -78,9 +78,13 @@
 - [x] Elite charge/state batch: Decaying Shadow 9-stack Gauge + Liberation bounce,
       Blaze Rain of Purifying Flames, Ice Everwinter Rain, Direwolf Felling Order.
       `tests/regression/enemy-elite-charges.ts`.
-- [ ] Elite raw batch 4: Automaton Grizzly Firepower Refactor (revive + stacking
-      DMG); Mask of No Thought / Voidranger Trampler cross-check; Blaze per-hit
-      Enkindle and Direwolf Pressure deviations.
+- [x] Mob batch 1: Trampler Spiral Arrow self-lock + 600%/Entanglement End of
+      Bow; Automaton Beetle single-ally Barrier; Automaton Spider Timed Module →
+      500% Self-Exploding Module → self-destruct. `enemy-mob-mechanics.ts`.
+- [ ] Remaining enemy gaps: Automaton Grizzly Firepower Refactor; Stormbringer
+      Willing Wind (Bug); Blaze per-hit Enkindle; Direwolf Pressure; Voidranger
+      Reaver/Distorter/Eliminator and Automaton Hound cross-check; then the rest
+      of the MoC 1.0 mob list.
 - [ ] Aether Spirit / Complete / Illusion variant behaviors where their mechanics
       differ from the base profile (Frigid Prowler Cryo-Extraction, Voidranger
       Trampler on-kill immediate action, Imaginary Weaver first-action advance).
