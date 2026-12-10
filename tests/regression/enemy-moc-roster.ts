@@ -92,19 +92,25 @@ export default (): Case[] => {
   cases.push(case_('every MoC 1.0 ability executes without throwing and emits events',
     failures.length === 0, `${executed} executions | ${failures.slice(0, 6).join(' | ')}`))
 
-  // ---- one real endgame encounter from the same data path --------------------------------
-  const setup = endgameSetup('MoC', '1.0', 'Stage_1', [
+  // ---- real endgame encounters from the same data path (all 10 stages) --------------------
+  const team = [
     { kitId: 'gepard', energyStartFrac: 1 },
     { kitId: 'natasha', energyStartFrac: 1 },
     { kitId: 'march7th', energyStartFrac: 1 },
     { kitId: 'danheng', energyStartFrac: 1 },
-  ], { seed: 7 })
-  const battle = setup ? runBattle({ ...setup, cycles: 2, log: { debug: 5 } }) : undefined
-  const enemyActs = battle ? battle.logger.events.filter(e => e.type === 'ACTION_START' && e.sourceId?.startsWith('e')).length : 0
-  const invariantErrors = battle?.logger.verify() ?? ['no Stage_1 setup']
-  cases.push(case_('MoC 1.0 Stage 1 runs as a real encounter without invariant errors',
-    !!battle && enemyActs > 0 && invariantErrors.length === 0,
-    `enemyActs=${enemyActs} errors=${invariantErrors.slice(0, 3).join('; ')}`))
+  ]
+  const stageFailures: string[] = []
+  for (const id of STAGES) {
+    const setup = endgameSetup('MoC', '1.0', id, team, { seed: 7 })
+    if (!setup) { stageFailures.push(`${id}: no setup`); continue }
+    const battle = runBattle({ ...setup, cycles: 2, log: { debug: 5 } })
+    const enemyActs = battle.logger.events.filter(e => e.type === 'ACTION_START' && e.sourceId?.startsWith('e')).length
+    const invariantErrors = battle.logger.verify()
+    if (enemyActs <= 0) stageFailures.push(`${id}: no enemy actions`)
+    if (invariantErrors.length) stageFailures.push(`${id}: ${invariantErrors.slice(0, 2).join('; ')}`)
+  }
+  cases.push(case_('all MoC 1.0 stages run as real encounters without invariant errors',
+    stageFailures.length === 0, stageFailures.slice(0, 4).join(' | ')))
 
   return cases
 }

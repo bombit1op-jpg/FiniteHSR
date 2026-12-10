@@ -84,13 +84,14 @@ export function verifyInvariants(units: Unit[], events: BattleEvent[], runtime?:
   const deathAt = new Map<string, number>()
   // unpaired-action/action-order-mismatch: one LIFO stack per stable source identity.
   const openAction = new Map<string, number[]>()
+  const unitKey = (id: string | undefined, name: string | undefined): string => id ? `id:${id}` : `name:${name ?? ''}`
   for (const e of events) {
     bad.push(...actionBoundaryViolations(openAction, e))
     if (!e.source && !e.target) continue
-    if (e.type === 'DEATH' && e.target) { deathAt.set(e.target, e.eventId); continue }
-    if (e.type === 'REVIVAL' && e.target) deathAt.delete(e.target)
+    if (e.type === 'DEATH' && e.target) { deathAt.set(unitKey(e.targetId, e.target), e.eventId); continue }
+    if (e.type === 'REVIVAL' && e.target) deathAt.delete(unitKey(e.targetId, e.target))
     if (e.type !== 'ACTION_START' || !e.source || isDeathRattle(e)) continue
-    const died = deathAt.get(e.source)
+    const died = deathAt.get(unitKey(e.sourceId, e.source))
     if (died !== undefined && e.eventId > died) bad.push(`dead-actor: ${e.source} acted after death (EVT ${e.eventId}, death EVT ${died})`)
   }
   // Check for unclosed actions at battle end
@@ -120,8 +121,8 @@ export class InvariantWatcher {
   check(e: BattleEvent): string[] {
     const bad = actionBoundaryViolations(this.open, e)
     if (e.type === 'ACTION_END') bad.push(...rosterViolations(this.units()), ...runtimeViolations(this.runtime?.()))
-    if (e.type === 'DEATH' && e.target) this.deaths.set(e.target, e.eventId)
-    else if (e.type === 'REVIVAL' && e.target) this.deaths.delete(e.target)
+    if (e.type === 'DEATH' && e.target) this.deaths.set(e.targetId ?? e.target, e.eventId)
+    else if (e.type === 'REVIVAL' && e.target) this.deaths.delete(e.targetId ?? e.target)
     else if (e.type === 'ACTION_START' && e.source && !isDeathRattle(e)) {
       const died = this.deaths.get(actionSource(e))
       if (died !== undefined && e.eventId > died) bad.push(`dead-actor: ${e.source} acted after death (EVT ${e.eventId}, death EVT ${died})`)
