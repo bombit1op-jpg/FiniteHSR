@@ -1,5 +1,5 @@
 import { PatternAI, type EnemyBehavior } from './ai'
-import { warArmor, safeguard, moonRage, MOON_RAGE, sanctionSummon } from './passive'
+import { warArmor, safeguard, moonRage, enterMoonRage, MOON_RAGE, sanctionSummon } from './passive'
 import { BANACADEMIC_CLASSROOM, BANACADEMIC_OFFCLASS, banacademicDisrupt } from './mob-profiles'
 import type { Elem } from '../entities/Unit'
 
@@ -816,16 +816,22 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Howling Casket (Elite, Physical): Bionic Claws single 320%; Thunderous Roar blast 260%/180%;
   // Moon Rage Mimicry enters Moon Rage (the §57 `moonRage` passive, threshold lowered to 4 — canon
   // "decreases Bloodlust needed by 2"); Lupitoxin Synthesis AoE + Terror Grip, gated behind Moon
-  // Rage. Deviation: Terror Grip's actual "Terrified"-at-second-turn / dispel-on-attack is a marker.
+  // Rage. Terror Grip is a delayed control (Terrified on the second turn, dispelled by attacking
+  // the caster); mimicry enters the shared state with its 60-SPD countdown (raw notes).
   'Howling Casket': {
     abilities: [
       { id: 'casket_claws', name: 'Bionic Claws', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Physical' }] },
       { id: 'casket_roar', name: 'Thunderous Roar', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.6, adjMult: 1.8, elem: 'Physical' }] },
-      { id: 'casket_mimicry', name: 'Moon Rage Mimicry', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: MOON_RAGE, name: 'Moon Rage', mods: [{ stat: 'spdPct', value: 0.20 }], turns: Infinity } }] },
-      { id: 'casket_lupitoxin', name: 'Lupitoxin Synthesis', targetRule: 'aoe', require: { buff: MOON_RAGE }, effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }, { op: 'debuff', chance: 1.0, buff: { id: 'casket_terror_grip', name: 'Terror Grip', mods: [], turns: 2 } }] },
+      { id: 'casket_mimicry', name: 'Moon Rage Mimicry', targetRule: 'self', require: { noBuff: MOON_RAGE }, effects: [] },
+      { id: 'casket_lupitoxin', name: 'Lupitoxin Synthesis', targetRule: 'aoe', require: { buff: MOON_RAGE }, effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }, { op: 'debuff', chance: 1.0, buff: { id: 'terror_grip', name: 'Terror Grip', mods: [], turns: 2 } }] },
     ],
     ai: new PatternAI(['casket_mimicry', 'casket_lupitoxin', 'casket_claws', 'casket_roar']),
-    passive: moonRage({ threshold: 4 }),
+    passive: {
+      ...moonRage({ threshold: 4, countdownSpd: 60 }),
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'casket_mimicry') enterMoonRage(sim, self, { countdownSpd: 60 })
+      },
+    },
   },
   // Ichor Memosprite: Winged Serpent (Elite, Imaginary): Hemotort Whip single 350%; Hemotort Spew
   // blast 300%/250%; Menacing Warning charges then releases Hemotort Vortex (absent → authored AoE
@@ -1117,8 +1123,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Borisin Warhead: Hoolay (Boss, Lightning): Broken Blades as Fang single 200%; Severed Iron as
   // Claws blast 180%/150%; Decimation of Roaring Storms AoE 200%. Warhead Moon Rage (Bloodlust
   // stacks → Moon Rage) is modelled with the shared `moonRage` passive. Deviation: To My Howls the
-  // Pack Obeys (Summon the Pack + Wolftrooper summons), Moonhowl Lupus enhanced state, Terror Grip
-  // (Complete mode), Crimson Moon's Might and the phase machine are not modelled.
+  // Pack Obeys (Summon the Pack + Wolftrooper summons), Moonhowl Lupus (Irate → Lupine Chase),
+  // Crimson Moon's Might and the phase machine are not modelled.
   'Borisin Warhead: Hoolay': {
     abilities: [
       { id: 'hoolay_fang', name: 'Broken Blades as Fang', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Lightning' }] },
@@ -1127,6 +1133,33 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['hoolay_decimation', 'hoolay_claws', 'hoolay_fang']),
     passive: moonRage(),
+  },
+  // Hoolay (Complete) is the same boss with the Complete-mode kit: Decimation also applies Terror
+  // Grip to the whole team, and every Decimation stacks Crimson Moon's Might (+5% DMG dealt).
+  'Borisin Warhead: Hoolay (Complete)': {
+    abilities: [
+      { id: 'hoolay_c_fang', name: 'Broken Blades as Fang', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Lightning' }] },
+      { id: 'hoolay_c_claws', name: 'Severed Iron as Claws', targetRule: 'blast', effects: [{ op: 'blast', mult: 1.5, adjMult: 1.2, elem: 'Lightning' }] },
+      { id: 'hoolay_c_decimation', name: 'Decimation of Roaring Storms', targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 2.0, elem: 'Lightning' },
+        { op: 'debuff', chance: 1.0, buff: { id: 'terror_grip', name: 'Terror Grip', mods: [], turns: 2 } },
+      ] },
+    ],
+    ai: new PatternAI(['hoolay_c_decimation', 'hoolay_c_claws', 'hoolay_c_fang']),
+    passive: {
+      ...moonRage(),
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id !== 'hoolay_c_decimation') return
+        sim.addBuff(self, {
+          id: 'hoolay_crimson_moon',
+          name: "Crimson Moon's Might",
+          mods: [{ stat: 'dmgAll', value: 0.05 }],
+          turns: Infinity,
+          maxStacks: 99,
+          sourceId: self.id,
+        })
+      },
+    },
   },
   // Bronya (Boss, Wind): Windrider Bullet single 300%; Combat Redeployment dispels a friendly
   // unit (except Bronya) and makes them act immediately (real Extra Action). Deviation: the

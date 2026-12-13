@@ -17,6 +17,7 @@ import { executeEnemyAbility, type EnemyTargetRule } from '../enemy/ability'
 import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
 import { enemyBehavior } from '../enemy/behaviors'
 import { dispelAlienDreamOnHit, tickAlienDream } from '../effects/AlienDream'
+import { tickTerrorGrip } from '../combat/Control'
 
 /** Turn execution: who acts, what they do, and how the turn unwinds. Owns every method that
  *  consumes or mutates the action order (takeTurn/takeTurnI, ult resolution, DoT ticks, end-of-turn
@@ -171,6 +172,9 @@ const p = this.turnPrologue(u)
     // Action lock (Anaxa Sublimation on targets without Control RES): the turn is consumed and
     // the lock expires at its start. Enemy-turn-start kit hooks still fire so the source kit can
     // restore the temporary state (Sublimation weakness removal).
+    // Terror Grip converts to Terrified on the owner's second turn (delayed control), so it is
+    // resolved before the lock check to consume that same turn.
+    if (u.side === 'ally' && u.kind === 'char') tickTerrorGrip(this.s, u)
     const lock = u.buffs.find(b => b.actionLock === true)
     if (lock) {
       if (u.side === 'enemy') this.fireEnemyTurnStartHooks(u)

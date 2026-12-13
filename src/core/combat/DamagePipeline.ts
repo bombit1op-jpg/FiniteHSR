@@ -7,6 +7,7 @@ import { consumeEnemyBarrier, enemyToughnessImmune, routeEnemyDamage } from '../
 import { fireEnemyCounter } from '../enemy/ability'
 import { enemyBehavior } from '../enemy/behaviors'
 import { dispelAlienDreamOnHit } from '../effects/AlienDream'
+import { dispelTerrorGripOnAttack } from './Control'
 import { dmgBucket, type Simulator } from '../simulator'
 import { absorbWithShields } from './ShieldResolver'
 
@@ -250,6 +251,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
 
     const attackLike = o.type !== 'add' && !o.noAfterAttack
     if (attackLike && target.hp > 0) dispelAlienDreamOnHit(this.s, attacker, target)
+    if (attackLike && target.side === 'enemy') dispelTerrorGripOnAttack(this.s, attacker, target)
     if (attackLike) this.s.corrosion.restoreOnAttack(attacker, target)
     const besot = target.buffs.find(b => b.id === 'besotted')
     if (attackLike && besot?.payload && attacker.side === 'ally' && attacker.kind === 'char') {

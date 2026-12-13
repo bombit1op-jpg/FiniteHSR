@@ -104,24 +104,30 @@ export function abilityDimensions(a: EnemyAbilityDefinition): string[] {
   if (a.cooldown) d.add('cooldown')
   if (a.charges !== undefined) d.add('charges')
   if (a.require) d.add('state-gate')
-  // effect-less behavioural actions (Trotter flee / "wait" / idle): verify via flee/despawn/state,
-  // not via a discrete effect payload — explicit dimension, never a silent empty row.
-  if (!d.size) d.add('no-op')
+  // effect-less behavioural actions (Trotter flee / "wait" / "idle" / state entry driven by a
+  // passive): verify via flee/despawn/state, not via a discrete effect payload — explicit
+  // dimension, never a silent empty row.
+  if (!a.effects.length) d.add('no-op')
   return [...d].sort()
 }
 
 /** every authored (enemy, ability) pair as a stable, sorted registry row */
 export function enemyAbilityInventory(): EnemyAbilityRow[] {
   const rankOfBase = new Map(DEFINITIONS.map(d => [d.baseName, d.defaultRank]))
+  // A profile may be keyed by an exact variant title (e.g. "Borisin Warhead: Hoolay (Complete)")
+  // when that mode has its own kit. The inventory stays one row per *base name* so the §64
+  // coverage cross-checks keep counting definitions, not registry keys.
+  const baseOfVariant = new Map(DEFINITIONS.flatMap(d => d.variants.map(v => [v.variantId, d.baseName] as const)))
   const rows: EnemyAbilityRow[] = []
   for (const { source, name, behavior } of registry()) {
-    const rank = rankOfBase.get(name) ?? 'mob'
+    const enemy = baseOfVariant.get(name) ?? name
+    const rank = rankOfBase.get(enemy) ?? 'mob'
     const phases = !!behavior.phases?.length
     const passive = !!behavior.passive
     for (const a of behavior.abilities) {
       rows.push({
-        id: `enemy/${slug(name)}/${a.id}`,
-        enemy: name,
+        id: `enemy/${slug(enemy)}/${a.id}`,
+        enemy,
         rank,
         abilityId: a.id,
         abilityName: a.name,

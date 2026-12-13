@@ -223,59 +223,87 @@ export function safeguard(opt: SafeguardOpts = {}): EnemyPassive {
  *  Modelled with the shared stat/buff machinery only — no private damage path.
  *
  *  Authored decisions (see TODO.md): the data omits the Moon Rage SPD value and the countdown's
- *  length → SPD +20% and a 2-own-turn timer. The countdown entity on the Action Order is
- *  approximated by each raging unit ticking its own timer (the first to elapse clears the pack);
- *  Bloodlust is fed only by capable allies' turns (a non-capable ally's attack does not count) and
- *  resets to 0 when the pack rages. */
+ *  length → SPD +20% and a countdown at ~half the pack's SPD. The countdown is a real Action-Order
+ *  timer: when its turn begins, Moon Rage is cleared across the pack. Bloodlust is fed only by
+ *  capable allies' turns (a non-capable ally's attack does not count) and resets to 0 on rage. */
 export interface MoonRageOpts {
   threshold?: number
   spdPct?: number
-  turns?: number
+  /** SPD of the shared "Moon Rage" countdown entity. Canon: 105, lowered to 60 while a
+   *  Howling Casket is on the field. The lowest value across the capable pack wins. */
+  countdownSpd?: number
 }
 
 export const MOON_RAGE = 'moonRage'
 const BLOODLUST = 'bloodlust'
 const MOON_RAGE_CAPABLE = 'moonRageCapable'
 
+/** Living units on `self`'s side that can enter Moon Rage (seeded by `onSpawn`). */
+export function moonRageCapablePack(sim: SimApi, self: Unit): Unit[] {
+  return sim.units().filter(u => u.side === self.side && !u.dead && sim.rt(u)[MOON_RAGE_CAPABLE] === true)
+}
+
+/** Enter Moon Rage for the whole capable pack and add the shared Action-Order countdown.
+ *  Shared by the Bloodlust threshold and by Howling Casket "Moon Rage Mimicry" (an authored
+ *  ability that enters the state directly, not through Bloodlust). Returns false when the pack
+ *  is already raging (no duplicate countdown). */
+export function enterMoonRage(sim: SimApi, self: Unit, opt: MoonRageOpts = {}): boolean {
+  const spdPct = opt.spdPct ?? 0.20
+  const pack = moonRageCapablePack(sim, self)
+  if (!pack.length) return false
+  if (pack.some(u => u.buffs.some(b => b.id === MOON_RAGE))) return false
+  for (const u of pack) {
+    sim.rt(u)[BLOODLUST] = 0
+    sim.addBuff(u, { id: MOON_RAGE, name: 'Moon Rage', mods: [{ stat: 'spdPct', value: spdPct }], turns: Infinity, sourceId: u.id })
+  }
+  let countdownSpd = opt.countdownSpd ?? 105
+  for (const u of pack) {
+    const own = sim.rt(u).moonRageCountdownSpd as number | undefined
+    if (own !== undefined) countdownSpd = Math.min(countdownSpd, own)
+  }
+  const seq = ((sim.rt(self).moonRageCountdowns as number) ?? 0) + 1
+  sim.rt(self).moonRageCountdowns = seq
+  const timer = sim.scheduleCountdown(self, {
+    id: `moon_rage_${self.id}_${seq}`,
+    name: 'Moon Rage',
+    side: self.side,
+    elem: self.elem,
+    spd: countdownSpd,
+    onEnd(s) {
+      for (const u of s.units()) {
+        if (u.dead || u.side !== self.side || s.rt(u)[MOON_RAGE_CAPABLE] !== true) continue
+        if (u.buffs.some(b => b.id === MOON_RAGE)) s.removeBuff(u, MOON_RAGE)
+        s.rt(u)[BLOODLUST] = 0
+      }
+      s.log('Moon Rage subsides across the pack (countdown)')
+    },
+  })
+  timer.av = sim.baseAv(timer)
+  sim.log(`The pack enters Moon Rage (+${Math.round(spdPct * 100)}% SPD, countdown at ${countdownSpd} SPD)`)
+  return true
+}
+
 export function moonRage(opt: MoonRageOpts = {}): EnemyPassive {
   const threshold = opt.threshold ?? 6
-  const spdPct = opt.spdPct ?? 0.20
-  const turns = opt.turns ?? 2
-
-  const capable = (sim: SimApi, self: Unit): Unit[] =>
-    sim.units().filter(u => u.side === self.side && !u.dead && sim.rt(u)[MOON_RAGE_CAPABLE] === true)
 
   return {
     onSpawn(sim, self) {
+      // Joining a fight copies the pack's current Bloodlust (canon: the same number of stacks is
+      // applied to a Moon-Rage-capable unit that enters the battle).
+      const packMax = Math.max(0, ...sim.units()
+        .filter(u => u !== self && u.side === self.side)
+        .map(u => (sim.rt(u)[BLOODLUST] as number) ?? 0))
       sim.rt(self)[MOON_RAGE_CAPABLE] = true
-      if (sim.rt(self)[BLOODLUST] === undefined) sim.rt(self)[BLOODLUST] = 0
+      sim.rt(self)[BLOODLUST] = packMax
+      if (opt.countdownSpd !== undefined) sim.rt(self).moonRageCountdownSpd = opt.countdownSpd
     },
     onTurnEnd(sim, self) {
-      const pack = capable(sim, self)
+      const pack = moonRageCapablePack(sim, self)
       for (const u of pack) sim.rt(u)[BLOODLUST] = ((sim.rt(u)[BLOODLUST] as number) ?? 0) + 1
       const count = Math.max(0, ...pack.map(u => (sim.rt(u)[BLOODLUST] as number) ?? 0))
-      const raging = pack.some(u => u.buffs.some(b => b.id === MOON_RAGE))
-      if (count >= threshold && !raging) {
-        for (const u of pack) {
-          sim.rt(u)[BLOODLUST] = 0
-          sim.rt(u).moonRageTurns = turns
-          sim.addBuff(u, { id: MOON_RAGE, name: 'Moon Rage', mods: [{ stat: 'spdPct', value: spdPct }], turns: Infinity, sourceId: u.id })
-        }
-        sim.log(`Bloodlust reaches ${threshold} — the pack enters Moon Rage (+${Math.round(spdPct * 100)}% SPD)`)
-      }
-    },
-    onTurnStart(sim, self) {
-      if (!self.buffs.some(b => b.id === MOON_RAGE)) return
-      const left = ((sim.rt(self).moonRageTurns as number) ?? turns) - 1
-      sim.rt(self).moonRageTurns = left
-      if (left > 0) return
-      for (const u of capable(sim, self)) {
-        if (u.buffs.some(b => b.id === MOON_RAGE)) {
-          sim.removeBuff(u, MOON_RAGE)
-          sim.rt(u)[BLOODLUST] = 0
-        }
-      }
-      sim.log('Moon Rage subsides across the pack')
+      if (count < threshold) return
+      sim.log(`Bloodlust reaches ${threshold} — the pack enters Moon Rage`)
+      enterMoonRage(sim, self, opt)
     },
     onBreak(sim, self) {
       if (!self.buffs.some(b => b.id === MOON_RAGE)) return

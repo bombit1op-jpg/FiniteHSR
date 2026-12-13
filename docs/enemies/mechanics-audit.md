@@ -12,8 +12,8 @@ and multi-phase bodies may need primitives the engine does not have yet.
 ## Summary
 
 - Boss/elite base names: **117**
-- Fully covered raw skill lists: **23** / 117
-- Raw skills without a modeled ability: **326**
+- Fully covered raw skill lists: **27** / 117
+- Raw skills without a modeled ability: **319**
 - Declared abilities unreachable from the AI pattern: **0**
 
 ## Work queue (most omissions first)
@@ -50,7 +50,6 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Swarm: True Sting | boss | 9 | 4 | 5 | 0 | — | — |
 | Wonder Forest's Banacademic Office Staff | boss | 13 | 8 | 5 | 0 | yes | — |
 | @SparxiConOfficial | boss | 8 | 4 | 4 | 0 | — | — |
-| Automaton Grizzly | elite | 7 | 3 | 4 | 0 | — | — |
 | Phantylia the Undying | boss | 13 | 9 | 4 | 0 | — | — |
 | Starcrusher Swarm King: Skaracabaz | boss | 9 | 5 | 4 | 0 | — | — |
 | Borisin Warhead: Hoolay | boss | 6 | 3 | 3 | 0 | yes | — |
@@ -66,12 +65,12 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Synergy Duo: Ironclad White Guard | elite | 5 | 2 | 3 | 0 | yes | — |
 | Anti-Creator, Hatred Inundate | boss | 7 | 5 | 2 | 0 | — | — |
 | Antimatter Engine | elite | 5 | 3 | 2 | 0 | — | — |
+| Automaton Grizzly | elite | 7 | 5 | 2 | 0 | yes | — |
 | Banacademic Office's Charmony BananAdvisor | elite | 4 | 3 | 2 | 0 | yes | — |
 | Corrupting Shadowfiend: Torrential Rotbringer | elite | 4 | 2 | 2 | 0 | — | — |
 | Decimator, Karma of Daythunder, Eye of Twilight | boss | 5 | 3 | 2 | 0 | — | — |
 | Disciples of Sanctus Medicus: Shape Shifter | elite | 4 | 2 | 2 | 0 | — | — |
 | Elegy Siren: Insatiable Leviathan | elite | 6 | 4 | 2 | 0 | — | — |
-| Frigid Prowler | elite | 5 | 3 | 2 | 0 | — | — |
 | Furiae Praetor | elite | 5 | 3 | 2 | 0 | yes | — |
 | God-Devourer Offspring | elite | 5 | 3 | 2 | 0 | — | — |
 | Greatsword Guardian: Vanguard Wallbreaker | elite | 5 | 3 | 2 | 0 | — | — |
@@ -84,23 +83,22 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Savage God, Mad King, Incarnation of Strife | boss | 10 | 8 | 2 | 0 | yes | yes |
 | Stellaron Hunter: Kafka | boss | 5 | 3 | 2 | 0 | — | — |
 | Stellaron Hunter: Sam | boss | 5 | 3 | 2 | 0 | — | — |
-| Stormbringer | elite | 4 | 3 | 2 | 0 | — | — |
+| Stormbringer | elite | 4 | 4 | 2 | 0 | yes | — |
 | Alloy Mechatron: King Pom-Pom | boss | 6 | 5 | 1 | 0 | — | — |
 | Annihilator of Desolation Mistral: Mother of Deception | boss | 4 | 3 | 1 | 0 | — | — |
 | Aurumaton Gatekeeper | elite | 3 | 2 | 1 | 0 | yes | — |
 | Aurumaton Spectral Envoy | elite | 4 | 3 | 1 | 0 | — | — |
 | Black Tide's Champion | elite | 4 | 3 | 1 | 0 | — | — |
 | Black Tide's Corroded Daemon | elite | 4 | 3 | 1 | 0 | — | — |
-| Bronya | boss | 3 | 2 | 1 | 0 | — | — |
 | Cirrus | boss | 3 | 2 | 1 | 0 | — | — |
 | Cloud Knight Lieutenant: Yanqing | boss | 6 | 5 | 1 | 0 | — | — |
-| Cocolia | boss | 5 | 6 | 1 | 0 | — | — |
 | Cocolia, Mother of Deception | boss | 7 | 6 | 1 | 0 | — | — |
 | Cyclonic Swarm Mother | elite | 5 | 4 | 1 | 0 | — | — |
 | Dark Sun Gryphon | elite | 3 | 2 | 1 | 0 | — | — |
-| Decaying Shadow | elite | 4 | 3 | 1 | 0 | yes | — |
+| Decaying Shadow | elite | 4 | 4 | 1 | 0 | yes | — |
 | Dreamjolt Troupe's Sweet Gorilla | elite | 3 | 2 | 1 | 0 | — | — |
 | Earthshaker Leo: Solblaze Winged Beast | elite | 4 | 3 | 1 | 0 | — | — |
+| Frigid Prowler | elite | 5 | 4 | 1 | 0 | — | — |
 | Herta ErrorModel | elite | 1 | 1 | 1 | 0 | — | — |
 | Howling Casket | elite | 5 | 4 | 1 | 0 | yes | — |
 | Maddened Feixiao | boss | 4 | 3 | 1 | 0 | yes | — |
@@ -109,32 +107,34 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Murata Graphia, Founding Artist | boss | 5 | 3 | 1 | 0 | — | — |
 | Rocking Rebel | elite | 5 | 4 | 1 | 0 | — | — |
 | Sanerot Hearteater | elite | 2 | 1 | 1 | 0 | — | — |
-| Searing Prowler | elite | 4 | 3 | 1 | 0 | — | — |
-| Silvermane Lieutenant | elite | 3 | 2 | 1 | 0 | — | — |
-| Svarog | boss | 6 | 5 | 1 | 0 | — | — |
+| Searing Prowler | elite | 4 | 3 | 1 | 0 | yes | — |
 | Ten Stonehearts: Aventurine of Stratagems | boss | 6 | 5 | 1 | 0 | — | — |
 | The Ascended | elite | 4 | 4 | 1 | 0 | — | — |
 | "Past Confined and Caged" | elite | 3 | 3 | 0 | 0 | — | — |
 | "Present Inebriated in Revelry" | elite | 3 | 3 | 0 | 0 | — | — |
 | "Tomorrow in Harmonious Chords" | elite | 4 | 4 | 0 | 0 | — | — |
 | Abundance Sprite: Malefic Ape | elite | 2 | 2 | 0 | 0 | — | — |
-| Automaton Direwolf | elite | 3 | 3 | 0 | 0 | — | — |
-| Blaze Out of Space | elite | 3 | 3 | 0 | 0 | — | — |
+| Automaton Direwolf | elite | 3 | 5 | 0 | 0 | yes | — |
+| Blaze Out of Space | elite | 3 | 4 | 0 | 0 | — | — |
+| Bronya | boss | 3 | 3 | 0 | 0 | — | — |
 | Celestial Cherub | elite | 2 | 2 | 0 | 0 | — | — |
 | Celestial Maiden | elite | 3 | 3 | 0 | 0 | — | — |
+| Cocolia | boss | 5 | 5 | 0 | 0 | — | — |
 | Daybreak Squadron: Azurewing | elite | 5 | 5 | 0 | 0 | — | — |
 | Daybreak Squadron: Blazeweaver | elite | 5 | 5 | 0 | 0 | — | — |
 | Daybreak Squadron: Cinderborne | elite | 5 | 5 | 0 | 0 | — | — |
 | Daybreak Squadron: Dawnlance | elite | 5 | 5 | 0 | 0 | — | — |
 | Ecliptic Inner Beast & Shadow of "Feixiao" | elite | 1 | 1 | 0 | 0 | — | — |
-| Gepard | boss | 4 | 5 | 0 | 0 | — | — |
+| Gepard | boss | 4 | 4 | 0 | 0 | — | — |
 | Hellcharred Shadow General | boss | 5 | 5 | 0 | 0 | — | — |
-| Ice Out of Space | elite | 2 | 2 | 0 | 0 | — | — |
+| Ice Out of Space | elite | 2 | 3 | 0 | 0 | — | — |
 | Irontomb, Anti-Nous, Funeral of Gnosis | boss | 0 | 1 | 0 | 0 | — | — |
 | Joy Ascendant | elite | 3 | 3 | 0 | 0 | — | — |
 | Live Stream Assistant | boss | 2 | 2 | 0 | 0 | — | — |
 | Moonlit Pegasus | elite | 3 | 3 | 0 | 0 | — | — |
 | Noontide Gryphon | elite | 3 | 3 | 0 | 0 | yes | — |
+| Silvermane Lieutenant | elite | 3 | 3 | 0 | 0 | — | — |
+| Svarog | boss | 6 | 6 | 0 | 0 | — | — |
 | Vessel of the Destruction, Khaslana | boss | 1 | 1 | 0 | 0 | — | — |
 | Voidranger: Trampler | elite | 4 | 5 | 0 | 0 | — | — |
 
@@ -440,13 +440,6 @@ and multi-phase bodies may need primitives the engine does not have yet.
 - Follower Growth
 - Bleeding Followers
 
-### Automaton Grizzly (elite)
-
-- Detonation Order
-- Enrage Order
-- Timed Module
-- Chains of Destruction
-
 ### Phantylia the Undying (boss)
 
 - Burgeoning Bloom
@@ -537,6 +530,11 @@ and multi-phase bodies may need primitives the engine does not have yet.
 - Void Fission
 - Calamity Strike
 
+### Automaton Grizzly (elite)
+
+- Timed Module
+- Chains of Destruction
+
 ### Banacademic Office's Charmony BananAdvisor (elite)
 
 - Disrupt Banasyllabus
@@ -561,11 +559,6 @@ and multi-phase bodies may need primitives the engine does not have yet.
 
 - Revel in Destruction
 - Respite By The Waters
-
-### Frigid Prowler (elite)
-
-- Summon Otherling
-- Devour Otherling
 
 ### Furiae Praetor (elite)
 
@@ -656,10 +649,6 @@ and multi-phase bodies may need primitives the engine does not have yet.
 
 - Impurify
 
-### Bronya (boss)
-
-- Coordinated Reinforcement
-
 ### Cirrus (boss)
 
 - Soulsplit
@@ -667,10 +656,6 @@ and multi-phase bodies may need primitives the engine does not have yet.
 ### Cloud Knight Lieutenant: Yanqing (boss)
 
 - Swallow Return
-
-### Cocolia (boss)
-
-- Omen of Everlasting Freeze
 
 ### Cocolia, Mother of Deception (boss)
 
@@ -695,6 +680,10 @@ and multi-phase bodies may need primitives the engine does not have yet.
 ### Earthshaker Leo: Solblaze Winged Beast (elite)
 
 - Radiant Macrocosm
+
+### Frigid Prowler (elite)
+
+- Devour Otherling
 
 ### Herta ErrorModel (elite)
 
@@ -731,14 +720,6 @@ and multi-phase bodies may need primitives the engine does not have yet.
 ### Searing Prowler (elite)
 
 - Melt
-
-### Silvermane Lieutenant (elite)
-
-- Reinforcement
-
-### Svarog (boss)
-
-- Boost Deployment
 
 ### Ten Stonehearts: Aventurine of Stratagems (boss)
 

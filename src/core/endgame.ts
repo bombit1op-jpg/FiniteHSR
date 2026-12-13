@@ -98,39 +98,58 @@ const data = (ENDGAME as any).modes as Record<EndgameMode, any[]>
 // extrapolated downward from the measured 80→81 ratio; 101..119 interpolate the
 // 100→120 log-slope; >120 continues it.
 
-const CURVE_HP = new Map<number, number>()
-const CURVE_ATK = new Map<number, number>()
-{
+// Built lazily: `getVariant` reaches the enemy catalog, which itself loads profiles →
+// passive → this module. A module-init call would read the catalog before it is initialized
+// (TDZ) when the first import is a report/behavior module, so the curves are resolved on use.
+interface GrowthCurves {
+  hp: Map<number, number>
+  atk: Map<number, number>
+  hpBelow80: number
+  hpLogSlope101to120: number
+  atkGrowth: number
+}
+
+let GROWTH: GrowthCurves | undefined
+
+function growthCurves(): GrowthCurves {
+  if (GROWTH) return GROWTH
+  const hp = new Map<number, number>()
+  const atk = new Map<number, number>()
   const ref = getVariant('Stellaron Hunter: Sam')!.stats! // has full 80..100,120 table
   const s80 = ref[80]
   for (const k of [80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 120]) {
     const s = ref[k]
     if (!s) continue
-    CURVE_HP.set(k, s.hp / s80.hp)
-    CURVE_ATK.set(k, s.atk / s80.atk)
+    hp.set(k, s.hp / s80.hp)
+    atk.set(k, s.atk / s80.atk)
   }
+  GROWTH = {
+    hp,
+    atk,
+    hpBelow80: hp.get(80)! / hp.get(81)!, // 1/1.0505 per level
+    hpLogSlope101to120: Math.log(hp.get(120)! / hp.get(100)!) / 20,
+    atkGrowth: atk.get(81)! / atk.get(80)!, // ~1.017/level
+  }
+  return GROWTH
 }
-const HP_BELOW80 = CURVE_HP.get(80)! / CURVE_HP.get(81)! // 1/1.0505 per level
-const HP_LOG_SLOPE_101_120 = Math.log(CURVE_HP.get(120)! / CURVE_HP.get(100)!) / 20
-const ATK_GROWTH = CURVE_ATK.get(81)! / CURVE_ATK.get(80)! // ~1.017/level
 
 function hpMult(level: number): number {
-  const h = CURVE_HP
+  const { hp: h, hpBelow80, hpLogSlope101to120 } = growthCurves()
   if (level >= 80 && level <= 100 && h.has(level)) return h.get(level)!
   if (level <= 120 && level >= 101) {
     const t = (level - 100) / 20
-    return h.get(100)! * Math.exp(HP_LOG_SLOPE_101_120 * 20 * t)
+    return h.get(100)! * Math.exp(hpLogSlope101to120 * 20 * t)
   }
-  if (level > 120) return h.get(120)! * Math.exp(HP_LOG_SLOPE_101_120 * (level - 120))
+  if (level > 120) return h.get(120)! * Math.exp(hpLogSlope101to120 * (level - 120))
   // below 80
-  return HP_BELOW80 ** (80 - level)
+  return hpBelow80 ** (80 - level)
 }
 
 function atkMult(level: number): number {
-  const a = CURVE_ATK
+  const { atk: a, atkGrowth } = growthCurves()
   if (level >= 80 && level <= 100 && a.has(level)) return a.get(level)!
   if (level >= 101) return a.get(100)! * Math.pow(a.get(120)! / a.get(100)!, (level - 100) / 20)
-  return Math.pow(ATK_GROWTH, level - 80)
+  return Math.pow(atkGrowth, level - 80)
 }
 
 function spdAt(level: number): number {

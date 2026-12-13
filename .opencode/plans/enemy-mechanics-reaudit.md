@@ -45,6 +45,24 @@ toughness / resist), `docs/combat_mechanics/*.md`, authored behavior в
 (`savage_worldsplitting_spine`, `savage_survivors`, `savage_pyre`, `savage_ruination`).
 Вердикт: §56 whitelist и HP-триггер работают.
 
+## Batch 2 — 2026-12-14 (Tutorial-driven action logic)
+
+Источник: `verification/raw-audit/tutorials-vs-engine.md`, `docs/tutorials/` (66 туториалов).
+
+| Механика | Что сделано | Регрессия |
+|---|---|---|
+| Moon Rage | Countdown entity с raw fixed SPD 105 (60 при Howling Casket); joining units copy pack Bloodlust; Howling Casket "Moon Rage Mimicry" входит в состояние через общий `enterMoonRage` | `enemy-moon-rage` |
+| Terror Grip | Delayed control: первый ход обычный, второй съедает `Terrified` (action lock); атака кастера один раз снимает; `TERROR_GRIP`/`DISPEL` события | `enemy-terror-grip` |
+| Hoolay (Complete) | Отдельный variant profile: Decimation применяет Terror Grip всей команде; Crimson Moon's Might +5% DMG за каст | `enemy-terror-grip` |
+
+Попутно: `endgame.ts` строит level curves лениво. Раньше `coverage-report` падал
+с `Cannot access 'byTitle' before initialization` из-за цикла import (profiles → passive →
+endgame → enemy index). Матрица снова генерируется.
+
+Открытые пункты из туториалов: HP Count / HP Overload / Shared HP, enemy Exo-Toughness,
+Black Tide Fever composite DoT, Antinomy HP cost, Glory/Titanic Corpus, Hoolay Summon the Pack
+и Moonhowl Lupus.
+
 ## Подтверждённые пробелы (не исправлено)
 
 - **Banacademic Office (Charmony / Assistanana / Dreamweaver / Fortune).** Канон
