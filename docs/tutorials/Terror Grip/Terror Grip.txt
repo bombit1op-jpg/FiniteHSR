@@ -1,0 +1,11 @@
+# Terror Grip
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+When an ally is inflicted with Terror Grip, attacking the caster of Terror Grip once can dispel Terror Grip.
+
+When Terror Grip ends, if the caster of Terror Grip is not attacked to dispel Terror Grip, then the affected ally will fall into the Terrified state and be unable to perform actions.
+
+Images:
+- 01_TutorialPage_222601.png
+- 02_TutorialPage_222602.png

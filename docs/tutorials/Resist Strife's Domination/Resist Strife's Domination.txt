@@ -1,0 +1,8 @@
+# Resist Strife's Domination
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Reducing the HP of "Conquer or Be Conquered" restores the corresponding character's Maximum Restorable HP, and the character can deal increased DMG when attacking their corresponding "Conquer or Be Conquered."
+
+Images:
+- 01_TutorialPage_223301.png

@@ -1,0 +1,11 @@
+# Weakness Break: Lightning
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+Using Lightning attacks to trigger Weakness Break will immediately deal Lightning Break DMG and apply the Shock effect. Shock will cause enemies to take Lightning DoT at the start of their turn .
+
+Alioth.wiki
+
+Images:
+- 01_TutorialPage_220501.png
+- 02_alioth_sr.png

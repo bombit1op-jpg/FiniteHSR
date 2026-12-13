@@ -1,0 +1,11 @@
+# Effect Dispel
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+Abilities from certain characters can dispel debuffs applied to allies. These can play a vital role at crucial moments.
+
+Abilities from certain characters can dispel buffs applied to enemies. These can change the battlefield when fighting special enemies.
+
+Images:
+- 01_TutorialPage_221201.png
+- 02_TutorialPage_221202.png

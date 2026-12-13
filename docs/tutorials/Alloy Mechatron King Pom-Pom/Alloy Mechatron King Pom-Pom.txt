@@ -1,0 +1,14 @@
+# Alloy Mechatron: King Pom-Pom
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+After "Alloy Mechatron: King Pom-Pom" uses "High-Temp Sterilization Mode," it gains several stacks of "Lasting Antibac," greatly reducing the DMG taken by it.
+
+Gaining a certain amount of Punchline allows the ally "Alloy Pommy" to gain an extra turn and Enhanced Basic ATK. The Enhanced Basic ATK can remove 1 stack of "Lasting Antibac" from "Alloy Mechatron: King Pom-Pom."
+
+When all "Lasting Antibac" effects are removed from "Alloy Mechatron: King Pom-Pom," it takes massive DMG.
+
+Images:
+- 01_TutorialPage_225301.png
+- 02_TutorialPage_225302.png
+- 03_TutorialPage_225303.png

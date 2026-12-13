@@ -1,0 +1,20 @@
+# Path of Elation
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+At the start of battle, gains a certain number of Punchlines based on the number of Elation characters present.
+
+After gaining Punchline, Aha is added to the action bar. Aha's SPD increases based on the number of Elation characters present. After Aha's turn, all Punchline stacks are consumed.
+
+When Aha takes action, Aha Instant is triggered, dispelling Crowd Control debuffs from all Elation ally characters. Then, all units capable of using an Elation Skill will use them in sequence. The more Punchline stacks, the stronger the effects of these Elation Skills. When combat starts or Aha Instant ends, Elation characters enter the "Certified Banger" state, unlocking various buffs.
+
+If no units are capable of casting an Elation Skill when Aha takes action, Aha will instead cast the Elation Skill: "Let There Be Laughter." The more Punchline stacks, the stronger the effect of this skill.
+
+After Aha takes action, gains a certain amount of Punchline based on the number of Elation characters present.
+
+Images:
+- 01_TutorialPage_226001.png
+- 02_TutorialPage_226002.png
+- 03_TutorialPage_226003.png
+- 04_TutorialPage_226004.png
+- 05_TutorialPage_226005.png

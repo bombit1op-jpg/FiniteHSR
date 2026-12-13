@@ -1,0 +1,11 @@
+# Assistant Magician's Reminder
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+After an ally character is captured by "Giant Hand of Destiny (Clenched)", attacking the hand that captured the character grants a hint. Defeating the Hand that captured the character rescues them, but other Hands conceal bombs. Defeating a Hand concealing a bomb causes allies to take DMG.
+
+After Aha takes action, a hint can also be obtained, and you may choose any Hand to defeat. Even if the Hand concealing the bomb is chosen, Aha will still detonate the bomb, dealing DMG to the remaining Hands.
+
+Images:
+- 01_TutorialPage_226101.png
+- 02_TutorialPage_226102.png

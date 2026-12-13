@@ -1,0 +1,8 @@
+# Sweep
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Enemy sweep-type abilities will always initiate from a fixed side of the team, sequentially attacking a set number of targets without being influenced by any effects that alter target selection.
+
+Images:
+- 01_TutorialPage_223001.png

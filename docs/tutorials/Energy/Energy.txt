@@ -1,0 +1,8 @@
+# Energy
+
+Source: https://alioth.wiki/en/sr/tutorial?page=7
+
+Energy is regenerated in battle when using abilities, defeating enemies, or receiving attacks . Energy Regeneration Rate can boost the amount of energy a character gains.
+
+Images:
+- 01_TutorialPage_110502.png

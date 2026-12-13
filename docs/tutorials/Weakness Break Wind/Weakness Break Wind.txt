@@ -1,0 +1,8 @@
+# Weakness Break: Wind
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Using Wind attacks to trigger Weakness Break will immediately deal Wind Break DMG and apply the Wind Shear effect. Wind Shear can stack and will cause enemies to take Wind DoT at the start of their turn .
+
+Images:
+- 01_TutorialPage_220301.png

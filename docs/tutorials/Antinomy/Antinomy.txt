@@ -1,0 +1,8 @@
+# Antinomy
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+The "Antinomy" state will activate Ultimates. However, using an Ultimate during this effect will cost massive HP.
+
+Images:
+- 01_TutorialPage_224401.png

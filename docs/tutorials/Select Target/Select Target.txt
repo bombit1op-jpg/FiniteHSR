@@ -1,0 +1,11 @@
+# Select Target
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Use the controller to switch the currently selected target .
+
+Alioth.wiki
+
+Images:
+- 01_TutorialPage_110901_ps.png
+- 02_alioth_sr.png

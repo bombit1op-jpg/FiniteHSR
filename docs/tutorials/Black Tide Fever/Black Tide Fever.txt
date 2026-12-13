@@ -1,0 +1,14 @@
+# Black Tide Fever
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+"Black Tide Fever" is a type of DoT debuff. The DoT originates from a part of the DMG that the target takes. When stacking, it resets the duration of "Black Tide Fever."
+
+While in "Black Tide Fever," targets receive Wind Shear, Burn, Shock, and Bleed DoT at the start of every turn.
+
+The enemies' "Black Tide Fever" is immediately dispelled when the "Revel in Destruction" state ends. Allies' "Black Tide Fever" is immediately dispelled when their HP is fully restored. Units will not take the DoT damage after this state is dispelled.
+
+Images:
+- 01_TutorialPage_224501.png
+- 02_TutorialPage_224502.png
+- 03_TutorialPage_224503.png

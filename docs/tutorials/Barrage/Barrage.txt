@@ -1,0 +1,8 @@
+# Barrage
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Enemy barrage-type abilities will always initiate from a fixed side of the team, sequentially attacking all units without being influenced by any effects that alter target selection. If all units have been attacked and there are remaining attack counts, the ability will then target random units.
+
+Images:
+- 01_TutorialPage_223101.png

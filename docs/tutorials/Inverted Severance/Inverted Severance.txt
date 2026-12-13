@@ -1,0 +1,11 @@
+# Inverted Severance
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+Characters afflicted with the "Happiness" state will gain stacks at the start of their turn. Once they reach a certain number of stacks at the end of their turn, they will be converted into a "Happiness Puppet."
+
+Attacking and defeating enemy targets can reduce stacks to avoid being converted and overcome the "Happiness" effect.
+
+Images:
+- 01_TutorialPage_225401.png
+- 02_TutorialPage_225402.png

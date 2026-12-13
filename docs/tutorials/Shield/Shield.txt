@@ -1,0 +1,11 @@
+# Shield
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Shield can take DMG in place of HP, Shield Effect refers to the maximum DMG value that can be absorbed by the current Shield.
+
+The displayed Shield length corresponds to the percentage of the character's Max HP that the remaining Shield Effect represents.
+
+Images:
+- 01_TutorialPage_111801.png
+- 02_TutorialPage_111802.png

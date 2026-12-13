@@ -1,0 +1,8 @@
+# Ultimate
+
+Source: https://alioth.wiki/en/sr/tutorial?page=7
+
+Ultimates can be used when a character's Energy is fully charged. Ultimates can be unleashed at any time. Use it at the right moment to give you more actions .
+
+Images:
+- 01_TutorialPage_110401.png

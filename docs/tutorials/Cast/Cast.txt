@@ -1,0 +1,8 @@
+# Cast
+
+Source: https://alioth.wiki/en/sr/tutorial?page=7
+
+Use the controller to switch between or to use abilities.
+
+Images:
+- 01_TutorialPage_110801_ps.png

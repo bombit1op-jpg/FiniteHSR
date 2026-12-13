@@ -1,0 +1,11 @@
+# Amphorean Hatred
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+Attack abilities from "Anti-Creator," "Mythos," and "Logos" will increase "Amphorean Hatred." As "Hatred" increases, it will reduce allies' Maximum Restorable HP and Maximum Recoverable Skill Points. When "Hatred" reaches its maximum, combat ends in failure!
+
+Ally targets can use Ultimate to charge "Heroes, Ever Ablaze" or "Epics, as We've Written," which greatly reduces "Amphorean Hatred"!
+
+Images:
+- 01_TutorialPage_224601.png
+- 02_TutorialPage_224602.png

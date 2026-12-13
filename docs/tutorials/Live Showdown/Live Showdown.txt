@@ -1,0 +1,14 @@
+# Live Showdown
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+All ally targets will battle on the prime-field and sub-field respectively. Outside of Aha Instants, ally and enemy targets on different fields cannot attack targets on the other field.
+
+During Aha Instants, Elation Skills can only attack enemy targets on the sub-field.
+
+The Live Showdown will be dispelled when any of these conditions are met: countdown ends, the sub-field ally character is downed, all sub-field enemy targets are defeated, or when there are no sub-field ally characters left available to battle.
+
+Images:
+- 01_TutorialPage_225201.png
+- 02_TutorialPage_225202.png
+- 03_TutorialPage_225203.png

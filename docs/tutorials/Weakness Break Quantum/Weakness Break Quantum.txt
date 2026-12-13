@@ -1,0 +1,8 @@
+# Weakness Break: Quantum
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+Using Quantum attacks to trigger Weakness Break will immediately deal Quantum Break DMG and apply the Entanglement effect. Entanglement will cause enemies to have their action delayed and take Additional Quantum DMG at the start of their turn . If enemies are attacked while Entangled, the Additional DMG will be increased.
+
+Images:
+- 01_TutorialPage_220601.png

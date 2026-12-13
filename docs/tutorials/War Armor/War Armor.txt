@@ -1,0 +1,14 @@
+# War Armor
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Attacking enemies a certain number of times can destroy their "War Armor."
+
+When "War Armor" is destroyed, deals DMG to enemies, delays their action, and regenerates Energy for the attacker.
+
+Attacking enemies with destroyed "War Armor" will also additionally deal DMG to them. "War Armor" will be completely repaired at the end of the enemy's turn.
+
+Images:
+- 01_TutorialPage_222802.png
+- 02_TutorialPage_222801.png
+- 03_TutorialPage_222803.png

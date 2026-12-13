@@ -1,0 +1,8 @@
+# 2× speed
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+Use 2× speed to experience quicker battles. However, 2× speed will be temporarily turned off in some special combat situations.
+
+Images:
+- 01_TutorialPage_221001.png

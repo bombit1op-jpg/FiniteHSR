@@ -1,0 +1,8 @@
+# Action Order Details
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Click the target in the Action Order to review their details.
+
+Images:
+- 01_TutorialPage_110105.png

@@ -1,0 +1,8 @@
+# Back Row Target
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+"Back Row Target" is located in the back of the formation on the field and cannot be selected by "Single Target ATK" and "Blast" -type abilities. "AoE ATK," "Bounce," and "Follow-Up ATK" abilities can hit enemy Back Row Targets.
+
+Images:
+- 01_TutorialPage_223701.png

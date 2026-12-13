@@ -1,0 +1,17 @@
+# Dream Bubble and Slumber
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+When ally targets' HP is reduced, accumulates "Desperate Bubble." Upon reaching the limit, causes "Pollux" to advance its action and enter the "Enhanced" state in its next turn.
+
+In the "Enhanced" state, attacks against "Pollux" or "The Long Arms of Sorrow" can reduce "Desperate Bubble" and restore allies' HP. When "Desperate Bubble" depletes, dispels the "Enhanced" state.
+
+"Indulging Slumber" decreases DMG received by enemy targets when this target deals DMG to them. Restore an ally target's HP to a certain threshold to dispel this effect.
+
+Alioth.wiki
+
+Images:
+- 01_TutorialPage_223501.png
+- 02_TutorialPage_223502.png
+- 03_TutorialPage_223503.png
+- 04_alioth_sr.png

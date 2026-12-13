@@ -1,0 +1,8 @@
+# Follow-Up ATK
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+During combat, some characters will automatically trigger an additional attack, known as Follow-Up ATK , when certain conditions are met . Counters are also considered a type of Follow-Up ATK.
+
+Images:
+- 01_TutorialPage_221401.png

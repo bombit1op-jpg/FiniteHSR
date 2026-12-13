@@ -1,0 +1,8 @@
+# Shared HP
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+Enemies tagged with this mark will share HP.
+
+Images:
+- 01_TutorialPage_221901.png

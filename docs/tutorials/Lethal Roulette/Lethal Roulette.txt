@@ -1,0 +1,11 @@
+# Lethal Roulette
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+During "Lethal Roulette," allies can choose to shoot or give up. Using shoot deals DMG to enemies, and the more times shoot is used, the higher the DMG multiplier.
+
+However, shooting has a chance to trigger a burst barrel, causing allies to lose HP. The more shots fired, the higher the chance of a burst barrel, and the greater the HP loss multiplier from the burst barrel. This DMG prioritizes consuming Shield, while Punchlines reduce the chance of a burst barrel.
+
+Images:
+- 01_TutorialPage_226201.png
+- 02_TutorialPage_226202.png

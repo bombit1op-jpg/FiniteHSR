@@ -1,0 +1,11 @@
+# Break DMG: Types and Toughness
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+When Weaknesses are Broken by Physical or Fire attacks, the Break DMG will be higher.
+
+When enemies with high max Toughness are Weakness Broken, the Break DMG they receive will be higher.
+
+Images:
+- 01_TutorialPage_970101.png
+- 02_TutorialPage_970102.png

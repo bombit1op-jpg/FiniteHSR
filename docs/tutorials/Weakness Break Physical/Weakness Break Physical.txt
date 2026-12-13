@@ -1,0 +1,8 @@
+# Weakness Break: Physical
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Using Physical attacks to trigger Weakness Break will immediately deal Physical Break DMG and apply the Bleed effect. Bleed will cause enemies to take Physical DoT at the start of the target's turn based on a proportion of the target's Max HP .
+
+Images:
+- 01_TutorialPage_220101.png

@@ -1,0 +1,8 @@
+# Auto-Battle
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+Use auto-battle to cast abilities and fight automatically. However, auto-battle cannot be used in some special combat situations.
+
+Images:
+- 01_TutorialPage_221101.png

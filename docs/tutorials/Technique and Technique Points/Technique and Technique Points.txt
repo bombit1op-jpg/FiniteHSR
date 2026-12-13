@@ -1,0 +1,11 @@
+# Technique and Technique Points
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Technique is a special type of ability used in Exploration, which costs Technique Points . Different characters have different Technique Buffs.
+
+Destroy destructible objects and use special Consumables to recover Technique Points . Increasing your Equilibrium Level will increase the number of Technique Points available to you, up to a maximum of 5.
+
+Images:
+- 01_TutorialPage_500101.png
+- 02_TutorialPage_500102.png

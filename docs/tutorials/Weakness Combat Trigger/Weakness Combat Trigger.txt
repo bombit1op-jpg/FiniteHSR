@@ -1,0 +1,8 @@
+# Weakness Combat Trigger
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+During your adventures, you will encounter enemies with multiple Weaknesses . Entering combat using attacks that match these Weaknesses can reduce the Toughness of enemies who have these Weaknesses.
+
+Images:
+- 01_TutorialPage_210601.png

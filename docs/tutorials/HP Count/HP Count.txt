@@ -1,0 +1,8 @@
+# HP Count
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+Units with "HP Count" will not lose HP when attacked , but their "HP Count" will decrease instead. When the "HP Count" reaches zero , the unit will be knocked down. Healing and Shield effects cannot prevent "HP Count" reduction.
+
+Images:
+- 01_TutorialPage_223601.png

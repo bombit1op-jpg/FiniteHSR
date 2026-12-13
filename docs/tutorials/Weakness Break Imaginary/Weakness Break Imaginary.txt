@@ -1,0 +1,8 @@
+# Weakness Break: Imaginary
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+Using Imaginary attacks to trigger Weakness Break will immediately deal Imaginary Break DMG and apply the Imprisonment effect. Imprisonment will cause enemies to have SPD Reduction and have their action delayed.
+
+Images:
+- 01_TutorialPage_220701.png

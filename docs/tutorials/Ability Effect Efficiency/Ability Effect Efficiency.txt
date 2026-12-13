@@ -1,0 +1,8 @@
+# Ability Effect Efficiency
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+During combat, certain ability effects are subject to chance when activated. There are two types of chances: base chance and fixed chance . Base chance can be affected by Effect Hit Rate and Effect RES , while fixed chance is not affected by any factors.
+
+Images:
+- 01_TutorialPage_221601.png

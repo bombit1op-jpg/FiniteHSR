@@ -1,0 +1,11 @@
+# Phantom Illusion
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+When an ally character enters the "Phantom Illusion" state, they will be "Departed" . Units summoned during the "Phantom Illusion" state will fight in their place and inherit some of that character's stats.
+
+Alioth.wiki
+
+Images:
+- 01_TutorialPage_224901.png
+- 02_alioth_sr.png

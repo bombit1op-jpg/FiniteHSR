@@ -1,0 +1,8 @@
+# Weakness Break
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+When you attack an enemy using the same attack Type as their Weakness and deplete their Toughness to zero, it will trigger the corresponding attack Type's Weakness Break effect and delay their action . Simultaneously, this will also cause them to enter a state of Weakness Break .
+
+Images:
+- 01_TutorialPage_210101.png

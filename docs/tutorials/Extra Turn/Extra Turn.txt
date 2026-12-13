@@ -1,0 +1,11 @@
+# Extra Turn
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+During combat, some characters will receive an extra turn when certain conditions are met . This extra turn does not consume any turn counts, and Ultimates cannot be used during this extra turn.
+
+Alioth.wiki
+
+Images:
+- 01_TutorialPage_221501.png
+- 02_alioth_sr.png

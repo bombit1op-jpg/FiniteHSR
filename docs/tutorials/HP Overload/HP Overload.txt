@@ -1,0 +1,8 @@
+# HP Overload
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+Units in the "Overloadable" state will convert any damage exceeding their current HP into "HP Overload" and won't be knocked down as a result.
+
+Images:
+- 01_TutorialPage_223801.png

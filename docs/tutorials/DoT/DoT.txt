@@ -1,0 +1,8 @@
+# DoT
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+DMG dealt by Bleed, Burn, Shock, and Wind Shear is considered DoT. This DMG cannot deal CRIT Hit.
+
+Images:
+- 01_TutorialPage_221701.png

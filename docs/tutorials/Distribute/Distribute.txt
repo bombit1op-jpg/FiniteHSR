@@ -1,0 +1,8 @@
+# Distribute
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Enemy distribution-type abilities will attack multiple targets within the team, and the attacked targets will evenly distribute either the DMG coefficient of the ability or any additional effect coefficient attached to that ability.
+
+Images:
+- 01_TutorialPage_222901.png

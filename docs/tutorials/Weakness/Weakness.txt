@@ -1,0 +1,11 @@
+# Weakness
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+You will encounter all kinds of enemies during your adventure. Each of them has Weaknesses that can be exploited to reduce their Toughness by using attacks of the same Type .
+
+Before using abilities, the expected Toughness reduction will be displayed above the target's HP bar.
+
+Images:
+- 01_TutorialPage_110501.png
+- 02_TutorialPage_220002.png

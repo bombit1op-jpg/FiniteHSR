@@ -1,0 +1,8 @@
+# Toughness Reduction
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+The Base Value of how much enemy Toughness is reduced by this attack.
+
+Images:
+- 01_TutorialPage_222301.png

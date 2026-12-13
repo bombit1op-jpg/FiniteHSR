@@ -1,0 +1,8 @@
+# Glory
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Characters with "Glory" can obtain buffs via using Skill or Ultimate to increase "Glory" stacks, as well as dispel a number of "Titanic Corpus" stacks equal to the current "Glory" stacks when attacking.
+
+Images:
+- 01_TutorialPage_223201.png

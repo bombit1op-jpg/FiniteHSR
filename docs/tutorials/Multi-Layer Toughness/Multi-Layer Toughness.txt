@@ -1,0 +1,8 @@
+# Multi-Layer Toughness
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+Enemies with multiple layers of Toughness will suffer an instance of Break DMG each time a layer of Toughness is reduced. When the last layer is reduced to 0, the Weakness Break effect will trigger.
+
+Images:
+- 01_TutorialPage_222002.png

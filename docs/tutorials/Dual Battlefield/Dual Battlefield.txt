@@ -1,0 +1,8 @@
+# Dual Battlefield
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+All ally targets are split between two battlefields . Ally and enemy targets cannot attack targets on a different battlefield.
+
+Images:
+- 01_TutorialPage_224701.png

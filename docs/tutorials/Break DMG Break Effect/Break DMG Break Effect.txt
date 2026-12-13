@@ -1,0 +1,8 @@
+# Break DMG: Break Effect
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+When Breaking enemies' Weakness, immediately deals Break DMG once. Break DMG increases with Break Effect and cannot CRIT.
+
+Images:
+- 01_TutorialPage_221801.png

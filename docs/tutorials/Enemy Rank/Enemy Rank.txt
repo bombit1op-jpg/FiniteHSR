@@ -1,0 +1,17 @@
+# Enemy Rank
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+In combat, you'll encounter enemies of different levels. The higher the level, the tougher they are.
+
+Enemies marked with the icon shown are normal enemies.
+
+Enemies marked with the icon shown are elite enemies.
+
+Enemies marked with both the icons shown are Boss enemies.
+
+Images:
+- 01_TutorialPage_225101.png
+- 02_TutorialPage_225102.png
+- 03_TutorialPage_225103.png
+- 04_TutorialPage_225104.png

@@ -1,0 +1,11 @@
+# Algorithm Switch
+
+Source: https://alioth.wiki/en/sr/tutorial?page=2
+
+When Zandar switches to "Evolution Mode," enemy targets appearing on the battlefield or ally memosprites being summoned can accelerate Zandar's mode-switching.
+
+When Zandar switches to "Disputation Mode," defeating enemy targets or ally memosprites disappearing will accelerate Zandar's mode switching and reduce threat.
+
+Images:
+- 01_TutorialPage_224301.png
+- 02_TutorialPage_224302.png

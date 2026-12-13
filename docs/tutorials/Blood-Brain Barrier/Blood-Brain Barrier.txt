@@ -1,0 +1,11 @@
+# Blood-Brain Barrier
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+When "Blood of the Fallen God: Yabuli's" HP drops below a certain threshold, this unit gains "Blood-Brain Barrier."
+
+"Blood-Brain Barrier" greatly reduces all DMG taken by "Blood of the Fallen God: Yabuli." Elation DMG's efficiency in dispelling the "Blood-Brain Barrier" greatly increases.
+
+Images:
+- 01_TutorialPage_225501.png
+- 02_TutorialPage_225502.png

@@ -1,0 +1,8 @@
+# Toughness
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Enemy targets have Toughness . Depending on the strength of the enemy, their Toughness will also be different.
+
+Images:
+- 01_TutorialPage_220001.png

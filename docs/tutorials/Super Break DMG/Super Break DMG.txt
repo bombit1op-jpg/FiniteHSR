@@ -1,0 +1,8 @@
+# Super Break DMG
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+Super Break DMG increases with higher Break Effect , higher Toughness Reduction of the attack, and higher character levels . Super Break DMG cannot CRIT Hit and is not affected by DMG Boost effects. Super Break DMG is also considered Break DMG .
+
+Images:
+- 01_TutorialPage_222401.png

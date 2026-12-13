@@ -1,0 +1,11 @@
+# Skill Point
+
+Source: https://alioth.wiki/en/sr/tutorial?page=7
+
+Skill Points are shared among the team . Using a Skill will consume Skill Points , while using Basic ATK can recover Skill Points . To emerge victorious, you need to allocate your resources wisely!
+
+Alioth.wiki
+
+Images:
+- 01_TutorialPage_110101.png
+- 02_alioth_sr.png

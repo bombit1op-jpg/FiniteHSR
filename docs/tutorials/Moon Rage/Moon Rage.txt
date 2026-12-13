@@ -1,0 +1,14 @@
+# Moon Rage
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Enemies with this mark can enter the Moon Rage state. After enemies use attacks, apply 1 stack of Bloodlust to enemy units that can trigger Moon Rage.
+
+When "Bloodlust" reaches a certain number of stacks, the unit enters the "Moon Rage" state. At the same time, a "Moon Rage" countdown appears in the Action Order. When the countdown's turn begins, "Moon Rage" is dispelled across all enemy units.
+
+Alioth.wiki
+
+Images:
+- 01_TutorialPage_222501.png
+- 02_TutorialPage_222502.png
+- 03_alioth_sr.png

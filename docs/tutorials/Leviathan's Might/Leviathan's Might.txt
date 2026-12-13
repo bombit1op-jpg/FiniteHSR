@@ -1,0 +1,11 @@
+# Leviathan's Might
+
+Source: https://alioth.wiki/en/sr/tutorial?page=1
+
+While "Blood of the Fallen God: Yabuli" is on the field, "Frenzied Beast's Seed Germs" will prioritize attacking characters in the "Calibration" state and apply "Fallen God's Decay" to them.
+
+Characters afflicted with "Fallen God's Decay" can avoid entering the "Phantom Illusion" state by taking Multiple Actions or defeating the "Frenzied Beast's Seed Germ" as quickly as possible.
+
+Images:
+- 01_TutorialPage_225601.png
+- 02_TutorialPage_225602.png

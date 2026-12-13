@@ -1,0 +1,8 @@
+# Weakness Break State
+
+Source: https://alioth.wiki/en/sr/tutorial?page=5
+
+When an enemy target's Toughness is depleted to zero, they will enter a Weakness Break State , during which the DMG they receive is increased. At the beginning of the enemy target's turn , their Toughness will be restored, and the Weakness Break State will be removed.
+
+Images:
+- 01_TutorialPage_221301.png

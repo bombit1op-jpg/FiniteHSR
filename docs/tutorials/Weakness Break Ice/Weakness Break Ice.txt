@@ -1,0 +1,8 @@
+# Weakness Break: Ice
+
+Source: https://alioth.wiki/en/sr/tutorial?page=6
+
+Using Ice attacks to trigger Weakness Break will immediately deal Ice Break DMG and apply the Freeze effect. Freeze will cause enemies to be unable to take action and take Ice Additional DMG at the start of their turn . After Freeze is dispelled, Weakness Break will continue until the start of their next action.
+
+Images:
+- 01_TutorialPage_220201.png

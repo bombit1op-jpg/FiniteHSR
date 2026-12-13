@@ -1,0 +1,13 @@
+# Action Order
+
+Source: https://alioth.wiki/en/sr/tutorial?page=7
+
+Action Order shows the order of action of both allies and enemies. The character at the top of the order will take action first.
+
+Click Action Order to display the action value in the bottom right corner of every target. Action value represents the interval until the next action. The lower the value, the sooner the action will be on the Action Order .
+
+Some characters' abilities can cause actions to be Advanced Forward or delayed . Triggering Weakness Break on enemies will also cause their action to be delayed .
+
+Images:
+- 01_TutorialPage_110102.png
+- 02_TutorialPage_110104.png

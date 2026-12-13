@@ -1,0 +1,8 @@
+# Collective Shield
+
+Source: https://alioth.wiki/en/sr/tutorial?page=4
+
+Collective Shield can take DMG on behalf of all ally characters, and the Shield Effect represents the amount of DMG the Shield can currently endure.
+
+Images:
+- 01_TutorialPage_222001.png

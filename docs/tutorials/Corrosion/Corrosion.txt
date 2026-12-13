@@ -1,0 +1,8 @@
+# Corrosion
+
+Source: https://alioth.wiki/en/sr/tutorial?page=3
+
+Certain enemies will inflict ally units with the "Corrosion" state. Attacking enemies will restore Corroded HP. The more targets hit, the more is restored.
+
+Images:
+- 01_TutorialPage_223401.png

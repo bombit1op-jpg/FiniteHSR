@@ -1,0 +1,8 @@
+# Speed
+
+Source: https://alioth.wiki/en/sr/tutorial?page=7
+
+SPD will affect the interval between a target's actions. The faster their speed, the shorter the interval. At the same time, SPD also affects the Action Order when entering battle.
+
+Images:
+- 01_TutorialPage_110301.png
