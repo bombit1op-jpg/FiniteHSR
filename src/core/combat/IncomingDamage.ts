@@ -2,7 +2,7 @@ import type { BuffProvenance } from '../effects/Buff'
 import type { Elem, Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
 import type { LossKind } from '../kit'
-import { applyHpChange, type HpChangeKind } from './HpChange'
+import { applyIncomingDamage } from './HpChange'
 import { absorbWithShields } from './ShieldResolver'
 
 /** the four ways damage reaches a unit from outside the attack pipeline */
@@ -41,11 +41,6 @@ const INTERCEPT_LABEL: Record<IncomingKind, LossKind> = {
   attack: 'attack', dot: 'add', additional: 'dot', true: 'attack',
 }
 
-const HP_KIND: Record<IncomingKind, HpChangeKind> = {
-  attack: 'damage', dot: 'dot', additional: 'damage', true: 'true',
-}
-
-/** the damage TYPE an incoming instance reports; `payload.kind` keeps the semantic distinction */
 const ATTACK_TYPE: Record<IncomingKind, string> = {
   attack: 'basic', dot: 'dot', additional: 'add', true: 'add',
 }
@@ -67,7 +62,15 @@ export function resolveIncoming(sim: Simulator, target: Unit, instance: Incoming
     applied = Math.max(0, applied - sim.interceptLoss(target, applied, label, instance.source))
   }
   const hpBefore = target.hp
-  applyHpChange(target, -applied, HP_KIND[instance.kind], { floor: -Infinity })
+  const hpRes = applyIncomingDamage(target, applied)
+  if (hpRes.overloadGain > 0) {
+    sim.logger.emit({ type: 'STAT_CHANGED', source: target.name, target: target.name, sourceId: target.id, targetId: target.id, payload: { stat: 'hpOverload', before: target.overload! - hpRes.overloadGain, after: target.overload, gained: hpRes.overloadGain } })
+    sim.log(`${target.name}: ${hpRes.overloadGain} converted to HP Overload (${target.overload})`)
+  }
+  if (hpRes.hpCountLost > 0) {
+    sim.logger.emit({ type: 'STAT_CHANGED', source: instance.source.name, target: target.name, sourceId: instance.source.id, targetId: target.id, payload: { stat: 'hpCount', before: target.hpCount! + hpRes.hpCountLost, after: target.hpCount, lost: hpRes.hpCountLost } })
+  }
+  sim.mirrorSharedHp(target, hpRes.hpLoss, instance.source)
   if (instance.emitDamage !== false) {
     sim.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG',

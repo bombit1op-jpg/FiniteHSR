@@ -29,6 +29,20 @@ export class BreakResolver {
       const weak = target.weaknesses.includes(elem)
       const red = weak ? toughDmg * wbe : pierceRatio !== undefined ? toughDmg * wbe * pierceRatio : 0
       if (red > 0) this.s.attackToughRed += red
+      // Enemy "Exo-Toughness": the temporary bar drains while Broken (Weakness Type still matters)
+      if (target.exoToughness && red > 0) {
+        const before = target.exoToughness.current
+        target.exoToughness.current = Math.max(0, before - red)
+        this.s.logger.emit({ type: 'TOUGHNESS_DAMAGE', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { amount: before - target.exoToughness.current, before, after: target.exoToughness.current, exo: true } })
+        this.s.log(`${target.name}: Exo-Toughness ${before} → ${target.exoToughness.current}`)
+        if (target.exoToughness.current <= 0) {
+          target.exoToughness = undefined
+          this.s.rt(target).exoConsumed = true
+          this.fullBreak(attacker, target, elem, 'Exo-Toughness Break')
+          this.s.log(`${target.name}: Exo-Toughness removed after the second Break`)
+        }
+        return
+      }
       // exo bars ignore Weakness Type: any attack drains them by the hit's toughness-equivalent
       if (toughDmg > 0) this.bars.consume(attacker, target, elem, toughDmg * wbe)
       return
@@ -101,6 +115,12 @@ if (target.toughness <= 0) {
     this.s.delay(target, 0.25)
     this.applyBreakDebuff(attacker, target, elem)
     if (target.side === 'enemy') enemyBehavior(target.name)?.passive?.onBreak?.(this.s, target, elem)
+    if (target.side === 'enemy' && target.exoToughnessPct !== undefined && !this.s.rt(target).exoConsumed && !target.exoToughness) {
+      const max = Math.max(1, Math.round(target.maxToughness * target.exoToughnessPct))
+      target.exoToughness = { current: max, max }
+      this.s.logger.emit({ type: 'TOUGHNESS_BAR_DEPLETED', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { exo: true, maxToughness: max, breakDamage: bdmg } })
+      this.s.log(`${target.name}: Exo-Toughness bar added (${max})`)
+    }
     if (attacker.side === 'ally' && attacker.kind === 'char') this.s.fireBreak(attacker, target, bdmg)
     if (target.side === 'ally') this.s.gainEnergy(target, 10)
     if (target.hp <= 0) this.s.kill(attacker, target)

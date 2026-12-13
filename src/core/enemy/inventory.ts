@@ -83,6 +83,8 @@ export function abilityDimensions(a: EnemyAbilityDefinition): string[] {
       case 'debuff': d.add('debuff'); break
       case 'alienDream': d.add('debuff'); d.add('control'); d.add('heal'); d.add('vulnerability'); break
       case 'sp': d.add('resource'); break
+      case 'hpCount': d.add('resource'); break
+      case 'overloadable': d.add('buff'); break
       case 'dispelSelf': d.add('cleanse'); break
       case 'allyEnergyPct': d.add('resource'); break
       case 'drainEnergyPct': d.add('resource'); break

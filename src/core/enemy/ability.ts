@@ -106,6 +106,13 @@ export type EnemyEffect =
    *  ERR-scaled regen path (canon: Mr. Domescreen "Surprise Variety Show" +50%). No-op when the
    *  player side has no living character. */
   | { op: 'allyEnergyPct'; pct: number }
+  /** "HP Count" (Greatsword Guardian "Military Might Unstoppable"): units stop losing HP and lose
+   *  one count per attack instead; 0 counts = knocked down. `to: 'all'` reaches both sides (canon
+   *  "all friendly and non-friendly targets"). */
+  | { op: 'hpCount'; stacks: number; to?: 'all' | 'targets' | 'self' }
+  /** "Overloadable" (Guide of Withering and Decay "Dying Struggle"): affected units cannot drop
+   *  below 1 HP; excess damage accumulates in "HP Overload", which healing restores first. */
+  | { op: 'overloadable'; to?: 'all' | 'targets' | 'self' }
   /** §54 enemy drain: remove `pct` × Max Energy from each resolved target (clamped at 0) through the
    *  shared `loseEnergy` path (canon: Mr. Domescreen "Startling Broadcast" −20%). */
   | { op: 'drainEnergyPct'; pct: number }
@@ -361,6 +368,30 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         sim.removeBuff(actor, e.id)
         sim.log(`${actor.name} sheds its Overloaded state (${e.id})`, { type: 'NOTE' })
         break
+      case 'hpCount': {
+        const recipients = e.to === 'all'
+          ? sim.units().filter(u => !u.dead && u.kind !== 'timer')
+          : e.to === 'self' ? [actor] : targets.filter(t => !t.dead)
+        for (const t of recipients) {
+          t.hpCount = e.stacks
+          sim.logger.emit({ type: 'STAT_CHANGED', source: actor.name, target: t.name, sourceId: actor.id, targetId: t.id, payload: { stat: 'hpCount', value: t.hpCount, action: 'applied' } })
+          sim.log(`${actor.name}: ${t.name} gains HP Count (${t.hpCount})`)
+        }
+        break
+      }
+      case 'overloadable': {
+        const recipients = e.to === 'all'
+          ? sim.units().filter(u => !u.dead && u.kind !== 'timer')
+          : e.to === 'self' ? [actor] : targets.filter(t => !t.dead)
+        for (const t of recipients) {
+          if (t.dead) continue
+          t.overload = t.overload ?? 0
+          sim.addBuff(t, { id: 'overloadable', name: 'Overloadable', mods: [], turns: Infinity, sourceId: actor.id })
+          sim.logger.emit({ type: 'STAT_CHANGED', source: actor.name, target: t.name, sourceId: actor.id, targetId: t.id, payload: { stat: 'overloadable', value: t.overload, action: 'applied' } })
+          sim.log(`${actor.name}: ${t.name} becomes Overloadable (HP cannot drop below 1)`)
+        }
+        break
+      }
       case 'allyEnergyPct': {
         const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
         if (!chars.length) break

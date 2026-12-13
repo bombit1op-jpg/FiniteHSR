@@ -1,5 +1,6 @@
 import { isMemosprite, isTrueSummon, type Unit } from '../entities/Unit'
 import { buffSum } from './StatResolver'
+import { dispelBlackTideOnFullHp } from './BlackTide'
 import type { Simulator } from '../simulator'
 
 /** Healing: the one application path (68 call sites reach it through `Simulator.heal`).
@@ -48,10 +49,19 @@ export class HealingPipeline {
     const before = u.hp
     const requested = Math.round(amount * mult)
     this.s.logger.emit({ type: 'HEAL_CALCULATED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { base: Math.round(amount), requested, mult, ohb, ihb } })
-    u.hp = Math.min(u.maxHp, u.hp + requested)
+    // "Overloadable": healing restores the HP Overload pool before it restores HP.
+    let overloadRestored = 0
+    let toHp = requested
+    if (u.overload !== undefined && u.overload > 0) {
+      overloadRestored = Math.min(u.overload, requested)
+      u.overload -= overloadRestored
+      toHp -= overloadRestored
+    }
+    u.hp = Math.min(u.maxHp, u.hp + toHp)
     const applied = u.hp - before
     if (u.hp > before) this.s.events.fireAllyHeal(u, applied, healer)
-    this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: applied, requested, applied, hp: u.hp, maxHp: u.maxHp, ohb, ihb } })
+    this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: applied, requested, applied, hp: u.hp, maxHp: u.maxHp, ohb, ihb, ...(u.overload !== undefined ? { overloadRestored, overload: u.overload } : {}) } })
+    dispelBlackTideOnFullHp(this.s, u)
     this.s.corrosion.onHeal(u, healer)
     // the acting ally healed someone else -> fire their gear hook (Goddess Gentle Rain)
     if (healer && healer.side === 'ally' && healer !== u) {

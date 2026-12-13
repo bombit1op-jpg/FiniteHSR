@@ -77,6 +77,21 @@ export interface Unit {
   base: BaseStats
   hp: number
   maxHp: number
+  /** "HP Count" (Greatsword Guardian "Military Might Unstoppable"): attacks do not change HP;
+   *  each attack removes one count and the unit is knocked down at 0. Shields/healing do not
+   *  prevent the loss. `undefined` = normal HP unit. */
+  hpCount?: number
+  /** "HP Overload" pool for "Overloadable" units: damage beyond the 1-HP floor accumulates here;
+   *  healing restores this pool before HP. `undefined` = not overloadable. */
+  overload?: number
+  /** shared-HP group id: every living unit with the same id shares one HP pool (attacks on one
+   *  mirror onto the others). `undefined` = independent HP. */
+  sharedHp?: string
+  /** enemy "Exo-Toughness" temporary bar: set on the first Weakness Break, drains while Broken,
+   *  and its empty triggers a second Weakness Break before being removed. */
+  exoToughness?: { current: number; max: number }
+  /** encounter rule that grants the exo bar (fraction of Max Toughness); absent = no exo bar */
+  exoToughnessPct?: number
   /** start-HP fraction vs `maxHp` as the battle opens (default 1 = full). initBattle syncs hp to it,
    *  so HP-gated battle-start mechanics (Arlan A6 Repel at HP ≤ 50%) stay reachable from a fixture. */
   startHp?: number

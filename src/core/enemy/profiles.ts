@@ -1,7 +1,10 @@
 import { PatternAI, type EnemyBehavior } from './ai'
-import { warArmor, safeguard, moonRage, enterMoonRage, MOON_RAGE, sanctionSummon } from './passive'
+import { warArmor, safeguard, moonRage, enterMoonRage, MOON_RAGE, sanctionSummon, titanicCorpus, switchToTitanicCorpus, resetTitanicCorpus, titanicCorpusActive, moonhowlLupus } from './passive'
 import { BANACADEMIC_CLASSROOM, BANACADEMIC_OFFCLASS, banacademicDisrupt } from './mob-profiles'
-import type { Elem } from '../entities/Unit'
+import { applyRevel } from '../combat/BlackTide'
+import { applyGlory } from '../combat/Glory'
+import type { Elem, Unit, AbilityType } from '../entities/Unit'
+import type { SimApi } from '../kit'
 
 /** §54 — production enemy behaviors (authored data), keyed by the enemy's exact display name.
  *
@@ -193,7 +196,28 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         availableAbilities: ['savage_worldsplitting_spine', 'savage_survivors', 'savage_pyre', 'savage_ruination'],
       },
     ],
-    passive: warArmor(),
+    passive: (() => {
+      const armor = warArmor()
+      const corpus = titanicCorpus()
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          armor.onSpawn!(sim, self)
+          for (const u of sim.units()) {
+            if (u.side !== 'ally' || u.kind !== 'char' || u.dead) continue
+            applyGlory(sim, [u], { dmgAll: 0.30, err: 0.10 })
+          }
+          switchToTitanicCorpus(sim, self)
+        },
+        onHitTaken(sim: SimApi, self: Unit, attacker: Unit, ability?: AbilityType) {
+          if (titanicCorpusActive(self)) corpus.onHitTaken!(sim, self, attacker, ability)
+          else armor.onHitTaken!(sim, self, attacker, ability)
+        },
+        onTurnEnd(sim: SimApi, self: Unit) {
+          if (titanicCorpusActive(self)) resetTitanicCorpus(sim, self)
+          else armor.onTurnEnd!(sim, self)
+        },
+      }
+    })(),
   },
   'Daybreak Squadron: Azurewing': daybreakSquadron('Quantum'),
   'Daybreak Squadron: Blazeweaver': daybreakSquadron('Fire'),
@@ -803,15 +827,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // ---- Batch 24 — elite rank, part 4 (sweep / Moon-Rage / charge / War-Armor / composite) ------
   // Greatsword Guardian: Vanguard Wallbreaker (Elite, Imaginary): From Skyveil to Dawn / From Dawn
   // to Skyveil sweep 3 consecutive targets (authored as blast) 280%; Resembling Furious Lion charges
-  // then releases Drowned in the Crimson Sea (absent → authored AoE Imaginary 300%). Deviation: Rise
-  // from the Grave (summon Titankin) and Military Might Unstoppable (HP Count on all units) omitted.
+  // then releases Drowned in the Crimson Sea (absent → authored AoE Imaginary 300%); Military Might
+  // Unstoppable gives every unit "HP Count" (raw has no stack value; the tutorial screenshot shows
+  // 15/19, authored default 15). Deviation: Rise from the Grave (summon Titankin) is not modelled.
   'Greatsword Guardian: Vanguard Wallbreaker': {
     abilities: [
       { id: 'gguard_skyveil', name: 'From Skyveil to Dawn', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.8, adjMult: 2.8, elem: 'Imaginary' }] },
       { id: 'gguard_dawn', name: 'From Dawn to Skyveil', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.8, adjMult: 2.8, elem: 'Imaginary' }] },
       { id: 'gguard_lion', name: 'Resembling Furious Lion', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'gguard_might', name: 'Military Might Unstoppable', targetRule: 'self', effects: [{ op: 'hpCount', stacks: 15, to: 'all' }] },
     ],
-    ai: new PatternAI(['gguard_lion', 'gguard_skyveil', 'gguard_dawn']),
+    ai: new PatternAI(['gguard_might', 'gguard_lion', 'gguard_skyveil', 'gguard_dawn']),
   },
   // Howling Casket (Elite, Physical): Bionic Claws single 320%; Thunderous Roar blast 260%/180%;
   // Moon Rage Mimicry enters Moon Rage (the §57 `moonRage` passive, threshold lowered to 4 — canon
@@ -859,9 +885,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // Lady of Crashing Waves (Elite, Ice): Intoxicating Corruption blast 250%/150%; Honeyed Brew
   // Sprinkled Like Stars AoE 200% + DEF/RES down (modelled as `defRed`; all-type RES down has no
-  // generic key → deviation); Heed The Ocean's Gift self marker. Same "Revel in Destruction" family
-  // as Elegy Siren. Deviation: Melody of Invitation (summon Servant of Tides ×2), Respite By The
-  // Waters (attack-count action-advance) and the Revel in Destruction countdown are omitted.
+  // generic key → deviation); Heed The Ocean's Gift enters "Yearning for a Shared Dance" and
+  // starts "Revel in Destruction" for the pack (80-SPD countdown). Deviation: Melody of Invitation
+  // (summon Servant of Tides ×2) and Respite By The Waters (attack-count action-advance) are omitted.
   'Lady of Crashing Waves': {
     abilities: [
       { id: 'lady_corruption', name: 'Intoxicating Corruption', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 1.5, elem: 'Ice' }] },
@@ -869,6 +895,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'lady_gift', name: "Heed The Ocean's Gift", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'lady_dance', name: 'Yearning for a Shared Dance', mods: [], turns: Infinity } }] },
     ],
     ai: new PatternAI(['lady_brew', 'lady_corruption', 'lady_gift']),
+    passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'lady_gift') applyRevel(sim, self)
+      },
+    },
   },
   // Moonlit Pegasus (Elite, Quantum): Creating Moonlight single 300%; Triple Waning Moon sweeps 3
   // consecutive targets (authored as blast) 260% + Oronyx's Mark (marker); Double Waxing Moon charges
@@ -1132,7 +1163,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'hoolay_decimation', name: 'Decimation of Roaring Storms', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Lightning' }] },
     ],
     ai: new PatternAI(['hoolay_decimation', 'hoolay_claws', 'hoolay_fang']),
-    passive: moonRage(),
+    passive: { ...moonRage(), ...moonhowlLupus({ threshold: 8 }) },
   },
   // Hoolay (Complete) is the same boss with the Complete-mode kit: Decimation also applies Terror
   // Grip to the whole team, and every Decimation stacks Crimson Moon's Might (+5% DMG dealt).
@@ -1146,20 +1177,25 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
     ],
     ai: new PatternAI(['hoolay_c_decimation', 'hoolay_c_claws', 'hoolay_c_fang']),
-    passive: {
-      ...moonRage(),
-      onAfterAttack(sim, self, _targets, ability) {
-        if (ability?.id !== 'hoolay_c_decimation') return
-        sim.addBuff(self, {
-          id: 'hoolay_crimson_moon',
-          name: "Crimson Moon's Might",
-          mods: [{ stat: 'dmgAll', value: 0.05 }],
-          turns: Infinity,
-          maxStacks: 99,
-          sourceId: self.id,
-        })
-      },
-    },
+    passive: (() => {
+      const howl = moonhowlLupus({ threshold: 10, summonCount: 2 })
+      return {
+        ...moonRage(),
+        ...howl,
+        onAfterAttack(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }) {
+          howl.onAfterAttack!(sim, self, targets, ability)
+          if (ability?.id !== 'hoolay_c_decimation') return
+          sim.addBuff(self, {
+            id: 'hoolay_crimson_moon',
+            name: "Crimson Moon's Might",
+            mods: [{ stat: 'dmgAll', value: 0.05 }],
+            turns: Infinity,
+            maxStacks: 99,
+            sourceId: self.id,
+          })
+        },
+      }
+    })(),
   },
   // Bronya (Boss, Wind): Windrider Bullet single 300%; Combat Redeployment dispels a friendly
   // unit (except Bronya) and makes them act immediately (real Extra Action). Deviation: the
@@ -1389,10 +1425,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Atrophy in Fragrance of Death; To Bury the Slumbered distributes 1200% (authored AoE 600%) +
   // 15% Max HP Atrophy each in Fragrance; To Mourn the Departing 30% Max HP Atrophy to 3 random
   // targets; Bitterness Delivers Belated Evil News advances its allies. Inky Fog grants 90% DMG
-  // reduction on spawn (Fragrance of Death removes it). Deviation: the Desperate Bubble /
-  // Fragrance of Death state machine, the Pollux + The Long Arms of Sorrow partner entities, the
-  // unremovable Hastened Death DoT, the Overloadable / Death Rattle target debuff, Corrosive
-  // Retaliation and Brilliance-Devouring Abyss weakness-sharing are not modelled.
+  // reduction on spawn (Fragrance of Death removes it). "Dying Struggle" makes every unit in the
+  // battle Overloadable at spawn: HP cannot drop below 1, excess damage accumulates as HP Overload,
+  // and healing restores that pool first. Deviation: the Desperate Bubble / Fragrance of Death state
+  // machine, the Pollux + The Long Arms of Sorrow partner entities, the unremovable Hastened Death
+  // DoT, the Death Rattle fatal timer, Corrosive Retaliation and Brilliance-Devouring Abyss
+  // weakness-sharing are not modelled.
   'Guide of Withering and Decay': {
     abilities: [
       { id: 'guide_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Quantum' }, { op: 'atrophy', fromMaxHp: 0.15, to: 'targets', elem: 'Quantum', ifBuff: 'fragrance_of_death' }] },
@@ -1404,6 +1442,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'inky_fog', name: 'Inky Fog of a Near-Death Dream', mods: [{ stat: 'mitigation', value: 0.90 }], turns: Infinity, sourceId: self.id })
+        for (const u of sim.units()) {
+          if (u.dead || u.kind === 'timer') continue
+          u.overload = u.overload ?? 0
+          sim.addBuff(u, { id: 'overloadable', name: 'Overloadable', mods: [], turns: Infinity, sourceId: self.id })
+        }
+        sim.log(`${self.name}: Dying Struggle — every unit becomes Overloadable`)
       },
     },
   },
@@ -1870,6 +1914,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'giver_woe', name: 'The Vanquished Behold Woe', targetRule: 'single', effects: [{ op: 'debuff', chance: 0.5, buff: { id: 'giver_woe', name: 'Woe', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: 2 } }] },
     ],
     ai: new PatternAI(['giver_pyre', 'giver_spine', 'giver_survivors', 'giver_ruination', 'giver_woe']),
+    passive: {
+      onSpawn(sim, self) {
+        for (const u of sim.units()) {
+          if (u.side !== 'ally' || u.kind !== 'char' || u.dead) continue
+          applyGlory(sim, [u], { dmgAll: 0.30, err: 0.10 })
+        }
+        sim.log(`${self.name}: Glory applied (+30% DMG / +10% ERR per stack)`)
+      },
+    },
   },
   // The Past, Present, and Eternal Show (Boss, Physical/Imaginary): composite of the Harmonious
   // Choir trio — Cleansing Flagellation single Physical 320%; Admonishment of the Masses blast
@@ -1907,6 +1960,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'ravaged_ruination', name: 'Ruination of Night and Light', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.2, hits: 4, elem: 'Imaginary' }] },
     ],
     ai: new PatternAI(['ravaged_flames', 'ravaged_survivors', 'ravaged_pyre', 'ravaged_hewing', 'ravaged_spine', 'ravaged_spear', 'ravaged_lance', 'ravaged_ruination']),
+    passive: {
+      onSpawn(sim, self) {
+        for (const u of sim.units()) {
+          if (u.side !== 'ally' || u.kind !== 'char' || u.dead) continue
+          applyGlory(sim, [u], { critDmg: 0.02, perSp: true })
+        }
+        sim.log(`${self.name}: Glory applied (+2% CRIT DMG per stack, +1 per Skill Point)`)
+      },
+    },
   },
   // Unwaning Ageless Immortal (Boss, Lightning/Wind): the Abundant Ebon Deer kit re-skinned plus the
   // Celestial Arbor family. Wavering Bleat / Thunder-Shock single Lightning 350%; Caress of Wind AoE

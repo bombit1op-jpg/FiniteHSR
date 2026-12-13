@@ -1,5 +1,6 @@
 import { PatternAI, type EnemyBehavior } from './ai'
 import { warArmor, adjacentFriendlyUnits, fleeCountdown, safeguard, moonRage, MOON_RAGE } from './passive'
+import { applyBlackTideFever, REVEL_IN_DESTRUCTION } from '../combat/BlackTide'
 import { enemyDefenseOf } from './defense'
 import type { EnemyAbilityDefinition } from './ability'
 import type { HitOpts, SimApi } from '../kit'
@@ -871,12 +872,15 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // "Undine's Fluttering Hem" AoE Ice 180%; "River of Souls' Intolerable Solitude" on a killing
-  // blow hits all friendly units (Ice 15% Max HP + 10 Toughness). "Black Tide Fever" and "Respite
-  // By The Waters" are not modelled.
+  // blow hits all friendly units (Ice 15% Max HP + 10 Toughness). "Black Tide Fever" is applied by
+  // "Undine's Fluttering Hem" while the pack is in "Revel in Destruction".
   'Servant of Tides': {
     abilities: [{ id: 'servant_undine', name: "Undine's Fluttering Hem", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.8, elem: 'Ice' }] }],
     ai: new PatternAI(['servant_undine']),
     passive: {
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id === 'servant_undine' && sim.hasBuff(self, REVEL_IN_DESTRUCTION)) applyBlackTideFever(sim, self, targets)
+      },
       onKilled(sim, self) {
         for (const t of sim.allies(self.side)) sim.hit(self, t, { type: 'basic', scaleStat: 'hp', mult: 0.15, elem: 'Ice', toughDmg: 10, canCrit: false, fromDeadAttacker: true, label: "River of Souls' Intolerable Solitude" })
       },

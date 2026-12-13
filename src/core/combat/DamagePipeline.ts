@@ -10,6 +10,7 @@ import { dispelAlienDreamOnHit } from '../effects/AlienDream'
 import { dispelTerrorGripOnAttack } from './Control'
 import { dmgBucket, type Simulator } from '../simulator'
 import { absorbWithShields } from './ShieldResolver'
+import { applyIncomingDamage } from './HpChange'
 
 /** Fallback pressed-ability for a hit with no explicit tag and no perform context: map the damage
  *  type back onto the ability that most likely produced it. `fua`/`add` hits are their own ability
@@ -198,7 +199,19 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     // March 7th-style shields exactly like a basic attack (TurnManager.enemyHit).
     const applied = target.side === 'enemy' ? routeEnemyDamage(this.s, target, r.dmg) : absorbWithShields(this.s, target, r.dmg)
     const hpBefore = target.hp
-    target.hp -= applied
+    // HP Count is removed by the attack itself (shields/healing do not prevent it), so any
+    // positive resolved damage consumes one count even when the whole hit was shielded.
+    const hpAmount = target.hpCount !== undefined ? (r.dmg > 0 ? 1 : 0) : applied
+    const hpRes = applyIncomingDamage(target, hpAmount, true)
+    if (hpRes.hpCountLost > 0) {
+      this.s.logger.emit({ type: 'STAT_CHANGED', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, payload: { stat: 'hpCount', before: target.hpCount! + hpRes.hpCountLost, after: target.hpCount, lost: hpRes.hpCountLost } })
+      this.s.log(`${target.name}: HP Count ${target.hpCount! + hpRes.hpCountLost} → ${target.hpCount}`)
+    }
+    if (hpRes.overloadGain > 0) {
+      this.s.logger.emit({ type: 'STAT_CHANGED', source: target.name, target: target.name, sourceId: target.id, targetId: target.id, payload: { stat: 'hpOverload', before: target.overload! - hpRes.overloadGain, after: target.overload, gained: hpRes.overloadGain } })
+      this.s.log(`${target.name}: ${hpRes.overloadGain} converted to HP Overload (${target.overload})`)
+    }
+    this.s.mirrorSharedHp(target, hpRes.hpLoss, attacker)
     // Enemy abilities resolve through DamagePipeline.hit, not TurnManager.enemyHit. Surface the
     // same hit/HP-loss hooks so Counter kits (Clara/Yunli) and HP-loss passives react to them.
     if (attacker.side === 'enemy' && target.side === 'ally' && target.kind === 'char') {
@@ -265,7 +278,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     }
 
 if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 10)
-    if (target.hp <= 0) this.s.kill(attacker, target, o.type)
+    if (target.hp <= 0 || target.hpCount === 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
       if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg, appliedDmg)
       else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg, o.elationSkillAttack)

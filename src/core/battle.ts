@@ -282,6 +282,9 @@ export interface EnemySpec {
   /** opening positive buff this enemy holds itself at battle start (Pela Frostbite dispel / E2 / A6
    *  fixtures). Each spawned enemy of the group carries its own copy. */
   buff?: { id: string; name: string; mods: Array<{ stat: StatKey; value: number }>; turns?: number }
+  /** "Shared HP" (tutorial): every unit in the group shares one HP pool — damage applied to one is
+   *  mirrored onto the others. */
+  sharedHp?: boolean
 }
 
 export const ENEMY_PRESETS: Record<string, Omit<EnemySpec, 'count'>> = {
@@ -336,6 +339,12 @@ export interface BattleSetup {
   techniques?: string[]
   /** battle-log settings (§32). Omitted = OFF: a plain sweep records nothing. */
   log?: LogConfig
+  /** "Dual Battlefield" (tutorial): split each side across two battlefields (alternating roster
+   *  order) so only units on the same battlefield can attack each other. Default off. */
+  battlefieldSplit?: boolean
+  /** Enemy "Exo-Toughness" (MoC 2.5 Memory Turbulence): fraction of Max Toughness in the temporary
+   *  bar granted on the first Weakness Break. Default off. */
+  enemyExoToughnessPct?: number
 }
 
 // ---------------------------------------------------------------- manual step-by-step mode
@@ -506,7 +515,7 @@ function setupSim(setup: BattleSetup): Simulator {
           name: e.count > 1 ? `${e.name} #${i + 1}` : e.name,
           hp: e.hp, spd: e.spd, level: e.level, toughness: e.toughness,
           weaknesses: e.weaknesses, res: e.res, atk: e.atk, effectRes: e.effectRes, effectHitRate: e.effectHitRate, debuffRes: e.debuffRes,
-          rank: e.rank, wave, toughnessBars: e.toughnessBars,
+          rank: e.rank, wave, toughnessBars: e.toughnessBars, sharedHp: e.sharedHp ? e.name : undefined,
           def: e.def,
         })
         groupFirst ??= spawned
@@ -537,6 +546,18 @@ function setupSim(setup: BattleSetup): Simulator {
     for (const t of sim.roster.filter(x => x.side === 'enemy' && !x.dead && x.kind === 'enemy')) {
       sim.addBuff(t, { id: `manual_${m.stat}`, name: `Manual ${m.stat} ${m.value > 0 ? '+' : ''}${Math.round(m.value * 100)}%`, mods: [{ stat: m.stat as Buff['mods'][number]['stat'], value: m.value }] })
     }
+  }
+  if (setup.battlefieldSplit) {
+    for (const side of ['ally', 'enemy'] as const) {
+      sim.roster.filter(u => u.side === side && (u.kind === 'char' || u.kind === 'enemy')).forEach((u, i) => {
+        sim.battlefieldOf.set(u.id, i % 2)
+      })
+    }
+    sim.log('Dual Battlefield: units are split into two battlefields')
+  }
+  if (setup.enemyExoToughnessPct !== undefined) {
+    for (const u of sim.roster) if (u.side === 'enemy' && u.kind === 'enemy' && !u.dead) u.exoToughnessPct = setup.enemyExoToughnessPct
+    sim.log(`Exo-Toughness: enemies gain a ${Math.round(setup.enemyExoToughnessPct * 100)}% temporary bar after the first Break`)
   }
   return sim
 }

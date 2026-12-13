@@ -21,6 +21,7 @@ import { CorrosionSystem } from './effects/Corrosion'
 import { BreakResolver } from './combat/BreakResolver'
 import type { ToughnessBarSpec } from './combat/ToughnessBars'
 import { HealingPipeline } from './combat/HealingPipeline'
+import { gainGlory } from './combat/Glory'
 import { ResourceSystem } from './combat/ResourceSystem'
 import { applyHpChange, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
 import { enemyDelayImmune } from './enemy/defense'
@@ -132,6 +133,7 @@ export class Simulator implements SimApi {
     finally {
       if (prev === undefined) this.pressedAbilityByUnit.delete(u.id)
       else this.pressedAbilityByUnit.set(u.id, prev)
+      if (action.kind === 'skill' || action.kind === 'ult') gainGlory(this, u)
     }
   }
 cfg: SimConfig
@@ -271,7 +273,28 @@ cfg: SimConfig
   kitListeners(): Unit[] { return this.allies('ally').filter(u => u.kind === 'char' && !!u.kitId) }
   livingEnemiesOf(u: Unit): Unit[] {
     const pool = this.allies(u.side === 'ally' ? 'enemy' : 'ally')
-    return pool.filter(a => isFieldUnit(a))
+    return pool.filter(a => isFieldUnit(a) && this.sameBattlefield(u, a))
+  }
+  /** "Dual Battlefield" (tutorial): units on different battlefields cannot attack each other.
+   *  Unassigned units (the default for every encounter) are always mutually reachable. */
+  battlefieldOf = new Map<string, number>()
+  sameBattlefield(a: Unit, b: Unit): boolean {
+    const x = this.battlefieldOf.get(a.id)
+    const y = this.battlefieldOf.get(b.id)
+    return x === undefined || y === undefined || x === y
+  }
+  /** "Shared HP": mirror the HP already taken by `target` onto every other living member of its
+   *  group. Called by both damage paths; deaths resolve through the normal `kill` pipeline. */
+  mirrorSharedHp(target: Unit, amount: number, killer?: Unit): void {
+    if (!target.sharedHp || amount <= 0) return
+    for (const u of this.roster) {
+      if (u === target || u.dead || u.sharedHp !== target.sharedHp) continue
+      const before = u.hp
+      u.hp = Math.max(0, u.hp - amount)
+      this.logger.emit({ type: 'DAMAGE_DEALT', source: killer?.name, target: u.name, sourceId: killer?.id, targetId: u.id, payload: { amount: before - u.hp, sharedHp: target.sharedHp, hpAfter: u.hp, mirroredFrom: target.name } })
+      this.log(`${u.name} shares ${before - u.hp} DMG with ${target.name} (Shared HP)`)
+      if (u.hp <= 0 && killer) this.kill(killer, u)
+    }
   }
   /** raw LCG output, in draw order — the 32-bit stream a seed reproduces exactly */
   rng(): number {
@@ -1060,6 +1083,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     effectRes?: number, effectHitRate?: number, debuffRes?: number[], wave?: number, rank?: 'mob' | 'elite' | 'boss',
     toughnessBars?: number[],
     def?: number,
+    sharedHp?: string | boolean,
   }): Unit {
     const u: Unit = {
       id: `e${++this.uid}`, name: o.name, side: 'enemy', kind: 'enemy', elem: 'Physical',
@@ -1068,6 +1092,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       toughness: o.toughness, maxToughness: o.toughness, broken: false,
       toughnessBars: o.toughnessBars, toughBarIndex: o.toughnessBars?.length ? 0 : undefined,
       weaknesses: [...o.weaknesses], res: o.res ?? {}, effectRes: o.effectRes, debuffRes: o.debuffRes,
+      sharedHp: typeof o.sharedHp === 'string' ? o.sharedHp : undefined,
       // waves after the first spawn dormant (dead) and awaken on wave transition
       wave: o.wave ?? 1, dead: (o.wave ?? 1) > 1,
     }
@@ -1077,6 +1102,10 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     this.roster.push(u)
     return u
   }
+
+  /** Queue a real Extra Action for an enemy: it acts again after the current action resolves,
+   *  without rewriting AV (see TurnManager.drainEnemyExtraTurns). */
+  queueEnemyExtra(u: Unit): void { this.enemyExtraQueue.push(u) }
 
   /** register the Aha battle-event unit (side 'neutral', own AV timeline).
    *  Base SPD 80; with Elation teammates its SPD adds 20%/10%/5%/2.5% of the

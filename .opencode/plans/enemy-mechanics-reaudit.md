@@ -63,6 +63,24 @@ endgame → enemy index). Матрица снова генерируется.
 Black Tide Fever composite DoT, Antinomy HP cost, Glory/Titanic Corpus, Hoolay Summon the Pack
 и Moonhowl Lupus.
 
+## Batch 3 — 2026-12-14 (остальные туториальные механики врагов)
+
+| Механика | Что сделано | Регрессия |
+|---|---|---|
+| HP Count | `hpCount` на Unit: атака снимает 1 счётчик, HP не меняется, 0 = knockdown; Military Might Unstoppable (15, authored) | `enemy-hp-pools` |
+| HP Overload | `overload`-пул: HP не ниже 1, избыток в пул, лечение сначала закрывает пул; Dying Struggle на всех | `enemy-hp-pools` |
+| Shared HP | `sharedHp` группа: урон зеркалится, смерть группы | `enemy-shared-hp` |
+| Exo-Toughness | `enemyExoToughnessPct`: временная полоска после первого break, второй break, затем снятие | `enemy-exo-toughness` |
+| Black Tide Fever | Revel in Destruction (countdown 80 SPD), 4 DoT-тика в начале хода, refresh при стаках, full HP / конец Revel снимают | `enemy-black-tide` |
+| Antinomy | Ульта доступна без энергии, стоит 50% Max HP (щит первым, non-fatal), эффект расходуется | `enemy-antinomy` |
+| Glory / Titanic Corpus | Стаки Glory от Skill/Ult (Ravaged — за SP), атака снимает Corpus на число Glory, 0 = shatter; Corpus заменяет War Armor | `enemy-glory` |
+| Dual Battlefield | `battlefieldSplit`: две арены, таргетинг и AoE не пересекают границу | `enemy-dual-battlefield` |
+| Hoolay pack | Summon the Pack (105 SPD, summons + re-arm), Irate от атак в Moon Rage, порог = реальный Extra Action | `enemy-hoolay-pack` |
+
+Осталось: Death Rattle fatal timer (нет raw значений), Respite By The Waters attack-count advance,
+Revel/Black Tide hit-count economy, Hoolay phases (1/2/4 summon counts, Muster), полный Back Row,
+и encounter-состояния Weather / Live Showdown / Alloy Mechatron / Leviathan's Might.
+
 ## Подтверждённые пробелы (не исправлено)
 
 - **Banacademic Office (Charmony / Assistanana / Dreamweaver / Fortune).** Канон

@@ -7,6 +7,7 @@ import { redHerringOnSpSpend } from '../kits/sparkle'
 import { mishaOnSpSpend } from '../kits/misha'
 import { dhilOnSpSpend } from '../kits/destruction'
 import { swOnSpSpend } from '../kits/silver_wolf_lv999'
+import { gloryOnSpSpend } from './Glory'
 
 /** Team resources: shared SP pool, per-turn SP counters, Energy regen.
  *  Extracted from Simulator (TODO L86 ResourceManager); Simulator keeps thin
@@ -70,6 +71,7 @@ export class ResourceSystem {
 
   private onSpSpent(n: number): void {
     this.spThisTurn += n
+    gloryOnSpSpend(this.s, n)
     if (this.s.currentActor?.side === 'ally' && this.s.currentActor.kind === 'char') {
       const g = this.s.gearMap.get(this.s.currentActor.id)
       g?.planar?.onSpSpend?.(this.s, this.s.currentActor, this.spThisTurn)

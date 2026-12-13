@@ -13,7 +13,7 @@ and multi-phase bodies may need primitives the engine does not have yet.
 
 - Boss/elite base names: **117**
 - Fully covered raw skill lists: **27** / 117
-- Raw skills without a modeled ability: **319**
+- Raw skills without a modeled ability: **318**
 - Declared abilities unreachable from the AI pattern: **0**
 
 ## Work queue (most omissions first)
@@ -26,7 +26,7 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Sublime, Radiant, Avatar of the Sky | boss | 19 | 9 | 10 | 0 | — | — |
 | Unwaning Ageless Immortal | boss | 18 | 8 | 10 | 0 | — | — |
 | Flame Reaver of Doomsday Led Astray | boss | 16 | 5 | 9 | 0 | — | — |
-| The Ravaged Unconquerable | boss | 17 | 8 | 9 | 0 | — | — |
+| The Ravaged Unconquerable | boss | 17 | 8 | 9 | 0 | yes | — |
 | Abundant Ebon Deer | boss | 15 | 7 | 8 | 0 | — | — |
 | Flame Reaver of the Deepest Dark | boss | 14 | 4 | 8 | 0 | — | — |
 | Guide of Withering and Decay | boss | 12 | 4 | 8 | 0 | yes | — |
@@ -38,7 +38,7 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | The Past, Present, and Eternal Show | boss | 14 | 7 | 7 | 0 | — | — |
 | Argenti | boss | 9 | 3 | 6 | 0 | — | — |
 | Shadow of "Feixiao" | boss | 10 | 4 | 6 | 0 | yes | — |
-| The Giver, Master of Legions, Lance of Fury | boss | 11 | 5 | 6 | 0 | — | — |
+| The Giver, Master of Legions, Lance of Fury | boss | 11 | 5 | 6 | 0 | yes | — |
 | Annihilator of Desolation Mistral | boss | 9 | 4 | 5 | 0 | — | — |
 | Arbiter of the Lost Abyss | boss | 10 | 5 | 5 | 0 | yes | — |
 | Cacophonic Conductor | boss | 11 | 6 | 5 | 0 | — | — |
@@ -73,10 +73,9 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Elegy Siren: Insatiable Leviathan | elite | 6 | 4 | 2 | 0 | — | — |
 | Furiae Praetor | elite | 5 | 3 | 2 | 0 | yes | — |
 | God-Devourer Offspring | elite | 5 | 3 | 2 | 0 | — | — |
-| Greatsword Guardian: Vanguard Wallbreaker | elite | 5 | 3 | 2 | 0 | — | — |
 | Ichor Memosprite: Judge of Oblivion | boss | 7 | 5 | 2 | 0 | yes | — |
 | Ichor Memosprite: Winged Serpent | elite | 5 | 3 | 2 | 0 | — | — |
-| Lady of Crashing Waves | elite | 5 | 3 | 2 | 0 | — | — |
+| Lady of Crashing Waves | elite | 5 | 3 | 2 | 0 | yes | — |
 | Lighthouse | elite | 4 | 2 | 2 | 0 | — | — |
 | Monitoring Automaton Prototype 2 | boss | 6 | 4 | 2 | 0 | — | — |
 | Paramount Bliss Inverted: Illwish Archlotus | boss | 6 | 4 | 2 | 0 | — | — |
@@ -99,6 +98,7 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Dreamjolt Troupe's Sweet Gorilla | elite | 3 | 2 | 1 | 0 | — | — |
 | Earthshaker Leo: Solblaze Winged Beast | elite | 4 | 3 | 1 | 0 | — | — |
 | Frigid Prowler | elite | 5 | 4 | 1 | 0 | — | — |
+| Greatsword Guardian: Vanguard Wallbreaker | elite | 5 | 4 | 1 | 0 | — | — |
 | Herta ErrorModel | elite | 1 | 1 | 1 | 0 | — | — |
 | Howling Casket | elite | 5 | 4 | 1 | 0 | yes | — |
 | Maddened Feixiao | boss | 4 | 3 | 1 | 0 | yes | — |
@@ -570,11 +570,6 @@ and multi-phase bodies may need primitives the engine does not have yet.
 - Rite of Expiation
 - Sacred Regurgitation
 
-### Greatsword Guardian: Vanguard Wallbreaker (elite)
-
-- Rise from the Grave
-- Military Might Unstoppable
-
 ### Ichor Memosprite: Judge of Oblivion (boss)
 
 - Execution in Place
@@ -684,6 +679,10 @@ and multi-phase bodies may need primitives the engine does not have yet.
 ### Frigid Prowler (elite)
 
 - Devour Otherling
+
+### Greatsword Guardian: Vanguard Wallbreaker (elite)
+
+- Rise from the Grave
 
 ### Herta ErrorModel (elite)
 

@@ -18,6 +18,8 @@ import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
 import { enemyBehavior } from '../enemy/behaviors'
 import { dispelAlienDreamOnHit, tickAlienDream } from '../effects/AlienDream'
 import { tickTerrorGrip } from '../combat/Control'
+import { tickBlackTideFever } from '../combat/BlackTide'
+import { applyHpChange } from '../combat/HpChange'
 
 /** Turn execution: who acts, what they do, and how the turn unwinds. Owns every method that
  *  consumes or mutates the action order (takeTurn/takeTurnI, ult resolution, DoT ticks, end-of-turn
@@ -61,6 +63,9 @@ export class TurnManager {
     // during Complete Combustion) is not castable, even at full energy — otherwise the generic
     // ult path would burn the turn on a kit-level no-op.
     if (!abilityAvailable(this.s.availableAbilities(u), 'ult')) return false
+    // Zandar "Antinomy": the Ultimate is activated regardless of Energy. Using it costs 50%
+    // Max HP (Shield first, non-fatal); letting the debuff expire restores the previous Energy.
+    if (u.buffs.some(b => b.id === 'antinomy')) return true
     const act = kit.ultActivation
     if (!act) return u.maxEnergy > 0 && u.energy >= u.maxEnergy
     if (act.kind === 'energy') {
@@ -138,6 +143,7 @@ const p = this.turnPrologue(u)
     // fire onAllyTurnStart for other kits when an ally's turn begins
     if (u.side === 'ally' && u.kind === 'char') this.s.fireAllyTurnStart(u)
 
+    if (u.side === 'ally' && u.kind === 'char') tickBlackTideFever(this.s, u)
     if (u.dots.length) this.tickDots(u)
     this.tickEntanglement(u)
     if (u.dead) return 'done'
@@ -518,6 +524,18 @@ const p = this.turnPrologue(u)
     }
 
     try {
+      // "Antinomy": using the Ultimate consumes 50% Max HP (Shield first, never fatal).
+      const antinomy = u.buffs.find(b => b.id === 'antinomy')
+      if (antinomy) {
+        const cost = Math.round(u.maxHp * 0.5)
+        const afterShield = absorbWithShields(this.s, u, cost)
+        const hpCost = Math.max(0, Math.min(afterShield, u.hp - 1))
+        applyHpChange(u, -hpCost, 'cost', { floor: 1 })
+        this.s.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { stat: 'hp', before: u.hp + hpCost, after: u.hp, amount: hpCost, reason: 'antinomy', requested: cost, shielded: cost - afterShield } })
+        this.s.log(`${u.name}: Antinomy Ultimate costs ${cost} HP (Shield first) — ${hpCost} HP lost`)
+        this.s.removeBuff(u, 'antinomy')
+        this.s.logger.emit({ type: 'CONTROL_EXPIRED', target: u.name, targetId: u.id, payload: { id: 'antinomy', name: 'Antinomy', reason: 'ultimate_used' } })
+      }
       this.s.performAbility(kit, u, { kind: 'ult' }, ctx)
 
       // fired = Energy payment, an explicit non-Energy cast marker, or readiness flipping false.
@@ -618,7 +636,7 @@ const p = this.turnPrologue(u)
     // Khaslana IS the field target while the stance is active; only hidden/departed units
     // are filtered out. (The old `kind !== 'transformed'` left enemies with zero targets and
     // skipped their turns, which also stalled Soulscorch's deferred Counter.)
-    const targets = this.s.allies('ally').filter(a => isFieldUnit(a) && !this.departed(a))
+    const targets = this.s.allies('ally').filter(a => isFieldUnit(a) && !this.departed(a) && this.s.sameBattlefield(e, a))
     if (!targets.length) return
     this.fireEnemyTurnStartHooks(e)
     const behavior = enemyBehavior(e.name)

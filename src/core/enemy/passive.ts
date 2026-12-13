@@ -1,6 +1,7 @@
 import type { AbilityType, Elem, Unit } from '../entities/Unit'
 import type { SimApi } from '../kit'
 import { enemyAtLevel } from '../endgame'
+import { gloryStacks } from '../combat/Glory'
 
 /** §57 — optional per-enemy reaction hooks, attached to an `EnemyBehavior`.
  *
@@ -309,6 +310,156 @@ export function moonRage(opt: MoonRageOpts = {}): EnemyPassive {
       if (!self.buffs.some(b => b.id === MOON_RAGE)) return
       sim.removeBuff(self, MOON_RAGE)
       sim.log(`${self.name}'s Moon Rage is dispelled by Weakness Break`)
+    },
+  }
+}
+
+/** Titanic Corpus (Savage God / The Giver family): the boss-side stack shield applied by
+ *  "Calamity Eternal". It overrides War Armor while active and loses a number of stacks equal to
+ *  the attacker's current "Glory" stacks on every attack. At 0 it shatters for 10% Max HP.
+ *  The raw table publishes no stack count; 9 is authored from the War Armor 9-stack tier. */
+const CORPUS = 'titanicCorpus'
+export const TITANIC_CORPUS = CORPUS
+const CORPUS_MIT = 'titanicCorpusMit'
+const CORPUS_BROKEN = 'titanicCorpusBroken'
+
+export function titanicCorpusActive(u: Unit): boolean {
+  return u.buffs.some(b => b.id === CORPUS)
+}
+
+export function titanicCorpus(stacks = 9): EnemyPassive {
+  const corpus = (self: Unit) => self.buffs.find(b => b.id === CORPUS)
+  return {
+    onHitTaken(sim, self, attacker) {
+      const c = corpus(self)
+      if (!c) return
+      const g = gloryStacks(attacker)
+      if (g <= 0) return
+      const before = c.stacks ?? stacks
+      c.stacks = Math.max(0, before - g)
+      sim.logger.emit({ type: 'STAT_CHANGED', target: self.name, targetId: self.id, payload: { stat: 'titanicCorpus', before, after: c.stacks, glory: g } })
+      sim.log(`${self.name}: Titanic Corpus ${before} → ${c.stacks} (Glory ${g})`)
+      if (c.stacks > 0) return
+      sim.removeBuff(self, CORPUS)
+      sim.removeBuff(self, CORPUS_MIT)
+      if (!self.buffs.some(b => b.id === CORPUS_BROKEN)) sim.addBuff(self, { id: CORPUS_BROKEN, name: 'Titanic Corpus destroyed', mods: [], turns: Infinity, sourceId: self.id })
+      const amt = Math.max(0, Math.floor(self.maxHp * 0.10))
+      if (amt > 0) {
+        sim.hpChange(self, -amt, 'true')
+        sim.log(`${self.name} takes ${amt} Imaginary DMG (Titanic Corpus destroyed)`)
+        if (self.hp <= 0) sim.kill(self, self)
+      }
+    },
+  }
+}
+
+/** Replace War Armor with Titanic Corpus (the raw note: Corpus overrides War Armor). */
+export function switchToTitanicCorpus(sim: SimApi, self: Unit, stacks = 9): void {
+  sim.removeBuff(self, ARMOR)
+  sim.removeBuff(self, MIT)
+  sim.removeBuff(self, CORPUS_BROKEN)
+  if (!self.buffs.some(b => b.id === CORPUS)) {
+    sim.addBuff(self, { id: CORPUS, name: 'Titanic Corpus', mods: [], stacks, maxStacks: stacks, turns: Infinity, sourceId: self.id })
+    sim.addBuff(self, { id: CORPUS_MIT, name: 'Titanic Corpus (DMG taken -10%)', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id })
+  }
+  sim.log(`${self.name}: Titanic Corpus active (${stacks} stacks) — War Armor overridden`)
+}
+
+export function resetTitanicCorpus(sim: SimApi, self: Unit, stacks = 9): void {
+  sim.removeBuff(self, CORPUS_BROKEN)
+  if (!self.buffs.some(b => b.id === CORPUS)) {
+    sim.addBuff(self, { id: CORPUS, name: 'Titanic Corpus', mods: [], stacks, maxStacks: stacks, turns: Infinity, sourceId: self.id })
+    sim.addBuff(self, { id: CORPUS_MIT, name: 'Titanic Corpus (DMG taken -10%)', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id })
+  }
+}
+
+export interface MoonhowlOpts {
+  /** Irate stacks needed for Lupine Chase (raw: 8 base, 10 Complete) */
+  threshold?: number
+  /** Wolftroopers summoned per Summon the Pack action (raw: 1 Phase 1 / 2 Phase 2) */
+  summonCount?: number
+}
+
+/** Hoolay "To My Howls the Pack Obeys" + "Moonhowl Lupus".
+ *
+ *  Summon the Pack is a real Action-Order countdown (raw fixed 105 SPD) that summons
+ *  Sableclaw/Eclipse Wolftroopers and re-arms itself. While Hoolay is in Moon Rage, friendly
+ *  attacks build "Irate" (his own attack adds 2, an ally's attack 1, incoming attacks remove 1);
+ *  at the threshold he takes an immediate Extra Action for "Lupine Chase Calls Bloody Gleam"
+ *  and Irate resets. The chase has no published damage value, so the Extra Action reuses his
+ *  authored rotation.
+ *
+ *  Authored decisions: phase-dependent summon counts and the pack-countdown delay on Moon Rage
+ *  entry are not modelled (single count per action, no delay). */
+export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
+  const threshold = opt.threshold ?? 8
+  const summonCount = opt.summonCount ?? 1
+  const IRATE = 'irate'
+
+  const rearm = (sim: SimApi, self: Unit): void => {
+    const seq = (((sim.rt(self).packSeq as number) ?? 0) + 1)
+    sim.rt(self).packSeq = seq
+    const timer = sim.scheduleCountdown(self, {
+      id: `pack_${self.id}_${seq}`,
+      name: 'Summon the Pack',
+      side: self.side,
+      elem: self.elem,
+      spd: 105,
+      onEnd(s, owner) {
+        if (owner.dead) return
+        const wave = (owner as Unit & { wave?: number }).wave ?? 1
+        const base = (sim.rt(owner).packSpawn as number) ?? 0
+        let spawned = 0
+        for (let i = 0; i < summonCount; i++) {
+          const name = s.rng() < 0.5 ? 'Sableclaw Wolftrooper' : 'Eclipse Wolftrooper'
+          const spec = enemyAtLevel(name, owner.base.level, 1)
+          const troop = spec
+            ? s.addEnemy({ ...spec, name: `${name} #${base + i + 1}`, wave })
+            : s.addEnemy({ name: `${name} #${base + i + 1}`, hp: Math.round(owner.maxHp * 0.15), spd: 100, level: owner.base.level, toughness: 60, weaknesses: ['Physical'], atk: owner.base.atk, wave })
+          s.rt(troop).ownerId = owner.id
+          spawned++
+          s.logger.emit({ type: 'SUMMON_CREATED', source: owner.name, sourceId: owner.id, target: troop.name, targetId: troop.id, ownerId: owner.id, payload: { name: troop.name, ownerId: owner.id } })
+          s.log(`${owner.name}: Summon the Pack summons ${troop.name}`)
+        }
+        sim.rt(owner).packSpawn = ((sim.rt(owner).packSpawn as number) ?? 0) + spawned
+        rearm(s, owner)
+      },
+    })
+    timer.av = 0
+  }
+
+  const chase = (sim: SimApi, self: Unit): void => {
+    const cur = (sim.rt(self)[IRATE] as number) ?? 0
+    if (cur < threshold) return
+    sim.rt(self)[IRATE] = 0
+    sim.log(`${self.name}: Irate reaches ${threshold} — Lupine Chase Calls Bloody Gleam`)
+    sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { stat: 'irate', value: 0, action: 'lupine_chase', name: 'Lupine Chase Calls Bloody Gleam', irate: cur } })
+    sim.queueEnemyExtra(self)
+  }
+
+  return {
+    onSpawn(sim, self) {
+      sim.rt(self)[IRATE] = 3
+      sim.rt(self).packSpawn = 0
+      rearm(sim, self)
+      sim.log(`${self.name}: Summon the Pack added to the Action Order (105 SPD); Irate 3/${threshold}`)
+    },
+    onAfterAttack(sim, self) {
+      if (!self.buffs.some(b => b.id === MOON_RAGE)) return
+      sim.rt(self)[IRATE] = ((sim.rt(self)[IRATE] as number) ?? 0) + 2
+      chase(sim, self)
+    },
+    onAllyAttack(sim, self) {
+      if (!self.buffs.some(b => b.id === MOON_RAGE)) return
+      sim.rt(self)[IRATE] = ((sim.rt(self)[IRATE] as number) ?? 0) + 1
+      chase(sim, self)
+    },
+    onHitTaken(sim, self) {
+      if (!self.buffs.some(b => b.id === MOON_RAGE)) return
+      const cur = (sim.rt(self)[IRATE] as number) ?? 0
+      if (cur <= 0) return
+      sim.rt(self)[IRATE] = cur - 1
+      sim.log(`${self.name}: Irate ${cur} → ${cur - 1}`)
     },
   }
 }

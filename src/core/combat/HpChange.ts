@@ -43,3 +43,40 @@ export function applyHpChange(target: Unit, delta: number, kind: HpChangeKind, o
   target.hp = next
   return next - before
 }
+
+export interface HpDamageResult {
+  /** HP actually lost */
+  hpLoss: number
+  /** damage converted into the HP Overload pool */
+  overloadGain: number
+  /** HP Count units: counts removed by this instance */
+  hpCountLost: number
+  /** this instance knocked the unit out of the fight */
+  lethal: boolean
+}
+
+/** Apply one resolved incoming instance with the tutorial HP-pool semantics:
+ *  - "HP Count" units never lose HP; one attack removes one count and the 0th count is lethal.
+ *  - "Overloadable" units cannot drop below 1 HP; the excess becomes "HP Overload".
+ *  - everyone else takes the normal HP loss.
+ *  `attack` gates HP Count (the tutorial says "when attacked"); DoT/Atrophy ticks do not remove
+ *  counts, but still respect the Overload floor. */
+export function applyIncomingDamage(target: Unit, amount: number, attack = false): HpDamageResult {
+  const none: HpDamageResult = { hpLoss: 0, overloadGain: 0, hpCountLost: 0, lethal: false }
+  if (amount <= 0 || target.dead) return none
+  if (attack && target.hpCount !== undefined) {
+    const before = target.hpCount
+    target.hpCount = Math.max(0, before - 1)
+    return { hpLoss: 0, overloadGain: 0, hpCountLost: before - target.hpCount, lethal: target.hpCount === 0 }
+  }
+  if (target.overload !== undefined) {
+    const takeable = Math.max(0, target.hp - 1)
+    const hpLoss = Math.min(amount, takeable)
+    const overflow = amount - hpLoss
+    target.hp -= hpLoss
+    if (overflow > 0) target.overload += overflow
+    return { hpLoss, overloadGain: overflow, hpCountLost: 0, lethal: false }
+  }
+  target.hp -= amount
+  return { hpLoss: amount, overloadGain: 0, hpCountLost: 0, lethal: target.hp <= 0 }
+}
