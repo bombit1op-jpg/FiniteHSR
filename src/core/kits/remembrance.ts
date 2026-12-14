@@ -998,9 +998,7 @@ function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
   const per = hpBase(sim, u, mult('castorice', 'mem_talent', mlv.talent)) * (1 + ((ctx as CastRt).wingsBoost ?? 0))
   const bounces = mult('castorice', 'mem_talent_a2', mlv.talent) + (eid >= 6 ? E6_WINGS_EXTRA : 0)
   const nw = src ?? netherwingOf(sim, u)
-  // The payout is its own action card, not the tail of the last Breath press.
-  followUp(sim, { source: nw?.name ?? 'Netherwing: Pollux', sourceId: nw?.id ?? '', abilityName: 'Wings Sweep the Ruins' })
-  try {
+  {
     for (let i = 0; i < bounces; i++) {
       const pool = sim.livingEnemiesOf(u)
       if (!pool.length) break
@@ -1012,10 +1010,9 @@ function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
     }
     // Heal = #3[i]% of Castоrice's Max HP + #4[i] flat, for all allies; E4's +20% healing received rides inHeal.
     const heal = hpBase(sim, u, mult('castorice', 'mem_talent_a3', mlv.talent)) + mult('castorice', 'mem_talent_a4', mlv.talent)
-    for (const a of sim.allies(u.side)) sim.heal(a, heal, nw)
+    // The disappearing wing is not an ally target for its own payout heal.
+    for (const a of sim.allies(u.side)) if (a.id !== nw?.id) sim.heal(a, heal, nw)
     sim.log(`Netherwing disappears: Wings burst -${bounces} + all allies heal ${Math.round(heal)}`)
-  } finally {
-    sim.logger.endFollowUpAttack()
   }
 }
 
@@ -1117,11 +1114,19 @@ function summonNetherwing(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefin
  *  downstream can keep acting for a dead wing. */
 function despawnWing(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime): void {
   sim.hpChange(nw, 1 - nw.hp, 'set')
-  sim.unregisterUnit(nw.id)
-  clearMooncocoon(sim, owner)
-  sim.fireMemospriteDisappear(owner)
-  wingsSweep(sim, owner, ctx, nw)
-  removeTerritory(sim, owner)
+  // Wings is its own card: open it BEFORE the unit leaves the roster, so the payout card is
+  // created first and the disappearance card sorts after it. The wing is off the roster while the
+  // heal resolves, so Contained Dark Tide cannot convert that heal back into wing HP.
+  followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Wings Sweep the Ruins' })
+  try {
+    sim.unregisterUnit(nw.id)
+    clearMooncocoon(sim, owner)
+    sim.fireMemospriteDisappear(owner)
+    wingsSweep(sim, owner, ctx, nw)
+    removeTerritory(sim, owner)
+  } finally {
+    sim.logger.endFollowUpAttack()
+  }
 }
 
 /** One "Breath Scorches the Shadow" press. Returns true when the wing despawned (Wings Sweep fired).
@@ -1137,6 +1142,7 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   // the buff and the counter. The payout press (HP at/below the 25% line) also increments: 1140702 calls it a
   // *launch* of Breath whose effect is replaced by the Talent, and it is inert anyway — the press deals no
   // Breath DMG, the wing despawns on the spot, and the counter resets at the next wing turn.
+  const firstPress = (rt.windStacks ?? 0) === 0
   const wind = Math.min(WIND_CAP, (rt.windStacks ?? 0) + 1)
   rt.windStacks = wind
   sim.removeBuff(nw, 'cast_wind')
@@ -1147,8 +1153,17 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   sim.newAttack()
   const memSkill = lv.skill + (eid >= 5 ? 1 : 0) // Breath = Memosprite Skill; E5 +1
   if (nw.hp <= nw.maxHp * mult('castorice', 'mem_skill_a5', memSkill)) {
-    sim.hpChange(nw, 1 - nw.hp, 'set')
-    despawnWing(sim, nw, owner, ctx)
+    // The payout press is still a launch of "Breath Scorches the Shadow" (1140702: "launching this
+    // ability will actively reduce HP down to 1, and then trigger the Talent") — it gets its own
+    // Breath card, then the Wings payout and only then the disappearance.
+    if (firstPress) sim.logger.renameCurrentAction('Breath Scorches')
+    else followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' })
+    try {
+      sim.hpChange(nw, 1 - nw.hp, 'set')
+      despawnWing(sim, nw, owner, ctx)
+    } finally {
+      if (!firstPress) sim.logger.endFollowUpAttack()
+    }
     return true
   }
   // E2 "Ardent Will": a stack "can be used to offset the HP cost of 'Breath Scorches the Shadow'" - the press
@@ -1168,13 +1183,15 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   const frac = ramp[Math.min(rt.nwLaunches ?? 0, ramp.length - 1)]
   rt.nwLaunches = (rt.nwLaunches ?? 0) + 1
   // 1140702: every press is its own ability use — give it its own action card so the log shows
-  // press by press instead of one blob of hits.
-  followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' })
+  // press by press instead of one blob of hits. The FIRST press reuses the summon-turn card
+  // (renamed), so the turn does not open with an empty "Claw Splits the Veil" effect card.
+  if (firstPress) sim.logger.renameCurrentAction('Breath Scorches')
+  else followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' })
   try {
     for (const e of sim.livingEnemiesOf(owner))
       sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, owner, frac) * e1Mul(e, eid), scaleStat: 'hp', mult: 1, split: [...BREATH_SPLIT], label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
   } finally {
-    sim.logger.endFollowUpAttack()
+    if (!firstPress) sim.logger.endFollowUpAttack()
   }
   // bonus_abilities[1] "Inverted Torch", 2nd clause: "When Netherwing uses 'Breath Scorches the Shadow' and deals
   // fatal damage to all enemies on the field or brings them to a point where their HP cannot be reduced further,

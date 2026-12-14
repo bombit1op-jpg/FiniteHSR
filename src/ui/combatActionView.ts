@@ -769,10 +769,9 @@ export function aggregateCombatActions(
 
   visibleActions.sort((a, b) => {
     if (a.av !== b.av) return a.av - b.av
-    // Orphan heals (turn-start HuoHuo triggers) are attached to the next action of the healed
-    // unit and carry an OLD eventId, so sorting on events[0] moved a whole action ahead of
-    // state cards it depends on. The boundary actionId is the chronological key.
-    if (a.actionId !== b.actionId) return a.actionId - b.actionId
+    // Chronological key: an action's ACTION_START event. Death/state cards have no ACTION_START,
+    // so they use their own event id and stay between the frames they really happened in (a
+    // despawn emitted after the last press used to sort ahead of that press via its actionId).
     const boundaryId = (x: CombatActionRecord): number =>
       x.events.find(e => e.type === 'ACTION_START')?.eventId ?? x.events[0]?.eventId ?? 0
     const aFirstEventId = boundaryId(a)
