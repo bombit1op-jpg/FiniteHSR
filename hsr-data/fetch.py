@@ -6,6 +6,7 @@ artifacts derived from it (src/core/presets.ts, docs/combat_mechanics).
 Usage:
   python hsr-data/fetch.py chars [--only a,b] [--no-notes] [--no-enrich]
   python hsr-data/fetch.py tags [--only a,b]
+  python hsr-data/fetch.py clean
   python hsr-data/fetch.py lightcones
   python hsr-data/fetch.py relicsets
   python hsr-data/fetch.py combat
@@ -349,7 +350,7 @@ def clean_skill(skill):
     cleaned = {}
     for lid, lvl in (skill.get('level') or {}).items():
         cleaned[lid] = {'level': lvl.get('level'), 'params': lvl.get('param_list', [])}
-    out = {'id': skill.get('id'), 'name': skill.get('name'), 'type': skill.get('type'),
+    out = {'id': skill.get('id'), 'name': skill.get('name'),
            'type_name': skill.get('type_name'), 'tag': skill.get('tag'),
            'desc': strip_html(skill.get('desc', '')), 'sp_base': skill.get('sp_base'),
            'bp_need': skill.get('bp_need'), 'bp_add': skill.get('bp_add'), 'levels': cleaned}
@@ -362,6 +363,7 @@ def clean_memosprite(mem):
         return None
     for sk in mem['skills'].values():
         if isinstance(sk, dict):
+            sk.pop('type', None)
             _put_tags(sk, sk.pop('extra', None))
     return mem
 
@@ -587,6 +589,25 @@ def refresh_tags(only=None):
     with open(CHAR_PATH, 'w', encoding='utf-8') as f:
         json.dump(chars, f, indent=2, ensure_ascii=False)
     print(f'Saved tags for {len(chars)} characters ({total} tagged objects)')
+
+
+def clean_raw_enums():
+    """Drop the raw Chinese-derived skill `type` enum from an existing characters.json (offline)."""
+    chars = json.load(open(CHAR_PATH, encoding='utf8'))
+    dropped = 0
+    for c in chars:
+        for s in (c.get('skills') or {}).values():
+            if 'type' in s:
+                dropped += 1
+            s.pop('type', None)
+        for s in ((c.get('memosprite') or {}).get('skills') or {}).values():
+            if isinstance(s, dict):
+                if 'type' in s:
+                    dropped += 1
+                s.pop('type', None)
+    with open(CHAR_PATH, 'w', encoding='utf-8') as f:
+        json.dump(chars, f, indent=2, ensure_ascii=False)
+    print(f'Dropped raw skill type enum from {dropped} skills; English type_name kept')
 
 
 # ── light cones / relic sets ─────────────────────────────────────────────────
@@ -1801,6 +1822,8 @@ def main():
     p = sub.add_parser('tags', help='refresh only nanoka skill tags in characters.json')
     p.add_argument('--only', default=None)
 
+    sub.add_parser('clean', help='drop raw skill `type` enums from characters.json (offline)')
+
     sub.add_parser('lightcones', help='data/lightcones.json')
     sub.add_parser('relicsets', help='data/relicsets.json')
     sub.add_parser('combat', help='fandom combat mechanics + relic stats')
@@ -1826,6 +1849,8 @@ def main():
         fetch_chars(only=_only_set(args.only), notes=not args.no_notes, enrich=not args.no_enrich)
     elif args.cmd == 'tags':
         refresh_tags(only=_only_set(args.only))
+    elif args.cmd == 'clean':
+        clean_raw_enums()
     elif args.cmd == 'lightcones':
         fetch_lightcones()
     elif args.cmd == 'relicsets':
