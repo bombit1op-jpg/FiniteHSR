@@ -140,6 +140,40 @@ export default (): Case[] => {
   }
 
   {
+    // 1140702: every Breath press is its own ability use, and Wings Sweep is its own action card —
+    // the log must not merge the whole wing turn into one blob of hits.
+    const s = mk([member('castorice')])
+    const c = charOf(s)
+    const nw = summon(s, c)
+    nw.hp = 20_000 // two damaging presses, third reaches the payout line
+    const at = mark(s)
+    s.kits.get('castorice')!.onSummonTurn!(s, nw, c, s.rt(c))
+    const starts = from(s, at, 'ACTION_START').map((e: any) => String(e.payload?.action ?? ''))
+    const breathCards = starts.filter(a => a === 'Breath Scorches').length
+    const wingsCards = starts.filter(a => a === 'Wings Sweep the Ruins').length
+    out.push(case_('C42.CARDS each Breath press and the Wings payout get their own action card',
+      breathCards >= 2 && wingsCards === 1,
+      `starts=${starts.join('|')}`))
+  }
+
+  {
+    // 1141517 "Ode to Life and Death": Newbud may overflow past its cap, and the overflow is
+    // consumed by the next Netherwing summon.
+    const s = mk([member('castorice'), member('cyrene')])
+    const c = charOf(s)
+    s.kits.get('castorice')!.onOdeApplied!(s, 'Ode to Life and Death', s.rt(c))
+    s.fireAllyHpLoss(c, 99_999)
+    const res = s.ultResourceOf(c)!
+    s.rt(c).newbud = 34_680 // 34000 base + 2% overflow (raw 1141517 #3 at L10)
+    const nw = summon(s, c)
+    nw.hp = 0
+    ;(s as any).kill(enemies(s)[0], nw)
+    out.push(case_('C42.OVERFLOW Ode to Life and Death raises the Newbud cap',
+      res.max === Math.round(34_000 * 1.02) && res.value === res.max,
+      `res=${res.value}/${res.max}`))
+  }
+
+  {
     const s = mk([member('castorice')])
     const c = charOf(s)
     const nw = summon(s, c)

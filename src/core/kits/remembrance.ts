@@ -874,10 +874,34 @@ function castMemLevels(ctx: KitRuntime): { skill: number; talent: number } {
   return { skill: lv.skill + (eid >= 5 ? 1 : 0), talent: lv.talent + (eid >= 3 ? 1 : 0) }
 }
 
-function refreshRt(u: Unit, sim: SimApi): { newbud?: number; ardent?: number; ardentNewbud?: boolean } {
-  const rt = sim.rt(u)
+interface CastRt {
+  newbud?: number; ardent?: number; ardentNewbud?: boolean
+  /** Ode to Life and Death (1141517): Newbud cap raise and the Wings multiplier it buys. */
+  newbudOverflowPct?: number
+  odeWingsPerPct?: number
+  odeWingsBonus?: number
+  odeWingsThreshold?: number
+  wingsBoost?: number
+}
+
+function refreshRt(u: Unit, sim: SimApi): CastRt {
+  const rt = sim.rt(u) as CastRt
   if (typeof rt.newbud !== 'number') rt.newbud = 0
   return rt
+}
+
+/** Talent cap, raised by Cyrene's "Ode to Life and Death" (1141517 #3). */
+function newbudMax(rt: CastRt): number {
+  return Math.round(MAX_NEWBUD * (1 + (rt.newbudOverflowPct ?? 0)))
+}
+
+/** 1141517: consumed overflow raises the Wings multiplier by #2 per 1% of max Newbud; a small
+ *  field (<= #6 enemies at summon) adds #5 on top. */
+function odeWingsBoostFor(rt: CastRt, overflow: number, enemies: number): number {
+  let boost = 0
+  if (overflow > 0 && (rt.odeWingsPerPct ?? 0) > 0) boost += (overflow / MAX_NEWBUD * 100) * rt.odeWingsPerPct!
+  if ((rt.odeWingsThreshold ?? 0) > 0 && enemies <= rt.odeWingsThreshold!) boost += rt.odeWingsBonus ?? 0
+  return boost
 }
 
 /** Every point of HP an ally loses -> +1 Newbud. Netherwing HP loss excluded. */
@@ -885,8 +909,9 @@ function addNewbud(sim: SimApi, u: Unit, amt: number): void {
   const rt = refreshRt(u, sim)
   if (amt <= 0) return
   const before = rt.newbud!
-  rt.newbud = Math.min(MAX_NEWBUD, before + amt)
-  if (rt.newbud !== before) sim.log(`Castorice: Newbud ${before} -> ${rt.newbud} / ${MAX_NEWBUD}`)
+  const cap = newbudMax(rt)
+  rt.newbud = Math.min(cap, before + amt)
+  if (rt.newbud !== before) sim.log(`Castorice: Newbud ${before} -> ${rt.newbud} / ${cap}`)
 }
 
 /** Talent 140704: "When Netherwing is on the field, Newbud cannot be gained through Talent, and every 1
@@ -970,22 +995,28 @@ function removeTerritory(sim: SimApi, u: Unit): void {
 function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
   const mlv = castMemLevels(ctx) // Wings = Memosprite Talent (raw 1140706)
   const eid = (ctx.eidolon as number) ?? 0
-  const per = hpBase(sim, u, mult('castorice', 'mem_talent', mlv.talent))
+  const per = hpBase(sim, u, mult('castorice', 'mem_talent', mlv.talent)) * (1 + ((ctx as CastRt).wingsBoost ?? 0))
   const bounces = mult('castorice', 'mem_talent_a2', mlv.talent) + (eid >= 6 ? E6_WINGS_EXTRA : 0)
-  for (let i = 0; i < bounces; i++) {
-    const pool = sim.livingEnemiesOf(u)
-    if (!pool.length) break
-    const e = pool[Math.floor(sim.rng() * pool.length)]
-    // 1140706/1140712 show_stance_list = [15,0,0]: each Bounce instance strips 15 Toughness.
-    // Talent instance, not Additional DMG: typed 'fua' like the other memosprite attacks so
-    // damage-instance hooks (Cyrene's Elysium Zone True DMG) count it.
-    sim.hit(u, e, { type: 'fua', elem: 'Quantum', flat: per * e1Mul(e, eid), label: 'Wings Sweep the Ruins', toughDmg: WINGS_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
-  }
-  // Heal = #3[i]% of Castоrice's Max HP + #4[i] flat, for all allies; E4's +20% healing received rides inHeal.
-  const heal = hpBase(sim, u, mult('castorice', 'mem_talent_a3', mlv.talent)) + mult('castorice', 'mem_talent_a4', mlv.talent)
   const nw = src ?? netherwingOf(sim, u)
-  for (const a of sim.allies(u.side)) sim.heal(a, heal, nw)
-  sim.log(`Netherwing disappears: Wings burst -${bounces} + all allies heal ${Math.round(heal)}`)
+  // The payout is its own action card, not the tail of the last Breath press.
+  followUp(sim, { source: nw?.name ?? 'Netherwing: Pollux', sourceId: nw?.id ?? '', abilityName: 'Wings Sweep the Ruins' })
+  try {
+    for (let i = 0; i < bounces; i++) {
+      const pool = sim.livingEnemiesOf(u)
+      if (!pool.length) break
+      const e = pool[Math.floor(sim.rng() * pool.length)]
+      // 1140706/1140712 show_stance_list = [15,0,0]: each Bounce instance strips 15 Toughness.
+      // Talent instance, not Additional DMG: typed 'fua' like the other memosprite attacks so
+      // damage-instance hooks (Cyrene's Elysium Zone True DMG) count it.
+      sim.hit(u, e, { type: 'fua', elem: 'Quantum', flat: per * e1Mul(e, eid), label: 'Wings Sweep the Ruins', toughDmg: WINGS_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
+    }
+    // Heal = #3[i]% of Castоrice's Max HP + #4[i] flat, for all allies; E4's +20% healing received rides inHeal.
+    const heal = hpBase(sim, u, mult('castorice', 'mem_talent_a3', mlv.talent)) + mult('castorice', 'mem_talent_a4', mlv.talent)
+    for (const a of sim.allies(u.side)) sim.heal(a, heal, nw)
+    sim.log(`Netherwing disappears: Wings burst -${bounces} + all allies heal ${Math.round(heal)}`)
+  } finally {
+    sim.logger.endFollowUpAttack()
+  }
 }
 
 /** Mooncocoon 1140703: while Netherwing is on the field it is the allies' backup — "their current HP
@@ -1136,8 +1167,15 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   ]
   const frac = ramp[Math.min(rt.nwLaunches ?? 0, ramp.length - 1)]
   rt.nwLaunches = (rt.nwLaunches ?? 0) + 1
-  for (const e of sim.livingEnemiesOf(owner))
-    sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, owner, frac) * e1Mul(e, eid), scaleStat: 'hp', mult: 1, split: [...BREATH_SPLIT], label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
+  // 1140702: every press is its own ability use — give it its own action card so the log shows
+  // press by press instead of one blob of hits.
+  followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' })
+  try {
+    for (const e of sim.livingEnemiesOf(owner))
+      sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, owner, frac) * e1Mul(e, eid), scaleStat: 'hp', mult: 1, split: [...BREATH_SPLIT], label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
+  } finally {
+    sim.logger.endFollowUpAttack()
+  }
   // bonus_abilities[1] "Inverted Torch", 2nd clause: "When Netherwing uses 'Breath Scorches the Shadow' and deals
   // fatal damage to all enemies on the field or brings them to a point where their HP cannot be reduced further,
   // Netherwing's SPD increases by 100%, lasting for 1 turn." -> every living enemy at (near) zero HP.
@@ -1183,7 +1221,7 @@ export const castoriceKit: KitDef = {
     return (rt.newbud ?? 0) >= MAX_NEWBUD && sim.livingEnemiesOf(u).length > 0
   } },
   ultConsumption: 'none',
-  ultResource: (sim, u) => ({ label: 'Newbud', value: Math.round((sim.rt(u) as { newbud?: number }).newbud ?? 0), max: MAX_NEWBUD }),
+  ultResource: (sim, u) => ({ label: 'Newbud', value: Math.round((sim.rt(u) as { newbud?: number }).newbud ?? 0), max: newbudMax(refreshRt(u, sim)) }),
   base: { ...PROG.castorice.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Remembrance' },
   technique: {
     name: "Wail, Death's Herald",
@@ -1216,6 +1254,20 @@ export const castoriceKit: KitDef = {
   },
   onTurnStart(sim, u, _ctx) {
     syncInvertedTorch(sim, u)
+  },
+  /** Cyrene's "Ode to Life and Death" (1141517): Newbud may overflow past its cap, and the
+   *  overflow is spent on the next Netherwing summon. Level follows Cyrene's Memosprite Skill. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Life and Death') return
+    const cy = unitOfKit(sim, 'cyrene')
+    if (!cy) return
+    const lv = levelsOf(sim.rt(cy)).skill
+    const rt = ctx as CastRt
+    rt.newbudOverflowPct = mult('cyrene', 'ode_life_overflow', lv) / 100
+    rt.odeWingsPerPct = mult('cyrene', 'ode_life_per', lv)
+    rt.odeWingsBonus = mult('cyrene', 'ode_life_bonus', lv)
+    rt.odeWingsThreshold = mult('cyrene', 'ode_life_threshold', lv)
+    sim.log(`Castorice: "Newbud" may overflow up to ${(rt.newbudOverflowPct * 100).toFixed(0)}% (Ode to Life and Death)`)
   },
   /** Lost Netherland lasts until Netherwing disappears; re-apply to a newly spawned wave. */
   onWaveStart(sim, u, ctx) {
@@ -1324,6 +1376,14 @@ export const castoriceKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (rt.newbud! < MAX_NEWBUD) return
+      // 1141517: the summon "consumes all overflowing Newbud"; every 1% consumed raises the Wings
+      // multiplier by #2, and a small field (<= #6 enemies) adds a flat #5 on top.
+      const overflow = Math.max(0, rt.newbud! - MAX_NEWBUD)
+      const wingsBoost = odeWingsBoostFor(rt, overflow, sim.livingEnemiesOf(u).length)
+      rt.wingsBoost = wingsBoost
+      if (overflow > 0 || wingsBoost > 0) {
+        sim.log(`Castorice: consumes ${overflow} overflowing Newbud — Wings multiplier +${(wingsBoost * 100).toFixed(2)}%`)
+      }
       rt.newbud = 0
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       sim.log('Castorice Ultimate (Newbud full): summon Netherwing + Lost Netherland')
@@ -2082,6 +2142,43 @@ function odeTargetScore(sim: SimApi, a: Unit, applied: Set<string>): number {
   return s
 }
 
+/** "This Ode, to All Lives": applies the next ally's Ode as Demiurge's own action card.
+ *  Returns true when an Ode was applied (the caller stops there: one Ode per Demiurge turn). */
+function applyNextOde(sim: SimApi, demi: Unit, owner: Unit): boolean {
+  const ctx = sim.rt(owner)
+  const lv = levelsOf(ctx)
+  const rt = sim.rt(owner)
+  // While Khaslana owns the field the other chars are hidden (including Phainon, whose
+  // own `departedFlag` is false): do not waste an Ode on an off-field target.
+  const anyTransformed = sim.units().some(v => v.side === 'ally' && v.kind === 'transformed' && !v.dead)
+  const allies = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== owner.id && !a.departedFlag && !anyTransformed)
+  const odeSet = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
+  rt.cyOdeSet = odeSet
+  const pending = allies.filter(a => !odeSet.has(a.id))
+  if (!pending.length) {
+    if (!allies.length) sim.log('-- Demiurge: no ally for This Ode')
+    return false
+  }
+  const target = pending.reduce((m, a) => (odeTargetScore(sim, a, odeSet) > odeTargetScore(sim, m, odeSet) ? a : m), pending[0])
+  const mods: Array<{ stat: 'dmgAll'; value: number }> = [{ stat: 'dmgAll', value: mult('cyrene', 'mem_skill_en_a2', lv.skill) }]
+  const long = target.kitId ? ODE_BY_KIT[target.kitId]?.long === true : false
+  const turns = long ? Infinity : mult('cyrene', 'mem_skill_en_a3', lv.skill)
+  const odeName = (target.kitId && ODE_BY_KIT[target.kitId]?.name) ?? 'This Ode, to All Lives'
+  // Separate action card: Ultimate → state → buff application (the Ode is its own cast).
+  sim.logger.turnStart(demi.name, 'ability', { extra: true, abilityName: `This Ode: ${odeName}`, owner: owner.name, ownerId: owner.id }, demi.id)
+  try {
+    sim.addBuff(target, { id: 'cy_ode', name: odeName, mods, turns })
+    // canon: buff also applies to the target's memosprite
+    for (const s of sim.allies('ally')) if (s.kind === 'summon' && sim.rt(s).ownerId === target.id) sim.addBuff(s, { id: 'cy_ode', name: odeName, mods, turns })
+    odeSet.add(target.id)
+    sim.notifyOdeApplied(target, odeName)
+    sim.log(`-- Demiurge casts ${odeName} (Support) on ${target.name} (+${(mods[0].value * 100).toFixed(0)}% DMG, ${turns === Infinity ? 'entire battle' : `${turns} turns`})`)
+  } finally {
+    sim.logger.turnEnd(demi.name, 'ability', demi.id)
+  }
+  return true
+}
+
 /** Demiurge turn: first act = This Ode, to All Lives (ally buff); later = Minuet + Ode to Ego. */
 function demiurgeTurn(sim: SimApi, demi: Unit): void {
   const owner = sim.find(sim.rt(demi).ownerId as string) ?? demi
@@ -2100,35 +2197,7 @@ function demiurgeTurn(sim: SimApi, demi: Unit): void {
   const minuetOnly = rt.cyDemiMinuet === true
   rt.cyDemiMinuet = false
   if (!minuetOnly) {
-    // While Khaslana owns the field the other chars are hidden (including Phainon, whose
-    // own `departedFlag` is false): do not waste an Ode on an off-field target.
-    const anyTransformed = sim.units().some(v => v.side === 'ally' && v.kind === 'transformed' && !v.dead)
-    const allies = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== owner.id && !a.departedFlag && !anyTransformed)
-    const odeSet = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
-    rt.cyOdeSet = odeSet
-    const pending = allies.filter(a => !odeSet.has(a.id))
-    if (pending.length) {
-      const target = pending.reduce((m, a) => (odeTargetScore(sim, a, odeSet) > odeTargetScore(sim, m, odeSet) ? a : m), pending[0])
-      const mods: Array<{ stat: 'dmgAll'; value: number }> = [{ stat: 'dmgAll', value: mult('cyrene', 'mem_skill_en_a2', lv.skill) }]
-      const long = target.kitId ? ODE_BY_KIT[target.kitId]?.long === true : false
-      const turns = long ? Infinity : mult('cyrene', 'mem_skill_en_a3', lv.skill)
-      const odeName = (target.kitId && ODE_BY_KIT[target.kitId]?.name) ?? 'This Ode, to All Lives'
-      // Separate action card: Ultimate → state → buff application (the Ode is its own cast).
-      sim.logger.turnStart(demi.name, 'ability', { extra: true, abilityName: `This Ode: ${odeName}`, owner: owner.name, ownerId: owner.id }, demi.id)
-      try {
-        sim.addBuff(target, { id: 'cy_ode', name: odeName, mods, turns })
-        // canon: buff also applies to the target's memosprite
-        for (const s of sim.allies('ally')) if (s.kind === 'summon' && sim.rt(s).ownerId === target.id) sim.addBuff(s, { id: 'cy_ode', name: odeName, mods, turns })
-        odeSet.add(target.id)
-        sim.notifyOdeApplied(target, odeName)
-        sim.log(`-- Demiurge casts ${odeName} (Support) on ${target.name} (+${(mods[0].value * 100).toFixed(0)}% DMG, ${turns === Infinity ? 'entire battle' : `${turns} turns`})`)
-      } finally {
-        sim.logger.turnEnd(demi.name, 'ability', demi.id)
-      }
-    } else if (allies.length === 0) {
-      sim.log('-- Demiurge: no ally for This Ode')
-    }
-    if (pending.length) return
+    if (applyNextOde(sim, demi, owner)) return
   }
   rt.cyFirstOde = true
 
@@ -2294,6 +2363,17 @@ export const cyreneKit: KitDef = {
         sim.removeBuff(demi, 'cy_ripples_cr')
         sim.addBuff(demi, { id: 'cy_ripples_cr', name: 'Remembrance, Sung in Ripples ♪', mods: [{ stat: 'critRate', value: cr }], turns: Infinity })
       }
+      // 141503: "causes it to immediately gain 1 extra turn, and activates all teammates' Ultimate".
+      // Demiurge's immediate turn is the Ode cast, and it resolves BEFORE the allies' Ultimates:
+      // the buffs (Ode to Life and Death / Ode to Time / Ode to Sky ...) must be in place first.
+      let demiActedInline = false
+      if (demi) {
+        // 141503 grants a real extra turn; the Ode resolved right here consumes it, so no second
+        // Demiurge action is queued later. The EXTRA_TURN event stays observable either way.
+        const applied = applyNextOde(sim, demi, u)
+        sim.logger.emit({ type: 'EXTRA_TURN', source: demi.name, sourceId: demi.id, target: demi.name, targetId: demi.id, payload: { extra: true, ability: 'This Ode, to All Lives' } })
+        demiActedInline = applied
+      }
       // 141503 "...and activates all teammates' Ultimates" — REAL (was a log-only flatten): a READY ally
       // casts its Ultimate right here, inside Verse ◦ Vow ∞, without waiting for its own turn. The
       // gate is the sim's own auto-ult readiness (energy == max), so an ally at 0 Energy is skipped.
@@ -2311,7 +2391,8 @@ export const cyreneKit: KitDef = {
         if (a === u || a.kind !== 'char' || a.dead) continue
         if (sim.activateAllyUlt(a)) sim.log(`${a.name} activates Ultimate from Verse ◦ Vow ∞`)
       }
-      if (demi) demiAct(sim, demi)
+      // The queued extra turn is only needed when the inline Ode did not consume it.
+      if (demi && !demiActedInline) demiAct(sim, demi)
       gainStory(sim, u)
       if (eid >= 6 && !rt.cyE6) {
         rt.cyE6 = true
