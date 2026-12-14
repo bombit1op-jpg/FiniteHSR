@@ -977,7 +977,9 @@ function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
     if (!pool.length) break
     const e = pool[Math.floor(sim.rng() * pool.length)]
     // 1140706/1140712 show_stance_list = [15,0,0]: each Bounce instance strips 15 Toughness.
-    sim.hit(u, e, { type: 'add', elem: 'Quantum', flat: per * e1Mul(e, eid), label: 'Wings Sweep the Ruins', toughDmg: WINGS_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
+    // Talent instance, not Additional DMG: typed 'fua' like the other memosprite attacks so
+    // damage-instance hooks (Cyrene's Elysium Zone True DMG) count it.
+    sim.hit(u, e, { type: 'fua', elem: 'Quantum', flat: per * e1Mul(e, eid), label: 'Wings Sweep the Ruins', toughDmg: WINGS_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
   }
   // Heal = #3[i]% of Castоrice's Max HP + #4[i] flat, for all allies; E4's +20% healing received rides inHeal.
   const heal = hpBase(sim, u, mult('castorice', 'mem_talent_a3', mlv.talent)) + mult('castorice', 'mem_talent_a4', mlv.talent)

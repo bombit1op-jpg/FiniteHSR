@@ -121,6 +121,25 @@ export default (): Case[] => {
   }
 
   {
+    // Elysium Zone grants one True DMG instance per allied damage instance (Cyrene skill 141502).
+    // Wings Sweep is a Talent instance, so its bounces must be counted — it used to be typed 'add'
+    // (Additional DMG), which the zone hook skips.
+    const s = mk([member('castorice'), member('cyrene')])
+    const c = charOf(s)
+    const cy = charOf(s, 'cyrene')
+    ;(s.rt(cy) as any).cyZone = 2
+    const nw = summon(s, c)
+    nw.hp = 20_000 // press 1 and 2 damage, press 3 reaches the 25% line and pays Wings out
+    const at = mark(s)
+    s.kits.get('castorice')!.onSummonTurn!(s, nw, c, s.rt(c))
+    const wings = from(s, at, 'HIT_START', e => e.payload?.label === 'Wings Sweep the Ruins')
+    const trueFromCast = from(s, at, 'DAMAGE_DEALT', e => e.attackType === 'true' && e.sourceId === c.id)
+    out.push(case_('C42.ZONE Wings Sweep counts as a damage instance for Elysium Zone True DMG',
+      wings.length > 0 && trueFromCast.length >= wings.length && trueFromCast.every((e: any) => Number(e.payload?.amount) > 0),
+      `wings=${wings.length} true=${trueFromCast.length} amt=${trueFromCast.map((e: any) => e.payload?.amount).join(',')}`))
+  }
+
+  {
     const s = mk([member('castorice')])
     const c = charOf(s)
     const nw = summon(s, c)
