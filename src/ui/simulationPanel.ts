@@ -1620,7 +1620,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const vitals = el('div', 'simActionVitals')
       if (labels.has('HP')) vitals.append(vitalBar('HP', snap.hp, snap.maxHp, '#4ade80', shield > 0 ? floorDisplay(shield).toLocaleString() : undefined))
       if (snap.ultResource) {
-        vitals.append(vitalBar(snap.ultResource.label, snap.ultResource.value, snap.ultResource.max, '#c084fc'))
+        // Non-Energy Ultimates (Newbud, Recollection, Coreflame, ...) get the same +/- per action.
+        const resBefore = before?.units[action.sourceId ?? '']?.ultResource
+        const resAfter = after?.units[action.sourceId ?? '']?.ultResource
+        const resDelta = resBefore && resAfter && resBefore.label === resAfter.label
+          ? Math.round(resAfter.value - resBefore.value)
+          : undefined
+        vitals.append(vitalBar(snap.ultResource.label, snap.ultResource.value, snap.ultResource.max, '#c084fc',
+          undefined, resDelta ? `${resDelta > 0 ? '+' : ''}${resDelta}` : undefined, 'simActionEnergyDelta'))
       } else if (labels.has('EN')) {
         vitals.append(vitalBar('EN', snap.energy, snap.maxEnergy, '#60a5fa', undefined, formatEnergyDelta(energyDelta), 'simActionEnergyDelta'))
       }

@@ -405,6 +405,12 @@ export function aggregateCombatActions(
   const stateIds = new Set(stateEvents.map(e => e.eventId))
   const groupedEvents = events.filter(e => !REMOVAL_EVENTS.has(e.type) && !stateIds.has(e.eventId))
   // Keep id→name for units that leave the roster before the log is rendered.
+  const eventPositions = new Map<BattleEvent, number>()
+  const snapshotPositions: Array<{ state: StateSnapshot; index: number }> = []
+  events.forEach((e, i) => {
+    eventPositions.set(e, i)
+    if (e.type === 'STATE_SNAPSHOT' && e.payload.state) snapshotPositions.push({ state: e.payload.state as StateSnapshot, index: i })
+  })
   const namesById = new Map<string, string>()
   for (const e of events) {
     if (e.sourceId && e.source) namesById.set(e.sourceId, e.source)
@@ -527,8 +533,22 @@ export function aggregateCombatActions(
       ?? boundary
     const sourceId = boundary.sourceId ?? actionEvents.find(e => e.sourceId)?.sourceId
     const sourceUnit = sourceId ? sim.roster.find(u => u.id === sourceId) : undefined
-    const beforeSnapshot = snapshots.find(s => s.actionId === boundary.actionId && s.turn === boundary.turn)
-    const afterSnapshot = snapshots.find(s => s.actionId === boundary.actionId + 1 && s.turn === boundary.turn)
+    // Snapshots are matched by their position in the event stream, not by actionId: an out-of-turn
+    // Ultimate shares its actionId with the action that triggered it, which made the card show the
+    // parent's HP/resource state (an Ultimate at half a Newbud bar).
+    const actionPositions = actionEvents
+      .map(e => eventPositions.get(e))
+      .filter((pos): pos is number => pos !== undefined)
+    const firstPos = actionPositions.length ? Math.min(...actionPositions) : -1
+    const lastPos = actionPositions.length ? Math.max(...actionPositions) : -1
+    const beforeSnapshot = (firstPos >= 0
+      ? [...snapshotPositions].reverse().find(s => s.index <= firstPos)?.state
+      : undefined)
+      ?? snapshots.find(s => s.actionId === boundary.actionId && s.turn === boundary.turn)
+    const afterSnapshot = (lastPos >= 0
+      ? [...snapshotPositions].reverse().find(s => s.index <= lastPos)?.state
+      : undefined)
+      ?? snapshots.find(s => s.actionId === boundary.actionId + 1 && s.turn === boundary.turn)
       ?? snapshots.find(s => s.actionId === boundary.actionId && s.turn > boundary.turn)
     const baseCategory = categorizeAction(actionEvents, sourceUnit)
     const abilityId = (abilityEvent.payload.abilityId ?? abilityEvent.payload.ability_id) as string | undefined
