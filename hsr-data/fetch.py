@@ -351,7 +351,7 @@ def clean_skill(skill):
     for lid, lvl in (skill.get('level') or {}).items():
         cleaned[lid] = {'level': lvl.get('level'), 'params': lvl.get('param_list', [])}
     out = {'id': skill.get('id'), 'name': skill.get('name'),
-           'type_name': skill.get('type_name'), 'tag': skill.get('tag'),
+           'type_name': skill.get('type_name'),
            'desc': strip_html(skill.get('desc', '')), 'sp_base': skill.get('sp_base'),
            'bp_need': skill.get('bp_need'), 'bp_add': skill.get('bp_add'), 'levels': cleaned}
     _put_tags(out, skill.get('extra'))
@@ -364,6 +364,7 @@ def clean_memosprite(mem):
     for sk in mem['skills'].values():
         if isinstance(sk, dict):
             sk.pop('type', None)
+            sk.pop('tag', None)
             _put_tags(sk, sk.pop('extra', None))
     return mem
 
@@ -592,7 +593,7 @@ def refresh_tags(only=None):
     print(f'Saved tags for {len(chars)} characters ({total} tagged objects)')
 
 
-SKILL_KEYS = ('id', 'name', 'type_name', 'tag', 'desc', 'sp_base', 'bp_need', 'bp_add', 'levels', 'notes', 'tags')
+SKILL_KEYS = ('id', 'name', 'type_name', 'desc', 'sp_base', 'bp_need', 'bp_add', 'levels', 'notes', 'tags')
 RANK_KEYS = ('id', 'name', 'desc', 'param_list', 'tags')
 EXTRA_ABILITY_KEYS = ('name', 'desc', 'tags')
 
@@ -625,23 +626,25 @@ def reorder_char(c):
 
 
 def clean_raw_enums():
-    """Drop the raw Chinese-derived skill `type` enum from an existing characters.json (offline)."""
+    """Drop raw source enums (`type`, `tag`) from an existing characters.json (offline)."""
     chars = json.load(open(CHAR_PATH, encoding='utf8'))
     dropped = 0
     for c in chars:
         for s in (c.get('skills') or {}).values():
-            if 'type' in s:
-                dropped += 1
+            dropped += 'type' in s
+            dropped += 'tag' in s
             s.pop('type', None)
+            s.pop('tag', None)
         for s in ((c.get('memosprite') or {}).get('skills') or {}).values():
             if isinstance(s, dict):
-                if 'type' in s:
-                    dropped += 1
+                dropped += 'type' in s
+                dropped += 'tag' in s
                 s.pop('type', None)
+                s.pop('tag', None)
         reorder_char(c)
     with open(CHAR_PATH, 'w', encoding='utf-8') as f:
         json.dump(chars, f, indent=2, ensure_ascii=False)
-    print(f'Dropped raw skill type enum from {dropped} skills; English type_name kept')
+    print(f'Dropped {dropped} raw skill enum fields; type_name and tags kept')
 
 
 # ── light cones / relic sets ─────────────────────────────────────────────────
@@ -1856,7 +1859,7 @@ def main():
     p = sub.add_parser('tags', help='refresh only nanoka skill tags in characters.json')
     p.add_argument('--only', default=None)
 
-    sub.add_parser('clean', help='drop raw skill `type` enums from characters.json (offline)')
+    sub.add_parser('clean', help='drop raw skill `type`/`tag` enums from characters.json (offline)')
 
     sub.add_parser('lightcones', help='data/lightcones.json')
     sub.add_parser('relicsets', help='data/relicsets.json')

@@ -20,7 +20,6 @@ interface WikiSkill {
   id: string
   name: string
   type_name: string
-  tag: string
   desc: string
 }
 interface WikiRank {
@@ -73,7 +72,7 @@ type CharRec = {
     name: string
     // у мемо-скиллов поля `id` в characters.json НЕТ вообще (только у мейн-скиллов/ranks) —
     // идентификатор лежит в ключе записи, как и у остальных скиллов
-    skills: Record<string, { id?: number; name: string; desc: string; type_name: string; tag: string; type: string }>
+    skills: Record<string, { id?: number; name: string; desc: string; type_name: string }>
   }
 }
 let CHARS: CharRec[] | null = null
@@ -95,7 +94,7 @@ function wikiOf(kid: string, name: string): WikiChar | null {
   if (!c) return null
   CLAIMED.add(c)
   const skills = Object.values(c.skills ?? {}).map(s => ({
-    id: String(s.id), name: s.name, type_name: s.type_name, tag: s.tag, desc: s.desc,
+    id: String(s.id), name: s.name, type_name: s.type_name, desc: s.desc,
   }))
   const ranks = Object.entries(c.ranks ?? {})
     .map(([k, r]) => ({ num: Number(k), name: r.name, desc: r.desc }))
@@ -103,7 +102,7 @@ function wikiOf(kid: string, name: string): WikiChar | null {
   const memo = c.memosprite
   const memoSkills = memo
     ? Object.entries(memo.skills ?? {}).map(([key, s]) => ({
-        id: String(s.id ?? key), name: s.name, type_name: s.type_name, tag: s.tag, desc: s.desc,
+        id: String(s.id ?? key), name: s.name, type_name: s.type_name, desc: s.desc,
       }))
     : []
   return {
@@ -230,8 +229,8 @@ function matchStatus(wikiName: string, src: string, ev: BattleEv): { static: boo
 
 /** wiki skills that are pure out-of-combat / field mechanics — audit N/A */
 function isTech(s: WikiSkill): boolean {
-  // Technique proper carries type_name, its out-of-combat field attack only the MazeAttack tag
-  return s.type_name === 'Technique' || s.tag === 'MazeAttack'
+  // Technique proper carries type_name; its out-of-combat field attack has none at all
+  return s.type_name === 'Technique' || !s.type_name
 }
 
 function report(kid: string, w: WikiChar, st: KitStatic): string[] {
@@ -254,7 +253,6 @@ function report(kid: string, w: WikiChar, st: KitStatic): string[] {
     }
     const ms = matchStatus(s.name, src, e6)
     const line = `  ${s.type_name || '?'}\t"${s.name}"\tstatic:${ms.static ? 'Y' : 'N'}`
-      + (s.tag ? `\ttag=${s.tag}` : '')
       + (ms.battle ? `\tbattle:${ms.battle}` : '')
     out.push(line)
   }
