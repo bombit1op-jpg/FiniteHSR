@@ -1,6 +1,6 @@
 import type { AbilityType, Elem, Unit } from '../entities/Unit'
 import type { SimApi } from '../kit'
-import { enemyAtLevel } from '../endgame'
+import { enemyAtLevel } from './level'
 import { gloryStacks } from '../combat/Glory'
 
 /** §57 — optional per-enemy reaction hooks, attached to an `EnemyBehavior`.

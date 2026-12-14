@@ -1,21 +1,27 @@
 import { initShell, setRouteEnter } from './ui/shell'
-import { initPartyPanel } from './ui/partyPanel'
-import { initSimulationPanel } from './ui/simulationPanel'
 import { PartyStore } from './ui/partyStore'
 
 /**
  * App entry: Party Setup and Simulation tabs are wired. Both share a single PartyStore instance.
+ *
+ * The panels are route chunks: the Simulation bundle carries the endgame archive, and the Party
+ * bundle carries the kit/gear tables. Keeping them out of the entry chunk makes the first paint
+ * independent of whichever tab is not open.
  */
 const sharedStore = new PartyStore()
 
 setRouteEnter('team', () => {
-  const root = document.getElementById('partyRoot')
-  if (root) initPartyPanel(root, sharedStore)
+  void import('./ui/partyPanel').then(({ initPartyPanel }) => {
+    const root = document.getElementById('partyRoot')
+    if (root) initPartyPanel(root, sharedStore)
+  })
 })
 
 setRouteEnter('simulation', () => {
-  const root = document.getElementById('simulationRoot')
-  if (root) initSimulationPanel(root, sharedStore)
+  void import('./ui/simulationPanel').then(({ initSimulationPanel }) => {
+    const root = document.getElementById('simulationRoot')
+    if (root) initSimulationPanel(root, sharedStore)
+  })
 })
 
 initShell()

@@ -5,7 +5,7 @@ import { counterFiredSeq, enterEnemyCounter, enemyCounterOf, markCounterFired, r
 import { ENEMY_BARRIER_BUFF_ID, enemyDefenseOf } from './defense'
 import { debuffResMult, effectHitRateOf, effectResOf, type DebuffCategory } from '../combat/StatResolver'
 import { applyAlienDream } from '../effects/AlienDream'
-import { enemyAtLevel } from '../endgame'
+import { enemyAtLevel } from './level'
 
 /** §53 — an enemy ability is a declared list of effects, not a bespoke action method.
  *
