@@ -2036,6 +2036,10 @@
     "name": "Collapsing Sky"
    },
    {
+    "file": "lightcones/Colors for Tomorrow.png",
+    "name": "Colors for Tomorrow"
+   },
+   {
     "file": "lightcones/Concert for Two.png",
     "name": "Concert for Two"
    },
@@ -2312,6 +2316,10 @@
     "name": "Ninjutsu Inscription- Dazzling Evilbreaker"
    },
    {
+    "file": "lightcones/No Shifts on Rainy Days.png",
+    "name": "No Shifts on Rainy Days"
+   },
+   {
     "file": "lightcones/Nowhere to Run.png",
     "name": "Nowhere to Run"
    },
@@ -2412,6 +2420,10 @@
     "name": "See You at the End"
    },
    {
+    "file": "lightcones/See You at the World's End!.png",
+    "name": "See You at the World's End!"
+   },
+   {
     "file": "lightcones/Shadowburn.png",
     "name": "Shadowburn"
    },
@@ -2430,6 +2442,10 @@
    {
     "file": "lightcones/She Already Shut Her Eyes.png",
     "name": "She Already Shut Her Eyes"
+   },
+   {
+    "file": "lightcones/Shine Bright Like Her.png",
+    "name": "Shine Bright Like Her"
    },
    {
     "file": "lightcones/Sleep Like the Dead.png",
@@ -2572,6 +2588,10 @@
     "name": "Unto Tomorrow's Morrow"
    },
    {
+    "file": "lightcones/Upon the First Echo of Aha.png",
+    "name": "Upon the First Echo of \"Aha\""
+   },
+   {
     "file": "lightcones/Victory In a Blink.png",
     "name": "Victory In a Blink"
    },
@@ -2622,26 +2642,6 @@
    {
     "file": "lightcones/Yet Hope Is Priceless.png",
     "name": "Yet Hope Is Priceless"
-   },
-   {
-    "file": "lightcones/See You at the World's End!.png",
-    "name": "See You at the World's End!"
-   },
-   {
-    "file": "lightcones/Colors for Tomorrow.png",
-    "name": "Colors for Tomorrow"
-   },
-   {
-    "file": "lightcones/Upon the First Echo of Aha.png",
-    "name": "Upon the First Echo of \"Aha\""
-   },
-   {
-    "file": "lightcones/No Shifts on Rainy Days.webp",
-    "name": "No Shifts on Rainy Days"
-   },
-   {
-    "file": "lightcones/Shine Bright Like Her.webp",
-    "name": "Shine Bright Like Her"
    }
   ]
  },
@@ -8925,244 +8925,8 @@
  },
  "abilities": {
   "label": "Иконки навыков",
-  "count": 453,
+  "count": 600,
   "icons": [
-   {
-    "file": "abilities/Ack! Look at This Mess!.png",
-    "name": "Ack! Look at This Mess!"
-   },
-   {
-    "file": "abilities/Anticipator.png",
-    "name": "Anticipator"
-   },
-   {
-    "file": "abilities/At Ocean's Abode.png",
-    "name": "At Ocean's Abode"
-   },
-   {
-    "file": "abilities/Blazing Welcome.png",
-    "name": "Blazing Welcome"
-   },
-   {
-    "file": "abilities/Bliss of Otherworld's Embrace.png",
-    "name": "Bliss of Otherworld's Embrace"
-   },
-   {
-    "file": "abilities/Chrysalid Pyronexus.png",
-    "name": "Chrysalid Pyronexus"
-   },
-   {
-    "file": "abilities/Combat Redeployment.png",
-    "name": "Combat Redeployment"
-   },
-   {
-    "file": "abilities/Dance, Destined Weaveress.png",
-    "name": "Dance, Destined Weaveress"
-   },
-   {
-    "file": "abilities/Daunting Smite.png",
-    "name": "Daunting Smite"
-   },
-   {
-    "file": "abilities/Death Wish.png",
-    "name": "Death Wish"
-   },
-   {
-    "file": "abilities/Fate- Divine Vessel.png",
-    "name": "Fate- Divine Vessel"
-   },
-   {
-    "file": "abilities/Foundation Stardeath Verdict.png",
-    "name": "Foundation Stardeath Verdict"
-   },
-   {
-    "file": "abilities/Foundation- Stardeath Verdict.png",
-    "name": "Foundation- Stardeath Verdict"
-   },
-   {
-    "file": "abilities/Freezing Beauty.png",
-    "name": "Freezing Beauty"
-   },
-   {
-    "file": "abilities/Frostbite.png",
-    "name": "Frostbite"
-   },
-   {
-    "file": "abilities/Gentle but Cruel.png",
-    "name": "Gentle but Cruel"
-   },
-   {
-    "file": "abilities/Glacial Cascade.png",
-    "name": "Glacial Cascade"
-   },
-   {
-    "file": "abilities/Good Night, Belobog.png",
-    "name": "Good Night, Belobog"
-   },
-   {
-    "file": "abilities/Gravitational Imprisonment.png",
-    "name": "Gravitational Imprisonment"
-   },
-   {
-    "file": "abilities/G—Gonna Be Late!.png",
-    "name": "G—Gonna Be Late!"
-   },
-   {
-    "file": "abilities/Hearts Gather as One.png",
-    "name": "Hearts Gather as One"
-   },
-   {
-    "file": "abilities/Hey! Remember Hook- (Blast).png",
-    "name": "Hey! Remember Hook- (Blast)"
-   },
-   {
-    "file": "abilities/Hey! Remember Hook- (Single Target).png",
-    "name": "Hey! Remember Hook- (Single Target)"
-   },
-   {
-    "file": "abilities/Hey! Remember Hook-.png",
-    "name": "Hey! Remember Hook-"
-   },
-   {
-    "file": "abilities/I Carry, We Win.png",
-    "name": "I Carry, We Win"
-   },
-   {
-    "file": "abilities/Lacerating Fist.png",
-    "name": "Lacerating Fist"
-   },
-   {
-    "file": "abilities/Lightning Flash.png",
-    "name": "Lightning Flash"
-   },
-   {
-    "file": "abilities/Loom of Fate's Caprice.png",
-    "name": "Loom of Fate's Caprice"
-   },
-   {
-    "file": "abilities/May the Trailblaze Fly You Starward.png",
-    "name": "May the Trailblaze Fly You Starward"
-   },
-   {
-    "file": "abilities/McAwolfee 999.png",
-    "name": "McAwolfee 999"
-   },
-   {
-    "file": "abilities/Mercy Is Not Forgiveness.png",
-    "name": "Mercy Is Not Forgiveness"
-   },
-   {
-    "file": "abilities/Mistdance Manifest.png",
-    "name": "Mistdance Manifest"
-   },
-   {
-    "file": "abilities/Night, Trailing, In Step.png",
-    "name": "Night, Trailing, In Step"
-   },
-   {
-    "file": "abilities/O Wakeful World, Goodnight.png",
-    "name": "O Wakeful World, Goodnight"
-   },
-   {
-    "file": "abilities/Ode to Strife.png",
-    "name": "Ode to Strife"
-   },
-   {
-    "file": "abilities/Of Virtue, Forms Unfold.png",
-    "name": "Of Virtue, Forms Unfold"
-   },
-   {
-    "file": "abilities/One With the Sword.png",
-    "name": "One With the Sword"
-   },
-   {
-    "file": "abilities/Pawn's Promotion.png",
-    "name": "Pawn's Promotion"
-   },
-   {
-    "file": "abilities/Possession Ethereal Metaflow.png",
-    "name": "Possession Ethereal Metaflow"
-   },
-   {
-    "file": "abilities/Possession- Ethereal Metaflow.png",
-    "name": "Possession- Ethereal Metaflow"
-   },
-   {
-    "file": "abilities/Pyric Corpus.png",
-    "name": "Pyric Corpus"
-   },
-   {
-    "file": "abilities/Quartet Finesse, Octave Finery.png",
-    "name": "Quartet Finesse, Octave Finery"
-   },
-   {
-    "file": "abilities/Shine of Truth.png",
-    "name": "Shine of Truth"
-   },
-   {
-    "file": "abilities/Shot Loaded Right.png",
-    "name": "Shot Loaded Right"
-   },
-   {
-    "file": "abilities/Sirenic Serenade.png",
-    "name": "Sirenic Serenade"
-   },
-   {
-    "file": "abilities/Snowfield First Aid.png",
-    "name": "Snowfield First Aid"
-   },
-   {
-    "file": "abilities/Solitude, Drifting, In Murk.png",
-    "name": "Solitude, Drifting, In Murk"
-   },
-   {
-    "file": "abilities/Synthetic Black Hole.png",
-    "name": "Synthetic Black Hole"
-   },
-   {
-    "file": "abilities/Take Sky in Hand.png",
-    "name": "Take Sky in Hand"
-   },
-   {
-    "file": "abilities/Talisman Protection.png",
-    "name": "Talisman Protection"
-   },
-   {
-    "file": "abilities/Talisman- Protection.png",
-    "name": "Talisman- Protection"
-   },
-   {
-    "file": "abilities/This Ode, to All Lives.png",
-    "name": "This Ode, to All Lives"
-   },
-   {
-    "file": "abilities/Together, We Script Tomorrow!.png",
-    "name": "Together, We Script Tomorrow!"
-   },
-   {
-    "file": "abilities/Twilight Trill.png",
-    "name": "Twilight Trill"
-   },
-   {
-    "file": "abilities/Vox Harmonique, Opus Cosmique.png",
-    "name": "Vox Harmonique, Opus Cosmique"
-   },
-   {
-    "file": "abilities/Waiting, In Every Past.png",
-    "name": "Waiting, In Every Past"
-   },
-   {
-    "file": "abilities/Windtorn Dagger.png",
-    "name": "Windtorn Dagger"
-   },
-   {
-    "file": "abilities/Wings Heed No Borders.png",
-    "name": "Wings Heed No Borders"
-   },
-   {
-    "file": "abilities/With Me, This Night.png",
-    "name": "With Me, This Night"
-   },
    {
     "file": "abilities/_Amuse Me to the Fullest_.png",
     "name": "\"Amuse Me to the Fullest\""
@@ -9170,6 +8934,34 @@
    {
     "file": "abilities/_I Grant You Permission To Strike_.png",
     "name": "\"I Grant You Permission To Strike\""
+   },
+   {
+    "file": "abilities/3-9× Smile.png",
+    "name": "3-9× Smile"
+   },
+   {
+    "file": "abilities/unbreakAn Gal Taunbreak unbreakKi Gal Šèunbreak.png",
+    "name": "<unbreak>An Gal Ta</unbreak> <unbreak>Ki Gal Šè</unbreak>"
+   },
+   {
+    "file": "abilities/unbreakDash In,unbreak unbreakGash Outunbreak.png",
+    "name": "<unbreak>Dash In,</unbreak> <unbreak>Gash Out</unbreak>"
+   },
+   {
+    "file": "abilities/unbreakIt's Magic,unbreak unbreakI Added Some Magicunbreak.png",
+    "name": "<unbreak>It's Magic,</unbreak> <unbreak>I Added Some Magic</unbreak>"
+   },
+   {
+    "file": "abilities/unbreakMarch 7th,unbreak unbreakthe Apex Heroineunbreak.png",
+    "name": "<unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak>"
+   },
+   {
+    "file": "abilities/unbreakReunion atunbreak unbreakFirst Sightunbreak.png",
+    "name": "<unbreak>Reunion at</unbreak> <unbreak>First Sight</unbreak>"
+   },
+   {
+    "file": "abilities/unbreakTold Ya!unbreak unbreakMagic Happensunbreak.png",
+    "name": "<unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak>"
    },
    {
     "file": "abilities/A Body Brewed by Tears.png",
@@ -9196,12 +8988,24 @@
     "name": "A Scoop of Moon"
    },
    {
+    "file": "abilities/A Small Price for Victory.png",
+    "name": "A Small Price for Victory"
+   },
+   {
     "file": "abilities/A Tempered Blade Severs Souls.png",
     "name": "A Tempered Blade Severs Souls"
    },
    {
     "file": "abilities/A Warble of Wings.png",
     "name": "A Warble of Wings"
+   },
+   {
+    "file": "abilities/ABRACADABRA!.png",
+    "name": "ABRACADABRA!"
+   },
+   {
+    "file": "abilities/Ack! Look at This Mess!.png",
+    "name": "Ack! Look at This Mess!"
    },
    {
     "file": "abilities/Acquisition Surety.png",
@@ -9214,6 +9018,10 @@
    {
     "file": "abilities/Aeolian Mode_ Echoes in Still Waters.png",
     "name": "Aeolian Mode: Echoes in Still Waters"
+   },
+   {
+    "file": "abilities/Aha! Let There Be Laughter.png",
+    "name": "Aha! Let There Be Laughter"
    },
    {
     "file": "abilities/All In! To Summer's Blaze.png",
@@ -9248,8 +9056,16 @@
     "name": "An Gal Ta Ki Gal Šè"
    },
    {
+    "file": "abilities/An Overture in Reverie.png",
+    "name": "An Overture in Reverie"
+   },
+   {
     "file": "abilities/Ante Up, the Abyss Answers.png",
     "name": "Ante Up, the Abyss Answers"
+   },
+   {
+    "file": "abilities/Anticipator.png",
+    "name": "Anticipator"
    },
    {
     "file": "abilities/Appraise Soul's Ground.png",
@@ -9260,6 +9076,10 @@
     "name": "Arrowslinger"
    },
    {
+    "file": "abilities/Artisan Elixir.png",
+    "name": "Artisan Elixir"
+   },
+   {
     "file": "abilities/Ascend That Rhapsody in Blue.png",
     "name": "Ascend That Rhapsody in Blue"
    },
@@ -9268,12 +9088,20 @@
     "name": "Astral Blessing"
    },
    {
+    "file": "abilities/Astral Encore.png",
+    "name": "Astral Encore"
+   },
+   {
     "file": "abilities/Astride Summer's Nightwind.png",
     "name": "Astride Summer's Nightwind"
    },
    {
     "file": "abilities/Astrometry.png",
     "name": "Astrometry"
+   },
+   {
+    "file": "abilities/At Ocean's Abode.png",
+    "name": "At Ocean's Abode"
    },
    {
     "file": "abilities/Atop Rainleaf Hangs Oneness.png",
@@ -9300,6 +9128,10 @@
     "name": "Bajiquan"
    },
    {
+    "file": "abilities/Banner of Command.png",
+    "name": "Banner of Command"
+   },
+   {
     "file": "abilities/Banner_ Stormcaller.png",
     "name": "Banner: Stormcaller"
    },
@@ -9308,8 +9140,16 @@
     "name": "Banquet: Insatiable Appetite"
    },
    {
+    "file": "abilities/Bated Wings.png",
+    "name": "Bated Wings"
+   },
+   {
     "file": "abilities/Because We're Family.png",
     "name": "Because We're Family"
+   },
+   {
+    "file": "abilities/Beginning of the End.png",
+    "name": "Beginning of the End"
    },
    {
     "file": "abilities/Behind the Kindness.png",
@@ -9320,6 +9160,10 @@
     "name": "Behold Wherever Light Unfolds"
    },
    {
+    "file": "abilities/Behold, the King of Knights.png",
+    "name": "Behold, the King of Knights"
+   },
+   {
     "file": "abilities/Beneficent Lotus.png",
     "name": "Beneficent Lotus"
    },
@@ -9328,16 +9172,40 @@
     "name": "Benison of Paper and Rites"
    },
    {
+    "file": "abilities/Better Call Bangboo.png",
+    "name": "Better Call Bangboo"
+   },
+   {
     "file": "abilities/Big Brain Energy.png",
     "name": "Big Brain Energy"
+   },
+   {
+    "file": "abilities/Big Flipping Sword.png",
+    "name": "Big Flipping Sword"
+   },
+   {
+    "file": "abilities/Blade's Reach Spares None.png",
+    "name": "Blade's Reach Spares None"
    },
    {
     "file": "abilities/Bladeborne Quake.png",
     "name": "Bladeborne Quake"
    },
    {
+    "file": "abilities/Blazing Welcome.png",
+    "name": "Blazing Welcome"
+   },
+   {
     "file": "abilities/Bleak Breeds Bliss.png",
     "name": "Bleak Breeds Bliss"
+   },
+   {
+    "file": "abilities/Bliss of Otherworld's Embrace.png",
+    "name": "Bliss of Otherworld's Embrace"
+   },
+   {
+    "file": "abilities/Blizzard du Jour.png",
+    "name": "Blizzard du Jour"
    },
    {
     "file": "abilities/Blood for Blood.png",
@@ -9364,8 +9232,20 @@
     "name": "Boltsunder"
    },
    {
+    "file": "abilities/Boltsunder Blitz.png",
+    "name": "Boltsunder Blitz"
+   },
+   {
+    "file": "abilities/Boneclaw, Doomdrake's Embrace.png",
+    "name": "Boneclaw, Doomdrake's Embrace"
+   },
+   {
     "file": "abilities/Bonus Stage_ αWolf Instant.png",
     "name": "Bonus Stage: αWolf Instant"
+   },
+   {
+    "file": "abilities/Boom! unbreakHere Comes the Fire!unbreak.png",
+    "name": "Boom! <unbreak>Here Comes the Fire!</unbreak>"
    },
    {
     "file": "abilities/Boom! Here Comes the Fire!.png",
@@ -9384,6 +9264,10 @@
     "name": "Brushstroke: Imagenate the Starry Night"
    },
    {
+    "file": "abilities/Brushstroke Render the Great Wave.png",
+    "name": "Brushstroke: Render the Great Wave"
+   },
+   {
     "file": "abilities/Brushstroke_ Trace the Severed Stream.png",
     "name": "Brushstroke: Trace the Severed Stream"
    },
@@ -9396,8 +9280,20 @@
     "name": "Butterfly Flurry"
    },
    {
+    "file": "abilities/Cadenza Cascade.png",
+    "name": "Cadenza Cascade"
+   },
+   {
+    "file": "abilities/Cage of Broken Lance.png",
+    "name": "Cage of Broken Lance"
+   },
+   {
     "file": "abilities/Caladbolg II_ Fake Spiral Sword.png",
     "name": "Caladbolg II: Fake Spiral Sword"
+   },
+   {
+    "file": "abilities/Calamity Soulscorch Edict.png",
+    "name": "Calamity: Soulscorch Edict"
    },
    {
     "file": "abilities/Caressing Moonlight.png",
@@ -9432,6 +9328,18 @@
     "name": "Chirrup Quartet"
    },
    {
+    "file": "abilities/Chocolate Energy Bar.png",
+    "name": "Chocolate Energy Bar"
+   },
+   {
+    "file": "abilities/Chrysalid Pyronexus.png",
+    "name": "Chrysalid Pyronexus"
+   },
+   {
+    "file": "abilities/Clairvoyance.png",
+    "name": "Clairvoyance"
+   },
+   {
     "file": "abilities/Claw Splits the Veil.png",
     "name": "Claw Splits the Veil"
    },
@@ -9442,6 +9350,10 @@
    {
     "file": "abilities/Cloudfencer Art_ Starshine.png",
     "name": "Cloudfencer Art: Starshine"
+   },
+   {
+    "file": "abilities/Cloudfencer Art Warcry.png",
+    "name": "Cloudfencer Art: Warcry"
    },
    {
     "file": "abilities/Cloudlancer Art_ North Wind.png",
@@ -9456,6 +9368,30 @@
     "name": "Cogito, Ergo Sum"
    },
    {
+    "file": "abilities/Combat Redeployment.png",
+    "name": "Combat Redeployment"
+   },
+   {
+    "file": "abilities/Companion Protocol Decimation.png",
+    "name": "Companion Protocol: Decimation"
+   },
+   {
+    "file": "abilities/Companion Protocol Verdict.png",
+    "name": "Companion Protocol: Verdict"
+   },
+   {
+    "file": "abilities/Comradery.png",
+    "name": "Comradery"
+   },
+   {
+    "file": "abilities/Content Monetization.png",
+    "name": "Content Monetization"
+   },
+   {
+    "file": "abilities/Conversion Charge.png",
+    "name": "Conversion Charge"
+   },
+   {
     "file": "abilities/Corkage Fee.png",
     "name": "Corkage Fee"
    },
@@ -9468,12 +9404,24 @@
     "name": "Coup de Grâce"
    },
    {
+    "file": "abilities/Creation Bloodthorn Ferry.png",
+    "name": "Creation: Bloodthorn Ferry"
+   },
+   {
     "file": "abilities/Crescent Transmigration.png",
     "name": "Crescent Transmigration"
    },
    {
     "file": "abilities/Cycle of Life.png",
     "name": "Cycle of Life"
+   },
+   {
+    "file": "abilities/Dance, unbreakDestined Weaveressunbreak.png",
+    "name": "Dance, <unbreak>Destined Weaveress</unbreak>"
+   },
+   {
+    "file": "abilities/Dance, Destined Weaveress.png",
+    "name": "Dance, Destined Weaveress"
    },
    {
     "file": "abilities/Dancing Blade.png",
@@ -9492,8 +9440,16 @@
     "name": "Data Collecting"
    },
    {
+    "file": "abilities/Daunting Smite.png",
+    "name": "Daunting Smite"
+   },
+   {
     "file": "abilities/Day Gently Slips.png",
     "name": "Day Gently Slips"
+   },
+   {
+    "file": "abilities/Day So Right, Life So Fine!.png",
+    "name": "Day So Right, Life So Fine!"
    },
    {
     "file": "abilities/Dazzling Blades.png",
@@ -9506,6 +9462,10 @@
    {
     "file": "abilities/Death Sentence.png",
     "name": "Death Sentence"
+   },
+   {
+    "file": "abilities/Death Wish.png",
+    "name": "Death Wish"
    },
    {
     "file": "abilities/Deaths are Legion, Regrets are None.png",
@@ -9526,6 +9486,10 @@
    {
     "file": "abilities/Desolation Across Palms.png",
     "name": "Desolation Across Palms"
+   },
+   {
+    "file": "abilities/Devour O Loathsome Hand.png",
+    "name": "Devour: O Loathsome Hand"
    },
    {
     "file": "abilities/Diagnostic Kick.png",
@@ -9558,6 +9522,10 @@
    {
     "file": "abilities/Divine Castigation.png",
     "name": "Divine Castigation"
+   },
+   {
+    "file": "abilities/Divine Spear.png",
+    "name": "Divine Spear"
    },
    {
     "file": "abilities/Diving Kestrel.png",
@@ -9596,6 +9564,10 @@
     "name": "Earthbind, Etherbreak"
    },
    {
+    "file": "abilities/Earthrend.png",
+    "name": "Earthrend"
+   },
+   {
     "file": "abilities/Edge of the Void.png",
     "name": "Edge of the Void"
    },
@@ -9604,8 +9576,20 @@
     "name": "Emboldening Salvo"
    },
    {
+    "file": "abilities/End.png",
+    "name": "End"
+   },
+   {
     "file": "abilities/Enduring Bulwark.png",
     "name": "Enduring Bulwark"
+   },
+   {
+    "file": "abilities/Engagement Farming.png",
+    "name": "Engagement Farming"
+   },
+   {
+    "file": "abilities/Enkidu.png",
+    "name": "Enkidu"
    },
    {
     "file": "abilities/Enkindle the First Lodestar.png",
@@ -9628,8 +9612,40 @@
     "name": "Excalibur"
    },
    {
+    "file": "abilities/Explicit Subsidy.png",
+    "name": "Explicit Subsidy"
+   },
+   {
     "file": "abilities/E—Excuse Me, Please!.png",
     "name": "E—Excuse Me, Please!"
+   },
+   {
+    "file": "abilities/Faces of Elation ★ Ex Nihilo.png",
+    "name": "Faces of Elation ★ Ex Nihilo"
+   },
+   {
+    "file": "abilities/Faces of Elation ★ Hat Trick.png",
+    "name": "Faces of Elation ★ Hat Trick"
+   },
+   {
+    "file": "abilities/Faces of Elation ★ Holographic Mirage.png",
+    "name": "Faces of Elation ★ Holographic Mirage"
+   },
+   {
+    "file": "abilities/Faces of Elation ★ Leaping Off the Page.png",
+    "name": "Faces of Elation ★ Leaping Off the Page"
+   },
+   {
+    "file": "abilities/Faces of Elation ★ Mind Reading.png",
+    "name": "Faces of Elation ★ Mind Reading"
+   },
+   {
+    "file": "abilities/Faces of Elation ★ Pages to Petals.png",
+    "name": "Faces of Elation ★ Pages to Petals"
+   },
+   {
+    "file": "abilities/Faces of Elation ★ Three-Card Monte.png",
+    "name": "Faces of Elation ★ Three-Card Monte"
    },
    {
     "file": "abilities/Fang of Flare Flaying.png",
@@ -9644,6 +9660,18 @@
     "name": "Farewell Hit"
    },
    {
+    "file": "abilities/Fate- Divine Vessel.png",
+    "name": "Fate- Divine Vessel"
+   },
+   {
+    "file": "abilities/Fate Divine Vessel.png",
+    "name": "Fate: Divine Vessel"
+   },
+   {
+    "file": "abilities/Feast in One Go.png",
+    "name": "Feast in One Go"
+   },
+   {
     "file": "abilities/Felicitous Thunderleap.png",
     "name": "Felicitous Thunderleap"
    },
@@ -9652,12 +9680,28 @@
     "name": "Fiddle... Fissured Memory"
    },
    {
+    "file": "abilities/Fiend Impeachment of Evil.png",
+    "name": "Fiend: Impeachment of Evil"
+   },
+   {
+    "file": "abilities/Fiery Caress.png",
+    "name": "Fiery Caress"
+   },
+   {
+    "file": "abilities/Fiery Queller.png",
+    "name": "Fiery Queller"
+   },
+   {
     "file": "abilities/Fine, I'll Do It Myself.png",
     "name": "Fine, I'll Do It Myself"
    },
    {
     "file": "abilities/First Light Heals the World.png",
     "name": "First Light Heals the World"
+   },
+   {
+    "file": "abilities/First-Move Advantage.png",
+    "name": "First-Move Advantage"
    },
    {
     "file": "abilities/Fist of Conviction.png",
@@ -9700,6 +9744,10 @@
     "name": "For In This Garden, Supreme Beauty Bestows"
    },
    {
+    "file": "abilities/Force Quit Program.png",
+    "name": "Force Quit Program"
+   },
+   {
     "file": "abilities/Forest of Swords.png",
     "name": "Forest of Swords"
    },
@@ -9712,12 +9760,28 @@
     "name": "Fortune Follows Where Virtue Spreads"
    },
    {
+    "file": "abilities/Foundation Stardeath Verdict.png",
+    "name": "Foundation Stardeath Verdict"
+   },
+   {
+    "file": "abilities/Foundation- Stardeath Verdict.png",
+    "name": "Foundation- Stardeath Verdict"
+   },
+   {
+    "file": "abilities/Foundation Stardeath Verdict (alt).png",
+    "name": "Foundation: Stardeath Verdict"
+   },
+   {
     "file": "abilities/Fractal, Exiles Fallacy.png",
     "name": "Fractal, Exiles Fallacy"
    },
    {
     "file": "abilities/Freeform Tohsaka Style.png",
     "name": "Freeform Tohsaka Style"
+   },
+   {
+    "file": "abilities/Freezing Beauty.png",
+    "name": "Freezing Beauty"
    },
    {
     "file": "abilities/Frenzied Punishment.png",
@@ -9732,6 +9796,10 @@
     "name": "Frigid Cold Arrow"
    },
    {
+    "file": "abilities/From Façade to Vérité.png",
+    "name": "From Façade to Vérité"
+   },
+   {
     "file": "abilities/Frost Shot.png",
     "name": "Frost Shot"
    },
@@ -9740,8 +9808,20 @@
     "name": "Frost Thorn"
    },
    {
+    "file": "abilities/Frostbite.png",
+    "name": "Frostbite"
+   },
+   {
+    "file": "abilities/Fulgurant Leap.png",
+    "name": "Fulgurant Leap"
+   },
+   {
     "file": "abilities/Full-on Aerial Dance.png",
     "name": "Full-on Aerial Dance"
+   },
+   {
+    "file": "abilities/Funky Munch Bean.png",
+    "name": "Funky Munch Bean"
    },
    {
     "file": "abilities/Fyrefly Type-IV_ Complete Combustion.png",
@@ -9764,6 +9844,10 @@
     "name": "Galvanic Chords"
    },
    {
+    "file": "abilities/Game Solitaire.png",
+    "name": "Game Solitaire"
+   },
+   {
     "file": "abilities/Gate of Babylon.png",
     "name": "Gate of Babylon"
    },
@@ -9772,12 +9856,24 @@
     "name": "Gem Magecraft"
    },
    {
+    "file": "abilities/Gentle Breeze.png",
+    "name": "Gentle Breeze"
+   },
+   {
+    "file": "abilities/Gentle but Cruel.png",
+    "name": "Gentle but Cruel"
+   },
+   {
     "file": "abilities/Gift of Rebirth.png",
     "name": "Gift of Rebirth"
    },
    {
     "file": "abilities/Girl Power.png",
     "name": "Girl Power"
+   },
+   {
+    "file": "abilities/Glacial Cascade.png",
+    "name": "Glacial Cascade"
    },
    {
     "file": "abilities/Gleaming Admonition.png",
@@ -9796,12 +9892,24 @@
     "name": "God Mode: ON!"
    },
    {
+    "file": "abilities/Godslayer Be God.png",
+    "name": "Godslayer Be God"
+   },
+   {
+    "file": "abilities/Good Night, Belobog.png",
+    "name": "Good Night, Belobog"
+   },
+   {
     "file": "abilities/Gourdful of Elixir.png",
     "name": "Gourdful of Elixir"
    },
    {
     "file": "abilities/Grand Slam, Crest That High Tide.png",
     "name": "Grand Slam, Crest That High Tide"
+   },
+   {
+    "file": "abilities/Gravitational Imprisonment.png",
+    "name": "Gravitational Imprisonment"
    },
    {
     "file": "abilities/Gravity Suppression.png",
@@ -9814,6 +9922,10 @@
    {
     "file": "abilities/Guess Who Lives Here.png",
     "name": "Guess Who Lives Here"
+   },
+   {
+    "file": "abilities/G—Gonna Be Late!.png",
+    "name": "G—Gonna Be Late!"
    },
    {
     "file": "abilities/Ha! Oil to the Flames!.png",
@@ -9844,6 +9956,14 @@
     "name": "Heart Afire"
    },
    {
+    "file": "abilities/Hearts Gather as One.png",
+    "name": "Hearts Gather as One"
+   },
+   {
+    "file": "abilities/Heaven-Quelling Prismadrakon.png",
+    "name": "Heaven-Quelling Prismadrakon"
+   },
+   {
     "file": "abilities/Heavenly Flare.png",
     "name": "Heavenly Flare"
    },
@@ -9864,12 +9984,28 @@
     "name": "Hexagram of Feathered Fortune"
    },
    {
+    "file": "abilities/Hey! Remember Hook-.png",
+    "name": "Hey! Remember Hook-"
+   },
+   {
+    "file": "abilities/Hey! Remember Hook- (Blast).png",
+    "name": "Hey! Remember Hook- (Blast)"
+   },
+   {
+    "file": "abilities/Hey! Remember Hook- (Single Target).png",
+    "name": "Hey! Remember Hook- (Single Target)"
+   },
+   {
     "file": "abilities/Hey! Remember Hook_.png",
     "name": "Hey! Remember Hook?"
    },
    {
     "file": "abilities/Hey, Jackpot for the Taking.png",
     "name": "Hey, Jackpot for the Taking"
+   },
+   {
+    "file": "abilities/Honkai-DMG Demo.png",
+    "name": "Honkai-DMG Demo"
    },
    {
     "file": "abilities/Horological Escapement.png",
@@ -9888,8 +10024,20 @@
     "name": "Hyperluminal Particle Beam"
    },
    {
+    "file": "abilities/Hypnosis Research.png",
+    "name": "Hypnosis Research"
+   },
+   {
+    "file": "abilities/I Carry, We Win.png",
+    "name": "I Carry, We Win"
+   },
+   {
     "file": "abilities/I Choose You!.png",
     "name": "I Choose You!"
+   },
+   {
+    "file": "abilities/I Said _Elation,_ Did I Stutter_.png",
+    "name": "I Said \"Elation,\" Did I Stutter?"
    },
    {
     "file": "abilities/I Want to Help.png",
@@ -9900,8 +10048,20 @@
     "name": "Ice Crampon Technique"
    },
    {
+    "file": "abilities/Ice Sea Diving.png",
+    "name": "Ice Sea Diving"
+   },
+   {
     "file": "abilities/Ice-Breaking Light.png",
     "name": "Ice-Breaking Light"
+   },
+   {
+    "file": "abilities/If You're Happy and You Know It.png",
+    "name": "If You're Happy and You Know It"
+   },
+   {
+    "file": "abilities/Incomplete Combustion.png",
+    "name": "Incomplete Combustion"
    },
    {
     "file": "abilities/Iniquity Obliteration.png",
@@ -9920,6 +10080,10 @@
     "name": "Invisible Air: Barrier of the Wind King"
    },
    {
+    "file": "abilities/It Can Still Be Optimized.png",
+    "name": "It Can Still Be Optimized"
+   },
+   {
     "file": "abilities/It's Magic, I Added Some Magic.png",
     "name": "It's Magic, I Added Some Magic"
    },
@@ -9932,8 +10096,16 @@
     "name": "Justice, Hereby Blooms"
    },
    {
+    "file": "abilities/Kaboom Eggsplosion.png",
+    "name": "Kaboom Eggsplosion"
+   },
+   {
     "file": "abilities/Kanshou and Bakuya.png",
     "name": "Kanshou and Bakuya"
+   },
+   {
+    "file": "abilities/Karma Wind.png",
+    "name": "Karma Wind"
    },
    {
     "file": "abilities/Karmic Perpetuation.png",
@@ -9954,6 +10126,10 @@
    {
     "file": "abilities/Known by Stars, Shown by Hearts.png",
     "name": "Known by Stars, Shown by Hearts"
+   },
+   {
+    "file": "abilities/Lacerating Fist.png",
+    "name": "Lacerating Fist"
    },
    {
     "file": "abilities/Lament, Nethersea's Ripple.png",
@@ -9984,6 +10160,14 @@
     "name": "Let Thy Fortune Burst in Flames"
    },
    {
+    "file": "abilities/Let it Rain Cold On Thee.png",
+    "name": "Let it Rain Cold On Thee"
+   },
+   {
+    "file": "abilities/Let the Storm Rage On.png",
+    "name": "Let the Storm Rage On"
+   },
+   {
     "file": "abilities/Lick... Enkindled Betrayal.png",
     "name": "Lick... Enkindled Betrayal"
    },
@@ -9992,12 +10176,20 @@
     "name": "Lightbringer"
    },
    {
+    "file": "abilities/Lightning Flash.png",
+    "name": "Lightning Flash"
+   },
+   {
     "file": "abilities/Lightning Rush.png",
     "name": "Lightning Rush"
    },
    {
     "file": "abilities/Lo, Hope Takes Flight!.png",
     "name": "Lo, Hope Takes Flight!"
+   },
+   {
+    "file": "abilities/Loom of Fate's Caprice.png",
+    "name": "Loom of Fate's Caprice"
    },
    {
     "file": "abilities/Love Over the Rainbow.png",
@@ -10016,6 +10208,18 @@
     "name": "Maelstrom Rhapsody"
    },
    {
+    "file": "abilities/Make Some Noise.png",
+    "name": "Make Some Noise"
+   },
+   {
+    "file": "abilities/Make Waves in Still Waters.png",
+    "name": "Make Waves in Still Waters"
+   },
+   {
+    "file": "abilities/Manifesto of Purest Virtue.png",
+    "name": "Manifesto of Purest Virtue"
+   },
+   {
     "file": "abilities/Mara-Sunder Awl.png",
     "name": "Mara-Sunder Awl"
    },
@@ -10032,8 +10236,32 @@
     "name": "Master, It's Tea Time!"
    },
    {
+    "file": "abilities/May the Trailblaze Fly You Starward.png",
+    "name": "May the Trailblaze Fly You Starward"
+   },
+   {
+    "file": "abilities/McAwolfee 999.png",
+    "name": "McAwolfee 999"
+   },
+   {
+    "file": "abilities/Mercy Is Not Forgiveness.png",
+    "name": "Mercy Is Not Forgiveness"
+   },
+   {
+    "file": "abilities/Mercy of a Fool.png",
+    "name": "Mercy of a Fool"
+   },
+   {
+    "file": "abilities/Merit Bestowed in My Garden.png",
+    "name": "Merit Bestowed in \"My\" Garden"
+   },
+   {
     "file": "abilities/Meteor Storm.png",
     "name": "Meteor Storm"
+   },
+   {
+    "file": "abilities/Meteoric Sunder.png",
+    "name": "Meteoric Sunder"
    },
    {
     "file": "abilities/Midnight Tumult.png",
@@ -10048,8 +10276,24 @@
     "name": "Mind's Eye (True)"
    },
    {
+    "file": "abilities/Minuet Pianissimo.png",
+    "name": "Minuet Pianissimo"
+   },
+   {
     "file": "abilities/Minuet of Blooms and Plumes.png",
     "name": "Minuet of Blooms and Plumes"
+   },
+   {
+    "file": "abilities/Miracle Flash.png",
+    "name": "Miracle Flash"
+   },
+   {
+    "file": "abilities/Mistdance Manifest.png",
+    "name": "Mistdance Manifest"
+   },
+   {
+    "file": "abilities/Mold of Idolatry.png",
+    "name": "Mold of Idolatry"
    },
    {
     "file": "abilities/Molten Detonation.png",
@@ -10080,12 +10324,24 @@
     "name": "Nectar Blitz"
    },
    {
+    "file": "abilities/Netherworld Judgment.png",
+    "name": "Netherworld Judgment"
+   },
+   {
+    "file": "abilities/Night, Trailing, In Step.png",
+    "name": "Night, Trailing, In Step"
+   },
+   {
     "file": "abilities/Nindō Supreme_ Aishiteru.png",
     "name": "Nindō Supreme: Aishiteru"
    },
    {
     "file": "abilities/Ningu_ Demonbane Petalblade.png",
     "name": "Ningu: Demonbane Petalblade"
+   },
+   {
+    "file": "abilities/Ninja Dash By Leaps and Bounds.png",
+    "name": "Ninja Dash: By Leaps and Bounds"
    },
    {
     "file": "abilities/Ninja Strike_ Rooted Resolute.png",
@@ -10108,20 +10364,44 @@
     "name": "Novaburst"
    },
    {
+    "file": "abilities/O Wakeful World, Goodnight.png",
+    "name": "O Wakeful World, Goodnight"
+   },
+   {
     "file": "abilities/Octobolt Flash.png",
     "name": "Octobolt Flash"
+   },
+   {
+    "file": "abilities/Ode to unbreakCaress and Cicatrixunbreak.png",
+    "name": "Ode to <unbreak>Caress and Cicatrix</unbreak>"
    },
    {
     "file": "abilities/Ode to Caress and Cicatrix.png",
     "name": "Ode to Caress and Cicatrix"
    },
    {
+    "file": "abilities/Ode to Strife.png",
+    "name": "Ode to Strife"
+   },
+   {
     "file": "abilities/Of Fire and Far Faring.png",
     "name": "Of Fire and Far Faring"
    },
    {
+    "file": "abilities/Of Fortune Comes Fate.png",
+    "name": "Of Fortune Comes Fate"
+   },
+   {
+    "file": "abilities/Of Virtue, Forms Unfold.png",
+    "name": "Of Virtue, Forms Unfold"
+   },
+   {
     "file": "abilities/One Punch!.png",
     "name": "One Punch!"
+   },
+   {
+    "file": "abilities/One With the Sword.png",
+    "name": "One With the Sword"
    },
    {
     "file": "abilities/One-Time Offer.png",
@@ -10156,6 +10436,10 @@
     "name": "Overtone Hum: Chorus After Dark Tides"
    },
    {
+    "file": "abilities/Overture of Inebriation.png",
+    "name": "Overture of Inebriation"
+   },
+   {
     "file": "abilities/Pain and Anger.png",
     "name": "Pain and Anger"
    },
@@ -10172,24 +10456,64 @@
     "name": "PatrAeon Benefits"
    },
    {
+    "file": "abilities/Pawn's Promotion.png",
+    "name": "Pawn's Promotion"
+   },
+   {
+    "file": "abilities/Peace at West Wind's End.png",
+    "name": "Peace at West Wind's End"
+   },
+   {
     "file": "abilities/Percipience, Silent Dawn.png",
     "name": "Percipience, Silent Dawn"
+   },
+   {
+    "file": "abilities/Percipient Shine.png",
+    "name": "Percipient Shine"
    },
    {
     "file": "abilities/Perfect Pickoff.png",
     "name": "Perfect Pickoff"
    },
    {
+    "file": "abilities/Petalfall Floral Reminiscence.png",
+    "name": "Petalfall: Floral Reminiscence"
+   },
+   {
     "file": "abilities/Petals to Stream, Repose in Dream.png",
     "name": "Petals to Stream, Repose in Dream"
+   },
+   {
+    "file": "abilities/Phantom Illusion.png",
+    "name": "Phantom Illusion"
    },
    {
     "file": "abilities/Pinion's Aria.png",
     "name": "Pinion's Aria"
    },
    {
+    "file": "abilities/Pirouette Pianissimo.png",
+    "name": "Pirouette Pianissimo"
+   },
+   {
+    "file": "abilities/Play the Galaxy's Message.png",
+    "name": "Play the Galaxy's Message"
+   },
+   {
+    "file": "abilities/Possession Ethereal Metaflow.png",
+    "name": "Possession Ethereal Metaflow"
+   },
+   {
+    "file": "abilities/Possession- Ethereal Metaflow.png",
+    "name": "Possession- Ethereal Metaflow"
+   },
+   {
     "file": "abilities/Possession_ Ethereal Metaflow.png",
     "name": "Possession: Ethereal Metaflow"
+   },
+   {
+    "file": "abilities/Posterior Precedence.png",
+    "name": "Posterior Precedence"
    },
    {
     "file": "abilities/Prana Extirpated.png",
@@ -10200,16 +10524,44 @@
     "name": "Prayer of Abyss Flower"
    },
    {
+    "file": "abilities/Preemptive Strike.png",
+    "name": "Preemptive Strike"
+   },
+   {
+    "file": "abilities/Prism of the Pupil.png",
+    "name": "Prism of the Pupil"
+   },
+   {
     "file": "abilities/Pro-Gamer Move.png",
     "name": "Pro-Gamer Move"
+   },
+   {
+    "file": "abilities/Promise, unbreakNot Commandunbreak.png",
+    "name": "Promise, <unbreak>Not Command</unbreak>"
    },
    {
     "file": "abilities/Promise, Not Command.png",
     "name": "Promise, Not Command"
    },
    {
+    "file": "abilities/Puss in Boots.png",
+    "name": "Puss in Boots"
+   },
+   {
+    "file": "abilities/Pyric Corpus.png",
+    "name": "Pyric Corpus"
+   },
+   {
     "file": "abilities/Pyrograph Arcanum.png",
     "name": "Pyrograph Arcanum"
+   },
+   {
+    "file": "abilities/Quadrivalent Ascendance.png",
+    "name": "Quadrivalent Ascendance"
+   },
+   {
+    "file": "abilities/Quartet Finesse, Octave Finery.png",
+    "name": "Quartet Finesse, Octave Finery"
    },
    {
     "file": "abilities/RIP Home Run.png",
@@ -10220,12 +10572,20 @@
     "name": "Radiant Streak"
    },
    {
+    "file": "abilities/Rainblade.png",
+    "name": "Rainblade"
+   },
+   {
     "file": "abilities/Rainclouds, Time to Go!.png",
     "name": "Rainclouds, Time to Go!"
    },
    {
     "file": "abilities/Rancor_ Enmity Reprisal.png",
     "name": "Rancor: Enmity Reprisal"
+   },
+   {
+    "file": "abilities/Recast Masterwork in Nacre.png",
+    "name": "Recast Masterwork in Nacre"
    },
    {
     "file": "abilities/Red Herring.png",
@@ -10268,6 +10628,10 @@
     "name": "Rise, Exalted Renown"
    },
    {
+    "file": "abilities/Roaming Hunt.png",
+    "name": "Roaming Hunt"
+   },
+   {
     "file": "abilities/Roaring Thunderclap.png",
     "name": "Roaring Thunderclap"
    },
@@ -10294,6 +10658,14 @@
    {
     "file": "abilities/Sanction.png",
     "name": "Sanction"
+   },
+   {
+    "file": "abilities/Saunter in the Rain.png",
+    "name": "Saunter in the Rain"
+   },
+   {
+    "file": "abilities/Saw Teeth Trimming.png",
+    "name": "Saw Teeth Trimming"
    },
    {
     "file": "abilities/Sawblade Tuning.png",
@@ -10336,6 +10708,22 @@
     "name": "Sheathed Blade"
    },
    {
+    "file": "abilities/Shine for You in Every Hue.png",
+    "name": "Shine for You in Every Hue"
+   },
+   {
+    "file": "abilities/Shine of Truth.png",
+    "name": "Shine of Truth"
+   },
+   {
+    "file": "abilities/Shining Bright.png",
+    "name": "Shining Bright"
+   },
+   {
+    "file": "abilities/Shot Loaded Right.png",
+    "name": "Shot Loaded Right"
+   },
+   {
     "file": "abilities/Shuhu's Gift.png",
     "name": "Shuhu's Gift"
    },
@@ -10348,12 +10736,24 @@
     "name": "Silence, Wraithfly's Caress"
    },
    {
+    "file": "abilities/Silken Serenade.png",
+    "name": "Silken Serenade"
+   },
+   {
     "file": "abilities/Singing Among Clouds.png",
     "name": "Singing Among Clouds"
    },
    {
+    "file": "abilities/Sirenic Serenade.png",
+    "name": "Sirenic Serenade"
+   },
+   {
     "file": "abilities/Sizzlin' Tango.png",
     "name": "Sizzlin' Tango"
+   },
+   {
+    "file": "abilities/Skill Showcase.png",
+    "name": "Skill Showcase"
    },
    {
     "file": "abilities/Skullcrush Spurs.png",
@@ -10380,8 +10780,20 @@
     "name": "Smoke and Splendor"
    },
    {
+    "file": "abilities/Snowfield unbreakFirst Aidunbreak.png",
+    "name": "Snowfield <unbreak>First Aid</unbreak>"
+   },
+   {
+    "file": "abilities/Snowfield First Aid.png",
+    "name": "Snowfield First Aid"
+   },
+   {
     "file": "abilities/Solar Splendor Shines Upon All.png",
     "name": "Solar Splendor Shines Upon All"
+   },
+   {
+    "file": "abilities/Solitude, Drifting, In Murk.png",
+    "name": "Solitude, Drifting, In Murk"
    },
    {
     "file": "abilities/Somatotypical Helix.png",
@@ -10400,6 +10812,14 @@
     "name": "Spectrum Beam"
    },
    {
+    "file": "abilities/Spiritus Invocation.png",
+    "name": "Spiritus Invocation"
+   },
+   {
+    "file": "abilities/Splitting Spearhead.png",
+    "name": "Splitting Spearhead"
+   },
+   {
     "file": "abilities/Sprouting Life Sculpts Earth.png",
     "name": "Sprouting Life Sculpts Earth"
    },
@@ -10408,8 +10828,20 @@
     "name": "Standing Ovation"
    },
    {
+    "file": "abilities/Starcharter Cruise.png",
+    "name": "Starcharter Cruise"
+   },
+   {
     "file": "abilities/Stardust Ace.png",
     "name": "Stardust Ace"
+   },
+   {
+    "file": "abilities/Starfrost, Showtime!.png",
+    "name": "Starfrost, Showtime!"
+   },
+   {
+    "file": "abilities/Stormborn.png",
+    "name": "Stormborn"
    },
    {
     "file": "abilities/Straight Bet.png",
@@ -10428,8 +10860,16 @@
     "name": "String Sings Slow Swirls"
    },
    {
+    "file": "abilities/Stygian Resurge.png",
+    "name": "Stygian Resurge"
+   },
+   {
     "file": "abilities/Sublime Object.png",
     "name": "Sublime Object"
+   },
+   {
+    "file": "abilities/Summary Execution.png",
+    "name": "Summary Execution"
    },
    {
     "file": "abilities/Summer Strums the Soul.png",
@@ -10448,6 +10888,10 @@
     "name": "Svarog Watches Over You"
    },
    {
+    "file": "abilities/Swift Harvest.png",
+    "name": "Swift Harvest"
+   },
+   {
     "file": "abilities/Swing Dance Etiquette.png",
     "name": "Swing Dance Etiquette"
    },
@@ -10464,12 +10908,28 @@
     "name": "Syllogistic Paradox"
    },
    {
+    "file": "abilities/Synthetic Black Hole.png",
+    "name": "Synthetic Black Hole"
+   },
+   {
     "file": "abilities/System Warning.png",
     "name": "System Warning"
    },
    {
     "file": "abilities/Tail_ Spiritual Domination.png",
     "name": "Tail: Spiritual Domination"
+   },
+   {
+    "file": "abilities/Take Sky in Hand.png",
+    "name": "Take Sky in Hand"
+   },
+   {
+    "file": "abilities/Talisman Protection.png",
+    "name": "Talisman Protection"
+   },
+   {
+    "file": "abilities/Talisman- Protection.png",
+    "name": "Talisman- Protection"
    },
    {
     "file": "abilities/Talisman_ Protection.png",
@@ -10500,8 +10960,24 @@
     "name": "Tetrad Wisdom Reigns Thrice"
    },
    {
+    "file": "abilities/That Smile Hits Different.png",
+    "name": "That Smile Hits Different"
+   },
+   {
+    "file": "abilities/The unbreakBelobog Marchunbreak.png",
+    "name": "The <unbreak>Belobog March</unbreak>"
+   },
+   {
     "file": "abilities/The Belobog March.png",
     "name": "The Belobog March"
+   },
+   {
+    "file": "abilities/The Glorious Mysteries.png",
+    "name": "The Glorious Mysteries"
+   },
+   {
+    "file": "abilities/The Heart Makes the Finest Tomb.png",
+    "name": "The Heart Makes the Finest Tomb"
    },
    {
     "file": "abilities/The Hero with a Thousand Faces.png",
@@ -10512,8 +10988,16 @@
     "name": "The Hospitable Dolosian"
    },
    {
+    "file": "abilities/The One True Sword.png",
+    "name": "The One True Sword"
+   },
+   {
     "file": "abilities/The Power of Cuteness.png",
     "name": "The Power of Cuteness"
+   },
+   {
+    "file": "abilities/The Red or the Black.png",
+    "name": "The Red or the Black"
    },
    {
     "file": "abilities/The Sea Sings in My Key.png",
@@ -10522,6 +11006,22 @@
    {
     "file": "abilities/The Sorrowing Body.png",
     "name": "The Sorrowing Body"
+   },
+   {
+    "file": "abilities/The True Story of Aha.png",
+    "name": "The True Story of Aha"
+   },
+   {
+    "file": "abilities/This Emanator Was Certified by Aha™.png",
+    "name": "This Emanator Was Certified by Aha™"
+   },
+   {
+    "file": "abilities/This Ode, to All Lives.png",
+    "name": "This Ode, to All Lives"
+   },
+   {
+    "file": "abilities/This Absolute Meta!.png",
+    "name": "This? Absolute Meta!"
    },
    {
     "file": "abilities/Thorned Nectar.png",
@@ -10572,12 +11072,20 @@
     "name": "Together, Mem!"
    },
    {
+    "file": "abilities/Together, We Script Tomorrow!.png",
+    "name": "Together, We Script Tomorrow!"
+   },
+   {
     "file": "abilities/Told Ya! Magic Happens.png",
     "name": "Told Ya! Magic Happens"
    },
    {
     "file": "abilities/Tonal Resonance.png",
     "name": "Tonal Resonance"
+   },
+   {
+    "file": "abilities/Trailblaze, By Your Side.png",
+    "name": "Trailblaze, By Your Side"
    },
    {
     "file": "abilities/Transcendence.png",
@@ -10608,8 +11116,20 @@
     "name": "Turn a Profit!"
    },
    {
+    "file": "abilities/Twilight Trill.png",
+    "name": "Twilight Trill"
+   },
+   {
     "file": "abilities/Unlimited Blade Works.png",
     "name": "Unlimited Blade Works"
+   },
+   {
+    "file": "abilities/Unreliable Narrator.png",
+    "name": "Unreliable Narrator"
+   },
+   {
+    "file": "abilities/Untethered Glimmer Sails Far.png",
+    "name": "Untethered Glimmer Sails Far"
    },
    {
     "file": "abilities/Unyielding Will.png",
@@ -10628,6 +11148,10 @@
     "name": "Verse ◦ Vow ∞"
    },
    {
+    "file": "abilities/Vibe Checker.png",
+    "name": "Vibe Checker"
+   },
+   {
     "file": "abilities/Victory Rush.png",
     "name": "Victory Rush"
    },
@@ -10638,6 +11162,10 @@
    {
     "file": "abilities/Virtue Beckons Bliss.png",
     "name": "Virtue Beckons Bliss"
+   },
+   {
+    "file": "abilities/Visionary Predation.png",
+    "name": "Visionary Predation"
    },
    {
     "file": "abilities/Votive Incense.png",
@@ -10652,6 +11180,26 @@
     "name": "Vow of the Deep"
    },
    {
+    "file": "abilities/Vox Harmonique, Opus Cosmique.png",
+    "name": "Vox Harmonique, Opus Cosmique"
+   },
+   {
+    "file": "abilities/Wail, Death's Herald.png",
+    "name": "Wail, Death's Herald"
+   },
+   {
+    "file": "abilities/Wait, You Are So Beautiful!.png",
+    "name": "Wait, You Are So Beautiful!"
+   },
+   {
+    "file": "abilities/Waiting, In Every Past.png",
+    "name": "Waiting, In Every Past"
+   },
+   {
+    "file": "abilities/Wallow... unbreakEntombed Ashunbreak.png",
+    "name": "Wallow... <unbreak>Entombed Ash</unbreak>"
+   },
+   {
     "file": "abilities/Wallow... Entombed Ash.png",
     "name": "Wallow... Entombed Ash"
    },
@@ -10664,8 +11212,20 @@
     "name": "Waraxe"
    },
    {
+    "file": "abilities/Waraxe Skyward.png",
+    "name": "Waraxe Skyward"
+   },
+   {
     "file": "abilities/Watch This Showstopper.png",
     "name": "Watch This Showstopper"
+   },
+   {
+    "file": "abilities/We Are the Melody.png",
+    "name": "We Are the Melody"
+   },
+   {
+    "file": "abilities/We Who Fly unbreakInto Twilightunbreak.png",
+    "name": "We Who Fly <unbreak>Into Twilight</unbreak>"
    },
    {
     "file": "abilities/We Who Fly Into Twilight.png",
@@ -10674,6 +11234,10 @@
    {
     "file": "abilities/We, Too, Stride the Stars.png",
     "name": "We, Too, Stride the Stars"
+   },
+   {
+    "file": "abilities/Welcome to the Ice Age.png",
+    "name": "Welcome to the Ice Age"
    },
    {
     "file": "abilities/What Are You Looking At_.png",
@@ -10696,20 +11260,52 @@
     "name": "Who's Afraid of Constance?"
    },
    {
+    "file": "abilities/Windchaser.png",
+    "name": "Windchaser"
+   },
+   {
     "file": "abilities/Windrider Bullet.png",
     "name": "Windrider Bullet"
+   },
+   {
+    "file": "abilities/Windtorn Dagger.png",
+    "name": "Windtorn Dagger"
    },
    {
     "file": "abilities/Wingflip White Noise.png",
     "name": "Wingflip White Noise"
    },
    {
+    "file": "abilities/Wings Heed No Borders.png",
+    "name": "Wings Heed No Borders"
+   },
+   {
+    "file": "abilities/Wisps of Aurora.png",
+    "name": "Wisps of Aurora"
+   },
+   {
+    "file": "abilities/With Me, This Night.png",
+    "name": "With Me, This Night"
+   },
+   {
     "file": "abilities/Woes of Many Morphed to One.png",
     "name": "Woes of Many Morphed to One"
    },
    {
+    "file": "abilities/Work Wonders with THEM.png",
+    "name": "Work Wonders with THEM"
+   },
+   {
+    "file": "abilities/Yes Aha At Full Moon.png",
+    "name": "Yes Aha At Full Moon"
+   },
+   {
     "file": "abilities/You, Parting, Beyond Reach.png",
     "name": "You, Parting, Beyond Reach"
+   },
+   {
+    "file": "abilities/Yours Truly, unbreakKitty Phantom Thief!unbreak.png",
+    "name": "Yours Truly, <unbreak>Kitty Phantom Thief!</unbreak>"
    },
    {
     "file": "abilities/Yours Truly, Kitty Phantom Thief!.png",
@@ -10724,20 +11320,12 @@
     "name": "Zone Suppression"
    },
    {
-    "file": "abilities/I Said _Elation,_ Did I Stutter_.png",
-    "name": "I Said \"Elation,\" Did I Stutter?"
+    "file": "abilities/Zoned In on Zero.png",
+    "name": "Zoned In on Zero"
    },
    {
-    "file": "abilities/Let the Storm Rage On.png",
-    "name": "Let the Storm Rage On"
-   },
-   {
-    "file": "abilities/Make Some Noise.png",
-    "name": "Make Some Noise"
-   },
-   {
-    "file": "abilities/That Smile Hits Different.png",
-    "name": "That Smile Hits Different"
+    "file": "abilities/Δ Order Meteoric Incineration.png",
+    "name": "Δ Order: Meteoric Incineration"
    }
   ]
  },

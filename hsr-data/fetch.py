@@ -13,6 +13,8 @@ Usage:
   python hsr-data/fetch.py hits
   python hsr-data/fetch.py eidolon-icons [--force]
   python hsr-data/fetch.py status-icons [--force]
+  python hsr-data/fetch.py ability-icons [--force]
+  python hsr-data/fetch.py cone-icons [--force]
   python hsr-data/fetch.py tutorials [--pages 1-7] [--out DIR]
   python hsr-data/fetch.py presets
   python hsr-data/fetch.py mechanics
@@ -932,13 +934,13 @@ def _norm_name_simple(s):
     return re.sub(r"[^a-z0-9]+", "", s.lower())
 
 
-def _write_icon_png(rel_file, url, force):
+def _write_icon_png(rel_file, url, force, headers=UA):
     from PIL import Image
     out = os.path.join(ICONS_ROOT, rel_file)
     if not force and os.path.exists(out) and os.path.getsize(out) > 0:
         return "skip"
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    raw = fetch(url, binary=True) if url else None
+    raw = fetch(url, binary=True, headers=headers) if url else None
     if raw:
         try:
             Image.open(io.BytesIO(raw)).convert("RGBA").save(out, "PNG")
@@ -1052,6 +1054,111 @@ def _fandom_image_url(title):
     except Exception:
         return None
     return None
+
+
+def _is_generic_icon(rel_file):
+    generic = os.path.join(ICONS_ROOT, "stats", "Eidolon.png")
+    path = os.path.join(ICONS_ROOT, rel_file)
+    if not os.path.exists(path):
+        return False
+    with open(path, "rb") as a, open(generic, "rb") as b:
+        return a.read() == b.read()
+
+
+def fetch_ability_icons(force=False):
+    """Ability icons into public/icons/abilities. Source: nanoka `skillicons` files, mapped to
+    ability names through each character's raw `skill_trees` (skill id -> icon)."""
+    manifest = json.load(open(ICONS_MANIFEST, encoding="utf-8"))
+    chars = json.load(open(CHAR_PATH, encoding="utf-8"))
+    existing = {e["name"]: e for e in manifest["abilities"]["icons"]}
+    claimed = {e["file"]: e["name"] for e in manifest["abilities"]["icons"]}
+    icons_base = "https://static.nanoka.cc/assets/hsr/skillicons"
+    counts = {"ok": 0, "skip": 0, "fail": 0}
+    for c in chars:
+        name = c.get("name") or ""
+        if name == "{NICKNAME}":
+            continue
+        want = {s.get("name") for s in (c.get("skills") or {}).values() if s.get("name")}
+        want = {n for n in want if force or n not in existing
+                or not os.path.exists(os.path.join(ICONS_ROOT, existing[n]["file"]))}
+        if not want:
+            continue
+        avatar = (c.get("relics") or {}).get("avatar_id") or c.get("id")
+        data = fetch(f"{nanoka_base()}/en/character/{avatar}.json", binary=True)
+        if not data:
+            print(f"  !! no nanoka data for {name} ({avatar})")
+            counts["fail"] += len(want)
+            continue
+        by_id = {}
+        for point in (json.loads(data).get("skill_trees") or {}).values():
+            for node in point.values():
+                icon = node.get("icon")
+                for sid in node.get("level_up_skill_id") or []:
+                    if icon:
+                        by_id[sid] = icon
+        for skill in (c.get("skills") or {}).values():
+            raw_nm = skill.get("name")
+            nm = re.sub(r"</?unbreak>", "", raw_nm or "").strip()
+            if raw_nm not in want and nm not in want:
+                continue
+            want.discard(raw_nm)
+            want.discard(nm)
+            icon = by_id.get(skill.get("id"))
+            url = f"{icons_base}/{icon[:-4]}.webp" if icon else None
+            source = UA
+            if not url:
+                # memosprite / extra-form rows have no skill_trees icon: fall back to the wiki
+                url, source = _fandom_image_url(f"File:Ability {nm}.png"), UA_BOT
+            if not url:
+                counts["fail"] += 1  # no icon art for this row (Attack/Cancel/End/traces)
+                continue
+            rel = f"abilities/{safe_name(nm)}.png"
+            if claimed.get(rel) not in (None, nm):
+                # legacy sibling name already owns this art (e.g. "Foundation: X" vs "Foundation- X")
+                stem, ext = os.path.splitext(rel)
+                rel = f"{stem} (alt){ext}"
+            result = _write_icon_png(rel, url, force, headers=source)
+            counts[result if result in counts else "fail"] += 1
+            if result != "generic" and _is_generic_icon(rel):
+                result = "generic"  # a placeholder left by an earlier run: no art to register
+            if result != "generic" and nm not in existing:
+                existing[nm] = {"file": rel, "name": nm}
+                claimed[rel] = nm
+                manifest["abilities"]["icons"].append(existing[nm])
+        for nm in want:  # skills with no icon row (e.g. "Attack") stay icon-less
+            counts["fail"] += 1
+    manifest["abilities"]["icons"].sort(key=lambda e: e["name"])
+    manifest["abilities"]["count"] = len(manifest["abilities"]["icons"])
+    _write_icons_manifest(manifest)
+    print(f"done: {counts['ok']} downloaded, {counts['skip']} existing, {counts['fail']} without icon")
+
+
+def fetch_cone_icons(force=False):
+    """Square light-cone icons into public/icons/lightcones (fandom `Light Cone <name> Icon.png`)."""
+    manifest = json.load(open(ICONS_MANIFEST, encoding="utf-8"))
+    cones = json.load(open(os.path.join(DATA_DIR, "lightcones.json"), encoding="utf-8"))
+    existing = {e["name"]: e for e in manifest["lightcones"]["icons"]}
+    counts = {"ok": 0, "skip": 0, "fail": 0}
+    for lc in cones.values():
+        nm = lc.get("name") or ""
+        rel = f"lightcones/{safe_name(nm)}.png"
+        # A non-PNG entry is a wrong-format asset (e.g. full splash art): replace it.
+        stale = nm in existing and existing[nm]["file"] != rel
+        if not force and not stale and os.path.exists(os.path.join(ICONS_ROOT, rel)):
+            counts["skip"] += 1
+            continue
+        url = _fandom_image_url(f"File:Light Cone {nm} Icon.png")
+        result = _write_icon_png(rel, url, force or stale or not os.path.exists(os.path.join(ICONS_ROOT, rel)),
+                                 headers=UA_BOT)
+        counts[result if result in counts else "fail"] += 1
+        if result != "generic":
+            rest = [e for e in manifest["lightcones"]["icons"] if e["name"] != nm]
+            manifest["lightcones"]["icons"] = rest + [{"file": rel, "name": nm}]
+            existing[nm] = {"file": rel, "name": nm}
+    manifest["lightcones"]["icons"].sort(key=lambda e: e["name"])
+    manifest["lightcones"]["count"] = len(manifest["lightcones"]["icons"])
+    _write_icons_manifest(manifest)
+    print(f"done: {counts['ok']} downloaded, {counts['skip']} existing, {counts['fail']} failed")
 
 
 def fetch_status_icons(force=False):
@@ -1917,6 +2024,12 @@ def main():
     p = sub.add_parser('status-icons', help='status icons into public/icons')
     p.add_argument('--force', action='store_true')
 
+    p = sub.add_parser('ability-icons', help='ability icons into public/icons')
+    p.add_argument('--force', action='store_true')
+
+    p = sub.add_parser('cone-icons', help='light-cone icons into public/icons')
+    p.add_argument('--force', action='store_true')
+
     p = sub.add_parser('tutorials', help='docs/tutorials from alioth.wiki')
     p.add_argument('--pages', default='1-7')
     p.add_argument('--out', default=os.path.join(DOCS_DIR, 'tutorials'))
@@ -1945,6 +2058,10 @@ def main():
         fetch_eidolon_icons(args.force)
     elif args.cmd == 'status-icons':
         fetch_status_icons(args.force)
+    elif args.cmd == 'ability-icons':
+        fetch_ability_icons(args.force)
+    elif args.cmd == 'cone-icons':
+        fetch_cone_icons(args.force)
     elif args.cmd == 'tutorials':
         fetch_tutorials(_page_range(args.pages), args.out)
     elif args.cmd == 'presets':
@@ -1957,6 +2074,8 @@ def main():
         fetch_hits()
         fetch_eidolon_icons(False)
         fetch_status_icons(False)
+        fetch_ability_icons(False)
+        fetch_cone_icons(False)
         fetch_tutorials(_page_range('1-7'), os.path.join(DOCS_DIR, 'tutorials'))
         gen_presets()
         gen_mechanics_docs()
