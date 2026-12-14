@@ -24,7 +24,8 @@ import { HealingPipeline } from './combat/HealingPipeline'
 import { gainGlory } from './combat/Glory'
 import { ResourceSystem } from './combat/ResourceSystem'
 import { applyHpChange, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
-import { enemyDelayImmune } from './enemy/defense'
+import { enemyControlImmune, enemyDelayImmune } from './enemy/defense'
+import { enemyBehavior } from './enemy/behaviors'
 import { DEFAULT_AVAILABILITY, type AvailabilityState } from './combat/Availability'
 import { makeCountdown, type CountdownSpec } from './combat/Scheduled'
 import { aggregateGear, bindGearAggregate, type GearAggregate } from './gear'
@@ -574,7 +575,6 @@ cfg: SimConfig
     // NOTE so it stays observable. Data-driven: only registered `delayImmune` profiles opt in.
     if (u.side === 'enemy' && enemyDelayImmune(u)) {
       this.log(`${u.name} is immune to Action Delay (delay-immune)`)
-      this.logger.emit({ type: 'NOTE', raw: `${u.name} is immune to Action Delay`, minDebug: 2 })
       return
     }
     timelineDelay(u, pct); this.logger.emit({ type: 'ACTION_DELAY', source: this.currentActor?.name ?? u.name, target: u.name, sourceId: this.currentActor?.id ?? u.id, targetId: u.id, payload: { pct, av: u.av } })
@@ -638,6 +638,28 @@ immediateTurn(t: Unit): void {
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void { this.breaks.applyToughness(attacker, target, elem, toughDmg, wbeBonus, pierceRatio) }
   applyBreakDebuff(source: Unit, target: Unit, elem: Elem): void { this.breaks.applyBreakDebuff(source, target, elem) }
 
+  /** Scripted Weakness Break with no break damage ("enters the Weakness Broken state"). */
+  scriptedBreak(target: Unit, elem: Elem = target.elem): void {
+    if (target.dead) return
+    const was = target.broken
+    target.toughness = 0
+    target.broken = true
+    this.logger.emit({
+      type: 'WEAKNESS_BREAK', source: target.name, target: target.name, sourceId: target.id, targetId: target.id,
+      element: elem, payload: { breakDamage: 0, scripted: true, toughness: 0, hpAfter: target.hp },
+    })
+    this.log(`>> ${target.name} enters the Weakness Broken state (scripted)`)
+    if (!was && target.side === 'enemy') enemyBehavior(target.name)?.passive?.onBreak?.(this, target, elem)
+  }
+
+  /** Scripted "dispels Weakness Broken": restore the bar and clear the broken flag. */
+  restoreToughness(target: Unit): void {
+    if (target.dead) return
+    this.breaks.refillToughness(target)
+    target.broken = false
+    this.log(`${target.name}: Weakness Broken dispelled — Toughness restored`)
+  }
+
 applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void {
     if (target.dead) return
     if (source.side === 'enemy' && target.side === 'ally') {
@@ -662,6 +684,12 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     const roll = this.rng()
     if (roll >= capped) {
       this.log(`вњ• ${target.name} RESISTS ${name} (${Math.round(chance * 100)}% chance)`)
+      return
+    }
+    // §58 control-immune: the roll is consumed (RNG stays deterministic), but the debuff cannot
+    // land. BuffSystem.add would reject it silently and this function would still print "lands on".
+    if (enemyControlImmune(target)) {
+      this.log(`${target.name} is immune to ${name} (control-immune)`)
       return
     }
     const hadDef = target.buffs.some(b => b.mods.some(m => m.stat === 'defRed'))

@@ -39,7 +39,6 @@ export class DotSystem {
     if (enemyControlImmune(target)
       || (CC_DOT_KINDS.has(dot.kind) && buffSum(target.buffs, 'controlRes') >= 0.999)) {
       this.s.log(`${target.name} is immune to ${dot.kind} (control-immune)`)
-      this.s.logger.emit({ type: 'NOTE', raw: `${target.name} is immune to ${dot.kind}`, minDebug: 2 })
       return dot
     }
     const src = dot.sourceUnit

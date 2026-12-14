@@ -527,6 +527,9 @@ export function aggregateCombatActions(
       ?? boundary
     const sourceId = boundary.sourceId ?? actionEvents.find(e => e.sourceId)?.sourceId
     const sourceUnit = sourceId ? sim.roster.find(u => u.id === sourceId) : undefined
+    const beforeSnapshot = snapshots.find(s => s.actionId === boundary.actionId && s.turn === boundary.turn)
+    const afterSnapshot = snapshots.find(s => s.actionId === boundary.actionId + 1 && s.turn === boundary.turn)
+      ?? snapshots.find(s => s.actionId === boundary.actionId && s.turn > boundary.turn)
     const baseCategory = categorizeAction(actionEvents, sourceUnit)
     const abilityId = (abilityEvent.payload.abilityId ?? abilityEvent.payload.ability_id) as string | undefined
     const abilitySlot = (abilityEvent.payload.slot ?? abilityEvent.payload.abilitySlot ??
@@ -569,7 +572,10 @@ export function aggregateCombatActions(
     const ahaStart = actionEvents.find(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'aha_instant')
     const participants = ahaStart ? buildAhaParticipants(actionEvents, ahaStart, sim, namesById) : undefined
 
-    const sourceName = sourceUnit?.name ?? boundary.source ?? 'Unknown'
+    // The source may already be off the roster (a memosprite that despawned mid-action); its name
+    // survives in the action's own snapshot, so a rendered card never shows "Unknown".
+    const sourceSnapName = sourceId ? beforeSnapshot?.units[sourceId]?.name ?? afterSnapshot?.units[sourceId]?.name : undefined
+    const sourceName = sourceUnit?.name ?? sourceSnapName ?? namesById.get(sourceId ?? '') ?? boundary.source ?? 'Unknown'
     // Joint attacks (Aglaea + Garmentmaker, ...) carry two damage sources inside one action.
     // Exclude damage riders (Tribbie Zone additional, DoT, break) — they are not attackers.
     const damageSourceIds = [...new Set(actionEvents
@@ -591,9 +597,6 @@ export function aggregateCombatActions(
           (e.type === 'SUMMON_CREATED' && attackTargetIds.length === 0 && effectTargets.length === 0))
         .map(e => e.targetId).filter((id): id is string => !!id),
     ])]
-    const beforeSnapshot = snapshots.find(s => s.actionId === boundary.actionId && s.turn === boundary.turn)
-    const afterSnapshot = snapshots.find(s => s.actionId === boundary.actionId + 1 && s.turn === boundary.turn)
-      ?? snapshots.find(s => s.actionId === boundary.actionId && s.turn > boundary.turn)
     const toughnessDamageByTarget = buildToughnessDamageByTarget(actionEvents, sim, targetIds)
     const toughnessDamage = toughnessDamageByTarget.reduce((sum, t) => sum + t.damage, 0)
     const spFromEvents = effects.spChanges.reduce((sum, change) => sum + change.delta, 0)
@@ -1306,9 +1309,10 @@ function buildEffectsSummary(
         break
       }
       case 'ENERGY_LOSS': {
+        // An Ultimate cost is emitted with the spender as `source` only; show that unit instead of "Unknown".
         summary.energyChanges.push({
           targetId,
-          targetName,
+          targetName: targetId ? targetName : (sourceName ?? targetName),
           delta: -Math.abs(payload.amount ?? 0),
           reason: payload.reason ?? 'energy_loss',
         })

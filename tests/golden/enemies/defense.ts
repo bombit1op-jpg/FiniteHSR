@@ -162,6 +162,12 @@ export default () => {
       raw('control-immune: DoT skipped', enemy.dots.length === 0 && ev('DOT_APPLIED', () => true) === 0),
       t.eq('control-immune: HP untouched by both gates', hpBefore - enemy.hp, 0),
       raw('gates are observable: NOTE emitted per skip', notes >= 3, `${notes} notes`),
+      (() => {
+        const immunityNotes = sim.logger.events
+          .filter(x => x.type === 'NOTE' && /immune/.test(String(x.raw ?? '')))
+          .map(x => String(x.raw))
+        return raw('immunity events logged once per skip', immunityNotes.length === 3 && new Set(immunityNotes).size === 3, immunityNotes.join(' | '))
+      })(),
     ]
   })()
 

@@ -32,8 +32,8 @@ export class BuffSystem {
     // enemy-only). No DEBUFF_APPLIED, one NOTE so the immunity is observable. Data-driven: only
     // enemies with a registered `controlImmune` profile are affected; everything else is untouched.
     if (isDebuff(b) && enemyControlImmune(u)) {
+      // `log` already emits the NOTE event; a second emit made the immunity show twice.
       this.s.log(`${u.name} is immune to ${b.name} (control-immune)`)
-      this.s.logger.emit({ type: 'NOTE', raw: `${u.name} is immune to ${b.name}`, minDebug: 2 })
       return
     }
     const spdBefore = this.speedRelevant(b) ? eff(u).spd : undefined
