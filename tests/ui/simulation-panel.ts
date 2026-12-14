@@ -335,9 +335,9 @@ export default async () => {
   const ultGrantTags = taggedAction('probe_tag_ult_extra', 20, { action: 'ult', abilityName: 'Ult That Advances' }, 'ultimate', [
     { type: 'EXTRA_TURN', payload: {} },
   ])
-  const souldragonTags = taggedAction('probe_tag_bonus', 11, { action: 'skill', abilityName: 'Souldragon Strike' }, 'followUpAttack',
-    taggedAttackTail('probe_tag_bonus_atk', 'Souldragon Strike'))
-  const yunliTags = taggedAction('probe_tag_counter', 12, { action: 'ult', abilityName: 'Enhanced Counter', counter: true, actionKind: 'followUpAttack' }, 'followUpAttack', [
+  const souldragonTags = taggedAction('probe_tag_bonus', 11, { action: 'skill', abilityName: 'Victory Rush' }, 'followUpAttack',
+    taggedAttackTail('probe_tag_bonus_atk', 'Victory Rush'))
+  const yunliTags = taggedAction('probe_tag_counter', 12, { action: 'ult', abilityName: 'Gentle but Cruel', counter: true, actionKind: 'followUpAttack' }, 'followUpAttack', [
     ...taggedAttackTail('probe_tag_counter_atk', 'Enhanced Counter'),
     { type: 'BUFF_APPLIED', target: allyA.name, targetId: allyA.id, payload: { id: 'yunli_buff', name: 'Enhanced Counter' } },
   ])

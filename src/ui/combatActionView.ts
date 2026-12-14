@@ -11,7 +11,7 @@
  */
 import type { BattleEvent, StateSnapshot, EventType } from '../core/battlelog'
 import type { Simulator } from '../core/simulator'
-import { abilityName as abilityDisplayName } from '../core/abilityNames'
+import { abilityName as abilityDisplayName, FOLLOW_UP_ABILITIES, FOLLOW_UP_KITS } from '../core/abilityNames'
 import { ELATION_PARTICIPANTS, elationParticipantId, elationParticipantSkill } from '../core/elation'
 
 export type CombatActionCategory =
@@ -568,7 +568,13 @@ export function aggregateCombatActions(
       ? (hasMeaningfulContent(actionEvents) ? 'effect' : 'system')
       : baseCategory
     if (category === 'system') continue
-    const tags = categorizeTags(actionEvents, category, abilityName, hasRealAttack)
+    // Summon turns carry no ability name of their own; a kit whose dataset has a Follow-Up ATK
+    // reaches it through that summon (Numby, Lightning-Lord, Fuyuan).
+    const summonOwnerId = sourceUnit?.kind === 'summon'
+      ? actionEvents.map(e => e.payload.ownerId).find((id): id is string => typeof id === 'string')
+      : undefined
+    const summonOwnerKit = summonOwnerId ? sim.roster.find(u => u.id === summonOwnerId)?.kitId : undefined
+    const tags = categorizeTags(actionEvents, category, abilityName, hasRealAttack, summonOwnerKit)
     const ahaStart = actionEvents.find(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'aha_instant')
     const participants = ahaStart ? buildAhaParticipants(actionEvents, ahaStart, sim, namesById) : undefined
 
@@ -864,7 +870,8 @@ function categorizeTags(
   events: BattleEvent[],
   category: CombatActionCategory,
   abilityName: string,
-  hasRealAttack: boolean
+  hasRealAttack: boolean,
+  summonOwnerKit?: string
 ): CombatActionTag[] {
   const tags = new Set<CombatActionTag>()
   if (category !== 'system') tags.add(category)
@@ -873,12 +880,10 @@ function categorizeTags(
     String(e.payload.action ?? ''),
     String(e.provenance?.abilityName ?? ''),
   ])].join(' ').toLowerCase()
-  const hitTypes = events.filter(e => e.type === 'HIT_START').map(e => String(e.attackType ?? e.payload.attackType ?? ''))
-  const allHitsAreFua = category !== 'extraTurn' && hitTypes.length > 0 && hitTypes.every(type => type === 'fua')
-  const followUp = allHitsAreFua || events.some(e =>
-    e.actionCategory === 'followUpAttack' ||
-    e.payload.actionKind === 'followUpAttack' ||
-    (Array.isArray(e.payload.tags) && e.payload.tags.includes('fua')))
+  // "Follow-Up ATK" is an ability property from the dataset, not a damage type: memosprite skills
+  // and Talent bounces are typed `fua` for damage-bonus purposes but are not follow-up attacks.
+  const followUp = FOLLOW_UP_ABILITIES.includes(abilityName) ||
+    (!!summonOwnerKit && FOLLOW_UP_KITS.includes(summonOwnerKit))
   const coupCopy = events.some(e => e.payload.actionKind === 'coupDeMain' || e.payload.coupCopy === true)
   const counter = events.some(e =>
     e.payload.counter === true || e.payload.counterAttack === true || e.payload.isCounter === true) ||
@@ -904,8 +909,11 @@ function categorizeTags(
   if (hasRealAttack && category !== 'enemyAttack') tags.add('attack')
   if (aha) tags.add('aha')
   if (elationSkill) tags.add('elationSkill')
-  // A copied ability is not a Follow-Up Attack even when the copied hits are FUA-typed.
+  // A copied ability is not a Follow-Up Attack even when the copied hits are FUA-typed. The raw
+  // category can already carry bonusAttack (engine follow-up action frame), so drop it when the
+  // ability itself is not a dataset Follow-Up ATK.
   if (followUp && category !== 'coupDeMain') tags.add('bonusAttack')
+  else tags.delete('bonusAttack')
   if (coupCopy) tags.add('coupDeMain')
   if (counter) tags.add('counter')
   if (dot) tags.add('dot')

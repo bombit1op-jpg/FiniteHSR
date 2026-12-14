@@ -1,6 +1,7 @@
 /**
- * FUA identity in the action log: Topaz's Basic/Skill and Numby attacks carry the Follow-Up
- * bonus tag, and Clara's Svarog Counter is a bonus counter action.
+ * FUA identity in the action log comes from the dataset ("Follow-Up ATK" chip): Topaz's Skill and
+ * Numby attacks carry the bonus tag. Clara's Svarog Counter is a counter, and the dataset does not
+ * label it a Follow-Up ATK, so it gets only the counter tag.
  */
 import { prepareBattle } from '../../src/core/battle'
 import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
@@ -39,7 +40,7 @@ export default function () {
       `tags=${topazSkill?.tags.join(',') ?? 'missing'}`),
     raw('Numby attack carries the Follow-Up tag', !!numby?.tags.includes('bonusAttack'),
       `tags=${numby?.tags.join(',') ?? 'missing'}`),
-    raw('Clara Counter is a bonus counter action', !!counter?.tags.includes('counter') && !!counter?.tags.includes('bonusAttack'),
+    raw('Clara Counter is a counter, not a Follow-Up ATK', !!counter?.tags.includes('counter') && !counter?.tags.includes('bonusAttack'),
       `tags=${counter?.tags.join(',') ?? 'missing'}`),
   ]
 }

@@ -14,12 +14,14 @@ import { PROG } from './progression'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const OUT = join(ROOT, 'src', 'core', 'abilityNames.ts')
 
-interface RawSkill { id: number; type: string | null; type_name: string | null; name: string }
+interface RawTag { name?: string }
+interface RawSkill { id: number; type: string | null; type_name: string | null; name: string; tags?: RawTag[] }
 interface RawChar {
   name: string
   base_type: string
   damage_type: string
   skills: Record<string, RawSkill>
+  bonus_abilities?: Array<{ name?: string; tags?: RawTag[] }>
   memosprite?: { skills: Record<string, RawSkill> }
   relics?: { avatar_id: number }
 }
@@ -107,6 +109,30 @@ function namesByType(skills: Record<string, RawSkill>, type: string, occ: number
 
 const out: Record<string, Record<string, string>> = {}
 const missing: string[] = []
+/**
+ * Every ability the dataset itself labels "Follow-Up ATK" (the nanoka keyword chip). The action
+ * log must use this list, not the engine's `fua` damage type: memosprite skills and Talent
+ * instances are typed `fua` for damage-bonus purposes but are not follow-up attacks.
+ */
+const followUpNames = new Set<string>()
+const kitHasFollowUp: string[] = []
+/** Only real abilities (skills + memosprite skills) count. Eidolon/trace chips are modifiers that
+ *  mention "Follow-Up ATK" — they are not abilities the combat log can show, so a kit is not a
+ *  "Follow-Up kit" just because a bonus ability boosts someone else's FUA (Robin, Waveflair). */
+const collectFollowUp = (skills: Array<RawSkill | { name?: string; tags?: RawTag[] }>): void => {
+  for (const s of skills) {
+    if (!(s.tags ?? []).some(t => t.name === 'Follow-Up ATK')) continue
+    const name = String(s.name ?? '').replace(/<[^>]*>/g, '').trim()
+    if (name) followUpNames.add(name)
+  }
+}
+const hasFollowUp = (row: RawChar): boolean =>
+  [Object.values(row.skills ?? {}), Object.values(row.memosprite?.skills ?? {})]
+    .some(list => list.some(s => (s.tags ?? []).some(t => t.name === 'Follow-Up ATK')))
+for (const row of chars) {
+  collectFollowUp(Object.values(row.skills ?? {}))
+  collectFollowUp(Object.values(row.memosprite?.skills ?? {}))
+}
 
 for (const kit of KITS) {
   const row = rowFor(kit.id, kit.name, kit.elem, KIT_PATH[kit.id] ?? '')
@@ -122,6 +148,9 @@ for (const kit of KITS) {
   }
   if (!entry.basic || !entry.skill || !entry.ult || !entry.talent) missing.push(`${kit.id}: incomplete ${Object.keys(entry).join(',')}`)
   out[kit.id] = entry
+  // A kit with a Follow-Up ATK ability usually reaches it through its summon (Numby, Lightning-Lord,
+  // Fuyuan): the summon turn carries no ability name of its own, so the kit is the only signal.
+  if (hasFollowUp(row)) kitHasFollowUp.push(kit.id)
 }
 
 const body = `/**
@@ -136,6 +165,12 @@ const body = `/**
 export type KitAbilityNames = Record<string, string>
 
 export const ABILITY_NAMES: Record<string, KitAbilityNames> = ${JSON.stringify(out, null, 2)}
+
+/** Ability names the dataset tags "Follow-Up ATK" (memosprite skills and Talent hits are not). */
+export const FOLLOW_UP_ABILITIES: readonly string[] = ${JSON.stringify([...followUpNames].sort(), null, 2)}
+
+/** Kits whose owner-side attacks include a dataset "Follow-Up ATK" (their summon turns hit with it). */
+export const FOLLOW_UP_KITS: readonly string[] = ${JSON.stringify(kitHasFollowUp.slice().sort(), null, 2)}
 
 /** display name for a kit ability slot, e.g. \`abilityName('seele', 'skill')\` */
 export function abilityName(kitId: string, slot: string): string | undefined {

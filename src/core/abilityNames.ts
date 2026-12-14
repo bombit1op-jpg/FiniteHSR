@@ -637,6 +637,70 @@ export const ABILITY_NAMES: Record<string, KitAbilityNames> = {
   }
 }
 
+/** Ability names the dataset tags "Follow-Up ATK" (memosprite skills and Talent hits are not). */
+export const FOLLOW_UP_ABILITIES: readonly string[] = [
+  "\"I Grant You Permission To Strike\"",
+  "A Dragon's Zenith Knows No Rue",
+  "All Karma Comes Due",
+  "Banquet: Insatiable Appetite",
+  "Better Call Bangboo",
+  "Busy as Tribbie",
+  "Cascading Featherblade",
+  "Cogito, Ergo Sum",
+  "Dash In, Gash Out",
+  "Difficulty Paying?",
+  "Fang of Flare Flaying",
+  "Fine, I'll Do It Myself",
+  "Freeform Tohsaka Style",
+  "Gentle but Cruel",
+  "Karmic Perpetuation",
+  "Mind's Eye (True)",
+  "Mistdance Manifest",
+  "One With the Sword",
+  "Prana Extirpated",
+  "Rancor: Enmity Reprisal",
+  "Shot Loaded Right",
+  "Shuhu's Gift",
+  "Syllogistic Paradox",
+  "The Hospitable Dolosian",
+  "This Emanator Was Certified by Aha™",
+  "Thunderhunt",
+  "Trotter Market!?",
+  "Victory Rush",
+  "Vow of the Deep",
+  "Waraxe",
+  "Who's Afraid of Constance?",
+  "Youth: Halcyon Evermore"
+]
+
+/** Kits whose owner-side attacks include a dataset "Follow-Up ATK" (their summon turns hit with it). */
+export const FOLLOW_UP_KITS: readonly string[] = [
+  "archer",
+  "ashveil",
+  "aventurine",
+  "blade",
+  "cipher",
+  "danhengperman",
+  "dr_ratio",
+  "evanescia",
+  "feixiao",
+  "gilgamesh",
+  "herta",
+  "himeko",
+  "jade",
+  "jingyuan",
+  "kafka",
+  "lingsha",
+  "mortenax_blade",
+  "moze",
+  "rin",
+  "the_dahlia",
+  "topaz",
+  "tribbie",
+  "xueyi",
+  "yanqing"
+]
+
 /** display name for a kit ability slot, e.g. `abilityName('seele', 'skill')` */
 export function abilityName(kitId: string, slot: string): string | undefined {
   return ABILITY_NAMES[kitId]?.[slot]
