@@ -430,8 +430,7 @@ def enrich_names():
             new_teams.append(entry)
         c['teams'] = new_teams
 
-    with open(CHAR_PATH, 'w', encoding='utf-8') as f:
-        json.dump(chars, f, indent=2, ensure_ascii=False)
+    write_chars(chars)
     print(f'Enriched names ({len(chars)} chars, teams=names-only)')
 
 
@@ -588,8 +587,7 @@ def refresh_tags(only=None):
         total += cnt
         print(f'ok ({cnt} tagged)')
         time.sleep(0.15)
-    with open(CHAR_PATH, 'w', encoding='utf-8') as f:
-        json.dump(chars, f, indent=2, ensure_ascii=False)
+    write_chars(chars)
     print(f'Saved tags for {len(chars)} characters ({total} tagged objects)')
 
 
@@ -606,6 +604,46 @@ def _ordered(d, keys):
     return out
 
 
+def _inline_json(v):
+    """One-line JSON for scalar arrays (and single-key wrappers around them), else None."""
+    if isinstance(v, list):
+        if all(not isinstance(x, (dict, list)) for x in v):
+            return json.dumps(v, ensure_ascii=False, separators=(', ', ': '))
+        return None
+    if isinstance(v, dict) and len(v) == 1:
+        k, val = next(iter(v.items()))
+        sub = _inline_json(val)
+        if sub is not None:
+            return '{' + json.dumps(k, ensure_ascii=False) + ': ' + sub + '}'
+    return None
+
+
+def _dump_json(v, level=0, step=2):
+    pad = ' ' * (level * step)
+    inner = ' ' * ((level + 1) * step)
+    inline = _inline_json(v)
+    if inline is not None:
+        return inline
+    if isinstance(v, dict):
+        if not v:
+            return '{}'
+        items = [inner + json.dumps(k, ensure_ascii=False) + ': ' + _dump_json(val, level + 1, step)
+                 for k, val in v.items()]
+        return '{\n' + ',\n'.join(items) + '\n' + pad + '}'
+    if isinstance(v, list):
+        if not v:
+            return '[]'
+        items = [inner + _dump_json(x, level + 1, step) for x in v]
+        return '[\n' + ',\n'.join(items) + '\n' + pad + ']'
+    return json.dumps(v, ensure_ascii=False)
+
+
+def write_chars(chars):
+    """Pretty JSON with scalar arrays kept on one line (skill level params)."""
+    with open(CHAR_PATH, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(_dump_json(chars))
+
+
 def _ordered_tail(d):
     """Keep source order but put notes/tags last (memosprite skills carry raw fields)."""
     out = {k: v for k, v in d.items() if k not in ('notes', 'tags')}
@@ -617,6 +655,11 @@ def _ordered_tail(d):
 
 def reorder_char(c):
     """Stable key order, so a regeneration without data changes produces no diff."""
+    for s in (c.get('skills') or {}).values():
+        lv = s.get('levels')
+        if isinstance(lv, dict):
+            # `level` only repeats the dict key — keep the params matrix, drop the noise
+            s['levels'] = {k: {'params': v.get('params') or v.get('param_list') or []} for k, v in lv.items()}
     c['skills'] = {k: _ordered(s, SKILL_KEYS) for k, s in (c.get('skills') or {}).items()}
     c['ranks'] = {k: _ordered(r, RANK_KEYS) for k, r in (c.get('ranks') or {}).items()}
     c['bonus_abilities'] = [_ordered(b, EXTRA_ABILITY_KEYS) for b in (c.get('bonus_abilities') or [])]
@@ -642,8 +685,7 @@ def clean_raw_enums():
                 s.pop('type', None)
                 s.pop('tag', None)
         reorder_char(c)
-    with open(CHAR_PATH, 'w', encoding='utf-8') as f:
-        json.dump(chars, f, indent=2, ensure_ascii=False)
+    write_chars(chars)
     print(f'Dropped {dropped} raw skill enum fields; type_name and tags kept')
 
 
