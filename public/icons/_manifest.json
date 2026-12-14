@@ -1945,7 +1945,7 @@
  },
  "lightcones": {
   "label": "Световые конусы",
-  "count": 174,
+  "count": 175,
   "icons": [
    {
     "file": "lightcones/A Dream Scented in Wheat.png",
@@ -2618,6 +2618,10 @@
    {
     "file": "lightcones/What Is Real-.png",
     "name": "What Is Real-"
+   },
+   {
+    "file": "lightcones/What Is Real.png",
+    "name": "What Is Real?"
    },
    {
     "file": "lightcones/When She Decided to See.png",
@@ -8925,7 +8929,7 @@
  },
  "abilities": {
   "label": "Иконки навыков",
-  "count": 600,
+  "count": 585,
   "icons": [
    {
     "file": "abilities/_Amuse Me to the Fullest_.png",
@@ -8938,30 +8942,6 @@
    {
     "file": "abilities/3-9× Smile.png",
     "name": "3-9× Smile"
-   },
-   {
-    "file": "abilities/unbreakAn Gal Taunbreak unbreakKi Gal Šèunbreak.png",
-    "name": "<unbreak>An Gal Ta</unbreak> <unbreak>Ki Gal Šè</unbreak>"
-   },
-   {
-    "file": "abilities/unbreakDash In,unbreak unbreakGash Outunbreak.png",
-    "name": "<unbreak>Dash In,</unbreak> <unbreak>Gash Out</unbreak>"
-   },
-   {
-    "file": "abilities/unbreakIt's Magic,unbreak unbreakI Added Some Magicunbreak.png",
-    "name": "<unbreak>It's Magic,</unbreak> <unbreak>I Added Some Magic</unbreak>"
-   },
-   {
-    "file": "abilities/unbreakMarch 7th,unbreak unbreakthe Apex Heroineunbreak.png",
-    "name": "<unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak>"
-   },
-   {
-    "file": "abilities/unbreakReunion atunbreak unbreakFirst Sightunbreak.png",
-    "name": "<unbreak>Reunion at</unbreak> <unbreak>First Sight</unbreak>"
-   },
-   {
-    "file": "abilities/unbreakTold Ya!unbreak unbreakMagic Happensunbreak.png",
-    "name": "<unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak>"
    },
    {
     "file": "abilities/A Body Brewed by Tears.png",
@@ -9244,10 +9224,6 @@
     "name": "Bonus Stage: αWolf Instant"
    },
    {
-    "file": "abilities/Boom! unbreakHere Comes the Fire!unbreak.png",
-    "name": "Boom! <unbreak>Here Comes the Fire!</unbreak>"
-   },
-   {
     "file": "abilities/Boom! Here Comes the Fire!.png",
     "name": "Boom! Here Comes the Fire!"
    },
@@ -9414,10 +9390,6 @@
    {
     "file": "abilities/Cycle of Life.png",
     "name": "Cycle of Life"
-   },
-   {
-    "file": "abilities/Dance, unbreakDestined Weaveressunbreak.png",
-    "name": "Dance, <unbreak>Destined Weaveress</unbreak>"
    },
    {
     "file": "abilities/Dance, Destined Weaveress.png",
@@ -10372,10 +10344,6 @@
     "name": "Octobolt Flash"
    },
    {
-    "file": "abilities/Ode to unbreakCaress and Cicatrixunbreak.png",
-    "name": "Ode to <unbreak>Caress and Cicatrix</unbreak>"
-   },
-   {
     "file": "abilities/Ode to Caress and Cicatrix.png",
     "name": "Ode to Caress and Cicatrix"
    },
@@ -10534,10 +10502,6 @@
    {
     "file": "abilities/Pro-Gamer Move.png",
     "name": "Pro-Gamer Move"
-   },
-   {
-    "file": "abilities/Promise, unbreakNot Commandunbreak.png",
-    "name": "Promise, <unbreak>Not Command</unbreak>"
    },
    {
     "file": "abilities/Promise, Not Command.png",
@@ -10780,10 +10744,6 @@
     "name": "Smoke and Splendor"
    },
    {
-    "file": "abilities/Snowfield unbreakFirst Aidunbreak.png",
-    "name": "Snowfield <unbreak>First Aid</unbreak>"
-   },
-   {
     "file": "abilities/Snowfield First Aid.png",
     "name": "Snowfield First Aid"
    },
@@ -10962,10 +10922,6 @@
    {
     "file": "abilities/That Smile Hits Different.png",
     "name": "That Smile Hits Different"
-   },
-   {
-    "file": "abilities/The unbreakBelobog Marchunbreak.png",
-    "name": "The <unbreak>Belobog March</unbreak>"
    },
    {
     "file": "abilities/The Belobog March.png",
@@ -11196,10 +11152,6 @@
     "name": "Waiting, In Every Past"
    },
    {
-    "file": "abilities/Wallow... unbreakEntombed Ashunbreak.png",
-    "name": "Wallow... <unbreak>Entombed Ash</unbreak>"
-   },
-   {
     "file": "abilities/Wallow... Entombed Ash.png",
     "name": "Wallow... Entombed Ash"
    },
@@ -11222,10 +11174,6 @@
    {
     "file": "abilities/We Are the Melody.png",
     "name": "We Are the Melody"
-   },
-   {
-    "file": "abilities/We Who Fly unbreakInto Twilightunbreak.png",
-    "name": "We Who Fly <unbreak>Into Twilight</unbreak>"
    },
    {
     "file": "abilities/We Who Fly Into Twilight.png",
@@ -11302,10 +11250,6 @@
    {
     "file": "abilities/You, Parting, Beyond Reach.png",
     "name": "You, Parting, Beyond Reach"
-   },
-   {
-    "file": "abilities/Yours Truly, unbreakKitty Phantom Thief!unbreak.png",
-    "name": "Yours Truly, <unbreak>Kitty Phantom Thief!</unbreak>"
    },
    {
     "file": "abilities/Yours Truly, Kitty Phantom Thief!.png",

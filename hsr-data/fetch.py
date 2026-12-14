@@ -1148,6 +1148,9 @@ def fetch_cone_icons(force=False):
             counts["skip"] += 1
             continue
         url = _fandom_image_url(f"File:Light Cone {nm} Icon.png")
+        if not url:
+            counts["fail"] += 1  # no wiki icon: keep the chip fallback rather than placeholder art
+            continue
         result = _write_icon_png(rel, url, force or stale or not os.path.exists(os.path.join(ICONS_ROOT, rel)),
                                  headers=UA_BOT)
         counts[result if result in counts else "fail"] += 1
