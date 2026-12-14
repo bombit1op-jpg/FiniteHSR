@@ -723,14 +723,14 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
    *  rules consult the forced-target mark first (which ticks on use), then fall to the weighted draw.
    *  `blast` selects a primary via forced/aggro and returns all other candidates as adjacent targets. */
   private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast'): TargetSelection {
-    if (rule === 'single' || rule === 'blast') {
-      // backup units (Netherwing 1140703) cannot be actively targeted; AoE still reaches them.
+    if (rule !== 'self') {
+      // Netherwing (1140703, "Backup") is never a valid enemy target: no active targeting, no AoE.
       const candidates = pool.filter(t => !t.backup)
       const forced = this.forcedTargetFor(e, candidates)
       const weights = candidates.map(t => aggroWeight(t))
       return resolveTargets({ actorId: e.id, rule, candidates, weights, forcedTarget: forced, rng: () => this.s.rng() })
     }
-    return resolveTargets({ actorId: e.id, rule, candidates: pool, rng: () => this.s.rng() })
+    return resolveTargets({ actorId: e.id, rule, candidates: pool.filter(t => !t.backup), rng: () => this.s.rng() })
   }
 
   /** §62 debug trail: `mode` keeps the legacy label; `rule`/`reason`/`candidates`/`weights` are the

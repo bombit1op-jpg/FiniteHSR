@@ -112,11 +112,11 @@ export default (): Case[] => {
     const single = (s as any).turns.enemyTarget(enemy, s.allies('ally'), 'single')
     const blast = (s as any).turns.enemyTarget(enemy, s.allies('ally'), 'blast')
     const aoe = (s as any).turns.enemyTarget(enemy, s.allies('ally'), 'aoe')
-    out.push(case_('C42.BACKUP Netherwing excluded from enemy single/blast, AoE may hit',
+    out.push(case_('C42.BACKUP Netherwing is not a valid enemy target (single/blast/AoE)',
       nw.backup === true &&
       !single.targets.some((u: Unit) => u.id === nw.id) &&
       !blast.targets.some((u: Unit) => u.id === nw.id) &&
-      aoe.targets.some((u: Unit) => u.id === nw.id),
+      !aoe.targets.some((u: Unit) => u.id === nw.id),
       `single=${single.targets.map((u: Unit) => u.name)} blast=${blast.targets.map((u: Unit) => u.name)} aoe=${aoe.targets.map((u: Unit) => u.name)}`))
   }
 
