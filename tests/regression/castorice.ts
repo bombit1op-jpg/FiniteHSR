@@ -73,8 +73,10 @@ export default (): Case[] => {
     const hits = from(s, at, 'HIT_START', e => e.payload?.label === 'Breath Scorches (AoE)')
     const fracs = hits.map((e: any) => e.payload?.frac)
     const tough = from(s, at, 'TOUGHNESS_DAMAGE', e => e.sourceId === nw.id).reduce((n: number, e: any) => n + Number(e.payload?.amount ?? 0), 0)
-    out.push(case_('C42.BREATH 1140702 = 10 hits 10% each, toughness once',
-      hits.length === 10 && fracs.length === 10 && fracs.every((f: number) => f === 0.1) && tough === 30,
+    // At 17000 HP the wing makes one damaging press and then the payout press, which now also
+    // lands its Breath hits: 2 presses x 10 hits, 30 Toughness each.
+    out.push(case_('C42.BREATH 1140702 = 10 hits 10% each per press, 30 Toughness per press',
+      hits.length === 20 && fracs.length === 20 && fracs.every((f: number) => f === 0.1) && tough === 60,
       `hits=${hits.length} fracs=${JSON.stringify(fracs)} tough=${tough}`))
   }
 

@@ -1142,6 +1142,7 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   // the buff and the counter. The payout press (HP at/below the 25% line) also increments: 1140702 calls it a
   // *launch* of Breath whose effect is replaced by the Talent, and it is inert anyway — the press deals no
   // Breath DMG, the wing despawns on the spot, and the counter resets at the next wing turn.
+  const hpAtStart = nw.hp
   const firstPress = (rt.windStacks ?? 0) === 0
   const wind = Math.min(WIND_CAP, (rt.windStacks ?? 0) + 1)
   rt.windStacks = wind
@@ -1152,20 +1153,9 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   // AoE hits of ONE press still share that press's sequence.
   sim.newAttack()
   const memSkill = lv.skill + (eid >= 5 ? 1 : 0) // Breath = Memosprite Skill; E5 +1
-  if (nw.hp <= nw.maxHp * mult('castorice', 'mem_skill_a5', memSkill)) {
-    // The payout press is still a launch of "Breath Scorches the Shadow" (1140702: "launching this
-    // ability will actively reduce HP down to 1, and then trigger the Talent") — it gets its own
-    // Breath card, then the Wings payout and only then the disappearance.
-    if (firstPress) sim.logger.renameCurrentAction('Breath Scorches')
-    else followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' })
-    try {
-      sim.hpChange(nw, 1 - nw.hp, 'set')
-      despawnWing(sim, nw, owner, ctx)
-    } finally {
-      if (!firstPress) sim.logger.endFollowUpAttack()
-    }
-    return true
-  }
+  // 1140702: a press costs #1 of Max HP and deals its DMG. The Talent payout fires when that cost
+  // brings Netherwing to 0 HP — the press itself still lands (its card always has hits), then
+  // Wings Sweep resolves and only then the wing leaves the field.
   // E2 "Ardent Will": a stack "can be used to offset the HP cost of 'Breath Scorches the Shadow'" - the press
   // still lands (Wind stack, ramp, damage) but the 25% cost is paid by the stack.
   const ort = refreshRt(owner, sim)
@@ -1175,6 +1165,11 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   } else {
     sim.hpChange(nw, -Math.max(1, Math.round(nw.maxHp * mult('castorice', 'mem_skill', memSkill))), 'cost')
   }
+  // Payout press: the press that STARTS at/below the 25% line still launches Breath with its full
+  // DMG; the Talent triggers after those hits, then the wing leaves. So a full bar shows 3 damaging
+  // presses plus this final damaging press.
+  const threshold = nw.maxHp * mult('castorice', 'mem_skill_a5', memSkill)
+  const payoutPress = hpAtStart <= threshold
   const ramp = [
     mult('castorice', 'mem_skill_a2', memSkill),
     mult('castorice', 'mem_skill_a3', memSkill),
@@ -1192,6 +1187,12 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
       sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, owner, frac) * e1Mul(e, eid), scaleStat: 'hp', mult: 1, split: [...BREATH_SPLIT], label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
   } finally {
     if (!firstPress) sim.logger.endFollowUpAttack()
+  }
+  if (payoutPress) {
+    // Payout after the final damaging press.
+    sim.hpChange(nw, 1 - nw.hp, 'set')
+    despawnWing(sim, nw, owner, ctx)
+    return true
   }
   // bonus_abilities[1] "Inverted Torch", 2nd clause: "When Netherwing uses 'Breath Scorches the Shadow' and deals
   // fatal damage to all enemies on the field or brings them to a point where their HP cannot be reduced further,
