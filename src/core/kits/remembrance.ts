@@ -922,6 +922,7 @@ function creditDrain(sim: SimApi, u: Unit, amt: number): void {
   const before = nw.hp
   sim.hpChange(nw, amt, 'heal')
   sim.log(`Desolation Across Palms: Netherwing gains ${Math.round(nw.hp - before)} HP instead of Newbud`)
+  syncBackToBlack(sim, nw)
 }
 
 /** Talent 140704 #2: "When allies lose HP, Castorice's and Netherwing's DMG dealt increases by #2[i]%, stacks
@@ -1114,6 +1115,7 @@ function summonNetherwing(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefin
  *  downstream can keep acting for a dead wing. */
 function despawnWing(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime): void {
   sim.hpChange(nw, 1 - nw.hp, 'set')
+  if ((sim.rt(nw) as { btb?: boolean }).btb) sim.announceState(nw, 'Back to the Black', false)
   // Wings is its own card: open it BEFORE the unit leaves the roster, so the payout card is
   // created first and the disappearance card sorts after it. The wing is off the roster while the
   // heal resolves, so Contained Dark Tide cannot convert that heal back into wing HP.
@@ -1127,6 +1129,16 @@ function despawnWing(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime): void 
   } finally {
     sim.logger.endFollowUpAttack()
   }
+}
+
+/** 1140702 notes: "When Netherwing's current HP is equal to or less than 25% of its Max HP, it will
+ *  enter the 'Back to the Black' state." Observable as STAT_CHANGED; cleared once healing lifts it. */
+function syncBackToBlack(sim: SimApi, nw: Unit): void {
+  const rt = sim.rt(nw) as { btb?: boolean }
+  const below = nw.hp <= nw.maxHp * mult('castorice', 'mem_skill_a5', 10)
+  if ((rt.btb ?? false) === below) return
+  rt.btb = below
+  sim.announceState(nw, 'Back to the Black', below)
 }
 
 /** One "Breath Scorches the Shadow" press. Returns true when the wing despawned (Wings Sweep fired).
@@ -1143,6 +1155,7 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   // *launch* of Breath whose effect is replaced by the Talent, and it is inert anyway — the press deals no
   // Breath DMG, the wing despawns on the spot, and the counter resets at the next wing turn.
   const hpAtStart = nw.hp
+  syncBackToBlack(sim, nw)
   const firstPress = (rt.windStacks ?? 0) === 0
   const wind = Math.min(WIND_CAP, (rt.windStacks ?? 0) + 1)
   rt.windStacks = wind
@@ -2934,7 +2947,23 @@ function disarmCountdown(sim: SimApi, u: Unit): void {
   if (cid) sim.unregisterUnit(cid)
 }
 
+const CC_IMMUNE = 'rsu_fever_cc'
+
+/** "Fever" (150203 Talent): dispels all Crowd Control debuffs on Robin and the Summer Songbirds and
+ *  grants them CC immunity while the state lasts. */
+function grantFeverImmunity(sim: SimApi, u: Unit, birds: Unit | undefined): void {
+  for (const t of [u, birds]) {
+    if (!t || t.dead) continue
+    while (sim.dispel(t)) { /* one DISPELLED event per removed CC/debuff */ }
+    sim.removeBuff(t, CC_IMMUNE)
+    sim.addBuff(t, { id: CC_IMMUNE, name: 'Fever (CC immunity)', sourceId: u.id, mods: [{ stat: 'controlRes', value: 1 }], turns: Infinity })
+  }
+}
+
 function startFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  // Talent note: entering Fever triggers a Follow-Up Action of Robin (a triggered action, not a FUA).
+  followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Wings Heed No Borders' })
+  try {
   const rt = sim.rt(u)
   rt.fever = true
   // E4: +12 Vibes on entering Fever (Vibes now >= 3 members, so no re-trigger loop)
@@ -2949,14 +2978,21 @@ function startFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   // CC immunity in Fever: no-op (same reason)
   refreshFeverMods(sim, u, ctx)
   armCountdown(sim, u, ctx)
-  sim.log(`${u.name} enters the Fever state — Zone deployed, Summer Songbirds join the Action Order`)
+  // CC dispel + immunity for Robin and the Songbirds; Robin leaves the Action Order until Fever ends.
+  grantFeverImmunity(sim, u, birdsOf(sim, u))
+  u.departedFlag = true
+  sim.log(`${u.name} enters the Fever state — Zone deployed, Summer Songbirds join the Action Order; ${u.name} leaves the Action Order`)
   sim.announceState(u, 'Fever', true)
+  sim.log(`${u.name} Follow-Up Action: Wings Heed No Borders (Fever trigger)`)
   // E6: first Fever of the battle → fixed 140 Energy
   if (((ctx.eidolon as number) ?? 0) >= 6 && rt.e6Fever !== true) {
     rt.e6Fever = true
     sim.gainEnergyFlat(u, 140)
     sim.log(`E6 A Song Yet Unnamed: ${u.name} regenerates a fixed 140 Energy`)
     maybeStoreUlt(sim, u, ctx)
+  }
+  } finally {
+    sim.logger.endFollowUpAttack()
   }
 }
 
@@ -3017,6 +3053,11 @@ function endFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     sim.advance(u, mult(PID, 'mem_talent_en2', memLevels(ctx).talent))
   }
   rt.members = 0
+  sim.removeBuff(u, CC_IMMUNE)
+  const birdUnit = birdsOf(sim, u)
+  if (birdUnit) sim.removeBuff(birdUnit, CC_IMMUNE)
+  u.departedFlag = false
+  u.av = sim.baseAv(u)
   for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.removeBuff(a, ZONE)
   for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, MEMBER)
   sim.removeBuff(u, BIRD)
@@ -3120,6 +3161,7 @@ function summonBirds(sim: SimApi, u: Unit, ctx: KitRuntime): Unit {
     hp: 1, maxHp: 1, energy: 0, maxEnergy: 0, av: 0,
     buffs: [], dots: [], toughness: 0, maxToughness: 0, broken: false,
     weaknesses: [], res: {}, kitId: u.kitId,
+    actsWhileOwnerDeparted: true, // the Songbirds keep their Fever turns while Robin is parked
   }
   ;(sim.rt(b)).ownerId = u.id
   refreshBirds(sim, u, b, ctx)

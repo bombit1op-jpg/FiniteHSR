@@ -51,6 +51,18 @@ export default (): Case[] => {
     !!countdown && countdown.name === 'Fever Countdown' && Math.round(countdown.base.spd) === 140,
     `unit=${countdown?.name ?? 'none'} spd=${countdown?.base.spd ?? '-'}`))
 
+  const feverStart = sim.logger.events.filter((e: any) => e.type === 'ACTION_START' && String(e.payload?.action ?? e.payload?.abilityName) === 'Wings Heed No Borders')
+  const ccBuff = u.buffs.find(b => b.id === 'rsu_fever_cc')
+  const birdCc = bird?.buffs.find(b => b.id === 'rsu_fever_cc')
+  const departed = (sim as any).turns.departed(u) === true
+  const timerDeparted = !!countdown && (sim as any).turns.departed(countdown) === false
+  out.push(case_('C83.TRIGGER Fever entry resolves a triggered "Wings Heed No Borders" action',
+    feverStart.length === 1, `starts=${feverStart.length}`))
+  out.push(case_('C83.CC Fever grants CC immunity to Robin and the Songbirds and parks Robin off the order',
+    !!ccBuff && ccBuff.mods.some(m => m.stat === 'controlRes' && m.value >= 1) &&
+    !!birdCc && departed && timerDeparted,
+    `robin cc=${!!ccBuff} bird cc=${!!birdCc} departed=${departed} timer=${timerDeparted}`))
+
   const atCd = sim.logger.events.length
   const before = rt.vibes ?? 0
   kit.onCcEnd!(sim, u, sim.rt(u))

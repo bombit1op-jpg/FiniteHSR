@@ -139,6 +139,8 @@ export interface Unit {
   untargetable?: boolean
   /** backup unit (Netherwing 1140703): never a valid enemy target — enemy single/blast/AoE all skip it */
   backup?: boolean
+  /** summon keeps acting while its owner is off the Action Order (Summer Songbirds during Fever) */
+  actsWhileOwnerDeparted?: boolean
   /**
    * A SUMMON (Lightning-Lord, Numby, Souldragon, Fuyuan) uses ALL of its owner's buffs and
    * stats while it deals damage — `Summon.md`: "When they deal damage, they use the current

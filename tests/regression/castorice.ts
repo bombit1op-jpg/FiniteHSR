@@ -176,6 +176,20 @@ export default (): Case[] => {
   }
 
   {
+    // 1140702 notes: at/below 25% Max HP Netherwing enters the "Back to the Black" state.
+    const s = mk([member('castorice')])
+    const c = charOf(s)
+    const nw = summon(s, c)
+    nw.hp = 20_000
+    const at = mark(s)
+    s.kits.get('castorice')!.onSummonTurn!(s, nw, c, s.rt(c))
+    const state = from(s, at, 'STAT_CHANGED').find((e: any) => e.payload?.state === 'Back to the Black')
+    out.push(case_('C42.BTB Netherwing at <=25% enters "Back to the Black"',
+      !!state && state.payload.active === true,
+      `state=${JSON.stringify(state?.payload ?? null)}`))
+  }
+
+  {
     const s = mk([member('castorice')])
     const c = charOf(s)
     const nw = summon(s, c)

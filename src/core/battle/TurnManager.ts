@@ -82,10 +82,12 @@ export class TurnManager {
   departed(u: Unit): boolean {
     // A summon/countdown owned by a departed character is off the order too: DHPT's
     // Souldragon must not act before/while Khaslana owns the field.
-    if (u.side === 'ally' && (u.kind === 'summon' || u.kind === 'timer')) {
+    // Summons follow their departed owner, except ones that keep their own schedule (the Summer
+    // Songbirds still take Fever turns while Robin is parked); a countdown keeps its turns too.
+    if (u.side === 'ally' && u.kind === 'summon') {
       const ownerId = this.s.rt(u).ownerId
       const owner = ownerId ? this.s.find(String(ownerId)) : undefined
-      if (owner && owner.kind === 'char' && this.departed(owner)) return true
+      if (owner && owner.kind === 'char' && this.departed(owner) && u.actsWhileOwnerDeparted !== true) return true
     }
     if (u.side !== 'ally' || u.kind !== 'char') return false
     if (u.departedFlag) return true

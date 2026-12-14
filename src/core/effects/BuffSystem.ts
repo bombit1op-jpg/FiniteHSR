@@ -1,7 +1,7 @@
 import { isTrueSummon, type Unit } from '../entities/Unit'
 import type { Buff } from './Buff'
 import type { Simulator, BuffLogEntry } from '../simulator'
-import { eff, isDebuff } from '../combat/StatResolver'
+import { buffSum, eff, isDebuff } from '../combat/StatResolver'
 import { rescaleAvBySpeed } from '../timeline/Timeline'
 import { enemyControlImmune } from '../enemy/defense'
 import type { EventType } from '../battlelog'
@@ -31,7 +31,9 @@ export class BuffSystem {
     // §58 control-immune: the debuff never lands (buffs for allies pass through — the profile is
     // enemy-only). No DEBUFF_APPLIED, one NOTE so the immunity is observable. Data-driven: only
     // enemies with a registered `controlImmune` profile are affected; everything else is untouched.
-    if (isDebuff(b) && enemyControlImmune(u)) {
+    // §58 control-immune: enemy profiles plus any unit carrying a full controlRes buff (Robin •
+    // Summeretto's "Fever" immunity for herself and the Summer Songbirds).
+    if (isDebuff(b) && (enemyControlImmune(u) || buffSum(u.buffs, 'controlRes') >= 0.999)) {
       // `log` already emits the NOTE event; a second emit made the immunity show twice.
       this.s.log(`${u.name} is immune to ${b.name} (control-immune)`)
       return
