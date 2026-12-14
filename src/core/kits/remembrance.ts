@@ -922,7 +922,6 @@ function creditDrain(sim: SimApi, u: Unit, amt: number): void {
   const before = nw.hp
   sim.hpChange(nw, amt, 'heal')
   sim.log(`Desolation Across Palms: Netherwing gains ${Math.round(nw.hp - before)} HP instead of Newbud`)
-  syncBackToBlack(sim, nw)
 }
 
 /** Talent 140704 #2: "When allies lose HP, Castorice's and Netherwing's DMG dealt increases by #2[i]%, stacks
@@ -1115,7 +1114,6 @@ function summonNetherwing(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefin
  *  downstream can keep acting for a dead wing. */
 function despawnWing(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime): void {
   sim.hpChange(nw, 1 - nw.hp, 'set')
-  if ((sim.rt(nw) as { btb?: boolean }).btb) sim.announceState(nw, 'Back to the Black', false)
   // Wings is its own card: open it BEFORE the unit leaves the roster, so the payout card is
   // created first and the disappearance card sorts after it. The wing is off the roster while the
   // heal resolves, so Contained Dark Tide cannot convert that heal back into wing HP.
@@ -1129,16 +1127,6 @@ function despawnWing(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime): void 
   } finally {
     sim.logger.endFollowUpAttack()
   }
-}
-
-/** 1140702 notes: "When Netherwing's current HP is equal to or less than 25% of its Max HP, it will
- *  enter the 'Back to the Black' state." Observable as STAT_CHANGED; cleared once healing lifts it. */
-function syncBackToBlack(sim: SimApi, nw: Unit): void {
-  const rt = sim.rt(nw) as { btb?: boolean }
-  const below = nw.hp <= nw.maxHp * mult('castorice', 'mem_skill_a5', 10)
-  if ((rt.btb ?? false) === below) return
-  rt.btb = below
-  sim.announceState(nw, 'Back to the Black', below)
 }
 
 /** One "Breath Scorches the Shadow" press. Returns true when the wing despawned (Wings Sweep fired).
@@ -1155,7 +1143,6 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   // *launch* of Breath whose effect is replaced by the Talent, and it is inert anyway — the press deals no
   // Breath DMG, the wing despawns on the spot, and the counter resets at the next wing turn.
   const hpAtStart = nw.hp
-  syncBackToBlack(sim, nw)
   const firstPress = (rt.windStacks ?? 0) === 0
   const wind = Math.min(WIND_CAP, (rt.windStacks ?? 0) + 1)
   rt.windStacks = wind
