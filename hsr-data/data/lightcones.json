@@ -14237,7 +14237,7 @@
     },
     "refinements": {
       "name": "Spider Web",
-      "desc": "Increases DMG dealt by the wearer by #2[i]%. After every attack launched by wearer, their SPD increases by #3[f1]%, stacking up to #4[i] times.\\nIf the wearer hits an enemy target that is not afflicted by Erode, there is a 100% base chance to inflict Erode to the target. Enemies afflicted with Erode are also considered to be Shocked and will receive Lightning DoT at the start of each turn equal to #1[i]% of the wearer's ATK, lasting for #5[i] turn(s).",
+      "desc": "Increases DMG dealt by the wearer by #2[i]%. After every attack launched by wearer, their SPD increases by #3[f1]%, stacking up to #4[i] times.\nIf the wearer hits an enemy target that is not afflicted by Erode, there is a 100% base chance to inflict Erode to the target. Enemies afflicted with Erode are also considered to be Shocked and will receive Lightning DoT at the start of each turn equal to #1[i]% of the wearer's ATK, lasting for #5[i] turn(s).",
       "level": {
         "1": {
           "param_list": [
@@ -14957,7 +14957,7 @@
     },
     "refinements": {
       "name": "Visioscape",
-      "desc": "Increases the wearer's Max HP by #1[i]% and Energy Regeneration Rate by #4[i]%. When the wearer's HP is reduced, all allies' DMG dealt increases by #2[f1]%, lasting for #5[i] turn(s).\\nAt the start of every wave, restores HP to all allies by an amount equal to #3[i]% of their respective lost HP.",
+      "desc": "Increases the wearer's Max HP by #1[i]% and Energy Regeneration Rate by #4[i]%. When the wearer's HP is reduced, all allies' DMG dealt increases by #2[f1]%, lasting for #5[i] turn(s).\nAt the start of every wave, restores HP to all allies by an amount equal to #3[i]% of their respective lost HP.",
       "level": {
         "1": {
           "param_list": [
@@ -16114,7 +16114,7 @@
     },
     "refinements": {
       "name": "The Plum Fragrance In My Bones",
-      "desc": "Increases the wearer's Break Effect by #1[i]%. When the wearer uses their Ultimate, increases all allies' DMG by #2[i]%, lasting for #3[i] turn(s). If the wearer's Break Effect exceeds or equals #4[i]%, 1 Skill Point will be recovered.\\nAt the start of each wave, all allies regenerate #5[f1] Energy immediately. Abilities of the same type cannot stack.",
+      "desc": "Increases the wearer's Break Effect by #1[i]%. When the wearer uses their Ultimate, increases all allies' DMG by #2[i]%, lasting for #3[i] turn(s). If the wearer's Break Effect exceeds or equals #4[i]%, 1 Skill Point will be recovered.\nAt the start of each wave, all allies regenerate #5[f1] Energy immediately. Abilities of the same type cannot stack.",
       "level": {
         "1": {
           "param_list": [
@@ -19074,7 +19074,7 @@
     },
     "refinements": {
       "name": "Vista",
-      "desc": "Increases the wearer's Max HP by #1[i]% and Incoming Healing by #6[i]%. When using Skill or Ultimate, consumes HP equal to #2[f1]% of the wearer's Max HP and increases the DMG dealt by this attack by #3[i]%. If this effect's consumed HP is greater than #4[i], the DMG additionally increases by #5[i]%.\\nIf the current HP is not sufficient, this effect reduces the wearer's current HP down to 1.",
+      "desc": "Increases the wearer's Max HP by #1[i]% and Incoming Healing by #6[i]%. When using Skill or Ultimate, consumes HP equal to #2[f1]% of the wearer's Max HP and increases the DMG dealt by this attack by #3[i]%. If this effect's consumed HP is greater than #4[i], the DMG additionally increases by #5[i]%.\nIf the current HP is not sufficient, this effect reduces the wearer's current HP down to 1.",
       "level": {
         "1": {
           "param_list": [
@@ -19228,7 +19228,7 @@
     },
     "refinements": {
       "name": "Engrave",
-      "desc": "Increases the wearer's Max HP by #1[i]%. When the wearer or their memosprite loses HP during their own turn, the wearer gains \"Death Flower.\" \"Death Flower\" allows the wearer and their memosprite to ignore #2[i]% of the target's DEF when dealing DMG, lasting for #3[i] turn(s).\\nWhen the wearer's memosprite disappears, advances the wearer's action by #4[i]%. This effect can only trigger up to 1 time, and the trigger count resets every time the wearer uses Ultimate.",
+      "desc": "Increases the wearer's Max HP by #1[i]%. When the wearer or their memosprite loses HP during their own turn, the wearer gains \"Death Flower.\" \"Death Flower\" allows the wearer and their memosprite to ignore #2[i]% of the target's DEF when dealing DMG, lasting for #3[i] turn(s).\nWhen the wearer's memosprite disappears, advances the wearer's action by #4[i]%. This effect can only trigger up to 1 time, and the trigger count resets every time the wearer uses Ultimate.",
       "level": {
         "1": {
           "param_list": [
@@ -19372,7 +19372,7 @@
     },
     "refinements": {
       "name": "Smelt",
-      "desc": "When the wearer's turn starts, regenerates #5[i] Energy. If the enemy target has a Weakness implanted by the wearer, increases the wearer's DMG dealt to it by #3[i]%.\\nWhen an enemy target gets attacked by the wearer, the wearer decreases the target's DEF by #2[i]%, lasting for #4[i] turn(s). The same types of effects cannot stack.",
+      "desc": "When the wearer's turn starts, regenerates #5[i] Energy. If the enemy target has a Weakness implanted by the wearer, increases the wearer's DMG dealt to it by #3[i]%.\nWhen an enemy target gets attacked by the wearer, the wearer decreases the target's DEF by #2[i]%, lasting for #4[i] turn(s). The same types of effects cannot stack.",
       "level": {
         "1": {
           "param_list": [
@@ -21319,7 +21319,7 @@
     },
     "refinements": {
       "name": "Game Changer",
-      "desc": "Increases the wearer's SPD by #1[i]%. When the wearer enters combat or uses Ultimate on an ally target, the wearer gains \"Great Fortune\" for #4[i] turn(s). While the wearer holds \"Great Fortune,\" all allies' CRIT Rate increases by #2[i]%, CRIT DMG increases by #3[i]%, and the wearer's Energy Regeneration Rate increases by #5[i]%.\\nAt the start of each wave, the wearer regenerates a fixed amount of #6[i] Energy.",
+      "desc": "Increases the wearer's SPD by #1[i]%. When the wearer enters combat or uses Ultimate on an ally target, the wearer gains \"Great Fortune\" for #4[i] turn(s). While the wearer holds \"Great Fortune,\" all allies' CRIT Rate increases by #2[i]%, CRIT DMG increases by #3[i]%, and the wearer's Energy Regeneration Rate increases by #5[i]%.\nAt the start of each wave, the wearer regenerates a fixed amount of #6[i] Energy.",
       "level": {
         "1": {
           "param_list": [
@@ -22829,7 +22829,7 @@
     },
     "refinements": {
       "name": "Waveriding",
-      "desc": "Increases the wearer's CRIT Rate by #1[i]%. When the wearer uses Elation Skill, gains \"Updraft,\" which increases the wearer's SPD by #2[i]%. If the Elation Skill used is different from the one used last time, additionally gains \"Uptrend,\" which increases the wearer's Elation by #3[i]%.\\nWhen every wave starts or after the wearer uses Elation Skill #4[i] time(s), recovers 1 Skill Point.",
+      "desc": "Increases the wearer's CRIT Rate by #1[i]%. When the wearer uses Elation Skill, gains \"Updraft,\" which increases the wearer's SPD by #2[i]%. If the Elation Skill used is different from the one used last time, additionally gains \"Uptrend,\" which increases the wearer's Elation by #3[i]%.\nWhen every wave starts or after the wearer uses Elation Skill #4[i] time(s), recovers 1 Skill Point.",
       "level": {
         "1": {
           "param_list": [

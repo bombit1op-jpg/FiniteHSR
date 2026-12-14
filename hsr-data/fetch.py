@@ -516,6 +516,7 @@ def fetch_chars(only=None, notes=True, enrich=True):
                     note_count = _apply_notes(char)
                 except Exception as ne:
                     print(f'notes FAIL: {ne}')
+            reorder_char(char)
             all_chars.append(char)
             print(f'ok (+{note_count} notes)')
         except Exception as e:
@@ -591,6 +592,38 @@ def refresh_tags(only=None):
     print(f'Saved tags for {len(chars)} characters ({total} tagged objects)')
 
 
+SKILL_KEYS = ('id', 'name', 'type_name', 'tag', 'desc', 'sp_base', 'bp_need', 'bp_add', 'levels', 'notes', 'tags')
+RANK_KEYS = ('id', 'name', 'desc', 'param_list', 'tags')
+EXTRA_ABILITY_KEYS = ('name', 'desc', 'tags')
+
+
+def _ordered(d, keys):
+    out = {k: d[k] for k in keys if k in d}
+    for k, v in d.items():
+        if k not in out:
+            out[k] = v
+    return out
+
+
+def _ordered_tail(d):
+    """Keep source order but put notes/tags last (memosprite skills carry raw fields)."""
+    out = {k: v for k, v in d.items() if k not in ('notes', 'tags')}
+    for k in ('notes', 'tags'):
+        if k in d:
+            out[k] = d[k]
+    return out
+
+
+def reorder_char(c):
+    """Stable key order, so a regeneration without data changes produces no diff."""
+    c['skills'] = {k: _ordered(s, SKILL_KEYS) for k, s in (c.get('skills') or {}).items()}
+    c['ranks'] = {k: _ordered(r, RANK_KEYS) for k, r in (c.get('ranks') or {}).items()}
+    c['bonus_abilities'] = [_ordered(b, EXTRA_ABILITY_KEYS) for b in (c.get('bonus_abilities') or [])]
+    mem = c.get('memosprite') or {}
+    if mem.get('skills'):
+        mem['skills'] = {k: _ordered_tail(s) for k, s in mem['skills'].items()}
+
+
 def clean_raw_enums():
     """Drop the raw Chinese-derived skill `type` enum from an existing characters.json (offline)."""
     chars = json.load(open(CHAR_PATH, encoding='utf8'))
@@ -605,6 +638,7 @@ def clean_raw_enums():
                 if 'type' in s:
                     dropped += 1
                 s.pop('type', None)
+        reorder_char(c)
     with open(CHAR_PATH, 'w', encoding='utf-8') as f:
         json.dump(chars, f, indent=2, ensure_ascii=False)
     print(f'Dropped raw skill type enum from {dropped} skills; English type_name kept')
