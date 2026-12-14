@@ -1325,6 +1325,7 @@ ALIAS = {
     # wiki name carries <unbreak> markup: "Silver Wolf LV.<unbreak>999</unbreak>"
     "silver wolf lv.999": "silver_wolf_lv999",
     "robin • summeretto": "robin_summeretto",
+    "astra yao": "astra_yao",
 }
 
 # same-name records split by base_type (two `name: "March 7th"` entries in characters.json)
@@ -1349,6 +1350,7 @@ KITS = [
     "yao_guang", "the_herta", "mydei", "anaxa", "hysilens", "evernight", "cyrene",
     "pearl", "ashveil", "the_dahlia", "evanescia", "mortenax_blade",
     "aventurine_waveflair", "himeko_nova", "silver_wolf_lv999", "robin_summeretto",
+    "ellen", "astra_yao",
     "march7th_the_hunt",
 ]
 

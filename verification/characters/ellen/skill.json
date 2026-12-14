@@ -1,0 +1,58 @@
+{
+  "kit": "ellen",
+  "slot": "skill",
+  "fixtures": [
+    {
+      "id": "basic-loop",
+      "env": "E0 Ellen solo vs a dummy Elite (atk 100, Ice weakness, 300 Toughness), 4 cycles, seed 11. Pins that the new kit's Basic ATK fires with its real label.",
+      "battle": {
+        "team": [
+          {
+            "kitId": "ellen",
+            "stats": {
+              "hp": 6000,
+              "atk": 2000,
+              "def": 900,
+              "spd": 110
+            },
+            "eidolon": 0
+          }
+        ],
+        "enemy": {
+          "name": "Elite",
+          "count": 1,
+          "hp": 3000000,
+          "atk": 100,
+          "spd": 80,
+          "level": 95,
+          "toughness": 300,
+          "weaknesses": [
+            "Ice"
+          ],
+          "res": {}
+        },
+        "cycles": 4,
+        "seed": 11
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "id": "ellen_skill_present",
+      "ability": "skill",
+      "layer": "structure",
+      "claim": "Ellen's Skill 'Blizzard du Jour' fires in the fixture.",
+      "assertion": {
+        "assert": "present",
+        "of": {
+          "type": "HIT_START",
+          "label": "Blizzard du Jour",
+          "attackType": "skill"
+        }
+      },
+      "fixtures": [
+        "basic-loop"
+      ]
+    }
+  ]
+}

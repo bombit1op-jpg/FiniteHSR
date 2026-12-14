@@ -634,6 +634,20 @@ export const ABILITY_NAMES: Record<string, KitAbilityNames> = {
     "ult": "March 7th, the Apex Heroine",
     "talent": "Master, I've Ascended!",
     "basic_en": "Brows Be Smitten, Heart Be Bitten"
+  },
+  "ellen": {
+    "basic": "Saw Teeth Trimming",
+    "skill": "Blizzard du Jour",
+    "ult": "Welcome to the Ice Age",
+    "talent": "Better Call Bangboo",
+    "basic_en": "Ice Sea Diving"
+  },
+  "astra_yao": {
+    "basic": "Pirouette Pianissimo",
+    "skill": "Shine for You in Every Hue",
+    "ult": "Astral Encore",
+    "talent": "Play the Galaxy's Message",
+    "basic_en": "Cadenza Cascade"
   }
 }
 
@@ -682,6 +696,7 @@ export const FOLLOW_UP_KITS: readonly string[] = [
   "cipher",
   "danhengperman",
   "dr_ratio",
+  "ellen",
   "evanescia",
   "feixiao",
   "gilgamesh",

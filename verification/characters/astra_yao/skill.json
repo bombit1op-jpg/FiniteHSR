@@ -1,0 +1,58 @@
+{
+  "kit": "astra_yao",
+  "slot": "skill",
+  "fixtures": [
+    {
+      "id": "basic-loop",
+      "env": "E0 Astra Yao solo vs a dummy Elite (atk 100, Quantum weakness, 300 Toughness), 4 cycles, seed 11. Pins that the new kit's Basic ATK fires with its real label.",
+      "battle": {
+        "team": [
+          {
+            "kitId": "astra_yao",
+            "stats": {
+              "hp": 6000,
+              "atk": 2000,
+              "def": 900,
+              "spd": 110
+            },
+            "eidolon": 0
+          }
+        ],
+        "enemy": {
+          "name": "Elite",
+          "count": 1,
+          "hp": 3000000,
+          "atk": 100,
+          "spd": 80,
+          "level": 95,
+          "toughness": 300,
+          "weaknesses": [
+            "Quantum"
+          ],
+          "res": {}
+        },
+        "cycles": 4,
+        "seed": 11
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "id": "astra_skill_cadenza_present",
+      "ability": "skill",
+      "layer": "structure",
+      "claim": "Astra Yao's Skill enables and her next Basic casts 'Cadenza Cascade'.",
+      "assertion": {
+        "assert": "present",
+        "of": {
+          "type": "HIT_START",
+          "label": "Cadenza Cascade",
+          "attackType": "basic"
+        }
+      },
+      "fixtures": [
+        "basic-loop"
+      ]
+    }
+  ]
+}

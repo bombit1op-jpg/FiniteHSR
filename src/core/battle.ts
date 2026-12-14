@@ -80,6 +80,8 @@ export const EIDOLON_LV: Record<string, Record<number, { basic?: number; skill?:
   // canon: E3 Echoes Left Along the Way = Skill+2/Talent+2 (Memosprite Talent+1 handled in the kit,
   //       ladder caps at Lv.10), E5 To Chase the Dawn Anew = Ult+2/Basic+1 (Memosprite Skill+1 in the kit)
   robin_summeretto: { 3: { skill: 2, talent: 2 }, 5: { ult: 2, basic: 1 } },
+  ellen: { 3: { skill: 2, talent: 2 }, 5: { ult: 2, basic: 1 } },
+  astra_yao: { 3: { skill: 2, talent: 2 }, 5: { ult: 2, basic: 1 } },
   // canon: E3 Sharp Wit in Martial Might = Skill+2/Basic+1, E5 Sword Delights, Sugar Blights = Ult+2/Talent+2
   march7th_the_hunt: { 3: { skill: 2, basic: 1 }, 5: { ult: 2, talent: 2 } },
   // canon: E3 By Thy Being, As I've Written = Ult+2/Talent+2 (Memosprite Skill+1, ladder caps at Lv.10),
@@ -180,6 +182,8 @@ export const EIDOLON_LV: Record<string, Record<number, { basic?: number; skill?:
 export const LEVEL_CAPS: Record<string, Partial<AbilityLevels>> = {
   silver_wolf_lv999: { basic: 10, skill: 15, ult: 15, talent: 15, el_skill: 15 },
   robin_summeretto: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  ellen: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  astra_yao: { basic: 10, skill: 15, ult: 15, talent: 15 },
   // canon: data-лестницы 1224xx — basic 10 ур., skill/ult/talent 15 ур.
   march7th_the_hunt: { basic: 10, skill: 15, ult: 15, talent: 15 },
   // canon: data-лестницы 1415xx — basic 10 ур., skill/ult/talent 15 ур.

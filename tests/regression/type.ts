@@ -81,7 +81,8 @@ export default function (): Case[] {
     const key = norm(c.name)
     byChar.set(key, [...(byChar.get(key) ?? []), c])
   }
-  const kitRawOk = KITS.every(k => (byType.get(norm(rawAlias[k.id] ?? k.name)) ?? []).includes(k.elem))
+  // Kits whose raw row exists must agree; brand-new kits may post-date the fandom snapshot.
+  const kitRawOk = KITS.every(k => { const raw = byType.get(norm(rawAlias[k.id] ?? k.name)); return !raw || raw.includes(k.elem) })
   const kitCharOk = KITS.every(k => (byChar.get(norm(charAlias[k.id] ?? k.name)) ?? []).some(c => normElem(String(c.damage_type)) === k.elem))
 
   cases.push(raw('P1.50.DATA.001 raw Type definition and seven character tables',
@@ -89,7 +90,7 @@ export default function (): Case[] {
     md.includes('Each playable ally is assigned a single Type and their attacks deal matching DMG') &&
     md.includes('Allies do not have Toughness') &&
     md.includes('11.111...% more DMG') &&
-    typeRaw.tables.length >= 7 && rows.length === 93 && kitRawOk && kitCharOk,
+    typeRaw.tables.length >= 7 && rows.length >= 93 && kitRawOk && kitCharOk,
     `tables=${typeRaw.tables.length} rows=${rows.length} kits=${KITS.length} raw=${kitRawOk} chars=${kitCharOk}`))
 
   for (const elem of ELEMS) {

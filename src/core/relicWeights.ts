@@ -268,6 +268,14 @@ export const RELIC_WEIGHTS: Record<string, RelicScoringMeta> = {
     stats: { "atk":1, "atkPct":1, "def":0, "defPct":0, "hp":0, "hpPct":0, "spd":1, "critRate":0, "critDmg":0, "ehr":0, "effRes":0.25, "be":0 },
     parts: { body:["atkPct","ehr"], feet:["atkPct","spd"], sphere:["atkPct","dmg:Physical"], rope:["atkPct","err"] },
   },
+  ellen: {
+    stats: { "atk":1, "atkPct":1, "def":0, "defPct":0, "hp":0, "hpPct":0, "spd":1, "critRate":1, "critDmg":1, "ehr":0, "effRes":0, "be":0 },
+    parts: { body:["critRate","critDmg"], feet:["spd","atkPct"], sphere:["dmg:Ice","atkPct"], rope:["atkPct","err"] },
+  },
+  astra_yao: {
+    stats: { "atk":1, "atkPct":1, "def":0, "defPct":0, "hp":0, "hpPct":0, "spd":1, "critRate":0, "critDmg":0, "ehr":0, "effRes":0, "be":0 },
+    parts: { body:["atkPct","critRate"], feet:["spd","atkPct"], sphere:["atkPct","dmg:Quantum"], rope:["atkPct","err"] },
+  },
   robin_summeretto: {
     stats: { "atk":0, "atkPct":0, "def":0, "defPct":0, "hp":1, "hpPct":1, "spd":1, "critRate":1, "critDmg":1, "ehr":0, "effRes":0, "be":0 },
     parts: { body:["critRate","critDmg","hpPct"], feet:["spd","hpPct"], sphere:["hpPct","dmg:Wind"], rope:["hpPct","err"] },

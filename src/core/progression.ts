@@ -3460,6 +3460,96 @@ const HIMEKO_NOVA: CharProg = {
 }
 
 // Robin • Summeretto — Remembrance (Wind). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
+const ELLEN: CharProg = {
+  base: { hp: 1203, atk: 756, def: 533, spd: 96 },
+  byLevel: {
+    10: { hp: 237, atk: 149, def: 105, spd: 96 },
+    20: { hp: 319, atk: 200, def: 141, spd: 96 },
+    30: { hp: 466, atk: 293, def: 206, spd: 96 },
+    40: { hp: 613, atk: 386, def: 272, spd: 96 },
+    50: { hp: 761, atk: 478, def: 337, spd: 96 },
+    60: { hp: 908, atk: 571, def: 402, spd: 96 },
+    70: { hp: 1055, atk: 664, def: 468, spd: 96 },
+    80: { hp: 1203, atk: 756, def: 533, spd: 96 },
+  },
+  abilities: {
+    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Saw Teeth Trimming
+    skill: [2,2.2,2.4,2.6,2.8,3,3.25,3.5,3.75,4,4.2,4.4,4.6,4.8,5], // Blizzard du Jour
+    skill_a2: [1.2,1.32,1.44,1.56,1.68,1.8,1.95,2.1,2.25,2.4,2.52,2.64,2.76,2.88,3], // adjacent
+    skill_a3: Array(15).fill(1), // Shark's Gotta Bite gained
+    skill_a4: Array(15).fill(3), // Bite Mark duration
+    skill_a5: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Basic ATK DMG taken+
+    ult: [2,2.2,2.4,2.6,2.8,3,3.25,3.5,3.75,4,4.2,4.4,4.6,4.8,5], // Welcome to the Ice Age
+    ult_a2: [1.2,1.32,1.44,1.56,1.68,1.8,1.95,2.1,2.25,2.4,2.52,2.64,2.76,2.88,3], // Bite Mark targets
+    talent: Array(15).fill(200), // Sharkboo SPD
+    talent_a2: [3,3.3,3.6,3.9,4.2,4.5,4.875,5.25,5.625,6,6.3,6.6,6.9,7.2,7.5], // Sharkboo FUA DMG
+    talent_a3: Array(15).fill(1), // Shark's Gotta Bite on ally attack
+    talent_en: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // Zoned extra bounce DMG
+    talent_en_a2: Array(15).fill(3), // Zoned bounces
+    basic_en: [2,2.4,2.8,3.2,3.6,4,4.4,4.8,5.2,5.6], // Ice Sea Diving
+    basic_en_a2: [1.2,1.44,1.68,1.92,2.16,2.4,2.64,2.88,3.12,3.36], // adjacent
+    basic_en_a3: [1,1.2,1.4,1.6,1.8,2,2.2,2.4,2.6,2.8], // extra instance per excess bite
+    technique: [20, 3, 10, 0.5], // Roaming Hunt: seconds, bites, energy, AoE mult
+  },
+  eidolons: [
+    "E1: Moods Packed and Ready — When Ellen's turn begins, she gains 4 point(s) of \"Shark's Gotta Bite.\" When Ellen uses \"Ice Sea Diving,\" the Ice RES PEN of all DMG dealt by this use of \"Ice Sea Diving\" increases by 20%. If this use of \"Ice Sea Diving\" consumes 6 points of \"Shark's Gotta Bite,\" Ellen's action advances by 25% after this attack ends.",
+    "E2: Pinch a Smile at the Mirror — After Ellen uses \"Ice Sea Diving,\" \"Sharkboo\" immediately uses a Follow-Up ATK. When using each attack, \"Sharkboo\" causes Ellen to additionally gain 1 \"Shark's Gotta Bite,\" and increases all CRIT DMG dealt by her next \"Ice Sea Diving\" by 40%. This effect does not stack.",
+    "E3: The Morning Melts Sweet — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: A Heart Served All the Same — When Ellen uses \"Ice Sea Diving,\" all DMG dealt by this use of \"Ice Sea Diving\" ignores 24% of the targets' DEF.",
+    "E5: The Ocean Swims Her Home — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Fed, Rested, and Left Alone — When Ellen uses \"Ice Sea Diving,\" the Ice RES PEN of all DMG dealt by this use of \"Ice Sea Diving\" increases by 20%. After Ellen uses her Ultimate, she gains 1 stack(s) of \"Revelry Instant.\" The max limit of \"Revelry Instant\" stacks is 2. While possessing \"Revelry Instant,\" after Ellen's turn or \"Zoned In on Zero\" ends, 1 stack of \"Revelry Instant\" is immediately consumed, granting Ellen 1 extra turn during which she can use her Ultimate, and she gains 6 point(s) of \"Shark's Gotta Bite.\""
+  ],
+  traces: [
+    { stat: 'critRate', value: 0.187 },
+    { stat: 'dmg:Ice', value: 0.144 },
+    { stat: 'spdFlat', value: 5 },
+  ],
+}
+
+const ASTRA_YAO: CharProg = {
+  base: { hp: 1241, atk: 659, def: 460, spd: 99 },
+  byLevel: {
+    10: { hp: 244, atk: 130, def: 90, spd: 99 },
+    20: { hp: 329, atk: 175, def: 122, spd: 99 },
+    30: { hp: 481, atk: 255, def: 178, spd: 99 },
+    40: { hp: 633, atk: 336, def: 235, spd: 99 },
+    50: { hp: 785, atk: 417, def: 291, spd: 99 },
+    60: { hp: 937, atk: 498, def: 347, spd: 99 },
+    70: { hp: 1089, atk: 578, def: 404, spd: 99 },
+    80: { hp: 1241, atk: 659, def: 460, spd: 99 },
+  },
+  abilities: {
+    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Pirouette Pianissimo
+    skill: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3], // ATK buff %
+    skill_a2: Array(15).fill(3), // turns
+    skill_a3: [150,165,180,195,210,225,243.75,262.5,281.25,300,315,330,345,360,375], // flat ATK
+    ult: [1.6,1.76,1.92,2.08,2.24,2.4,2.6,2.8,3,3.2,3.36,3.52,3.68,3.84,4], // Astral Encore
+    ult_a2: Array(15).fill(4), // Zone turns
+    ult_a3: [0.16,0.176,0.192,0.208,0.224,0.24,0.26,0.28,0.3,0.32,0.336,0.352,0.368,0.384,0.4], // enemies DMG taken+
+    ult_a4: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // Basic ATK Additional DMG
+    talent: [0.025,0.0275,0.03,0.0325,0.035,0.0375,0.040625,0.04375,0.046875,0.05,0.0525,0.055,0.0575,0.06,0.0625], // Syncopation Basic ATK DMG+
+    talent_a2: Array(15).fill(3), // Syncopation turns
+    talent_a3: Array(15).fill(10), // cap
+    talent_en: Array(15).fill(40), // Zoned In on Zero energy (no Ellen)
+    basic_en: [0.8,0.96,1.12,1.28,1.44,1.6,1.76,1.92,2.08,2.24], // Cadenza Cascade
+    basic_en2: [0.9,1.08,1.26,1.44,1.62,1.8,1.98,2.16,2.34,2.52], // Minuet Pianissimo
+    basic_en2_a2: [0.45,0.54,0.63,0.72,0.81,0.9,0.99,1.08,1.17,1.26], // adjacent
+  },
+  eidolons: [
+    "E1: Her Drumbeat Moves the Stars — While the Zone is active, after an ally character uses an attack that deals Basic ATK DMG, they additionally deal 1 instance of True DMG equal to 24% of the total DMG of this attack to the hit target with the highest current HP. The Energy regeneration effect of the Trace \"Filigree Aria\" increases to 20.",
+    "E2: The Sun Sets in Her Eyes — The Skill increases the ATK of all allies by an amount equal to 12% of Astra Yao's ATK. Each \"Syncopation\" additionally increases all allies' CRIT DMG by 4%, up to a max increase of 40%.",
+    "E3: Shh, the Wind Has Ears — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Toasted Alone on Both Sides — The DMG multiplier of \"Cadenza Cascade\" increases by 60% of the original multiplier, and the DMG multiplier of the Ultimate increases by 100% of the original multiplier.",
+    "E5: The Stylus Scripts Her Soul — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Until the Footlights Flare — While the Zone is active, all ally targets' All-Type RES PEN increases by 20%. After Astra Yao uses her Ultimate, regenerates a fixed 240 Energy. This effect can be triggered again after every 4 Ultimate(s) used. At the start of combat, Astra Yao gains 10 \"Syncopation.\""
+  ],
+  traces: [
+    { stat: 'atkPct', value: 0.18 },
+    { stat: 'dmg:Quantum', value: 0.224 },
+    { stat: 'spdFlat', value: 5 },
+  ],
+}
+
 const ROBIN_SUMMERETTO: CharProg = {
   base: { hp: 1203, atk: 601, def: 485, spd: 95 },
   byLevel: {
@@ -4010,6 +4100,8 @@ export const PROG: Record<string, CharProg> = {
   evanescia: EVANESCIA,
   mortenax_blade: MORTENAX_BLADE,
   himeko_nova: HIMEKO_NOVA,
+  ellen: ELLEN,
+  astra_yao: ASTRA_YAO,
   robin_summeretto: ROBIN_SUMMERETTO,
   aventurine_waveflair: AVENTURINE_WAVEFLAIR,
   trailblazer_destruction: TRAILBLAZER_DESTRUCTION,
