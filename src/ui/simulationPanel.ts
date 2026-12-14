@@ -338,30 +338,23 @@ export function damageRows(sim: Simulator): DamageRow[] {
   return [...rows.values()].filter(row => row.damage > 0)
 }
 
-export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string; sourceName?: string }> {
-  const sources = new Set(action.attacks.map(a => a.sourceName).filter((n): n is string => !!n))
-  const isAha = action.tags?.includes('aha') === true
-  const multiSource = sources.size > 1 && !isAha
-  const byKey = new Map<string, { element: string; amount: number; color: string; sourceName?: string }>()
+export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string }> {
+  const byKey = new Map<string, { element: string; amount: number; color: string }>()
   for (const attack of action.attacks) {
     for (const hit of attack.hits) {
       const amount = Math.max(0, Number(hit.damage) || 0)
       if (amount <= 0) continue
       const element = hit.attackType === 'true' ? 'True DMG' : (hit.element || fallbackElement || '')
-      const sourceName = multiSource ? attack.sourceName : undefined
-      const key = `${sourceName ?? ''}|${element}`
-      const existing = byKey.get(key)
+      const existing = byKey.get(element)
       if (existing) { existing.amount += amount; continue }
-      byKey.set(key, {
+      byKey.set(element, {
         element,
         amount,
         color: element === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[element] ?? '#f2c94c'),
-        ...(sourceName ? { sourceName } : {}),
       })
     }
   }
-  return [...byKey.values()]
-    .sort((a, b) => b.amount - a.amount || (a.sourceName ?? '').localeCompare(b.sourceName ?? '') || a.element.localeCompare(b.element))
+  return [...byKey.values()].sort((a, b) => b.amount - a.amount || a.element.localeCompare(b.element))
 }
 
 export function damageDisplay(action: CombatActionRecord, fallbackElement?: string): { color: string; elation: boolean } {
@@ -424,7 +417,7 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
     const sourceElem = action.sourceId ? sim.roster.find(u => u.id === action.sourceId)?.elem : undefined
     const parts = damageElementParts(action, sourceElem)
     lines.push(`Урон: ${parts.length
-      ? parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}${p.sourceName ? ` (${p.sourceName})` : ''}`).join(' / ')
+      ? parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}`).join(' / ')
       : (action.totalDamage > 0 ? Math.round(action.totalDamage).toLocaleString() : '—')}`)
     if (action.toughnessDamage > 0) lines.push(`Tgh: ${Math.round(action.toughnessDamage).toLocaleString()}`)
 
@@ -482,20 +475,23 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
     ]
     if (effectRows.length) {
       lines.push('Эффекты:')
-      const groupedEffects = new Map<string, { kind: string; name: string; stacks: number; turns?: number; source: string; count: number }>()
+      const groupedEffects = new Map<string, { kind: string; name: string; stacks: number; turns?: number; targets: string[] }>()
       for (const { effect, kind } of effectRows) {
-        const source = effectSourceFor(effect as EffectIdentity, sim)
         const stacks = Number((effect as { stacks?: number }).stacks ?? 1)
         const turns = (effect as { turns?: number }).turns
         const name = String((effect as { name?: string }).name ?? '?')
-        const key = `${kind}|${name}|${stacks}|${turns}|${source.name}`
+        const target = effectTargetFor(effect as EffectIdentity, sim).name
+        const key = `${kind}|${name}|${stacks}|${turns ?? ''}`
         const prev = groupedEffects.get(key)
-        if (prev) prev.count += 1
-        else groupedEffects.set(key, { kind, name, stacks, turns, source: source.name, count: 1 })
+        if (prev) {
+          if (!prev.targets.includes(target)) prev.targets.push(target)
+        } else {
+          groupedEffects.set(key, { kind, name, stacks, turns, targets: [target] })
+        }
       }
       for (const row of groupedEffects.values()) {
         const duration = row.turns === undefined ? '' : row.turns === Infinity ? ' · ∞' : ` · ${row.turns} ход.`
-        lines.push(`  ${row.kind}: ${row.name}${row.stacks > 1 ? ` x${row.stacks}` : ''}${duration} (${row.source})${row.count > 1 ? ` ×${row.count}` : ''}`)
+        lines.push(`  ${row.kind}: ${row.name}${row.stacks > 1 ? ` x${row.stacks}` : ''}${duration} → ${row.targets.join(', ')}`)
       }
     }
     const otherEvents = loggableOtherEvents(action)
@@ -1935,7 +1931,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const dmgSpan = el('span', 'simActionDamage')
       if (display.elation) dmgSpan.classList.add('elation')
       dmgSpan.style.color = display.color
-      dmgSpan.title = damageParts.map(p => `${p.element || 'Урон'}: ${p.amount.toLocaleString()}${p.sourceName ? ` (${p.sourceName})` : ''}`).join(' / ')
+      dmgSpan.title = damageParts.map(p => `${p.element || 'Урон'}: ${p.amount.toLocaleString()}`).join(' / ')
       if (damageParts.length === 0) {
         dmgSpan.textContent = `Урон: ${totalDamage > 0 ? totalDamage.toLocaleString() : '—'}`
       } else {
@@ -1956,11 +1952,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
             fallbackText: safeInitial(part.element), tint: part.color, title: part.element || 'Урон',
           }))
           dmgSpan.append(value, icon)
-          if (part.sourceName) {
-            const src = el('span', 'simActionDamageSource')
-            src.textContent = ` (${part.sourceName})`
-            dmgSpan.append(src)
-          }
         })
       }
       damageGroup.append(dmgSpan)
@@ -2756,7 +2747,17 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const range = selection.getRangeAt(0)
       if (!container.contains(range.commonAncestorContainer)) return
       const cards = [...timeline.querySelectorAll<HTMLElement>('.simCombatActionCard')]
-      const selectedIds = new Set(cards.filter(card => range.intersectsNode(card)).map(card => card.dataset.actionId))
+      // Copy exactly the highlighted text unless whole action cards are selected — a single
+      // line copied out of a card must not drag the rest of the action along.
+      const fullCards = cards.filter(card => selection.containsNode(card, true))
+      if (!fullCards.length) {
+        const text = selection.toString().trim()
+        if (!text) return
+        event.clipboardData?.setData('text/plain', text)
+        event.preventDefault()
+        return
+      }
+      const selectedIds = new Set(fullCards.map(card => card.dataset.actionId))
       const selected = combatActions.filter(action => selectedIds.has(action.combatActionId))
       if (!selected.length) return
       event.clipboardData?.setData('text/plain', formatCombatLogText(selected, sim))

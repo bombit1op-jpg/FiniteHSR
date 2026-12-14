@@ -822,13 +822,13 @@ export default async () => {
     raw('action inspector exposes ally and enemy effect sub-tabs', sideTabs.includes('Союзники') && sideTabs.includes('Враги'), sideTabs.join('|')),
     raw('unit click lists effects with source and duration', selectedEffectTiles.length > 0 && /Источник:/.test(selectedEffectText), `${selectedEffectTiles.length} tiles :: ${selectedEffectText.slice(0, 220)}`),
     raw('battle log shows HP energy and OD vitals', charVitalLabels.join(',') === 'HP,EN,ОД', charVitalLabels.join(',') || 'none'),
-    raw('Aha damage parts omit per-source annotations', damageElementParts({
+    raw('Aha damage parts still split by element', damageElementParts({
       tags: ['aha'],
       attacks: [
         { sourceName: 'Sparxie', hits: [{ damage: 10, element: 'Fire' }] },
         { sourceName: 'Yao Guang', hits: [{ damage: 5, element: 'Physical' }] },
       ],
-    } as never).every(part => !part.sourceName), 'aha summary'),
+    } as never).map(part => `${part.element}:${part.amount}`).join('|') === 'Fire:10|Physical:5', 'aha summary'),
     raw('battle log labels targets by role', [...uiHost.querySelectorAll('.simActionTargetGroupLabel')].some(label => ['Attack Targets:', 'Buff Targets:', 'Debuff Targets:'].includes(label.textContent ?? '')), `labels=${[...uiHost.querySelectorAll('.simActionTargetGroupLabel')].map(label => label.textContent).join('|')}`),
     raw('effect summary carries stable source id', actions.some(a => a.effects.buffs.some(b => !!b.sourceId)), `withSource=${actions.filter(a => a.effects.buffs.some(b => !!b.sourceId)).length}`),
     raw('E0 renders in simulation party card', e0Text === 'E0', e0Text),
@@ -888,7 +888,7 @@ export default async () => {
     raw('damage colors distinguish elements and mark elation', windDamage.color === '#5eead4' && elationDamage.elation && supportParts[0].color !== windDamage.color && supportParts[1].color !== '#67e8f9', `${windDamage.color} | ${JSON.stringify(elationDamage)} | ${JSON.stringify(supportParts)}`),
     raw('multi-element damage groups by element largest first', multiElementDamage.map(p => `${p.element}:${p.amount}`).join('|') === 'Quantum:100|Physical:10', JSON.stringify(multiElementDamage)),
     raw('multi-element damage parts keep element-specific colors', multiElementColors.length === 2 && multiElementColors[0] !== multiElementColors[1] && multiElementColors.every(color => /^#[0-9a-f]{6}$/i.test(color)), multiElementColors.join('|')),
-    raw('mixed-source damage parts name their owner', multiSourceDamage.map(p => `${p.sourceName}:${p.element}:${p.amount}`).join('|') === 'Ashveil:Lightning:62029|Souldragon:Physical:7090', JSON.stringify(multiSourceDamage)),
+    raw('mixed-source damage parts merge into one figure per element', multiSourceDamage.map(p => `${p.element}:${p.amount}`).join('|') === 'Lightning:62029|Physical:7090', JSON.stringify(multiSourceDamage)),
     raw('true damage marked as light-purple damage type', trueDamage.color === '#d8b4fe' && trueDamageParts.length === 1 && trueDamageParts[0].element === 'True DMG' && trueDamageParts[0].color === '#d8b4fe', `${trueDamage.color} | ${JSON.stringify(trueDamageParts)}`),
     raw('damage summary shows element icons after numbers', [...uiHost.querySelectorAll<HTMLElement>('.simActionDamageElement')].some(n => !!n.dataset.element && !!n.querySelector('img')), `icons=${uiHost.querySelectorAll('.simActionDamageElement').length}`),
     raw('enemy inspector shows toughness bar', toughnessBars.length > 0 && /Tgh/.test(toughnessText) && /\d+\/\d+/.test(toughnessText), toughnessText || 'none'),
