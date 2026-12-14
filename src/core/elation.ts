@@ -21,6 +21,8 @@ export const ELATION_PARTICIPANTS: Record<string, ElationParticipantInfo> = {
   evanescia: { id: 146, name: 'Evanescia', skills: ['Scarlet: Elation or Execution'] },
   aventurine_waveflair: { id: 156, name: 'Aventurine • Waveflair', skills: ["Cheers! To Summer's Blaze", "All In! To Summer's Blaze"] },
   silver_wolf_lv999: { id: 999, name: 'Silver Wolf LV.999', skills: ['Pro-Gamer Move', 'Honkai-DMG Demo'] },
+  // "Always gets used at the end of Aha Instant regardless of Participant ID"
+  aeon_aha: { id: 100000, name: 'Aeon ★ Aha', skills: ['Yes Aha At Full Moon'] },
 }
 
 /** Participant ID used for Aha Instant ordering (unknown kits sort after the known ones). */

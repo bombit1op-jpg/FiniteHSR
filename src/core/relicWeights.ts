@@ -268,6 +268,10 @@ export const RELIC_WEIGHTS: Record<string, RelicScoringMeta> = {
     stats: { "atk":1, "atkPct":1, "def":0, "defPct":0, "hp":0, "hpPct":0, "spd":1, "critRate":0, "critDmg":0, "ehr":0, "effRes":0.25, "be":0 },
     parts: { body:["atkPct","ehr"], feet:["atkPct","spd"], sphere:["atkPct","dmg:Physical"], rope:["atkPct","err"] },
   },
+  aeon_aha: {
+    stats: { "atk":0, "atkPct":0, "def":0, "defPct":0, "hp":0, "hpPct":0, "spd":1, "critRate":1, "critDmg":1, "ehr":0, "effRes":0, "be":0 },
+    parts: { body:["critRate","critDmg"], feet:["spd"], sphere:["elation","atkPct"], rope:["atkPct","err"] },
+  },
   ellen: {
     stats: { "atk":1, "atkPct":1, "def":0, "defPct":0, "hp":0, "hpPct":0, "spd":1, "critRate":1, "critDmg":1, "ehr":0, "effRes":0, "be":0 },
     parts: { body:["critRate","critDmg"], feet:["spd","atkPct"], sphere:["dmg:Ice","atkPct"], rope:["atkPct","err"] },

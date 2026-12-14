@@ -648,6 +648,13 @@ export const ABILITY_NAMES: Record<string, KitAbilityNames> = {
     "ult": "Astral Encore",
     "talent": "Play the Galaxy's Message",
     "basic_en": "Cadenza Cascade"
+  },
+  "aeon_aha": {
+    "basic": "Starfrost, Showtime!",
+    "skill": "This Emanator Was Certified by Aha™",
+    "ult": "Aha! Let There Be Laughter",
+    "talent": "Work Wonders with THEM",
+    "el_skill": "Yes Aha At Full Moon"
   }
 }
 
@@ -689,6 +696,7 @@ export const FOLLOW_UP_ABILITIES: readonly string[] = [
 
 /** Kits whose owner-side attacks include a dataset "Follow-Up ATK" (their summon turns hit with it). */
 export const FOLLOW_UP_KITS: readonly string[] = [
+  "aeon_aha",
   "archer",
   "ashveil",
   "aventurine",

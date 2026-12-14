@@ -206,12 +206,12 @@ function ultResolver(): Case[] {
  */
 function ultResourceContract(): Case[] {
   const nonEnergy = KITS.filter(k => k.ultConsumption === 'none').map(k => k.id).sort()
-  const expected = ['acheron', 'castorice', 'cyrene', 'feixiao', 'phainon', 'silver_wolf_lv999']
+  const expected = ['acheron', 'aeon_aha', 'castorice', 'cyrene', 'feixiao', 'phainon', 'silver_wolf_lv999']
   const readyWithoutNone = KITS.filter(k => k.ultActivation?.kind === 'ready' && k.ultConsumption !== 'none').map(k => k.id)
   return [
     t.ok('every custom-readiness (kind:ready) Ult is non-Energy', readyWithoutNone.length === 0, readyWithoutNone.join(', ')),
-    t.ok('non-Energy Ultimate roster is exactly the canonical six', nonEnergy.join(',') === expected.join(','), nonEnergy.join(',')),
-    t.ok('special-Ultimate coverage is non-vacuous', nonEnergy.length === 6, `${nonEnergy.length}`),
+    t.ok('non-Energy Ultimate roster is exactly the canonical set', nonEnergy.join(',') === expected.join(','), nonEnergy.join(',')),
+    t.ok('special-Ultimate coverage is non-vacuous', nonEnergy.length >= 6, `${nonEnergy.length}`),
   ]
 }
 

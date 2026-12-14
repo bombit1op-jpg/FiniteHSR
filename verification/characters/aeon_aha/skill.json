@@ -1,0 +1,58 @@
+{
+  "kit": "aeon_aha",
+  "slot": "skill",
+  "fixtures": [
+    {
+      "id": "basic-loop",
+      "env": "E0 Aeon ★ Aha solo vs a dummy Elite (Quantum weakness), 4 cycles, seed 11. Pins the Elation Basic hit.",
+      "battle": {
+        "team": [
+          {
+            "kitId": "aeon_aha",
+            "stats": {
+              "hp": 6000,
+              "atk": 2000,
+              "def": 900,
+              "spd": 110
+            },
+            "eidolon": 0
+          }
+        ],
+        "enemy": {
+          "name": "Elite",
+          "count": 1,
+          "hp": 3000000,
+          "atk": 100,
+          "spd": 80,
+          "level": 95,
+          "toughness": 300,
+          "weaknesses": [
+            "Quantum"
+          ],
+          "res": {}
+        },
+        "cycles": 4,
+        "seed": 11
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "id": "aeon_aha_basic_present",
+      "ability": "basic",
+      "layer": "structure",
+      "claim": "Aeon ★ Aha's Basic ATK 'Starfrost, Showtime!' fires in the fixture.",
+      "assertion": {
+        "assert": "present",
+        "of": {
+          "type": "HIT_START",
+          "label": "Starfrost, Showtime!",
+          "attackType": "elation"
+        }
+      },
+      "fixtures": [
+        "basic-loop"
+      ]
+    }
+  ]
+}

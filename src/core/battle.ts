@@ -82,6 +82,7 @@ export const EIDOLON_LV: Record<string, Record<number, { basic?: number; skill?:
   robin_summeretto: { 3: { skill: 2, talent: 2 }, 5: { ult: 2, basic: 1 } },
   ellen: { 3: { skill: 2, talent: 2 }, 5: { ult: 2, basic: 1 } },
   astra_yao: { 3: { skill: 2, talent: 2 }, 5: { ult: 2, basic: 1 } },
+  aeon_aha: { 3: { ult: 2, basic: 1, el_skill: 1 }, 5: { skill: 2, talent: 2, el_skill: 1 } },
   // canon: E3 Sharp Wit in Martial Might = Skill+2/Basic+1, E5 Sword Delights, Sugar Blights = Ult+2/Talent+2
   march7th_the_hunt: { 3: { skill: 2, basic: 1 }, 5: { ult: 2, talent: 2 } },
   // canon: E3 By Thy Being, As I've Written = Ult+2/Talent+2 (Memosprite Skill+1, ladder caps at Lv.10),
@@ -184,6 +185,7 @@ export const LEVEL_CAPS: Record<string, Partial<AbilityLevels>> = {
   robin_summeretto: { basic: 10, skill: 15, ult: 15, talent: 15 },
   ellen: { basic: 10, skill: 15, ult: 15, talent: 15 },
   astra_yao: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  aeon_aha: { basic: 10, skill: 15, ult: 15, talent: 15, el_skill: 15 },
   // canon: data-лестницы 1224xx — basic 10 ур., skill/ult/talent 15 ур.
   march7th_the_hunt: { basic: 10, skill: 15, ult: 15, talent: 15 },
   // canon: data-лестницы 1415xx — basic 10 ур., skill/ult/talent 15 ур.

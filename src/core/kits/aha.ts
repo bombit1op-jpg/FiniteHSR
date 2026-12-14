@@ -1,0 +1,250 @@
+// Aeon ★ Aha — Elation / Quantum. Wishpower Ultimate gauge, "Emanator of Elation" ally state,
+// Aha Instant Elation Skill, Elation Debt and the Faces of Elation state.
+import { levelsOf, manualTarget, followUp, unitOfKit, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { eff } from '../combat/StatResolver'
+import type { Unit } from '../entities/Unit'
+import { mult, PROG } from '../progression'
+import { elationHit, elationSkillHit } from '../elation'
+
+const PID = 'aeon_aha'
+const EMANATOR = 'aha_emanator'
+const DEBT = 'aha_debt'
+const CRIT_TEAM = 'aha_team_cd'
+
+interface ARt {
+  wish?: number
+  faces?: number
+  instantTally?: number
+  punchHit?: boolean
+  carnivalUsed?: boolean
+  firstUlt?: boolean
+  debtMin?: boolean
+}
+
+const art = (sim: SimApi, u: Unit): ARt => sim.rt(u) as ARt
+const wishThreshold = (ctx: KitRuntime): number => mult(PID, 'talent_a8', levelsOf(ctx).talent)
+const wishCap = (ctx: KitRuntime): number => wishThreshold(ctx) + mult(PID, 'talent_a11', levelsOf(ctx).talent)
+
+function gainWish(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
+  if (n <= 0) return
+  const rt = art(sim, u)
+  const before = rt.wish ?? 0
+  const cap = wishCap(ctx)
+  rt.wish = Math.min(cap, before + n)
+  sim.logger.emit({
+    type: 'RESOURCE_CHANGED', source: u.name, sourceId: u.id, target: u.name, targetId: u.id,
+    payload: { resource: 'Wishpower', action: 'gain', amount: rt.wish - before, total: rt.wish, max: wishThreshold(ctx), overflow: cap - wishThreshold(ctx), reason: 'Work Wonders with THEM' },
+  })
+  if (rt.wish !== before) sim.log(`Work Wonders with THEM: ${u.name} gains ${rt.wish - before} Wishpower (${rt.wish}/${wishThreshold(ctx)})`)
+}
+
+function emanatorTarget(sim: SimApi, u: Unit): Unit | undefined {
+  return sim.allies(u.side).find(a => a.kind === 'char' && a.id !== u.id && a.buffs.some(b => b.id === EMANATOR))
+}
+
+/** Talent "Work Wonders with THEM": after Basic/Skill/Elation Skill Aha gains #7 Wishpower. */
+function onOwnAbility(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  gainWish(sim, u, ctx, mult(PID, 'talent_a7', levelsOf(ctx).talent))
+}
+
+/** Faces of Elation: CRIT Rate +12%, DEF ignore 30% (Innate Trace). */
+function refreshFaces(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const rt = art(sim, u)
+  const lv = levelsOf(ctx)
+  sim.removeBuff(u, 'aha_faces_cr')
+  sim.removeBuff(u, 'aha_faces_pen')
+  if ((rt.faces ?? 0) > 0) {
+    sim.addBuff(u, { id: 'aha_faces_cr', name: 'Faces of Elation (CRIT Rate)', mods: [{ stat: 'critRate', value: mult(PID, 'innate_a3', lv.talent) }], turns: Infinity })
+    sim.addBuff(u, { id: 'aha_faces_pen', name: 'Faces of Elation (DEF ignore)', mods: [{ stat: 'defIgnore', value: mult(PID, 'innate_a2', lv.talent) }], turns: Infinity })
+  }
+}
+
+/** Aeonic Authority / E6: Elation Debt on the damaged enemy = #1 of HP loss, capped at #3 Max HP. */
+function applyDebt(sim: SimApi, u: Unit, target: Unit, hpLoss: number, eid: number): void {
+  if (!target || target.dead || hpLoss <= 0) return
+  const lv = levelsOf(sim.rt(u))
+  const cap = target.maxHp * (mult(PID, 'authority_a3', lv.talent) || 0.1)
+  const amount = Math.min(cap, hpLoss * mult(PID, 'authority', lv.talent))
+  const ex = target.buffs.find(b => b.id === DEBT)
+  const total = Math.min(cap, ((ex?.stacks as number) ?? 0) + amount)
+  sim.removeBuff(target, DEBT)
+  sim.addBuff(target, { id: DEBT, name: 'Elation Debt', sourceId: u.id, debuff: true, turns: Infinity, mods: [], stacks: total, maxStacks: cap } as never)
+  if ((eid >= 6 || art(sim, u).debtMin) && (ex?.stacks ?? 0) === 0) {
+    // E6: every enemy always carries a debt worth at least 20% Max HP
+    sim.removeBuff(target, DEBT)
+    sim.addBuff(target, { id: DEBT, name: 'Elation Debt', sourceId: u.id, debuff: true, turns: Infinity, mods: [], stacks: Math.max(total, target.maxHp * 0.2), maxStacks: cap } as never)
+  }
+}
+
+export const aeonAhaKit: KitDef = {
+  id: PID,
+  name: 'Aeon ★ Aha',
+  elem: 'Quantum',
+  energyMax: 0,
+  ultActivation: {
+    kind: 'ready',
+    check: (sim, u) => (art(sim, u).wish ?? 0) >= wishThreshold(sim.rt(u)) && sim.livingEnemiesOf(u).length > 0,
+  },
+  ultConsumption: 'none',
+  ultResource: (sim, u) => ({ label: 'Wishpower', value: Math.round(art(sim, u).wish ?? 0), max: wishCap(sim.rt(u)) }),
+  base: { ...PROG.aeon_aha.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Elation' },
+  // #151107 ABRACADABRA!: fixed 20 Punchline counted in an extra turn after entering combat.
+  technique: {
+    name: 'ABRACADABRA!',
+    kind: 'buff',
+    apply(sim, u) {
+      sim.rt(u).ahaTechPunchline = 20
+      sim.log(`${u.name} Technique: ABRACADABRA! — Optical Illusion; first turn counts 20 Punchline`)
+    },
+  },
+  onStart(sim, u, ctx) {
+    const eid = (ctx.eidolon as number) ?? 0
+    art(sim, u).wish = eid >= 1 ? 5 : 0
+    // Trace "A Box of Everything": SPD >= 125 / 150 → Elation +120% / +150%; combat start +30% advance.
+    const spd = eff(u).spd
+    const box = spd >= 150 ? 1.5 : spd >= 125 ? 1.2 : 0
+    if (box > 0) sim.addBuff(u, { id: 'aha_box', name: 'A Box of Everything', mods: [{ stat: 'elation', value: box }], turns: Infinity })
+    sim.advance(u, 0.3)
+    // E1: all allies' Elation DMG merrymakes +15% while Aha is present.
+    if (eid >= 1) for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: 'aha_e1_mm', name: 'Who Giggled at the Primordial Hush?', sourceId: u.id, turns: Infinity, mods: [{ stat: 'merrymake', value: 0.15 }] })
+  },
+  onTurnStart(sim, u, ctx) {
+    const rt = art(sim, u)
+    if ((rt.faces ?? 0) > 0) {
+      rt.faces = (rt.faces ?? 0) - 1
+      if (rt.faces <= 0) sim.announceState(u, 'Faces of Elation', false)
+    }
+    refreshFaces(sim, u, ctx)
+  },
+  decide(sim, u, ctx) {
+    if ((art(sim, u).wish ?? 0) >= wishThreshold(ctx) && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
+    return { kind: 'basic' }
+  },
+  perform(sim, u, action, ctx) {
+    const lv = levelsOf(ctx)
+    const eid = (ctx.eidolon as number) ?? 0
+    const rt = art(sim, u)
+    const enemies = sim.livingEnemiesOf(u)
+    if (!enemies.length) return
+
+    if (action.kind === 'ult') {
+      if ((rt.wish ?? 0) < wishThreshold(ctx)) return
+      ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
+      sim.advance(u, mult(PID, 'ult_a5', lv.ult))
+      rt.faces = mult(PID, 'ult_a6', lv.ult)
+      sim.announceState(u, 'Faces of Elation', true)
+      refreshFaces(sim, u, ctx)
+      for (const e of enemies) elationHit(sim, u, e, mult(PID, 'ult_a2', lv.ult), 'Aha! Let There Be Laughter', 'Quantum')
+      const instances = mult(PID, 'ult_a3', lv.ult)
+      for (let i = 0; i < instances; i++) {
+        const pool = sim.livingEnemiesOf(u)
+        if (!pool.length) break
+        const e = pool[Math.floor(sim.rng() * pool.length)]
+        const base = mult(PID, 'ult_a4', lv.ult) * (eid >= 4 ? 1.25 : 1)
+        elationHit(sim, u, e, base, 'Aha! Let There Be Laughter (bounce)', 'Quantum')
+      }
+      if (eid >= 6 && !rt.firstUlt) {
+        rt.firstUlt = true
+        sim.advance(u, 1.0)
+        sim.gainPunchline(100, u)
+      }
+      return
+    }
+
+    if (action.kind === 'skill') {
+      // Enable the Emanator on the strongest other ally, then the Skill's Follow-Up ATK.
+      const allies = sim.allies(u.side).filter(a => a.kind === 'char' && a.id !== u.id && !a.dead)
+      if (allies.length) {
+        const target = manualTarget(sim, action, allies.reduce((m, a) => (eff(a).atk > eff(m).atk ? a : m), allies[0]))!
+        for (const a of allies) sim.removeBuff(a, EMANATOR)
+        sim.addBuff(target, { id: EMANATOR, name: 'Emanator of Elation', sourceId: u.id, turns: Infinity, mods: [{ stat: 'elation', value: mult(PID, 'skill', lv.skill) }] })
+        sim.log(`This Emanator Was Certified by Aha™: ${target.name} is the Emanator of Elation (+${(mult(PID, 'skill', lv.skill) * 100).toFixed(0)}% Elation)`)
+      }
+      followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'This Emanator Was Certified by Aha™' })
+      try {
+        for (const e of sim.livingEnemiesOf(u)) elationSkillHit(sim, u, e, mult(PID, 'skill_a2', lv.skill), 'This Emanator Was Certified by Aha™', 'Quantum')
+        // Bonus "A Prank on Aeons": additionally 20% Elation DMG of the Emanator's Type and +1 SP.
+        const eman = emanatorTarget(sim, u)
+        if (eman) {
+          for (const e of sim.livingEnemiesOf(u)) elationHit(sim, u, e, 0.2, 'A Prank on Aeons', eman.elem, true, undefined, true, false, true)
+          sim.gainSp(1)
+        }
+      } finally {
+        sim.logger.endFollowUpAttack()
+      }
+      onOwnAbility(sim, u, ctx)
+      return
+    }
+
+    sim.gainSp(1)
+    const t = manualTarget(sim, action, enemies[0])!
+    elationHit(sim, u, t, mult(PID, 'basic', lv.basic), 'Starfrost, Showtime!', 'Quantum')
+    onOwnAbility(sim, u, ctx)
+  },
+
+  /** Talent: allies' first Punchline of 40 grants Wishpower + team CRIT DMG; Aha Instant tally and
+   *  Aeonic Authority debt ride every damaging hit. */
+  onAfterAttack(sim, attacker, target, dmgType, ctx, dmg) {
+    const u = unitOfKit(sim, PID)
+    if (!u || attacker.side !== 'ally' || target.side !== 'enemy') return
+    const lv = levelsOf(sim.rt(u))
+    const rt = art(sim, u)
+    const eid = (sim.rt(u).eidolon as number) ?? 0
+    if (typeof dmg === 'number' && dmg > 0) {
+      rt.instantTally = (rt.instantTally ?? 0) + dmg
+      applyDebt(sim, u, target, dmg, eid)
+    }
+    if (!rt.punchHit && sim.punchlinePool() >= mult(PID, 'talent_a2', lv.talent)) {
+      rt.punchHit = true
+      gainWish(sim, u, sim.rt(u), mult(PID, 'talent_a3', lv.talent))
+      const cd = mult(PID, 'talent_a9', lv.talent)
+      for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: CRIT_TEAM, name: 'Work Wonders with THEM', sourceId: u.id, turns: mult(PID, 'talent_a10', lv.talent), mods: [{ stat: 'critDmg', value: cd }] })
+      sim.log(`Work Wonders with THEM: allies +${(cd * 100).toFixed(0)}% CRIT DMG (Punchline ${mult(PID, 'talent_a2', lv.talent)})`)
+    }
+  },
+
+  /** Aha Instant: Elation Skill "Yes Aha At Full Moon" — AoE Elation DMG + True DMG share of the
+   *  non-True DMG allies dealt during the instant. */
+  onAhaInstant(sim, u, ctx) {
+    const lv = levelsOf(ctx)
+    const eid = (ctx.eidolon as number) ?? 0
+    const rt = art(sim, u)
+    const enemies = sim.livingEnemiesOf(u)
+    if (!enemies.length) return
+    elationSkillHit(sim, u, enemies[0], mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true)
+    for (const e of enemies.slice(1)) elationSkillHit(sim, u, e, mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true)
+    const tally = rt.instantTally ?? 0
+    if (tally > 0) {
+      const share = (tally * mult(PID, 'el_skill_a2', lv.el_skill) * (eid >= 4 ? 1.25 : 1)) / Math.max(1, enemies.length)
+      for (const e of sim.livingEnemiesOf(u)) sim.trueDamage(u, e, Math.round(share))
+      sim.log(`Yes Aha At Full Moon: ${Math.round(share)} True DMG per enemy from ${Math.round(tally)} ally DMG this instant`)
+    }
+    rt.instantTally = 0
+  },
+
+  /** Bonus "A Carnival in Whimsy": healing/shield from a teammate grants 1 Wishpower once per Ult cycle. */
+  onAllyHeal(sim, target, _amount, ctx, src) {
+    const u = unitOfKit(sim, PID)
+    if (!u || !src || src.id === u.id || target.id !== u.id) return
+    const rt = art(sim, u)
+    if (rt.carnivalUsed) return
+    rt.carnivalUsed = true
+    gainWish(sim, u, sim.rt(u), 1)
+  },
+  onAllyShield(sim, target, _amount, ctx, src) {
+    const u = unitOfKit(sim, PID)
+    if (!u || !src || src.id === u.id || target.id !== u.id) return
+    const rt = art(sim, u)
+    if (rt.carnivalUsed) return
+    rt.carnivalUsed = true
+    gainWish(sim, u, sim.rt(u), 1)
+  },
+  onSelfUlt(sim, u, ctx) {
+    // Reset the Carnival per-Ult trigger and keep E6's minimum Elation Debt present.
+    art(sim, u).carnivalUsed = false
+    if (((ctx.eidolon as number) ?? 0) >= 6) {
+      art(sim, u).debtMin = true
+      for (const e of sim.livingEnemiesOf(u)) applyDebt(sim, u, e, e.maxHp * 0.2, 6)
+    }
+  },
+}

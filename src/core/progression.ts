@@ -3460,6 +3460,59 @@ const HIMEKO_NOVA: CharProg = {
 }
 
 // Robin • Summeretto — Remembrance (Wind). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
+const AEON_AHA: CharProg = {
+  base: { hp: 1047, atk: 679, def: 509, spd: 94 },
+  byLevel: {
+    10: { hp: 206, atk: 133, def: 100, spd: 94 },
+    20: { hp: 277, atk: 180, def: 135, spd: 94 },
+    30: { hp: 406, atk: 263, def: 197, spd: 94 },
+    40: { hp: 534, atk: 346, def: 259, spd: 94 },
+    50: { hp: 662, atk: 429, def: 322, spd: 94 },
+    60: { hp: 791, atk: 512, def: 384, spd: 94 },
+    70: { hp: 919, atk: 595, def: 446, spd: 94 },
+    80: { hp: 1047, atk: 679, def: 509, spd: 94 },
+  },
+  abilities: {
+    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // Starfrost, Showtime!
+    basic_a2: Array(10).fill(1),
+    skill: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Emanator Elation stat
+    skill_a2: [0.25,0.275,0.3,0.325,0.35,0.375,0.40625,0.4375,0.46875,0.5,0.525,0.55,0.575,0.6,0.625], // FUA Elation DMG
+    skill_a3: Array(15).fill(0), skill_a4: Array(15).fill(0),
+    skill_a5: Array(15).fill(1), skill_a6: Array(15).fill(1),
+    ult: Array(15).fill(8), // Wishpower threshold
+    ult_a2: [1.2,1.28,1.36,1.44,1.52,1.6,1.7,1.8,1.9,2,2.08,2.16,2.24,2.32,2.4], // AoE
+    ult_a3: Array(15).fill(5), // extra instances
+    ult_a4: [0.36,0.384,0.408,0.432,0.456,0.48,0.51,0.54,0.57,0.6,0.624,0.648,0.672,0.696,0.72], // per instance
+    ult_a5: Array(15).fill(0.2), // advance
+    ult_a6: Array(15).fill(3), // Faces turns
+    talent: Array(15).fill(1), // Wishpower gain per ability
+    talent_a2: Array(15).fill(40), // ally Punchline threshold
+    talent_a3: Array(15).fill(1), // bonus Wishpower at threshold
+    talent_a5: Array(15).fill(20),
+    talent_a6: Array(15).fill(8),
+    talent_a7: Array(15).fill(1),
+    talent_a8: Array(15).fill(8), // ultimate threshold
+    talent_a9: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // team CRIT DMG
+    talent_a10: Array(15).fill(3),
+    talent_a11: Array(15).fill(10), // overflow
+    el_skill: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // Yes Aha At Full Moon
+    el_skill_a2: Array(15).fill(0.2), // True DMG share
+    innate: Array(2).fill(0.1),
+    innate_a2: [0.3, 0.6], // DEF ignore
+    innate_a3: [0.12, 0.2], // CRIT Rate
+    authority: [0.25], authority_a2: [1], authority_a3: [0.1],
+  },
+  eidolons: [
+    'E1: Who Giggled at the Primordial Hush?', 'E2: Between THEIR Eyes and Yours', 'E3: A Stacked Deck of Sorrow and Joy',
+    "E4: A Joke's Fate Boxed in Black", 'E5: Moi Onstage and Me Offstage', 'E6: For THEY Said: You Are Elation',
+  ],
+  traces: [
+    { stat: 'critRate', value: 0.12 },
+    { stat: 'critDmg', value: 0.373 },
+    { stat: 'spdFlat', value: 5 },
+  ],
+}
+
 const ELLEN: CharProg = {
   base: { hp: 1203, atk: 756, def: 533, spd: 96 },
   byLevel: {
@@ -4101,6 +4154,7 @@ export const PROG: Record<string, CharProg> = {
   mortenax_blade: MORTENAX_BLADE,
   himeko_nova: HIMEKO_NOVA,
   ellen: ELLEN,
+  aeon_aha: AEON_AHA,
   astra_yao: ASTRA_YAO,
   robin_summeretto: ROBIN_SUMMERETTO,
   aventurine_waveflair: AVENTURINE_WAVEFLAIR,

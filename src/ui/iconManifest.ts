@@ -2248,6 +2248,7 @@ export const RELICPIECES_ICONS: Record<string, Record<string, string>> = {
 
 export const CHARACTER_PORTRAITS: Record<string, string> = {
   'Acheron': '/portraits/1308.webp',
+  'Aeon ★ Aha': '/portraits/1511.webp',
   'Aglaea': '/portraits/1402.webp',
   'Anaxa': '/portraits/1405.webp',
   'Archer': '/portraits/1015.webp',

@@ -1,15 +1,18 @@
 import type { KitDef } from '../kit'
 import { pelaKit, guinaifenKit, weltKit, kafkaKit, silverwolfKit, lukaKit, blackswanKit, cipherKit, fugueKit, sampoKit, jiaoqiuKit, acheronKit, hysilensKit, the_dahliaKit, mortenaxBladeKit } from './nihility'
 import { aglaeaKit, hyacineKit, castoriceKit, evernightKit, cyreneKit, trailblazerRemembranceKit, robinSummerettoKit } from './remembrance'
+import { ellenKit } from './ellen'
+import { astraYaoKit } from './astra_yao'
 import { jingyuanKit, himekoKit, hertaKit, servalKit, qingqueKit, argentiKit, jadeKit, rappaKit, the_hertaKit, anaxaKit, rinKit, himekoNovaKit } from './erudition'
 import { seeleKit, danhengKit, topazKit, yanqingKit, feixiaoKit, dr_ratioKit, mozeKit, boothillKit, archerKit, ashveilKit, sushangKit, march7thTheHuntKit } from './hunt'
 import { fireflyKit, bladeKit, danhengilKit, arlanKit, jingliuKit, phainonKit, claraKit, hookKit, xueyiKit, mishaKit, yunliKit, mydeiKit, saberKit, gilgameshKit, trailblazerDestructionKit } from './destruction'
 import { bronyaKit, sparkleKit, yukongKit, astaKit, tingyunKit, tribbieKit, sundayKit, cerydraKit, hanyaKit, ruanmeiKit, robinKit, trailblazerHarmonyKit } from './harmony'
 import { march7thKit, fuxuanKit, gepardKit, danhengpermanKit, aventurineKit, trailblazerPreservationKit } from './preservation'
 import { sparxieKit, yao_guangKit, trailblazerElationKit, pearlKit, evanesciaKit, aventurineWaveflairKit, silverWolfLv999Kit } from './elation'
+import { aeonAhaKit } from './aha'
 import { gallagherKit, huohuoKit, luochaKit, natashaKit, lynxKit, bailuKit, lingshaKit } from './abundance'
 
-export const KITS: KitDef[] = [seeleKit, jingyuanKit, fireflyKit, bronyaKit, pelaKit, guinaifenKit, sparkleKit, gallagherKit, huohuoKit, march7thKit, danhengKit, himekoKit, weltKit, kafkaKit, silverwolfKit, luochaKit, yukongKit, bladeKit, lukaKit, danhengilKit, fuxuanKit, astaKit, arlanKit, hertaKit, servalKit, gepardKit, natashaKit, lynxKit, topazKit, jingliuKit, tingyunKit, blackswanKit, sparxieKit, yao_guangKit, aglaeaKit, hyacineKit, tribbieKit, sundayKit, danhengpermanKit, cipherKit, cerydraKit, castoriceKit, phainonKit, aventurineKit, fugueKit, claraKit, sampoKit, hookKit, qingqueKit, yanqingKit, bailuKit, xueyiKit, hanyaKit, mishaKit, jiaoqiuKit, feixiaoKit, yunliKit, lingshaKit, argentiKit, ruanmeiKit, dr_ratioKit, mozeKit, acheronKit, robinKit, jadeKit, boothillKit, rappaKit, the_hertaKit, mydeiKit, anaxaKit, hysilensKit, evernightKit, cyreneKit, saberKit, archerKit, rinKit, gilgameshKit, trailblazerPreservationKit, trailblazerHarmonyKit, trailblazerRemembranceKit, trailblazerDestructionKit, trailblazerElationKit, pearlKit, ashveilKit, the_dahliaKit, sushangKit, evanesciaKit, mortenaxBladeKit, aventurineWaveflairKit, himekoNovaKit, silverWolfLv999Kit, robinSummerettoKit, march7thTheHuntKit]
+export const KITS: KitDef[] = [seeleKit, jingyuanKit, fireflyKit, bronyaKit, pelaKit, guinaifenKit, sparkleKit, gallagherKit, huohuoKit, march7thKit, danhengKit, himekoKit, weltKit, kafkaKit, silverwolfKit, luochaKit, yukongKit, bladeKit, lukaKit, danhengilKit, fuxuanKit, astaKit, arlanKit, hertaKit, servalKit, gepardKit, natashaKit, lynxKit, topazKit, jingliuKit, tingyunKit, blackswanKit, sparxieKit, yao_guangKit, aglaeaKit, hyacineKit, tribbieKit, sundayKit, danhengpermanKit, cipherKit, cerydraKit, castoriceKit, phainonKit, aventurineKit, fugueKit, claraKit, sampoKit, hookKit, qingqueKit, yanqingKit, bailuKit, xueyiKit, hanyaKit, mishaKit, jiaoqiuKit, feixiaoKit, yunliKit, lingshaKit, argentiKit, ruanmeiKit, dr_ratioKit, mozeKit, acheronKit, robinKit, jadeKit, boothillKit, rappaKit, the_hertaKit, mydeiKit, anaxaKit, hysilensKit, evernightKit, cyreneKit, saberKit, archerKit, rinKit, gilgameshKit, trailblazerPreservationKit, trailblazerHarmonyKit, trailblazerRemembranceKit, trailblazerDestructionKit, trailblazerElationKit, pearlKit, ashveilKit, the_dahliaKit, sushangKit, evanesciaKit, mortenaxBladeKit, aventurineWaveflairKit, himekoNovaKit, silverWolfLv999Kit, robinSummerettoKit, march7thTheHuntKit, ellenKit, astraYaoKit, aeonAhaKit]
 
 /** 4★ characters + every Trailblazer path: new party slots default to E6. */
 const LOW_RARITY_KITS = new Set([
@@ -43,6 +46,7 @@ export const KIT_PATH: Record<string, string> = {
   // Destruction
   jingliu: 'Destruction',
   firefly: 'Destruction',
+  ellen: 'Destruction',
   danhengil: 'Destruction',
   blade: 'Destruction',
   arlan: 'Destruction',
@@ -74,6 +78,7 @@ export const KIT_PATH: Record<string, string> = {
   jiaoqiu: 'Nihility',
   // Harmony
   bronya: 'Harmony',
+  astra_yao: 'Harmony',
   sparkle: 'Harmony',
   robin: 'Harmony',
   asta: 'Harmony',
@@ -136,5 +141,6 @@ export const KIT_PATH: Record<string, string> = {
   mortenax_blade: 'Nihility',
   silver_wolf_lv999: 'Elation',
   robin_summeretto: 'Remembrance',
+  aeon_aha: 'Elation',
   march7th_the_hunt: 'Hunt',
 }
