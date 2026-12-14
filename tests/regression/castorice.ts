@@ -164,12 +164,12 @@ export default (): Case[] => {
     s.kits.get('castorice')!.onOdeApplied!(s, 'Ode to Life and Death', s.rt(c))
     s.fireAllyHpLoss(c, 99_999)
     const res = s.ultResourceOf(c)!
-    s.rt(c).newbud = 34_680 // 34000 base + 2% overflow (raw 1141517 #3 at L10)
+    s.rt(c).newbud = 68_000 // 34000 base + 100% overflow = 200% cap (raw 1141517 #3)
     const nw = summon(s, c)
     nw.hp = 0
     ;(s as any).kill(enemies(s)[0], nw)
     out.push(case_('C42.OVERFLOW Ode to Life and Death raises the Newbud cap',
-      res.max === Math.round(34_000 * 1.02) && res.value === res.max,
+      res.max === 68_000 && res.value === res.max,
       `res=${res.value}/${res.max}`))
   }
 

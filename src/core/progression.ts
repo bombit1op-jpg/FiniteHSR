@@ -2836,7 +2836,7 @@ const CYRENE: CharProg = {
     mem_skill_en3_a2: [0.36,0.432,0.504,0.576,0.648,0.72,0.792,0.864,0.936,1.008], // Ode to Romance param#2
     mem_skill_en3_a3: [0.18,0.216,0.252,0.288,0.324,0.36,0.396,0.432,0.468,0.504], // Ode to Romance param#3
     // Ode to Life and Death (1141517): Newbud overflow and the Wings Sweep multiplier it buys.
-    ode_life_overflow: Array(10).fill(2), // param#3: overflow cap, percent points of max Newbud
+    ode_life_overflow: Array(10).fill(2), // param#3: total cap as a multiplier of max Newbud (2 = 200%, i.e. 100% overflow)
     ode_life_per: [0.0012,0.00144,0.00168,0.00192,0.00216,0.0024,0.00264,0.00288,0.00312,0.00336], // param#2 per 1% overflow
     ode_life_bonus: [0.0024,0.00288,0.00336,0.00384,0.00432,0.0048,0.00528,0.00576,0.00624,0.00672], // param#5 small-field bonus
     ode_life_threshold: Array(10).fill(2), // param#6 enemy-count threshold

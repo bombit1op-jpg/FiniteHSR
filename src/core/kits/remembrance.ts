@@ -1263,11 +1263,12 @@ export const castoriceKit: KitDef = {
     if (!cy) return
     const lv = levelsOf(sim.rt(cy)).skill
     const rt = ctx as CastRt
-    rt.newbudOverflowPct = mult('cyrene', 'ode_life_overflow', lv) / 100
+    // Raw #3 = 2 at every level: the cap is 200% of max Newbud, i.e. 100% overflow on top of 100%.
+    rt.newbudOverflowPct = Math.max(0, mult('cyrene', 'ode_life_overflow', lv) - 1)
     rt.odeWingsPerPct = mult('cyrene', 'ode_life_per', lv)
     rt.odeWingsBonus = mult('cyrene', 'ode_life_bonus', lv)
     rt.odeWingsThreshold = mult('cyrene', 'ode_life_threshold', lv)
-    sim.log(`Castorice: "Newbud" may overflow up to ${(rt.newbudOverflowPct * 100).toFixed(0)}% (Ode to Life and Death)`)
+    sim.log(`Castorice: "Newbud" cap raised to ${((1 + rt.newbudOverflowPct) * 100).toFixed(0)}% (${(rt.newbudOverflowPct * 100).toFixed(0)}% overflow, Ode to Life and Death)`)
   },
   /** Lost Netherland lasts until Netherwing disappears; re-apply to a newly spawned wave. */
   onWaveStart(sim, u, ctx) {
