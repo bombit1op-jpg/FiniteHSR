@@ -2942,7 +2942,8 @@ function startFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     const was = (rt.vibes as number) ?? 0
     const now = Math.min(vibesCap(ctx), was + 12)
     rt.vibes = now
-    sim.log(`${u.name} gains ${now - was} Vibes (E4, ${was} → ${now})`)
+    emitVibes(sim, u, was, now, vibesCap(ctx), 'Her Variation on the Theme E4')
+    sim.log(`Her Variation on the Theme: ${u.name} gains ${now - was} Vibes (E4, ${was} → ${now})`)
   }
   // CC dispel on Robin + Songbirds: no-op (the sim has no CC on allies/summons)
   // CC immunity in Fever: no-op (same reason)
@@ -3032,7 +3033,24 @@ function endFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 /** Talent "Wings Heed No Borders" / Trace "Deviated Chords" / Trace "Improvised Blues":
  *  every Vibes point re-derives the member count, the Fever state, both Fever buffs, the
  *  Deviated Chords ATK/CRIT DMG buff and the Groove → Energy exchange. */
-function addVibes(sim: SimApi, u: Unit, ctx: KitRuntime, n: number, byAlly?: Unit): void {
+/** Structured resource event for Vibes/Groove so the log card and the resource chips agree with the
+ *  ability that moved them (Talent "Wings Heed No Borders", Skill, Technique, E4, Fever countdown). */
+function emitVibes(sim: SimApi, u: Unit, before: number, after: number, cap: number, reason: string): void {
+  sim.logger.emit({
+    type: 'RESOURCE_CHANGED', source: u.name, sourceId: u.id, target: u.name, targetId: u.id,
+    payload: { resource: 'Vibes', action: after >= before ? 'gain' : 'lose', amount: Math.abs(after - before), total: after, max: cap, reason },
+  })
+}
+
+/** Structured resource event for the Improvised Blues Groove stacks. */
+function emitGroove(sim: SimApi, u: Unit, before: number, after: number): void {
+  sim.logger.emit({
+    type: 'RESOURCE_CHANGED', source: u.name, sourceId: u.id, target: u.name, targetId: u.id,
+    payload: { resource: 'Groove', action: after >= before ? 'gain' : 'spend', amount: Math.abs(after - before), total: after, max: 12, reason: 'Improvised Blues' },
+  })
+}
+
+function addVibes(sim: SimApi, u: Unit, ctx: KitRuntime, n: number, byAlly?: Unit, reason = 'Wings Heed No Borders'): void {
   const rt = sim.rt(u)
   const b = birdsOf(sim, u)
   if (!b || b.dead || n <= 0) return
@@ -3047,8 +3065,9 @@ function addVibes(sim: SimApi, u: Unit, ctx: KitRuntime, n: number, byAlly?: Uni
   }
   const after = Math.min(cap, before + amt)
   rt.vibes = after
-  if (after !== before + amt) sim.log(`${u.name} gains ${amt} Vibes (capped at ${cap}: ${before} → ${after})`)
-  else sim.log(`${u.name} gains ${amt} Vibes (${before} → ${after})`)
+  emitVibes(sim, u, before, after, cap, reason)
+  if (after !== before + amt) sim.log(`${reason}: ${u.name} gains ${amt} Vibes (capped at ${cap}: ${before} → ${after})`)
+  else sim.log(`${reason}: ${u.name} gains ${amt} Vibes (${before} → ${after})`)
 
   // Trace "Improvised Blues": first Vibes of any turn consumes 1 Groove → fixed 3 Energy
   if ((rt.grooveTurn as number) !== sim.battleTurn) {
@@ -3056,6 +3075,7 @@ function addVibes(sim: SimApi, u: Unit, ctx: KitRuntime, n: number, byAlly?: Uni
     const g = (rt.groove as number) ?? 0
     if (g > 0) {
       rt.groove = g - 1
+      emitGroove(sim, u, g, g - 1)
       sim.gainEnergyFlat(u, 3)
       sim.log(`Improvised Blues: ${u.name} spends 1 Groove (${g} → ${g - 1}) for 3 Energy`)
     }
@@ -3136,7 +3156,7 @@ export const robinSummerettoKit: KitDef = {
     kind: 'buff',
     apply(sim, u, ctx) {
       sim.advance(u, 0.2)
-      addVibes(sim, u, ctx, 6)
+      addVibes(sim, u, ctx, 6, undefined, 'We Are the Melody')
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'rsu_tech_dmg', name: 'We Are the Melody (DMG+)', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: 2 })
       sim.log(`${u.name} Technique: +6 Vibes, advance 20%, allies +30% DMG (2t)`)
     },
@@ -3185,7 +3205,7 @@ export const robinSummerettoKit: KitDef = {
         sim.heal(b, heal, u)
         sim.log(`${u.name} uses Summer Strums the Soul: Summer Songbirds restore ${heal} HP`)
       }
-      addVibes(sim, u, ctx, mult(PID, 'skill_a2', lv.skill))
+      addVibes(sim, u, ctx, mult(PID, 'skill_a2', lv.skill), undefined, 'Summer Strums the Soul')
       return
     }
 
@@ -3262,22 +3282,33 @@ export const robinSummerettoKit: KitDef = {
     if (rt.fever !== true) return
     const eid = (ctx.eidolon as number) ?? 0
     const ml = memLevels(ctx)
-    if (eid >= 6) {
-      sim.gainEnergyFlat(u, 140)
-      sim.log(`E6 A Song Yet Unnamed: the Fever countdown's turn — ${u.name} regenerates a fixed 140 Energy`)
-      maybeStoreUlt(sim, u, ctx)
+    // The countdown is a real entry on the Action Order: resolve its turn as its own card named
+    // after the Memosprite Talent that owns it.
+    sim.logger.turnStart(u.name, 'ability', {
+      actionKind: 'effect', abilityName: 'A Warble of Wings (Fever Countdown)',
+      owner: u.name, ownerId: u.id,
+    }, u.id)
+    try {
+      if (eid >= 6) {
+        sim.gainEnergyFlat(u, 140)
+        sim.log(`E6 A Song Yet Unnamed: the Fever countdown's turn — ${u.name} regenerates a fixed 140 Energy`)
+        maybeStoreUlt(sim, u, ctx)
+      }
+      const v = (rt.vibes as number) ?? 0
+      const cut = Math.max(mult(PID, 'mem_talent_a6', ml.talent), Math.round(v * mult(PID, 'mem_talent_a10', ml.talent)))
+      const after = Math.max(0, v - cut)
+      rt.vibes = after
+      emitVibes(sim, u, v, after, vibesCap(ctx), 'A Warble of Wings (Fever Countdown)')
+      sim.log(`A Warble of Wings (Fever Countdown): −${v - after} Vibes (${after} left)`)
+      if (after <= 0) {
+        endFever(sim, u, ctx)
+        return
+      }
+      refreshFeverMods(sim, u, ctx)
+      armCountdown(sim, u, ctx)
+    } finally {
+      sim.logger.turnEnd(u.name, 'ability', u.id)
     }
-    const v = (rt.vibes as number) ?? 0
-    const cut = Math.max(mult(PID, 'mem_talent_a6', ml.talent), Math.round(v * mult(PID, 'mem_talent_a10', ml.talent)))
-    const after = Math.max(0, v - cut)
-    rt.vibes = after
-    sim.log(`Fever countdown: −${v - after} Vibes (${after} left)`)
-    if (after <= 0) {
-      endFever(sim, u, ctx)
-      return
-    }
-    refreshFeverMods(sim, u, ctx)
-    armCountdown(sim, u, ctx)
   },
 
   onAllyHeal(sim, target, _amount, ctx, src) {
@@ -3288,9 +3319,11 @@ export const robinSummerettoKit: KitDef = {
     if (!src || src.id === u.id || src.id === b?.id) return
     const rt = sim.rt(u)
     // Trace "Improvised Blues": heal from a TEAMMATE → 12 Groove (cap 12)
-    const g = Math.min(12, ((rt.groove as number) ?? 0) + 12)
+    const gBefore = (rt.groove as number) ?? 0
+    const g = Math.min(12, gBefore + 12)
     rt.groove = g
-    sim.log(`Improvised Blues: ${u.name} gains 12 Groove (${g}/12)`)
+    emitGroove(sim, u, gBefore, g)
+    sim.log(`Improvised Blues: ${u.name} gains ${g - gBefore} Groove (${g}/12)`)
     // Talent: heal for the first time in any target's turn → +1 Vibes
     if (firstHealThisTurn(sim, rt, src)) addVibes(sim, u, ctx, 1, src)
   },
@@ -3302,9 +3335,11 @@ export const robinSummerettoKit: KitDef = {
     if (target.id !== u.id && target.id !== b?.id) return
     if (!src || src.id === u.id || src.id === b?.id) return
     const rt = sim.rt(u)
-    const g = Math.min(12, ((rt.groove as number) ?? 0) + 12)
+    const gBefore = (rt.groove as number) ?? 0
+    const g = Math.min(12, gBefore + 12)
     rt.groove = g
-    sim.log(`Improvised Blues: ${u.name} gains 12 Groove (${g}/12)`)
+    emitGroove(sim, u, gBefore, g)
+    sim.log(`Improvised Blues: ${u.name} gains ${g - gBefore} Groove (${g}/12)`)
     if (firstHealThisTurn(sim, rt, src)) addVibes(sim, u, ctx, 1, src)
   },
 
