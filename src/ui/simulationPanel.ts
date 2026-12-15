@@ -22,6 +22,7 @@ import type { Simulator } from '../core/simulator'
 import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endgameStage } from '../core/endgame'
 import { getEnemyStatRow, type EnemyVariant, type EnemyDefinition } from '../core/enemy'
 import { openEndgameVersionPicker, nodesPreview, versionPeriod } from './endgamePicker'
+import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs, type LastLog } from './simulationStore'
 
 const SIM_ENCOUNTER: EncounterSpec = {
   id: 'enemy-icons',
@@ -1148,6 +1149,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     }
     builderContainer.append(addWaveBtn)
     renderBattleSummary()
+    persistPrefs()
   }
 
   // Toggle handler
@@ -1158,6 +1160,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     endgameContainer.style.display = isEndgame ? '' : 'none'
     builderSection.style.display = isCustom ? '' : 'none'
     renderBattleSummary()
+    persistPrefs()
   }
   presetRadio.onchange = customRadio.onchange = endgameRadio.onchange = toggleBuilder
 
@@ -1334,6 +1337,71 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   // --- Results Area ---
   const resultsContainer = el('div', 'simResults')
   rightCol.append(resultsContainer)
+
+  // --- Remember the last encounter choice, its settings, and the last generated log ---
+  function currentPrefs(): EncounterPrefs {
+    const mode: EncounterPrefs['mode'] = endgameRadio.checked ? 'endgame' : customRadio.checked ? 'custom' : 'preset'
+    const cycles = parseInt(cyclesInp.value)
+    const seed = parseInt(seedInp.value)
+    return {
+      mode,
+      cycles: Number.isFinite(cycles) && cycles > 0 ? cycles : (SIM_ENCOUNTER.cycles ?? 8),
+      seed: Number.isFinite(seed) && seed >= 0 ? seed : 42,
+      debug: parseInt(debugSel.value) || 4,
+      endgame: {
+        mode: endgameModeSel.value,
+        version: endgameVersionSel.value,
+        stage: endgameStageSel.value,
+        room: endgameRoomSel.value,
+        battle: endgameBattleSel.value,
+      },
+      custom: customEncounter,
+    }
+  }
+  function persistPrefs(): void { saveEncounterPrefs(currentPrefs()) }
+
+  function restorePrefs(): void {
+    const prefs = loadSimulationState().prefs
+    if (!prefs) return
+    if (Array.isArray(prefs.custom?.waves) && prefs.custom.waves.length) customEncounter = prefs.custom
+    if (Number.isFinite(prefs.cycles)) cyclesInp.value = String(prefs.cycles)
+    if (Number.isFinite(prefs.seed)) seedInp.value = String(prefs.seed)
+    if (Number.isFinite(prefs.debug)) debugSel.value = String(prefs.debug)
+    const eg = prefs.endgame
+    if (eg && [...endgameModeSel.options].some(o => o.value === eg.mode)) {
+      endgameModeSel.value = eg.mode
+      paintModeButtons()
+      updateEndgameVersions()
+      if ([...endgameVersionSel.options].some(o => o.value === eg.version)) {
+        endgameVersionSel.value = eg.version
+        paintVersionLabel()
+        updateEndgameStages()
+        if ([...endgameStageSel.options].some(o => o.value === eg.stage)) {
+          endgameStageSel.value = eg.stage
+          updateEndgameBattles()
+          if ([...endgameBattleSel.options].some(o => o.value === eg.battle)) endgameBattleSel.value = eg.battle
+          if ([...endgameRoomSel.options].some(o => o.value === eg.room)) {
+            endgameRoomSel.value = eg.room
+            for (const btn of [...endgameRoomRow.children]) btn.classList.toggle('active', (btn as HTMLElement).dataset.room === eg.room)
+          }
+        }
+      }
+    }
+    if (prefs.mode === 'endgame') endgameRadio.checked = true
+    else if (prefs.mode === 'custom') customRadio.checked = true
+    else presetRadio.checked = true
+    for (const [k, b] of modeButtons) b.classList.toggle('active', k === prefs.mode)
+    _renderBuilder()
+    toggleBuilder()
+  }
+  restorePrefs()
+  for (const control of [presetRadio, customRadio, endgameRadio, cyclesInp, seedInp, debugSel,
+    endgameModeSel, endgameVersionSel, endgameStageSel, endgameBattleSel, endgameRoomSel]) {
+    control.addEventListener('change', persistPrefs)
+  }
+  const storedLog = loadSimulationState().lastLog
+  if (storedLog) renderStoredLog(storedLog)
+
 
   // --- Party Store subscription ---
   const storeAny = store as any
@@ -1592,7 +1660,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     const damageTableRows = damageRows(sim)
     const totalDamage = damageTableRows.reduce((sum, row) => sum + row.damage, 0)
     const dmgPerAv = sim.avElapsed > 0 ? totalDamage / sim.avElapsed : 0
-    const statsData = [
+    const statsData: Array<[string, string]> = [
       ['Общий урон', Math.round(totalDamage).toLocaleString()],
       ['DMG / AV', Math.round(dmgPerAv).toLocaleString()],
       ['Длительность (AV)', sim.avElapsed.toFixed(1)],
@@ -1624,6 +1692,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     const tbody = el('tbody')
     const rows = damageTableRows
     const totalDmg = totalDamage
+    const damageLogRows: LastLog['damage'] = []
     for (const row of rows) {
       const tr = el('tr')
       const nameCell = el('td')
@@ -1639,6 +1708,12 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       attacksCell.textContent = actionCount.toString()
       tr.append(nameCell, dmgCell, shareCell, attacksCell)
       tbody.append(tr)
+      damageLogRows.push({
+        name: row.name,
+        damage: dmgCell.textContent,
+        share: shareCell.textContent,
+        actions: attacksCell.textContent,
+      })
     }
     dmgTable.append(tbody)
     dmgSection.append(dmgTable)
@@ -1680,6 +1755,79 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     traceDetails.addEventListener('toggle', () => { if (traceDetails.open) buildTrace() })
     traceSection.append(traceDetails)
     resultsContainer.append(traceSection)
+
+    // Remember this run: the reload restores the encounter choice and this presentation snapshot.
+    saveLastLog({
+      at: Date.now(),
+      result: endReason ?? 'unknown',
+      stats: statsData,
+      damage: damageLogRows,
+      trace: buildTrace(),
+    })
+  }
+
+  /** Last run restored from localStorage (summary + damage table + technical trace). */
+  function renderStoredLog(log: LastLog): void {
+    resultsContainer.innerHTML = ''
+    const note = el('div', 'simRestoredHint')
+    note.textContent = `Последний сохранённый лог · ${new Date(log.at).toLocaleString('ru-RU')}`
+    resultsContainer.append(note)
+    const summary = el('div', 'simSummary')
+    const resultBadge = el('div', 'simResultBadge ' + (
+      log.result === 'win' ? 'win' : log.result === 'lose' ? 'lose' : log.result === 'timeout' ? 'timeout' : 'unknown'))
+    resultBadge.textContent = log.result === 'win' ? 'ПОБЕДА'
+      : log.result === 'lose' ? 'ПОРАЖЕНИЕ'
+        : log.result === 'timeout' ? 'ТАЙМАУТ' : `НЕИЗВЕСТНО (${log.result})`
+    summary.append(resultBadge)
+    const stats = el('div', 'simStats')
+    for (const [label, value] of log.stats) {
+      const row = el('div', 'simStatRow')
+      const labelEl = el('span', 'simStatLabel')
+      labelEl.textContent = label
+      const valEl = el('span', 'simStatValue')
+      valEl.textContent = value
+      row.append(labelEl, valEl)
+      stats.append(row)
+    }
+    summary.append(stats)
+    resultsContainer.append(summary)
+    if (log.damage.length) {
+      const dmgSection = section('Урон союзных персонажей')
+      const dmgTable = el('table', 'simDmgTable')
+      const thead = el('thead')
+      thead.innerHTML = '<tr><th>Персонаж</th><th>Урон</th><th>Доля</th><th>Действий</th></tr>'
+      const tbody = el('tbody')
+      for (const row of log.damage) {
+        const tr = el('tr')
+        for (const cell of [row.name, row.damage, row.share, row.actions]) {
+          const td = el('td')
+          td.textContent = cell
+          tr.append(td)
+        }
+        tbody.append(tr)
+      }
+      dmgTable.append(thead, tbody)
+      dmgSection.append(dmgTable)
+      resultsContainer.append(dmgSection)
+    }
+    if (log.trace) {
+      const traceSection = section('Технический trace')
+      if (log.traceTruncated) {
+        const hint = el('div', 'simRestoredHint')
+        hint.textContent = 'Сохранённая копия обрезана по размеру хранилища.'
+        traceSection.append(hint)
+      }
+      const traceDetails = el('details', 'simTraceDetails')
+      const traceSummary = el('summary')
+      traceSummary.textContent = 'Показать trace'
+      const traceEl = el('pre', 'simTrace')
+      traceEl.textContent = log.trace
+      const traceContainer = el('div', 'simTraceContainer')
+      traceContainer.append(traceEl)
+      traceDetails.append(traceSummary, traceContainer)
+      traceSection.append(traceDetails)
+      resultsContainer.append(traceSection)
+    }
   }
 
   // Interactive Combat Log with filters and event inspector

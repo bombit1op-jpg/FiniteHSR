@@ -631,14 +631,15 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .charPortrait[data-empty="true"] .iconChip { display: flex !important; align-items: center; justify-content: center; width: 48px; height: 48px; font-size: 2rem; font-weight: 300; color: rgba(127, 209, 138, .8); background: transparent; border: none; }
 
 .pcIdentity { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; }
-.pcNameRow { grid-column: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.pcName { font-size: 1.0625rem; font-weight: 700; color: #e6ebf2; }
+.pcNameRow { grid-column: 1; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+.pcName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.0625rem; font-weight: 700; color: #e6ebf2; }
 @media (hover: hover) { .pcName:hover { color: #8bd39b; } }
 .pcChar { display: none; }
 .pcChar.open { display: inline-block; max-width: 100%; }
-.charLevelWrap { display: inline-flex; align-items: center; gap: 4px; }
+.charLevelWrap { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .charLevelWrap .lvlInputNum { width: 52px; }
-.pcChips { display: flex; gap: 6px; flex-wrap: wrap; }
+.pcChips { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.eidolonDisplay { flex: 0 0 auto; align-items: center; }
 .pcClear { grid-row: 1; grid-column: 2; justify-self: end; align-self: start; padding: 4px 9px; line-height: 1; }
 
 .pcBody { display: grid; grid-template-rows: minmax(56px, auto) minmax(180px, 1fr) minmax(160px, auto) minmax(200px, auto); gap: 11px; }
@@ -1273,11 +1274,11 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 @media (max-width: 600px) { .simPartySlotsGrid { grid-template-columns: 1fr; } }
 .simPartySlot { background: #101812; border: 1px solid #2a4a35; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
 .simPartySlot.empty { color: #55606f; font-style: italic; padding: 20px; }
-.simSlotMetaLine { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; line-height: 1.2; }
+.simSlotMetaLine { display: flex; align-items: center; justify-content: flex-start; gap: 4px; max-width: 100%; line-height: 1.2; flex-wrap: nowrap; }
 .simSlotPortraitWrap { position: relative; width: 112px; height: 128px; }
 .simSlotPortrait { width: 100%; height: 100%; }
 .simSlotPortrait img { width: 100%; height: 100%; object-fit: cover; }
-.simSlotName { min-width: 0; font-size: 0.6875rem; font-weight: 600; color: #e6ebf2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.simSlotName { flex: 1 1 auto; min-width: 0; font-size: 0.6875rem; font-weight: 600; color: #e6ebf2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .simSlotEidolon { position: absolute; top: 3px; right: 3px; padding: 1px 4px; border-radius: 4px; background: rgba(13, 17, 23, 0.85); border: 1px solid #f2c94c; font-size: 0.625rem; line-height: 1.2; color: #f2c94c; font-weight: 600; }
 .simSlotCone { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .simSlotCone .gearIcon img { width: 48px; height: 48px; }
@@ -1330,6 +1331,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simRunBtn { margin-top: 8px; }
 
 .simResults { display: flex; flex-direction: column; gap: 16px; }
+.simRestoredHint { font-size: 0.6875rem; color: #7b8595; letter-spacing: .02em; }
 
 .simSummary { background: #0c1410; border: 1px solid #2a4a35; border-radius: 8px; padding: 12px; }
 .simResultBadge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-bottom: 10px; }
