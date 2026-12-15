@@ -2110,10 +2110,22 @@ function sdOf(sim: SimApi, u: Unit): number {
 }
 
 function gainSD(sim: SimApi, u: Unit, n: number): void {
-  const before = sdOf(sim, u)
-  const after = Math.min(SD_MAX, before + n)
-  sim.rt(u).sd = after
+  const rt = sim.rt(u) as { sd?: number; achQa?: number }
+  const before = rt.sd ?? 0
+  const raw = before + n
+  const after = Math.min(SD_MAX, raw)
+  rt.sd = after
   if (after !== before) sim.log(`Acheron: Slashed Dream ${before} → ${after}/${SD_MAX}`)
+  // Red Oni: every point gained above the cap becomes one Quadrivalent Ascendance stack (max 3).
+  const overflow = Math.max(0, raw - SD_MAX)
+  if (overflow > 0) {
+    const qa = rt.achQa ?? 0
+    const nextQa = Math.min(3, qa + overflow)
+    if (nextQa !== qa) {
+      rt.achQa = nextQa
+      sim.log(`Acheron Red Oni: +${nextQa - qa} Quadrivalent Ascendance (${nextQa}/3)`)
+    }
+  }
 }
 
 /** Get current CK stacks on an enemy. */
@@ -2122,11 +2134,21 @@ function ckOf(e: Unit): number {
   return b ? (b.stacks ?? 0) : 0
 }
 
-/** Add/remove CK stacks on an enemy. */
-function setCK(sim: SimApi, e: Unit, stacks: number): void {
+/** Add/remove CK stacks on an enemy. `triggerTalent` is set only when the CK application itself is
+ *  the debuff infliction of an ability (Acheron's Skill); every kit-internal grant (E2, Red Oni,
+ *  EX, transfers, Ultimate cleanup) is suppressed so the talent stays at most once per action. */
+function setCK(sim: SimApi, e: Unit, stacks: number, triggerTalent = false): void {
   const clamped = Math.max(0, Math.min(CK_MAX, stacks))
-  sim.removeBuff(e, 'crimson_knot')
-  if (clamped > 0) sim.addBuff(e, { id: 'crimson_knot', name: 'Crimson Knot', mods: [], stacks: clamped, turns: Infinity, debuff: true })
+  const ach = unitOfKit(sim, 'acheron')
+  const actx = ach ? sim.rt(ach) as { suppressDebuffFeed?: boolean } : undefined
+  const prev = actx?.suppressDebuffFeed
+  if (actx && !triggerTalent) actx.suppressDebuffFeed = true
+  try {
+    sim.removeBuff(e, 'crimson_knot')
+    if (clamped > 0) sim.addBuff(e, { id: 'crimson_knot', name: 'Crimson Knot', mods: [], stacks: clamped, turns: Infinity, debuff: true })
+  } finally {
+    if (actx) actx.suppressDebuffFeed = prev
+  }
   sim.rt(e).achCk = clamped
 }
 
@@ -2206,6 +2228,14 @@ function acheronExFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
  * Stygian Resurge: AoE hit + remove all remaining CK.
  */
 function performUlt(sim: SimApi, u: Unit, ctx: KitRuntime, forced?: Unit): void {
+  // "Crimson Knot cannot be applied to enemies during the Ultimate" — debuffs landing during the
+  // Ultimate must not feed the talent either.
+  const actx = ctx as { inUlt?: boolean }
+  actx.inUlt = true
+  try { performUltInner(sim, u, ctx, forced) } finally { actx.inUlt = false }
+}
+
+function performUltInner(sim: SimApi, u: Unit, ctx: KitRuntime, forced?: Unit): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const enemies = sim.livingEnemiesOf(u)
@@ -2292,7 +2322,7 @@ export const acheronKit: KitDef = {
     }
     // E4: enemies take +8% Ultimate DMG (vulnType:ult debuff, re-applied per wave)
     if (eid >= 4) {
-      for (const e of enemies) sim.addBuff(e, { id: 'ach_e4', name: 'Shrined Fire for Mirrored Soul Ult Taken+', mods: [{ stat: 'vulnType:ult', value: 0.08 }], turns: Infinity, debuff: true })
+      for (const e of enemies) sim.addBuff(e, { id: 'ach_e4', name: 'Shrined Fire for Mirrored Soul Ult Taken+', sourceId: e.id, mods: [{ stat: 'vulnType:ult', value: 0.08 }], turns: Infinity, debuff: true })
       ctx.e4Applied = true
     }
     // E1: +18% CRIT Rate only vs enemies carrying a debuff.
@@ -2305,7 +2335,7 @@ export const acheronKit: KitDef = {
     if (ctx.achTech) sim.hitAoe(u, { type: 'basic', elem: 'Lightning', mult: 2.0, toughDmg: 10, pierceRatio: 1, label: 'Quadrivalent Ascendance' })
     // E4: re-apply ult vuln on each new wave's enemies
     if (((ctx.eidolon as number) ?? 0) >= 4) {
-      for (const e of sim.livingEnemiesOf(u)) sim.addBuff(e, { id: 'ach_e4', name: 'Shrined Fire for Mirrored Soul Ult Taken+', mods: [{ stat: 'vulnType:ult', value: 0.08 }], turns: Infinity, debuff: true })
+      for (const e of sim.livingEnemiesOf(u)) sim.addBuff(e, { id: 'ach_e4', name: 'Shrined Fire for Mirrored Soul Ult Taken+', sourceId: e.id, mods: [{ stat: 'vulnType:ult', value: 0.08 }], turns: Infinity, debuff: true })
     }
     // wave Energy reset does not touch Slashed Dream (rt.sd persists)
   },
@@ -2358,20 +2388,21 @@ export const acheronKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       const target = manualTarget(sim, action, enemies[0])
       const e6 = eid(ctx) >= 6
+      // Skill text explicitly grants 1 SD and inflicts 1 Crimson Knot. That CK is a debuff applied
+      // by an ability, so it also triggers the Talent (+1 SD, once per action) → 2 SD per Skill.
+      gainSD(sim, u, 1)
+      setCK(sim, target, ckOf(target) + mult('acheron', 'skill_a3', lv.skill), true)
       // E6: Basic/Skill count as Ultimate DMG and pierce Toughness.
       sim.hitBlast(u, target,
         { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill', lv.skill) * abyss, toughDmg: 15, label: 'Octobolt Flash', split: [0.1, 0.1, 0.1, 0.7], ...(e6 ? { also: ['ult'], pierceRatio: 1 } : {}) },
         { type: 'skill', elem: 'Lightning', mult: mult('acheron', 'skill_a2', lv.skill) * abyss, toughDmg: 5, label: 'Octobolt Flash (adj)', ...(e6 ? { also: ['ult'], pierceRatio: 1 } : {}) },
       )
-      gainSD(sim, u, 1)
-      setCK(sim, target, ckOf(target) + mult('acheron', 'skill_a3', lv.skill))
       return
     }
 
-    // Basic: single +1 SD
+    // Basic (raw 130801) deals damage only — no Slashed Dream / Crimson Knot.
     const e6 = eid(ctx) >= 6
     sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', elem: 'Lightning', mult: mult('acheron', 'basic', lv.basic) * abyss, toughDmg: 10, label: 'Trilateral Wiltcross', ...(e6 ? { also: ['ult'], pierceRatio: 1 } : {}) })
-    gainSD(sim, u, 1)
   },
 
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
@@ -2392,27 +2423,46 @@ export const acheronKit: KitDef = {
     if (u && victim.side === 'enemy') transferCrimsonKnot(sim, u, victim)
   },
 
-  // Talent: debuff application by any unit → +1 SD +1 CK on most-stacked enemy
+  // Talent: any unit inflicts a debuff while using an ability → +1 SD and +1 CK (once per
+  // ability use). A single-target debuff places the CK on that target; when debuffs hit multiple
+  // targets in one ability use the CK goes to the enemy with the most Crimson Knot stacks.
   onDebuffInflict(sim, _source, target, ctx) {
     const acheron = unitOfKit(sim, 'acheron')
     if (!acheron) return
+    const art = ctx as {
+      suppressDebuffFeed?: boolean; inUlt?: boolean
+      achDebuffAct?: string; achDebuffTargets?: string[]; achDebuffCkOn?: string
+    }
+    if (art.suppressDebuffFeed || art.inUlt) return
     // Raw 130804: "This effect can only trigger once for every ability use." Gate on the
-    // combat action (each ability use, including non-attack debuff skills) so a multi-target /
-    // multi-debuff ability still feeds Acheron only once.
+    // combat action (each ability use, including non-attack debuff skills).
     const actionCtx = (sim.logger as unknown as { getActionContext?: () => { combatActionId?: string } })
       .getActionContext?.()
     const actSeq = (sim as unknown as { actSeq?: number }).actSeq ?? 0
     const act = actionCtx?.combatActionId ?? `${sim.attackNo()}|${actSeq}`
-    if ((ctx.achDebuffAct as string) === act) return
-    ctx.achDebuffAct = act
-    gainSD(sim, acheron, 1)
-    void target
-    let best: Unit | undefined, bestCk = -1
-    for (const e of sim.livingEnemiesOf(acheron)) {
-      const ck = ckOf(e)
-      if (ck > bestCk) { bestCk = ck; best = e }
+    if (art.achDebuffAct === act) {
+      // Same ability use touching another enemy: re-check the multi-target CK placement.
+      if (target.side !== 'enemy' || art.achDebuffTargets?.includes(target.id)) return
+      art.achDebuffTargets?.push(target.id)
+      if ((art.achDebuffTargets?.length ?? 0) < 2) return
+      let best: Unit | undefined, bestCk = -1
+      for (const e of sim.livingEnemiesOf(acheron)) {
+        const ck = ckOf(e)
+        if (ck > bestCk) { bestCk = ck; best = e }
+      }
+      if (!best || best.id === art.achDebuffCkOn) return
+      const prev = art.achDebuffCkOn ? sim.find(art.achDebuffCkOn) : undefined
+      if (prev && !prev.dead && ckOf(prev) > 0) setCK(sim, prev, ckOf(prev) - 1)
+      setCK(sim, best, ckOf(best) + 1)
+      art.achDebuffCkOn = best.id
+      return
     }
-    if (best) setCK(sim, best, ckOf(best) + 1)
+    art.achDebuffAct = act
+    art.achDebuffTargets = target.side === 'enemy' ? [target.id] : []
+    if (target.side !== 'enemy') return
+    gainSD(sim, acheron, 1)
+    setCK(sim, target, ckOf(target) + 1)
+    art.achDebuffCkOn = target.id
   },
 }
 

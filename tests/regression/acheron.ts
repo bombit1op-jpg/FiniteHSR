@@ -85,5 +85,67 @@ export default (): Case[] => {
       sd() - s0 === 2 && ck() - c0 === 2, `sd=${s0}->${sd()} ck=${c0}->${ck()}`))
   }
 
+  // Basic deals damage only — no Slashed Dream (raw 130801).
+  {
+    const a = prepareBattle({
+      team: [{ kitId: 'acheron', energyStartFrac: 0, stats }],
+      enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Lightning'] }),
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    a.initBattle()
+    const ach = a.roster.find(x => x.kitId === 'acheron')!
+    const kit = a.kits.get('acheron')!
+    a.currentActor = ach
+    ;(a.rt(ach) as { sd?: number }).sd = 0
+    a.newAttack()
+    kit.perform!(a, ach, { kind: 'basic' }, a.rt(ach))
+    out.push(t.ok('Basic ATK grants no Slashed Dream', ((a.rt(ach).sd as number) ?? 0) === 0, `sd=${a.rt(ach).sd}`))
+    a.currentActor = undefined
+  }
+
+  // Overflow above 9 becomes Quadrivalent Ascendance stacks (Red Oni), max 3.
+  {
+    const a = prepareBattle({
+      team: [{ kitId: 'acheron', energyStartFrac: 0, stats }],
+      enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Lightning'] }),
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    a.initBattle()
+    const ach = a.roster.find(x => x.kitId === 'acheron')!
+    const kit = a.kits.get('acheron')!
+    a.currentActor = ach
+    ;(a.rt(ach) as { sd?: number; achQa?: number }).sd = 8
+    ;(a.rt(ach) as { sd?: number; achQa?: number }).achQa = 0
+    a.newAttack()
+    kit.perform!(a, ach, { kind: 'skill' }, a.rt(ach))
+    const rt = a.rt(ach) as { sd?: number; achQa?: number }
+    out.push(t.ok('Skill caps Slashed Dream at 9 and turns overflow into Quadrivalent Ascendance',
+      rt.sd === 9 && rt.achQa === 1, `sd=${rt.sd} qa=${rt.achQa}`))
+    a.currentActor = undefined
+  }
+
+  // During the Ultimate no Slashed Dream / Crimson Knot is generated; technique grants 1 SD/CK
+  // only after the Ultimate finishes.
+  {
+    const a = prepareBattle({
+      team: [{ kitId: 'acheron', energyStartFrac: 0, stats }],
+      enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Lightning'] }),
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    a.initBattle()
+    const ach = a.roster.find(x => x.kitId === 'acheron')!
+    const foe = a.roster.find(x => x.side === 'enemy')!
+    const kit = a.kits.get('acheron')!
+    a.currentActor = ach
+    ;(a.rt(ach) as { sd?: number }).sd = 9
+    a.newAttack()
+    kit.perform!(a, ach, { kind: 'ult' }, a.rt(ach))
+    const rt = a.rt(ach) as { sd?: number }
+    const ckAfter = foe.buffs.find(b => b.id === 'crimson_knot')?.stacks ?? 0
+    out.push(t.ok('Ultimate clears Crimson Knot and does not feed Slashed Dream without the technique',
+      rt.sd === 0 && ckAfter === 0, `sd=${rt.sd} ck=${ckAfter}`))
+    a.currentActor = undefined
+  }
+
   return out
 }
