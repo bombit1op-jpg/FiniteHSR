@@ -79,3 +79,9 @@ __pycache__/
 # local one-off probes; never commit them
 tmp_*
 .tmp_*
+
+# local AI/tooling files (do not commit)
+.opencode/
+.github/
+AGENTS.md
+.projectmem/
