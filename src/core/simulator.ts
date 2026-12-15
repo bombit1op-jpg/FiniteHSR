@@ -872,6 +872,8 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   /** Extra action without consuming a timeline slot. `queued` defers it to the current action end,
    *  matching the Ultimate/Extra Turn queue for Resurgence/Circuit/Qingque chains. */
   grantExtraTurn(u: Unit, allowUlt = false, queued = false, opts?: { onStart?: () => void; onEnd?: () => void }): void {
+    // No living enemies left (wave cleared): an ally Extra Turn would be a no-op card.
+    if (u.side === 'ally' && !this.livingEnemiesOf(u).length) return
     if (queued) {
       this.extraQueue.push({ u, allowUlt, opts })
       return
@@ -934,6 +936,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
   drainExtraTurns(): void {
     while (this.extraQueue.length) {
       const next = this.extraQueue.shift()!
+      if (next.u.side === 'ally' && !this.livingEnemiesOf(next.u).length) continue
       this.grantExtraTurn(next.u, next.allowUlt, false, next.opts)
     }
   }

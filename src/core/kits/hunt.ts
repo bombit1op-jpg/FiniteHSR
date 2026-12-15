@@ -169,10 +169,16 @@ export const seeleKit: KitDef = {
       sim.gainEnergy(u, 15)
       sim.log('Seele E4: +15 Energy')
     }
-    // Resurgence: Amplification + extra turn, but not from kills during the extra turn
+    // Resurgence: Amplification + extra turn, but not from kills during the extra turn, and a
+    // multi-kill AoE grants one extra turn (not one per victim).
     if (rt.inExtraTurn) return
     if (!sim.hasBuff(u, 'amplif')) enterAmplification(sim, u, levelsOf(ctx))
-    if (sim.livingEnemiesOf(u).length) sim.grantExtraTurn(u, false, true)
+    const act = sim.attackNo()
+    if (rt.seeleExtraAct === act) return
+    if (sim.livingEnemiesOf(u).length) {
+      rt.seeleExtraAct = act
+      sim.grantExtraTurn(u, false, true)
+    }
   },
   onAllyKill(sim, killer, victim, ctx) {
     // E6: a Butterfly Flurry target defeated by another unit also triggers Resurgence.

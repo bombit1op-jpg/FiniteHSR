@@ -543,11 +543,13 @@ export function dhilOnSpSpend(sim: SimApi, n = 1): void {
   flushDhilEx(sim, u)
 }
 
-/** Resolve queued EX triggers (every 5 spent SP → AoE FUA + 3-turn DMG boost). */
+/** Resolve queued EX triggers (every 5 spent SP → AoE FUA + 3-turn DMG boost). When the wave is
+ *  already cleared the pending trigger stays queued and resolves on the next wave start. */
 export function flushDhilEx(sim: SimApi, u: Unit): void {
   const ctx = sim.rt(u)
   if (ctx.ex !== true) return
   while (((ctx.dhlExSp as number) ?? 0) >= DHL_EX_SP) {
+    if (!sim.livingEnemiesOf(u).length) return
     ctx.dhlExSp = (ctx.dhlExSp as number) - DHL_EX_SP
     followUp(sim, {
       source: u.name, sourceId: u.id, abilityName: 'Moonset Stills the Deep',
@@ -693,6 +695,10 @@ export const danhengilKit: KitDef = {
       ctx.dhlE6 = 0
     }
     ctx.stage = 0
+  },
+  onWaveStart(sim, u, ctx) {
+    // A pending EX trigger that found no targets before the wave transition resolves here.
+    if (ctx.ex === true) flushDhilEx(sim, u)
   },
   onAllyUlt(sim, _ally, ctx) {
     // E6: after another ally's Ultimate, next Fulgurant Leap +20% Imaginary RES PEN (up to 3)
