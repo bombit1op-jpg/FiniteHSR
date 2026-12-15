@@ -40,6 +40,6 @@
   "HIT_END|Guinaifen|Ice Edge|-|basic [250,4993160]",
   "DEBUFF_STACKED|-|Ice Edge|-|- [3,3,3]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

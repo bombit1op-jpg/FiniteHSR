@@ -2,10 +2,8 @@ golden/gear/cone-hooks.ts :: meshing_cogs onHitTaken: the wearer gains energy on
 golden/gear/cone-hooks.ts :: meshing_cogs onTurnStart: the once-per-turn gate resets (both an attack and a hit proc)
 golden/hp-changes/loss-heal.ts :: self-drain is HP loss, not a damage event
 golden/marks/counter-mark.ts :: mark re-arms when the enemy strikes again
-golden/teams/ablation.ts :: disabling a supporter removes its DMG% from the carry
 golden/teams/ablation.ts :: raising SPD gives the carry more actions
 golden/teams/team.ts :: replacementValue: R(j->i) = Score((T-j)+i) - Score(T)
-golden/teams/trio.ts :: two supporters stack DMG% on the carry
 invariants/engine-invariants.ts :: check: no eagle advance on in-turn ult (auto)
 invariants/engine-invariants.ts :: check: one-action
 regression/ally-mechanics-reaudit.ts :: C63.STAT.001 three Hear Me Out blasts stay at skill_en
@@ -21,8 +19,6 @@ regression/follow-up-attack.ts :: P1.30.LOG.001 — FUA actions carry owner sour
 regression/ponytail-parity.ts :: no ponytail: debt markers remain in src/
 regression/punchline.ts :: P1.38.EXEC.001
 regression/punchline.ts :: P1.38.EXEC.002
-regression/punchline.ts :: P1.38.EXEC.004
-regression/punchline.ts :: P1.38.LOG.001
 regression/reaction.ts :: 3 enhanced counters drain the window
 regression/reaction.ts :: a 4th hit spends nothing
 regression/reaction.ts :: drained window reads 0
@@ -84,7 +80,6 @@ verification/corpus.ts :: rappa / skill
 verification/corpus.ts :: requirement dh_skill_action
 verification/corpus.ts :: requirement h_energy
 verification/corpus.ts :: requirement s_energy
-verification/corpus.ts :: requirement ult_energy_refund_5
 verification/corpus.ts :: rin / eidolons
 verification/corpus.ts :: rin / skill
 verification/corpus.ts :: robin / skill
@@ -101,7 +96,6 @@ verification/corpus.ts :: sushang / eidolons
 verification/corpus.ts :: sushang / skill
 verification/corpus.ts :: the_dahlia / skill
 verification/corpus.ts :: the_herta / skill
-verification/corpus.ts :: tingyun / skill
 verification/corpus.ts :: topaz / skill
 verification/corpus.ts :: trailblazer_destruction / eidolons
 verification/corpus.ts :: trailblazer_destruction / skill
@@ -113,6 +107,5 @@ verification/corpus.ts :: welt / eidolons
 verification/corpus.ts :: xueyi / eidolons
 verification/corpus.ts :: xueyi / skill
 verification/corpus.ts :: yanqing / skill
-verification/corpus.ts :: yukong / skill
 verification/corpus.ts :: yunli / eidolons
 verification/corpus.ts :: yunli / skill

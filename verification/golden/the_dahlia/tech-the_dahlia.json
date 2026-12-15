@@ -13,6 +13,6 @@
   "TECHNIQUE_APPLIED|The Dahlia|-|-|-",
   "BUFF_APPLIED|-|The Dahlia|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

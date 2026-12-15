@@ -19,6 +19,6 @@
   "HIT_END|Silver Wolf|Ice Edge|-|basic [343,4999657]",
   "DEBUFF_APPLIED|-|Ice Edge|-|- [1,4]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

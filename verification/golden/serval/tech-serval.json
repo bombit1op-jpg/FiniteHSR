@@ -16,8 +16,8 @@
   "DAMAGE_DEALT|Serval|Ice Edge|Good Night, Belobog|basic [0.5,146,4999854,5000000,652]",
   "TOUGHNESS_DAMAGE|Serval|Ice Edge|-|- [1,10,20,30]",
   "HIT_END|Serval|Ice Edge|-|basic [146,4999854]",
-  "DOT_APPLIED|-|Ice Edge|-|- [1,3,326]",
+  "DOT_APPLIED|Serval|Ice Edge|-|- [1,3,326]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

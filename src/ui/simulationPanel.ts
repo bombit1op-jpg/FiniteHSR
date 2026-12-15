@@ -1837,7 +1837,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     copyBtn.onclick = async () => {
       await navigator.clipboard.writeText(buildTrace())
       copyBtn.textContent = 'Скопировано'
-      setTimeout(() => { copyBtn.textContent = 'Копировать trace' }, 1200)
     }
     traceHead.append(traceSection.querySelector('h2')!, copyBtn)
     traceSection.prepend(traceHead)

@@ -16,6 +16,6 @@
   "TOUGHNESS_DAMAGE|Firefly|Ice Edge|-|- [1,10,20,30]",
   "HIT_END|Firefly|Ice Edge|-|basic [470,4999530]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

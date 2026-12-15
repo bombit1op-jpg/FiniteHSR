@@ -20,6 +20,6 @@
   "HEAL_CALCULATED|Gallagher|Gallagher|-|- [0,0,1,683,683]",
   "HEAL_APPLIED|Gallagher|Gallagher|-|- [0,0,0,1540,1540]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

@@ -12,6 +12,6 @@
   "BUFF_APPLIED|-|Cyrene|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Cyrene|-|-|-",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

@@ -18,9 +18,9 @@
   "DAMAGE_CALCULATED|Silver Wolf LV.999|Ice Edge|-|elation [0,0,0,0,0,0,0,0.237,1,1,19823.4172,8920]",
   "DAMAGE_DEALT|Silver Wolf LV.999|Ice Edge|Top Loot Box|elation [1,19823.4172,4991080,5000000,8920]",
   "HIT_END|Silver Wolf LV.999|Ice Edge|-|elation [4991080,8920]",
-  "RESOURCE_CHANGED|-|-|-|- [3,3]",
+  "RESOURCE_CHANGED|Silver Wolf LV.999|-|-|- [3,3]",
   "BUFF_REFRESHED|-|Silver Wolf LV.999|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

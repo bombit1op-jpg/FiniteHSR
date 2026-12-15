@@ -22,6 +22,6 @@
   "BREAK_DAMAGE|Rappa|Ice Edge|Ninja Dash Break|- [2720,4996080]",
   "ENERGY_GAIN|Rappa|Rappa|-|- [0,10,140,80]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

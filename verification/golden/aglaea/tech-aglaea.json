@@ -20,6 +20,6 @@
   "HIT_END|Aglaea|Ice Edge|-|basic [384,4999616]",
   "BUFF_APPLIED|-|Ice Edge|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

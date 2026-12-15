@@ -17,6 +17,6 @@
   "TOUGHNESS_DAMAGE|Acheron|Ice Edge|-|- [1,1,10,20,30]",
   "HIT_END|Acheron|Ice Edge|-|basic [4999132,868]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

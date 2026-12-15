@@ -36,7 +36,7 @@ export default async () => {
   builder.querySelector<HTMLButtonElement>('.encounterPickBtn')!.click()
   const search = doc.querySelector<HTMLInputElement>('.pickerSearch')!
   search.value = 'Ice Edge'
-  search.oninput?.call(search, new Event('input') as unknown as Event)
+  search.oninput?.call(search, new Event('input') as unknown as InputEvent)
   const card = [...doc.querySelectorAll<HTMLButtonElement>('.enemyPickerCard')][0]
   card?.click()
   await new Promise(resolve => setTimeout(resolve, 0))

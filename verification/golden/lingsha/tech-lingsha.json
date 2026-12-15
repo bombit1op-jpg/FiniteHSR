@@ -15,6 +15,6 @@
   "SUMMON_CREATED|Lingsha|Fuyuan|-|- [1,1,111.1111,90]",
   "DEBUFF_APPLIED|-|Ice Edge|-|- [1,2]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

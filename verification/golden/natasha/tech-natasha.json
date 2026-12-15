@@ -18,6 +18,6 @@
   "HIT_END|Natasha|Ice Edge|-|basic [171,4999829]",
   "DEBUFF_APPLIED|-|Ice Edge|-|- [1,1]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

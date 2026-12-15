@@ -14,6 +14,6 @@
   "TECHNIQUE_APPLIED|Robin|-|-|-",
   "ENERGY_GAIN|Robin|Robin|-|- [0,160,5,85]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

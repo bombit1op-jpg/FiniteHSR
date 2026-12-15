@@ -22,6 +22,6 @@
   "TECHNIQUE_APPLIED|Evernight|-|-|-",
   "BUFF_APPLIED|Evernight|Evey|-|- [1,1,2]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

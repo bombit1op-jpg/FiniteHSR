@@ -17,6 +17,6 @@
   "TOUGHNESS_DAMAGE|Blade|Ice Edge|-|- [1,10,20,30]",
   "HIT_END|Blade|Ice Edge|-|basic [312,4999688]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

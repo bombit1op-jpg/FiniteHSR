@@ -251,7 +251,7 @@
     {
       "id": "swlv_e1_present",
       "layer": "parameters",
-      "claim": "E1: +20% DMG taken and 20% Hidden MMR retained extend the loop - aWolf Instant casts 9 -> 11.",
+      "claim": "E1 'Aether Editing: Eidolon +1': exiting the \"Godmode Player\" state retains 20% of Hidden MMR instead of clearing it (NOTE 'exits Godmode Player (Hidden MMR -> N)'). Note: after the unified deterministic RNG path the fixture lands 3 Godmodes at E0 and E1, so cast count alone no longer separates the ranks.",
       "fixtures": [
         "e1",
         "e2",
@@ -261,12 +261,11 @@
         "e6"
       ],
       "assertion": {
-        "assert": "count",
+        "assert": "present",
         "of": {
-          "type": "DAMAGE_DEALT",
-          "label": "Bonus Stage: aWolf Instant"
-        },
-        "value": 11
+          "type": "NOTE",
+          "log": "exits Godmode Player \\(Hidden MMR -> [1-9]"
+        }
       }
     },
     {
@@ -331,7 +330,7 @@
     {
       "id": "swlv_e4_present",
       "layer": "parameters",
-      "claim": "E4: Honkai-DMG Demo Elation DMG accounts for Punchline x5 (mult jumps to ~88296).",
+      "claim": "E4 'I Came. I Saw. I One-Shot.': Elation DMG dealt by \"Honkai-DMG Demo\" additionally takes into account Punchline equal to 5x the original Punchline (punchlineMult(5P)); the fixture multiplier rises from ~17859.5 below E4 to ~20246-21210.",
       "fixtures": [
         "e4",
         "e5",
@@ -344,7 +343,7 @@
           "label": "Honkai-DMG Demo"
         },
         "field": "mult",
-        "value": 88296
+        "value": 20000
       }
     },
     {

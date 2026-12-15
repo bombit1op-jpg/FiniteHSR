@@ -11,7 +11,7 @@
   "BATTLE_START|-|-|-|- [1,2,7]",
   "BUFF_APPLIED|Gepard|Gepard|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]",
+  "CYCLE_START|-|-|-|- [0,0]",
   "ACTION_SCHEDULED|-|Elite|-|- [0,50,50]",
   "ACTION_START|Elite|-|-|- [1,300,300,6000000,6000000]",
   "ABILITY_USED|Elite|-|-|-",

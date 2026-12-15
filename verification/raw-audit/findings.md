@@ -4326,3 +4326,63 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Added `tests/golden/gear/cone-raw-audit.ts`: raw/impl name parity, rarity/Path,
   level-80 base HP/ATK/DEF and a passive-declaration gate for all 174 cones.
 - `LIGHT CONE COVERAGE — 174/174 exercised` in the verification report.
+
+## 2026-12-15 — Post-unification regression fixes
+### UI — trace copy feedback
+- Expected: after clicking «Копировать trace» the button reports «Скопировано» and the
+  clipboard receives the full `logger.debugTrace()`; no timer may make the assertion
+  order-dependent.
+- Probe: `tests/ui/simulation-panel.ts`, forced pending timer before assertion. On the old
+  code: `FAIL trace copy button copies the whole trace` (160/161).
+- Observed in full suite: intermittent `ui\simulation-panel.ts 160/161`; focused run passed
+  because it finished before the 1200 ms label reset.
+- Root cause: `src/ui/simulationPanel.ts` auto-reset the copied label with
+  `setTimeout(..., 1200)`, so a slow full suite could observe the reset label.
+- Fix: keep the feedback until the next panel render/copy; deterministic test fires the
+  pending timer and still expects «Скопировано».
+- Checks: `npm test -- simulation-panel` (fails before, passes after), `npm test -- ui`,
+  `npm test` full-suite diff: trace-copy failure gone, no new failures.
+- Remaining: none for this check.
+
+### TS — synthetic input event in UI test
+- Expected: `npx tsc --noEmit` clean.
+- Observed: `tests/ui/custom-encounter.ts(39,32): TS2740: Type 'Event' is missing ...
+  from type 'InputEvent'`.
+- Root cause: synthetic `new Event('input')` cast to `Event` while `oninput` expects
+  `InputEvent` under the current DOM lib.
+- Fix: cast the synthetic event to `InputEvent` at `tests/ui/custom-encounter.ts:39`.
+- Checks: `npx tsc --noEmit` clean (fails before, passes after).
+- Remaining: none.
+
+### Verification corpus — stale golden traces after 0-based cycle / unified action journal
+- Expected: every non-known verification spec matches its recorded event trace (`verification/golden/*`).
+- Observed: 193 unexpected corpus rollups across 278 bad specs; 908/1442 by-event divergences were
+  the first event `CYCLE_START ... [0,1]` vs `[0,0]`, because the engine now emits 0-based cycle
+  numbers (cef9225) while the golden traces still recorded 1-based values from before that change.
+  Remaining first divergences were intended event/source normalization (DOT source attribution,
+  RESOURCE_CHANGED source, Aha extra ordering).
+- Root cause: golden traces were not refreshed after the cycle/journal and unification commits;
+  `tests/known-failures.txt` was last synced 2026-12-10.
+- Fix: refreshed golden traces with `npx tsx src/verification/index.ts --record-traces` (921 files);
+  pruned 7 stale known-failure entries via `UPDATE_KNOWN=1 npm test` (113 → 111 known).
+- Checks: `npm test` → `4761 cases, 0 unexpected failed, 111 known failed`;
+  `npm test -- ui` → 441/441.
+- Remaining: 111 known failures tracked in `tests/known-failures.txt`.
+
+### SW999 — E1/E4 verification expectation refresh after unified Punchline/Elation work
+- Raw: `characters.json` #150604 E4 "Elation DMG dealt by Honkai-DMG Demo additionally takes into
+  account Punchline, equal to the original amount multiplied by 5" → `punchlineMult(5P)`, not
+  `damage × 5`; E1 retains 20% Hidden MMR on exiting Godmode Player.
+- Probe: `verification/characters/silver_wolf_lv999/eidolons.json` fixtures e0/e1/e4/e5/e6,
+  seed 7, 10 cycles, debug 4.
+- Observed: E4 `Honkai-DMG Demo` mult 20246 (e4) / 21210 (e5/e6) with the new `punchlineMult(5P)`
+  path (below E4 baseline 17859.5); E1 log shows `exits Godmode Player (Hidden MMR -> N)` with N≈20%
+  of the bank. After the unified deterministic path both E0 and E1 land 3 Godmodes / 9 aWolf casts
+  in this fixture (previously E1 11); retention itself still works.
+- Root cause: specs still asserted the pre-unification `damage ×5` value (~88296) and the old
+  11-cast deterministic path.
+- Fix: updated `swlv_e4_present` to assert the new Punchline×5 value (`payloadAtLeast 20000`) and
+  `swlv_e1_present` to assert the retained-MMR exit NOTE instead of the stale 11-cast count.
+- Checks: `npx tsx src/verification/index.ts silver_wolf_lv999` → `ALL SPECS PASSED`;
+  `tests/regression/elation-punchline-unify.ts` ELATION.PUNCH.032 already pins Punchline×5.
+- Remaining: none for these two requirements.

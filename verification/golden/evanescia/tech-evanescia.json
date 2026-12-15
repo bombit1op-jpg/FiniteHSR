@@ -23,6 +23,6 @@
   "RESOURCE_CHANGED|Evanescia|Evanescia|-|- [2,2,20,40]",
   "ENERGY_GAIN|Evanescia|Evanescia|-|- [0,20,280,480]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

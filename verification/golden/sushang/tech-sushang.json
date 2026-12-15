@@ -15,6 +15,6 @@
   "DAMAGE_DEALT|Sushang|Ice Edge|Cloudfencer Art: Warcry|basic [0.8,259,4999741,5000000,721.92]",
   "HIT_END|Sushang|Ice Edge|-|basic [259,4999741]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

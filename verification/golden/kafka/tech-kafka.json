@@ -16,6 +16,6 @@
   "HIT_END|Kafka|Ice Edge|-|basic [195,4999805]",
   "DOT_APPLIED|Kafka|Ice Edge|-|- [1,2,2520]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

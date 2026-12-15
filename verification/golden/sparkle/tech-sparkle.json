@@ -14,6 +14,6 @@
   "SP_GAIN|-|-|-|- [3,6]",
   "ENERGY_GAIN|Sparkle|Sparkle|-|- [0,110,20,75]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

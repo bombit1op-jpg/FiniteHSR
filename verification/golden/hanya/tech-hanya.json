@@ -17,6 +17,6 @@
   "HIT_END|Hanya|Ice Edge|-|basic [162,4999838]",
   "BUFF_APPLIED|-|Ice Edge|-|- [2]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

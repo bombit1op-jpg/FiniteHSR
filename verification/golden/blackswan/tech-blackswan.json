@@ -12,7 +12,8 @@
   "BUFF_APPLIED|-|Black Swan|-|- [1,Infinity]",
   "DEBUFF_APPLIED|-|Ice Edge|-|- [1,3]",
   "TECHNIQUE_APPLIED|Black Swan|-|-|-",
+  "DOT_APPLIED|Black Swan|Ice Edge|-|- [1,2125,900]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

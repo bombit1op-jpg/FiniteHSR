@@ -160,7 +160,16 @@ export default async () => {
   const copied: string[] = []
   const originalNavigator = Object.getOwnPropertyDescriptor(g, 'navigator')
   Object.defineProperty(g, 'navigator', { configurable: true, value: { clipboard: { writeText: async (text: string) => { copied.push(text) } } } })
-  await traceCopyBtn.onclick?.call(traceCopyBtn, undefined as unknown as PointerEvent)
+  const pendingTimers: Array<() => void> = []
+  const originalSetTimeout = g.setTimeout
+  g.setTimeout = ((fn: () => void) => { pendingTimers.push(fn); return 0 }) as unknown as typeof setTimeout
+  try {
+    await traceCopyBtn.onclick?.call(traceCopyBtn, undefined as unknown as PointerEvent)
+  } finally {
+    g.setTimeout = originalSetTimeout
+  }
+  for (const fn of pendingTimers) fn()
+  const traceCopyFeedback = traceCopyBtn.textContent ?? ''
   // The trace is built lazily on copy/open; read it after invoking the copy action.
   const traceText = uiHost.querySelector('.simTrace')?.textContent ?? ''
   if (originalNavigator) Object.defineProperty(g, 'navigator', originalNavigator)
@@ -777,7 +786,7 @@ export default async () => {
     raw('custom encounter builder renders', !!addWaveBtn, addWaveBtn?.textContent ?? 'missing'),
     raw('enemy picker selection configures custom encounter', deltaPickedEnemy === 'Ice Edge (1)', deltaPickedEnemy || 'missing'),
     raw('initSimulationPanel returns handle', typeof handle?.refresh === 'function', String(typeof handle?.refresh)),
-    raw('trace copy button copies the whole trace', !!traceText && copied[0] === traceText && traceCopyBtn.textContent === 'Скопировано', `${copied.length}`),
+    raw('trace copy button copies the whole trace', !!traceText && copied[0] === traceText && traceCopyFeedback === 'Скопировано', `${copied.length}`),
     raw('UI history captures snapshots at debug 4', snapshots.length > 0, `snapshots=${snapshots.length}`),
     raw('actions link to captured snapshots', actions.some(a => !!a.beforeSnapshot), `with before=${actions.filter(a => !!a.beforeSnapshot).length}`),
     raw('actions have sequential order', actions.every((a, i) => a.order === i + 1), `actions=${actions.length}`),

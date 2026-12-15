@@ -15,8 +15,8 @@
   "TECHNIQUE_APPLIED|Yao Guang|-|-|-",
   "ENERGY_GAIN|Yao Guang|Yao Guang|-|- [0,120,180,30]",
   "BUFF_APPLIED|-|Yao Guang|-|- [1,Infinity]",
-  "RESOURCE_CHANGED|-|-|-|- [3,3]",
+  "RESOURCE_CHANGED|Yao Guang|-|-|- [3,3]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

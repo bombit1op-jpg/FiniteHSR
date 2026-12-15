@@ -12,6 +12,6 @@
   "TECHNIQUE_APPLIED|Tingyun|-|-|-",
   "ENERGY_GAIN|Tingyun|Tingyun|-|- [0,115,130,50]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

@@ -18,6 +18,6 @@
   "TOUGHNESS_DAMAGE|Trailblazer (Remembrance)|Ice Edge|-|- [1,10,20,30]",
   "HIT_END|Trailblazer (Remembrance)|Ice Edge|-|basic [278,4999722]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

@@ -19,6 +19,6 @@
   "HIT_END|Sparxie|Ice Edge|-|basic [144,4999856]",
   "SP_GAIN|-|-|-|- [2,5]",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }

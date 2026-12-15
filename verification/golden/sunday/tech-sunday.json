@@ -12,6 +12,6 @@
   "ENERGY_GAIN|Sunday|Sunday|-|- [0,130,25,90]",
   "TECHNIQUE_APPLIED|Sunday|-|-|-",
   "WAVE_START|-|-|-|- [1,1]",
-  "CYCLE_START|-|-|-|- [0,1]"
+  "CYCLE_START|-|-|-|- [0,0]"
  ]
 }
