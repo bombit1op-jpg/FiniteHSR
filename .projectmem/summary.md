@@ -25,9 +25,13 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Enemy variant rows are mode re-skins of the MoC original: stats come from the variant catalog row, behaviour inherits via suffix stripping; only explicitly authored mode profiles (Hoolay Complete, Cocolia Complete, Bronya/Gepard Illusion, Gorilla Bug) may differ.
 - ST7735S: TFT_eSPI is Arduino-only, so init sequence/defines adapted into minimal HAL driver Core/Inc/st7735.h + Core/Src/st7735.c. SPI1 reconfigured in USER CODE 2 because CubeMX generated 1LINE/4BIT. [Core/Src/st7735.c]
 - Refactor: refactor(data): compact memosprite skill level tables [hsr-data/fetch.py]
+- Unified ability action context: sim.currentAbility()/actionKey()/oncePerAction()/runFollowUp(), engine onAfterAbility hook fired by performAbility, and journal cycle/wave stamping uses the action boundary event instead of min attached-event position. [src/core/kit.ts]
+- All kits now use unified simulator primitives: sim.runFollowUp for every follow-up action, sim.oncePerAction/oncePerAttack/oncePerActivation/oncePerTurn for one-shot gates, onAfterAbility for after-ability triggers (Hyacine, Evernight), sim.removeDots/removeBuff for state cleanup; no direct... [src/core/kit.ts]
+- Refactor: refactor(kits): migrate all characters to unified action/state primitives [src/core/enemy/mob-profiles.ts]
+- All character/kit-specific auto-battle data moved to declarative AI_PROFILES attached to KitDef.ai; shared engine primitives for DoT merge (applyOrRefreshDot), per-attack target sets (attackSet/oncePerAttackTarget), mass dispel (dispelAll/dispelAllies), typed HP loss (loseHp), shared CC helper... [src/core/aiProfiles.ts]
+- Refactor: refactor(core): unify remaining cross-character mechanics [src/core/aiProfiles.ts]
 
 ## Notes
-- New feature: feat(castorice): per-press wing cards, Newbud overflow, Ode before ally Ultimates [src/core/kits/remembrance.ts]
 - New feature: feat(robin-summeretto): Fever trigger action, CC immunity, off-order state, Back to the Black [src/core/battle/TurnManager.ts]
 - New feature: feat(kits): add Ellen and Astra Yao [hsr-data/fetch.py]
 - New feature: feat(kits): add Aeon ★ Aha [hsr-data/fetch.py]
@@ -37,28 +41,29 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - probe
 - New feature: feat(ui): remember the encounter and the last log; fix card header wrapping [src/style.css]
 - New feature: feat(moc): run the Memory Turbulence season, separate waves/cycles in the journal [src/core/battle.ts]
+- New feature: feat(engine): unified ability action context and post-ability hook [src/core/battle/EventBus.ts]
 
 ## Key files
 - `src/ui/simulationPanel.ts`
-- `src/ui/combatActionView.ts`
-- `hsr-data/fetch.py`
-- `src/core/kits/remembrance.ts`
 - `src/core/simulator.ts`
+- `src/ui/combatActionView.ts`
 - `src/core/kits/destruction.ts`
-- `src/style.css`
+- `src/core/kits/remembrance.ts`
 - `src/core/battle/TurnManager.ts`
+- `hsr-data/fetch.py`
+- `src/core/kit.ts`
+- `src/style.css`
+- `src/core/kits/elation.ts`
 - `src/core/enemy/profiles.ts`
 - `tests/regression/castorice.ts`
 - `characters.json`
-- `verification/golden/castorice/e0.json`
+- `verification/golden/castorice/e3.json`
 - `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e2.json`
-- `verification/golden/castorice/e3.json`
+- `verification/golden/castorice/e0.json`
 - `src/core/progression.ts`
-- `src/core/kits/elation.ts`
+- `src/core/kits/nihility.ts`
 - `public/icons/_manifest.json`
-- `enemy-states.ts`
-- `verification/golden/castorice/e5.json`
 
 ## Open questions
 - None logged yet.

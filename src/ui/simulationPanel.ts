@@ -62,9 +62,11 @@ export function vitalLabelsForSnapshot(unit: Pick<SnapshotUnit, 'kind' | 'shares
   const enemy = unit.side === 'enemy'
   // Khaslana replaces EN/SP with the Scourge gauge (rendered from ultResource).
   const transformed = unit.kind === 'transformed'
+  // Aha is the unkillable Elation event unit, not a combatant with HP/Energy bars.
+  const aha = unit.kind === 'aha'
   return [
-    ...(trueSummon ? [] : ['HP']),
-    ...(enemy || trueSummon || memoSprite || transformed ? [] : ['EN']),
+    ...(trueSummon || aha ? [] : ['HP']),
+    ...(enemy || trueSummon || memoSprite || transformed || aha ? [] : ['EN']),
     ...(enemy || transformed ? [] : ['ОД']),
   ]
 }
@@ -399,7 +401,8 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
 
     const snap = (action.beforeSnapshot ?? action.afterSnapshot)?.units[action.sourceId ?? '']
     if (snap) {
-      const vite: string[] = [`HP ${Math.round(snap.hp)}/${Math.round(snap.maxHp)}`]
+      const vite: string[] = []
+      if (snap.kind !== 'aha') vite.push(`HP ${Math.round(snap.hp)}/${Math.round(snap.maxHp)}`)
       if (snap.ultResource) vite.push(`${snap.ultResource.label} ${snap.ultResource.value}/${snap.ultResource.max}`)
       else if (snap.maxEnergy > 0) vite.push(`EN ${Math.round(snap.energy)}/${Math.round(snap.maxEnergy)}`)
       if (snap.shield > 0) vite.push(`Щит ${Math.round(snap.shield)}`)
@@ -410,7 +413,7 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
         const split = spTotals.spent || spTotals.gained ? `; потрачено ${spTotals.spent}, получено ${spTotals.gained}` : ''
         vite.push(`ОД ${teamSnap.sp}/${teamSnap.maxSp}${action.spDelta ? ` (${action.spDelta > 0 ? '+' : ''}${action.spDelta}${split})` : split ? ` (${split.slice(2)})` : ''}`)
       }
-      lines.push(vite.join(' | '))
+      if (vite.length) lines.push(vite.join(' | '))
     }
 
     if (action.targetNames.length) lines.push(`Цели: ${action.targetNames.join(', ')}`)
@@ -587,7 +590,7 @@ const COPY_RUNTIME_LABELS: Record<string, string> = {
   thrill: 'Thrill', engageCount: 'Engagement', engageGrand: 'Grand', engageMinor: 'Minor',
   engagePity: 'Pity', engageLeft: 'EF uses', swMmr: 'Hidden MMR', aureus: 'Flying Aureus',
   mydeiCharge: 'Charge', newbud: 'Newbud', cyRec: 'Recollection', pearlRep: 'Repellency',
-  ashCharge: 'FUA Charge', ashGlut: 'Gluttony', mbChg: 'Charge to FUA', mbOf: 'Overflow Energy',
+  ashCharge: 'FUA Charge', ashGlut: 'Gluttony', mbChg: 'Charge to FUA', energyOverflow: 'Overflow Energy',
   mw: 'Moral Will', karma: 'Karma', merit: 'Merit', ink: 'Ink', thunderCore: 'Thunder Core',
 }
 const ABILITY_LABELS: Record<string, string> = {
@@ -2124,7 +2127,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ashCharge: { label: 'FUA Charge', icon: abilityIconUrl('Rancor: Enmity Reprisal'), max: 3 },
       ashGlut: { label: 'Gluttony', icon: effectIconUrl('Gluttony') ?? abilityIconUrl('Rancor: Enmity Reprisal'), max: unit => (unit.eidolon ?? 0) >= 2 ? 18 : 12 },
       mbChg: { label: 'Charge to FUA', icon: effectIconUrl('Charge') ?? abilityIconUrl('A Rain of Blades Seals Fate'), max: unit => (unit.eidolon ?? 0) >= 2 ? 7 : 9 },
-      mbOf: { label: 'Overflow Energy', icon: statIconUrl('Energy'), max: 80 },
+      energyOverflow: { label: 'Overflow Energy', icon: statIconUrl('Energy'), max: unit => unit.kitId === 'saber' ? ((unit.eidolon ?? 0) >= 6 ? 200 : 120) : 80 },
       swMmr: { label: 'Hidden MMR', icon: abilityIconUrl('I Carry, We Win') },
       swEb: { label: 'Enhanced Basic', icon: abilityIconUrl('Bonus Stage: aWolf Instant') },
       aureus: { label: 'Flying Aureus', icon: abilityIconUrl('Stormborn'), max: 12 },
@@ -2488,7 +2491,12 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       effectsSpan.textContent = `${visibleEffects.length} эфф.`
       summary.append(damageGroup, hitsSpan, effectsSpan)
       if (isAha) {
-        const pool = action.afterSnapshot?.punchline ?? action.beforeSnapshot?.punchline ?? 0
+        const ahaStart = action.events.find(e => {
+          const kind = String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase()
+          return kind === 'aha_instant'
+        })
+        const snapshotPool = action.afterSnapshot?.punchline ?? action.beforeSnapshot?.punchline ?? 0
+        const pool = typeof ahaStart?.payload.punchline === 'number' ? Number(ahaStart.payload.punchline) : snapshotPool
         const punchlineSpan = el('span', 'simActionPunchline')
         punchlineSpan.textContent = `Punchline: ${pool}`
         summary.append(punchlineSpan)

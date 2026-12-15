@@ -65,12 +65,11 @@ export default (): Case[] => {
   const mbSim = prepareBattle({ team: [{ kitId: 'mortenax_blade' }], enemy, cycles: 4, seed: 7 })
   const mb = mbSim.roster.find(u => u.kitId === 'mortenax_blade')!
   mb.energy = mb.maxEnergy - 10
-  mbSim.rt(mb).mbEnergy = mb.energy
   mbSim.addBuff(mb, { id: 'p127_err', name: 'p127_err', mods: [{ stat: 'err', value: 0.5 }], turns: Infinity })
   mbSim.gainEnergy(mb, 20, 'p127_probe')
   cases.push(t.eq('P1.27.EXEC.003 Mortenax Blade overflow uses pre-cap regen amount',
-    { energy: mb.energy, mbOf: mbSim.rt(mb).mbOf },
-    { energy: mb.maxEnergy, mbOf: 20 }))
+    { energy: mb.energy, energyOverflow: mbSim.energyOverflow(mb) },
+    { energy: mb.maxEnergy, energyOverflow: 20 }))
 
   const logged = prepareBattle({ team: [{ kitId: 'asta' }], enemy, cycles: 4, seed: 7, log: { debug: 5 } })
   const logUnit = logged.roster.find(u => u.kitId === 'asta')!

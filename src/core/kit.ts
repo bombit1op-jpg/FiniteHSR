@@ -189,6 +189,12 @@ export interface SimApi {
   gainEnergy(u: Unit, base: number, reason?: string): void
   /** flat energy regen — NOT multiplied by ERR (light cones / sets / wave-start / techniques) */
   gainEnergyFlat(u: Unit, base: number): void
+  /** raw Energy addition for kit-internal conversions: no ERR, no events, excess banks into overflow */
+  gainEnergyRaw(u: Unit, amount: number): void
+  /** current banked overflow Energy (0 when the kit has no overflow trace) */
+  energyOverflow(u: Unit): number
+  /** clear the overflow bank and restore it into Energy (capped); returns amount restored */
+  restoreEnergyOverflow(u: Unit): number
   /** §7 energy drain: remove up to `base` Energy (clamped at 0) through the shared resource path
    *  (enemy "drain %Max Energy" abilities). Emits ENERGY_LOSS when any is removed. */
   loseEnergy(u: Unit, base: number): void
@@ -590,6 +596,10 @@ export interface KitDef {
   name: string
   elem: Elem
   energyMax: number
+  /** Optional separate overflow Energy pool (above maxEnergy). Energy gains bank past the bar
+   *  into rt.energyOverflow up to this cap; after an Ultimate the bank is cleared and restored
+   *  as Energy. */
+  energyOverflowCap?: number | ((sim: SimApi, u: Unit, ctx: KitRuntime) => number)
   base: BaseStats
   cbDurationBonus?: number
   /** Declarative auto-battle profile (role, target biases, AI overrides) consumed by autoai. */
@@ -614,8 +624,7 @@ export interface KitDef {
   ultResource?: (sim: SimApi, u: Unit, ctx: KitRuntime) => { label: string; value: number; max: number } | undefined
   /** choose basic/skill/ult AFTER ult opportunity was handled */
   decide(sim: SimApi, u: Unit, ctx: KitRuntime): Action
-  /** Mortenax Blade A0: withhold the Ult at full Energy to bank the 80 overflow Energy pool
-   *  (the sim auto-casts the Ult at full Energy, so `decide` never gets the chance). */
+  /** Withhold the automatic Ult at full Energy for a kit-specific reason. */
   holdUlt?(sim: SimApi, u: Unit, ctx: KitRuntime): boolean
   /** A kit-specific exception to the one-Ult-per-turn guard: Cyrene's Verse ◦ Vow ∞
    *  immediately enables a second Ultimate (Reunion at First Sight) in the same turn. */

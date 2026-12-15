@@ -76,6 +76,37 @@ export default (): Case[] => {
   mmrSim.gainPunchline(-7)
   const mmrAfterSpend = Number(mmrSim.rt(mmrSw).swMmr ?? 0)
 
+  // Ultimate consumes 60 Hidden MMR, then A3 grants 20 on entering Godmode.
+  const ultSim = prepareBattle({
+    team: [{ kitId: 'silver_wolf_lv999', stats }, { kitId: 'danheng', stats }],
+    enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Imaginary'] }),
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  ultSim.initBattle()
+  const ultSw = ultSim.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+  ultSim.rt(ultSw).swMmr = 75
+  ultSim.kits.get('silver_wolf_lv999')!.perform!(ultSim, ultSw, { kind: 'ult' }, ultSim.rt(ultSw))
+  const mmrAfterUlt = Number(ultSim.rt(ultSw).swMmr ?? 0)
+
+  // Trace "True Ending Unlocked": Elation Skill at >=20 / >=40 Punchline taken into account
+  // grants +20 / +40 Hidden MMR on top of Pro-Gamer Move's flat 15.
+  const traceSim = prepareBattle({
+    team: [{ kitId: 'silver_wolf_lv999', stats }, { kitId: 'danheng', stats }],
+    enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Imaginary'] }),
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  traceSim.initBattle()
+  const traceSw = traceSim.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+  const traceKit = traceSim.kits.get('silver_wolf_lv999')!
+  traceSim.rt(traceSw).swMmr = 0
+  traceSim.punchline = 20
+  traceKit.onAhaInstant!(traceSim, traceSw, traceSim.rt(traceSw))
+  const mmr20 = Number(traceSim.rt(traceSw).swMmr ?? 0)
+  traceSim.rt(traceSw).swMmr = 0
+  traceSim.punchline = 40
+  traceKit.onAhaInstant!(traceSim, traceSw, traceSim.rt(traceSw))
+  const mmr40 = Number(traceSim.rt(traceSw).swMmr ?? 0)
+
   return [
     t.ok('Technique adds the fixed 99 Certified Banger (on top of the 20 starting CB)', sim.cbOf(sw) >= 99, `cb=${sim.cbOf(sw)}`),
     t.ok('Technique triggers a Top Loot Box at wave start', boxes.length >= 2, `boxes=${boxes.length}`),
@@ -84,6 +115,11 @@ export default (): Case[] => {
     t.eq('the UI groups each Top Loot Box as an Effect card', uiCards.length, 3),
     t.eq('gaining Punchline grants the same Hidden MMR', mmrFromPunchline, 7),
     t.eq('spending Punchline never removes Hidden MMR', mmrAfterSpend, 7),
+    t.eq('Ultimate consumes 60 Hidden MMR then A3 adds 20 on Godmode entry', mmrAfterUlt, 35),
+    t.ok('Godmode entry logs the actual Enhanced Basic uses', ultSim.logLines.some(l => /enters Godmode Player \(3 Enhanced Basic uses\)/.test(l)),
+      ultSim.logLines.find(l => /enters Godmode Player/.test(l)) ?? 'missing'),
+    t.eq('True Ending Unlocked: 20 Punchline adds +20 Hidden MMR on top of Pro-Gamer Move', mmr20, 35),
+    t.eq('True Ending Unlocked: 40 Punchline adds +40 Hidden MMR on top of Pro-Gamer Move', mmr40, 55),
     t.eq('Enhanced Basic deals 100 individual bounces, not 3 collapsed sets', bounceHits.length, 100),
     t.eq('Final Hit hits every enemy', finalHits.length, 3),
     t.eq('Final Hit is split evenly across enemies', finalMults.size, 1),

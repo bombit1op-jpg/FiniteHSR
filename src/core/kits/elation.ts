@@ -510,9 +510,9 @@ function tbMaxCbHit(sim: SimApi, u: Unit, base: number, label: string): void {
 }
 
 /** I Said "Elation," Did I Stutter? — the TB Elation Skill.
- *  `pm` = fixed Punchline multiplier (when granted by the Ultimate with ult_a5),
- *  else the shared team pool. */
-function elationSkill(sim: SimApi, u: Unit, ctx: KitRuntime, pm?: number): void {
+ *  `fixedPunchline` = fixed Punchline points taken into account (when granted by the
+ *  Ultimate with ult_a5), else the shared team pool. */
+function elationSkill(sim: SimApi, u: Unit, ctx: KitRuntime, fixedPunchline?: number): void {
   const lv = levelsOf(ctx)
   const elv = lv.el_skill ?? lv.skill
   const eid = (ctx.eidolon as number) ?? 0
@@ -528,7 +528,7 @@ function elationSkill(sim: SimApi, u: Unit, ctx: KitRuntime, pm?: number): void 
   const el = eff(u).elation
   const merry = eff(u).merrymake
   const skill = eff(u).elSkillDmg
-  const pmult = pm ?? punchlineMult(sim.punchlinePool())
+  const pmult = punchlineMult(fixedPunchline ?? sim.punchlinePool())
   const m = (base: number) => elationLevelMultiplier(u.base.level) * base * (1 + el) * pmult * (1 + merry) * (1 + skill)
   const n = mult(TID, 'el_skill', elv) // 8 random-target instances
   for (let i = 0; i < n; i++) {
@@ -605,7 +605,7 @@ export const trailblazerElationKit: KitDef = {
           // with the fixed Punchline amount ult_a5
           const eps = mult(TID, 'ult_a4', lv.ult) + 2 * e1
           sim.addCb(pick, eps)
-          const fixedP = punchlineMult(mult(TID, 'ult_a5', lv.ult))
+          const fixedP = mult(TID, 'ult_a5', lv.ult)
           if (pick === u) elationSkill(sim, u, ctx, fixedP)
           else sim.elationSkillOf(pick, fixedP)
         } else if (e1 > 0) {
@@ -871,52 +871,24 @@ export const pearlKit: KitDef = {
     }
   },
 
-  onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg) {
+  onAfterAttack(sim, attacker, target, _dmgType, _ctx, _dmg) {
     const pearl = pearlOf(sim)
     if (!pearl || pearl.dead) return
     const r = rt(sim, pearl)
-    // guard: the extra Elation/Deep-Learning hits below fire onAfterAttack again
+    // guard: the extra Elation hit below fires onAfterAttack again
     if (r.pearlBusy) return
     r.pearlBusy = true
-    const lv = levelsOf(ctx)
-    const eid = (ctx.eidolon as number) ?? 0
-
-    // Deep Learning: the Archetype's Basic ATK is enhanced (AoE %DEF + heal + extra Elation DMG)
-    if (dmgType === 'basic' && r.pearlArchetype === attacker.id && ((r.pearlDeep as number) ?? 0) > 0) {
-      const isEl = isElation(sim, attacker)
-      const en = sim.livingEnemiesOf(pearl)
-      const base = isEl ? mult(PID, 'basic_en', lv.basic) : mult(PID, 'basic_en2', lv.basic)
-      for (const e of en) sim.hit(pearl, e, { type: 'basic', elem: 'Ice', scaleStat: 'def', mult: base, toughDmg: 30, label: isEl ? 'Brushstroke: Imagenate the Starry Night' : 'Brushstroke: Render the Great Wave' })
-      const heal = sim.effDef(pearl) * mult(PID, 'basic_en_a2', lv.basic) + mult(PID, 'basic_en_a4', lv.basic)
-      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal, pearl)
-      const low = sim.lowestHpAlly(pearl)
-      if (low) sim.heal(low, heal, pearl)
-      // after attacking: +0.6% Ice Elation DMG using the Archetype's stats
-      // Deep Learning: Pearl's additional Ice Elation DMG, using the Archetype's stats.
-      for (const e of en) elationFrom(sim, pearl, attacker, e, mult(PID, 'ult_a2', lv.ult), 'Ice', 'Deep Learning')
-      // Elation-path Archetype: Pearl's +0.2% Ice Elation DMG while Pearl holds CB
-      if (isEl && rep(r) > 0) for (const e of en) elationFrom(sim, pearl, pearl, e, mult(PID, 'basic_en_a5', lv.basic), 'Ice', 'Imagenate the Starry Night (CB)')
-      // E6: Pearl's +240% Ice Elation DMG using the Archetype's stats
-      if (eid >= 6) for (const e of en) elationFrom(sim, pearl, attacker, e, 2.4, 'Ice', 'Compute Life From One Shell (E6)')
-      // A2 Sensory Latitude: the Enhanced Basic ATK dispels 1 debuff from all allies.
-      pearlDispel(sim, pearl)
-
-      r.pearlDeep = ((r.pearlDeep as number) ?? 0) - 1
-      if ((r.pearlDeep as number) <= 0) {
-        r.pearlArchetype = undefined
-        sim.removeBuff(attacker, 'pearl_deep')
-        for (const a of sim.allies('ally')) sim.removeBuff(a, 'pearl_e6')
+    try {
+      // Elation Skill "Dissolve Reason into Elation": the ally's next attack additionally deals
+      // Elation DMG of that ally's Type to the ATTACK TARGET only.
+      if (sim.hasBuff(attacker, 'pearl_el') && sim.oncePerAttack('pearl:elation-buff')) {
+        const pct = (r.pearlElPct as number) ?? 0
+        if (!target.dead) elationFrom(sim, attacker, attacker, target, pct, attacker.elem, 'Dissolve Reason into Elation', true)
+        sim.removeBuff(attacker, 'pearl_el')
       }
+    } finally {
+      r.pearlBusy = false
     }
-
-    // Elation Skill "Dissolve Reason into Elation": the ally's next attack additionally deals
-    // Elation DMG of that ally's Type to the ATTACK TARGET only.
-    if (sim.hasBuff(attacker, 'pearl_el') && sim.oncePerAttack('pearl:elation-buff')) {
-      const pct = (r.pearlElPct as number) ?? 0
-      if (!target.dead) elationFrom(sim, attacker, attacker, target, pct, attacker.elem, 'Dissolve Reason into Elation', true)
-      sim.removeBuff(attacker, 'pearl_el')
-    }
-    r.pearlBusy = false
   },
 
   // Aha Instant: Pearl uses her Elation Skill
@@ -938,6 +910,9 @@ export const pearlKit: KitDef = {
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
     const r = rt(sim, u)
+    // While Deep Learning is active Pearl's Basic ATK is enhanced and heals the whole team,
+    // so prefer that SP-positive heal over spending SP on Skill.
+    if (((r.pearlDeep as number) ?? 0) > 0) return { kind: 'basic' }
     const low = sim.lowestHpAlly(u)
     // Skill is a heal/CB button, not a default. Basic is SP-positive and still hits;
     // use Skill only when someone needs healing or Repellency is low.
@@ -1013,9 +988,41 @@ export const pearlKit: KitDef = {
 
     // basic
     sim.gainSp(1)
-    sim.gainEnergy(u, 20)
+    const deep = ((r.pearlDeep as number) ?? 0)
+    sim.gainEnergy(u, deep > 0 ? 30 : 20)
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
+    if (deep > 0) {
+      // Deep Learning enhances Pearl's own Basic ATK while charges remain.
+      const arch = r.pearlArchetype ? sim.units().find(a => a.id === r.pearlArchetype) : undefined
+      const isEl = !!arch && isElation(sim, arch)
+      const label = isEl ? 'Brushstroke: Imagenate the Starry Night' : 'Brushstroke: Render the Great Wave'
+      const base = mult(PID, isEl ? 'basic_en' : 'basic_en2', lv.basic)
+      for (const e of enemies) {
+        if (e.dead) continue
+        sim.hit(u, e, { type: 'basic', elem: 'Ice', scaleStat: 'def', mult: base, toughDmg: 30, label })
+      }
+      const heal = sim.effDef(u) * mult(PID, isEl ? 'basic_en_a2' : 'basic_en2_a2', lv.basic) +
+        mult(PID, isEl ? 'basic_en_a4' : 'basic_en2_a4', lv.basic)
+      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal, u)
+      const low = sim.lowestHpAlly(u)
+      if (low) sim.heal(low, heal, u)
+      const src = arch ?? u
+      for (const e of sim.livingEnemiesOf(u)) elationFrom(sim, u, src, e, mult(PID, 'ult_a2', lv.ult), 'Ice', 'Deep Learning')
+      // Elation-path Archetype: extra Ice Elation DMG while Pearl holds Certified Banger.
+      if (isEl && rep(r) > 0) for (const e of sim.livingEnemiesOf(u)) elationFrom(sim, u, u, e, mult(PID, 'basic_en_a5', lv.basic), 'Ice', 'Imagenate the Starry Night (CB)')
+      // E6: Pearl's Enhanced Basic ATK additionally deals 240% Ice Elation DMG.
+      if (eid >= 6) for (const e of sim.livingEnemiesOf(u)) elationFrom(sim, u, src, e, 2.4, 'Ice', 'Compute Life From One Shell (E6)')
+      // A2 Sensory Latitude: the Enhanced Basic ATK dispels 1 debuff from all allies.
+      pearlDispel(sim, u)
+      r.pearlDeep = deep - 1
+      if ((r.pearlDeep as number) <= 0) {
+        r.pearlArchetype = undefined
+        if (arch) sim.removeBuff(arch, 'pearl_deep')
+        for (const a of sim.allies('ally')) sim.removeBuff(a, 'pearl_e6')
+      }
+      return
+    }
     const t = manualTarget(sim, action, enemies[0])
     if (!t) return
     sim.hit(u, t, { type: 'basic', elem: 'Ice', scaleStat: 'def', mult: mult(PID, 'basic', lv.basic), toughDmg: 30, label: 'Brushstroke: Trace the Severed Stream' })
@@ -1599,8 +1606,8 @@ const PID_silver_wolf_lv999 = 'silver_wolf_lv999'
 
 /** Silver Wolf LV.999 — 5★ Elation/Imaginary, E1-E6 + A1-A3 from hsr-data/characters.json.
  *
- *  Resource chain: Punchline (team pool) -> Hidden MMR -> CRIT Rate, and the Ult
- *  unlocks at 60 Hidden MMR. "Godmode Player" is a state, not a turn buff: it
+ *  Resource chain: Punchline (team pool) -> Hidden MMR -> CRIT Rate; the Ult consumes
+ *  60 Hidden MMR. "Godmode Player" is a state, not a turn buff: it
  *  survives until the 3 Enhanced Basics are spent (E2 adds more), and it is what
  *  makes the Enhanced Basic an Elation hit and unlocks the Enhanced Elation Skill.
  *
@@ -1614,8 +1621,6 @@ const PID_silver_wolf_lv999 = 'silver_wolf_lv999'
  *    is no re-entry trigger, so a later enemy is not implanted until the next wave.
  *  - All-Type Base RES -> 0 is modelled as vulnAll +20% (the project's standing
  *    approximation for an enemy-side RES shred, cf. castorice/mortenax).
- *  - Punchline -> Hidden MMR tracks only the Punchline SW LV.999 gains from her own
- *    sources; Punchline granted to her by other units is not attributed.
  *  - The Enhanced Basic's Elation conversion is read as NOT CB-gated (its own
  *    sentence); the CB gate covers only the Basic/Skill bonus from the Talent and
  *    the Ult's per-SP Top Loot Box.
@@ -1725,7 +1730,7 @@ function enterGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (((ctx.eidolon as number) ?? 0) >= 2) extendOwnBuffs(u, 'Godmode: ON!', sim)
   zoneBuff(sim, u, true)
   sim.announceState(u, 'Godmode Player', true)
-  sim.log(`${u.name} enters Godmode Player (${r.swEnhanced} Enhanced Basic uses)`)
+  sim.log(`${u.name} enters Godmode Player (${r.swEb} Enhanced Basic uses)`)
 }
 
 function exitGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -1962,8 +1967,11 @@ export const silverWolfLv999Kit: KitDef = {
 
     if (action.kind === 'ult') {
       // talent gate: locked below 60 Hidden MMR, and forbidden inside Godmode
-      if (r.swGod || mmrOf(r) < mult(PID_silver_wolf_lv999, 'talent', lv.talent)) return
+      const cost = mult(PID_silver_wolf_lv999, 'talent', lv.talent)
+      if (r.swGod || mmrOf(r) < cost) return
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
+      r.swMmr = Math.max(0, mmrOf(r) - cost)
+      sim.log(`${u.name} consumes ${cost} Hidden MMR`)
       r.swLoot = 1
       sim.advance(u, 1)
       enterGodmode(sim, u, ctx)
@@ -2069,6 +2077,7 @@ export const silverWolfLv999Kit: KitDef = {
     const lv = levelsOf(ctx)
     const lvl = lv.el_skill ?? lv.skill
     const enhanced = !!r.swGod
+    const taken = sim.punchlinePool()
     sim.fireElationSkill(u, enhanced ? 'honkai_dmg_demo' : 'pro_gamer_move')
     if (enhanced) {
       const instances = mult(PID_silver_wolf_lv999, 'el_skill_en_a2', lvl)
@@ -2087,6 +2096,9 @@ export const silverWolfLv999Kit: KitDef = {
       addMmr(sim, u, ctx, mult(PID_silver_wolf_lv999, 'el_skill', lvl))
       sim.log(`${u.name} Pro-Gamer Move`)
     }
+    // Trace "True Ending Unlocked": Elation Skill at >=20 / >=40 Punchline taken into account
+    // additionally grants 20 / 40 Hidden MMR.
+    if (taken >= 20) addMmr(sim, u, ctx, taken >= 40 ? 40 : 20)
   },
 
   onTurnStart(sim, u) {

@@ -451,14 +451,17 @@ function refreshTempestuous(sim: SimApi, u: Unit, ica: Unit | undefined, ctx: Ki
   const hpPct = spd > 200 ? 0.2 : 0
   const ohbPct = excess * 0.01
   const cdPct = ((ctx.eidolon as number) ?? 0) >= 4 ? excess * 0.02 : 0
-  for (const x of [u, ica]) {
-    if (!x) continue
-    sim.removeBuff(x, 'hy_th')
-    if (hpPct > 0 || ohbPct > 0)
-      sim.addBuff(x, { id: 'hy_th', name: 'Tempestuous Halt', mods: [
-        ...(hpPct > 0 ? [{ stat: 'hpPct' as const, value: hpPct }] : []),
-        ...(ohbPct > 0 ? [{ stat: 'outHeal' as const, value: ohbPct }] : []),
-      ], turns: Infinity } as never)
+  sim.removeBuff(u, 'hy_th')
+  if (hpPct > 0 || ohbPct > 0)
+    sim.addBuff(u, { id: 'hy_th', name: 'Tempestuous Halt', mods: [
+      ...(hpPct > 0 ? [{ stat: 'hpPct' as const, value: hpPct }] : []),
+      ...(ohbPct > 0 ? [{ stat: 'outHeal' as const, value: ohbPct }] : []),
+    ], turns: Infinity } as never)
+  if (ica) {
+    // Little Ica mirrors 50% of Hyacine's current Max HP (including Hyacine's Tempestuous
+    // +20%); giving Ica a second hpPct copy double-counted it. Only Ica's own OHB rides here.
+    sim.removeBuff(ica, 'hy_th')
+    if (ohbPct > 0) sim.addBuff(ica, { id: 'hy_th', name: 'Tempestuous Halt', mods: [{ stat: 'outHeal', value: ohbPct }], turns: Infinity } as never)
   }
   if (cdPct > 0) sim.addBuff(u, { id: 'hy_th4', name: 'Sunlit Amber, Yours to Keep', mods: [{ stat: 'critDmg', value: cdPct }], turns: Infinity } as never)
   else sim.removeBuff(u, 'hy_th4')
@@ -601,6 +604,7 @@ function summonIca(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   if (!(sim.rt(u).hyFirstSummon as boolean)) { sim.rt(u).hyFirstSummon = true; sim.gainEnergy(u, mult('hyacine', 'mem_skill2_a2', lv.talent)) }
   sim.gainEnergy(u, mult('hyacine', 'mem_skill2', lv.talent))
   refreshTempestuous(sim, u, icaU, ctx)
+  refreshIca(sim, u, icaU, ctx)
   // E6 <O Sky, Heed My Plea>: while Little Ica is on the field, all ally targets gain 20% All-Type RES PEN.
   // Gated on her presence — removed again when she runs out of HP and disappears (see `despawnIca`).
   if (((ctx.eidolon as number) ?? 0) >= 6) {
@@ -634,8 +638,10 @@ function healAlliesExceptIca(sim: SimApi, u: Unit, healAll: number, healIca: num
  *  After Rain runs out (`onTurnStart`), they used to stay for the rest of the battle. */
 function applyAfterRainHp(sim: SimApi, u: Unit, ctx: KitRuntime, eid: number): void {
   const lv = levelsOf(ctx)
+  // Characters only: Little Ica is a memosprite whose Max HP mirrors 50% of Hyacine's
+  // current Max HP (see refreshIca), and other allies' summons must not receive the buff.
   for (const a of sim.allies('ally')) {
-    if (a.dead) continue
+    if (a.kind !== 'char' || a.dead) continue
     sim.addBuff(a, { id: 'hy_ar_base', name: 'After Rain', mods: [
       { stat: 'hpPct' as const, value: mult('hyacine', 'ult_a3', lv.ult) },
       { stat: 'hpFlat' as const, value: mult('hyacine', 'ult_a4', lv.ult) },
@@ -646,6 +652,7 @@ function applyAfterRainHp(sim: SimApi, u: Unit, ctx: KitRuntime, eid: number): v
 
 function clearAfterRainHp(sim: SimApi, u: Unit): void {
   for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char') continue
     sim.removeBuff(a, 'hy_ar_base')
     sim.removeBuff(a, 'hy_ar')
   }
@@ -701,8 +708,8 @@ export const hyacineKit: KitDef = {
       if (((rt.afterRainBefore as number) ?? 0) <= 0) sim.announceState(u, 'After Rain', true)
       rt.afterRainBefore = rt.afterRain
       applyAfterRainHp(sim, u, ctx, eid)
-      if (ica) refreshIca(sim, u, ica, ctx)
       refreshTempestuous(sim, u, ica, ctx)
+      if (ica) refreshIca(sim, u, ica, ctx)
       sim.log(`${u.name} Ultimate: summons Little Ica, heals all; After Rain ${rt.afterRain} turns`)
       return
     }
@@ -710,6 +717,7 @@ export const hyacineKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const ica = summonIca(sim, u, ctx)
+      if (ica) refreshIca(sim, u, ica, ctx)
       // A2 Stormy Caress: Skill/Ultimate dispel 1 debuff from ALL ally targets.
       sim.dispelAllies(u)
       healAlliesExceptIca(sim, u, Math.round(eff(u).hp * mult('hyacine', 'skill', lv.skill)) + Math.round(mult('hyacine', 'skill_flat', lv.skill)), ica ? Math.round(eff(u).hp * mult('hyacine', 'skill_a2', lv.skill)) + Math.round(mult('hyacine', 'skill_a2_flat', lv.skill)) : 0, ctx)
@@ -732,6 +740,7 @@ export const hyacineKit: KitDef = {
     if (!u) return
     const ica = icaOf(sim, u)
     if (!ica) return
+    refreshIca(sim, u, ica, ctx)
     takeSky(sim, u, ica, ctx)
   },
 
@@ -747,7 +756,9 @@ export const hyacineKit: KitDef = {
     const u = unitOfKit(sim, 'hyacine')
     if (!u) return
     const ica = icaOf(sim, u)
-    if (!ica || isIca(sim, actor, u.id)) return
+    if (!ica) return
+    refreshIca(sim, u, ica, ctx)
+    if (isIca(sim, actor, u.id)) return
     takeSky(sim, u, ica, ctx)
   },
 
@@ -763,7 +774,9 @@ export const hyacineKit: KitDef = {
         sim.log(`${u.name} After Rain ends`)
       }
     }
-    refreshTempestuous(sim, u, icaOf(sim, u), ctx)
+    const ica = icaOf(sim, u)
+    refreshTempestuous(sim, u, ica, ctx)
+    if (ica) refreshIca(sim, u, ica, ctx)
   },
 
   // E1: while After Rain, any ally attack restores 8% Hyacine MaxHP + feeds tally. Guard to Hyacine's own kit context.

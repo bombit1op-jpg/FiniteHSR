@@ -8208,7 +8208,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   sc.initBattle()
   const sm = sc.roster.find(u => u.kitId === 'mortenax_blade')!
   sm.energy = sm.maxEnergy
-  sc.rt(sm).mbOf = 80
+  sc.rt(sm).energyOverflow = 80
   kitById('mortenax_blade')!.perform(sc, sm, { kind: 'ult' }, sc.rt(sm))
   const timerShort = sc.units().find(u => u.id.startsWith('mbtimer_'))
   chk(sc, 'mortenax-countdown', 'countdown unit: fixed SPD 70', timerShort?.base.spd === 70)

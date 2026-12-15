@@ -3132,7 +3132,6 @@ function zoneOff(sim: SimApi, m: Unit, why: string): void {
     m.energy = floor
     sim.log(`A0 Bone, Hardened ad Nauseam: Energy regenerated to 75%`)
   }
-  rt.mbEnergy = m.energy
   sim.announceState(m, 'Infinite Fury', false)
   sim.log(`${m.name} exits Infinite Fury (${why})`)
 }
@@ -3142,6 +3141,8 @@ export const mortenaxBladeKit: KitDef = {
   name: 'Mortenax Blade',
   elem: 'Fire',
   energyMax: 160, // sp_need
+  // A0 Bone, Hardened ad Nauseam: separate overflow Energy pool above the 160 Energy bar.
+  energyOverflowCap: OF_CAP,
   base: { ...PROG[MB].base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Nihility' },
 
   // 150707 "Blade's Reach Spares None" (Technique): on entry, Taunt all enemies 1t and
@@ -3174,7 +3175,6 @@ export const mortenaxBladeKit: KitDef = {
         sim.addBuff(a, { id: 'mb_e2_fua', name: 'Ash Was My Heart (FUA DMG)', sourceId: u.id, mods: [{ stat: 'boost:fua', value: 0.75 }], turns: Infinity })
       }
     }
-    sim.rt(u).mbEnergy = u.energy
   },
 
   onCcEnd(sim, u) {
@@ -3207,19 +3207,9 @@ export const mortenaxBladeKit: KitDef = {
     zoneOff(sim, u, 'owner death')
   },
 
-  onAllyEnergy(sim, unit, amount) {
+  onAllyEnergy(sim, unit) {
     if (unit.kitId !== MB || unit.dead) return
-    const rt = sim.rt(unit)
-    // A0: Energy past the cap accumulates as overflow (max OF_CAP)
-    const prev = (rt.mbEnergy as number) ?? unit.energy
-    const delta = Math.max(0, unit.energy - prev)
-    rt.mbEnergy = unit.energy
-    const over = Math.min(OF_CAP - ((rt.mbOf as number) ?? 0), Math.max(0, amount - delta))
-    if (over > 0) {
-      rt.mbOf = ((rt.mbOf as number) ?? 0) + over
-      sim.log(`${unit.name} stores ${Math.round(over)} overflow Energy (${rt.mbOf}/${OF_CAP})`)
-    }
-    // A0: at full Energy, all debuffs on this unit are dispelled
+    // A0: at full Energy, all debuffs on this unit are dispelled (excess banks via ResourceSystem).
     if (unit.energy >= unit.maxEnergy) {
       for (const b of unit.buffs.filter(isDebuff)) sim.removeBuff(unit, b.id)
     }
@@ -3261,15 +3251,6 @@ export const mortenaxBladeKit: KitDef = {
     }
   },
 
-  holdUlt(sim, u) {
-    // A0 banks overflow Energy: outside the Zone the Ult is withheld until the 80 pool is full,
-    // which is what pays for Tenax Per Ignem right after Fornax. Inside the Zone the Ult fires
-    // immediately (that is Tenax Per Ignem).
-    const rt = sim.rt(u)
-    if (rt.mbZone === true) return false
-    return ((rt.mbOf as number) ?? 0) < OF_CAP
-  },
-
   decide(sim, u, ctx) {
     // Skill is locked outside Infinite Fury and at 1 HP
     if (inZone(sim, u) && u.hp > 1) return { kind: (ctx.skillPriority as number) < 0 ? 'basic' : 'skill' }
@@ -3284,13 +3265,21 @@ export const mortenaxBladeKit: KitDef = {
     const zone = rt.mbZone === true
 
     if (action.kind === 'ult') {
+      // A0: pay the 160 Energy cost, then clear the separate overflow pool and restore it as Energy.
+      const of = sim.energyOverflow(u)
       u.energy = 0
-      rt.mbEnergy = 0
+      const restored = sim.restoreEnergyOverflow(u)
+      const logOverflow = () => {
+        if (of <= 0) return
+        sim.log(`A0 Bone, Hardened ad Nauseam: ${Math.round(of)} overflow Energy cleared, +${Math.round(restored)} Energy`)
+        if (u.energy >= u.maxEnergy) for (const b of u.buffs.filter(isDebuff)) sim.removeBuff(u, b.id)
+      }
       if (zone) {
         // Tenax Per Ignem: in-Zone damage Ult
         const mult2 = mult(MB, 'ult_en', lv.ult) * (eid >= 6 ? 1.5 : 1)
         sim.hitAoe(u, { type: 'ult', elem: 'Fire', scaleStat: 'hp', mult: mult2, toughDmg: 30, label: 'Tenax Per Ignem' })
         sim.log(`${u.name} Ult: Tenax Per Ignem`)
+        logOverflow()
         return
       }
       // Fornax Ex Corpore: bind all, pay HP, deploy the Zone
@@ -3299,16 +3288,7 @@ export const mortenaxBladeKit: KitDef = {
       hpCostCharge(sim, u, ctx, cost)
       zoneOn(sim, u, ctx)
       sim.log(`${u.name} Ult: Fornax Ex Corpore`)
-      // A0: clear overflow and regenerate the corresponding Energy
-      const of = (rt.mbOf as number) ?? 0
-      rt.mbOf = 0
-      if (of > 0) {
-        const before = u.energy
-        u.energy = Math.min(u.maxEnergy, u.energy + of)
-        rt.mbEnergy = u.energy
-        sim.log(`A0 Bone, Hardened ad Nauseam: ${of} overflow Energy cleared, +${u.energy - before} Energy`)
-        if (u.energy >= u.maxEnergy) for (const b of u.buffs.filter(isDebuff)) sim.removeBuff(u, b.id)
-      }
+      logOverflow()
       return
     }
 

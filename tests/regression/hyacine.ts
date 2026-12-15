@@ -79,6 +79,37 @@ export default (): Case[] => {
   const onceNextAction = act.oncePerAction('probe')
   act.logger.turnEnd('Hyacine', 'skill', actHy.id)
 
+  // Little Ica Max HP must mirror 50% of Hyacine's current Max HP even after
+  // After Rain/E1/Tempestuous buffs (no double count on the memosprite), and
+  // Hyacine's Skill must actually restore Ica's HP.
+  const mirror = prepareBattle({
+    team: [
+      { kitId: 'hyacine', eidolon: 1, energyStartFrac: 1, stats: { hp: 6000, atk: 1000, def: 600, spd: 210 } },
+      { kitId: 'bronya', stats: { hp: 5000, atk: 1200, def: 800, spd: 90 } },
+    ],
+    enemy: { name: 'C36 Ica Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Wind'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  mirror.initBattle()
+  const mh = mirror.roster.find(u => u.kitId === 'hyacine')!
+  const mk = mirror.kits.get('hyacine')!
+  mirror.gainSp(5)
+  mk.perform(mirror, mh, { kind: 'skill' }, mirror.rt(mh))
+  const mica = mirror.roster.find(u => u.id === `ica_${mh.id}`)!
+  const skillIcaMax = eff(mica).hp
+  const skillHpMax = eff(mh).hp
+  mh.energy = mh.maxEnergy
+  mk.perform(mirror, mh, { kind: 'ult' }, mirror.rt(mh))
+  const ultIcaMax = eff(mica).hp
+  const ultHpMax = eff(mh).hp
+  mica.hp = 100
+  const healMark = mirror.logger.events.length
+  mirror.gainSp(5)
+  mk.perform(mirror, mh, { kind: 'skill' }, mirror.rt(mh))
+  const icaHeal = (mirror.logger.events.slice(healMark) as Array<{ type: string; sourceId?: string; targetId?: string; payload?: { amount?: number } }>)
+    .find(e => e.type === 'HEAL_APPLIED' && e.targetId === mica.id && Number(e.payload?.amount) > 0)
+  const icaAfter = mica.hp
+
   return [
     t.ok('Skill summons Little Ica', !!ica),
     t.ok('Stormy Caress: Skill dispels a debuff from the ally', !sim.hasBuff(ally, 'c36_debuff')),
@@ -94,5 +125,12 @@ export default (): Case[] => {
     t.ok('currentAbility exposes the open action metadata',
       ability?.type === 'skill' && ability?.name === 'skill' && !!ability?.id && ability.actorId === actHy.id,
       JSON.stringify(ability)),
+    t.eq('Little Ica Max HP mirrors 50% of Hyacine Max HP after Skill/Tempestuous',
+      skillIcaMax, Math.max(1, Math.round(skillHpMax * 0.5))),
+    t.eq('Little Ica Max HP mirrors 50% of Hyacine Max HP during E1 After Rain',
+      ultIcaMax, Math.max(1, Math.round(ultHpMax * 0.5))),
+    t.ok('Hyacine Skill actually heals Little Ica',
+      !!icaHeal && icaAfter > 100 && Number(icaHeal.payload?.amount) > 0,
+      `heal=${icaHeal?.payload?.amount} hp=${icaAfter}`),
   ]
 }

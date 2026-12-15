@@ -255,7 +255,7 @@ const p = this.turnPrologue(u)
     const seq = await this.s.io!.planTurn(u, this.s.view(u.id))
     for (const c of seq) {
       if (u.dead) break
-      if (c.kind === 'ult') { this.castUlt(kit, u, ctx, false); continue }
+      if (c.kind === 'ult') { this.castUlt(kit, u, ctx, false); this.drainAhaExtras(); continue }
       this.s.lastAbilityTarget = undefined
       this.s.performAbility(kit, u, c, ctx)
       if (c.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
@@ -487,6 +487,7 @@ const p = this.turnPrologue(u)
       this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
       this.castUlt(kit, u, ctx, false)
       this.s.logger.turnEnd(u.name, 'ultimate', u.id)
+      this.drainAhaExtras()
       // A transformation Ultimate (Ruinous Irontomb) removes the caster from the order:
       // he must not resolve a normal Phainon Basic/Skill after becoming Khaslana.
       if (this.departed(u)) {
@@ -513,6 +514,7 @@ const p = this.turnPrologue(u)
         this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
         this.castUlt(kit, u, ctx, false)
         this.s.logger.turnEnd(u.name, 'ultimate', u.id)
+        this.drainAhaExtras()
         if (this.departed(u)) {
           this.s.log(`.. ${u.name} leaves the action order after the Ultimate`)
           ctx.inExtraTurn = false
@@ -546,7 +548,10 @@ const p = this.turnPrologue(u)
   /** resolve one Ultimate; fires gear hooks with the out-of-turn marker (gates advance-forward effects) */
   private castUlt(kit: KitDef, u: Unit, ctx: KitRuntime, outOfTurn: boolean): void {
     const before = u.energy
+    const overflowBefore = this.s.energyOverflow(u)
     const seqBefore = (ctx.ultCastSeq as number) ?? 0
+    const prevActor = this.s.currentActor
+    this.s.currentActor = u
     this.s.lastUltOutOfTurn = outOfTurn
     this.s.lastAbilityTarget = undefined
 
@@ -575,41 +580,49 @@ const p = this.turnPrologue(u)
     }
 
     try {
-      // "Antinomy": using the Ultimate consumes 50% Max HP (Shield first, never fatal).
-      const antinomy = u.buffs.find(b => b.id === 'antinomy')
-      if (antinomy) {
-        const cost = Math.round(u.maxHp * 0.5)
-        const afterShield = absorbWithShields(this.s, u, cost)
-        const hpCost = Math.max(0, Math.min(afterShield, u.hp - 1))
-        applyHpChange(u, -hpCost, 'cost', { floor: 1 })
-        this.s.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { stat: 'hp', before: u.hp + hpCost, after: u.hp, amount: hpCost, reason: 'antinomy', requested: cost, shielded: cost - afterShield } })
-        this.s.log(`${u.name}: Antinomy Ultimate costs ${cost} HP (Shield first) — ${hpCost} HP lost`)
-        this.s.removeBuff(u, 'antinomy')
-        this.s.logger.emit({ type: 'CONTROL_EXPIRED', target: u.name, targetId: u.id, payload: { id: 'antinomy', name: 'Antinomy', reason: 'ultimate_used' } })
-      }
-      this.s.performAbility(kit, u, { kind: 'ult' }, ctx)
+      try {
+        // "Antinomy": using the Ultimate consumes 50% Max HP (Shield first, never fatal).
+        const antinomy = u.buffs.find(b => b.id === 'antinomy')
+        if (antinomy) {
+          const cost = Math.round(u.maxHp * 0.5)
+          const afterShield = absorbWithShields(this.s, u, cost)
+          const hpCost = Math.max(0, Math.min(afterShield, u.hp - 1))
+          applyHpChange(u, -hpCost, 'cost', { floor: 1 })
+          this.s.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { stat: 'hp', before: u.hp + hpCost, after: u.hp, amount: hpCost, reason: 'antinomy', requested: cost, shielded: cost - afterShield } })
+          this.s.log(`${u.name}: Antinomy Ultimate costs ${cost} HP (Shield first) — ${hpCost} HP lost`)
+          this.s.removeBuff(u, 'antinomy')
+          this.s.logger.emit({ type: 'CONTROL_EXPIRED', target: u.name, targetId: u.id, payload: { id: 'antinomy', name: 'Antinomy', reason: 'ultimate_used' } })
+        }
+        this.s.performAbility(kit, u, { kind: 'ult' }, ctx)
 
-      // fired = Energy payment, an explicit non-Energy cast marker, or readiness flipping false.
-      // ENERGY_LOSS + the sp_base +5 refund follow Energy payment only (`ultConsumption: 'none'`
-      // = no refund, canon: the 6 non-Energy kits per Energy.md); hooks fire whenever the cast happened.
-      // Keep all of this INSIDE the out-of-turn ult context so heal/buff events fired by ally
-      // reactions (HuoHuo Talent on an ally Ultimate) land on the ult card, not the parent action.
-      const paid = u.energy < before
-      const fired = paid || ((ctx.ultCastSeq as number) ?? 0) > seqBefore
-      if (!fired && this.canUltimate(kit, u)) return
-      if (paid && kit.ultConsumption !== 'none') this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number((before - u.energy).toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
-      if (paid && kit.ultConsumption !== 'none') this.s.gainEnergy(u, 5)
-      this.s.fireGear('onAfterUlt', u, this.skillGearTarget(), outOfTurn)
-      if (u.side === 'ally' && u.kind === 'char') {
-        this.s.fireAllyUlt(u)
-        kit.onSelfUlt?.(this.s, u, ctx)
+        // fired = Energy payment, an explicit non-Energy cast marker, or readiness flipping false.
+        // ENERGY_LOSS + the sp_base +5 refund follow Energy payment only (`ultConsumption: 'none'`
+        // = no refund, canon: the 6 non-Energy kits per Energy.md); hooks fire whenever the cast happened.
+        // Keep all of this INSIDE the out-of-turn ult context so heal/buff events fired by ally
+        // reactions (HuoHuo Talent on an ally Ultimate) land on the ult card, not the parent action.
+        const paid = u.energy < before || this.s.energyOverflow(u) < overflowBefore
+        const fired = paid || ((ctx.ultCastSeq as number) ?? 0) > seqBefore
+        if (!fired && this.canUltimate(kit, u)) return
+        const paidAmount = kit.energyOverflowCap !== undefined && paid ? before : before - u.energy
+        if (paid && kit.ultConsumption !== 'none') this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number(paidAmount.toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
+        if (paid && kit.ultConsumption !== 'none') this.s.gainEnergy(u, 5)
+        this.s.fireGear('onAfterUlt', u, this.skillGearTarget(), outOfTurn)
+        if (u.side === 'ally' && u.kind === 'char') {
+          this.s.fireAllyUlt(u)
+          kit.onSelfUlt?.(this.s, u, ctx)
+        }
+      } finally {
+        this.s.lastUltOutOfTurn = false
+        if (outOfTurn) {
+          this.s.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: 'ultimate' } })
+          this.s.logger.popActionContext()
+        }
       }
     } finally {
-      this.s.lastUltOutOfTurn = false
-      if (outOfTurn) {
-        this.s.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: 'ultimate' } })
-        this.s.logger.popActionContext()
-      }
+      this.s.currentActor = prevActor
+      // Out-of-turn Ultimates have no enclosing takeTurn to drain the queue: resolve the
+      // fixed-Punchline extra Aha Instant immediately, after the Ultimate's own action closes.
+      if (outOfTurn) this.drainAhaExtras()
     }
   }
 
@@ -655,7 +668,7 @@ const p = this.turnPrologue(u)
       this.s.ahaFixedP = item.fixedP
       try {
         this.s.log(`>> Aha gains an extra Aha Instant (fixed Punchline ${item.fixedP})`)
-        this.ahaTurn()
+        this.ahaTurn(true)
       } finally {
         this.s.ahaFixedP = prev
       }
@@ -876,51 +889,60 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
    *  (participant-ID) order. Natural instants grant CB from the final pool, drain it,
    *  then regenerate 1 Punchline per living Elation char. Fixed-pool extra turns skip
    *  the drain/regeneration. With no Elation Skill, Aha uses Let There Be Laughter. */
-  private ahaTurn(): void {
+  private ahaTurn(extra = false): void {
     const a = this.s.aha!
-    this.s.ahaSync(a)
-    // Participant ID order: lower ID first (in-game "Participant ID" under the Elation Skill).
-    const users = this.s.roster.filter(u =>
-      u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId && this.s.kits.get(u.kitId)?.onAhaInstant)
-      .sort((x, y) => elationParticipantId(x.kitId) - elationParticipantId(y.kitId))
-    const fixed = this.s.ahaFixedP
-    const pool = fixed ?? this.s.punchline
-    this.s.log(`>>> Aha [AHA INSTANT] Punchline:${pool}${fixed !== undefined ? ' (fixed)' : ''} SPD:${Math.round(eff(a).spd * 10) / 10}${this.stateSuffix(a)}`)
-    this.s.logger.turnStart('Aha', 'aha_instant', { punchline: pool, fixed: fixed ?? null, users: users.map(u => u.name), userIds: users.map(u => u.id) }, a.id)
-    for (const u of users) this.ahaDispel(a, u)
-    this.s.fireAhaInstant()
-    if (users.length) {
-      for (const u of users) this.s.kits.get(u.kitId!)!.onAhaInstant!(this.s, u, this.s.rt(u))
-      for (const u of users) this.s.addCb(u, pool)
-    } else {
-      this.letThereBeLaughter(a)
+    const prevActor = this.s.currentActor
+    this.s.currentActor = a
+    try {
+      this.s.ahaSync(a)
+      // Participant ID order: lower ID first (in-game "Participant ID" under the Elation Skill).
+      const users = this.s.roster.filter(u =>
+        u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId && this.s.kits.get(u.kitId)?.onAhaInstant)
+        .sort((x, y) => elationParticipantId(x.kitId) - elationParticipantId(y.kitId))
+      const fixed = this.s.ahaFixedP
+      const pool = fixed ?? this.s.punchline
+      this.s.log(`>>> Aha [AHA INSTANT] Punchline:${pool}${fixed !== undefined ? ' (fixed)' : ''} SPD:${Math.round(eff(a).spd * 10) / 10}${this.stateSuffix(a)}`)
+      this.s.logger.turnStart('Aha', 'aha_instant', {
+        punchline: pool, fixed: fixed ?? null, users: users.map(u => u.name), userIds: users.map(u => u.id),
+        ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}),
+      }, a.id)
+      for (const u of users) this.ahaDispel(a, u)
+      this.s.fireAhaInstant()
+      if (users.length) {
+        for (const u of users) this.s.kits.get(u.kitId!)!.onAhaInstant!(this.s, u, this.s.rt(u))
+        for (const u of users) this.s.addCb(u, pool)
+      } else {
+        this.letThereBeLaughter(a)
+      }
+      let consumed = 0
+      if (fixed === undefined && this.s.punchline > 0) {
+        consumed = this.s.punchline
+        this.s.log(`Aha consumes all Punchline (${consumed})`)
+        this.s.gainPunchline(-consumed, a)
+      }
+      // Both a natural and a fixed (Yao Guang Ultimate) Aha Instant regenerate Punchline
+      // by the number of Elation characters on the team at the end; only the drain is
+      // skipped for the fixed instant.
+      const elationCount = this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)).length
+      if (elationCount > 0) {
+        this.s.gainPunchline(elationCount, a)
+        this.s.log(`Aha regenerates ${elationCount} Punchline`)
+      }
+      for (const u of users) this.s.kits.get(u.kitId!)?.onAhaEnd?.(this.s, u, this.s.rt(u))
+      // Faces of Elation "Ex Nihilo": ascended Bliss recovers 10% of the consumed Punchline
+      // when Aha Instant ends (SW LV.999 converts that gain to Hidden MMR like any Punchline).
+      if (consumed > 0 && elationAscended(this.s)) {
+        const owner = this.s.roster.find(u => u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId === 'aeon_aha')
+        const back = consumed * 0.1
+        this.s.gainPunchline(back, owner ?? a)
+        this.s.log(`Faces of Elation: Bliss recovers ${back} Punchline (10% of ${consumed} consumed)`)
+      }
+      this.s.ahaFixedP = undefined
+      this.s.clearAhaSpdBonus(a)
+      this.s.logger.turnEnd('Aha', 'aha_instant', a.id)
+    } finally {
+      this.s.currentActor = prevActor
     }
-    let consumed = 0
-    if (fixed === undefined && this.s.punchline > 0) {
-      consumed = this.s.punchline
-      this.s.log(`Aha consumes all Punchline (${consumed})`)
-      this.s.gainPunchline(-consumed, a)
-    }
-    // Both a natural and a fixed (Yao Guang Ultimate) Aha Instant regenerate Punchline
-    // by the number of Elation characters on the team at the end; only the drain is
-    // skipped for the fixed instant.
-    const elationCount = this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)).length
-    if (elationCount > 0) {
-      this.s.gainPunchline(elationCount, a)
-      this.s.log(`Aha regenerates ${elationCount} Punchline`)
-    }
-    for (const u of users) this.s.kits.get(u.kitId!)?.onAhaEnd?.(this.s, u, this.s.rt(u))
-    // Faces of Elation "Ex Nihilo": ascended Bliss recovers 10% of the consumed Punchline
-    // when Aha Instant ends (SW LV.999 converts that gain to Hidden MMR like any Punchline).
-    if (consumed > 0 && elationAscended(this.s)) {
-      const owner = this.s.roster.find(u => u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId === 'aeon_aha')
-      const back = consumed * 0.1
-      this.s.gainPunchline(back, owner ?? a)
-      this.s.log(`Faces of Elation: Bliss recovers ${back} Punchline (10% of ${consumed} consumed)`)
-    }
-    this.s.ahaFixedP = undefined
-    this.s.clearAhaSpdBonus(a)
-    this.s.logger.turnEnd('Aha', 'aha_instant', a.id)
   }
 
   private ahaDispel(a: Unit, u: Unit): void {

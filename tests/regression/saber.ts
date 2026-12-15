@@ -5,7 +5,7 @@
 import { prepareBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
 
-const make = (eidolon = 0, energy = 0) => {
+const make = (eidolon = 0, energy = 0, overflow = 0) => {
   const sim = prepareBattle({
     team: [{ kitId: 'saber', stats: { hp: 5000, atk: 2400, def: 1300, spd: 101 }, eidolon }],
     enemy: { name: 'C10 Foe', count: 1, hp: 1_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Wind'], atk: 50 },
@@ -14,6 +14,7 @@ const make = (eidolon = 0, energy = 0) => {
   sim.initBattle()
   const h = sim.roster.find(u => u.kitId === 'saber')!
   h.energy = energy
+  sim.rt(h).energyOverflow = overflow
   return { sim, h, kit: sim.kits.get('saber')! }
 }
 
@@ -25,38 +26,54 @@ export default (): Case[] => {
   self.kit.perform(self.sim, self.h, { kind: 'ult' }, self.sim.rt(self.h))
   self.kit.onSelfUlt!(self.sim, self.h, self.sim.rt(self.h))
 
-  const boost = make(0, 430)
+  const boost = make(0, 360, 70)
   boost.sim.rt(boost.h).cr = 3
   boost.sim.rt(boost.h).manaBurst = false
   boost.kit.perform(boost.sim, boost.h, { kind: 'skill' }, boost.sim.rt(boost.h))
   const firstStrike = (boost.sim.logger.events as Array<{ type: string; payload?: { label?: string; mult?: number } }>)
     .find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Strike Air (main)')
 
-  const mana = make(0, 430)
+  const mana = make(0, 360, 70)
   mana.sim.rt(mana.h).cr = 3
   mana.sim.rt(mana.h).manaBurst = true
   mana.kit.perform(mana.sim, mana.h, { kind: 'skill' }, mana.sim.rt(mana.h))
 
-  // Boundary: energy 441 → after the Skill's +30 = 471, +8/CR = 479 < 480, so CR must NOT be
-  // consumed (old code double-counted the +30 and consumed it).
-  const noFull = make(0, 441)
+  // Boundary: total 441 (321 bar + 120 overflow) → +30 = 471, +8/CR = 479 < 480, CR kept.
+  const noFull = make(0, 321, 120)
   noFull.sim.rt(noFull.h).cr = 1
   noFull.sim.rt(noFull.h).manaBurst = false
   noFull.kit.perform(noFull.sim, noFull.h, { kind: 'skill' }, noFull.sim.rt(noFull.h))
   const noFullHit = (noFull.sim.logger.events as Array<{ type: string; payload?: { label?: string; mult?: number } }>)
     .find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Strike Air (main)')
 
-  // Boundary: energy 442 → 472 + 8 = 480, exactly refills → CR consumed and the Skill boosted.
-  const exact = make(0, 442)
+  // Boundary: total 442 (322 + 120) → +30 = 472, +8 = 480, exactly refills → CR consumed.
+  const exact = make(0, 322, 120)
   exact.sim.rt(exact.h).cr = 1
   exact.sim.rt(exact.h).manaBurst = false
   exact.kit.perform(exact.sim, exact.h, { kind: 'skill' }, exact.sim.rt(exact.h))
   const exactHit = (exact.sim.logger.events as Array<{ type: string; payload?: { label?: string; mult?: number } }>)
     .find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Strike Air (main)')
+  const cap = make(0)
+  cap.sim.gainEnergyFlat(cap.h, 1000)
+  const capE0 = cap.sim.energyOverflow(cap.h)
+  const cap6 = make(6)
+  cap6.sim.gainEnergyFlat(cap6.h, 1000)
+  const capE6 = cap6.sim.energyOverflow(cap6.h)
+  const ready = make(0, 360, 0)
+  const readyAtFullBar = ready.sim.turns.canUltimate(ready.kit, ready.h)
+  const restore = make(0, 360, 90)
+  restore.kit.perform(restore.sim, restore.h, { kind: 'ult' }, restore.sim.rt(restore.h))
+  const restoreEnergy = restore.h.energy
+  const restoreOverflow = restore.sim.energyOverflow(restore.h)
 
   return [
-    t.eq('E0 max Energy is 360 + 120 overflow', e0.h.maxEnergy, 480),
-    t.eq('E6 max Energy is 360 + 200 overflow', e6.h.maxEnergy, 560),
+    t.eq('E0 max Energy is 360 (overflow is a separate pool)', e0.h.maxEnergy, 360),
+    t.eq('E6 max Energy is 360 (overflow is a separate pool)', e6.h.maxEnergy, 360),
+    t.eq('E0 overflow cap is 120', capE0, 120),
+    t.eq('E6 overflow cap is 200', capE6, 200),
+    t.ok('Ult is ready at full 360 Energy without filling the overflow pool', readyAtFullBar),
+    t.ok('Ult clears overflow and restores it as Energy', restoreEnergy === 90 && restoreOverflow === 0,
+      `energy=${restoreEnergy} overflow=${restoreOverflow}`),
     t.eq('Self Ultimate gains Dragon Reactor +3 Core Resonance', (self.sim.rt(self.h).cr as number) - crBefore, 3),
     t.ok('Self Ultimate applies Dragon Reactor DMG buff', self.h.buffs.some(b => b.id === 'saber_talent')),
     t.near('Core Resonance Skill boost is additive, not multiplicative', firstStrike?.payload?.mult ?? 0, 0.192, 1e-9),

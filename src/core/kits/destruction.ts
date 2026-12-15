@@ -2816,7 +2816,9 @@ export const saberKit: KitDef = {
   id: 'saber',
   name: 'Saber',
   elem: 'Wind',
-  energyMax: 480, // 360 + 120 overflow (A4); E6 → 560 via overflowCap + KitDef cannot change
+  energyMax: 360,
+  // A4 Blessing of the Lake: separate overflow Energy pool (E6 raises 120 → 200).
+  energyOverflowCap: (_sim, _u, ctx) => overflowCap(ctx),
   base: { ...PROG.saber.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Destruction' },
   decide(sim, u, ctx) {
     if (sim.sp() >= 1 && ctx.enBasic) return { kind: 'basic' }
@@ -2833,8 +2835,8 @@ export const saberKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (u.energy < ULT_COST_saber) return
-      const overflow = Math.min(overflowCap(ctx), u.energy - ULT_COST_saber)
-      u.energy = overflow
+      u.energy -= ULT_COST_saber
+      const overflow = sim.restoreEnergyOverflow(u)
       let main = mult('saber', 'ult', lv.ult)
       if (eid >= 1) main *= 1.6 // E1 +60% Ultimate DMG
       // Gilgamesh Joint FUA (talent2): Saber's next Ult DMG ×2 (talent2_a6), consumed once
@@ -2886,13 +2888,14 @@ export const saberKit: KitDef = {
       // Dragon Reactor Core: consume CR to refill Energy ("fully regenerated" = reaches ult cost + overflow cap)
       const perCr = crEnergy(sim, ctx)
       // `u.energy` already includes this Skill's +30 (gainEnergy above); do NOT add it twice.
-      const canFull = cr > 0 && u.energy + cr * perCr >= ULT_COST_saber + overflowCap(ctx)
+      const totalEnergy = u.energy + sim.energyOverflow(u)
+      const canFull = cr > 0 && totalEnergy + cr * perCr >= ULT_COST_saber + overflowCap(ctx)
       if (canFull && cr > 0) {
         // consume all CR → boosted Skill: each CR adds skill_a4 (+7% at E2) to the multiplier.
         const perCrBoost = mult('saber', 'skill_a4', lv.skill) + (eid >= 2 ? 0.07 : 0)
         const boost = cr * perCrBoost
         m += boost
-        u.energy = Math.min(ULT_COST_saber + overflowCap(ctx), u.energy + cr * perCr)
+        sim.gainEnergyRaw(u, cr * perCr)
         setCr(sim, u, ctx, 0)
         sim.log(`${u.name} Skill: Core Resonance +${boost.toFixed(3)} multiplier`)
       } else {
@@ -2962,8 +2965,7 @@ export const saberKit: KitDef = {
     ctx.enBasic = false
     ctx.firstUlt = false
     ctx.manaBurst = true
-    // A4 Blessing of the Lake: overflow cap 120, E6 → 200 (360 + cap).
-    u.maxEnergy = ULT_COST_saber + overflowCap(ctx)
+    // A4 Blessing of the Lake: overflow pool comes from KitDef.energyOverflowCap.
     // Talent Dragon Reactor Core: battle-start CR (#8)
     setCr(sim, u, ctx, mult('saber', 'talent_a8', 15))
     // A4 Blessing of the Lake: battle-start energy <60% → 60%

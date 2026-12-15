@@ -742,6 +742,9 @@ cfg: SimConfig
 
   gainEnergy(u: Unit, base: number, reason?: string): void { this.res.gainEnergy(u, base, reason) }
   gainEnergyFlat(u: Unit, base: number): void { this.res.gainEnergyFlat(u, base) }
+  gainEnergyRaw(u: Unit, amount: number): void { this.res.gainEnergyRaw(u, amount) }
+  energyOverflow(u: Unit): number { return this.res.energyOverflow(u) }
+  restoreEnergyOverflow(u: Unit): number { return this.res.restoreEnergyOverflow(u) }
   loseEnergy(u: Unit, base: number): void { this.res.loseEnergy(u, base) }
 
   heal(u: Unit, amount: number, src?: Unit): number { return this.heal_.apply(u, amount, src) }
@@ -1316,6 +1319,9 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     this.aha = a
     // Aha's Let There Be Laughter carries a fixed +200% Elation (100% base + 200 → (1+2))
     this.addBuff(a, { id: 'aha_elation', name: 'Aha Elation +200%', mods: [{ stat: 'elation', value: 2.0 }], turns: Infinity })
+    // Enter the action order at the SPD position; ahaSync rescales once the team's Elation
+    // chars are present (also at battle start, before the first time advance).
+    a.av = this.baseAv(a)
     return a
   }
 

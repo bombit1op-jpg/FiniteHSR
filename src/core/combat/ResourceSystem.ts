@@ -111,6 +111,7 @@ export class ResourceSystem {
     const before = u.energy
     u.energy = Math.min(u.maxEnergy, u.energy + amount)
     const gained = u.energy - before
+    this.bankOverflow(u, Math.max(0, amount - gained))
     if (this.s.logger.on && u.energy > before) {
       this.s.logger.emit({ type: 'ENERGY_GAIN', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id, payload: { n: gained, total: u.energy, max: u.maxEnergy, err, ...(reason ? { reason } : {}) } })
       if (!wasFull && u.energy >= u.maxEnergy) this.s.logger.emit({ type: 'ENERGY_FULL', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id })
@@ -137,6 +138,7 @@ export class ResourceSystem {
     const before = u.energy
     u.energy = Math.min(u.maxEnergy, u.energy + amount)
     const gained = u.energy - before
+    this.bankOverflow(u, Math.max(0, amount - gained))
     if (this.s.logger.on && u.energy > before) {
       this.s.logger.emit({ type: 'ENERGY_GAIN', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id, payload: { n: gained, total: u.energy, max: u.maxEnergy, err: 0, flat: true } })
       if (!wasFull && u.energy >= u.maxEnergy) this.s.logger.emit({ type: 'ENERGY_FULL', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id })
@@ -148,6 +150,47 @@ export class ResourceSystem {
         kit?.onAllyEnergy?.(this.s, u, amount, gained, this.s.rt(listener))
       }
     }
+  }
+
+  /** Current banked overflow Energy for kits with an overflow trace. */
+  energyOverflow(u: Unit): number {
+    return Number(this.s.rt(u).energyOverflow ?? 0) || 0
+  }
+
+  private overflowCap(u: Unit): number {
+    const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
+    const capDef = kit?.energyOverflowCap
+    if (!capDef) return 0
+    const cap = typeof capDef === 'function' ? capDef(this.s, u, this.s.rt(u)) : capDef
+    return Math.max(0, Number(cap) || 0)
+  }
+
+  private bankOverflow(u: Unit, excess: number): void {
+    if (excess <= 0) return
+    const cap = this.overflowCap(u)
+    if (cap <= 0) return
+    const cur = this.energyOverflow(u)
+    const next = Math.min(cap, cur + excess)
+    if (next > cur) this.s.rt(u).energyOverflow = next
+  }
+
+  /** Raw Energy addition for kit-internal conversions: no ERR, no events, excess banks into overflow. */
+  gainEnergyRaw(u: Unit, amount: number): void {
+    if (u.maxEnergy <= 0 || amount <= 0) return
+    const before = u.energy
+    u.energy = Math.min(u.maxEnergy, u.energy + amount)
+    this.bankOverflow(u, Math.max(0, amount - (u.energy - before)))
+  }
+
+  /** Clear the overflow bank and restore it into Energy (capped); returns the amount restored. */
+  restoreEnergyOverflow(u: Unit): number {
+    const rt = this.s.rt(u)
+    const of = this.energyOverflow(u)
+    if (rt.energyOverflow !== undefined) rt.energyOverflow = 0
+    if (of <= 0) return 0
+    const before = u.energy
+    u.energy = Math.min(u.maxEnergy, u.energy + of)
+    return u.energy - before
   }
 
   /** §7 energy drain: remove up to `base` Energy, clamped at 0 (enemy "drain %Max Energy",

@@ -37,6 +37,9 @@ export class BattleEngine {
     this.s.fireWaveStart()
     this.s.fireSeasonWave()
     this.s.logger.emit({ type: 'WAVE_START', payload: { wave: this.s.wave, waveCount: this.s.waveCount, enemies: this.s.currentWaveEnemies().map(e => e.name), enemyIds: this.s.currentWaveEnemies().map(e => e.id) } })
+    // Aha's SPD follows the team's living Elation chars: sync before the first action is scheduled,
+    // not after the first time advance (that used base 80 SPD for the opening AV window).
+    if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
     // the first cycle opens here; without this the CYCLE_START/CYCLE_END pair is unbalanced.
     // onCycleStart has zero implementations today, so firing the hook is provably a no-op.
     this.s.fireCycle('start', this.s.cycle)
@@ -201,13 +204,14 @@ export class BattleEngine {
       if (why !== 'ok') break
       const alive = this.s.roster.filter(u => !u.dead)
 
+      // Aha takes action on his own timeline; his SPD follows the team's Elation chars in real time.
+      // Sync BEFORE choosing/advancing the next slot so a SPD change applies to the interval ahead.
+      if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
       const next = this.s.queue.next(alive)!
       const delta = this.s.queue.advanceTime(alive, next)
       this.s.avElapsed += delta
       this.s.totalAv += delta
       this.syncCycle()
-      // Aha takes action on his own timeline; his SPD follows the team's Elation chars in real time
-      if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
       next.av = 0
       // Auto-Battle: ready Ultimates fire when someone's turn starts, never at 0 AV.
       if (delta > 0) this.s.turns.autoOutOfTurnUlts(alive)
@@ -241,12 +245,12 @@ export class BattleEngine {
       }
       if (deferred.length) continue
 
+      if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
       const next = this.s.queue.next(alive)!
       const delta = this.s.queue.advanceTime(alive, next)
       this.s.avElapsed += delta
       this.s.totalAv += delta
       this.syncCycle()
-      if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
       // before `next.av = 0`: payload.av is the AV the unit actually waited, i.e. `delta`
       this.s.logger.emit({ type: 'ACTION_SCHEDULED', target: next.name, targetId: next.id, payload: { kind: next.kind, side: next.side, av: Number(next.av.toFixed(3)), time: this.s.avElapsed, waited: Number(delta.toFixed(3)) } })
       next.av = 0

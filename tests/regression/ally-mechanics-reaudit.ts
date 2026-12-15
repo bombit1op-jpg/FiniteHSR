@@ -81,6 +81,16 @@ export default (): Case[] => {
     const evSkill = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.source === ev.name && e.payload?.label === 'Scarlet: Elation or Execution')
     cases.push(t.ok('C82.EXEC.001 Ult makes another Elation ally use its Elation Skill', evSkill.length > 0, `${evSkill.length}`))
     cases.push(t.ok("C82.TRG.001 A3 arms +2 CB for TB's next Skill after an ally's Elation Skill", ((sim.rt(tb).tbElaAhaLeft as number) ?? 0) >= 1, `${sim.rt(tb).tbElaAhaLeft ?? 0}`))
+    // The ally Elation Skill must take into account the Ult's fixed 20 Punchline points,
+    // matching a direct Elation Skill with fixedPunchline=20 (not punchlineMult(20) as points).
+    const tbSkillMult = Number((evSkill[0]?.payload as { mult?: number } | undefined)?.mult ?? NaN)
+    const directMark = sim.logger.events.length
+    sim.elationSkillOf(ev, 20)
+    const directSkill = (sim.logger.events as Ev[]).slice(directMark)
+      .find(e => e.type === 'DAMAGE_DEALT' && e.source === ev.name && e.payload?.label === 'Scarlet: Elation or Execution')
+    const directMult = Number((directSkill?.payload as { mult?: number } | undefined)?.mult ?? NaN)
+    cases.push(t.ok('C82.DMG.001 Ult fixed 20 Punchline reaches the ally Elation Skill as points', Number.isFinite(tbSkillMult) && Math.abs(tbSkillMult - directMult) < 1e-9,
+      `ult=${tbSkillMult} direct=${directMult}`))
   }
 
   // ---------------- C93 march7th_the_hunt ----------------
