@@ -17,6 +17,7 @@ interface ERt {
   zoned?: boolean
   talentAtk?: string
   inDive?: boolean
+  revelry?: number
 }
 
 const ert = (sim: SimApi, u: Unit): ERt => sim.rt(u) as ERt
@@ -68,6 +69,15 @@ function summonSharkboo(sim: SimApi, u: Unit, lv: ReturnType<typeof levelsOf>): 
   sim.registerUnit(s)
   sim.log(`${u.name} summons Sharkboo (SPD ${mult(PID, 'talent', lv.talent)})`)
   return s
+}
+
+/** Ice Sea Diving's per-use eidolon mods: E1/E6 Ice RES PEN, E4 DEF ignore. */
+export function diveMods(eid: number): Array<{ stat: string; value: number }> {
+  const pen = (eid >= 1 ? 0.2 : 0) + (eid >= 6 ? 0.2 : 0)
+  return [
+    ...(pen > 0 ? [{ stat: 'resPen:Ice', value: pen }] : []),
+    ...(eid >= 4 ? [{ stat: 'defIgnore', value: 0.24 }] : []),
+  ]
 }
 
 /** "Zoned In on Zero" auto use of Ice Sea Diving: does NOT consume Shark's Gotta Bite and adds
@@ -140,6 +150,11 @@ export const ellenKit: KitDef = {
         if (!e.buffs.some(b => b.id === MARK)) continue
         sim.hit(u, e, { type: 'ult', elem: 'Ice', mult: mult(PID, 'ult_a2', lv.ult), toughDmg: 0, label: 'Welcome to the Ice Age (Bite Mark)' })
       }
+      // E6 "Fed, Rested, and Left Alone": +1 Revelry Instant (max 2), spent after her turn.
+      if (eid >= 6) {
+        rt.revelry = Math.min(2, (rt.revelry ?? 0) + 1)
+        sim.log(`E6: ${u.name} gains Revelry Instant (${rt.revelry}/2)`)
+      }
       // 151405 "Zoned In on Zero" (Astra Yao in the team): dispel her CC, auto Ice Sea Diving, then
       // Astra Yao's Minuet Pianissimo and an extra turn for her to insert an Ultimate.
       const astra = sim.units().find(x => x.kitId === 'astra_yao' && x.kind === 'char' && !x.dead)
@@ -178,6 +193,9 @@ export const ellenKit: KitDef = {
       rt.bites = 0
       rt.inDive = true
       sim.logger.renameCurrentAction('Ice Sea Diving')
+      // E1/E6: Ice RES PEN for this use; E4: this use ignores DEF.
+      const mods = diveMods(eid)
+      if (mods.length) sim.addBuff(u, { id: 'ellen_dive_pen', name: 'Ice Sea Diving (Eidolon)', mods: mods as never, turns: 1 })
       const main = manualTarget(sim, action, markedTarget(sim, u) ?? enemies[0])!
       applyMark(sim, u, main, lv)
       const adj = enemies.filter(e => e !== main).slice(0, 2)
@@ -190,8 +208,14 @@ export const ellenKit: KitDef = {
         const e = pool[Math.floor(sim.rng() * pool.length)]
         sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult(PID, 'basic_en_a3', lv.basic), toughDmg: 0, label: 'Ice Sea Diving (extra bite)' })
       }
+      sim.removeBuff(u, 'ellen_dive_pen')
+      sim.removeBuff(u, 'ellen_e2_cd') // E2: the CRIT DMG bonus covers this use only
       rt.inDive = false
       sim.log(`${u.name} Ice Sea Diving (consumed ${consumed} Shark's Gotta Bite, extra ${extra}, primary ${Math.round(primaryDmg)})`)
+      if (eid >= 1 && consumed >= MAX_BITES) {
+        sim.advance(u, 0.25)
+        sim.log(`E1: ${u.name} advances 25% after a 6-charge Ice Sea Diving`)
+      }
       if (eid >= 2) sharkFollowUp(sim, u, ctx, 'Pinch a Smile at the Mirror E2')
       return
     }
@@ -234,6 +258,15 @@ export const ellenKit: KitDef = {
     if (!enemies.length) return
     applyMark(sim, u, enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0]), levelsOf(sim.rt(u)))
   },
+  /** E6 "Fed, Rested, and Left Alone": after her turn, spend 1 Revelry Instant for an extra turn. */
+  onTurnEnd(sim, u, ctx) {
+    const rt = ert(sim, u)
+    if (((ctx.eidolon as number) ?? 0) < 6 || (rt.revelry ?? 0) <= 0) return
+    rt.revelry = (rt.revelry ?? 0) - 1
+    gainBites(sim, u, ctx, 6)
+    sim.log(`E6: Revelry Instant spent — ${u.name} gains an extra turn (${rt.revelry} left)`)
+    sim.grantExtraTurn(u, true)
+  },
 }
 
 /** Sharkboo's Follow-Up ATK: priority on the Bite Mark target, DMG from #2 of Ellen's ATK. */
@@ -247,4 +280,8 @@ function sharkFollowUp(sim: SimApi, u: Unit, ctx: KitRuntime, label: string): vo
   sim.hit(shark, target, { type: 'fua', elem: 'Ice', flat: dmg, toughDmg: 10, label: 'Better Call Bangboo' })
   sim.log(`${label}: Sharkboo attacks ${target.name} (${Math.round(dmg)} Ice)`)
   gainBites(sim, u, ctx, 1) // Dining Etiquette: once per Sharkboo action
+  if (((sim.rt(u).eidolon as number) ?? 0) >= 2) {
+    gainBites(sim, u, ctx, 1) // E2: an extra charge per Sharkboo attack
+    sim.addBuff(u, { id: 'ellen_e2_cd', name: 'Pinch a Smile at the Mirror (CRIT DMG)', mods: [{ stat: 'critDmg', value: 0.4 }], turns: Infinity })
+  }
 }

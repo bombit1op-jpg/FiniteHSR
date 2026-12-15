@@ -792,6 +792,12 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
 
   // ---------- events ----------
   // dispatch lives in EventBus; these one-liners keep the SimApi surface kits/gear/probes code against
+  fireAttackEnd(attacker: Unit, totalDmg: number): void {
+    for (const u of this.roster) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      this.kits.get(u.kitId)?.onAttackEnd?.(this, attacker, totalDmg, this.rt(u))
+    }
+  }
   fireGear(kind: 'onAfterSkill' | 'onAfterUlt' | 'onKill', u: Unit, extra?: Unit, outOfTurn = false): void { this.events.fireGear(kind, u, extra, outOfTurn) }
   fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean): void {
     if (this.afterAttackDefer > 0) {

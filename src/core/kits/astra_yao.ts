@@ -18,6 +18,7 @@ interface ARt {
   zone?: number
   e6Ult?: number
   syncAtk?: string
+  zoneHit?: { key: string; ids: string[] }
 }
 
 const art = (sim: SimApi, u: Unit): ARt => sim.rt(u) as ARt
@@ -28,6 +29,7 @@ function refreshTeamBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const rt = art(sim, u)
   const sync = rt.sync ?? 0
+  const eid = (sim.rt(u).eidolon as number) ?? 0
   for (const a of sim.allies(u.side)) {
     if (a.kind !== 'char' || a.dead) continue
     sim.removeBuff(a, SYNC)
@@ -39,6 +41,11 @@ function refreshTeamBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     }
     sim.removeBuff(a, TOUR)
     if (sync > 0) sim.addBuff(a, { id: TOUR, name: "Nevennight Tour", sourceId: u.id, turns: Infinity, mods: [{ stat: 'dmgAll', value: 0.4 }] })
+    // E2: each Syncopation grants 4% CRIT DMG, capped at 40%.
+    sim.removeBuff(a, 'astra_e2_cd')
+    if (eid >= 2 && sync > 0) {
+      sim.addBuff(a, { id: 'astra_e2_cd', name: 'The Sun Sets in Her Eyes', sourceId: u.id, turns: Infinity, mods: [{ stat: 'critDmg', value: Math.min(0.4, sync * 0.04) }] })
+    }
   }
 }
 
@@ -115,8 +122,9 @@ export const astraYaoKit: KitDef = {
         sim.addBuff(e, { id: ZONE, name: 'Astral Encore Zone', sourceId: u.id, debuff: true, turns: Infinity, mods: [{ stat: 'vulnAll', value: mult(PID, 'ult_a3', lv.ult) }] })
       if (eid >= 6) {
         for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: 'astra_e6_pen', name: 'Until the Footlights Flare', sourceId: u.id, turns: Infinity, mods: [{ stat: 'resPenAll', value: 0.2 }] })
-        rt.e6Ult = ((rt.e6Ult ?? 0) + 1) % 4
-        if (rt.e6Ult === 0) sim.gainEnergyFlat(u, 240)
+        // E6: refill 240 Energy on the first Ultimate, then once every 4 Ultimates used.
+        if ((rt.e6Ult ?? 0) % 4 === 0) sim.gainEnergyFlat(u, 240)
+        rt.e6Ult = (rt.e6Ult ?? 0) + 1
       }
       sim.log(`${u.name} Ultimate: Astral Encore (Zone ${rt.zone} turns)`)
       const ellen = ellenOf(sim)
@@ -136,7 +144,8 @@ export const astraYaoKit: KitDef = {
         sim.addBuff(a, { id: ATK, name: 'Shine for You in Every Hue', sourceId: u.id, turns: mult(PID, 'skill_a2', lv.skill), mods: [{ stat: 'atkFlat', value: flat }] })
       }
       if (eid >= 2) {
-        for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: 'astra_e2', name: 'The Sun Sets in Her Eyes', sourceId: u.id, turns: mult(PID, 'skill_a2', lv.skill), mods: [{ stat: 'atkFlat', value: Math.round(eff(u).atk * 0.12) }, { stat: 'critDmg', value: Math.min(0.4, (rt.sync ?? 0) * 0.04) }] })
+        for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: 'astra_e2', name: 'The Sun Sets in Her Eyes', sourceId: u.id, turns: mult(PID, 'skill_a2', lv.skill), mods: [{ stat: 'atkFlat', value: Math.round(eff(u).atk * 0.12) }] })
+        refreshTeamBuffs(sim, u, ctx)
       }
       sim.log(`${u.name} Skill: allies +${flat} ATK, Cadenza Cascade for ${rt.cadenza} turns`)
       return
@@ -173,6 +182,35 @@ export const astraYaoKit: KitDef = {
       rt.sync = Math.min(cap, (rt.sync ?? 0) + (dmgType === 'basic' && attacker.id !== u.id ? 2 : 1))
       if (rt.sync !== undefined && rt.sync > 0) refreshTeamBuffs(sim, u, sim.rt(u))
     }
+    // E1: remember which enemies this Basic-ATK attack hit (the True DMG target is chosen at the
+    // end of the whole attack, not per hit).
+    if ((rt.zone ?? 0) > 0 && dmgType === 'basic' && !target.dead) {
+      const key = `${sim.attackNo()}`
+      if (rt.zoneHit?.key !== key) rt.zoneHit = { key, ids: [] }
+      if (!rt.zoneHit.ids.includes(target.id)) rt.zoneHit.ids.push(target.id)
+    }
+  },
+
+  /** E1 "Her Drumbeat Moves the Stars": while the Zone is active, a Basic-ATK attack additionally
+   *  deals 24% of that attack's total DMG as True DMG to its highest-current-HP hit target. */
+  onAttackEnd(sim, attacker, totalDmg, ctx) {
+    const u = unitOfKit(sim, 'astra_yao')
+    const eid = (ctx.eidolon as number) ?? 0
+    if (!u || eid < 1 || attacker.side !== 'ally' || attacker.kind !== 'char' || totalDmg <= 0) return
+    const rt = art(sim, u)
+    if ((rt.zone ?? 0) <= 0) return
+    const hit = rt.zoneHit
+    if (!hit || hit.key !== String(sim.attackNo()) || !hit.ids.length) return
+    rt.zoneHit = undefined
+    const targets = hit.ids
+      .map(id => sim.find(id))
+      .filter((e): e is Unit => !!e && !e.dead)
+    if (!targets.length) return
+    const target = targets.reduce((m, e) => (e.hp > m.hp ? e : m), targets[0])
+    const amount = Math.round(totalDmg * 0.24)
+    if (amount <= 0) return
+    sim.trueDamage(attacker, target, amount)
+    sim.log(`E1: ${attacker.name}'s Basic ATK additionally deals ${amount} True DMG to ${target.name}`)
   },
 }
 

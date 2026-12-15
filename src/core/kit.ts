@@ -582,6 +582,9 @@ export interface KitDef {
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
   onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number, elationSkillAttack?: boolean): void
+  /** the outermost attack of `attacker` closed; `totalDmg` is the HP damage every hit of that
+   *  attack dealt (nested Follow-Ups resolve as their own attacks and are excluded). */
+  onAttackEnd?(sim: SimApi, attacker: Unit, totalDmg: number, ctx: KitRuntime): void
   /** this unit gained `amount` shared Punchline (positive only). */
   onPunchlineGain?(sim: SimApi, u: Unit, amount: number, ctx: KitRuntime): void
   onAdditionalDamage?(sim: SimApi, attacker: Unit, target: Unit, ctx: KitRuntime, dmg?: number, appliedDmg?: number): void

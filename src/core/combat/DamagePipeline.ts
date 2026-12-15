@@ -84,11 +84,26 @@ export class DamagePipeline {
     return superBreak ? (be >= 2.5 ? 0.25 : 0.10) : 0.10
   }
 
+  /** damage accumulated per open attack (outermost index = the attack under way) */
+  private attackDmg: number[] = []
+
+  /** open one attack frame; the outermost close fires the kits' `onAttackEnd` with the total. */
+  private attackFrame<T>(attacker: Unit, body: () => T): T {
+    this.attackDmg.push(0)
+    try { return body() } finally {
+      const total = this.attackDmg.pop()!
+      if (this.attackDmg.length) this.attackDmg[this.attackDmg.length - 1] += total
+      else this.s.fireAttackEnd(attacker, total)
+    }
+  }
+
   hit(attacker: Unit, target: Unit, o: HitOpts, scope: AttackScope = 'single'): number {
     // attack boundary: a lone hit is the whole attack; a Blast/AoE nests its hits inside so the
     // attack window only resolves once every hit landed (§13).
     this.s.triggers.enterAttack()
-    try { return this.hitInner(attacker, target, o, scope) } finally { this.s.triggers.exitAttack() }
+    try {
+      return this.attackFrame(attacker, () => this.hitInner(attacker, target, o, scope))
+    } finally { this.s.triggers.exitAttack() }
   }
 
   private hitInner(attacker: Unit, target: Unit, o: HitOpts, scope: AttackScope): number {
@@ -213,6 +228,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
       this.s.log(`${target.name}: ${hpRes.overloadGain} converted to HP Overload (${target.overload})`)
     }
     this.s.mirrorSharedHp(target, hpRes.hpLoss, attacker)
+    if (this.attackDmg.length) this.attackDmg[this.attackDmg.length - 1] += hpRes.hpLoss
     // Enemy abilities resolve through DamagePipeline.hit, not TurnManager.enemyHit. Surface the
     // same hit/HP-loss hooks so Counter kits (Clara/Yunli) and HP-loss passives react to them.
     if (attacker.side === 'enemy' && target.side === 'ally' && target.kind === 'char') {
@@ -300,30 +316,37 @@ if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 
 
   hitAoe(attacker: Unit, o: HitOpts): void {
     this.s.triggers.enterAttack()
-    try { for (const e of [...this.s.livingEnemiesOf(attacker)]) this.hit(attacker, e, { ...o }, 'aoe') }
-    finally { this.s.triggers.exitAttack() }
+    try {
+      this.attackFrame(attacker, () => {
+        for (const e of [...this.s.livingEnemiesOf(attacker)]) this.hit(attacker, e, { ...o }, 'aoe')
+      })
+    } finally { this.s.triggers.exitAttack() }
   }
 
   hitBlast(attacker: Unit, primary: Unit, main: HitOpts, adj: HitOpts): void {
     this.s.triggers.enterAttack()
     try {
-      const list = [...this.s.livingEnemiesOf(attacker)]
-      const idx = list.indexOf(primary)
-      if (idx < 0) {
-        this.hit(attacker, primary, { ...main }, 'blast')
-        return
-      }
-      for (let i = 0; i < list.length; i++) {
-        const e = list[i]
-        if (e === primary) this.hit(attacker, e, { ...main }, 'blast')
-        else if (Math.abs(i - idx) === 1) this.hit(attacker, e, { ...adj }, 'blast')
-      }
+      this.attackFrame(attacker, () => {
+        const list = [...this.s.livingEnemiesOf(attacker)]
+        const idx = list.indexOf(primary)
+        if (idx < 0) {
+          this.hit(attacker, primary, { ...main }, 'blast')
+          return
+        }
+        for (let i = 0; i < list.length; i++) {
+          const e = list[i]
+          if (e === primary) this.hit(attacker, e, { ...main }, 'blast')
+          else if (Math.abs(i - idx) === 1) this.hit(attacker, e, { ...adj }, 'blast')
+        }
+      })
     } finally { this.s.triggers.exitAttack() }
   }
 
   hitRandom(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): number {
     this.s.triggers.enterAttack()
-    try { return this.hitRandomInner(attacker, n, o, adjacentRatio) } finally { this.s.triggers.exitAttack() }
+    try {
+      return this.attackFrame(attacker, () => this.hitRandomInner(attacker, n, o, adjacentRatio))
+    } finally { this.s.triggers.exitAttack() }
   }
 
   private hitRandomInner(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): number {

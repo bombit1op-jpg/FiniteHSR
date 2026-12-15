@@ -3500,6 +3500,7 @@ const AEON_AHA: CharProg = {
     innate: Array(2).fill(0.1),
     innate_a2: [0.3, 0.6], // DEF ignore
     innate_a3: [0.12, 0.2], // CRIT Rate
+    e6_debt: [0.2], // E6: minimum Elation Debt = 20% Max HP
     authority: [0.25], authority_a2: [1], authority_a3: [0.1],
   },
   eidolons: [

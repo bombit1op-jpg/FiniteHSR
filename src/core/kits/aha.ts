@@ -47,32 +47,45 @@ function onOwnAbility(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   gainWish(sim, u, ctx, mult(PID, 'talent_a7', levelsOf(ctx).talent))
 }
 
-/** Faces of Elation: CRIT Rate +12%, DEF ignore 30% (Innate Trace). */
+/** Faces of Elation: CRIT Rate +12%/20%, DEF ignore 30%/60% (Innate Trace; E2 raises it to Lv.2). */
 function refreshFaces(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const rt = art(sim, u)
-  const lv = levelsOf(ctx)
+  const lvIdx = ((ctx.eidolon as number) ?? 0) >= 2 ? 2 : 1
   sim.removeBuff(u, 'aha_faces_cr')
   sim.removeBuff(u, 'aha_faces_pen')
   if ((rt.faces ?? 0) > 0) {
-    sim.addBuff(u, { id: 'aha_faces_cr', name: 'Faces of Elation (CRIT Rate)', mods: [{ stat: 'critRate', value: mult(PID, 'innate_a3', lv.talent) }], turns: Infinity })
-    sim.addBuff(u, { id: 'aha_faces_pen', name: 'Faces of Elation (DEF ignore)', mods: [{ stat: 'defIgnore', value: mult(PID, 'innate_a2', lv.talent) }], turns: Infinity })
+    sim.addBuff(u, { id: 'aha_faces_cr', name: 'Faces of Elation (CRIT Rate)', mods: [{ stat: 'critRate', value: mult(PID, 'innate_a3', lvIdx) }], turns: Infinity })
+    sim.addBuff(u, { id: 'aha_faces_pen', name: 'Faces of Elation (DEF ignore)', mods: [{ stat: 'defIgnore', value: mult(PID, 'innate_a2', lvIdx) }], turns: Infinity })
   }
 }
 
-/** Aeonic Authority / E6: Elation Debt on the damaged enemy = #1 of HP loss, capped at #3 Max HP. */
+/** E4: Elation DMG also counts 100% of the Certified Banger held by teammates. */
+function elationPool(sim: SimApi, u: Unit, eid: number): number | undefined {
+  if (eid < 4) return undefined
+  let extra = 0
+  for (const a of sim.allies(u.side)) if (a.kind === 'char' && a.id !== u.id && !a.dead) extra += sim.cbOf(a)
+  return sim.punchlinePool() + extra
+}
+
+/** Aeonic Authority / E6: Elation Debt on the damaged enemy = #1 of HP loss, capped at #3 Max HP.
+ *  Debt claims the bottom of the HP bar: any current HP inside the claimed portion is lost. */
 function applyDebt(sim: SimApi, u: Unit, target: Unit, hpLoss: number, eid: number): void {
-  if (!target || target.dead || hpLoss <= 0) return
+  if (!target || target.dead || hpLoss < 0) return
   const lv = levelsOf(sim.rt(u))
   const cap = target.maxHp * (mult(PID, 'authority_a3', lv.talent) || 0.1)
   const amount = Math.min(cap, hpLoss * mult(PID, 'authority', lv.talent))
   const ex = target.buffs.find(b => b.id === DEBT)
-  const total = Math.min(cap, ((ex?.stacks as number) ?? 0) + amount)
+  const floor = eid >= 6 ? target.maxHp * mult(PID, 'e6_debt', 1) : 0
+  const total = Math.min(Math.max(cap, floor), Math.max((ex?.stacks as number) ?? 0, 0) + amount)
   sim.removeBuff(target, DEBT)
-  sim.addBuff(target, { id: DEBT, name: 'Elation Debt', sourceId: u.id, debuff: true, turns: Infinity, mods: [], stacks: total, maxStacks: cap } as never)
-  if ((eid >= 6 || art(sim, u).debtMin) && (ex?.stacks ?? 0) === 0) {
-    // E6: every enemy always carries a debt worth at least 20% Max HP
-    sim.removeBuff(target, DEBT)
-    sim.addBuff(target, { id: DEBT, name: 'Elation Debt', sourceId: u.id, debuff: true, turns: Infinity, mods: [], stacks: Math.max(total, target.maxHp * 0.2), maxStacks: cap } as never)
+  sim.addBuff(target, { id: DEBT, name: 'Elation Debt', sourceId: u.id, debuff: true, turns: Infinity, mods: [], stacks: Math.max(total, floor), maxStacks: Math.max(cap, floor) } as never)
+  // "Any current HP within the claimed portion is lost immediately."
+  if (target.hp <= Math.max(total, floor)) {
+    const lost = target.hp
+    sim.hpChange(target, -lost, 'atrophy')
+    sim.logger.emit({ type: 'DAMAGE_DEALT', source: u.name, target: target.name, sourceId: u.id, targetId: target.id, attackType: 'true', payload: { label: 'Elation Debt', amount: Math.round(lost), hpAfter: target.hp, maxHp: target.maxHp, first: true, last: true } })
+    sim.log(`Elation Debt claims the remaining ${Math.round(lost)} HP of ${target.name}`)
+    if (target.hp <= 0) sim.kill(u, target)
   }
 }
 
@@ -107,6 +120,12 @@ export const aeonAhaKit: KitDef = {
     sim.advance(u, 0.3)
     // E1: all allies' Elation DMG merrymakes +15% while Aha is present.
     if (eid >= 1) for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: 'aha_e1_mm', name: 'Who Giggled at the Primordial Hush?', sourceId: u.id, turns: Infinity, mods: [{ stat: 'merrymake', value: 0.15 }] })
+    // E6: every enemy always carries Elation Debt worth at least 20% of Max HP.
+    if (eid >= 6) for (const e of sim.livingEnemiesOf(u)) applyDebt(sim, u, e, 0, 6)
+  },
+  onWaveStart(sim, u, ctx) {
+    if (((ctx.eidolon as number) ?? 0) < 6) return
+    for (const e of sim.livingEnemiesOf(u)) applyDebt(sim, u, e, 0, 6)
   },
   onTurnStart(sim, u, ctx) {
     const rt = art(sim, u)
@@ -134,14 +153,14 @@ export const aeonAhaKit: KitDef = {
       rt.faces = mult(PID, 'ult_a6', lv.ult)
       sim.announceState(u, 'Faces of Elation', true)
       refreshFaces(sim, u, ctx)
-      for (const e of enemies) elationHit(sim, u, e, mult(PID, 'ult_a2', lv.ult), 'Aha! Let There Be Laughter', 'Quantum')
+      for (const e of enemies) elationHit(sim, u, e, mult(PID, 'ult_a2', lv.ult), 'Aha! Let There Be Laughter', 'Quantum', true, elationPool(sim, u, eid))
       const instances = mult(PID, 'ult_a3', lv.ult)
       for (let i = 0; i < instances; i++) {
         const pool = sim.livingEnemiesOf(u)
         if (!pool.length) break
         const e = pool[Math.floor(sim.rng() * pool.length)]
         const base = mult(PID, 'ult_a4', lv.ult) * (eid >= 4 ? 1.25 : 1)
-        elationHit(sim, u, e, base, 'Aha! Let There Be Laughter (bounce)', 'Quantum')
+        elationHit(sim, u, e, base, 'Aha! Let There Be Laughter (bounce)', 'Quantum', true, elationPool(sim, u, eid))
       }
       if (eid >= 6 && !rt.firstUlt) {
         rt.firstUlt = true
@@ -162,11 +181,11 @@ export const aeonAhaKit: KitDef = {
       }
       followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'This Emanator Was Certified by Aha™' })
       try {
-        for (const e of sim.livingEnemiesOf(u)) elationSkillHit(sim, u, e, mult(PID, 'skill_a2', lv.skill), 'This Emanator Was Certified by Aha™', 'Quantum')
+        for (const e of sim.livingEnemiesOf(u)) elationSkillHit(sim, u, e, mult(PID, 'skill_a2', lv.skill), 'This Emanator Was Certified by Aha™', 'Quantum', true, elationPool(sim, u, eid))
         // Bonus "A Prank on Aeons": additionally 20% Elation DMG of the Emanator's Type and +1 SP.
         const eman = emanatorTarget(sim, u)
         if (eman) {
-          for (const e of sim.livingEnemiesOf(u)) elationHit(sim, u, e, 0.2, 'A Prank on Aeons', eman.elem, true, undefined, true, false, true)
+          for (const e of sim.livingEnemiesOf(u)) elationHit(sim, u, e, 0.2, 'A Prank on Aeons', eman.elem, true, elationPool(sim, u, eid), true, false, true)
           sim.gainSp(1)
         }
       } finally {
@@ -178,7 +197,7 @@ export const aeonAhaKit: KitDef = {
 
     sim.gainSp(1)
     const t = manualTarget(sim, action, enemies[0])!
-    elationHit(sim, u, t, mult(PID, 'basic', lv.basic), 'Starfrost, Showtime!', 'Quantum')
+    elationHit(sim, u, t, mult(PID, 'basic', lv.basic), 'Starfrost, Showtime!', 'Quantum', true, elationPool(sim, u, eid))
     onOwnAbility(sim, u, ctx)
   },
 
@@ -211,8 +230,8 @@ export const aeonAhaKit: KitDef = {
     const rt = art(sim, u)
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
-    elationSkillHit(sim, u, enemies[0], mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true)
-    for (const e of enemies.slice(1)) elationSkillHit(sim, u, e, mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true)
+    elationSkillHit(sim, u, enemies[0], mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true, elationPool(sim, u, eid))
+    for (const e of enemies.slice(1)) elationSkillHit(sim, u, e, mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true, elationPool(sim, u, eid))
     const tally = rt.instantTally ?? 0
     if (tally > 0) {
       const share = (tally * mult(PID, 'el_skill_a2', lv.el_skill) * (eid >= 4 ? 1.25 : 1)) / Math.max(1, enemies.length)
@@ -242,9 +261,6 @@ export const aeonAhaKit: KitDef = {
   onSelfUlt(sim, u, ctx) {
     // Reset the Carnival per-Ult trigger and keep E6's minimum Elation Debt present.
     art(sim, u).carnivalUsed = false
-    if (((ctx.eidolon as number) ?? 0) >= 6) {
-      art(sim, u).debtMin = true
-      for (const e of sim.livingEnemiesOf(u)) applyDebt(sim, u, e, e.maxHp * 0.2, 6)
-    }
+    if (((ctx.eidolon as number) ?? 0) >= 6) for (const e of sim.livingEnemiesOf(u)) applyDebt(sim, u, e, 0, 6)
   },
 }

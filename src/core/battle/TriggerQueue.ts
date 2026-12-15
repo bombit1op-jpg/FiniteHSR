@@ -55,6 +55,9 @@ export class TriggerQueue {
   /** Enter an attack (DamagePipeline.hit/hitBlast/hitAoe). Nested attacks only bump depth; the
    *  OUTERMOST `exitAttack` resolves the `attack` window — so a Blast's main+adjacent hits land
    *  before any per-attack reaction (e.g. Great Boon) resolves. */
+  /** nesting depth of open attacks (0 = not inside any hit) */
+  get depth(): number { return this.attackDepth }
+
   enterAttack(): void { this.attackDepth++ }
   exitAttack(): void {
     if (this.attackDepth > 0) this.attackDepth--
