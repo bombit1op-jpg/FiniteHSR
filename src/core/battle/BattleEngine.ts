@@ -40,8 +40,8 @@ export class BattleEngine {
     // the first cycle opens here; without this the CYCLE_START/CYCLE_END pair is unbalanced.
     // onCycleStart has zero implementations today, so firing the hook is provably a no-op.
     this.s.fireCycle('start', this.s.cycle)
-    this.s.fireSeasonCycle(this.s.cycle + 1)
-    this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle + 1, time: this.s.avElapsed } })
+    this.s.fireSeasonCycle(this.s.cycle)
+    this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle, time: this.s.avElapsed } })
     this.s.inBattleStart = false
   }
 
@@ -153,6 +153,7 @@ export class BattleEngine {
     if (guard > 200000) { this.stop('guard', 'FORCE STOP'); return 'guard' }
     const alive = this.s.roster.filter(u => !u.dead)
     if (!alive.some(u => u.side === 'ally' && u.kind === 'char')) { this.stop('lose', '=== TEAM WIPED ==='); return 'lose' }
+    if (this.s.forcedDefeat) { this.stop('lose', `=== ${this.s.forcedDefeat} ===`); return 'lose' }
     if (!this.s.currentWaveEnemies().length) {
       if (this.s.wave >= this.s.waveCount) { this.stop('win', '=== ALL ENEMIES DEFEATED ==='); return 'win' }
       this.advanceWave()
@@ -261,12 +262,12 @@ export class BattleEngine {
   private syncCycle(): void {
     const cyc = timelineCycleIndexOf(this.s.avElapsed)
     if (cyc <= this.s.cycle) return
-    this.s.logger.emit({ type: 'CYCLE_END', payload: { cycle: this.s.cycle + 1, time: this.s.avElapsed } })
+    this.s.logger.emit({ type: 'CYCLE_END', payload: { cycle: this.s.cycle, time: this.s.avElapsed } })
     this.s.fireCycle('end', this.s.cycle)
     this.s.cycle = cyc
-    this.s.log(`=== CYCLE ${this.s.cycle + 1} ===`)
+    this.s.log(`=== CYCLE ${this.s.cycle} ===`)
     this.s.fireCycle('start', this.s.cycle)
-    this.s.fireSeasonCycle(this.s.cycle + 1)
-    this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle + 1, time: this.s.avElapsed } })
+    this.s.fireSeasonCycle(this.s.cycle)
+    this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle, time: this.s.avElapsed } })
   }
 }

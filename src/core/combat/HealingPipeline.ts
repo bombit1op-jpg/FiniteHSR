@@ -46,6 +46,9 @@ export class HealingPipeline {
     const ihb = buffSum(u.buffs, 'inHeal')
     const ohb = healer && healer.side === 'ally' && healer.kind !== 'timer' ? this.ohb(healer) : 0
     const mult = Math.max(0, 1 + ihb + ohb)
+    // Maximum Restorable HP cap (Conquered: −50%): healing never raises HP above this pool.
+    const restorablePct = Math.max(0, Math.min(1, 1 + buffSum(u.buffs, 'maxRestorablePct')))
+    const healCap = Math.max(0, Math.floor(u.maxHp * restorablePct))
     const before = u.hp
     const requested = Math.round(amount * mult)
     this.s.logger.emit({ type: 'HEAL_CALCULATED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { base: Math.round(amount), requested, mult, ohb, ihb } })
@@ -57,7 +60,7 @@ export class HealingPipeline {
       u.overload -= overloadRestored
       toHp -= overloadRestored
     }
-    u.hp = Math.min(u.maxHp, u.hp + toHp)
+    u.hp = Math.min(healCap, u.hp + toHp)
     const applied = u.hp - before
     if (u.hp > before) this.s.events.fireAllyHeal(u, applied, healer)
     this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: applied, requested, applied, hp: u.hp, maxHp: u.maxHp, ohb, ihb, ...(u.overload !== undefined ? { overloadRestored, overload: u.overload } : {}) } })

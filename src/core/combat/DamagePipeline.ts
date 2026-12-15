@@ -197,6 +197,10 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       defIgnore: o.defIgnore,
     }
     const r = o.type === 'elation' ? dealElationDamage(dctx, () => this.s.rng()) : dealDamage(dctx, () => this.s.rng())
+    if (target.side === 'enemy' && attacker !== target) {
+      const mult = enemyBehavior(target.name)?.passive?.damageTakenMult?.(this.s, target, attacker, o.type)
+      if (mult && mult !== 1) r.dmg = Math.max(0, Math.floor(r.dmg * mult))
+    }
     if (hm.tgt.length) this.s.removeBuff(target, '_gearhm')
     if (hm.att.length) this.s.removeBuff(attacker, '_gearhm')
     if (r.crit) {

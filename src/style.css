@@ -2194,3 +2194,31 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simSeasonDetail { margin-top: 6px; font-size: 0.6875rem; color: #e8a9c3; }
 
 
+
+/* Custom encounter builder in the encounter tab (team-page palette). */
+#panel-encounter .encounterWave { background: #0f141b; border-color: #2a3342; }
+#panel-encounter .encounterGroup { background: #131820; border-color: #2a3342; }
+#panel-encounter .encounterPickBtn { background: #141a22; border-color: #2a3342; color: #e6ebf2; }
+#panel-encounter .encounterPickBtn:hover { border-color: #f2c94c; }
+#panel-encounter .encounterGroup input[type="number"] { background: #0d1117; border-color: #2a3342; color: #e6ebf2; }
+#panel-encounter .encounterGroup input[type="number"]:focus { border-color: #f2c94c; }
+.encounterWeakRow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; margin-top: 4px; }
+.encounterWeakTitle { font-size: 0.6875rem; color: #9aa7ba; }
+.encounterWeakBtn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #2a3342; background: #0d1117; opacity: .45; cursor: pointer; }
+.encounterWeakBtn.active { opacity: 1; border-color: #f2c94c; background: rgba(242,201,76,.12); }
+.encounterWeakIcon { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.encounterWeakIcon img { width: 16px; height: 16px; object-fit: contain; }
+
+/* Enemy picker: full-size window like the MoC picker, stable split layout (no hover jitter). */
+.enemyPickerOverlay .pickerPanel { width: 96vw; height: 92vh; max-width: none; max-height: 92vh; background: #0d1117; border-color: #2a3342; }
+.enemyPickerOverlay .pickerBody { min-height: 0; overflow: hidden; }
+.enemyPickerOverlay .enemyPickerContent { flex: 1; min-height: 0; display: flex; gap: 16px; align-items: stretch; }
+.enemyPickerOverlay .enemyPickerGrid { flex: 1; min-width: 0; overflow-y: auto; align-content: start; padding-right: 4px; }
+.enemyPickerOverlay .enemyPickerPreview { width: 380px; flex: 0 0 380px; max-height: none; overflow-y: auto; background: #131820; border-color: #2a3342; }
+.enemyPickerCard { background: #131820; border-color: #2a3342; border-radius: 10px; }
+@media (hover: hover) { .enemyPickerCard:hover { border-color: #f2c94c; background: #1a2130; } }
+.enemyPickerCard.current { border-color: #f2c94c; box-shadow: 0 0 0 1px #f2c94c inset; }
+.enemyPickMeta { flex-wrap: wrap; align-items: center; }
+.enemyPreviewHint { color: #7b8595; font-size: 0.8125rem; padding: 12px; }
+.enemyPreviewSectionTitle { color: #a4b6c9; }
+.enemyPreviewWeaknessIcon { background: #141a22; border-color: #2a3342; }

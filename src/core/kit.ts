@@ -195,6 +195,8 @@ export interface SimApi {
   /** damage bookkeeping (custom damage sources) */
   account(name: string, skill: string, dmg: number): void
 
+  /** end the current battle in defeat with an encounter reason (checked at the next loop tick) */
+  forceDefeat(reason: string): void
   spendSp(n: number): boolean
   /** true when the current action/attack already consumed SP (Yao Guang Great Boon) */
   spentSpThisAction(): boolean

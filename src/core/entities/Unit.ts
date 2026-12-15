@@ -32,6 +32,7 @@ export type StatKey =
   | 'vulnElation' // Elation DMG taken (target-side)
   | 'ehr' | 'err' | 'effRes' | 'controlRes' | 'dotDebuffRes'
   | 'outHeal'   // outgoing healing boost (healer-side)
+  | 'maxRestorablePct' // cap on healable HP as a fraction of maxHp (Conquered reduces it by 0.5)
   | 'inHeal'    // incoming healing boost (target-side); Anti-Heal / Incoming Healing Reduction rides this as a negative value (HealingPipeline `1+OHB+IHB−IHR`)
   | 'dmgAll' | `dmg:${Elem}` | `boost:${DmgType}`
   | 'finalDmgBoost' // final multiplicative DMG bonus, applied AFTER the boost pool and DEF/RES/vuln/mitigation. Separate from `dmgAll`, so it multiplies instead of adding. Canonical counterpart: `StatKey.FINAL_DMG_BOOST` in hsr-optimizer. Currently only written by Anaxa E6 — the other reference writers are either ordinary boosts here or already folded into their own multiplier (Himeko Nova E2 → `ctx.mult`).

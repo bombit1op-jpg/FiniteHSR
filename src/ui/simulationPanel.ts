@@ -20,7 +20,7 @@ import type { DebugLevel, EventType, StateSnapshot } from '../core/battlelog'
 import type { Party } from '../core/party'
 import type { Simulator } from '../core/simulator'
 import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endgameStage } from '../core/endgame'
-import { getEnemyStatRow, type EnemyVariant, type EnemyDefinition } from '../core/enemy'
+import { getEnemyStatRow, getVariant, type EnemyVariant, type EnemyDefinition } from '../core/enemy'
 import { openEndgameVersionPicker, nodesPreview, versionPeriod } from './endgamePicker'
 import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs, type LastLog } from './simulationStore'
 
@@ -816,23 +816,16 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     leftCol.append(selectionSection)
   }
 
-  // Mode toggle: preset vs custom vs endgame. Buttons drive hidden radios so the rest of the
-  // panel logic stays untouched; "Свой энкаунтер" is a disabled stub for now (builder kept).
+  // Mode toggle: custom vs endgame. Buttons drive hidden radios so the rest of the panel logic
+  // stays untouched. "Свой энкаунтер" is the default mode with the wave builder.
   const modeRow = el('div', 'encounterModeRow')
   const hiddenModes = el('div', 'encounterModeHidden')
-  const presetRadio = el('input') as HTMLInputElement
-  presetRadio.type = 'radio'
-  presetRadio.name = 'encounterMode'
-  presetRadio.value = 'preset'
-  presetRadio.checked = true
-  const presetLabel = el('label')
-  presetLabel.textContent = 'Готовый энкаунтер'
-  presetLabel.prepend(presetRadio)
 
   const customRadio = el('input') as HTMLInputElement
   customRadio.type = 'radio'
   customRadio.name = 'encounterMode'
   customRadio.value = 'custom'
+  customRadio.checked = true
   const customLabel = el('label')
   customLabel.textContent = 'Свой энкаунтер'
   customLabel.prepend(customRadio)
@@ -844,18 +837,16 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   const endgameLabel = el('label')
   endgameLabel.textContent = 'Эндгейм'
   endgameLabel.prepend(endgameRadio)
-  hiddenModes.append(presetLabel, customLabel, endgameLabel)
+  hiddenModes.append(customLabel, endgameLabel)
 
-  const modeButtons = new Map<'preset' | 'custom' | 'endgame', HTMLButtonElement>()
-  for (const [value, label] of [['preset', 'Готовый энкаунтер'], ['custom', 'Свой энкаунтер'], ['endgame', 'Эндгейм']] as const) {
-    const btn = el('button', 'encounterModeBtn' + (value === 'preset' ? ' active' : '')) as HTMLButtonElement
+  const modeButtons = new Map<'custom' | 'endgame', HTMLButtonElement>()
+  for (const [value, label] of [['custom', 'Свой энкаунтер'], ['endgame', 'Эндгейм']] as const) {
+    const btn = el('button', 'encounterModeBtn' + (value === 'custom' ? ' active' : '')) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.mode = value
     btn.textContent = label
-    if (value === 'custom') { btn.disabled = true; btn.title = 'Скоро' }
     btn.onclick = () => {
-      if (btn.disabled) return
-      const radio = value === 'preset' ? presetRadio : value === 'custom' ? customRadio : endgameRadio
+      const radio = value === 'custom' ? customRadio : endgameRadio
       radio.checked = true
       for (const [k, b] of modeButtons) b.classList.toggle('active', k === value)
       toggleBuilder()
@@ -957,14 +948,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   builderSection.style.display = 'none'
   const builderContainer = el('div', 'encounterBuilder')
   builderSection.append(builderContainer)
-  encounterControls.append(builderSection)
+  encounterPreviewCol.insertBefore(builderSection, encounterSummary)
 
-  // State for custom encounter
+  // State for custom encounter (starts from an editable copy of the built-in example encounter)
   let customEncounter: EncounterSpec = {
     id: 'custom',
     mode: 'Custom',
-    waves: [[{ name: '', count: 1, hp: 25000, spd: 132, level: 80, toughness: 30, weaknesses: ['Fire', 'Lightning'] }]],
-    cycles: 6,
+    waves: SIM_ENCOUNTER.waves.map(wave => wave.map(group => ({ ...group, weaknesses: [...group.weaknesses] }))),
+    cycles: SIM_ENCOUNTER.cycles ?? 8,
   }
 
   /** Waves of the currently selected encounter (preset / custom / endgame with the chosen half). */
@@ -1030,6 +1021,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     encounterSummary.append(nodesPreview(currentNodes()))
   }
 
+  function commitCustom(): void {
+    renderBattleSummary()
+    persistPrefs()
+  }
+
   function _renderBuilder(): void {
     builderContainer.innerHTML = ''
     for (let wi = 0; wi < customEncounter.waves.length; wi++) {
@@ -1057,41 +1053,26 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         pickBtn.textContent = group.name || 'Выбрать врага...'
         pickBtn.onclick = () => {
           openEnemyPicker({
-            onSelect: (variant: EnemyVariant, definition: EnemyDefinition) => {
+            onSelect: (variant: EnemyVariant, _definition: EnemyDefinition) => {
               const level = group.level ?? 80
               const statRow = getEnemyStatRow(variant, level)
-              // Extract simple effectRes from effectResistanceProfile (average or first value)
-              const simpleEffectRes = variant.effectResistanceProfile?.values?.[0] ?? 0
               group.name = variant.title
+              group.count = 1
               group.hp = statRow?.hp ?? 25000
               group.spd = statRow?.spd ?? 132
               group.level = level
               group.toughness = variant.toughnessModel?.primary ?? 30
-              group.weaknesses = variant.weaknesses ?? ['Fire', 'Lightning']
+              group.weaknesses = [...(variant.weaknesses ?? ['Fire', 'Lightning'])]
               group.res = variant.resistanceProfile
-              group.effectRes = simpleEffectRes
+              group.effectRes = statRow?.effectRes ?? 0
               group.atk = statRow?.atk
               group.def = statRow?.def
               group.rank = variant.rank
-              pickBtn.textContent = group.name
               _renderBuilder()
             },
           })
         }
         groupDiv.append(pickBtn)
-
-        // Count
-        const countInp = el('input') as HTMLInputElement
-        countInp.type = 'number'
-        countInp.min = '1'
-        countInp.max = '10'
-        countInp.value = String(group.count)
-        countInp.style.width = '60px'
-        countInp.onchange = () => { group.count = Math.max(1, parseInt(countInp.value) || 1) }
-        const countLabel = el('label')
-        countLabel.textContent = ' Кол-во'
-        countLabel.prepend(countInp)
-        groupDiv.append(countLabel)
 
         // HP
         const hpInp = el('input') as HTMLInputElement
@@ -1099,7 +1080,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         hpInp.min = '1'
         hpInp.value = String(group.hp)
         hpInp.style.width = '80px'
-        hpInp.onchange = () => { group.hp = Math.max(1, parseInt(hpInp.value) || 1) }
+        hpInp.onchange = () => { group.hp = Math.max(1, parseInt(hpInp.value) || 1); commitCustom() }
         const hpLabel = el('label')
         hpLabel.textContent = ' HP'
         hpLabel.prepend(hpInp)
@@ -1112,7 +1093,22 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         lvlInp.max = '95'
         lvlInp.value = String(group.level)
         lvlInp.style.width = '60px'
-        lvlInp.onchange = () => { group.level = Math.max(1, Math.min(95, parseInt(lvlInp.value) || 1)) }
+        lvlInp.onchange = () => {
+          group.level = Math.max(1, Math.min(95, parseInt(lvlInp.value) || 1))
+          const variant = group.name ? getVariant(group.name) : undefined
+          const row = variant ? getEnemyStatRow(variant, group.level) : undefined
+          if (variant && row) {
+            group.hp = row.hp
+            group.spd = row.spd
+            group.atk = row.atk
+            group.def = row.def
+            group.effectRes = row.effectRes
+            group.toughness = variant.toughnessModel?.primary ?? group.toughness
+            _renderBuilder()
+            return
+          }
+          commitCustom()
+        }
         const lvlLabel = el('label')
         lvlLabel.textContent = ' Ур'
         lvlLabel.prepend(lvlInp)
@@ -1124,9 +1120,9 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         touInp.min = '0'
         touInp.value = String(group.toughness)
         touInp.style.width = '60px'
-        touInp.onchange = () => { group.toughness = Math.max(0, parseInt(touInp.value) || 0) }
+        touInp.onchange = () => { group.toughness = Math.max(0, parseInt(touInp.value) || 0); commitCustom() }
         const touLabel = el('label')
-        touLabel.textContent = ' Жест'
+        touLabel.textContent = ' Tough'
         touLabel.prepend(touInp)
         groupDiv.append(touLabel)
 
@@ -1137,11 +1133,80 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         defInp.value = String(group.def ?? '')
         defInp.placeholder = 'DEF'
         defInp.style.width = '70px'
-        defInp.onchange = () => { group.def = parseInt(defInp.value) || undefined }
+        defInp.onchange = () => { group.def = parseInt(defInp.value) || undefined; commitCustom() }
         const defLabel = el('label')
         defLabel.textContent = ' DEF'
         defLabel.prepend(defInp)
         groupDiv.append(defLabel)
+
+        // SPD
+        const spdInp = el('input') as HTMLInputElement
+        spdInp.type = 'number'
+        spdInp.step = '0.1'
+        spdInp.min = '1'
+        spdInp.value = String(group.spd)
+        spdInp.style.width = '70px'
+        spdInp.onchange = () => { group.spd = Math.max(1, Number(spdInp.value) || group.spd); commitCustom() }
+        const spdLabel = el('label')
+        spdLabel.textContent = ' SPD'
+        spdLabel.prepend(spdInp)
+        groupDiv.append(spdLabel)
+
+        // ATK
+        const atkInp = el('input') as HTMLInputElement
+        atkInp.type = 'number'
+        atkInp.min = '0'
+        atkInp.value = String(group.atk ?? '')
+        atkInp.placeholder = 'ATK'
+        atkInp.style.width = '80px'
+        atkInp.onchange = () => { group.atk = parseInt(atkInp.value) || undefined; commitCustom() }
+        const atkLabel = el('label')
+        atkLabel.textContent = ' ATK'
+        atkLabel.prepend(atkInp)
+        groupDiv.append(atkLabel)
+
+        // Effect RES
+        const erInp = el('input') as HTMLInputElement
+        erInp.type = 'number'
+        erInp.step = '0.05'
+        erInp.min = '0'
+        erInp.max = '1'
+        erInp.value = String(group.effectRes ?? 0)
+        erInp.title = 'Effect RES (доля 0..1)'
+        erInp.style.width = '70px'
+        erInp.onchange = () => { group.effectRes = Math.max(0, Math.min(1, Number(erInp.value) || 0)); commitCustom() }
+        const erLabel = el('label')
+        erLabel.textContent = ' Effect RES'
+        erLabel.prepend(erInp)
+        groupDiv.append(erLabel)
+
+        // Weaknesses (click toggles)
+        const weakRow = el('div', 'encounterWeakRow')
+        const weakTitle = el('span', 'encounterWeakTitle')
+        weakTitle.textContent = 'Слабости:'
+        weakRow.append(weakTitle)
+        const ALL_ELEMS = ['Physical', 'Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary'] as const
+        for (const elName of ALL_ELEMS) {
+          const weakBtn = el('button', 'encounterWeakBtn') as HTMLButtonElement
+          weakBtn.type = 'button'
+          weakBtn.dataset.elem = elName
+          weakBtn.title = elName
+          weakBtn.append(iconNode(elemIconUrl(elName), elName, {
+            cls: 'encounterWeakIcon', size: 16, fit: 'contain', title: elName,
+            fallbackText: safeInitial(elName), tint: '#cfe3ff',
+          }))
+          weakBtn.classList.toggle('active', (group.weaknesses ?? []).includes(elName))
+          weakBtn.onclick = () => {
+            const cur = new Set(group.weaknesses ?? [])
+            if (cur.has(elName)) cur.delete(elName)
+            else cur.add(elName)
+            group.weaknesses = ALL_ELEMS.filter(e => cur.has(e))
+            weakBtn.classList.toggle('active', cur.has(elName))
+            commitCustom()
+          }
+          weakRow.append(weakBtn)
+        }
+        groupDiv.append(weakRow)
 
         const removeGroupBtn = el('button', 'iconBtn danger small')
         removeGroupBtn.textContent = '×'
@@ -1185,7 +1250,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     renderBattleSummary()
     persistPrefs()
   }
-  presetRadio.onchange = customRadio.onchange = endgameRadio.onchange = toggleBuilder
+  customRadio.onchange = endgameRadio.onchange = toggleBuilder
 
   // Version label + picker wiring (declared early for closure)
   function paintVersionLabel(): void {
@@ -1324,7 +1389,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   seedLabel.append(seedInp)
   paramsInlineRow.append(seedLabel)
   // Seed / Cycles belong to the encounter choice, directly under the half selector.
-  encounterControls.insertBefore(paramsInlineRow, builderSection)
+  encounterControls.append(paramsInlineRow)
 
   // Debug level
   const debugLabel = el('label')
@@ -1363,7 +1428,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
   // --- Remember the last encounter choice, its settings, and the last generated log ---
   function currentPrefs(): EncounterPrefs {
-    const mode: EncounterPrefs['mode'] = endgameRadio.checked ? 'endgame' : customRadio.checked ? 'custom' : 'preset'
+    const mode: EncounterPrefs['mode'] = endgameRadio.checked ? 'endgame' : 'custom'
     const cycles = parseInt(cyclesInp.value)
     const seed = parseInt(seedInp.value)
     return {
@@ -1411,14 +1476,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       }
     }
     if (prefs.mode === 'endgame') endgameRadio.checked = true
-    else if (prefs.mode === 'custom') customRadio.checked = true
-    else presetRadio.checked = true
-    for (const [k, b] of modeButtons) b.classList.toggle('active', k === prefs.mode)
+    else customRadio.checked = true
+    for (const [k, b] of modeButtons) b.classList.toggle('active', k === (prefs.mode === 'endgame' ? 'endgame' : 'custom'))
     _renderBuilder()
     toggleBuilder()
   }
   restorePrefs()
-  for (const control of [presetRadio, customRadio, endgameRadio, cyclesInp, seedInp, debugSel,
+  for (const control of [customRadio, endgameRadio, cyclesInp, seedInp, debugSel,
     endgameModeSel, endgameVersionSel, endgameStageSel, endgameBattleSel, endgameRoomSel]) {
     control.addEventListener('change', persistPrefs)
   }
@@ -1590,7 +1654,10 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     // Cycles handling
     const cyclesInputVal = parseInt(cyclesInp.value)
     const cycles = Number.isFinite(cyclesInputVal) && cyclesInputVal > 0 ? cyclesInputVal : (SIM_ENCOUNTER.cycles ?? 8)
-    if (!customRadio.checked && !isEndgame) {
+    if (customRadio.checked) {
+      customEncounter.cycles = cycles
+      encounterSpec.cycles = cycles
+    } else if (!isEndgame) {
       encounterSpec.cycles = cycles
     }
 
@@ -3210,6 +3277,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   }
 
   _renderBuilder()
+  toggleBuilder()
 
   // Initial render
   refresh()

@@ -267,7 +267,7 @@ export interface CombatActionRecord {
   actionId: number
   /** MoC "Memory Turbulence" activation card (pale-pink in the journal) */
   season?: boolean
-  /** cycle/wave index (1-based) the action belongs to, for the journal dividers */
+  /** cycle/wave index (cycle 0-based, wave 1-based) the action belongs to, for the journal dividers */
   cycle?: number
   wave?: number
 
@@ -663,7 +663,7 @@ export function aggregateCombatActions(
       av: boundary.time,
       turn: boundary.turn,
       actionId: boundary.actionId,
-      cycle: lastMark(cycleMarks, firstPos >= 0 ? firstPos : 0) ?? 1,
+      cycle: lastMark(cycleMarks, firstPos >= 0 ? firstPos : 0) ?? 0,
       wave: lastMark(waveMarks, firstPos >= 0 ? firstPos : 0) ?? 1,
       targetIds,
       targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? 'Unknown'),
@@ -706,7 +706,7 @@ export function aggregateCombatActions(
       av: e.time,
       turn: e.turn,
       actionId: e.actionId,
-      cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 1,
+      cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 0,
       wave: lastMark(waveMarks, eventPositions.get(e) ?? 0) ?? 1,
       targetIds: targetId ? [targetId] : [],
       targetNames: targetId ? [targetName] : [],
@@ -740,7 +740,7 @@ export function aggregateCombatActions(
       av: e.time,
       turn: e.turn,
       actionId: e.actionId,
-      cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 1,
+      cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 0,
       wave: lastMark(waveMarks, eventPositions.get(e) ?? 0) ?? 1,
       targetIds: sourceId ? [sourceId] : [],
       targetNames: sourceId ? [sourceName] : [],
@@ -774,7 +774,7 @@ export function aggregateCombatActions(
       turn: e.turn,
       actionId: e.actionId,
       season: true,
-      cycle: lastMark(cycleMarks, pos) ?? 1,
+      cycle: lastMark(cycleMarks, pos) ?? 0,
       wave: lastMark(waveMarks, pos) ?? 1,
       targetIds: [],
       targetNames: [],
@@ -1205,6 +1205,22 @@ function buildEffectsSummary(
   )
   const emittedShieldKeys = new Set<string>()
 
+  // One row per live effect instance (`id|target|source`) inside the action: STACKED / REFRESHED
+  // events update the existing entry to its final stacks/turns instead of duplicating the card list.
+  const upsertEffect = (list: any[], entry: any): void => {
+    const key = `${String(entry.id ?? '')}|${String(entry.targetId ?? '')}|${String(entry.sourceId ?? '')}`
+    const prevIndex = list.findIndex(x => `${String(x.id ?? '')}|${String(x.targetId ?? '')}|${String(x.sourceId ?? '')}` === key)
+    if (prevIndex < 0) { list.push(entry); return }
+    const prev = list[prevIndex]
+    list[prevIndex] = {
+      ...prev,
+      ...entry,
+      stacks: Math.max(Number(prev.stacks ?? 1), Number(entry.stacks ?? 1)),
+      turns: entry.turns ?? prev.turns,
+      mods: entry.mods?.length ? entry.mods : prev.mods,
+    }
+  }
+
   for (const e of attackEvents) {
     const payload = e.payload as any
     const targetId = e.targetId ?? payload.targetId ?? ''
@@ -1237,7 +1253,7 @@ function buildEffectsSummary(
             })
           }
         } else if (isDebuff) {
-          summary.debuffs.push({
+          upsertEffect(summary.debuffs, {
             id: payload.id as string,
             name: payload.name as string,
             targetId,
@@ -1252,7 +1268,7 @@ function buildEffectsSummary(
             mods: (payload.mods as Array<{ stat: string; value: number }>) ?? [],
           })
         } else {
-          summary.buffs.push({
+          upsertEffect(summary.buffs, {
             id: payload.id as string,
             name: payload.name as string,
             targetId,
@@ -1272,7 +1288,7 @@ function buildEffectsSummary(
       case 'DEBUFF_APPLIED':
       case 'DEBUFF_STACKED':
       case 'DEBUFF_REFRESHED': {
-        summary.debuffs.push({
+        upsertEffect(summary.debuffs, {
           id: payload.id,
           name: payload.name,
           targetId,
@@ -1289,7 +1305,7 @@ function buildEffectsSummary(
         break
       }
       case 'DOT_APPLIED': {
-        summary.dots.push({
+        upsertEffect(summary.dots, {
           id: payload.id ?? payload.kind ?? 'dot',
           name: payload.name ?? payload.kind ?? e.source ?? 'DoT',
           targetId,

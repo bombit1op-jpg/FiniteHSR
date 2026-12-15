@@ -114,7 +114,13 @@ if (target.toughness <= 0) {
     target.broken = true
     this.s.delay(target, 0.25)
     this.applyBreakDebuff(attacker, target, elem)
-    if (target.side === 'enemy') enemyBehavior(target.name)?.passive?.onBreak?.(this.s, target, elem)
+    if (target.side === 'enemy') {
+      enemyBehavior(target.name)?.passive?.onBreak?.(this.s, target, elem)
+      for (const ally of this.s.allies(target.side)) {
+        if (ally.dead || ally === target) continue
+        enemyBehavior(ally.name)?.passive?.onAllyBreak?.(this.s, ally, target, elem)
+      }
+    }
     if (target.side === 'enemy' && target.exoToughnessPct !== undefined && !this.s.rt(target).exoConsumed && !target.exoToughness) {
       const max = Math.max(1, Math.round(target.maxToughness * target.exoToughnessPct))
       target.exoToughness = { current: max, max }
@@ -218,6 +224,12 @@ if (target.toughness <= 0) {
       u.toughness = u.maxToughness
     }
     this.bars.resetTarget(u)
-    if (u.side === 'enemy') enemyBehavior(u.name)?.passive?.onRecover?.(this.s, u)
+    if (u.side === 'enemy') {
+      enemyBehavior(u.name)?.passive?.onRecover?.(this.s, u)
+      for (const ally of this.s.allies(u.side)) {
+        if (ally.dead || ally === u) continue
+        enemyBehavior(ally.name)?.passive?.onAllyRecover?.(this.s, ally, u)
+      }
+    }
   }
 }

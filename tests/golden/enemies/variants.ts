@@ -16,6 +16,9 @@ const MODE_PROFILES = new Set([
   'Cocolia (Complete)',
   "Dreamjolt Troupe's Sweet Gorilla (Bug)",
   'Gepard (Illusion)',
+  'Argenti (Complete)',
+  'Memory Zone Meme "Something Unto Death" (Complete)',
+  'Ten Stonehearts: Aventurine of Stratagems (Complete)',
 ])
 
 export default () => {

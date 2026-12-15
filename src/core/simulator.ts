@@ -245,6 +245,10 @@ cfg: SimConfig
   set ownerElem(v: Map<string, Map<string, number>>) { this.state.ownerElem = v }
   get endReason(): string | undefined { return this.state.endReason }
   set endReason(v: string | undefined) { this.state.endReason = v }
+  get forcedDefeat(): string | undefined { return this.state.forcedDefeat }
+  set forcedDefeat(v: string | undefined) { this.state.forcedDefeat = v }
+  /** encounter-defined defeat (e.g. all characters trapped by Morbid Dream). */
+  forceDefeat(reason: string): void { this.state.forcedDefeat = reason }
   get lastHitTarget(): Unit | undefined { return this.state.lastHitTarget }
   set lastHitTarget(v: Unit | undefined) { this.state.lastHitTarget = v }
   get lastUltOutOfTurn(): boolean { return this.state.lastUltOutOfTurn }

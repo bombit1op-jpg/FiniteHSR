@@ -42,6 +42,8 @@ export default async () => {
   const modeBtns = [...encHost.querySelectorAll<HTMLButtonElement>('.encounterModeBtn')]
   const customBtn = modeBtns.find(b => b.dataset.mode === 'custom')!
   const endgameBtn = modeBtns.find(b => b.dataset.mode === 'endgame')!
+  const customDefault = customBtn.classList.contains('active') && !customBtn.disabled
+  const builderDefault = (encHost.querySelector<HTMLElement>('.encounterBuilder')?.parentElement?.style.display ?? 'none') !== 'none'
 
   endgameBtn.click()
   const endgameVisible = (encHost.querySelector<HTMLElement>('.endgameStageContainer')!.style.display) !== 'none'
@@ -113,9 +115,9 @@ export default async () => {
 
   const expectedVersions = endgameVersions('MoC').length
   return [
-    { name: 'encounter selection lives in its own tab', ok: encHost.querySelectorAll('.encounterModeBtn').length === 3 && !host.querySelector('.encounterModeBtn'), detail: `tab=${encHost.querySelectorAll('.encounterModeBtn').length} sim=${host.querySelectorAll('.encounterModeBtn').length}` },
-    { name: 'three encounter-mode buttons, radios hidden', ok: modeBtns.length === 3 && !!encHost.querySelector('.encounterModeHidden'), detail: `${modeBtns.length} buttons` },
-    { name: '"Свой энкаунтер" is an inactive stub', ok: customBtn.disabled === true, detail: `disabled=${customBtn.disabled}` },
+    { name: 'encounter selection lives in its own tab', ok: encHost.querySelectorAll('.encounterModeBtn').length === 2 && !host.querySelector('.encounterModeBtn'), detail: `tab=${encHost.querySelectorAll('.encounterModeBtn').length} sim=${host.querySelectorAll('.encounterModeBtn').length}` },
+    { name: 'two encounter-mode buttons, radios hidden', ok: modeBtns.length === 2 && !!encHost.querySelector('.encounterModeHidden'), detail: `${modeBtns.length} buttons` },
+    { name: 'custom encounter is the default active mode with its builder', ok: customDefault && builderDefault, detail: `custom=${customDefault} builder=${builderDefault}` },
     { name: 'endgame panel opens and exposes four mode buttons', ok: endgameVisible && egModeBtns.length === 4, detail: `${egModeBtns.length} modes` },
     { name: 'PF / AS / AA are stubs, MoC is live', ok: stubs.join(',') === 'PF,AS,AA' && mocBtn.disabled === false && mocBtn.classList.contains('active'), detail: `stubs=${stubs.join(',')} moc=${mocBtn.disabled}` },
     { name: 'version picker lists every MoC version', ok: cards.length === expectedVersions, detail: `${cards.length}/${expectedVersions}` },

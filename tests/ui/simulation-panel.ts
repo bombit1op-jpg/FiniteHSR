@@ -191,10 +191,9 @@ export default async () => {
     .find(b => b.dataset.variantId === 'Ice Edge (1)')!
   deltaPickerCard.click()
   const deltaPickedEnemy = deltaHost.querySelector<HTMLButtonElement>('.encounterPickBtn')?.textContent ?? ''
-  setDeltaInput('Кол-во', '1')
-  setDeltaInput('HP', '500000')
   setDeltaInput('Ур', '80')
-  setDeltaInput('Жест', '30')
+  setDeltaInput('HP', '500000')
+  setDeltaInput('Tough', '30')
   setDeltaInput('DEF', '0')
   const deltaSeedInp = [...deltaHost.querySelectorAll<HTMLLabelElement>('label')]
     .find(l => l.textContent === 'Seed')?.querySelector('input') as HTMLInputElement

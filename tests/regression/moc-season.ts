@@ -61,8 +61,8 @@ export default (): Case[] => {
     const cycles = events.filter(e => e.type === 'CYCLE_START').length
     const w2 = events.find(e => e.type === 'WAVE_START' && Number(e.payload.wave) === 2)
     const cycleMarks = events.filter(e => e.type === 'CYCLE_START')
-    const cycleAtWave2 = Number(cycleMarks.filter(e => (e.eventId ?? 0) < (w2?.eventId ?? 0)).at(-1)?.payload.cycle ?? 1)
-    const expectedAv = cycleAtWave2 <= 1 ? 0 : 150 + (cycleAtWave2 - 2) * 100
+    const cycleAtWave2 = Number(cycleMarks.filter(e => (e.eventId ?? 0) < (w2?.eventId ?? 0)).at(-1)?.payload.cycle ?? 0)
+    const expectedAv = cycleAtWave2 <= 0 ? 0 : 150 + (cycleAtWave2 - 1) * 100
     out.push(case_('MOC.WAVE the second wave rewinds the display clock to the current cycle start',
       waves === 2 && cycles === 1 && !!w2 && Math.abs((w2?.time ?? -1) - expectedAv) < 1e-9 && sim.totalAv > 0,
       `waves=${waves} cycles=${cycles} wave2Av=${w2?.time} expected=${expectedAv} totalAv=${sim.totalAv}`))

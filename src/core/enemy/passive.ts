@@ -31,6 +31,11 @@ export interface EnemyPassive {
   /** a living ALLY CHARACTER just resolved an ability of this pressed kind (Guardian Shadow's
    *  Disarm/Silent Ban: using Basic/Skill while banned is punished). */
   onPlayerAbility?(sim: SimApi, self: Unit, actor: Unit, kind: string): void
+  /** a target just received an attack hit (any side, any source). Kafka "Cruelty" and Spectral
+   *  Envoy's Reverberation follow-up both key off this window. */
+  onTargetAttacked?(sim: SimApi, self: Unit, attacker: Unit, target: Unit, kind?: AbilityType): void
+  /** final multiplier on incoming damage from a specific attacker (The Giver "Bearing All Wounds"). */
+  damageTakenMult?(sim: SimApi, self: Unit, attacker: Unit, kind?: string): number
   /** after this unit's authored ability resolves (once per turn, with the resolved targets). */
   onAfterAttack?(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }): void
   /** after ANOTHER friendly enemy resolves an authored ability (Covering Support reactions). */
@@ -44,6 +49,10 @@ export interface EnemyPassive {
    *  "on receiving Weakness Break" window (Safeguard's intact→broken transition). `elem` is the
    *  breaking element. Not fired for damage-only intermediate bars. */
   onBreak?(sim: SimApi, self: Unit, elem: Elem): void
+  /** another enemy on the same side was Weakness Broken (The Past/Present/Show Impresario). */
+  onAllyBreak?(sim: SimApi, self: Unit, ally: Unit, elem: Elem): void
+  /** another enemy on the same side recovered from Weakness Break. */
+  onAllyRecover?(sim: SimApi, self: Unit, ally: Unit): void
   /** once when this unit leaves Weakness Break, from `BreakResolver.refillToughness` — the
    *  "on recovering" window (Safeguard's broken→intact restoration). */
   onRecover?(sim: SimApi, self: Unit): void

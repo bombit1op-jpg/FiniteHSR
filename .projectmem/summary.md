@@ -1,0 +1,64 @@
+# projectmem - FiniteHSR
+
+_Last updated: 2026-12-15_
+
+## Project purpose
+A deterministic, inspectable and verifiable combat simulator for **Honkai: Star Rail**.
+
+## Recent issues
+- [DONE] #0020 Encounter tab rows stretched full width and the preview sat below all controls / split into two node columns [src/ui/simulationPanel.ts] (fixed)
+- [DONE] #0019 Encounter tab showed icon-only preview, Seed/Cycles sat beside the half selector, Node waves had inner scrollbars [src/ui/simulationPanel.ts] (fixed)
+- [DONE] #0018 Encounter picker had tiny buff text, stacked Node 2 under Node 1, and hardcoded max-stage assumptions [src/ui/endgamePicker.ts] (fixed)
+- [DONE] #0017 MoC archive lost Node wave splits and showed base enemy HP (fandom flattening, no stage modifiers) [hsr-data/endgame.json] (fixed)
+- [DONE] #0016 Encounter selection sat inside the simulation tab and the battle-params preview omitted waves for MoC [src/ui/simulationPanel.ts] (fixed)
+- [DONE] #0015 MoC endgame preview lacked both rooms, room choice, MoC buff header, compact cards, default max stage, inline seed/cycles [src/ui/endgamePicker.ts] (fixed)
+- [DONE] #0014 Battle params used radios/selects and had no MoC version picker with waves/stats [src/ui/simulationPanel.ts] (fixed)
+- [DONE] #0013 MoC 1.1-2.0 roster had unmodelled active skills (Deer pedicels, Swarm propagation, Overcooked talents, Shifter summon, Yanqing swords) [src/core/enemy/profiles.ts] (fixed)
+- [DONE] #0012 MoC residues: Guardian bans approximated by a counter, Frigid Prowler devour unmodelled, Direwolf comment stale [src/core/enemy/profiles.ts] (fixed)
+- [DONE] #0011 Variant titles with Projection/Giant/Synthetic/Phase suffixes fell back to the default attack instead of the original behavior [src/core/enemy/behaviors.ts] (fixed)
+- ...and 23 older fixed issues not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
+
+## Decisions
+- hsr-data/fetch.py is the single data pipeline: subcommands chars/tags/lightcones/relicsets/combat/hits/eidolon-icons/status-icons/tutorials/presets/mechanics/all replace the ten former fetch_*.py, gen_presets.py, parse_mechanics.py and clean_lightcones.py scripts (commit b5f5a83). [hsr-data/fetch.py:1]
+- Enemy reversible phase transitions live in one data-driven state machine (src/core/enemy/state.ts, behavior.states): named states with marker buffs/stat mods/ability gates, transitions on hit count/broken/ability/turn/buff/afterAction, sharedKey for team machines, members for per-unit bundles...
+- Follow-Up ATK classification comes from characters.json tags (FOLLOW_UP_ABILITIES/FOLLOW_UP_KITS), not the fua damage type; generated lists include real abilities only (skills + memosprite skills), never eidolons/traces.
+- Enemy variant rows are mode re-skins of the MoC original: stats come from the variant catalog row, behaviour inherits via suffix stripping; only explicitly authored mode profiles (Hoolay Complete, Cocolia Complete, Bronya/Gepard Illusion, Gorilla Bug) may differ.
+- ST7735S: TFT_eSPI is Arduino-only, so init sequence/defines adapted into minimal HAL driver Core/Inc/st7735.h + Core/Src/st7735.c. SPI1 reconfigured in USER CODE 2 because CubeMX generated 1LINE/4BIT. [Core/Src/st7735.c]
+- Refactor: refactor(data): compact memosprite skill level tables [hsr-data/fetch.py]
+
+## Notes
+- New feature: feat(castorice): per-press wing cards, Newbud overflow, Ode before ally Ultimates [src/core/kits/remembrance.ts]
+- New feature: feat(robin-summeretto): Fever trigger action, CC immunity, off-order state, Back to the Black [src/core/battle/TurnManager.ts]
+- New feature: feat(kits): add Ellen and Astra Yao [hsr-data/fetch.py]
+- New feature: feat(kits): add Aeon ★ Aha [hsr-data/fetch.py]
+- New feature: feat: rebuild MoC enemy archive and extend encounter UI [index.html]
+- New feature: feat(gear): add the four new relic/planar sets and their gear prefs [src/core/battle/EventBus.ts]
+- New feature: feat(kits): finish the Ellen, Astra Yao and Aeon ★ Aha eidolons [src/core/battle/TriggerQueue.ts]
+- probe
+- New feature: feat(ui): remember the encounter and the last log; fix card header wrapping [src/style.css]
+- New feature: feat(moc): run the Memory Turbulence season, separate waves/cycles in the journal [src/core/battle.ts]
+
+## Key files
+- `src/ui/simulationPanel.ts`
+- `src/ui/combatActionView.ts`
+- `hsr-data/fetch.py`
+- `src/core/kits/remembrance.ts`
+- `src/core/simulator.ts`
+- `src/core/kits/destruction.ts`
+- `src/style.css`
+- `src/core/battle/TurnManager.ts`
+- `src/core/enemy/profiles.ts`
+- `tests/regression/castorice.ts`
+- `characters.json`
+- `verification/golden/castorice/e0.json`
+- `verification/golden/castorice/e1.json`
+- `verification/golden/castorice/e2.json`
+- `verification/golden/castorice/e3.json`
+- `src/core/progression.ts`
+- `src/core/kits/elation.ts`
+- `public/icons/_manifest.json`
+- `enemy-states.ts`
+- `verification/golden/castorice/e5.json`
+
+## Open questions
+- None logged yet.

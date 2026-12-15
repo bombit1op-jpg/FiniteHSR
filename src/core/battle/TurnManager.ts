@@ -264,9 +264,11 @@ const p = this.turnPrologue(u)
   }
 
   endTick(u: Unit): void {
+    // Morbid Dream traps the character: abilities still resolve, but its durations do not tick.
+    const morbidTrapped = u.buffs.some(b => b.id === 'morbid_dream')
     // tickOnSource buffs: duration counts down on the SOURCE's turn end, not the holder's
     // (Robin Pinion's Aria "decreases by 1 at the start of Robin's every turn")
-    if (!u.dead) this.s.buffs.expireOnSource(u)
+    if (!u.dead && !morbidTrapped) this.s.buffs.expireOnSource(u)
     // end-of-turn hooks: the unit's own kit + gear (Venture Forth Luminflux removal, DH Permanent, Hyacine After Rain)
     if (!u.dead) {
       this.s.kits.get(u.kitId ?? '')?.onTurnEnd?.(this.s, u, this.s.rt(u))
@@ -276,8 +278,10 @@ const p = this.turnPrologue(u)
     this.s.fireAllyActionEnd(u)
     // tick Weakness timers before buff expiry: a buff-expire hook that implants Weakness must not
     // immediately lose a turn of its stated duration.
-    this.s.expireWeaknesses(u)
-    this.s.expireBuffs(u)
+    if (!morbidTrapped) {
+      this.s.expireWeaknesses(u)
+      this.s.expireBuffs(u)
+    }
     // Certified Banger stacks tick at the end of the HOLDER's own turn (independent durations)
     const cbArr = this.s.rt(u).cbStacks as CBStack[] | undefined
     if (cbArr?.length) {

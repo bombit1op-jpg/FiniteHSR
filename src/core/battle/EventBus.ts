@@ -2,6 +2,7 @@ import type { AbilityType, DmgType, Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import type { Simulator } from '../../core/simulator'
 import type { Action } from '../kit'
+import { enemyBehavior } from '../enemy/behaviors'
 
 /** Event dispatch: turns one battle fact ("ally X hit Y", "wave 2 began") into the kit/gear hook
  *  calls every listener registered for it.
@@ -74,6 +75,11 @@ const g = this.s.gearMap.get(u.id)
     const season = this.s.season
     if (season?.onAllyAttack && attacker.side === 'ally' && attacker.kind === 'char') {
       season.onAllyAttack(this.s, attacker, abilityType, dmgType, this.s.seasonState)
+    }
+    // Enemy reactions to a target receiving a hit (Kafka "Cruelty", Spectral Reverberation).
+    for (const e of this.s.allies('enemy')) {
+      if (e.dead) continue
+      enemyBehavior(e.name)?.passive?.onTargetAttacked?.(this.s, e, attacker, target, abilityType)
     }
   }
 

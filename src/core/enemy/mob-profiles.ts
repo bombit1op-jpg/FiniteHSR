@@ -1,7 +1,7 @@
 import { PatternAI, type EnemyBehavior } from './ai'
 import { warArmor, adjacentFriendlyUnits, fleeCountdown, safeguard, moonRage, MOON_RAGE } from './passive'
 import { applyBlackTideFever, REVEL_IN_DESTRUCTION } from '../combat/BlackTide'
-import { enemyDefenseOf } from './defense'
+import { enemyDefenseOf, ENEMY_BARRIER_BUFF_ID } from './defense'
 import type { EnemyAbilityDefinition } from './ability'
 import type { HitOpts, SimApi } from '../kit'
 import type { Unit } from '../entities/Unit'
@@ -884,7 +884,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // "Wingflap" single Wind 200% + Wind Shear; "Entomon Eulogy" on a killing blow hits all friendly
   // units (Wind 50% Max HP + 10 Toughness) and increases their DMG taken (+10%, 3 Turns). "Meiotic
-  // Division" (Summon) is not modelled.
+  // Division" spawns one copy of itself with a 2-turn cooldown.
   'Juvenile Sting': {
     abilities: [{
       id: 'juvenile_wingflap', name: 'Wingflap', targetRule: 'single',
@@ -892,8 +892,11 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'attack', mult: 2.0, elem: 'Wind' },
         { op: 'dot', kind: 'WindShear', mult: 0.5, turns: 3, chance: 1.0 },
       ],
+    }, {
+      id: 'juvenile_meiotic', name: 'Meiotic Division', targetRule: 'self', cooldown: 2,
+      effects: [{ op: 'summon', names: ['Juvenile Sting'], count: 1 }],
     }],
-    ai: new PatternAI(['juvenile_wingflap']),
+    ai: new PatternAI(['juvenile_wingflap', 'juvenile_meiotic']),
     passive: {
       onKilled(sim, self) {
         for (const t of sim.allies(self.side)) {
@@ -939,7 +942,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['speartip_knight']),
     passive: {
       onKilled(sim, self) {
-        for (const t of sim.allies(self.side)) sim.hit(self, t, { type: 'basic', scaleStat: 'hp', mult: 0.6, elem: 'Physical', toughDmg: 10, canCrit: false, fromDeadAttacker: true, label: 'Amor of Destined Death' })
+        const freed = sim.allies(self.side).some(u => !u.dead && u.buffs.some(b => b.id === 'soulfreed'))
+        const mult = freed ? 0.8 : 0.6
+        const tough = freed ? 20 : 10
+        for (const t of sim.allies(self.side)) sim.hit(self, t, { type: 'basic', scaleStat: 'hp', mult, elem: 'Physical', toughDmg: tough, canCrit: false, fromDeadAttacker: true, label: 'Amor of Destined Death' })
       },
     },
   },
@@ -1139,8 +1145,11 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // the warden uses only "Sawing Evil: Sever". The Chop (200%) mode that returns after a dispel is
   // not modelled (buff-removal hook missing) вЂ” the Maddened state is permanent here.
   'Mara-Struck Warden': {
-    abilities: [{ id: 'warden_sever', name: 'Sawing Evil: Sever', targetRule: 'single', effects: [{ op: 'attack', mult: 4.4, elem: 'Wind' }] }],
-    ai: new PatternAI(['warden_sever']),
+    abilities: [
+      { id: 'warden_chop', name: 'Sawing Evil: Chop', targetRule: 'single', require: { noBuff: 'mara_maddening' }, effects: [{ op: 'attack', mult: 2.0, elem: 'Wind' }] },
+      { id: 'warden_sever', name: 'Sawing Evil: Sever', targetRule: 'single', effects: [{ op: 'attack', mult: 4.4, elem: 'Wind' }] },
+    ],
+    ai: new PatternAI(['warden_chop', 'warden_sever']),
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'mara_maddening', name: 'Maddening', mods: [], turns: Infinity, sourceId: self.id })
@@ -1619,6 +1628,11 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (t.buffs.some(b => b.id === 'deception_crown')) sim.removeBuff(t, 'deception_crown')
         }
       },
+      onBreak(sim, self) {
+        for (const t of sim.allies(self.side)) {
+          if (t.buffs.some(b => b.id === 'deception_crown')) sim.removeBuff(t, 'deception_crown')
+        }
+      },
     },
   },
   // The Lacrimal / Ethmoid "Bones" carry NO skills in the data в†’ an authored default single Physical
@@ -1683,9 +1697,19 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   '"The Shield"': {
     abilities: [{ id: 'shield_diadem', name: 'Diadem of the Stale', targetRule: 'self', effects: [
       { op: 'shield', frac: 0.15, to: 'self' },
-      { op: 'barrier', to: 'allyRandom' },
     ] }],
     ai: new PatternAI(['shield_diadem']),
+    passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id !== 'shield_diadem') return
+        const argenti = sim.allies(self.side).find(u => !u.dead && u.name === 'Argenti')
+        if (argenti) sim.addBuff(argenti, { id: ENEMY_BARRIER_BUFF_ID, name: 'Barrier', mods: [], turns: Infinity, sourceId: self.id, barrier: true })
+      },
+      onKilled(sim, self, killer) {
+        if (killer.dead) return
+        sim.addBuff(killer, { id: 'shield_imitation_barrier', name: 'Imitation of Alacritous Desire', mods: [], turns: 2, sourceId: self.id, shield: Math.round(self.maxHp * 0.10) } as never)
+      },
+    },
   },
   // Mutual Sacrifice: Demise's Storm [Blast] Physical 50%/25%, Mutual Sacrifice: Fading Fate [AoE]
   // Physical 50%. "Prayers For Me" (CC resist в†’ `controlImmune`) modelled in onSpawn; the Corrosion /
@@ -1773,6 +1797,38 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'cobc_vuln', name: 'DMG taken +100%', mods: [{ stat: 'vulnAll', value: 1.0 }], turns: Infinity, sourceId: self.id })
+        sim.rt(self).giverLastHp = self.hp
+      },
+      onHitTaken(sim, self) {
+        const before = Number(sim.rt(self).giverLastHp ?? self.maxHp)
+        const after = self.hp
+        sim.rt(self).giverLastHp = after
+        if (after >= before) return
+        const ownerId = sim.rt(self).giverOwnerId as string | undefined
+        const owner = ownerId ? sim.units().find(u => u.id === ownerId) : undefined
+        if (!owner || owner.dead) return
+        const pct = (before - after) / Math.max(1, self.maxHp)
+        const restorable = owner.buffs.some(b => b.id === 'conquered') ? 0.5 : 1
+        const amount = Math.round(owner.maxHp * restorable * pct)
+        if (amount > 0) sim.heal(owner, amount, self)
+        sim.log(`${owner.name} restores ${amount} HP from Conquer or Be Conquered (${Math.round(pct * 100)}%)`)
+      },
+      onKilled(sim, self) {
+        const ownerId = sim.rt(self).giverOwnerId as string | undefined
+        if (ownerId) {
+          const owner = sim.units().find(u => u.id === ownerId)
+          if (owner) {
+            sim.removeBuff(owner, 'conquered')
+            sim.removeBuff(owner, 'strife_fear')
+          }
+        }
+        const giver = sim.allies('enemy').find(u => !u.dead && u.name === 'The Giver, Master of Legions, Lance of Fury')
+        if (giver) {
+          const pct = /\(Complete\)/.test(giver.name) ? 0.10 : 0.135
+          sim.hpChange(giver, -Math.round(giver.maxHp * pct), 'true')
+          sim.log(`${giver.name} loses ${Math.round(pct * 100)}% Max HP (Bearing All Wounds)`)
+          if (giver.hp <= 0) sim.kill(self, giver)
+        }
       },
     },
   },
@@ -1824,6 +1880,14 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Sombrous Sepulcher': {
     abilities: [trotterPanic('sepulcher_wait', 'Slumber Awakening')],
     ai: new PatternAI(['sepulcher_wait']),
+    passive: {
+      onKilled(sim, self) {
+        const ownerId = sim.rt(self).morbidOwnerId as string | undefined
+        if (!ownerId) return
+        const owner = sim.units().find(u => u.id === ownerId)
+        if (owner) sim.removeBuff(owner, 'morbid_dream')
+      },
+    },
   },
   // "Victor Upon Billions of Bones" [Talent]: cannot take action, spawned with War Armor (shared
   // `warArmor`). Deviation: the Glory-stack depletion, shatter Imaginary DMG, and "A Home After

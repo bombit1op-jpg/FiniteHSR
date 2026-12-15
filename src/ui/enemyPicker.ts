@@ -36,7 +36,12 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
 
   const ov = openOverlay('ВЫБОР ПРОТИВНИКА', () => undefined)
   ov.root.classList.add('enemyPickerOverlay')
-  ov.root.style.maxWidth = '1200px'
+  const panel = ov.root.querySelector<HTMLElement>('.pickerPanel')
+  if (panel) {
+    panel.style.width = '96vw'
+    panel.style.height = '92vh'
+    panel.style.maxHeight = '92vh'
+  }
 
   // --- Header: search + filters ---
   const search = el('input', 'pickerSearch') as HTMLInputElement
@@ -73,7 +78,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
   for (const e of ['all', ...ELEMS]) {
     const b = el('button', 'pickerToggle pickerBtn' + (e === 'all' ? ' active' : '')) as HTMLButtonElement
     b.type = 'button'
-    const icon = e === 'all' ? null : iconNode(e, e, { cls: 'miniIcon', size: 16, fit: 'contain', fallbackText: safeInitial(e), tint: '#7fb3ff', title: e })
+    const icon = e === 'all' ? null : iconNode(elemIconUrl(e), e, { cls: 'miniIcon', size: 16, fit: 'contain', fallbackText: safeInitial(e), tint: '#7fb3ff', title: e })
     const txt = el('span'); txt.textContent = e === 'all' ? 'Все' : e
     if (icon) b.append(icon)
     b.append(txt)
@@ -96,7 +101,9 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
   const contentRow = el('div', 'enemyPickerContent')
   const grid = el('div', 'enemyPickerGrid')
   const previewPanel = el('div', 'enemyPickerPreview')
-  previewPanel.style.display = 'none'
+  const previewHint = el('div', 'enemyPreviewHint')
+  previewHint.textContent = 'Наведите на врага, чтобы увидеть характеристики'
+  previewPanel.append(previewHint)
   contentRow.append(grid, previewPanel)
   ov.body.append(search, rankRow, factionRow, elemRow, aiRow, contentRow)
 
@@ -127,7 +134,6 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       }
     }
 
-    let index = 0
     for (const { variant, definition } of variants) {
       if (q && !variant.title.toLowerCase().includes(q)) continue
       if (curRank !== 'all' && variant.rank !== curRank) continue
@@ -139,9 +145,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       if (curAI === 'implemented' && !hasBehavior) continue
       if (curAI === 'unimplemented' && hasBehavior) continue
 
-      const btn = el('button', 'enemyPickerCard animate__animated animate__fadeInUp') as HTMLButtonElement
-      btn.style.animationDelay = `${index * 10}ms`
-      btn.style.animationDuration = '150ms'
+      const btn = el('button', 'enemyPickerCard') as HTMLButtonElement
       btn.type = 'button'
       btn.dataset.variantId = variant.variantId
       if (variant.variantId === opts.current) btn.classList.add('current')
@@ -158,12 +162,14 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       name.textContent = variant.title
       name.title = variant.title
       const meta = el('div', 'enemyPickMeta')
-      const elemIcon = iconNode(elemIconUrl ? elemIconUrl(variant.weaknesses[0] ?? 'Physical') : undefined, variant.weaknesses[0] ?? 'Physical', {
-        cls: 'miniIcon', size: 14, fit: 'contain', fallbackText: safeInitial(variant.weaknesses[0]), tint: '#7fb3ff', title: variant.weaknesses[0] ?? 'Physical'
-      })
+      for (const elName of variant.weaknesses ?? []) {
+        meta.append(iconNode(elemIconUrl(elName), elName, {
+          cls: 'miniIcon', size: 14, fit: 'contain', fallbackText: safeInitial(elName), tint: '#7fb3ff', title: elName,
+        }))
+      }
       const rankBadge = el('span', `enemyRankBadge rank-${variant.rank}`)
       rankBadge.textContent = RANK_LABELS[variant.rank]
-      meta.append(elemIcon, rankBadge)
+      meta.append(rankBadge)
       info.append(name, meta)
 
       const preview = el('div', 'enemyPickPreview')
@@ -183,12 +189,10 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
         opts.onSelect(variant, definition)
       }
 
-      // Hover to show preview
+      // Hover to show preview (the right pane stays mounted, so nothing reflows/jitters)
       btn.onmouseenter = () => showPreview(variant, definition)
-      btn.onmouseleave = () => hidePreview()
 
       grid.append(btn)
-      index++
     }
 
     if (!grid.childElementCount) {
@@ -200,7 +204,6 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
 
   function showPreview(variant: any, definition: any): void {
     previewPanel.innerHTML = ''
-    previewPanel.style.display = ''
 
     // Get stats at level 80 (or default level)
     const level = variant.level ?? 80
@@ -398,10 +401,6 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       opts.onSelect(variant, definition)
     }
     previewPanel.append(selectBtn)
-  }
-
-  function hidePreview(): void {
-    previewPanel.style.display = 'none'
   }
 
   search.oninput = () => { filter.search = search.value; paint() }

@@ -40,6 +40,8 @@ export class BattleState {
    *  element report (§11 Attribute-разрез). Only hits that carry an element land here. */
   ownerElem = new Map<string, Map<string, number>>()
   endReason?: string
+  /** set by an encounter mechanic that ends the battle in defeat (e.g. all characters Dreamed) */
+  forcedDefeat?: string
   lastHitTarget?: Unit
   lastUltOutOfTurn = false
   /** unit ids granted an immediate turn (manual mode): act first at the next zero-AV slot */
