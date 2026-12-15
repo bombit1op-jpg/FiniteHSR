@@ -437,6 +437,8 @@ export function decideByPattern(sim: SimApi, u: Unit, ctx: KitRuntime, allowUlt 
 }
 
 export interface HitOpts {  type: DmgType
+  /** follow-up rider that still resolves against targets killed earlier in the same action (overkill) */
+  overkill?: boolean
   /** extra damage tags on a dual-typed hit (e.g. a Skill whose DMG also counts as a Follow-Up
    *  ATK, an Ultimate whose DMG counts as FUA). Type-keyed boosts/vuln/critDMG of every tag
    *  apply; `type` stays the primary tag for gates, action identity and event `attackType`. */

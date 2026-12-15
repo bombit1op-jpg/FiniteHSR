@@ -38,8 +38,8 @@ export default (): Case[] => {
   ]
 }
 
-/** A pending EX trigger whose wave is already cleared is consumed without a follow-up: it must
- *  neither produce a damage-less card nor leak into the next wave. */
+/** A Basic that clears the wave still lands its held EX follow-up (overkill on the wave it killed)
+ *  and the consumed trigger never leaks into the next wave. */
 export function pendingAcrossWave(): Case {
   const sim = prepareBattle({
     team: [{ kitId: 'danhengil', ex: true, traces: false, stats: { atk: 3000, spd: 200 } }],
@@ -60,12 +60,15 @@ export function pendingAcrossWave(): Case {
   ctx.squama = 0
   sim.newAttack()
   kit.perform!(sim, dhil, { kind: 'basic' }, sim.rt(dhil))
-  // step only across the wave boundary: the pending trigger must not resolve at the wave start
+  const countMoon = () => (sim.logger.events as Array<{ type: string; payload?: Record<string, unknown> }>)
+    .filter(e => e.type === 'DAMAGE_DEALT' && String(e.payload?.label ?? '').startsWith('Moonset Stills the Deep')).length
+  const hitsInWave1 = countMoon()
+  // step only across the wave boundary: the consumed trigger must not fire again in wave 2
   ;(sim as unknown as { engine: { prologueCheck(n: number): string } }).engine.prologueCheck(1)
   const events = sim.logger.events as Array<{ type: string; payload?: Record<string, unknown> }>
   const wave2 = events.find(e => e.type === 'WAVE_START' && Number(e.payload?.wave) === 2)
-  const moonHits = events.filter(e => e.type === 'DAMAGE_DEALT' && String(e.payload?.label ?? '').startsWith('Moonset Stills the Deep'))
-  return case_('DHIL.EX a pending follow-up does not leak into the next wave',
-    !!wave2 && moonHits.length === 0 && (ctx.dhlExSp ?? 0) < 5,
-    `wave2=${!!wave2} moonHits=${moonHits.length} exSp=${ctx.dhlExSp}`)
+  const hitsAfterWave2 = countMoon() - hitsInWave1
+  return case_('DHIL.EX the wave-clearing Basic still lands EX in its own wave and never leaks to the next',
+    !!wave2 && hitsInWave1 > 0 && hitsAfterWave2 === 0 && (ctx.dhlExSp ?? 0) < 5,
+    `wave2=${!!wave2} wave1MoonHits=${hitsInWave1} wave2MoonHits=${hitsAfterWave2} exSp=${ctx.dhlExSp}`)
 }

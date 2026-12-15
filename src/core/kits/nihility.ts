@@ -2397,8 +2397,12 @@ export const acheronKit: KitDef = {
     const acheron = unitOfKit(sim, 'acheron')
     if (!acheron) return
     // Raw 130804: "This effect can only trigger once for every ability use." Gate on the
-    // ability activation so a multi-target/multi-debuff ability still feeds Acheron only once.
-    const act = sim.attackAct()
+    // combat action (each ability use, including non-attack debuff skills) so a multi-target /
+    // multi-debuff ability still feeds Acheron only once.
+    const actionCtx = (sim.logger as unknown as { getActionContext?: () => { combatActionId?: string } })
+      .getActionContext?.()
+    const actSeq = (sim as unknown as { actSeq?: number }).actSeq ?? 0
+    const act = actionCtx?.combatActionId ?? `${sim.attackNo()}|${actSeq}`
     if ((ctx.achDebuffAct as string) === act) return
     ctx.achDebuffAct = act
     gainSD(sim, acheron, 1)

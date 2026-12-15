@@ -503,10 +503,31 @@ cfg: SimConfig
     this.activeTerritory = undefined
     this.log(`${active.name} Territory ends`)
   }
-  addBuff(u: Unit, b: Buff): void { this.buffs.add(u, b) }
+  addBuff(u: Unit, b: Buff): void {
+    this.buffs.add(u, b)
+    // A debuff landing or being refreshed on an enemy feeds "when any unit inflicts a debuff"
+    // listeners (Acheron talent). The receiver enforces its own once-per-ability gate.
+    if (b.debuff === true && u.side === 'enemy' && !this.inBattleStart) {
+      const src = (b.sourceId ? this.find(String(b.sourceId)) : undefined) ?? this.currentActor
+      if (src && src.side === 'ally') this.fireDebuffInflict(src, u)
+    }
+  }
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED); kits must not push into
    *  `unit.dots` directly or the events go missing. */
-  applyDot(target: Unit, dot: DoT): DoT { return this.dots.apply(target, dot) }
+  applyDot(target: Unit, dot: DoT): DoT {
+    const applied = this.dots.apply(target, dot)
+    if (target.side === 'enemy' && !this.inBattleStart) {
+      const src = dot.sourceUnit ?? (dot.sourceId ? this.find(String(dot.sourceId)) : undefined) ?? this.currentActor
+      if (src && src.side === 'ally') this.fireDebuffInflict(src, target)
+    }
+    return applied
+  }
+  private fireDebuffInflict(source: Unit, target: Unit): void {
+    for (const u of this.roster) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      this.kits.get(u.kitId)?.onDebuffInflict?.(this, source, target, this.rt(u))
+    }
+  }
   removeBuff(u: Unit, id: string): void {
     const removed = u.buffs.filter(b => b.id === id)
     u.buffs = u.buffs.filter(b => b.id !== id)
@@ -725,11 +746,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     // kit hook: ANY ally debuff lands -> Acheron talent (Slashed Dream +1, Crimson Knot +1)
     // battle-start debuffs are NOT ability-enclosed actions (#18) → no Acheron feed
     // enemy-inflicted debuffs (EnemyEffect 'debuff') are not "ally lands a debuff" → no feed
-    if (source.side === 'ally')
-      for (const u of this.roster) {
-        if (this.inBattleStart || u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-        this.kits.get(u.kitId)?.onDebuffInflict?.(this, source, target, this.rt(u))
-      }
+    if (source.side === 'ally' && !this.inBattleStart) this.fireDebuffInflict(source, target)
   }
 
   applyWeakness(source: Unit, target: Unit, elem: Elem, turns?: number): void {

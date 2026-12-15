@@ -107,7 +107,7 @@ export class DamagePipeline {
   }
 
   private hitInner(attacker: Unit, target: Unit, o: HitOpts, scope: AttackScope): number {
-if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
+if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAttacker)) return 0
     // Mortenax Blade E2 "Ash Was My Heart": an ally's Ultimate damage is considered a Follow-Up
     // ATK. A per-unit runtime flag retags the hit generically (FUA boosts + FUA-facing triggers)
     // while the pressed ability stays 'ult'.
@@ -138,7 +138,7 @@ if (!target || target.dead || (attacker.dead && !o.fromDeadAttacker)) return 0
     let crit = false
     let nonOverflow = 0
     for (let i = 0; i < frac.length; i++) {
-      if (target.dead) break
+      if (target.dead && !o.overkill) break
       const part = this.hitDigit({ attacker, target, o, frac: frac[i], first: i === 0, last: i === frac.length - 1, multi: true, scope, ability, hitIndex: i + 1 })
       dmg += part.dmg
       crit = crit || part.crit

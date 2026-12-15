@@ -543,15 +543,19 @@ export function dhilOnSpSpend(sim: SimApi, n = 1): void {
   flushDhilEx(sim, u)
 }
 
-/** Resolve queued EX triggers (every 5 spent SP → AoE FUA + 3-turn DMG boost). The 5 spent SP are
- *  consumed even when the wave is already cleared, in which case the follow-up has no target and
- *  is dropped (it must not leak into the next wave). */
-export function flushDhilEx(sim: SimApi, u: Unit): void {
+/** Resolve queued EX triggers (every 5 spent SP → AoE FUA + 3-turn DMG boost).
+ *  `overkillTargets`: enemies alive when the triggering Basic started — if that Basic killed them
+ *  this same action, the follow-up still resolves against them (a wave-clearing Basic must not
+ *  swallow the EX trigger; it also never leaks into the next wave). */
+export function flushDhilEx(sim: SimApi, u: Unit, overkillTargets?: Unit[]): void {
   const ctx = sim.rt(u)
   if (ctx.ex !== true) return
   while (((ctx.dhlExSp as number) ?? 0) >= DHL_EX_SP) {
     ctx.dhlExSp = (ctx.dhlExSp as number) - DHL_EX_SP
-    if (!sim.livingEnemiesOf(u).length) continue
+    const living = sim.livingEnemiesOf(u)
+    const targets = living.length ? living : (overkillTargets ?? []).filter(e => e.side === 'enemy')
+    if (!targets.length) continue
+    const overkill = living.length === 0
     followUp(sim, {
       source: u.name, sourceId: u.id, abilityName: 'Moonset Stills the Deep',
     })
@@ -560,11 +564,14 @@ export function flushDhilEx(sim: SimApi, u: Unit): void {
         id: 'dhl_ex_dmg', name: 'Moonset Stills the Deep',
         mods: [{ stat: 'dmgAll', value: DHL_EX_BOOST }], turns: DHL_EX_TURNS,
       })
-      sim.hitAoe(u, {
-        type: 'fua', also: ['basic'], elem: 'Imaginary', mult: DHL_EX_MULT, toughDmg: 20,
-        label: 'Moonset Stills the Deep',
-        split: Array.from({ length: DHL_EX_HITS }, () => 1 / DHL_EX_HITS),
-      })
+      for (const t of targets) {
+        sim.hit(u, t, {
+          type: 'fua', also: ['basic'], elem: 'Imaginary', mult: DHL_EX_MULT, toughDmg: 20,
+          label: 'Moonset Stills the Deep',
+          split: Array.from({ length: DHL_EX_HITS }, () => 1 / DHL_EX_HITS),
+          ...(overkill ? { overkill: true } : {}),
+        })
+      }
       ctx.squama = Math.min(dhlSquamaCap(ctx), ((ctx.squama as number) ?? 0) + 1)
       sim.log(`${u.name} EX: Moonset Stills the Deep (Squama ${ctx.squama}/${dhlSquamaCap(ctx)})`)
     } finally {
@@ -687,8 +694,9 @@ export const danhengilKit: KitDef = {
     }
     sim.gainEnergy(u, [20, 30, 35, 40][stage])
     if (stage === 0) sim.gainSp(1) // beneficent Lotus restores 1 SP (canon bp_add 1)
-    // EX triggers held during this Basic's SP payment now resolve after its hits.
-    flushDhilEx(sim, u)
+    // EX triggers held during this Basic's SP payment now resolve after its hits (even if the
+    // Basic itself just cleared the wave — the rider still lands on those targets).
+    flushDhilEx(sim, u, enemies)
 
     if (stage === 3) {
       // E6 consumed by Fulgurant Leap
