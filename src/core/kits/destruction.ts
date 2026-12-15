@@ -537,7 +537,17 @@ export function dhilOnSpSpend(sim: SimApi, n = 1): void {
   const ctx = sim.rt(u)
   if (ctx.ex !== true) return
   ctx.dhlExSp = ((ctx.dhlExSp as number) ?? 0) + n
-  while ((ctx.dhlExSp as number) >= DHL_EX_SP) {
+  // DHIL's own Basic pays its SP right before its hits land: hold the EX follow-up until the
+  // attack resolves, otherwise the EX AoE could kill the target before the Basic connects.
+  if (ctx.dhlHoldEx === true) return
+  flushDhilEx(sim, u)
+}
+
+/** Resolve queued EX triggers (every 5 spent SP → AoE FUA + 3-turn DMG boost). */
+export function flushDhilEx(sim: SimApi, u: Unit): void {
+  const ctx = sim.rt(u)
+  if (ctx.ex !== true) return
+  while (((ctx.dhlExSp as number) ?? 0) >= DHL_EX_SP) {
     ctx.dhlExSp = (ctx.dhlExSp as number) - DHL_EX_SP
     followUp(sim, {
       source: u.name, sourceId: u.id, abilityName: 'Moonset Stills the Deep',
@@ -638,8 +648,11 @@ export const danhengilKit: KitDef = {
       const cost = stage
       const use = Math.min(squama, cost)
       ctx.squama = squama - use
-      if (use > 0) sim.spendEquivalentSp(use, 'Squama Sacrosancta')
-      if (cost - use > 0) sim.spendSp(cost - use)
+      ctx.dhlHoldEx = true
+      try {
+        if (use > 0) sim.spendEquivalentSp(use, 'Squama Sacrosancta')
+        if (cost - use > 0) sim.spendSp(cost - use)
+      } finally { ctx.dhlHoldEx = false }
     }
     const st = STAGES[stage]
     if (stage > 0) sim.log(`Dan Heng IL: Dracore Libre stage ${stage} -> ${st.label}`)
@@ -671,6 +684,8 @@ export const danhengilKit: KitDef = {
     }
     sim.gainEnergy(u, [20, 30, 35, 40][stage])
     if (stage === 0) sim.gainSp(1) // beneficent Lotus restores 1 SP (canon bp_add 1)
+    // EX triggers held during this Basic's SP payment now resolve after its hits.
+    flushDhilEx(sim, u)
 
     if (stage === 3) {
       // E6 consumed by Fulgurant Leap
