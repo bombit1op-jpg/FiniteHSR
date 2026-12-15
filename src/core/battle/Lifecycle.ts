@@ -128,6 +128,14 @@ export class Lifecycle {
     // the revive follows it, exactly the observable "killing blow → restored" sequence).
     if (victim.side === 'enemy') enemyBehavior(victim.name)?.passive?.onKilled?.(this.s, victim, killer)
     if (!victim.dead) return
+    // Notify surviving enemies that an ally went down (Cirrus Soulsplit / Doomsday Beast bodies
+    // stop being untargetable once their escorts are destroyed).
+    if (victim.side === 'enemy') {
+      for (const ally of this.s.roster) {
+        if (ally.side !== 'enemy' || ally.dead || ally === victim) continue
+        enemyBehavior(ally.name)?.passive?.onAllyDeath?.(this.s, ally, victim)
+      }
+    }
     if (killer.side === 'ally' && killer.kind === 'char') this.s.gainEnergy(killer, 10, 'on_kill')
     const kit = killer.kitId ? this.s.kits.get(killer.kitId) : undefined
     kit?.onKill?.(this.s, killer, victim, this.s.rt(killer))

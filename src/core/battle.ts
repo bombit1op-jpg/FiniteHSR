@@ -528,6 +528,18 @@ function setupSim(setup: BattleSetup): Simulator {
         // §57 enemy passive opening state (War Armor arming): the behavior is authored keyed by the
         // base name, and the spawn-time name is that base name for count-1 groups.
         enemyBehavior(spawned.name)?.passive?.onSpawn?.(sim, spawned)
+        // §57 encounter grouping authored on a boss: "shares HP with all X" — assign the group id
+        // on BOTH sides, so it does not matter whether the boss or the adds spawn first.
+        for (const other of sim.roster) {
+          if (other.side !== 'enemy' || other.dead || other === spawned) continue
+          if (other.sharedHp && other.sharedHp === spawned.sharedHp) continue
+          const g = enemyBehavior(other.name)?.sharedHpGroup
+          if (!g) continue
+          const members = enemyBehavior(other.name)?.sharedHpMembers
+          if (members && !members.test(spawned.name)) continue
+          spawned.sharedHp = g
+          other.sharedHp = g
+        }
         // opening positive buff: each enemy of the group holds its own copy (dispel fixtures)
         if (e.buff) sim.addBuff(spawned, { id: e.buff.id, name: e.buff.name, mods: e.buff.mods, turns: e.buff.turns ?? Infinity, sourceId: spawned.id })
       }

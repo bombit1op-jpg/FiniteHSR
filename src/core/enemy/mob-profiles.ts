@@ -7,31 +7,31 @@ import type { HitOpts, SimApi } from '../kit'
 import type { Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
 
-/** §54 — production behaviors for ORDINARY enemies (rank `mob`), keyed by base name.
+/** В§54 вЂ” production behaviors for ORDINARY enemies (rank `mob`), keyed by base name.
  *
  *  Values are read from `hsr-data/enemies.json` skills (name + tag + description); only mechanics
  *  the engine can express are modelled and every omission is a recorded deviation (`TODO.md` /
  *  the implementation matrix). A single authored behavior covers each enemy's base + mode variants
- *  (e.g. "Aether Spirit Enemy" / "Illusion"), which differ only in stats/mode — never behavior.
+ *  (e.g. "Aether Spirit Enemy" / "Illusion"), which differ only in stats/mode вЂ” never behavior.
  *
  *  Batch 1 deliberately spans the shared op-set: plain single attack, Blast, AoE, ATK/%MaxHP DoT
  *  (Bleed/Shock/Wind Shear), stat debuffs (DEF down / DMG taken up), team heal, control
- *  (Imprisonment/Entanglement) and a War Armor carrier — proving the ops, not one enemy.
+ *  (Imprisonment/Entanglement) and a War Armor carrier вЂ” proving the ops, not one enemy.
  *
  *  Known deviations (see TODO.md):
- *    - Debuff RES (parser/model — `parse.ts` / `types.ts` / `resolve.ts`, every rank): the raw
+ *    - Debuff RES (parser/model вЂ” `parse.ts` / `types.ts` / `resolve.ts`, every rank): the raw
  *      per-enemy `debuffRes` table is parsed into `effectResistanceProfile` and now flows into combat
- *      (`Unit.debuffRes` via `endgame.ts` → `EnemySpec` → `Simulator.addEnemy`), where `debuffResMult`
- *      (StatResolver) multiplies the landing chance of a rolled DoT/CC by (1−category RES) ×
- *      (1−Control RES) before the cap: `Base × (1+EHR) × (1−Effect RES) × (1−Debuff RES)`. Raw columns
+ *      (`Unit.debuffRes` via `endgame.ts` в†’ `EnemySpec` в†’ `Simulator.addEnemy`), where `debuffResMult`
+ *      (StatResolver) multiplies the landing chance of a rolled DoT/CC by (1в€’category RES) Г—
+ *      (1в€’Control RES) before the cap: `Base Г— (1+EHR) Г— (1в€’Effect RES) Г— (1в€’Debuff RES)`. Raw columns
  *      (headers empty in the dataset) are the wiki order Bleed / Burn / Frozen / Shock / Wind Shear /
  *      Entanglement / Imprisonment / Control Effects RES (Control multiplies on top for
  *      action-preventing debuffs); 157 / 379 records carry non-zero values. Residual deviation: (a)
- *      DoTs applied UNCONDITIONALLY (no `applyDebuff` roll — e.g. Jiaoqiu Ashen-Roast Burn, Hysilens
+ *      DoTs applied UNCONDITIONALLY (no `applyDebuff` roll вЂ” e.g. Jiaoqiu Ashen-Roast Burn, Hysilens
  *      zone-DoT) and (b) a rolled DoT whose kind is chosen at runtime (`applyTalentDot`, Hysilens
- *      Talent/Technique — 1–2 of WindShear/Bleed/Burn/Shock per roll) bypass Debuff RES, since the
+ *      Talent/Technique вЂ” 1вЂ“2 of WindShear/Bleed/Burn/Shock per roll) bypass Debuff RES, since the
  *      kind is unknown at the `rngf()` roll and gating it would resequence the seeded RNG; (c)
- *      break-inflicted debuffs bypass Debuff RES (guaranteed in canon too); (d) enemy→ally `control`
+ *      break-inflicted debuffs bypass Debuff RES (guaranteed in canon too); (d) enemyв†’ally `control`
  *      ops target allies, who carry no profile. The per-level `effRes` stat remains the separate
  *      Effect RES term. Covered by
  *      `tests/regression/debuff-res.ts` + `tests/scenarios/interactions/debuff-res.ts`. Wiki source:
@@ -42,47 +42,47 @@ import type { Simulator } from '../simulator'
  *      Distorter "Lock On", Imaginary Weaver "Defensive Position" charge and the War Armor buffs'
  *      conditional branches are not modelled.
  *    - Mara-Struck Soldier "Rejuvenate" (on-killing-blow 50% Max HP self-restore, once/battle) is
- *      modelled via the §57 `onKilled` hook (revive cancels the death).
- *    - Entanglement / Imprisonment use the shared §18 break-application shapes (delay + DoT), not
+ *      modelled via the В§57 `onKilled` hook (revive cancels the death).
+ *    - Entanglement / Imprisonment use the shared В§18 break-application shapes (delay + DoT), not
  *      their full per-stack delayed-damage formulas.
  *    - Batch 2: Astropolis Sentinel "Execute Justice" state is folded into a plain 2-step rotation;
  *      Grunt: Field Personnel "Performance Boost/Points" and Aggressive Reading Material
  *      "Book-Smart"/"Curse of Knowledge" talents (stateful DMG-taken/received modifiers keyed on
  *      team Punchline) are not modelled. Outrage/Safeguard/flee/summon mobs (Twig of Wintry
  *      Wind, Planeshred Claws, Worldpurge Tail, Nebula Devourer, Warp Trotter family, Twig of
- *      Marple Leaf / Lavish Fruits) are deferred to a later batch — they need Outrage control, a
+ *      Marple Leaf / Lavish Fruits) are deferred to a later batch вЂ” they need Outrage control, a
  *      not-broken DMG-reduction state or flee/summon mechanics. (Twig of Glorious Blooms is now
  *      modelled in batch 3.)
  *    - Batch 3: Abundance Sprite: Golden Hound "Rebound Roar" (advance adjacent friendly units on a
- *      killing blow) — the advance magnitude is not in the raw data, so only Horn Gore is modelled.
+ *      killing blow) вЂ” the advance magnitude is not in the raw data, so only Horn Gore is modelled.
  *      Lordly Trashcan "The Can's Tribulations" (stackable ATK buff, value hidden in a wiki Note)
  *      and "The Can's Creed" (weakness-implant / leave-on-break) are not modelled. Vagrant
  *      "Inspire" (friendly ATK +30% and act immediately) is not modelled (buff duration + the
  *      immediate-action primitive are treated as a later support batch). Automaton Spider "Timed
- *      Module" → "Self-Exploding Module" charge is not modelled (the release skill is absent from
+ *      Module" в†’ "Self-Exploding Module" charge is not modelled (the release skill is absent from
  *      the data); its "Chains of Destruction" killing-blow Fire burst IS modelled.
  *    - Batch 4: Elation "Punchline" talents ("Alloy Pommy" Circuit Malfunction, Mask-like drove) are
- *      a later Elation-support batch — not modelled. Entranced Ingenium: Obedient Dracolion
- *      "Lion's Roar" Weaken magnitude is absent from the data → 10% (the shared Weakness-Break
+ *      a later Elation-support batch вЂ” not modelled. Entranced Ingenium: Obedient Dracolion
+ *      "Lion's Roar" Weaken magnitude is absent from the data в†’ 10% (the shared Weakness-Break
  *      value) is used. Echo of Faded Dreams "Come In Incubo" (all DMG re-routed to Harmonious
- *      Choir) is a damage-redirect link → not modelled. Twig of Marple Leaf's two variant "Leaf
+ *      Choir) is a damage-redirect link в†’ not modelled. Twig of Marple Leaf's two variant "Leaf
  *      Hinging" ladders (250% vs 150% + Shock) collapse to the 250% strike. "The Honored" "Honors of
  *      the Red Queen" canon-buffs one named ally; the shared buff op can only reach the whole
  *      friendly side, so it buffs all allies. Ice Edge (Illusion) / Lance of
- *      the Eternal Freeze (Illusion) carry no multiplier in the data → authored (see Batch 17).
- *    - Batch 5: the death-rattle family's non-burst halves are deferred — Dreamjolt Troupe's Bubble
+ *      the Eternal Freeze (Illusion) carry no multiplier in the data в†’ authored (see Batch 17).
+ *    - Batch 5: the death-rattle family's non-burst halves are deferred вЂ” Dreamjolt Troupe's Bubble
  *      Hound "Hearty Revelry" DoT-taken stacks are not counted (only attacks drive `onHitTaken`), so
  *      the Libation Bleed stack count is capped at an authored 10; Furiae Philosopher "Just War"
- *      duration is absent from the data → 2 turns; Gnaw Sting "Horn Clash" Entanglement-stack
+ *      duration is absent from the data в†’ 2 turns; Gnaw Sting "Horn Clash" Entanglement-stack
  *      preference, Juvenile Sting "Meiotic Division" summon, Servant of Tides "Black Tide Fever" /
  *      "Respite By The Waters", Mirage Fizzle Kid "Mirage Rush" lock-on, "Speartip" "Soulfreed"
- *      state, Gnaw/Juvenile Sting stacking DMG-taken values are not modelled. Lesser Sting (Charge →
+ *      state, Gnaw/Juvenile Sting stacking DMG-taken values are not modelled. Lesser Sting (Charge в†’
  *      absent "Bursting Detonation"), Hallucinogenic Mermaid (value-less Ice burst + "Glacial
  *      Erosion"), Abundance/Destruction Lotus and Disciples of Sanctus Medicus: Internal Alchemist
  *      (SP/Energy ops + external-entity targets + conditional marks) are deferred.
  *    - Batch 6 (lotus family + SP primitive): adds the shared `sp {delta}` op (drains/restores the
  *      team Skill Point pool, clamped 0..max) and the `onTurnStart` passive hook. Abundance Lotus
- *      "Non-Living" (target Energy −5) and Destruction Lotus "Bloom"/"Repose"/"Black Prana's
+ *      "Non-Living" (target Energy в€’5) and Destruction Lotus "Bloom"/"Repose"/"Black Prana's
  *      Return"/"Safeguard" are not modelled; "Prana-Siphon" is modelled as an incoming-heal
  *      reduction (`inHeal`). Dreamjolt Troupe's Spring Loader's Effect-RES reduction is now modelled
  *      as an `effRes` debuff (closed 17-10-2026): `applyDebuff`/`effectResOf` (StatResolver) resolve
@@ -90,11 +90,11 @@ import type { Simulator } from '../simulator'
  *      Vengeance" (even split) / "Bitter Fracture" (on-ally-defeat), and Daythunder Raven "Heat It
  *      Up"/"Polarization" (temperature / Thunderclouds) are not modelled.
  *    - Batch 7 (Trotter family + flee primitive): the shared `fleeCountdown` passive (one count per
- *      OWN turn → `sim.flee`, a leave-battle that is NOT a kill) models the whole "Scared → Run →
+ *      OWN turn в†’ `sim.flee`, a leave-battle that is NOT a kill) models the whole "Scared в†’ Run в†’
  *      Escaped" ladder. The flavor talents are not modelled (they need team-reaction infra):
- *      Trotter of Abundance "C—Cure You" (own-HP-share heal of an attacked friendly), Trotter of
- *      Destruction "T—Taking Revenge" (AoE counter at 55% ATK per friendly unit attacked, max 5),
- *      Trotter of Preservation "P—Protect You" (team-wide damage-nullifying stacks at battle start),
+ *      Trotter of Abundance "CвЂ”Cure You" (own-HP-share heal of an attacked friendly), Trotter of
+ *      Destruction "TвЂ”Taking Revenge" (AoE counter at 55% ATK per friendly unit attacked, max 5),
+ *      Trotter of Preservation "PвЂ”Protect You" (team-wide damage-nullifying stacks at battle start),
  *      and the panic-turn "Toughness cannot be reduced + CC immune" hardening (the trotter flees on
  *      the Run state's turn anyway).
  *    - Batch 8 (Lock-On + self-cleanse + ally-target family): adds the shared `lockon` op (pin one
@@ -102,73 +102,73 @@ import type { Simulator } from '../simulator'
  *      via `addTargetOverride`) and the `dispelSelf` op ("Thermal Barrier"). Voidranger:
  *      Distorter "Detonated" (75% debuff marker) and Voidranger: Eliminator "Detonated (3 uses)" are
  *      modelled as inert marker debuffs (no described effect). Commerce Trotter SPD boost magnitude
- *      is absent from the raw data → authored 10% ×1 turn; Automaton Beetle "Barrier to ANOTHER
+ *      is absent from the raw data в†’ authored 10% Г—1 turn; Automaton Beetle "Barrier to ANOTHER
  *      friendly" is approximated as a shield on the whole friendly side (the shared `shield` op has
- *      no single-friendly recipient); Furiae Archer has no multiplier in the data → 100%/round stand-in
-*      and the "hit more than once → +200% ATK" and "armor 0 → next Weeping Arrow uses 1 round" branches
+ *      no single-friendly recipient); Furiae Archer has no multiplier in the data в†’ 100%/round stand-in
+*      and the "hit more than once в†’ +200% ATK" and "armor 0 в†’ next Weeping Arrow uses 1 round" branches
 *      are not modelled.
 *    - Batch 9 (state/telegraph + death-shield family): Mara-Struck Warden "Maddening" starts the
 *      battle Maddened (infinite marker buff gating the Sever-only rotation); the Chop (200%) mode
 *      that returns after a dispel is not modelled (the revert needs a buff-removal hook). The
 *      Corrosion conversions ("Fated End" on Black Tide's Decrepit Bow and Tide-Eroded Blade) are
-*      not modelled. SD Civilian Mechatron "Boosting Strength" → "Windmill Defacer" is modelled as
-*      the §55 cast telegraph; "IFF Systems Malfunction" (act immediately after being attacked) and
+*      not modelled. SD Civilian Mechatron "Boosting Strength" в†’ "Windmill Defacer" is modelled as
+*      the В§55 cast telegraph; "IFF Systems Malfunction" (act immediately after being attacked) and
 *      the Punchline granted to the target team are not modelled. Comediologist "Tragic Core"
-*      (death-rattle shield for all allies) has no magnitude in the data → authored 50% Max HP;
+*      (death-rattle shield for all allies) has no magnitude in the data в†’ authored 50% Max HP;
  *      "Comedian Ensemble" (shared action order) is not modelled.
  *    - Batch 10 (Dreamjolt Troupe channel/kill-reward family): Fortune Seller "Dreamjolt Prizepool"
- *      is modelled via the §54 killing-blow type (Basic/DoT → +2 SP; Skill/FUA → +20 team Energy;
- *      Ultimate → +20 Energy and +2 SP); the reward numbers are authored (the data gives the type
+ *      is modelled via the В§54 killing-blow type (Basic/DoT в†’ +2 SP; Skill/FUA в†’ +20 team Energy;
+ *      Ultimate в†’ +20 Energy and +2 SP); the reward numbers are authored (the data gives the type
  *      table, not the magnitudes). Mr. Domescreen and Ternary Assimilation Unit run an explicit
- *      2-channel state machine (Surprise/Fright marker buffs) keyed by the new §54 `require` AI gate;
+ *      2-channel state machine (Surprise/Fright marker buffs) keyed by the new В§54 `require` AI gate;
  *      "Channel Crossover" (counter-switch when attacked) is approximated as a plain flip on any
- *      incoming hit — the "switch to the opposite of the attacker's expectation" branch is not
+ *      incoming hit вЂ” the "switch to the opposite of the attacker's expectation" branch is not
  *      modelled. Ternary spawns in the Fright channel (its kit has no Surprise ability; the extra
  *      Channel Switch step is a recorded deviation). Abundance Sprite: Wooden Lupus "Wolf Predation"
  *      = Lightning strike + Shock; "Rallying Howl" (summon a Shadow Jackhyache) is not modelled
  *      (enemy-side summon unsupported) and the Aether Spirit "Wolf Consumption" DoT-accelerate
  *      variant is deferred.
- *    - Batch 12 (Safeguard family — mob): adds the §57 `onBreak` enemy passive hook (fired from
+ *    - Batch 12 (Safeguard family вЂ” mob): adds the В§57 `onBreak` enemy passive hook (fired from
  *      `BreakResolver.fullBreak` after the Weakness-Break transition) and the shared `safeguard(...)`
- *      helper — while NOT Weakness-Broken the unit takes −R DMG (a `mitigation` buff), and on the
+ *      helper вЂ” while NOT Weakness-Broken the unit takes в€’R DMG (a `mitigation` buff), and on the
  *      break it is action-delayed and thereafter takes +V DMG (a `vulnAll` buff). Carriers:
  *      Planeshred Claws (Blast Wind 300%), Nebula Devourer (AoE Wind 240%), Worldpurge Tail (AoE Wind
  *      240%) and Memory Zone Meme "Heartbreaker" (single Physical 300%). Deviation: the Wind trio's
- *      raw text omits the R/D/V numbers → the authored defaults 60%/75%/50% (the values Memory Zone
+ *      raw text omits the R/D/V numbers в†’ the authored defaults 60%/75%/50% (the values Memory Zone
  *      Meme "Heartbreaker" states) are used. Memory Zone Meme "Shell of Faded Rage" (same Safeguard,
  *      plus an "Obscure Blaze" stack accumulator and an AoE) is deferred to a later batch.
- *    - Batch 14 (Wolftrooper pack — Moon Rage / Bloodlust): adds the shared `moonRage(...)` passive.
+ *    - Batch 14 (Wolftrooper pack вЂ” Moon Rage / Bloodlust): adds the shared `moonRage(...)` passive.
  *      "Lupine Maw" is one shared Bloodlust counter across every "Moon Rage-capable" ally (each
  *      capable ally's turn adds a stack to the whole pack); at 6 the pack enters Moon Rage (SPD up),
  *      a countdown later dispels it pack-wide, and a unit's own Weakness Break also clears its Rage.
  *      Carriers: Eclipse Wolftrooper (Gnaw 280% Physical; +self-heal 40% Max HP while raging) and
  *      Sableclaw Wolftrooper (Massacre Blast 180%; guaranteed Bleed while raging). Deviation: the
- *      Moon Rage SPD value and the countdown length are absent from the data → +20% / 2 own turns;
+ *      Moon Rage SPD value and the countdown length are absent from the data в†’ +20% / 2 own turns;
  *      the Action-Order countdown entity is approximated by a per-unit timer, and Bloodlust is fed
  *      only by capable allies' turns (non-capable allies' attacks do not count).
- *    - Batch 15 (diverse reuse): Dreamjolt Troupe's Winder Goon (Charge → advance every OTHER ally
+ *    - Batch 15 (diverse reuse): Dreamjolt Troupe's Winder Goon (Charge в†’ advance every OTHER ally
  *      100% + single 250%), Wraith Warden (single 250% + 35% Reverberation marker), Hallucinogenic
  *      Mermaid (AoE Ice 100% + Ice death-rattle that also inflicts Glacial Erosion), and Furiae
  *      Troupe (Blast Imaginary 300%/200% + War Song marker + the shared `warArmor` Polis Protector).
  *      New primitive: `advance {to:'alliesOther'}` (allies except the actor).
- *    - Batch 16: The Long Arms of Sorrow (single/Blast Quantum rotation), Lesser Sting (charge →
+ *    - Batch 16: The Long Arms of Sorrow (single/Blast Quantum rotation), Lesser Sting (charge в†’
  *      Wind strike + all-allies death-rattle), Ichor Memosprite: Canine (Imaginary 260% + spawn /
  *      adjacency "Hemotort Stain" marker). The elite Memory Zone Meme "Shell of Faded Rage"
  *      (Safeguard + Obscure Blaze rotation) lives in `profiles.ts`.
  *    - Batch 17 (Illusion variants + support/redirect/death-state markers): adds the shared
  *      `buff { to:'allyRandom' }` recipient (one random living ally). Carriers: Ice Edge (Illusion)
  *      1/2 and Lance of the Eternal Freeze (Illusion) 1/2 (AoE Ice, multiplier authored to match their
- *      non-Illusion counterparts), Meteoric Eagle (single Wind 200% + a Stormride marker on one ally —
+ *      non-Illusion counterparts), Meteoric Eagle (single Wind 200% + a Stormride marker on one ally вЂ”
  *      the end-of-turn extra action is not modelled), Ichor Memosprite: Pheasant (single Imaginary 280%
- *      + a side-wide "Hemotort Resonance" marker — the reactive follow-up attack is not modelled),
- *      Security Doggo (single Physical 250% + a Fealty marker on one ally — the DMG-redirect is not
+ *      + a side-wide "Hemotort Resonance" marker вЂ” the reactive follow-up attack is not modelled),
+ *      Security Doggo (single Physical 250% + a Fealty marker on one ally вЂ” the DMG-redirect is not
  *      modelled), and Magical Girl Troupe (single Lightning 280% + the Rainy/Sunny death-states; the
  *      Elation switch is not modelled so it always dies Rainy and runs the 5-bounce + Shock death-rattle,
  *      Shock chance authored 100% from "high chance").
  *    - Batch 18 (arena/Khaslana adds + elemental status + support markers): adds the `oneOf` effect
  *      (seeded random pick of one sub-effect) and the `alliesOther` recipient. Carriers: Shadow of
- *      "Hatred" (AoE Physical, "minor" → 150%; the Khaslana HP-loss-on-create is not modelled), Twig of
- *      Wintry Wind (single Wind 200% + Wind Shear 50%/2t + an "Outrage" marker — the Outrage control is
+ *      "Hatred" (AoE Physical, "minor" в†’ 150%; the Khaslana HP-loss-on-create is not modelled), Twig of
+ *      Wintry Wind (single Wind 200% + Wind Shear 50%/2t + an "Outrage" marker вЂ” the Outrage control is
  *      not modelled, duration authored 2t), Furbo Journalist (single Imaginary 200%; "Ugly Close-Up"
  *      Punchline is not modelled), Illwish Lotus (Wicked Grin `dmgAll` +10%/stack max 10 to one ally,
  *      magnitude authored; recipient approximated as a random ally; "Fatal Mockery" not modelled),
@@ -177,22 +177,22 @@ import type { Simulator } from '../simulator'
  *      Memory Zone Meme "Insatiable Vanity" (Deception's Crown marker on one ally, dispelled on the
  *      unit's death; the possession effects are not modelled), and the skill-less Dried Lacrimal Bone /
  *      Languid Ethmoid Bone (authored default single Physical 150%).
- *    - Batch 19 (state/resource supports, sub-field ports, summon adds): no new primitives — reuse of
+ *    - Batch 19 (state/resource supports, sub-field ports, summon adds): no new primitives вЂ” reuse of
  *      `require`, `cast`, `control`, `guard`-style `controlImmune`, `dispelSelf`, `buff.to`. Carriers:
  *      Black Tide Council (Lurking self-marker + Physical 250% + a `require`-gated Physical 450% that
  *      dispels Lurking; the "cannot be primary target" stealth and "Flawed" are not modelled),
- *      Auxiliary Robot Arm Unit (Restrain ≈ `control` Imprisonment + Physical 50% + a 50% hit + a
- *      charge telegraph; the %Target-Max-HP DMG is authored as ATK 50%, and the Overload→Controlled
+ *      Auxiliary Robot Arm Unit (Restrain в‰€ `control` Imprisonment + Physical 50% + a 50% hit + a
+ *      charge telegraph; the %Target-Max-HP DMG is authored as ATK 50%, and the Overloadв†’Controlled
  *      Blasting and Restrain-cleanse are not modelled), "The Shield" (self Shield 15% Max HP + a Barrier
  *      on one ally; the killing-blow Barrier and Soulfreed branch are not modelled),
  *      Long-Shattered Vessel (Blast 50%/25% + AoE 50%, CC-resist via onSpawn `controlImmune`; the
  *      Corrosion / Flame-Reaver summon interactions are not modelled), Twig of Lavish Fruits (Crude /
- *      Mellow Fruits charge → a stackable marker; the Energy feed to the Ebon Deer is not modelled),
- *      Shoot of Hundred Eyes / Twig of Hundred Eyes (skill-less → authored single Physical 150%),
+ *      Mellow Fruits charge в†’ a stackable marker; the Energy feed to the Ebon Deer is not modelled),
+ *      Shoot of Hundred Eyes / Twig of Hundred Eyes (skill-less в†’ authored single Physical 150%),
  *      Output Port 1 (Ally Gratuity `resPenAll` +5%/stack max 4 to its own allies; the "Ally
  *      Popularity" sub-field trigger is not modelled), Output Port 2 (Bleeding Followers modelled as a
- *      −10% DMG-dealt debuff on one target; the Enemy Gratuity removal is not modelled).
- *    - Batch 20 (final ordinary mobs — Talent-only / special-state residuals): "All or Nothing"
+ *      в€’10% DMG-dealt debuff on one target; the Enemy Gratuity removal is not modelled).
+ *    - Batch 20 (final ordinary mobs вЂ” Talent-only / special-state residuals): "All or Nothing"
  *      (self `mitigation` 1.0 immune-to-DMG; the Gamble / random roll and "Bet" are not modelled),
  *      "All or Nothing: Double Fortune" (`fleeCountdown(1)`; "Double Bet" not modelled), "Spirithief"
  *      Bartholos (self `mitigation` 0.90 + brainteaser marker + onKilled +20% DMG to the player team;
@@ -206,20 +206,20 @@ import type { Simulator } from '../simulator'
  *      are not modelled), and The Conquered (no-op turn + shared `warArmor`; the Glory-stack depletion
  *      and killing-blow branch are not modelled). */
 
-/** a panic turn that deals nothing — the trotter "acts" by spooking instead of attacking */
+/** a panic turn that deals nothing вЂ” the trotter "acts" by spooking instead of attacking */
 const trotterPanic = (id: string, name: string): EnemyAbilityDefinition => ({ id, name, targetRule: 'self', effects: [] })
 
 /** the two Mr. Domescreen / Ternary channel marker-buff ids */
 const CH_SURPRISE = 'domescreen_surprise_channel'
 const CH_FRIGHT = 'domescreen_fright_channel'
 
-/** §54 Banacademic Office channel marker-buff ids — shared by the three advisor mobs (`mob-profiles`)
+/** В§54 Banacademic Office channel marker-buff ids вЂ” shared by the three advisor mobs (`mob-profiles`)
  *  AND the Charmony BananAdvisor elite (`profiles.ts`), which is why they are exported. */
 export const BANACADEMIC_CLASSROOM = 'banacademic_classroom'
 export const BANACADEMIC_OFFCLASS = 'banacademic_offclass'
 
-/** §54 "Disrupt Banasyllabus": a Banacademic Office unit switches Classroom → Off-Class when it is
- *  attacked (the Classroom → Off reaction; the Off → Classroom return is the explicit "Change
+/** В§54 "Disrupt Banasyllabus": a Banacademic Office unit switches Classroom в†’ Off-Class when it is
+ *  attacked (the Classroom в†’ Off reaction; the Off в†’ Classroom return is the explicit "Change
  *  Banasyllabus" ability). Shared by all four advisor profiles. */
 export function banacademicDisrupt(sim: SimApi, self: Unit): void {
   if (!self.buffs.some(b => b.id === BANACADEMIC_CLASSROOM)) return
@@ -228,8 +228,10 @@ export function banacademicDisrupt(sim: SimApi, self: Unit): void {
   sim.log(`${self.name}'s Disrupt Banasyllabus - switches to the Off-Class Channel`)
 }
 
-/** §57 War Song marker (Furiae Troupe "Praise Nikador"), shared by the profile's onSpawn and skill. */
+/** В§57 War Song marker (Furiae Troupe "Praise Nikador"), shared by the profile's onSpawn and skill. */
 const FURIAE_WARSONG = 'furiae_warsong'
+
+export const ARM_OVERLOAD = 'arm_overload'
 
 export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // ---- Physical single-attack family (Solwarn/Jarilo-VI) -----------------------------------
@@ -294,8 +296,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     ],
     ai: new PatternAI(['mara_tailwind']),
-    // Rejuvenate: on a killing blow, restore 50% Max HP instead of dying — once per battle. The
-    // §57 onKilled hook revives the unit, so Lifecycle.kill sees it survive and grants no kill
+    // Rejuvenate: on a killing blow, restore 50% Max HP instead of dying вЂ” once per battle. The
+    // В§57 onKilled hook revives the unit, so Lifecycle.kill sees it survive and grants no kill
     // credit (the flag lives in the per-battle runtime bag, which survives the death/revive).
     passive: {
       onKilled(sim, self) {
@@ -363,11 +365,18 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         id: 'dawn_visit', name: "Fallen Star's Visit", targetRule: 'single',
         effects: [
           { op: 'attack', mult: 3.15, elem: 'Quantum' },
-          { op: 'control', kind: 'Entanglement', chance: 0.30, turns: 1 },
+          { op: 'control', kind: 'Entanglement', chance: 0.30, turns: 1, mult: 0.5, delayPct: 0.30 },
+        ],
+      },
+      {
+        id: 'dawn_dark', name: 'When the Dawn Is Dark', targetRule: 'single',
+        effects: [
+          { op: 'attack', mult: 1.6, hits: 2, elem: 'Quantum' },
+          { op: 'control', kind: 'Entanglement', chance: 0.50, turns: 1, mult: 0.5, delayPct: 0.30 },
         ],
       },
     ],
-    ai: new PatternAI(['dawn_hammer', 'dawn_visit']),
+    ai: new PatternAI(['dawn_hammer', 'dawn_visit', 'dawn_dark']),
   },
   "Disaster's Right Hand": {
     abilities: [
@@ -419,6 +428,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'grunt_security', name: 'Appeal', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 2.0, elem: 'Physical' }] },
     ],
     ai: new PatternAI(['grunt_security']),
+    // Performance Boost: gains 1 Performance Point after unleashing an attack.
+    passive: {
+      onAfterAttack(sim, self) {
+        sim.addBuff(self, { id: 'grunt_points', name: 'Performance Boost', mods: [], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+      },
+    },
   },
 
   // ---- War Armor carrier (Polis Protector) -------------------------------------------------
@@ -436,7 +451,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: warArmor({ stacks: 3, dmgReduction: 0.10, shatterPct: 0.30, brokenPct: 0.10, delayPct: 0.30, energyPct: 0.06 }),
   },
 
-  // ---- Batch 2 — element-specific strikers (plain single attack / delay / single DoT) --------
+  // ---- Batch 2 вЂ” element-specific strikers (plain single attack / delay / single DoT) --------
   Antibaryon: {
     abilities: [{ id: 'antibaryon_obliterate', name: 'Obliterate', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Imaginary' }] }],
     ai: new PatternAI(['antibaryon_obliterate']),
@@ -486,7 +501,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['jackhyena_wolfpredation']),
   },
 
-  // ---- Batch 2 — Assistant Graffiti trio (single attack + element-tied debuff/DoT) ----------
+  // ---- Batch 2 вЂ” Assistant Graffiti trio (single attack + element-tied debuff/DoT) ----------
   'Assistant Graffiti: Slacker': {
     abilities: [
       {
@@ -524,7 +539,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['graffiti_demander_work']),
   },
 
-  // ---- Batch 2 — AoE debuffer --------------------------------------------------------------
+  // ---- Batch 2 вЂ” AoE debuffer --------------------------------------------------------------
   'Entranced Ingenium: Illumination Dragonfish': {
     abilities: [
       {
@@ -537,7 +552,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['dragonfish_luminosity']),
     // Candle Flame: on a killing blow, deal Fire DMG (40% of this unit's Max HP, 10 Toughness) and
-    // a 30% DEF-down (2 turns) to ALL friendly units — the enemy side's own team (§57 onKilled).
+    // a 30% DEF-down (2 turns) to ALL friendly units вЂ” the enemy side's own team (В§57 onKilled).
     passive: {
       onKilled(sim, self) {
         const logger = (sim as unknown as Simulator).logger
@@ -567,7 +582,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
 
-  // ---- Batch 2 — state-rotation striker ----------------------------------------------------
+  // ---- Batch 2 вЂ” state-rotation striker ----------------------------------------------------
   // Canon "Unyielding, Relentless" alternates "What Descends From On High?" (150%) with
   // "Justice! Justice! Justice!" (200%) once in the "Execute Justice" state; modelled as the
   // observable 2-step damage rotation (the state flag itself is a recorded deviation).
@@ -579,17 +594,23 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['astropolis_descends', 'astropolis_justice']),
   },
 
-  // ---- Batch 2 — plain Physical strikers ---------------------------------------------------
+  // ---- Batch 2 вЂ” plain Physical strikers ---------------------------------------------------
   'Grunt: Field Personnel': {
     abilities: [{ id: 'grunt_field_clockin', name: 'Clock In', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] }],
     ai: new PatternAI(['grunt_field_clockin']),
+    // Performance Boost: gains 1 Performance Point after unleashing an attack.
+    passive: {
+      onAfterAttack(sim, self) {
+        sim.addBuff(self, { id: 'grunt_points', name: 'Performance Boost', mods: [], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+      },
+    },
   },
   'Aggressive Reading Material': {
     abilities: [{ id: 'reading_readordie', name: 'Read Or Die!', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }] }],
     ai: new PatternAI(['reading_readordie']),
   },
 
-  // ---- Batch 3 — on-killing-blow (death-rattle) family --------------------------------------
+  // ---- Batch 3 вЂ” on-killing-blow (death-rattle) family --------------------------------------
   'Automaton Spider': {
     abilities: [
       { id: 'spider_ram', name: 'Ram', targetRule: 'single', require: { noBuff: 'spider_timed' }, effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
@@ -614,15 +635,21 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Abundance Sprite: Golden Hound': {
     abilities: [{ id: 'goldenhound_horngore', name: 'Horn Gore', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Wind' }] }],
     ai: new PatternAI(['goldenhound_horngore']),
+    // Rebound Roar: on a killing blow, advances the friendly units adjacent to itself.
+    passive: {
+      onKilled(sim, self) {
+        for (const u of adjacentFriendlyUnits(sim, self)) if (!u.dead) sim.advance(u, 0.20)
+      },
+    },
   },
 
-  // ---- Batch 3 — support healer -------------------------------------------------------------
+  // ---- Batch 3 вЂ” support healer -------------------------------------------------------------
   'Twig of Glorious Blooms': {
     abilities: [{ id: 'twigblooms_lastspring', name: 'Last Spring', targetRule: 'self', effects: [{ op: 'heal', frac: 0.25, of: 'actor', to: 'allies' }] }],
     ai: new PatternAI(['twigblooms_lastspring']),
   },
 
-  // ---- Batch 3 — plain Physical strikers ----------------------------------------------------
+  // ---- Batch 3 вЂ” plain Physical strikers ----------------------------------------------------
   // Lordly Trashcan "The Can's Tribulations" (stackable self-ATK buff, value in a wiki Note) and
   // "The Can's Creed" (weakness-implant / leave-on-break) are deviations; the single-target hit is
   // the observable attack.
@@ -630,14 +657,20 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'trashcan_trials', name: "The Can's Trials", targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Physical' }] }],
     ai: new PatternAI(['trashcan_trials']),
   },
-  // Vagrant "Inspire" (friendly ATK +30% + act immediately) is a deviation; Shovel Attack is the
-  // observable attack.
+  // Vagrant (mob, Physical): Shovel Attack single 250%; Inspire raises a friendly unit's ATK by
+  // 30% and makes it act immediately (real Extra Action).
   Vagrant: {
-    abilities: [{ id: 'vagrant_shovel', name: 'Shovel Attack', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }] }],
-    ai: new PatternAI(['vagrant_shovel']),
+    abilities: [
+      { id: 'vagrant_shovel', name: 'Shovel Attack', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Physical' }] },
+      { id: 'vagrant_inspire', name: 'Inspire', targetRule: 'self', effects: [
+        { op: 'buff', to: 'alliesOther', buff: { id: 'vagrant_inspire', name: 'Inspire', mods: [{ stat: 'atkPct', value: 0.30 }], turns: 2 } },
+        { op: 'extraAction', to: 'allyRandomOther' },
+      ] },
+    ],
+    ai: new PatternAI(['vagrant_inspire', 'vagrant_shovel']),
   },
 
-  // ---- Batch 4 — single strike + elemental stat debuff / DoT --------------------------------
+  // ---- Batch 4 вЂ” single strike + elemental stat debuff / DoT --------------------------------
   'Entranced Ingenium: Golden Cloud Toad': {
     abilities: [
       {
@@ -650,7 +683,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['goldentoad_densefog']),
   },
-  // "Lion's Roar" (200%) applies Weaken (2 Turns); the raw data omits the magnitude → 10%.
+  // "Lion's Roar" (200%) applies Weaken (2 Turns); the raw data omits the magnitude в†’ 10%.
   'Entranced Ingenium: Obedient Dracolion': {
     abilities: [
       {
@@ -676,7 +709,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['birdskull_dance']),
   },
-  // "Dirt Water Slinging" (Impair, 200%) + DEF −50% (2 Turns); "Housecleaning" is the plain strike.
+  // "Dirt Water Slinging" (Impair, 200%) + DEF в€’50% (2 Turns); "Housecleaning" is the plain strike.
   '"Alloy Pommy"': {
     abilities: [
       { id: 'pommy_housecleaning', name: 'Housecleaning', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }] },
@@ -691,7 +724,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['pommy_housecleaning', 'pommy_dirtwater']),
   },
 
-  // ---- Batch 4 — single strike + action delay -----------------------------------------------
+  // ---- Batch 4 вЂ” single strike + action delay -----------------------------------------------
   'Echo of Faded Dreams': {
     abilities: [
       {
@@ -717,7 +750,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['allseer_glare']),
   },
 
-  // ---- Batch 4 — bounce ----------------------------------------------------------------------
+  // ---- Batch 4 вЂ” bounce ----------------------------------------------------------------------
   'Disciples of Sanctus Medicus: Ballistarius': {
     abilities: [
       { id: 'ballistarius_crossbow', name: 'Mounted Crossbow', targetRule: 'single', effects: [{ op: 'bounce', mult: 1.0, hits: 6, elem: 'Lightning' }] },
@@ -725,7 +758,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['ballistarius_crossbow']),
   },
 
-  // ---- Batch 4 — elemental AoE strikers ------------------------------------------------------
+  // ---- Batch 4 вЂ” elemental AoE strikers ------------------------------------------------------
   'Ice Edge (1)': {
     abilities: [{ id: 'iceedge1_icywind', name: 'Icy Wind', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Ice' }] }],
     ai: new PatternAI(['iceedge1_icywind']),
@@ -743,9 +776,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['lance2_eternalfreeze']),
   },
 
-  // ---- Batch 4 — buffer + killing-blow support -----------------------------------------------
+  // ---- Batch 4 вЂ” buffer + killing-blow support -----------------------------------------------
   // "Iridescent Beam" (250%) + "Focused Charge" (friendly ATK +30%, 2 Turns). On a killing blow the
-  // enemy team's Energy is regenerated (15) for the targets (the player team) — §57 onKilled.
+  // enemy team's Energy is regenerated (15) for the targets (the player team) вЂ” В§57 onKilled.
   'Mask of No Thought': {
     abilities: [
       { id: 'mask_beam', name: 'Iridescent Beam', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Imaginary' }] },
@@ -759,7 +792,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // "Honors of the Red Queen" (friendly DMG +12%, 3 Turns). On a killing blow the attacker is
-  // granted DMG +20% (3 Turns) — §57 onKilled. Canon names a single ally; the shared buff op covers
+  // granted DMG +20% (3 Turns) вЂ” В§57 onKilled. Canon names a single ally; the shared buff op covers
   // the whole friendly side.
   '"The Honored"': {
     abilities: [
@@ -774,7 +807,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
 
-  // ---- Batch 4 — buffer + counter ------------------------------------------------------------
+  // ---- Batch 4 вЂ” buffer + counter ------------------------------------------------------------
   // "Engender" (friendly ATK +20%, 2 Turns) + "Retaliation" (enters Counter: a Lightning "Leaf
   // Hinging" strike, 250%). The two variant Leaf Hinging ladders collapse to the 250% strike.
   'Twig of Marple Leaf': {
@@ -788,7 +821,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['marple_engender', 'marple_retaliation']),
   },
 
-  // ---- Batch 5 — death-rattle family (onKilled) ----------------------------------------------
+  // ---- Batch 5 вЂ” death-rattle family (onKilled) ----------------------------------------------
   // "Drink Invite" single Physical 250%. "Hearty Revelry" grants a SoulGlad Revel stack (+50% DMG
   // dealt) on every attack taken; "Libation of Sweetness" on a killing blow hits adjacent friendly
   // units (Physical 1% Max HP + 10 Toughness), grants +30% SPD (2 Turns) and a Bleed (2.5% Target
@@ -815,7 +848,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // "War, Father of All" single Physical 300%; "Just War" buffs one friendly unit (SPD +30%, DMG
-  // +30% — duration absent from the data → 2 Turns; canon names one ally, the buff op covers the
+  // +30% вЂ” duration absent from the data в†’ 2 Turns; canon names one ally, the buff op covers the
   // side). War Armor as Furiae Warrior; "Proselytize" on a killing blow grants the attacker SPD
   // +30% and DMG +30% (2 Turns).
   'Furiae Philosopher': {
@@ -900,7 +933,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // "So Cometh Beauty's Knight" AoE Physical 240%; "Amor of Destined Death" on a killing blow hits
   // all friendly units (Physical 60% Max HP + 10 Toughness). The "Soulfreed" state (boosted values,
-  // variant ladders 60/40/20% Max HP) is not modelled — the base 60% variant is used.
+  // variant ladders 60/40/20% Max HP) is not modelled вЂ” the base 60% variant is used.
   '"Speartip"': {
     abilities: [{ id: 'speartip_knight', name: "So Cometh Beauty's Knight", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Physical' }] }],
     ai: new PatternAI(['speartip_knight']),
@@ -911,10 +944,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
 
-  // ---- Batch 6 — lotus family + shared `sp` op ------------------------------------------------
+  // ---- Batch 6 вЂ” lotus family + shared `sp` op ------------------------------------------------
   // "Samsara" reduces the team Skill Point pool by 1 (shared `sp` op). "Mend" heals 50% Max HP at
   // the start of each turn (`onTurnStart`). "Moksha" on a killing blow restores 3 Skill Points;
-  // "Non-Destructing" regenerates 10 Energy for the player team. "Non-Living" (target Energy −5) is
+  // "Non-Destructing" regenerates 10 Energy for the player team. "Non-Living" (target Energy в€’5) is
   // not modelled.
   'Abundance Lotus': {
     abilities: [{ id: 'lotus_samsara', name: 'Samsara', targetRule: 'self', effects: [{ op: 'sp', delta: -1 }] }],
@@ -928,7 +961,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // "Black Prana's Snare": 100% base chance to inflict Prana-Siphon (Recoverable HP Reduction 40%,
-  // 2 Turns) — modelled as an incoming-heal reduction. "Bloom"/"Repose"/"Black Prana's Return"/
+  // 2 Turns) вЂ” modelled as an incoming-heal reduction. "Bloom"/"Repose"/"Black Prana's Return"/
   // "Safeguard" are not modelled.
   'Destruction Lotus': {
     abilities: [{
@@ -955,7 +988,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // the mark, then removes it.
   'Disciples of Sanctus Medicus: Internal Alchemist': {
     abilities: [
-      // mark is a special enemy mechanic (gates Core Rupture) — unremovable so a cleanse cannot disable it
+      // mark is a special enemy mechanic (gates Core Rupture) вЂ” unremovable so a cleanse cannot disable it
       { id: 'alchemist_seed', name: 'Seeding Core', targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'spur_thunderwoe', name: 'Spur of Thunderwoe', mods: [], turns: Infinity, unremovable: true } }] },
       { id: 'alchemist_reign', name: 'Thundering Reign', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Lightning' }] },
     ],
@@ -984,47 +1017,47 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
 
   // ---- Batch 7: flee countdown-entity family (Treasure Trotters) ---------------------------
-  // Trotter identity is the panic timer, not combat: "S—S—S—Scared" (flee in 2 turns) →
-  // "Run... Run!" (panic, flee in 1) → "Phew... Escaped" (flees). Shared `fleeCountdown` passive
+  // Trotter identity is the panic timer, not combat: "SвЂ”SвЂ”SвЂ”Scared" (flee in 2 turns) в†’
+  // "Run... Run!" (panic, flee in 1) в†’ "Phew... Escaped" (flees). Shared `fleeCountdown` passive
   // decrements one count per OWN turn and calls the new `sim.flee` (a leave-battle that is NOT a
-  // kill — no DEATH, no killer energy, no death-rattle). A Frozen trotter skips its turn before
-  // `onTurnStart` runs, so its timer stalls — freezing genuinely stops the escape.
-  // Flavor talents need team-reaction infra and are NOT modelled: Trotter of Abundance "C—Cure You"
-  // (consume own HP to heal an attacked friendly), Trotter of Destruction "T—Taking Revenge" (AoE
-  // 55% ATK counter per friendly unit attacked, max 5), Trotter of Preservation "P—Protect You"
+  // kill вЂ” no DEATH, no killer energy, no death-rattle). A Frozen trotter skips its turn before
+  // `onTurnStart` runs, so its timer stalls вЂ” freezing genuinely stops the escape.
+  // Flavor talents need team-reaction infra and are NOT modelled: Trotter of Abundance "CвЂ”Cure You"
+  // (consume own HP to heal an attacked friendly), Trotter of Destruction "TвЂ”Taking Revenge" (AoE
+  // 55% ATK counter per friendly unit attacked, max 5), Trotter of Preservation "PвЂ”Protect You"
   // (team-wide damage-nullifying stacks on battle start). Deviation: the panic-turn "Toughness
-  // cannot be reduced + CC immune" hardening is dropped — the trotter flees on that very turn.
+  // cannot be reduced + CC immune" hardening is dropped вЂ” the trotter flees on that very turn.
   'Sequence Trotter': {
-    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: fleeCountdown(2),
   },
   'Trot Tri': {
-    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: fleeCountdown(2),
   },
   'Warp Trotter': {
-    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: fleeCountdown(2),
   },
   'Trotter of Abundance': {
-    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: fleeCountdown(2),
   },
   'Trotter of Destruction': {
-    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: fleeCountdown(2),
   },
   'Trotter of Preservation': {
-    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: fleeCountdown(2),
   },
-  // enters battle already panicking (Run... Run! state) — flees on its first own turn
+  // enters battle already panicking (Run... Run! state) вЂ” flees on its first own turn
   'Trot Deuce': {
     abilities: [trotterPanic('trotter_run', 'Run... Run!')],
     ai: new PatternAI(['trotter_run']),
@@ -1039,8 +1072,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // ---- Batch 8: Lock-On + self-cleanse + ally-target family -----------------------------------
   // "Nihility's Command" (Lock On) pins a random character as the forced single-target of every
   // living enemy via `addTargetOverride` and marks it with a vulnerability debuff (`enemy_lockon`).
-  // "Shadowless Void Strike" is a plain Quantum single — on a locked battle field the resolver sends
-  // it straight at the pinned unit (§62 forced level beats weighted-aggro).
+  // "Shadowless Void Strike" is a plain Quantum single вЂ” on a locked battle field the resolver sends
+  // it straight at the pinned unit (В§62 forced level beats weighted-aggro).
   'Voidranger: Distorter': {
     abilities: [
       { id: 'distorter_lock', name: "Nihility's Command", targetRule: 'random', effects: [{ op: 'lockon', vuln: 0.1, turns: 4 }] },
@@ -1048,7 +1081,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['distorter_lock', 'distorter_strike']),
   },
-  // "Void Cannon" imag 400% + 75% Detonated (3 uses, inert marker — no described effect) and then
+  // "Void Cannon" imag 400% + 75% Detonated (3 uses, inert marker вЂ” no described effect) and then
   // the unit becomes Overloaded (self buff until cleansed). "Thermal Barrier" strips it via the
   // shared `dispelSelf` op. Rotation: cannon twice, then the cleanse.
   'Voidranger: Eliminator': {
@@ -1076,9 +1109,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['beetle_forcefield']),
   },
-  // Commerce Trotter: talent-only (no attack skill in raw data → authored basic strike stands in for
+  // Commerce Trotter: talent-only (no attack skill in raw data в†’ authored basic strike stands in for
   // the enemy default). "Entrepreneurial Spirit": every time the unit is attacked, a random OTHER
-  // friendly unit's SPD rises (magnitude not in data → authored +10% × 1 turn, deviation).
+  // friendly unit's SPD rises (magnitude not in data в†’ authored +10% Г— 1 turn, deviation).
   'Commerce Trotter': {
     abilities: [{ id: 'commerce_basic', name: 'Jostle', targetRule: 'single', effects: [{ op: 'attack', mult: 1.0, elem: 'Physical' }] }],
     ai: new PatternAI(['commerce_basic']),
@@ -1087,7 +1120,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         const friends = sim.units().filter(u => u.side === self.side && !u.dead && u.id !== self.id)
         if (!friends.length) return
         sim.addBuff(sim.rngPick(friends), { id: 'commerce_spd', name: 'Entrepreneurial Spirit', mods: [{ stat: 'spdPct', value: 0.1 }], turns: 1, sourceId: self.id })
-        sim.log(`◆ ${self.name} boosts a friendly unit's SPD (Entrepreneurial Spirit)`)
+        sim.log(`в—† ${self.name} boosts a friendly unit's SPD (Entrepreneurial Spirit)`)
       },
     },
   },
@@ -1104,14 +1137,14 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // ---- Batch 9: state-gated rotation + telegraph charge + death-shield family ------------------
   // "Maddening" starts the battle Maddened (infinite, dispellable marker buff) and, while Maddened,
   // the warden uses only "Sawing Evil: Sever". The Chop (200%) mode that returns after a dispel is
-  // not modelled (buff-removal hook missing) — the Maddened state is permanent here.
+  // not modelled (buff-removal hook missing) вЂ” the Maddened state is permanent here.
   'Mara-Struck Warden': {
     abilities: [{ id: 'warden_sever', name: 'Sawing Evil: Sever', targetRule: 'single', effects: [{ op: 'attack', mult: 4.4, elem: 'Wind' }] }],
     ai: new PatternAI(['warden_sever']),
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'mara_maddening', name: 'Maddening', mods: [], turns: Infinity, sourceId: self.id })
-        sim.log(`${self.name} enters the Maddened state — will use Sawing Evil: Sever`)
+        sim.log(`${self.name} enters the Maddened state вЂ” will use Sawing Evil: Sever`)
       },
     },
   },
@@ -1125,7 +1158,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'blade_destruction', name: 'Tip of Destruction', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.5, adjMult: 2.4, elem: 'Physical' }] }],
     ai: new PatternAI(['blade_destruction']),
   },
-  // "Boosting Strength" (enter Strength Boost! → Windmill Defacer next turn) is the §55 cast
+  // "Boosting Strength" (enter Strength Boost! в†’ Windmill Defacer next turn) is the В§55 cast
   // telegraph: the charged hit resolves at release. "IFF Systems Malfunction" (act immediately when
   // attacked) and the team Punchline gain are not modelled.
   'SD Civilian Mechatron': {
@@ -1133,7 +1166,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['mechatron_windmill']),
   },
   // "Punchline Analysis" single Quantum; "Curtain Call" on a killing blow shields ALL friendly
-  // units ("Tragic Core"). The shield magnitude is absent from the data → authored 50% Max HP
+  // units ("Tragic Core"). The shield magnitude is absent from the data в†’ authored 50% Max HP
   // (deviation). "Comedian Ensemble" (shared action order) is not modelled.
   Comediologist: {
     abilities: [{ id: 'comedio_punchline', name: 'Punchline Analysis', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Quantum' }] }],
@@ -1153,8 +1186,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // ---- Batch 10: channel state machine + killing-blow reward + DoT striker ----------------------
   // "Lottery Warmup" single Physical; "Dreamjolt Prizepool" rewards the player TEAM on this unit's
-  // death according to the §54 killing-blow type: Basic/DoT → +2 SP; Skill/FUA → +20 Energy;
-  // Ultimate → +20 Energy and +2 SP. The magnitudes are authored (data gives the type table only).
+  // death according to the В§54 killing-blow type: Basic/DoT в†’ +2 SP; Skill/FUA в†’ +20 Energy;
+  // Ultimate в†’ +20 Energy and +2 SP. The magnitudes are authored (data gives the type table only).
   "Dreamjolt Troupe's Fortune Seller": {
     abilities: [{ id: 'fortune_lottery', name: 'Lottery Warmup', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] }],
     ai: new PatternAI(['fortune_lottery']),
@@ -1164,14 +1197,14 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         const team = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
         if (blow === 'basic' || blow === 'dot') {
           sim.gainSp(2)
-          sim.log("◆ Fortune Seller's Dreamjolt Prizepool: the team gains 2 Skill Points")
+          sim.log("в—† Fortune Seller's Dreamjolt Prizepool: the team gains 2 Skill Points")
         } else if (blow === 'ult') {
           sim.gainSp(2)
           for (const c of team) sim.gainEnergyFlat(c, 20)
-          sim.log("◆ Fortune Seller's Dreamjolt Prizepool: Jackpot - 2 Skill Points and 20 Energy for the team")
+          sim.log("в—† Fortune Seller's Dreamjolt Prizepool: Jackpot - 2 Skill Points and 20 Energy for the team")
         } else if (blow === 'skill' || blow === 'fua') {
           for (const c of team) sim.gainEnergyFlat(c, 20)
-          sim.log("◆ Fortune Seller's Dreamjolt Prizepool: the team regenerates 20 Energy")
+          sim.log("в—† Fortune Seller's Dreamjolt Prizepool: the team regenerates 20 Energy")
         }
       },
     },
@@ -1179,7 +1212,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Mr. Domescreen alternates two broadcast channels. Each channel is a marker buff and the switch
   // pair is `require`-gated, so the rotation self-corrects: Switch-to-Fright needs Surprise, its
   // broadcast then needs Fright (and vice-versa). "Channel Crossover" flips the channel whenever the
-  // unit is hit (§57 onHitTaken). Spawns in the Surprise channel.
+  // unit is hit (В§57 onHitTaken). Spawns in the Surprise channel.
   "Dreamjolt Troupe's Mr. Domescreen": {
     abilities: [
       { id: 'domescreen_to_fright', name: 'Channel Switch (Fright)', targetRule: 'self', require: { buff: CH_SURPRISE }, effects: [{ op: 'dispelSelf', id: CH_SURPRISE }, { op: 'buff', to: 'self', buff: { id: CH_FRIGHT, name: 'Fright Channel', mods: [], turns: Infinity } }] },
@@ -1213,9 +1246,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       onHitTaken(sim, self) { flipChannel(sim, self) },
     },
   },
-  // "Wolf Predation" single Lightning + Shock. "Rallying Howl" (summon a Shadow Jackhyache) is not
-  // modelled (enemy-side summon unsupported); the Aether Spirit "Wolf Consumption" variant is
-  // deferred.
+  // "Wolf Predation" single Lightning + Shock. "Rallying Howl" summons 1 Shadow Jackhyena (the raw
+  // summon exists, so the enemy summon op covers it; the shared-HP nuance stays out).
   'Abundance Sprite: Wooden Lupus': {
     abilities: [{
       id: 'lupus_predation', name: 'Wolf Predation', targetRule: 'single',
@@ -1223,12 +1255,15 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'attack', mult: 2.0, elem: 'Lightning' },
         { op: 'dot', kind: 'Shock', mult: 1.5, turns: 3, chance: 1.0 },
       ],
+    }, {
+      id: 'lupus_howl', name: 'Rallying Howl', targetRule: 'self', cooldown: 3,
+      effects: [{ op: 'summon', names: ['Shadow Jackhyena'], count: 1 }],
     }],
-    ai: new PatternAI(['lupus_predation']),
+    ai: new PatternAI(['lupus_howl', 'lupus_predation']),
   },
-  // ---- Batch 12: Safeguard family (intact DMG reduction → break delay + vulnerability) ----------
-  // "Plane Shred" Blast Wind; talent "Safeguard": −60% DMG taken while intact, delayed 75% and
-  // +50% DMG taken once Weakness-Broken. The attributes are the §57 `safeguard` passive.
+  // ---- Batch 12: Safeguard family (intact DMG reduction в†’ break delay + vulnerability) ----------
+  // "Plane Shred" Blast Wind; talent "Safeguard": в€’60% DMG taken while intact, delayed 75% and
+  // +50% DMG taken once Weakness-Broken. The attributes are the В§57 `safeguard` passive.
   'Planeshred Claws': {
     abilities: [{ id: 'claws_plane_shred', name: 'Plane Shred', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 2.4, elem: 'Wind' }] }],
     ai: new PatternAI(['claws_plane_shred']),
@@ -1254,13 +1289,13 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: safeguard({ reduction: 0.60, delayPct: 0.75, vuln: 0.50 }),
   },
   // ---- Batch 13: Banacademic Office advisor family (channel state machine) ----------------------
-  // Three advisor mobs + the Charmony BananAdvisor elite (in `profiles.ts`) run one shared §54
+  // Three advisor mobs + the Charmony BananAdvisor elite (in `profiles.ts`) run one shared В§54
   // Classroom / Off-Class state machine, reusing the Mr. Domescreen pattern: two marker buffs,
   // `require`-gated abilities so the rotation self-corrects, and "Disrupt Banasyllabus" (an
-  // `onHitTaken` flip Classroom → Off-Class). In the Off-Class state the unit uses its support skill
+  // `onHitTaken` flip Classroom в†’ Off-Class). In the Off-Class state the unit uses its support skill
   // and returns via "Change Banasyllabus"; in the Classroom state it uses its attack/support skill.
   // Deviation: the canon "be granted an Extra Action to revert" is modelled as the switch simply
-  // being the unit's next action, and the possible spawn channel is not published → spawn Classroom.
+  // being the unit's next action, and the possible spawn channel is not published в†’ spawn Classroom.
   'Banacademic Office\'s Assistanana': {
     abilities: [
       { id: 'assist_banascary', name: 'Banascary Semester', targetRule: 'aoe', require: { buff: BANACADEMIC_CLASSROOM }, effects: [{ op: 'aoe', mult: 1.5, elem: 'Quantum' }, { op: 'drainEnergyFlat', amount: 15 }] },
@@ -1302,7 +1337,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // ally's turn adds a stack to the whole pack, and at 6 the pack enters Moon Rage (SPD up). A
   // 2-own-turn countdown then dispels it pack-wide, as does a unit's own Weakness Break. The
   // rage-state attack variants are `require`-gated, so the PatternAI swaps them in automatically.
-  // Deviation: the Moon Rage SPD value and countdown length are absent from the data → +20% / 2 turns.
+  // Deviation: the Moon Rage SPD value and countdown length are absent from the data в†’ +20% / 2 turns.
   'Eclipse Wolftrooper': {
     abilities: [
       { id: 'wolf_gnaw', name: 'Gnaw', targetRule: 'single', effects: [{ op: 'attack', mult: 2.8, elem: 'Physical' }] },
@@ -1333,7 +1368,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // ---- Batch 15: charge/support, Reverberation, Ice death-rattle, War-Armor buffer --------------
   // "Set Alarm" (Charge) is a telegraphed cast whose release, "Wake-Up Alarm", makes every OTHER
-  // friendly unit act immediately — a real Extra Action for each ally except the actor
+  // friendly unit act immediately вЂ” a real Extra Action for each ally except the actor
   // (`extraAction {to:'alliesOther'}`). "Wake-Up Punch" is the plain single physical attack.
   // Deviation: the charge/release pair shares one ability (shown as Wake-Up Alarm).
   "Dreamjolt Troupe's Winder Goon": {
@@ -1344,9 +1379,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['winder_alarm', 'winder_punch']),
   },
   // "Sawing Evil" single Physical 250% + 35% base chance Reverberation (2 Turns). Reuses the
-  // `reverberation` marker debuff (same id as Aurumaton Spectral Envoy); the canon follow-up — a
+  // `reverberation` marker debuff (same id as Aurumaton Spectral Envoy); the canon follow-up вЂ” a
   // Reverberated target that receives an attack entering Strong Reverberation (70% Action Delay,
-  // 1 Turn, cannot act) and losing Reverberation — is not modelled (no "on-target-attacked" hook).
+  // 1 Turn, cannot act) and losing Reverberation вЂ” is not modelled (no "on-target-attacked" hook).
   'Wraith Warden': {
     abilities: [{
       id: 'warden_sawing', name: 'Sawing Evil', targetRule: 'single',
@@ -1359,8 +1394,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // "Undine's Fluttering Hem" AoE Ice 100%. "River of Souls' Intolerable Solitude" on a killing blow
   // hits all friendly units (Ice, +10 Toughness) and inflicts Glacial Erosion. Deviation: "massive
-  // Ice DMG" is authored as 50% of the caster's Max HP, and Glacial Erosion as an Ice-RES −20% debuff
-  // (2 Turns) — the data gives neither value.
+  // Ice DMG" is authored as 50% of the caster's Max HP, and Glacial Erosion as an Ice-RES в€’20% debuff
+  // (2 Turns) вЂ” the data gives neither value.
   'Hallucinogenic Mermaid': {
     abilities: [{ id: 'mermaid_undine', name: "Undine's Fluttering Hem", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.0, elem: 'Ice' }] }],
     ai: new PatternAI(['mermaid_undine']),
@@ -1375,9 +1410,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // "Praise Nikador" enters the "War Song" state (a battle-start team marker buff; the canon "+2 max
-  // War Armor stacks for allies" is not modelled — no API mutates another unit's War Armor cap).
+  // War Armor stacks for allies" is not modelled вЂ” no API mutates another unit's War Armor cap).
   // "Into the Supple Fire" Blast Imaginary 300%/200%. Polis Protector = the shared `warArmor` passive
-  // (2 stacks, −10% DMG taken, 1 stack lost per attack taken). Deviation: only the −10%/2-stack
+  // (2 stacks, в€’10% DMG taken, 1 stack lost per attack taken). Deviation: only the в€’10%/2-stack
   // values are authored; the shatter leak uses `warArmor` defaults (the data states none).
   'Furiae Troupe': {
     abilities: [
@@ -1399,7 +1434,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // ---- Batch 16: two-ability rotation, charge death-rattle, spawn/adjacent marker, elite Safeguard
   // "The Living Shan't Flee" single Quantum 150% and (Apocalyptic Shadow) "The Dead Shan't Avoid"
   // Blast Quantum 300%/300% + 8% Max HP Atrophy to each target. Deviation: the "Overdue Obituary"
-  // state that upgrades Living → Dead is not modelled (both rotate), and the 100% Blast conversion
+  // state that upgrades Living в†’ Dead is not modelled (both rotate), and the 100% Blast conversion
   // variant (target HP > 50%) is not modelled.
   'The Long Arms of Sorrow': {
     abilities: [
@@ -1408,8 +1443,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['sorrow_living', 'sorrow_dead']),
   },
-  // "Prepare to Fight" (Charge) → "Bursting Detonation". Modelled as one `cast:1` Wind strike (same
-  // pattern as SD Civilian Mechatron); the "Bursting Detonation" multiplier is absent from the data →
+  // "Prepare to Fight" (Charge) в†’ "Bursting Detonation". Modelled as one `cast:1` Wind strike (same
+  // pattern as SD Civilian Mechatron); the "Bursting Detonation" multiplier is absent from the data в†’
   // authored 300%. Death-rattle "Entomon Eulogy": on a killing blow, Wind 60% of the caster's Max HP
   // + 10 Toughness to all friendly units, plus 2 stacks of +10% DMG-taken (3 Turns, max 10).
   'Lesser Sting': {
@@ -1428,7 +1463,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // "Hemotort Gnaw" single Imaginary 260% + a spawn "Hemotort Stain" marker. Death-rattle "Hemotort
   // Entrustment": a killing blow passes the marker to adjacent friendly units. Deviation: the canon
   // "Hemotort Corruption on hit (based on DMG not offset by a Shield)" and the Stain's own on-attack
-  // corruption are not modelled — the Stain is a marker only.
+  // corruption are not modelled вЂ” the Stain is a marker only.
   'Ichor Memosprite: Canine': {
     abilities: [{ id: 'canine_gnaw', name: 'Hemotort Gnaw', targetRule: 'single', effects: [{ op: 'attack', mult: 2.6, elem: 'Imaginary' }] }],
     ai: new PatternAI(['canine_gnaw']),
@@ -1443,8 +1478,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // ---- Batch 17 — Illusion variants, support/redirect markers, death-state family --------------
-  // Illusion elemental strikers: the raw text says only "minor Ice DMG" (no multiplier) → authored to
+  // ---- Batch 17 вЂ” Illusion variants, support/redirect markers, death-state family --------------
+  // Illusion elemental strikers: the raw text says only "minor Ice DMG" (no multiplier) в†’ authored to
   // match their non-Illusion counterparts (Ice Edge 200%, Lance 250%). Their weakness/mode differ from
   // the base Ice Edge / Lance entries, which is why they are separate base names.
   'Ice Edge (Illusion) (1)': {
@@ -1474,7 +1509,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['eagle_storm', 'eagle_pierce']),
   },
   // "Hemotort Graze" single Imaginary 280% + "Hemotort Resonance" (self + other Pheasants enter the
-  // Resonance state). Deviation: the reactive "another Resonance Pheasant attacks → this unit also
+  // Resonance state). Deviation: the reactive "another Resonance Pheasant attacks в†’ this unit also
   // attacks" trigger is not modelled (marker), and the marker is applied to the whole friendly side
   // rather than only fellow Pheasants.
   'Ichor Memosprite: Pheasant': {
@@ -1494,9 +1529,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['doggo_arrest', 'doggo_guard']),
   },
   // "Love Stormfall Day" single Lightning 280% + the Rainy/Sunny death-states. Spawns Rainy (marker).
-  // Deviation: the "Elation DMG / Elation Skill → Sunny" switch (25% action delay + Punchline) is not
+  // Deviation: the "Elation DMG / Elation Skill в†’ Sunny" switch (25% action delay + Punchline) is not
   // modelled, so the unit always dies Rainy and runs the 5-bounce death-rattle (100% ATK + a guaranteed
-  // Shock, authored — the data only says "high chance"); the Sunny branch (allies +25% CRIT DMG, 2 Turns)
+  // Shock, authored вЂ” the data only says "high chance"); the Sunny branch (allies +25% CRIT DMG, 2 Turns)
   // is implemented but unreachable without the switch.
   'Magical Girl Troupe (Enemy)': {
     abilities: [{ id: 'mg_dayfall', name: 'Love Stormfall Day', targetRule: 'single', effects: [{ op: 'attack', mult: 2.8, elem: 'Lightning' }] }],
@@ -1525,8 +1560,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // ---- Batch 18 — arena/Khaslana adds, elemental status, support-marker family ------------------
-  // "Let Blank Wishes Become Whole" AoE Physical ("minor" → authored 150%). Deviation: "Let Not Gold
+  // ---- Batch 18 вЂ” arena/Khaslana adds, elemental status, support-marker family ------------------
+  // "Let Blank Wishes Become Whole" AoE Physical ("minor" в†’ authored 150%). Deviation: "Let Not Gold
   // Flow For Naught" (Khaslana loses HP per Shadow created) is not modelled.
   'Shadow of "Hatred"': {
     abilities: [{ id: 'hatred_wishes', name: 'Let Blank Wishes Become Whole', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Physical' }] }],
@@ -1538,12 +1573,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Twig of Wintry Wind': {
     abilities: [{ id: 'twig_outrage', name: 'Outrage', targetRule: 'single', effects: [
       { op: 'attack', mult: 2.0, elem: 'Wind' },
-      { op: 'dot', kind: 'WindShear', mult: 0.5, turns: 2 },
-      { op: 'debuff', buff: { id: 'twig_outrage', name: 'Outrage', mods: [], turns: 2 }, chance: 1.0 },
+      { op: 'dot', kind: 'WindShear', mult: 0.5, turns: 2, chance: 1.0 },
+      { op: 'control', kind: 'Outrage', chance: 1.0, turns: 2 },
     ] }],
     ai: new PatternAI(['twig_outrage']),
   },
-  // "Capture" single Imaginary ("minor" → authored 200%). Deviation: "Ugly Close-Up" (Elation photo
+  // "Capture" single Imaginary ("minor" в†’ authored 200%). Deviation: "Ugly Close-Up" (Elation photo
   // rating + Punchline to the target team) is not modelled (no enemy-side Punchline resource).
   'Furbo Journalist': {
     abilities: [{ id: 'furbo_capture', name: 'Capture', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Imaginary' }] }],
@@ -1560,7 +1595,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // "Crackle Shot" single Quantum 200% + "Happiness Charm" (ONE random of: self ATK +50%, advance all
   // allies 50%, or Strong Reverberation on the OTHER allies). New primitives carried: `oneOf` (seeded
   // random pick) + the `alliesOther` recipient. Deviation: "Magic of Smiles" (first-hit Punchline +
-  // Charm) is not modelled — the Charm just runs in the rotation.
+  // Charm) is not modelled вЂ” the Charm just runs in the rotation.
   'Autonomous Wand': {
     abilities: [
       { id: 'wand_crackle', name: 'Crackle Shot', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Quantum' }] },
@@ -1586,7 +1621,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // The Lacrimal / Ethmoid "Bones" carry NO skills in the data → an authored default single Physical
+  // The Lacrimal / Ethmoid "Bones" carry NO skills in the data в†’ an authored default single Physical
   // attack so the catalog entry is playable (Toughness 120 tanky add).
   'Dried Lacrimal Bone': {
     abilities: [{ id: 'bone_strike', name: 'Bone Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
@@ -1596,10 +1631,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'bone_strike2', name: 'Bone Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
     ai: new PatternAI(['bone_strike2']),
   },
-  // ---- Batch 19 — state/resource supports, sub-field ports, summon adds ------------------------
-  // Lurking [Enhance] (self "Lurking" marker; cannot be primary target — not modelled → marker
+  // ---- Batch 19 вЂ” state/resource supports, sub-field ports, summon adds ------------------------
+  // Lurking [Enhance] (self "Lurking" marker; cannot be primary target вЂ” not modelled в†’ marker
   // deviation), Broken Rationality [Single] Physical 250%, Insidious Agitation [Single] Physical
-  // 450% (only while Lurking → `require`, then dispels Lurking). "Flawed" [Talent] not modelled.
+  // 450% (only while Lurking в†’ `require`, then dispels Lurking). "Flawed" [Talent] not modelled.
   'Black Tide Council': {
     abilities: [
       { id: 'btc_lurking', name: 'Lurking', targetRule: 'self', effects: [{ op: 'buff', buff: { id: 'btc_lurking', name: 'Lurking', mods: [], turns: Infinity } }] },
@@ -1610,19 +1645,39 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['btc_lurking', 'btc_insidious', 'btc_broken']),
   },
-  // Oppressive Embrace [Impair] (Restrain ≈ `control` Imprisonment + a 50% hit — %Target-Max-HP
-  // authored as ATK 50%, deviation), Disabling Field [Single] 50% hit (Restrained-only gate not
-  // modelled), Overload Warning [Charge] (self Overload marker; the Restrain-cleanse on friendlies
-  // and "Controlled Blasting" are not modelled — the charge just telegraphs).
+  // Oppressive Embrace: Restrains the target (marker = Svarog's `svarog_restrain`) and deals 50% of
+  // Target Max HP (authored as Atrophy fromMaxHp 0.5). Disabling Field only hits the Restrained unit
+  // (`targetBuff`). Overload Warning charges, enters Overload Mode and casts "Controlled Blasting"
+  // (raw has no value for it -> authored AoE Physical 300%) on its next action: the В§56c state
+  // machine keeps `arm_controlled` unavailable until the Overload marker exists.
   'Auxiliary Robot Arm Unit': {
     abilities: [
-      { id: 'arm_embrace', name: 'Oppressive Embrace', targetRule: 'single', effects: [{ op: 'control', kind: 'Imprisonment', turns: 2 }, { op: 'attack', mult: 0.5, elem: 'Physical' }] },
-      { id: 'arm_field', name: 'Disabling Field', targetRule: 'single', effects: [{ op: 'attack', mult: 0.5, elem: 'Physical' }] },
-      { id: 'arm_overload', name: 'Overload Warning', targetRule: 'self', cast: 1, effects: [{ op: 'buff', buff: { id: 'arm_overload', name: 'Overload', mods: [], turns: Infinity } }] },
+      { id: 'arm_embrace', name: 'Oppressive Embrace', targetRule: 'single', effects: [
+        { op: 'debuff', buff: { id: 'svarog_restrain', name: 'Restrained', mods: [], turns: 2 } },
+        { op: 'atrophy', fromMaxHp: 0.5, to: 'targets', elem: 'Physical', label: 'Oppressive Embrace' },
+      ] },
+      { id: 'arm_field', name: 'Disabling Field', targetRule: 'single', targetBuff: 'svarog_restrain', effects: [
+        { op: 'atrophy', fromMaxHp: 0.5, to: 'targets', elem: 'Physical', label: 'Disabling Field' },
+      ] },
+      { id: 'arm_overload', name: 'Overload Warning', targetRule: 'self', cast: 1, effects: [
+        { op: 'buff', buff: { id: ARM_OVERLOAD, name: 'Overload Mode', mods: [], turns: 2 } },
+      ] },
+      { id: 'arm_controlled', name: 'Controlled Blasting', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['arm_embrace', 'arm_field', 'arm_overload']),
+    ai: new PatternAI(['arm_embrace', 'arm_field', 'arm_overload', 'arm_controlled']),
+    states: {
+      initial: 'normal',
+      states: [
+        { id: 'normal', name: 'Normal', disabledAbilities: ['arm_controlled'] },
+        { id: 'overload', name: 'Overload Mode', buff: ARM_OVERLOAD, availableAbilities: ['arm_controlled'] },
+      ],
+      transitions: [
+        { from: ['normal'], to: 'overload', when: { buff: ARM_OVERLOAD } },
+        { from: ['overload'], to: 'normal', when: { abilityUsed: 'arm_controlled' } },
+      ],
+    },
   },
-  // Diadem of the Stale [Defense] (self Shield 15% Max HP + a Barrier on one ally — the canon
+  // Diadem of the Stale [Defense] (self Shield 15% Max HP + a Barrier on one ally вЂ” the canon
   // Barrier target is the enemy "Argenti", approximated as a random ally). "Imitation of Alacritous
   // Desire" (killing-blow Barrier) and the Soulfreed branch are not modelled.
   '"The Shield"': {
@@ -1633,7 +1688,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['shield_diadem']),
   },
   // Mutual Sacrifice: Demise's Storm [Blast] Physical 50%/25%, Mutual Sacrifice: Fading Fate [AoE]
-  // Physical 50%. "Prayers For Me" (CC resist → `controlImmune`) modelled in onSpawn; the Corrosion /
+  // Physical 50%. "Prayers For Me" (CC resist в†’ `controlImmune`) modelled in onSpawn; the Corrosion /
   // Flame-Reaver summon interactions are not modelled.
   'Long-Shattered Vessel': {
     abilities: [
@@ -1648,8 +1703,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // Crude / Mellow Fruits [Charge] — produce "Lavish Fruits" for the Abundant Ebon Deer. The Energy
-  // transfer to the Deer and "Flamboyant Gore" are not modelled → the charge is a stackable marker.
+  // Crude / Mellow Fruits [Charge] вЂ” produce "Lavish Fruits" for the Abundant Ebon Deer. The Energy
+  // transfer to the Deer and "Flamboyant Gore" are not modelled в†’ the charge is a stackable marker.
   'Twig of Lavish Fruits': {
     abilities: [
       { id: 'lavish_crude', name: 'Crude Fruits', targetRule: 'self', cast: 1, effects: [{ op: 'buff', buff: { id: 'lavish_fruit', name: 'Lavish Fruits', mods: [], turns: Infinity, maxStacks: 99 } }] },
@@ -1657,7 +1712,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['lavish_crude', 'lavish_mellow']),
   },
-  // Skill-less beholders → an authored default single Physical attack so the catalog entry is playable.
+  // Skill-less beholders в†’ an authored default single Physical attack so the catalog entry is playable.
   'Shoot of Hundred Eyes': {
     abilities: [{ id: 'eyes_strike', name: 'Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
     ai: new PatternAI(['eyes_strike']),
@@ -1666,27 +1721,27 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'eyes_strike2', name: 'Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
     ai: new PatternAI(['eyes_strike2']),
   },
-  // Follower Growth [Enhance] — "Ally Gratuity" (All-Type RES PEN +5%/stack, max 4) to the unit's OWN
+  // Follower Growth [Enhance] вЂ” "Ally Gratuity" (All-Type RES PEN +5%/stack, max 4) to the unit's OWN
   // allies. The "Ally Popularity" / sub-field trigger is not modelled (grants on cast).
   'Output Port 1': {
     abilities: [{ id: 'port1_growth', name: 'Follower Growth', targetRule: 'self', effects: [{ op: 'buff', to: 'allies', buff: { id: 'ally_gratuity', name: 'Ally Gratuity (RES PEN up)', mods: [{ stat: 'resPenAll', value: 0.05 }], turns: Infinity, maxStacks: 4 } }] }],
     ai: new PatternAI(['port1_growth']),
   },
-  // Bleeding Followers [Impair] — removes "Enemy Gratuity" (DMG +10%/stack) from the player team; the
-  // removal is modelled as a −10% DMG-dealt debuff on one resolved target (sub-field gratuity itself
+  // Bleeding Followers [Impair] вЂ” removes "Enemy Gratuity" (DMG +10%/stack) from the player team; the
+  // removal is modelled as a в€’10% DMG-dealt debuff on one resolved target (sub-field gratuity itself
   // is not modelled).
   'Output Port 2': {
     abilities: [{ id: 'port2_bleed', name: 'Bleeding Followers', targetRule: 'single', effects: [{ op: 'buff', to: 'targets', buff: { id: 'enemy_gratuity', name: 'Enemy Gratuity (DMG down)', mods: [{ stat: 'dmgAll', value: -0.10 }], turns: Infinity, maxStacks: 4, debuff: true } }] }],
     ai: new PatternAI(['port2_bleed']),
   },
-  // ---- Batch 20 — Talent-only / special-state residuals (final ordinary mobs) -------------------
+  // ---- Batch 20 вЂ” Talent-only / special-state residuals (final ordinary mobs) -------------------
   // "Fickle Fortune" [Talent]: Immune to DMG (self `mitigation` 1.0). Deviation: the Gamble / random
-  // 1–6 number and "Bet" (Points on defeat) interactions are not modelled.
+  // 1вЂ“6 number and "Bet" (Points on defeat) interactions are not modelled.
   '"All or Nothing"': {
     abilities: [{ id: 'aon_fickle', name: 'Fickle Fortune', targetRule: 'self', effects: [{ op: 'buff', buff: { id: 'aon_immune', name: 'Fickle Fortune (immune to DMG)', mods: [{ stat: 'mitigation', value: 1.0 }], turns: Infinity } }] }],
     ai: new PatternAI(['aon_fickle']),
   },
-  // "Temporary Good Fortune" [Others]: on taking action this unit leaves the battle → `fleeCountdown(1)`
+  // "Temporary Good Fortune" [Others]: on taking action this unit leaves the battle в†’ `fleeCountdown(1)`
   // (no attack). Deviation: "Double Bet" (Points double on defeat) is not modelled.
   '"All or Nothing: Double Fortune"': {
     abilities: [trotterPanic('aon_df_wait', 'Temporary Good Fortune')],
@@ -1709,7 +1764,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // "Tyrant of the Vanquished" [Talent]: cannot take action → a no-op turn. "Bearing All Wounds":
+  // "Tyrant of the Vanquished" [Talent]: cannot take action в†’ a no-op turn. "Bearing All Wounds":
   // DMG taken greatly increased (self `vulnAll` +100%) when attacked by a "Conquered"-state target.
   // Deviation: the conditional gate and the killing-blow HP drain of "The Giver..." are not modelled.
   'Conquer or Be Conquered': {
@@ -1735,11 +1790,11 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       onKilled(sim, self) {
         for (const t of sim.livingEnemiesOf(self)) sim.advance(t, 0.2)
         sim.revive(self, self.maxHp, self)
-        sim.log(`${self.name} enters Grave Wound — advances all targets 20% and revives`)
+        sim.log(`${self.name} enters Grave Wound вЂ” advances all targets 20% and revives`)
       },
     },
   },
-  // Blast Quantum 250%/200%, AoE 400% + SP −1, a charge telegraph; "Immortal" [Talent]: on a killing
+  // Blast Quantum 250%/200%, AoE 400% + SP в€’1, a charge telegraph; "Immortal" [Talent]: on a killing
   // blow (Grave Wound) all targets regenerate 15% Max Energy and the unit revives full HP.
   // Deviation: the Action-Lock dispel and "Rebellious" charge resolution are not modelled.
   'Manipulated Logos': {
@@ -1757,7 +1812,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // "Mirror Cognition" [Others]: transforms into another friendly unit and copies its abilities → a
+  // "Mirror Cognition" [Others]: transforms into another friendly unit and copies its abilities в†’ a
   // self-transform marker. Deviation: the copy (abilities + Base Stats) is not modelled.
   'Memory Zone Meme "Something In The Mirror"': {
     abilities: [{ id: 'mirror_cognition', name: 'Mirror Cognition', targetRule: 'self', effects: [{ op: 'buff', buff: { id: 'mirror_form', name: 'Mirror Cognition (transform)', mods: [], turns: Infinity } }] }],
@@ -1780,7 +1835,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
 }
 
-/** §57 "Channel Crossover": flip the broadcast channel on any incoming hit */
+/** В§57 "Channel Crossover": flip the broadcast channel on any incoming hit */
 function flipChannel(sim: SimApi, self: Unit): void {
   const has = (id: string): boolean => self.buffs.some(b => b.id === id)
   if (has(CH_SURPRISE)) {

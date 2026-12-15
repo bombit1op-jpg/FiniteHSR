@@ -12,77 +12,581 @@ EVIDENCE-IN, not proof of assertion quality — every row still needs an asserti
 
 ## Totals
 
-- Enemies: **250** — abilities: **631** — enumerated requirements: **3242**
-- by rank: mob 179 · elite 164 · boss 288
-- telegraphed (cast>0): 68 · with cooldown: 0 · with charges: 8 · state-gated: 43
-- behaviours with §56 phases: 1 · with §57 passive: 72
-- linkage: **linked 631** · enemy-only 0 · none 0 (of 631)
+- Enemies: **250** — abilities: **649** — enumerated requirements: **3327**
+- by rank: mob 183 · elite 175 · boss 291
+- telegraphed (cast>0): 67 · with cooldown: 0 · with charges: 8 · state-gated: 53
+- behaviours with §56 phases: 1 · with §57 passive: 80
+- linkage: **linked 152** · enemy-only 497 · none 0 (of 649)
 
 ## Effect-op histogram (abilities declaring each op)
 
 | op | abilities |
 |---|---|
-| attack | 237 |
-| aoe | 156 |
-| buff | 79 |
-| blast | 72 |
-| debuff | 44 |
-| dot | 37 |
+| attack | 238 |
+| aoe | 157 |
+| buff | 81 |
+| blast | 73 |
+| debuff | 46 |
+| dot | 38 |
+| bounce | 18 |
+| dispelSelf | 17 |
 | lockon | 16 |
-| bounce | 16 |
-| dispelSelf | 15 |
-| control | 13 |
+| control | 14 |
 | delay | 12 |
-| advance | 11 |
 | guard | 10 |
+| atrophy | 9 |
+| summon | 8 |
+| advance | 8 |
 | sp | 7 |
-| atrophy | 7 |
-| counter | 6 |
 | heal | 5 |
-| shield | 5 |
+| counter | 5 |
 | drainEnergyFlat | 5 |
 | oneOf | 4 |
 | alienDream | 4 |
 | drainEnergyPct | 3 |
 | barrier | 3 |
 | allyEnergyPct | 3 |
+| extraAction | 3 |
+| shield | 3 |
+| taunt | 1 |
+| selfDestruct | 1 |
+| hpCount | 1 |
 | advanceSelf | 1 |
+| support | 1 |
 
 ## Verification-dimension totals (requirements per dimension)
 
 | dimension | requirements |
 |---|---|
-| targeting | 618 |
-| damage | 485 |
-| element | 485 |
-| toughness | 481 |
-| target-single | 260 |
-| target-aoe | 165 |
-| target-self | 103 |
-| hit-pattern | 90 |
-| buff | 82 |
-| target-blast | 69 |
-| charge | 68 |
-| debuff | 48 |
-| state-gate | 47 |
-| dot | 37 |
+| targeting | 635 |
+| damage | 492 |
+| element | 492 |
+| toughness | 486 |
+| target-single | 262 |
+| target-aoe | 166 |
+| target-self | 114 |
+| hit-pattern | 94 |
+| buff | 85 |
+| target-blast | 70 |
+| charge | 67 |
+| state-gate | 57 |
+| debuff | 50 |
+| dot | 38 |
 | timeline | 24 |
-| target-random | 21 |
+| target-random | 23 |
 | vulnerability | 20 |
-| resource | 18 |
-| random-target | 18 |
-| control | 17 |
-| forced-target | 16 |
-| cleanse | 15 |
-| no-op | 13 |
+| random-target | 20 |
+| resource | 19 |
+| control | 18 |
+| forced-target | 17 |
+| cleanse | 17 |
+| no-op | 14 |
 | defense | 10 |
 | heal | 9 |
+| summon | 8 |
 | charges | 8 |
-| counter | 6 |
-| shield | 5 |
+| counter | 5 |
 | rng-branch | 4 |
+| shield | 3 |
 
-## Abilities without a strong test signal (0)
+## Abilities without a strong test signal (497)
 
 | enemy | ability id | ability | ops | dimensions | link | signals |
 |---|---|---|---|---|---|---|
+| Abundance Sprite: Golden Hound | goldenhound_horngore | Horn Gore | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Abundance Sprite: Malefic Ape | ape_fiery | Fiery Majesty | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Abundance Sprite: Malefic Ape | ape_strike | Simian Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Abundant Ebon Deer | deer_bleat | Wavering Bleat | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Abundant Ebon Deer | deer_caress | Caress of Wind | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Abundant Ebon Deer | deer_engender | Engender | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Abundant Ebon Deer | deer_lastspring | Last Spring | heal | heal,target-self,targeting | enemy-only | enemy-name |
+| Abundant Ebon Deer | deer_retaliation | Retaliation | counter | counter,target-self,targeting | enemy-only | enemy-name |
+| Abundant Ebon Deer | deer_sheath | Hardy Leaf Sheath | guard,buff | buff,defense,target-self,targeting | enemy-only | enemy-name |
+| Aggressive Reading Material | reading_readordie | Read Or Die! | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| "All or Nothing" | aon_fickle | Fickle Fortune | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| "All or Nothing: Double Fortune" | aon_df_wait | Temporary Good Fortune |  | no-op | enemy-only | enemy-name |
+| Alloy Mechatron: King Pom-Pom | pompom_cleanse | Zero-Blind-Spot Cleanse | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Alloy Mechatron: King Pom-Pom | pompom_duty | Duty Prep in Progress... | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Alloy Mechatron: King Pom-Pom | pompom_foam | Potent Foam Soap | aoe,debuff | damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Alloy Mechatron: King Pom-Pom | pompom_shears | Soulmend Shears | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Alloy Mechatron: King Pom-Pom | pompom_sterilize | High-Temp Sterilization Mode | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| "Alloy Pommy" | pommy_dirtwater | Dirt Water Slinging | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| "Alloy Pommy" | pommy_housecleaning | Housecleaning | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Annihilator of Desolation Mistral | mistral_chill | Chill of Bone-Piercing Coagulation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Annihilator of Desolation Mistral | mistral_wrath | Wrath of Winterland Saints | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Annihilator of Desolation Mistral: Mother of Deception | mother_harbinger | Harbinger of Annihilation | lockon,attack | charge,damage,element,forced-target,target-single,targeting,toughness,vulnerability | enemy-only | enemy-name |
+| Annihilator of Desolation Mistral: Mother of Deception | mother_prelude | The Creation's Prelude | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Annihilator of Desolation Mistral: Mother of Deception | mother_resolve | Creator's Resolve | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Anti-Creator, Hatred Inundate | anticreator_cast | Cast Down Blood and Scar | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Anti-Creator, Hatred Inundate | anticreator_resist | Resist and Destroy | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Anti-Creator, Hatred Inundate | anticreator_weave | Weave Suffering and Death | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Anti-Creator, Hatred Inundate | anticreator_yield | Yield Not to Tyranny | attack,drainEnergyPct | damage,element,resource,target-single,targeting,toughness | enemy-only | enemy-name |
+| Antibaryon | antibaryon_obliterate | Obliterate | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Antimatter Engine | ae_annihilation | Total Annihilation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Antimatter Engine | ae_boost | Engine Boost | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Antimatter Engine | ae_precursor | Cataclysm Precursor | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Arbiter of the Lost Abyss | arbiter_clamps | Hemotort Clamps | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Arbiter of the Lost Abyss | arbiter_culprit | Name the Culprit | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Arbiter of the Lost Abyss | arbiter_saw | Hemotort Saw | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Arbiter of the Lost Abyss | arbiter_teethgrind | Hemotort Teethgrind | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Argenti | argenti_beauty | So Cometh Beauty's Knight | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Argenti | argenti_devotion | Imbue Devotion | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Argenti | argenti_piety | Piety | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Assistant Graffiti: Slacker | graffiti_slacker_delay | Go On, Delay More! | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Astropolis Sentinel | astropolis_descends | What Descends From On High? | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Astropolis Sentinel | astropolis_justice | Justice! Justice! Justice! | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Aurumaton Gatekeeper | gatekeeper_dread | Dread | aoe,debuff | damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Aurumaton Gatekeeper | gatekeeper_restraint | Restraint | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Automaton Beetle | beetle_forcefield | Unstable Forcefield | attack,barrier | buff,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Automaton Direwolf | direwolf_lock | Lock On Target | lockon | forced-target,target-random,targeting,vulnerability | enemy-only | enemy-name |
+| Automaton Grizzly | grizzly_destruction | Destruction Order | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Automaton Hound | hound_heal | Self-Healing Module | heal | heal,target-self,targeting | enemy-only | enemy-name |
+| Automaton Hound | hound_strike | Vertical Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Autonomous Wand | wand_crackle | Crackle Shot | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Auxiliary Robot Arm Unit | arm_field | Disabling Field | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Auxiliary Robot Arm Unit | arm_overload | Overload Warning | buff | buff,charge,target-self,targeting | enemy-only | enemy-name |
+| Banacademic Office's Assistanana | assist_banappiness | Banappiness Holiday | allyEnergyPct | resource,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Banacademic Office's Assistanana | assist_banascary | Banascary Semester | aoe,drainEnergyFlat | damage,element,resource,state-gate,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Banacademic Office's Assistanana | assist_change | Change Banasyllabus | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Banacademic Office's Charmony BananAdvisor | charm_change | Change Banasyllabus | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Banacademic Office's Charmony BananAdvisor | charm_holiday | Monkey Yes! Holiday Activities! | buff | buff,state-gate,target-aoe,targeting | enemy-only | enemy-name |
+| Banacademic Office's Dreamweaver BananAdvisor | dream_change | Change Banasyllabus | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Banacademic Office's Dreamweaver BananAdvisor | dream_charge | Break Time! Chaaarge! | advance | state-gate,target-aoe,targeting,timeline | enemy-only | enemy-name |
+| Banacademic Office's Dreamweaver BananAdvisor | dream_sitdown | Class Time! Sit Down! | advance | state-gate,target-self,targeting,timeline | enemy-only | enemy-name |
+| Banacademic Office's Fortune BananAdvisor | fortune_change | Change Banasyllabus | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Banacademic Office's Fortune BananAdvisor | fortune_demerits | Bad Monkeys Get Demerits | sp | resource,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Banacademic Office's Fortune BananAdvisor | fortune_grades | Good Monkeys Get Grades | sp | resource,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Baryon | baryon_obliterate | Obliterate | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Black Tide Council | btc_broken | Broken Rationality | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Black Tide Council | btc_insidious | Insidious Agitation | attack,dispelSelf | cleanse,damage,element,state-gate,target-single,targeting,toughness | enemy-only | enemy-name |
+| Black Tide Council | btc_lurking | Lurking | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Black Tide's Champion | champion_clash | Fatal Clash | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Black Tide's Champion | champion_dreadtide | Dreadtide | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Black Tide's Champion | champion_marble | Cast Marble | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Black Tide's Corroded Axe | corrodedaxe_wrathful | Wrathful Blazing Axe | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Black Tide's Corroded Daemon | daemon_depravation | Depravation | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Black Tide's Corroded Daemon | daemon_landslide | Shredding Landslide | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Black Tide's Decrepit Bow | bow_foultide | Arrow of the Foul Tide | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Blaze Out of Space | blaze_molten | Molten Fusion | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Blaznana Monkey Trick | blaz_banascary | Banascary Semester | aoe,drainEnergyFlat | damage,element,resource,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Blaznana Monkey Trick | blaz_question | Question Segment | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Blaznana Monkey Trick | blaz_rollcall | Roll Call | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Borisin Warhead: Hoolay | hoolay_c_claws | Severed Iron as Claws | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Borisin Warhead: Hoolay | hoolay_claws | Severed Iron as Claws | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Borisin Warhead: Hoolay | hoolay_decimation | Decimation of Roaring Storms | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Cacophonic Conductor | caco_afflitto | Afflitto | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Cacophonic Conductor | caco_grazioso | Grazioso | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cacophonic Conductor | caco_maestoso | Maestoso | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Cacophonic Conductor | caco_phonation | Phonation Unbound | shield,buff | buff,shield,target-self,targeting | enemy-only | enemy-name |
+| Cacophonic Conductor | caco_vaneggiando | Vaneggiando | alienDream | control,debuff,heal,target-single,targeting,vulnerability | enemy-only | enemy-name |
+| Cacophonic Conductor | caco_variation | Variation | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Canvas Peacock | peacock_splendor | Dancing Splendor | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Canvas Peacock | peacock_stroke | The Stroke | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Canvas Peacock | peacock_sweep | Sweeping Hues | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Celestial Cherub | cherub_bolts | Punishing Bolts | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Celestial Cherub | cherub_thunder | Thunder-Shock | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cirrus | cirrus_gambit | Rapid Gambit | extraAction | target-self,targeting,timeline | enemy-only | enemy-name |
+| Cloud Knight Lieutenant: Yanqing | yanqing_ballad | Ballad of Formation Breaker | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Cloud Knight Lieutenant: Yanqing | yanqing_ironthorn | Ironthorn | attack,control | control,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cloud Knight Lieutenant: Yanqing | yanqing_jadecarve | Jadecarve Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cloud Knight Lieutenant: Yanqing | yanqing_verging | Verging Edge | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Cloud Knight Lieutenant: Yanqing | yanqing_wind | Rapturous Wind | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cloud Knights Patroller | ckp_cloudedge | Cloud Edge | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cocolia | cocolia_chill | Chill of Bone-Piercing Coagulation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cocolia | cocolia_hoarfrost | Hoarfrost of Eternal Isolation | attack,control | control,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cocolia | cocolia_wrath | Wrath of Winterland Saints | buff,aoe | buff,charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Cocolia, Mother of Deception | cocoliaM_bone | Bone-Shattering Cold | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cocolia, Mother of Deception | cocoliaM_genesis | Genesis Chord | attack,control | control,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cocolia, Mother of Deception | cocoliaM_harbinger | Harbinger of Annihilation | lockon,attack | charge,damage,element,forced-target,target-single,targeting,toughness,vulnerability | enemy-only | enemy-name |
+| Cocolia, Mother of Deception | cocoliaM_prelude | The Creation's Prelude | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Cocolia, Mother of Deception | cocoliaM_resolve | Creator's Resolve | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Cocolia, Mother of Deception | cocoliaM_reverb | Everwinter Reverberance | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Comediologist | comedio_punchline | Punchline Analysis | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Commerce Trotter | commerce_basic | Jostle | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Conquer or Be Conquered | cobc_idle | Tyrant of the Vanquished |  | no-op | enemy-only | enemy-name |
+| Corrupting Shadowfiend: Torrential Rotbringer | rot_corrosion | Heartmarrow Corrosion | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Corrupting Shadowfiend: Torrential Rotbringer | rot_landslide | Shredding Landslide | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cyclonic Swarm Mother | swarm_gestation | Gestation of Tempest | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Cyclonic Swarm Mother | swarm_rain | Rain Is Born to Fall | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Cyclonic Swarm Mother | swarm_spurn | Spurn the Abyssal Umbra | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Cyclonic Swarm Mother | swarm_weeping | Weeping Upon the Shore | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Daring Diceroller | dicer_betting | Betting the Flop | lockon,aoe | charge,damage,element,forced-target,target-aoe,targeting,toughness,vulnerability | enemy-only | enemy-name |
+| Daring Diceroller | dicer_goallin | Go All In | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Daring Diceroller | dicer_heavy | Heavy Stakes | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Daring Diceroller | dicer_invest | Distributed Investment | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Daring Diceroller | dicer_profit | Profit Cut | aoe,drainEnergyFlat | damage,element,resource,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Dawn's Left Hand | dawn_hammer | Fallen Forge Hammer | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dawn's Left Hand | dawn_visit | Fallen Star's Visit | attack,control | control,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Daythunder Raven | raven_discharge | Discharge | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Decaying Shadow | decay_punishment | Fleeting Punishment | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Decaying Shadow | decay_spikes | Fleeting Gilded Spikes | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Decimator, Karma of Daythunder, Eye of Twilight | decimator_eye | Eye of Terror | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Decimator, Karma of Daythunder, Eye of Twilight | decimator_reinstate | Extinguishment of the Savaged Star | advance | target-self,targeting,timeline | enemy-only | enemy-name |
+| Destruction Lotus | lotus_snare | Black Prana's Snare | debuff | debuff,target-single,targeting | enemy-only | enemy-name |
+| Disaster's Right Hand | disaster_cuts | Tough Cuts | aoe,control | control,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Disaster's Right Hand | disaster_tear | Calamity Tear | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Disaster's Right Hand | disaster_tyranny | The Breakdown of Tyranny | aoe,control | control,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Disciples of Sanctus Medicus: Ballistarius | ballistarius_crossbow | Mounted Crossbow | bounce | damage,element,hit-pattern,random-target,target-single,targeting,toughness | enemy-only | enemy-name |
+| Disciples of Sanctus Medicus: Internal Alchemist | alchemist_reign | Thundering Reign | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Disciples of Sanctus Medicus: Internal Alchemist | alchemist_seed | Seeding Core | debuff | debuff,target-single,targeting | enemy-only | enemy-name |
+| Disciples of Sanctus Medicus: Shape Shifter | shifter_bolts | Punishing Bolts | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Disciples of Sanctus Medicus: Shape Shifter | shifter_thunder | Thunder-Shock | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Doomsday Beast | doomsday_annihilation | Total Annihilation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Doomsday Beast | doomsday_cataclysm | Cataclysm Precursor | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Doomsday Beast | doomsday_tear | Calamity Tear | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Doomsday Beast | doomsday_toughcuts | Tough Cuts | aoe,control | control,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Beyond Overcooked | cooked_ladle | Ladle Swirl | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Beyond Overcooked | cooked_stove | Ignite Stove | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Beyond Overcooked | cooked_tornado | Tornado Toss | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Bubble Hound | bubblehound_invite | Drink Invite | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Fortune Seller | fortune_lottery | Lottery Warmup | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Mr. Domescreen | domescreen_fright | Startling Broadcast | aoe,drainEnergyPct | damage,element,resource,state-gate,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Mr. Domescreen | domescreen_surprise | Surprise Variety Show | allyEnergyPct | resource,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Dreamjolt Troupe's Mr. Domescreen | domescreen_to_fright | Channel Switch (Fright) | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Dreamjolt Troupe's Mr. Domescreen | domescreen_to_surprise | Channel Switch (Surprise) | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Dreamjolt Troupe's Spring Loader | springloader_throwdie | Throw Die | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Sweet Gorilla | gorilla_drinks | Limited Free Drinks | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Sweet Gorilla | gorilla_fountain | Celebration Fountain | attack | charge,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dreamjolt Troupe's Winder Goon | winder_punch | Wake-Up Punch | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Dried Lacrimal Bone | bone_strike | Bone Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Earthshaker Leo: Solblaze Winged Beast | leo_darkness | Through the Darkness | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Earthshaker Leo: Solblaze Winged Beast | leo_future | Light the Future | lockon,aoe | charge,damage,element,forced-target,target-aoe,targeting,toughness,vulnerability | enemy-only | enemy-name |
+| Echo of Faded Dreams | echofaded_afflitto | Afflitto | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Eclipse Wolftrooper | wolf_gnaw_rage | Gnaw (Moon Rage) | attack,heal | damage,element,heal,state-gate,target-single,targeting,toughness | enemy-only | enemy-name |
+| Elegy Siren: Insatiable Leviathan | leviathan_brew | Honeyed Brew Sprinkled Like Stars | aoe,debuff | damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Elegy Siren: Insatiable Leviathan | leviathan_corruption | Intoxicating Corruption | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Elegy Siren: Insatiable Leviathan | leviathan_elegy | Psychedelic Elegy | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Elegy Siren: Insatiable Leviathan | leviathan_gift | Heed The Ocean's Gift | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Entranced Ingenium: Golden Cloud Toad | goldentoad_densefog | Dense Fog | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Entranced Ingenium: Illumination Dragonfish | dragonfish_luminosity | Nightly Luminosity | aoe,debuff | damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Entranced Ingenium: Obedient Dracolion | dracolion_lionroar | Lion's Roar | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Everwinter Shadewalker | everwinter_frostcrush | Frost Crush | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| First Genius, Entelechy, Zandar | zandar_celestial | Celestial Displacement Theory | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| First Genius, Entelechy, Zandar | zandar_del | DEL Invasion_Variable | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| First Genius, Entelechy, Zandar | zandar_inference | Imaginary Geometric Inference Method | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| First Genius, Entelechy, Zandar | zandar_origination | Origination && Destruction | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of Doomsday Led Astray | reaverA_dying | Dying Sobs | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of Doomsday Led Astray | reaverA_fading | Fading Fate | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of Doomsday Led Astray | reaverA_plummet | Plummeting Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of Doomsday Led Astray | reaverA_silent | Silent Sorrow | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of Doomsday Led Astray | reaverA_storm | Demise's Storm | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of the Deepest Dark | reaverB_fading | Fading Fate | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of the Deepest Dark | reaverB_grief | Underworld's Grief | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of the Deepest Dark | reaverB_silent | Silent Sorrow | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Flame Reaver of the Deepest Dark | reaverB_storm | Demise's Storm | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Flamespawn | flamespawn_distract | Distract | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Flying Sword | flyingsword_jadecarve | Jadecarve Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Frigid Prowler | frigid_crush | Frost Crush | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Frigid Prowler | frigid_fist | Ice Wheel Fist | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Frigid Prowler | frigid_storm | Frozen Storm | aoe,control | control,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Frigid Prowler | frigid_summon | Summon Otherling | summon | summon,target-self,targeting | enemy-only | enemy-name |
+| Frostspawn | frostspawn_distract | Distract | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Fulminating Wolflord | wolflord_claws | Severed Iron as Claws | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Fulminating Wolflord | wolflord_decimation | Decimation of Roaring Storms | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Fulminating Wolflord | wolflord_going_solo | Going Solo | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Furbo Journalist | furbo_capture | Capture | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Furiae Archer | archer_weeping | Weeping Arrow | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Furiae Philosopher | philosopher_father | War, Father of All | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Furiae Philosopher | philosopher_justwar | Just War | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Furiae Praetor | praetor_dawn | From Dawn to Skyveil | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Furiae Praetor | praetor_lion | Resembling Furious Lion | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Furiae Praetor | praetor_skyveil | From Skyveil to Dawn | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Furiae Troupe | troupe_praise | Praise Nikador | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Furiae Troupe | troupe_supplefire | Into the Supple Fire | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Gepard | gepard_fist | Fist of Conviction | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Gepard | gepard_garrison | Garrison Aura Field | barrier | buff,target-self,targeting | enemy-only | enemy-name |
+| Gepard | gepard_smite | Smite of Frost | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Gnaw Sting | gnawsting_hornclash | Horn Clash | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| God-Devourer Offspring | god_banquet | Banquet of Beasts | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| God-Devourer Offspring | god_feast | Feast of the Living Offering | debuff | debuff,target-single,targeting | enemy-only | enemy-name |
+| God-Devourer Offspring | god_gorging | Rite of Gorging | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Greatsword Guardian: Vanguard Wallbreaker | gguard_dawn | From Dawn to Skyveil | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Greatsword Guardian: Vanguard Wallbreaker | gguard_lion | Resembling Furious Lion | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Greatsword Guardian: Vanguard Wallbreaker | gguard_skyveil | From Skyveil to Dawn | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Grunt: Field Personnel | grunt_field_clockin | Clock In | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Grunt: Security Personnel | grunt_security | Appeal | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Guardian Shadow | guardian_condemnation | Lightning Condemnation | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Guardian Shadow | guardian_recollection | Lightning Recollection | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Guardian Shadow | guardian_tranquil | Tranquil Ban | counter | counter,target-self,targeting | enemy-only | enemy-name |
+| Guide of Withering and Decay | guide_bitterness | Bitterness Delivers Belated Evil News | advance | target-self,targeting,timeline | enemy-only | enemy-name |
+| Hallucinogenic Mermaid | mermaid_undine | Undine's Fluttering Hem | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Harbinger of Death: Swarm Nightmare | swarm_appendages | Rapacious Appendages | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Harbinger of Death: Swarm Nightmare | swarm_elytra | Malignform Elytra | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Harbinger of Death: Swarm Nightmare | swarm_encroach | Encroach, Mangle, Sate | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Harbinger of Death: Swarm Nightmare | swarm_primal | Primal Hunger | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| "Harmonious Choir" The Great Septimus | septimus_accelerando | Accelerando | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| "Harmonious Choir" The Great Septimus | septimus_grazioso | Grazioso | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| "Harmonious Choir" The Great Septimus | septimus_maestoso | Maestoso | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| "Harmonious Choir" The Great Septimus | septimus_vaneggiando | Vaneggiando | alienDream | control,debuff,heal,target-single,targeting,vulnerability | enemy-only | enemy-name |
+| Hellcharred Shadow General | shadow_irontalon | Great Ax: Irontalon | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Hellcharred Shadow General | shadow_malediction | Soul-Shattering Malediction | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Hellcharred Shadow General | shadow_swordfang | Gunblade: Swordfang | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Hellcharred Shadow General | shadow_wreathed | Wreathed in Storm | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Herta ErrorModel | error_strike | Error Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Howling Casket | casket_claws | Bionic Claws | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Howling Casket | casket_roar | Thunderous Roar | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Ice Out of Space | ice_lament | Chilling Lament | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Canine | canine_gnaw | Hemotort Gnaw | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Judge of Oblivion | judge_clamps | Hemotort Clamps | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Judge of Oblivion | judge_culprit | Name the Culprit | aoe,debuff | charge,damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Judge of Oblivion | judge_saw | Hemotort Saw | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Judge of Oblivion | judge_teethgrind | Hemotort Teethgrind | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Pheasant | pheasant_graze | Hemotort Graze | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Pheasant | pheasant_resonance | Hemotort Resonance | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Ichor Memosprite: Winged Serpent | serpent_spew | Hemotort Spew | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Winged Serpent | serpent_warning | Menacing Warning | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Ichor Memosprite: Winged Serpent | serpent_whip | Hemotort Whip | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Illwish Lotus | illwish_bloom | First Bloom | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Imaginary Weaver | weaver_carolbeam | Carolbeam | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Imprisoned Mythos | mythos_curse | Blasphemous Curse | buff | buff,charge,target-self,targeting | enemy-only | enemy-name |
+| Imprisoned Mythos | mythos_echoes | Echoes of Tragedy | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Imprisoned Mythos | mythos_induce | Induce Frenzy | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Joy Ascendant | joy_exhalation | Rapturous Exhalation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Joy Ascendant | joy_jubilation | Jubilation | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Joy Ascendant | joy_smile | Blossoming Smile | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lady of Crashing Waves | lady_brew | Honeyed Brew Sprinkled Like Stars | aoe,debuff | damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lady of Crashing Waves | lady_corruption | Intoxicating Corruption | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Lance of the Eternal Freeze (Illusion) (1) | lanceillus1_everwinter | Everwinter Reverberance | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lance of the Eternal Freeze (Illusion) (2) | lanceillus2_everwinter | Everwinter Reverberance | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Languid Ethmoid Bone | bone_strike2 | Bone Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Lesser Sting | lesser_detonation | Bursting Detonation | attack | charge,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Lighthouse | lighthouse_justice | Unyielding Justice | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lighthouse | lighthouse_sweep | Radiant Sweep | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Live Stream Assistant | live_beat | Bring the Beat In! | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Live Stream Assistant | live_net | Net Battle! | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Long-Shattered Vessel | lsv_fate | Mutual Sacrifice: Fading Fate | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Long-Shattered Vessel | lsv_storm | Mutual Sacrifice: Demise's Storm | blast | damage,element,hit-pattern,target-single,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad | asat_ballgame | Board-Clearing Ball Game | aoe,debuff | damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad | asat_farce | Existential Farce | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad | asat_gaze | Mocked Gaze | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad | asat_meme | Meme Setup | aoe,debuff | charge,damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad | asat_nihility | Nihility's Joy | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad | asat_triple | Triple Contempt | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Decay" | decay_ballgame | Board-Clearing Ball Game | aoe,debuff | damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Decay" | decay_farce | Existential Farce | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Decay" | decay_gaze | Mocked Gaze | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Decay" | decay_meme | Meme Setup | aoe,debuff | charge,damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Decay" | decay_nihility | Nihility's Joy | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Decay" | decay_triple | Triple Contempt | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Existence" | exist_farce | Existential Farce | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Existence" | exist_gaze | Mocked Gaze | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Existence" | exist_meme | Meme Setup | aoe,debuff | charge,damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Existence" | exist_nihility | Nihility's Joy | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lord of Saṃvartasthāyi, Asat Pramad: "Existence" | exist_triple | Triple Contempt | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Lordly Trashcan | trashcan_trials | The Can's Trials | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Maddened Feixiao | feixiao_irontalon | Great Ax: Irontalon | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Maddened Feixiao | feixiao_swordfang | Gunblade: Swordfang | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Magical Girl Troupe (Enemy) | mg_dayfall | Love Stormfall Day | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Manipulated Logos | logos_break | Break the Old, Build the New | aoe,sp | damage,element,resource,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Manipulated Logos | logos_defiance | A Fool's Defiance | buff | buff,charge,target-self,targeting | enemy-only | enemy-name |
+| Manipulated Logos | logos_eradicate | Eradication of Falsehood | blast | damage,element,hit-pattern,target-single,targeting,toughness | enemy-only | enemy-name |
+| Manipulated Logos | logos_hail | Hail Chaos | blast | damage,element,hit-pattern,target-single,targeting,toughness | enemy-only | enemy-name |
+| Mara-Struck Warden | warden_sever | Sawing Evil: Sever | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Mask of No Thought | mask_beam | Iridescent Beam | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Mask of No Thought | mask_charge | Focused Charge | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Memory Zone Meme "Allseer" | allseer_glare | Glare of the Other | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Memory Zone Meme "Heartbreaker" | heartbreaker_deviation | Structural Deviation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Memory Zone Meme "Insatiable Vanity" | vanity_crown | Crowned in Mortal Name | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Memory Zone Meme "Shell of Faded Rage" | shell_courtesy | Grudging Courtesy | attack,buff | buff,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Memory Zone Meme "Shell of Faded Rage" | shell_roar | Roar of Furious Thunder | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Memory Zone Meme "Shell of Faded Rage" | shell_tide | Tide of Enduring Grudges | aoe,buff | buff,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Memory Zone Meme "Something Unto Death" | meme_kiss | Funereal Kiss | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Memory Zone Meme "Something Unto Death" | meme_obituary | Biting Obituary | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Memory Zone Meme "Something Unto Death" | meme_rain | Sunken Rain | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Meteoric Eagle | eagle_pierce | Pierce the Night Sky | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Meteoric Eagle | eagle_storm | Shine Like Meteors | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Mirage Fizzle Kid | miragekid_rumination | Rumination of Putrid Dream | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Monitoring Automaton Prototype 2 | monitor_beam | Burning Beam | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Monitoring Automaton Prototype 2 | monitor_field | Disabling Field | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Monitoring Automaton Prototype 2 | monitor_overload | Overload Warning | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Monitoring Automaton Prototype 2 | monitor_punch | Banishing Punch | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Moonlit Pegasus | pegasus_moonlight | Creating Moonlight | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Moonlit Pegasus | pegasus_waning | Triple Waning Moon | blast,debuff | damage,debuff,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Moonlit Pegasus | pegasus_waxing | Double Waxing Moon | lockon,aoe | charge,damage,element,forced-target,target-aoe,targeting,toughness,vulnerability | enemy-only | enemy-name |
+| Murata Graphia, Founding Artist | murata_cinder | Cinder Crimson Blockprint | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Murata Graphia, Founding Artist | murata_sketch | Phantasmal Fiend-Sketch | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Nebula Devourer | devourer_nebula | Nebula Eater | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Noontide Gryphon | gryphon_darkness | Through the Darkness | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Noontide Gryphon | gryphon_dawn | Heralding the Dawn | blast,debuff | damage,debuff,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Noontide Gryphon | gryphon_future | Light the Future | lockon,aoe | charge,damage,element,forced-target,target-aoe,targeting,toughness,vulnerability | enemy-only | enemy-name |
+| Opportunistic Provocateur | prov_acchata | Acchata: Forming Winds | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Opportunistic Provocateur | prov_arbor | Arbor Apotheosis | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Opportunistic Provocateur | prov_furor | Furor | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Opportunistic Provocateur | prov_nonliving | Non-Living | drainEnergyFlat | resource,target-single,targeting | enemy-only | enemy-name |
+| Opportunistic Provocateur | prov_snare | Black Prana's Snare | debuff | debuff,target-single,targeting | enemy-only | enemy-name |
+| Opportunistic Provocateur | prov_sweep | Cleansing Sweep | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Opportunistic Provocateur | prov_writhe | Entwining Roots: Paramount Writhe | aoe,delay | damage,element,target-aoe,targeting,timeline,toughness | enemy-only | enemy-name |
+| Output Port 1 | port1_growth | Follower Growth | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Output Port 2 | port2_bleed | Bleeding Followers | buff | buff,target-single,targeting | enemy-only | enemy-name |
+| Paramount Bliss Inverted: Illwish Archlotus | illwish_bloom | Incipient Bloom | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Paramount Bliss Inverted: Illwish Archlotus | illwish_rift | Rift Pistil | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Paramount Bliss Inverted: Illwish Archlotus | illwish_siphon | Siphon Woe | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Paramount Bliss Inverted: Illwish Archlotus | illwish_wicked | First Bloom | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| "Past Confined and Caged" | past_admonishment | Admonishment of the Masses | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| "Past Confined and Caged" | past_flagellation | Cleansing Flagellation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| "Past Confined and Caged" | past_messenger | Shackle-Bearing Messenger | lockon | charge,forced-target,target-random,targeting,vulnerability | enemy-only | enemy-name |
+| Phantylia the Undying | phantylia_furor | Furor | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Phantylia the Undying | phantylia_kalpa | Kalpa Descend | lockon | forced-target,target-random,targeting,vulnerability | enemy-only | enemy-name |
+| Phantylia the Undying | phantylia_roots | Weaving Roots | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Phantylia the Undying | phantylia_snare | Black Prana's Snare | debuff | debuff,target-single,targeting | enemy-only | enemy-name |
+| Phantylia the Undying | phantylia_sweep | Cleansing Sweep | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Phantylia the Undying | phantylia_thunder | Acchata: Roaring Thunder | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Phantylia the Undying | phantylia_winds | Acchata: Forming Winds | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Planeshred Claws | claws_plane_shred | Plane Shred | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Pollux, Netherwing Husk, Ferry of Souls | pollux_bitterness | Bitterness Delivers Belated Evil News | advance | target-self,targeting,timeline | enemy-only | enemy-name |
+| Rocking Rebel | rebel_hype | Get Hyped! | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Rocking Rebel | rebel_left | Sweep the Left! | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Rocking Rebel | rebel_rehearsal | Performance Rehearsal | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Rocking Rebel | rebel_right | Sweep the Right! | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_hewing | Hewing of the River of Souls | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_lightning_spear | Lightning Spear of the Firmament | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_pyre | Pyre of High Graves | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_ruination | Ruination of Night and Light | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_sky_piercing_lance | Sky-Piercing Lance | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_survivors | Survivors Unto Dead Waters | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_unceasing_flames | Unceasing Flames of War | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Savage God, Mad King, Incarnation of Strife | savage_worldsplitting_spine | Worldsplitting Spine | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| SD Civilian Mechatron | mechatron_windmill | Windmill Defacer | attack | charge,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Searing Prowler | sear_hotop | High-Temperature Operation | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Searing Prowler | sear_slash | Combustion Slash | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Security Doggo | doggo_arrest | Arrest | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Senior Staff: Team Leader | leader_cost | Cost Reduction | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Senior Staff: Team Leader | leader_disciplined | Disciplined | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Senior Staff: Team Leader | leader_training | In Training… | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Sequence Trotter | trotter_scared | S—S—S—Scared |  | no-op | enemy-only | enemy-name |
+| Servant of Tides | servant_undine | Undine's Fluttering Hem | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Shadow of "Feixiao" | feixiaoS_irontalon | Great Ax: Irontalon | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Shadow of "Feixiao" | feixiaoS_swordfang | Gunblade: Swordfang | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Shadow of "Feixiao" | feixiaoS_tempest | Passing Tempest | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Shadow of "Feixiao" | feixiaoS_wreathed | Wreathed in Storm | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Shadow of "Hatred" | hatred_wishes | Let Blank Wishes Become Whole | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Shoot of Hundred Eyes | eyes_strike | Gaze | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Silver Knight of Virtuous Gallantry | knight_beauty | So Cometh Beauty's Knight | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Silver Knight of Virtuous Gallantry | knight_diadem | Diadem of the Stale | shield | shield,target-self,targeting | enemy-only | enemy-name |
+| Silver Knight of Virtuous Gallantry | knight_imbue | Imbue Devotion | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Silver Knight of Virtuous Gallantry | knight_piety | Piety | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Silvermane Cannoneer | cannoneer_barrage | Barrage | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Silvermane Lieutenant | lt_assault | Assault | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Silvermane Soldier | soldier_charge | Tireless Charge | attack,debuff | damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Sky-Shrouding Stardevourer Swarm | swarmK_beam | Pyrolysis Death Beam | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Sky-Shrouding Stardevourer Swarm | swarmK_cannon | Swarm King Cannon | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Sky-Shrouding Stardevourer Swarm | swarmK_nesting | Nesting Incubation | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Sky-Shrouding Stardevourer Swarm | swarmK_venom | Radiating Venom | attack,control | control,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Sombrous Sepulcher | sepulcher_wait | Slumber Awakening |  | no-op | enemy-only | enemy-name |
+| Soulhook Sovereign | soulhook_moonlight | Caressing Moonlight | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| @SparxiConOfficial | sparxi_beat | Bring the Beat In! | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| @SparxiConOfficial | sparxi_mic | Get On the Mic! | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| @SparxiConOfficial | sparxi_net | Net Battle! | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| @SparxiConOfficial | sparxi_promo | Stream Promo | advance,buff | buff,target-self,targeting,timeline | enemy-only | enemy-name |
+| "Speartip" | speartip_knight | So Cometh Beauty's Knight | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| "Spirithief" Bartholos | barth_pun | Brainteaser-Repeating Pun |  | no-op | enemy-only | enemy-name |
+| Starbane Doombringer | doombringer_breakdown | The Breakdown of Tyranny | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Starbane Doombringer | doombringer_cataclysm | Cataclysm Precursor | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Starbane Doombringer | doombringer_infection | Mass Infection | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Starbane Doombringer | doombringer_tear | Calamity Tear | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Starbane Doombringer | doombringer_total | Total Annihilation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Starcrusher Swarm King: Skaracabaz | skara_beam | Pyrolysis Death Beam | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Starcrusher Swarm King: Skaracabaz | skara_cannon | Swarm King Cannon | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Starcrusher Swarm King: Skaracabaz | skara_carapace | Carapace of Nurtured Disaster | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Starcrusher Swarm King: Skaracabaz | skara_horn | Horn Clash | attack,control | control,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Starcrusher Swarm King: Skaracabaz | skara_venom | Radiating Venom | attack,control | control,damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Stellaron Hunter: Kafka | kafka_mockery | Silent and Sharp Mockery | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Stellaron Hunter: Kafka | kafka_moonlight | Caressing Moonlight | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Stellaron Hunter: Sam | sam_fiery | BHF: Fiery Advance | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Stellaron Hunter: Sam | sam_heavenly | BHF: Heavenly Fire | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Stellaron Hunter: Sam | sam_scorched | BBHF: Scorched Earth | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Stormbringer | storm_crossbow | Windfall Storm | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_discharge | Discharge | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_exhalation | Exhalation of the Month of Everday | aoe,delay | damage,element,target-aoe,targeting,timeline,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_flame | Flame Beyond the Horizon | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_illumination | Illumination of the Month of Fortune | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_splendor | Splendor, Like Clouds Cresting the Sky | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_surge | Surge Across the Leagues | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_three | Three Thousand Leagues Ablaze | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_thunder | Thunder From the Distance | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Sublime, Radiant, Avatar of the Sky | sublime_thunderclap | Thunderclap, Quake of Mount and Seas | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Super Idol: Center of Attention | idol_beat | Bring the Beat In! | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Super Idol: Center of Attention | idol_mic | Get On the Mic! | lockon | forced-target,target-random,targeting,vulnerability | enemy-only | enemy-name |
+| Super Idol: Center of Attention | idol_net | Net Battle! | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Svarog | svarog_beam | Burning Beam | attack,delay | damage,element,target-single,targeting,timeline,toughness | enemy-only | enemy-name |
+| Svarog | svarog_field | Disabling Field | atrophy | damage,element,target-single,targeting | enemy-only | enemy-name |
+| Svarog | svarog_overload | Overload Warning | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Svarog | svarog_punch | Banishing Punch | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Swarm: True Sting | sting_battle | Time to Battle | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Swarm: True Sting | sting_ready | Ready Order | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Swarm: True Sting | sting_wargear | War Gear | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Synergy Duo: Bloodbound Dark Duelist | duelist_dreadtide | Dreadtide | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Synergy Duo: Bloodbound Dark Duelist | duelist_marble | Cast Marble | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Synergy Duo: Ironclad White Guard | guard_lion | Resembling Furious Lion | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Synergy Duo: Ironclad White Guard | guard_skyveil | From Skyveil to Dawn | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Ten Stonehearts: Aventurine of Stratagems | avent_fountain | Points Fountain | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Ten Stonehearts: Aventurine of Stratagems | avent_heavy | Heavy Stakes | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Ten Stonehearts: Aventurine of Stratagems | avent_invest | Distributed Investment | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| Ten Stonehearts: Aventurine of Stratagems | avent_loser | The Loser's Time Is Over | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Ten Stonehearts: Aventurine of Stratagems | avent_winner | The Winner Takes It All | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Ternary Assimilation Unit | ternary_fright | Startling Broadcast | aoe,drainEnergyPct | damage,element,resource,state-gate,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Ternary Assimilation Unit | ternary_to_fright | Channel Switch (Fright) | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Ternary Assimilation Unit | ternary_to_surprise | Channel Switch (Surprise) | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| The Ascended | ascended_prana | Black Prana's Snare | aoe,debuff | charge,damage,debuff,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| The Conquered | conquered_wait | Victor Upon Billions of Bones |  | no-op | enemy-only | enemy-name |
+| The Giver, Master of Legions, Lance of Fury | giver_pyre | Pyre of High Graves | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| The Giver, Master of Legions, Lance of Fury | giver_ruination | Ruination of Night and Light | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| The Giver, Master of Legions, Lance of Fury | giver_spine | Worldsplitting Spine | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| The Giver, Master of Legions, Lance of Fury | giver_survivors | Survivors Unto Dead Waters | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| The Giver, Master of Legions, Lance of Fury | giver_woe | The Vanquished Behold Woe | debuff | debuff,target-single,targeting | enemy-only | enemy-name |
+| "The Honored" | honored_redqueen | Honors of the Red Queen | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| The Long Arms of Sorrow | sorrow_living | The Living Shan't Flee | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| The Past, Present, and Eternal Show | show_admonishment | Admonishment of the Masses | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| The Past, Present, and Eternal Show | show_bright | All Is Bright | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| The Past, Present, and Eternal Show | show_flagellation | Cleansing Flagellation | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| The Past, Present, and Eternal Show | show_grace | Redeeming Grace | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| The Past, Present, and Eternal Show | show_holy | Holy Night | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_flames | Unceasing Flames of War | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_hewing | Hewing of the River of Souls | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_lance | Sky-Piercing Lance | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_pyre | Pyre of High Graves | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_ruination | Ruination of Night and Light | bounce | damage,element,hit-pattern,random-target,target-random,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_spear | Lightning Spear of the Firmament | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_spine | Worldsplitting Spine | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| The Ravaged Unconquerable | ravaged_survivors | Survivors Unto Dead Waters | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| "The Shield" | shield_diadem | Diadem of the Stale | shield,barrier | buff,shield,target-self,targeting | enemy-only | enemy-name |
+| Tide-Eroded Blade | blade_destruction | Tip of Destruction | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| "Tomorrow in Harmonious Chords" | chords_bright | All Is Bright | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| "Tomorrow in Harmonious Chords" | chords_grace | Redeeming Grace | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| "Tomorrow in Harmonious Chords" | chords_holynight | Holy Night | aoe | charge,damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Trot Prime | trotter_escaped | Phew... Escaped |  | no-op | enemy-only | enemy-name |
+| Trot Tri | trotter_scared | S—S—S—Scared |  | no-op | enemy-only | enemy-name |
+| Trotter of Abundance | trotter_scared | S—S—S—Scared |  | no-op | enemy-only | enemy-name |
+| Trotter of Destruction | trotter_scared | S—S—S—Scared |  | no-op | enemy-only | enemy-name |
+| Trotter of Preservation | trotter_scared | S—S—S—Scared |  | no-op | enemy-only | enemy-name |
+| Twig of Glorious Blooms | twigblooms_lastspring | Last Spring | heal | heal,target-self,targeting | enemy-only | enemy-name |
+| Twig of Hundred Eyes | eyes_strike2 | Gaze | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Twig of Lavish Fruits | lavish_crude | Crude Fruits | buff | buff,charge,target-self,targeting | enemy-only | enemy-name |
+| Twig of Lavish Fruits | lavish_mellow | Mellow Fruits | buff | buff,charge,target-self,targeting | enemy-only | enemy-name |
+| Twig of Marple Leaf | marple_engender | Engender | buff | buff,target-self,targeting | enemy-only | enemy-name |
+| Twig of Marple Leaf | marple_retaliation | Retaliation | counter | counter,target-self,targeting | enemy-only | enemy-name |
+| Unwaning Ageless Immortal | immortal_bleat | Wavering Bleat | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Unwaning Ageless Immortal | immortal_caress | Caress of Wind | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Unwaning Ageless Immortal | immortal_punishing | Punishing Bolts | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Unwaning Ageless Immortal | immortal_sheath | Hardy Leaf Sheath | buff,guard | buff,defense,target-self,targeting | enemy-only | enemy-name |
+| Unwaning Ageless Immortal | immortal_thunder | Thunder-Shock | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Vagrant | vagrant_shovel | Shovel Attack | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Vessel of the Destruction, Khaslana | khaslana_strike | Destined Casket | aoe | damage,element,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Voidranger: Distorter | distorter_lock | Nihility's Command | lockon | forced-target,target-random,targeting,vulnerability | enemy-only | enemy-name |
+| Voidranger: Distorter | distorter_strike | Shadowless Void Strike | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Voidranger: Eliminator | eliminator_barrier | Thermal Barrier | dispelSelf | cleanse,target-self,targeting | enemy-only | enemy-name |
+| Voidranger: Eliminator | eliminator_cannon | Void Cannon | attack,debuff,buff | buff,damage,debuff,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Voidranger: Reaver | reaver_blade | Hunting Blade | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Voidranger: Reaver | reaver_vortex | Vortex Leap | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Voidranger: Trampler | trampler_projection | Unreal Projection | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Voidranger: Trampler | trampler_rule | Rule of Force | attack | damage,element,target-single,targeting,toughness | enemy-only | enemy-name |
+| Voidranger: Trampler | trampler_war | War Trample | blast | damage,element,hit-pattern,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Warp Trotter | trotter_scared | S—S—S—Scared |  | no-op | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_banappiness | Banappiness Holiday | allyEnergyPct | resource,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_banascary | Banascary Semester | aoe,drainEnergyFlat | damage,element,resource,state-gate,target-aoe,targeting,toughness | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_banashment | Physical Banashment! Take This! | blast | damage,element,hit-pattern,state-gate,target-blast,targeting,toughness | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_change | Change Banasyllabus | dispelSelf,buff | buff,cleanse,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_charge | Break Time! Chaaarge! | advance | state-gate,target-aoe,targeting,timeline | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_demerits | Bad Monkeys Get Demerits | sp | resource,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_grades | Good Monkeys Get Grades | sp | resource,state-gate,target-self,targeting | enemy-only | enemy-name |
+| Wonder Forest's Banacademic Office Staff | staff_sitdown | Class Time! Sit Down! | advance | state-gate,target-self,targeting,timeline | enemy-only | enemy-name |

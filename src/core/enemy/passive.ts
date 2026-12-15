@@ -28,6 +28,9 @@ import { gloryStacks } from '../combat/Glory'
 export interface EnemyPassive {
   onSpawn?(sim: SimApi, self: Unit): void
   onHitTaken?(sim: SimApi, self: Unit, attacker: Unit, ability?: AbilityType): void
+  /** a living ALLY CHARACTER just resolved an ability of this pressed kind (Guardian Shadow's
+   *  Disarm/Silent Ban: using Basic/Skill while banned is punished). */
+  onPlayerAbility?(sim: SimApi, self: Unit, actor: Unit, kind: string): void
   /** after this unit's authored ability resolves (once per turn, with the resolved targets). */
   onAfterAttack?(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }): void
   /** after ANOTHER friendly enemy resolves an authored ability (Covering Support reactions). */
@@ -35,6 +38,8 @@ export interface EnemyPassive {
   onTurnStart?(sim: SimApi, self: Unit): void
   onTurnEnd?(sim: SimApi, self: Unit): void
   onKilled?(sim: SimApi, self: Unit, killer: Unit): void
+  /** another enemy went down while `self` is alive (escort-based targetability, Cirrus). */
+  onAllyDeath?(sim: SimApi, self: Unit, dead: Unit): void
   /** once when this unit's Weakness is (first) Broken, from `BreakResolver.fullBreak` — the
    *  "on receiving Weakness Break" window (Safeguard's intact→broken transition). `elem` is the
    *  breaking element. Not fired for damage-only intermediate bars. */

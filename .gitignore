@@ -78,3 +78,4 @@ __pycache__/
 
 # local one-off probes; never commit them
 tmp_*
+.tmp_*

@@ -13,9 +13,10 @@ import { abilityAvailable } from '../combat/Availability'
 import { absorbWithShields } from '../combat/ShieldResolver'
 import { resolveIncoming } from '../combat/IncomingDamage'
 import { chooseEnemyAction, type EnemyBehavior } from '../enemy/ai'
-import { executeEnemyAbility, type EnemyTargetRule } from '../enemy/ability'
+import { executeEnemyAbility, type EnemyAbilityDefinition, type EnemyTargetRule } from '../enemy/ability'
 import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
 import { enemyBehavior } from '../enemy/behaviors'
+import { evaluateEnemyStates, stateAbilityFilter, stateRuntimeOf } from '../enemy/state'
 import { dispelAlienDreamOnHit, tickAlienDream } from '../effects/AlienDream'
 import { tickTerrorGrip } from '../combat/Control'
 import { tickBlackTideFever } from '../combat/BlackTide'
@@ -82,8 +83,8 @@ export class TurnManager {
   departed(u: Unit): boolean {
     // A summon/countdown owned by a departed character is off the order too: DHPT's
     // Souldragon must not act before/while Khaslana owns the field.
-    // Summons follow their departed owner, except ones that keep their own schedule (the Summer
-    // Songbirds still take Fever turns while Robin is parked); a countdown keeps its turns too.
+    // Summons follow their departed owner; a countdown keeps its own scheduled turns (Robin •
+    // Summeretto parks herself during Fever, but the Fever countdown must still tick).
     if (u.side === 'ally' && u.kind === 'summon') {
       const ownerId = this.s.rt(u).ownerId
       const owner = ownerId ? this.s.find(String(ownerId)) : undefined
@@ -167,6 +168,15 @@ const p = this.turnPrologue(u)
       if (droppedDot) this.s.logger.emit({ type: 'DOT_EXPIRED', source: droppedDot.sourceId ? this.s.find(droppedDot.sourceId)?.name : undefined, target: u.name, sourceId: droppedDot.sourceId, targetId: u.id, payload: { id: droppedDot.kind, name: droppedDot.kind, kind: droppedDot.kind, stacks: droppedDot.stacks ?? 1, sourceId: droppedDot.sourceId, reason: 'merged_duplicate' }, provenance: droppedDot.provenance })
       this.s.log(`.. ${u.name} is Frozen — turn skipped`)
       this.s.fireFrozenTurn(u)
+      // Enemy-inflicted Freeze carries its own "Delayed DMG" (Cocolia 150% ATK). Player freezes are
+      // paid by the freezer's kit `onFrozenTurn`, which keys on its own source unit, so this
+      // central path deliberately only covers enemy sources and never double-counts.
+      if (frozen.baseDmg > 0 && frozen.sourceUnit?.side === 'enemy') {
+        this.s.hit(frozen.sourceUnit, u, {
+          type: 'add', elem: 'Ice', statValue: frozen.baseDmg * (frozen.stacks ?? 1), mult: 1,
+          canCrit: false, noDmgBoost: true, defIgnore: frozen.defIgnore, label: 'Frozen Additional DMG', noSeq: true,
+        })
+      }
       this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'frozen', action: 'turn', turns: frozen.turns } })
       if (--frozen.turns <= 0) {
         u.dots = u.dots.filter(d => d.kind !== 'Freeze')
@@ -359,7 +369,10 @@ const p = this.turnPrologue(u)
     const stacks = ent.stacks ?? 1
     const lvlM = levelMultiplier(attacker.base.level)
     const maxToughM = 0.5 + u.maxToughness / 40
-    const baseDmg = 0.6 * stacks * lvlM * maxToughM
+    // Raw enemy Entanglement carries its own "Delayed DMG Per Stack" (Dawn's Left Hand 50%,
+    // Stardevourer Swarm 60% of ATK). Break Entanglement (baseDmg 0) keeps the break formula.
+    const rawPerStack = (ent as DoT).baseDmg
+    const baseDmg = rawPerStack > 0 ? rawPerStack * stacks : 0.6 * stacks * lvlM * maxToughM
     const be = eff(attacker).be
     // Entanglement is NOT Break DMG and NOT a DoT (docs/combat_mechanics/Toughness.md:84, "Is DoT: No";
     // it is a Quantum Additional DMG instance at the target's turn start). So it must NOT pick up
@@ -413,6 +426,27 @@ const p = this.turnPrologue(u)
     return ` ${stats} B:${nb} D:${nd}${joy}${rt ? ' R:{' + rt + '}' : ''}${parts.length ? ' | ' + parts.join(', ') : ''}`
   }
 
+  /** "Outrage" forced action: strike a random living ally of the same side, then tick the status. */
+  private outragedAction(u: Unit, outrage: { id: string; turns?: number; sourceId?: string }): void {
+    this.s.logger.turnStart(u.name, 'attack', { hp: u.hp, maxHp: u.maxHp, outraged: true }, u.id)
+    const allies = this.s.allies(u.side).filter(a => a !== u && a.kind === 'char')
+    const victim = allies.length ? this.s.rngPick(allies) : undefined
+    if (victim) {
+      this.s.log(`${u.name} is Outraged — strikes ${victim.name}`)
+      this.s.logger.emit({ type: 'TARGET_SELECTED', source: u.name, target: victim.name, sourceId: u.id, targetId: victim.id, payload: { mode: 'outrage', targets: [victim.name], reason: 'outrage' } })
+      this.s.hit(u, victim, { type: 'basic', elem: u.elem, mult: 1.0, toughDmg: 0, label: 'Outrage' })
+    } else {
+      this.s.log(`${u.name} is Outraged — no ally to strike, turn wasted`)
+    }
+    if ((outrage.turns ?? 1) <= 1) {
+      this.s.removeBuff(u, outrage.id)
+      this.s.logger.emit({ type: 'CONTROL_EXPIRED', source: outrage.sourceId ? this.s.find(outrage.sourceId)?.name : undefined, target: u.name, sourceId: outrage.sourceId, targetId: u.id, payload: { id: outrage.id, name: 'Outrage', reason: 'turns_elapsed' } })
+    } else {
+      outrage.turns = (outrage.turns ?? 1) - 1
+    }
+    this.s.logger.turnEnd(u.name, 'attack', u.id)
+  }
+
   /** the target an ally-targeting Skill actually hit: the ability target the kit recorded via
    *  markAlliedTarget (a single ally char), falling back to the last battle hit (enemy) for
    *  enemy-targeting Skills. lastHitTarget is DamagePipeline's per-hit record and only ever holds
@@ -425,6 +459,16 @@ const p = this.turnPrologue(u)
   }
 
   charTurn(u: Unit): void {
+    // "Outrage" (Abundant Ebon Deer / Twig of Wintry Wind): the unit acts, but against its own
+    // side. It replaces the normal action; the debuff ticks down each such turn.
+    const outrage = u.buffs.find(b => b.id === 'outrage')
+    if (outrage) {
+      this.outragedAction(u, outrage)
+      const octx = this.s.rt(u)
+      octx.turnIndex = ((octx.turnIndex as number) ?? 0) + 1
+      octx.inExtraTurn = false
+      return
+    }
     const kit = this.s.kits.get(u.kitId!)!
     const ctx = this.s.rt(u)
     const isExtra = !!ctx.inExtraTurn
@@ -681,6 +725,12 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       const rt = evaluateEnemyPhase(this.s, this.s.logger, e, behavior.phases, tc)
       active = { ...behavior, abilities: filterPhaseAbilities(behavior.abilities, behavior.phases, rt) }
     }
+    // §56c reversible states: evaluated before the choice so the gate reflects this turn,
+    // and again after the ability resolves (its use may be the transition trigger).
+    if (active.states) {
+      const srt = evaluateEnemyStates(this.s, this.s.logger, e, active.states, tc)
+      active = { ...active, abilities: stateAbilityFilter(active.abilities, active.states, srt, e.name) }
+    }
     const action = chooseEnemyAction(this.s, e, targets.length, active)
     if (!action) { this.defaultEnemyAttack(e, tc, targets, extra); return }
     const ab = action.ability
@@ -689,8 +739,13 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     if (action.phase === 'charge') {
       this.s.logger.note(`${e.name} is charging ${ab.name}`)
     } else {
-      const chosen = this.selectBehaviorTargets(e, targets, ab.targetRule)
+      const chosen = this.selectBehaviorTargets(e, targets, ab.targetRule, ab)
       executeEnemyAbility(this.s, e, ab, chosen)
+      if (active.states) {
+        const srt = stateRuntimeOf(this.s, e, active.states)
+        srt.lastAbility = ab.id
+        evaluateEnemyStates(this.s, this.s.logger, e, active.states, tc)
+      }
       const passiveTargets = ab.targetRule === 'self' ? [] : (chosen.length ? chosen : targets)
       behavior.passive?.onAfterAttack?.(this.s, e, passiveTargets, ab)
       for (const ally of this.s.allies('enemy')) {
@@ -702,11 +757,22 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   }
 
   /** resolve the ability's targets by rule, reusing the §62 target resolver (forced-target + aggro) */
-  private selectBehaviorTargets(e: Unit, pool: Unit[], rule: EnemyTargetRule = 'single'): Unit[] {
+  private selectBehaviorTargets(e: Unit, pool: Unit[], rule: EnemyTargetRule = 'single', ability?: EnemyAbilityDefinition): Unit[] {
     if (rule === 'self') return []
     // [Bounce] resolves its own random targets inside the hit primitive — a pre-picked primary would
     // only emit a misleading TARGET_SELECTED for a unit the ability may never touch.
     if (rule === 'random') return []
+    // Ability mark (Svarog "Disabling Field"): the buffed target is the only legal recipient.
+    if (ability?.targetBuff) {
+      const marked = pool.find(t => !t.dead && t.buffs.some(b => b.id === ability.targetBuff))
+      if (marked) {
+        this.emitTargetSelected(e, {
+          targets: [marked], rule: 'single', reason: `ability_mark:${ability.targetBuff}`,
+          candidates: pool.map(t => t.name), weights: pool.map(t => t.aggro ?? 100),
+        }, 'marked')
+        return [marked]
+      }
+    }
     if (rule === 'aoe') {
       this.emitTargetSelected(e, this.enemyTarget(e, pool, 'aoe'), 'aoe')
       return [...pool]
@@ -725,8 +791,10 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
    *  rules consult the forced-target mark first (which ticks on use), then fall to the weighted draw.
    *  `blast` selects a primary via forced/aggro and returns all other candidates as adjacent targets. */
   private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast'): TargetSelection {
+    // Netherwing (1140703, "Backup") is not a valid enemy target at all: no active targeting and no
+    // area selection. Its HP only changes through Breath's own cost, Mooncocoon bearing, and the
+    // talent's HP conversion — never through enemy damage.
     if (rule !== 'self') {
-      // Netherwing (1140703, "Backup") is never a valid enemy target: no active targeting, no AoE.
       const candidates = pool.filter(t => !t.backup)
       const forced = this.forcedTargetFor(e, candidates)
       const weights = candidates.map(t => aggroWeight(t))

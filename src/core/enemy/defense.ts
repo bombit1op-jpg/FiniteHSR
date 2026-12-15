@@ -87,7 +87,11 @@ export function consumeEnemyBarrier(sim: Simulator, unit: Unit): void {
 }
 
 export function enemyInvulnerable(u: Unit): boolean { return enemyDefenseOf(u).defense.invulnerable === true }
-export function enemyToughnessImmune(u: Unit): boolean { return enemyDefenseOf(u).defense.toughnessImmune === true }
+export function enemyToughnessImmune(u: Unit): boolean {
+  // §58 profile flag, or a live marker buff (Tacit Teamwork Support "Toughness Protection").
+  if (enemyDefenseOf(u).defense.toughnessImmune === true) return true
+  return u.buffs.some(b => b.toughnessImmune === true)
+}
 export function enemyDelayImmune(u: Unit): boolean { return enemyDefenseOf(u).defense.delayImmune === true }
 export function enemyControlImmune(u: Unit): boolean { return enemyDefenseOf(u).defense.controlImmune === true }
 

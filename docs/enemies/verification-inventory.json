@@ -3,79 +3,86 @@
  "note": "test linkage is a heuristic string scan of tests/ (evidence-in, not proof); unlinked rows are E3 candidates",
  "totals": {
   "enemies": 250,
-  "abilities": 631,
-  "requirements": 3242,
+  "abilities": 649,
+  "requirements": 3327,
   "byRank": {
-   "mob": 179,
-   "elite": 164,
-   "boss": 288
+   "mob": 183,
+   "elite": 175,
+   "boss": 291
   },
-  "telegraphed": 68,
+  "telegraphed": 67,
   "withCooldown": 0,
   "withCharges": 8,
-  "withRequire": 43,
+  "withRequire": 53,
   "phasedBehaviors": 1,
-  "passiveBehaviors": 72,
+  "passiveBehaviors": 80,
   "ops": {
    "sp": 7,
-   "attack": 237,
-   "buff": 79,
-   "dot": 37,
-   "aoe": 156,
+   "attack": 238,
+   "buff": 81,
+   "dot": 38,
+   "aoe": 157,
    "heal": 5,
-   "debuff": 44,
-   "counter": 6,
+   "debuff": 46,
+   "counter": 5,
    "guard": 10,
-   "blast": 72,
+   "blast": 73,
    "lockon": 16,
    "drainEnergyPct": 3,
-   "shield": 5,
    "barrier": 3,
+   "summon": 8,
+   "taunt": 1,
+   "selfDestruct": 1,
    "oneOf": 4,
-   "control": 13,
+   "control": 14,
    "allyEnergyPct": 3,
    "drainEnergyFlat": 5,
-   "dispelSelf": 15,
-   "advance": 11,
+   "dispelSelf": 17,
+   "advance": 8,
+   "bounce": 18,
+   "extraAction": 3,
    "delay": 12,
+   "shield": 3,
    "alienDream": 4,
-   "bounce": 16,
-   "atrophy": 7,
-   "advanceSelf": 1
+   "hpCount": 1,
+   "atrophy": 9,
+   "advanceSelf": 1,
+   "support": 1
   },
   "dimensions": {
-   "resource": 18,
-   "target-self": 103,
-   "targeting": 618,
-   "damage": 485,
-   "element": 485,
-   "target-single": 260,
-   "toughness": 481,
-   "buff": 82,
-   "dot": 37,
-   "target-aoe": 165,
+   "resource": 19,
+   "target-self": 114,
+   "targeting": 635,
+   "damage": 492,
+   "element": 492,
+   "target-single": 262,
+   "toughness": 486,
+   "buff": 85,
+   "dot": 38,
+   "target-aoe": 166,
    "heal": 9,
-   "debuff": 48,
-   "counter": 6,
+   "debuff": 50,
+   "counter": 5,
    "defense": 10,
-   "no-op": 13,
-   "charge": 68,
-   "hit-pattern": 90,
-   "target-blast": 69,
-   "forced-target": 16,
+   "no-op": 14,
+   "charge": 67,
+   "hit-pattern": 94,
+   "target-blast": 70,
+   "forced-target": 17,
    "vulnerability": 20,
-   "shield": 5,
-   "target-random": 21,
+   "target-random": 23,
+   "state-gate": 57,
+   "summon": 8,
    "rng-branch": 4,
-   "control": 17,
-   "state-gate": 47,
-   "cleanse": 15,
+   "control": 18,
+   "cleanse": 17,
    "timeline": 24,
-   "random-target": 18,
+   "random-target": 20,
+   "shield": 3,
    "charges": 8
   },
-  "linked": 631,
-  "enemyOnly": 0,
+  "linked": 152,
+  "enemyOnly": 497,
   "none": 0
  },
  "abilities": [
@@ -102,7 +109,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -130,9 +136,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -157,11 +162,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -188,10 +190,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -222,7 +222,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -250,10 +249,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -280,10 +277,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -308,10 +303,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -336,9 +329,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -371,8 +363,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -398,9 +388,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -427,10 +416,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -457,9 +444,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -484,10 +470,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -508,9 +492,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -537,9 +520,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -567,9 +549,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -598,10 +579,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -628,9 +607,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -655,9 +633,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -686,10 +663,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -716,10 +691,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -746,9 +719,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -778,7 +750,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -834,10 +805,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -868,10 +837,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -899,9 +866,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -926,11 +892,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -957,9 +920,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -990,8 +952,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -1020,9 +980,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1049,9 +1008,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1080,10 +1038,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1110,9 +1066,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1139,10 +1094,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1167,11 +1120,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -1199,10 +1149,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1229,9 +1177,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1259,10 +1206,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1292,8 +1237,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "effect-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -1320,9 +1264,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1349,9 +1292,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1378,9 +1320,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1408,10 +1349,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1438,10 +1377,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1532,9 +1469,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -1561,9 +1497,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1590,9 +1525,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1621,11 +1555,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -1652,10 +1583,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1765,14 +1694,12 @@
    "targetRule": "single",
    "ops": [
     "attack",
-    "shield",
     "barrier"
    ],
    "dimensions": [
     "buff",
     "damage",
     "element",
-    "shield",
     "target-single",
     "targeting",
     "toughness"
@@ -1782,9 +1709,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -1811,11 +1737,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -1843,11 +1768,44 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
+   "phases": false,
+   "link": "linked",
+   "signals": [
+    "effect-id",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/automaton_direwolf/direwolf_felling",
+   "enemy": "Automaton Direwolf",
+   "rank": "elite",
+   "abilityId": "direwolf_felling",
+   "abilityName": "Felling Order",
+   "source": "profiles",
+   "targetRule": "single",
+   "ops": [
+    "attack",
+    "dot"
+   ],
+   "dimensions": [
+    "damage",
+    "dot",
+    "element",
+    "hit-pattern",
+    "target-single",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
+    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -1872,11 +1830,43 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
+   "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/automaton_direwolf/direwolf_speedup",
+   "enemy": "Automaton Direwolf",
+   "rank": "elite",
+   "abilityId": "direwolf_speedup",
+   "abilityName": "Combat Speed-Up",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "buff"
+   ],
+   "dimensions": [
+    "buff",
+    "state-gate",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "buff": "direwolf_aether"
+   },
+   "telegraphed": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
+    "ability-name",
+    "effect-id",
     "enemy-name"
    ]
   },
@@ -1901,7 +1891,60 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
+   "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/automaton_grizzly/grizzly_detonation",
+   "enemy": "Automaton Grizzly",
+   "rank": "elite",
+   "abilityId": "grizzly_detonation",
+   "abilityName": "Detonation Order",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "summon"
+   ],
+   "dimensions": [
+    "summon",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": true,
+   "phases": false,
+   "link": "linked",
+   "signals": [
+    "ability-id",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/automaton_grizzly/grizzly_enrage",
+   "enemy": "Automaton Grizzly",
+   "rank": "elite",
+   "abilityId": "grizzly_enrage",
+   "abilityName": "Enrage Order",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "taunt"
+   ],
+   "dimensions": [
+    "forced-target",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
@@ -1932,12 +1975,11 @@
    "cast": 1,
    "cooldown": 0,
    "telegraphed": true,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -1962,11 +2004,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -1992,9 +2033,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2021,9 +2061,44 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/automaton_spider/spider_explode",
+   "enemy": "Automaton Spider",
+   "rank": "mob",
+   "abilityId": "spider_explode",
+   "abilityName": "Self-Exploding Module",
+   "source": "mob-profiles",
+   "targetRule": "blast",
+   "ops": [
+    "blast",
+    "selfDestruct"
+   ],
+   "dimensions": [
+    "damage",
+    "element",
+    "hit-pattern",
+    "state-gate",
+    "target-blast",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "buff": "spider_timed"
+   },
+   "telegraphed": false,
+   "passive": true,
+   "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -2041,18 +2116,56 @@
    "dimensions": [
     "damage",
     "element",
+    "state-gate",
     "target-single",
     "targeting",
     "toughness"
    ],
    "cast": 0,
    "cooldown": 0,
+   "require": {
+    "noBuff": "spider_timed"
+   },
    "telegraphed": false,
    "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
+    "ability-id",
     "ability-name",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/automaton_spider/spider_timed",
+   "enemy": "Automaton Spider",
+   "rank": "mob",
+   "abilityId": "spider_timed",
+   "abilityName": "Timed Module",
+   "source": "mob-profiles",
+   "targetRule": "self",
+   "ops": [
+    "buff"
+   ],
+   "dimensions": [
+    "buff",
+    "state-gate",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "noBuff": "spider_timed"
+   },
+   "telegraphed": false,
+   "passive": true,
+   "phases": false,
+   "link": "linked",
+   "signals": [
+    "ability-id",
+    "ability-name",
+    "effect-id",
     "enemy-name"
    ]
   },
@@ -2079,8 +2192,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -2108,9 +2219,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2141,7 +2251,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -2169,10 +2278,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2198,11 +2305,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2231,10 +2335,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2267,10 +2369,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2301,9 +2401,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2341,7 +2440,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -2373,9 +2471,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2404,9 +2501,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2437,9 +2533,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2468,9 +2563,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2499,9 +2593,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2532,9 +2625,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2563,9 +2655,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2594,9 +2685,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2623,9 +2713,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2652,9 +2741,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2687,10 +2775,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2715,10 +2801,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2743,10 +2827,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2774,10 +2856,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2804,10 +2884,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2834,9 +2912,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2864,10 +2941,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2894,9 +2969,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -2923,10 +2996,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -2953,9 +3024,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -2983,7 +3053,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3014,8 +3083,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -3041,11 +3108,44 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/blaze_out_of_space/blaze_rain",
+   "enemy": "Blaze Out of Space",
+   "rank": "elite",
+   "abilityId": "blaze_rain",
+   "abilityName": "Rain of Purifying Flames",
+   "source": "profiles",
+   "targetRule": "random",
+   "ops": [
+    "bounce"
+   ],
+   "dimensions": [
+    "damage",
+    "element",
+    "hit-pattern",
+    "random-target",
+    "state-gate",
+    "target-random",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "buff": "blaze_combustion"
+   },
+   "telegraphed": false,
+   "passive": false,
+   "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -3074,10 +3174,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3109,7 +3207,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -3137,10 +3234,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3167,9 +3262,96 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/borisin_warhead_hoolay/hoolay_c_claws",
+   "enemy": "Borisin Warhead: Hoolay",
+   "rank": "boss",
+   "abilityId": "hoolay_c_claws",
+   "abilityName": "Severed Iron as Claws",
+   "source": "profiles",
+   "targetRule": "blast",
+   "ops": [
+    "blast"
+   ],
+   "dimensions": [
+    "damage",
+    "element",
+    "hit-pattern",
+    "target-blast",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": true,
+   "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/borisin_warhead_hoolay/hoolay_c_decimation",
+   "enemy": "Borisin Warhead: Hoolay",
+   "rank": "boss",
+   "abilityId": "hoolay_c_decimation",
+   "abilityName": "Decimation of Roaring Storms",
+   "source": "profiles",
+   "targetRule": "aoe",
+   "ops": [
+    "aoe",
+    "debuff"
+   ],
+   "dimensions": [
+    "damage",
+    "debuff",
+    "element",
+    "target-aoe",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": true,
+   "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/borisin_warhead_hoolay/hoolay_c_fang",
+   "enemy": "Borisin Warhead: Hoolay",
+   "rank": "boss",
+   "abilityId": "hoolay_c_fang",
+   "abilityName": "Broken Blades as Fang",
+   "source": "profiles",
+   "targetRule": "single",
+   "ops": [
+    "attack"
+   ],
+   "dimensions": [
+    "damage",
+    "element",
+    "target-single",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": true,
+   "phases": false,
+   "link": "linked",
+   "signals": [
     "ability-name",
     "enemy-name"
    ]
@@ -3198,9 +3380,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -3227,10 +3408,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3260,6 +3439,7 @@
    "link": "linked",
    "signals": [
     "ability-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -3288,7 +3468,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -3302,11 +3481,9 @@
    "source": "profiles",
    "targetRule": "self",
    "ops": [
-    "buff",
-    "advance"
+    "extraAction"
    ],
    "dimensions": [
-    "buff",
     "target-self",
     "targeting",
     "timeline"
@@ -3320,7 +3497,33 @@
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/bronya/bronya_reinforce",
+   "enemy": "Bronya",
+   "rank": "boss",
+   "abilityId": "bronya_reinforce",
+   "abilityName": "Coordinated Reinforcement",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "summon"
+   ],
+   "dimensions": [
+    "summon",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": false,
+   "phases": false,
+   "link": "linked",
+   "signals": [
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -3349,9 +3552,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -3378,10 +3580,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3408,10 +3608,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3438,9 +3636,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -3468,10 +3665,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3499,9 +3694,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -3528,10 +3722,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3558,10 +3750,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3588,10 +3778,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3619,10 +3807,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3649,10 +3835,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3685,8 +3869,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -3718,7 +3900,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -3751,7 +3932,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -3765,7 +3945,7 @@
    "source": "profiles",
    "targetRule": "self",
    "ops": [
-    "advance"
+    "extraAction"
    ],
    "dimensions": [
     "target-self",
@@ -3777,10 +3957,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3807,9 +3985,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -3837,10 +4013,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3869,9 +4043,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3898,10 +4071,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3929,10 +4100,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3959,10 +4128,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -3991,40 +4158,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
-    "enemy-name"
-   ]
-  },
-  {
-   "id": "enemy/cocolia/cocolia_cascade",
-   "enemy": "Cocolia",
-   "rank": "boss",
-   "abilityId": "cocolia_cascade",
-   "abilityName": "Doomsday Ice Cascade",
-   "source": "profiles",
-   "targetRule": "aoe",
-   "ops": [
-    "aoe",
-    "control"
-   ],
-   "dimensions": [
-    "control",
-    "damage",
-    "element",
-    "target-aoe",
-    "targeting",
-    "toughness"
-   ],
-   "cast": 0,
-   "cooldown": 0,
-   "telegraphed": false,
-   "passive": false,
-   "phases": false,
-   "link": "linked",
-   "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4051,9 +4186,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4082,9 +4216,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4119,23 +4252,20 @@
    ]
   },
   {
-   "id": "enemy/cocolia/cocolia_reverb",
+   "id": "enemy/cocolia/cocolia_omen",
    "enemy": "Cocolia",
    "rank": "boss",
-   "abilityId": "cocolia_reverb",
-   "abilityName": "Reverberating Ice",
+   "abilityId": "cocolia_omen",
+   "abilityName": "Omen of Everlasting Freeze",
    "source": "profiles",
-   "targetRule": "blast",
+   "targetRule": "self",
    "ops": [
-    "blast"
+    "summon"
    ],
    "dimensions": [
-    "damage",
-    "element",
-    "hit-pattern",
-    "target-blast",
-    "targeting",
-    "toughness"
+    "summon",
+    "target-self",
+    "targeting"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -4144,7 +4274,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -4158,9 +4287,11 @@
    "source": "profiles",
    "targetRule": "aoe",
    "ops": [
+    "buff",
     "aoe"
    ],
    "dimensions": [
+    "buff",
     "charge",
     "damage",
     "element",
@@ -4173,10 +4304,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4203,10 +4332,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4235,10 +4362,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4269,9 +4394,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4299,9 +4423,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4326,11 +4449,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -4357,9 +4477,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4386,9 +4505,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4415,9 +4533,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4438,9 +4555,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4465,10 +4581,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4495,10 +4609,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4523,9 +4635,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4552,9 +4663,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4581,9 +4691,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4611,9 +4720,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4644,10 +4752,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4675,9 +4781,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4704,10 +4809,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4736,10 +4839,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4768,10 +4869,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -4859,9 +4958,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -4890,9 +4988,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -5591,9 +5688,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -5610,18 +5706,57 @@
    ],
    "dimensions": [
     "buff",
-    "charge",
     "target-self",
     "targeting"
    ],
-   "cast": 1,
+   "cast": 0,
    "cooldown": 0,
-   "telegraphed": true,
+   "telegraphed": false,
    "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
+    "effect-id",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/decaying_shadow/decay_liberation",
+   "enemy": "Decaying Shadow",
+   "rank": "elite",
+   "abilityId": "decay_liberation",
+   "abilityName": "Liberation of the Golden Age",
+   "source": "profiles",
+   "targetRule": "random",
+   "ops": [
+    "bounce",
+    "dispelSelf"
+   ],
+   "dimensions": [
+    "cleanse",
+    "damage",
+    "element",
+    "hit-pattern",
+    "random-target",
+    "state-gate",
+    "target-random",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "buff": "decay_gauge"
+   },
+   "telegraphed": false,
+   "passive": true,
+   "phases": false,
+   "link": "linked",
+   "signals": [
+    "ability-id",
+    "ability-name",
+    "effect-id",
     "enemy-name"
    ]
   },
@@ -5648,9 +5783,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -5677,9 +5811,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -5706,7 +5839,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "effect-id",
     "enemy-name"
@@ -5736,10 +5868,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -5764,10 +5894,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -5792,10 +5920,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -5824,9 +5950,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -5853,9 +5978,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -5884,10 +6008,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -5916,9 +6038,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -5945,10 +6066,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -5973,11 +6092,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -6005,10 +6121,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6035,10 +6149,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6065,10 +6177,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6096,7 +6206,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -6125,10 +6234,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6155,10 +6262,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6187,9 +6292,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6216,10 +6320,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6247,10 +6349,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6278,10 +6378,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6339,9 +6437,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6368,9 +6465,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6403,10 +6499,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6435,10 +6529,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6469,9 +6561,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -6502,9 +6593,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -6533,10 +6623,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -6563,10 +6651,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6594,10 +6680,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6610,7 +6694,7 @@
    "source": "mob-profiles",
    "targetRule": "self",
    "ops": [
-    "advance"
+    "extraAction"
    ],
    "dimensions": [
     "charge",
@@ -6626,7 +6710,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6653,10 +6736,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6683,9 +6764,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6712,9 +6792,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6746,8 +6825,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -6779,10 +6856,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -6811,9 +6886,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6842,7 +6916,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -6876,9 +6949,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6905,9 +6977,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -6936,10 +7006,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -6967,9 +7035,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -6996,9 +7063,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7023,9 +7089,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7054,9 +7119,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -7085,9 +7149,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -7116,9 +7179,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -7147,9 +7209,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7180,7 +7241,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -7209,10 +7269,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7240,10 +7298,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7272,9 +7328,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7301,10 +7356,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7332,10 +7385,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7362,10 +7413,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7392,10 +7441,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7423,9 +7470,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7453,10 +7499,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7483,10 +7527,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7513,10 +7555,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7544,10 +7584,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7575,10 +7613,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7605,9 +7641,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7634,9 +7669,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7665,10 +7699,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7695,10 +7727,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7727,10 +7757,34 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/frigid_prowler/frigid_summon",
+   "enemy": "Frigid Prowler",
+   "rank": "elite",
+   "abilityId": "frigid_summon",
+   "abilityName": "Summon Otherling",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "summon"
+   ],
+   "dimensions": [
+    "summon",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": false,
+   "phases": false,
+   "link": "enemy-only",
+   "signals": [
     "enemy-name"
    ]
   },
@@ -7757,9 +7811,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7787,9 +7840,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7816,10 +7868,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7848,7 +7898,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -7875,9 +7925,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7904,9 +7953,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7935,10 +7983,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -7965,9 +8011,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -7992,11 +8037,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -8024,9 +8066,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8054,10 +8095,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8085,10 +8124,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8113,9 +8150,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -8143,9 +8179,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8203,10 +8238,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8219,12 +8252,10 @@
    "source": "profiles",
    "targetRule": "self",
    "ops": [
-    "shield",
     "barrier"
    ],
    "dimensions": [
     "buff",
-    "shield",
     "target-self",
     "targeting"
    ],
@@ -8233,37 +8264,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "enemy-name"
-   ]
-  },
-  {
-   "id": "enemy/gepard/gepard_retaliate",
-   "enemy": "Gepard",
-   "rank": "boss",
-   "abilityId": "gepard_retaliate",
-   "abilityName": "Tit for Tat",
-   "source": "profiles",
-   "targetRule": "self",
-   "ops": [
-    "counter"
-   ],
-   "dimensions": [
-    "counter",
-    "target-self",
-    "targeting"
-   ],
-   "cast": 0,
-   "cooldown": 0,
-   "telegraphed": false,
-   "passive": false,
-   "phases": false,
-   "link": "linked",
-   "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8274,13 +8276,15 @@
    "abilityId": "gepard_siege",
    "abilityName": "Siege Support",
    "source": "profiles",
-   "targetRule": "single",
+   "targetRule": "self",
    "ops": [
+    "summon",
     "lockon"
    ],
    "dimensions": [
     "forced-target",
-    "target-single",
+    "summon",
+    "target-self",
     "targeting",
     "vulnerability"
    ],
@@ -8291,7 +8295,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -8319,10 +8322,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8349,9 +8350,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8378,9 +8378,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8405,11 +8404,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -8438,9 +8434,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8468,9 +8463,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8496,6 +8490,32 @@
    "cast": 1,
    "cooldown": 0,
    "telegraphed": true,
+   "passive": false,
+   "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/greatsword_guardian_vanguard_wallbreaker/gguard_might",
+   "enemy": "Greatsword Guardian: Vanguard Wallbreaker",
+   "rank": "elite",
+   "abilityId": "gguard_might",
+   "abilityName": "Military Might Unstoppable",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "hpCount"
+   ],
+   "dimensions": [
+    "resource",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
    "passive": false,
    "phases": false,
    "link": "linked",
@@ -8529,10 +8549,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8559,9 +8577,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8589,9 +8606,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8619,9 +8635,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8648,9 +8663,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8675,10 +8689,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8703,9 +8715,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8737,7 +8748,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8800,7 +8810,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8827,9 +8836,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8857,10 +8865,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8887,10 +8893,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8917,10 +8921,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -8945,9 +8947,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -8975,10 +8976,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9005,10 +9004,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9035,10 +9032,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9066,10 +9061,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9096,8 +9089,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "effect-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -9126,9 +9118,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9157,11 +9148,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -9188,9 +9176,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9218,10 +9205,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9248,9 +9233,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9277,9 +9261,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9316,6 +9299,7 @@
    "signals": [
     "ability-id",
     "ability-name",
+    "effect-id",
     "enemy-name"
    ]
   },
@@ -9327,16 +9311,16 @@
    "abilityName": "Moon Rage Mimicry",
    "source": "profiles",
    "targetRule": "self",
-   "ops": [
-    "buff"
-   ],
+   "ops": [],
    "dimensions": [
-    "buff",
-    "target-self",
-    "targeting"
+    "no-op",
+    "state-gate"
    ],
    "cast": 0,
    "cooldown": 0,
+   "require": {
+    "noBuff": "moonRage"
+   },
    "telegraphed": false,
    "passive": true,
    "phases": false,
@@ -9344,7 +9328,6 @@
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -9372,9 +9355,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9461,7 +9443,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -9491,7 +9472,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -9520,7 +9500,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9544,6 +9523,40 @@
    ],
    "cast": 0,
    "cooldown": 0,
+   "telegraphed": false,
+   "passive": false,
+   "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/ice_out_of_space/ice_rain",
+   "enemy": "Ice Out of Space",
+   "rank": "elite",
+   "abilityId": "ice_rain",
+   "abilityName": "Everwinter Rain",
+   "source": "profiles",
+   "targetRule": "aoe",
+   "ops": [
+    "aoe",
+    "control"
+   ],
+   "dimensions": [
+    "control",
+    "damage",
+    "element",
+    "state-gate",
+    "target-aoe",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "buff": "ice_freezing"
+   },
    "telegraphed": false,
    "passive": false,
    "phases": false,
@@ -9577,9 +9590,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9606,9 +9618,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9638,10 +9649,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9673,8 +9682,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "effect-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -9701,9 +9709,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9730,9 +9737,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9759,9 +9765,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9786,11 +9791,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -9818,9 +9820,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9848,10 +9849,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -9878,9 +9877,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9905,10 +9903,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -9935,9 +9931,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -9966,7 +9961,43 @@
    "phases": false,
    "link": "linked",
    "signals": [
+    "ability-name",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/imaginary_weaver/weaver_carolburst_charged",
+   "enemy": "Imaginary Weaver",
+   "rank": "mob",
+   "abilityId": "weaver_carolburst_charged",
+   "abilityName": "Carolburst",
+   "source": "mob-profiles",
+   "targetRule": "single",
+   "ops": [
+    "attack",
+    "dispelSelf"
+   ],
+   "dimensions": [
+    "cleanse",
+    "damage",
+    "element",
+    "state-gate",
+    "target-single",
+    "targeting",
+    "toughness"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "buff": "weaver_defensive"
+   },
+   "telegraphed": false,
+   "passive": false,
+   "phases": false,
+   "link": "linked",
+   "signals": [
     "ability-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -9979,9 +10010,11 @@
    "source": "mob-profiles",
    "targetRule": "blast",
    "ops": [
-    "blast"
+    "blast",
+    "buff"
    ],
    "dimensions": [
+    "buff",
     "damage",
     "element",
     "hit-pattern",
@@ -9996,7 +10029,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -10022,9 +10055,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10053,9 +10085,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10084,9 +10115,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10146,7 +10176,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -10174,9 +10203,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10205,10 +10233,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10236,10 +10262,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10297,12 +10321,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -10328,11 +10350,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10355,7 +10376,7 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
@@ -10444,9 +10465,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10473,9 +10493,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10502,9 +10521,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10532,9 +10550,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10562,10 +10579,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10593,10 +10608,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10623,10 +10636,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10653,10 +10664,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10683,9 +10692,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10713,9 +10721,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10744,9 +10751,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10773,10 +10779,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10803,10 +10807,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10836,10 +10838,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10866,9 +10866,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10895,9 +10894,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10926,9 +10924,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -10955,10 +10952,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -10985,10 +10980,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11018,10 +11011,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11048,9 +11039,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11077,9 +11067,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11106,10 +11095,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11136,10 +11123,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11169,10 +11154,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11199,9 +11182,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11228,9 +11210,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11257,9 +11238,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11286,8 +11266,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "effect-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -11316,9 +11295,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11345,9 +11323,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11374,9 +11351,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11405,9 +11381,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11433,9 +11408,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11463,9 +11437,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11493,9 +11466,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11553,10 +11525,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11583,9 +11553,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11610,10 +11579,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11642,9 +11609,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11671,9 +11637,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11698,9 +11663,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11729,10 +11693,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11757,9 +11719,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11788,9 +11749,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11818,7 +11778,6 @@
    "link": "linked",
    "signals": [
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11845,10 +11804,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11873,11 +11830,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11904,10 +11858,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -11934,9 +11886,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -11961,10 +11912,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -11991,9 +11940,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -12022,10 +11970,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12052,10 +11998,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12083,10 +12027,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12113,10 +12055,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12143,9 +12083,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -12175,11 +12114,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -12210,10 +12146,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12240,10 +12174,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12274,8 +12206,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -12304,10 +12234,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12334,9 +12262,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -12363,9 +12290,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -12395,11 +12321,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -12430,10 +12353,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12460,9 +12381,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -12489,10 +12409,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12520,10 +12438,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12548,9 +12464,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -12603,10 +12518,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -12633,10 +12546,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12665,9 +12576,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -12692,10 +12602,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -12720,10 +12628,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -12751,10 +12657,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12781,10 +12685,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12811,10 +12713,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12839,9 +12739,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -12869,10 +12768,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12899,10 +12796,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12929,10 +12824,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12960,10 +12853,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -12989,9 +12880,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -13047,10 +12937,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13102,10 +12990,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -13132,10 +13018,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13162,9 +13046,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -13191,9 +13074,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -13221,9 +13103,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -13248,9 +13129,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -13280,7 +13160,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13341,7 +13220,6 @@
    "link": "linked",
    "signals": [
     "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13368,7 +13246,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -13397,8 +13274,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -13426,7 +13301,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "effect-id",
     "enemy-name"
    ]
@@ -13452,11 +13326,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -13484,9 +13355,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -13514,10 +13384,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13545,9 +13413,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -13641,9 +13508,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -13670,10 +13535,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13700,10 +13563,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13730,10 +13591,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13762,10 +13621,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13794,10 +13651,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13824,10 +13679,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13854,10 +13707,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13885,10 +13736,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": true,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13916,10 +13765,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -13946,12 +13793,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -13975,13 +13820,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -14007,12 +13849,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14039,9 +13879,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14069,7 +13908,6 @@
    "link": "linked",
    "signals": [
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -14096,10 +13934,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14126,10 +13962,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14157,10 +13991,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14181,9 +14013,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14210,9 +14041,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14272,9 +14102,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14301,9 +14130,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14330,10 +14158,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14361,10 +14187,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14391,9 +14215,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14420,10 +14243,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14450,9 +14271,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14477,9 +14297,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14507,10 +14326,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14537,10 +14354,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14566,11 +14381,36 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
+   "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/silvermane_cannoneer/cannoneer_support",
+   "enemy": "Silvermane Cannoneer",
+   "rank": "mob",
+   "abilityId": "cannoneer_support",
+   "abilityName": "Covering Support",
+   "source": "mob-profiles",
+   "targetRule": "self",
+   "ops": [
+    "support"
+   ],
+   "dimensions": [
+    "buff",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -14629,10 +14469,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14659,7 +14497,33 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
+    "ability-name",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/silvermane_lieutenant/lt_reinforcement",
+   "enemy": "Silvermane Lieutenant",
+   "rank": "elite",
+   "abilityId": "lt_reinforcement",
+   "abilityName": "Reinforcement",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "summon"
+   ],
+   "dimensions": [
+    "summon",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": false,
+   "phases": false,
+   "link": "linked",
+   "signals": [
     "ability-name",
     "enemy-name"
    ]
@@ -14689,9 +14553,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -14719,10 +14582,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14749,10 +14610,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14780,10 +14639,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14812,10 +14669,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14836,9 +14691,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -14866,10 +14720,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14900,7 +14752,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "effect-id",
     "enemy-name"
@@ -14933,8 +14784,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -14962,10 +14811,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -14990,10 +14837,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15020,10 +14865,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15050,9 +14893,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15079,9 +14921,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15102,9 +14943,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15131,10 +14971,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15162,10 +15000,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15192,10 +15028,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15222,10 +15056,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15252,10 +15084,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15283,10 +15113,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15313,10 +15141,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15344,10 +15170,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15376,10 +15200,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15408,10 +15230,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15438,10 +15258,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15469,10 +15287,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15503,7 +15319,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "effect-id",
     "enemy-name"
@@ -15532,10 +15347,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15563,10 +15376,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15593,10 +15404,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15622,12 +15431,10 @@
    "cast": 1,
    "cooldown": 0,
    "telegraphed": true,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15654,12 +15461,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -15688,13 +15493,43 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
+   "phases": false,
+   "link": "linked",
+   "signals": [
+    "effect-id",
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/stormbringer/storm_willing",
+   "enemy": "Stormbringer",
+   "rank": "elite",
+   "abilityId": "storm_willing",
+   "abilityName": "Willing Wind",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "summon"
+   ],
+   "dimensions": [
+    "state-gate",
+    "summon",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "require": {
+    "buff": "storm_bug"
+   },
+   "telegraphed": false,
+   "passive": true,
    "phases": false,
    "link": "linked",
    "signals": [
     "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -15721,9 +15556,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15752,9 +15586,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15781,10 +15614,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15811,9 +15642,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15841,9 +15671,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15870,10 +15699,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15902,10 +15729,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15934,10 +15759,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -15965,9 +15788,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -15994,10 +15816,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16023,9 +15843,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16052,10 +15871,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16084,9 +15901,34 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
+   "link": "enemy-only",
+   "signals": [
+    "enemy-name"
+   ]
+  },
+  {
+   "id": "enemy/svarog/svarog_boost",
+   "enemy": "Svarog",
+   "rank": "boss",
+   "abilityId": "svarog_boost",
+   "abilityName": "Boost Deployment",
+   "source": "profiles",
+   "targetRule": "self",
+   "ops": [
+    "summon"
+   ],
+   "dimensions": [
+    "summon",
+    "target-self",
+    "targeting"
+   ],
+   "cast": 0,
+   "cooldown": 0,
+   "telegraphed": false,
+   "passive": false,
+   "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -16100,14 +15942,15 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "attack"
+    "atrophy",
+    "debuff"
    ],
    "dimensions": [
     "damage",
+    "debuff",
     "element",
     "target-single",
-    "targeting",
-    "toughness"
+    "targeting"
    ],
    "cast": 0,
    "cooldown": 0,
@@ -16130,24 +15973,21 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "attack"
+    "atrophy"
    ],
    "dimensions": [
     "damage",
     "element",
     "target-single",
-    "targeting",
-    "toughness"
+    "targeting"
    ],
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16175,10 +16015,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16205,10 +16043,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16235,10 +16071,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16267,7 +16101,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -16296,10 +16129,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16326,10 +16157,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16356,9 +16185,7 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -16385,10 +16212,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16415,10 +16240,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16446,10 +16269,8 @@
    "telegraphed": true,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16477,10 +16298,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16507,10 +16326,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16537,10 +16354,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16569,10 +16384,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16599,9 +16412,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -16628,9 +16440,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -16663,10 +16474,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16697,9 +16506,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -16730,9 +16538,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -16762,10 +16569,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16798,8 +16603,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -16884,9 +16687,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -16911,12 +16713,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16943,12 +16743,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -16974,12 +16772,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17004,12 +16800,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17032,12 +16826,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -17062,9 +16854,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -17122,9 +16913,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17152,10 +16942,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17182,10 +16970,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17243,7 +17029,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -17271,10 +17056,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17301,10 +17084,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17332,10 +17113,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17360,12 +17139,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17390,12 +17167,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17422,12 +17197,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17452,11 +17225,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17483,11 +17255,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17512,12 +17283,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17543,11 +17312,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17572,12 +17340,10 @@
    "cast": 0,
    "cooldown": 0,
    "telegraphed": false,
-   "passive": false,
+   "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17604,10 +17370,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17666,9 +17430,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17695,10 +17458,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17728,7 +17489,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
     "ability-name",
     "enemy-name"
    ]
@@ -17756,10 +17516,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17787,10 +17545,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -17834,9 +17590,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17857,9 +17612,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17880,9 +17634,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17903,9 +17656,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17926,9 +17678,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17953,9 +17704,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -17982,10 +17732,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18011,9 +17759,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -18039,9 +17786,8 @@
    "telegraphed": true,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -18066,9 +17812,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -18093,9 +17838,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18128,8 +17872,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -18157,10 +17899,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18187,10 +17927,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18218,10 +17956,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18254,7 +17990,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]
@@ -18282,9 +18017,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18342,10 +18076,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18404,9 +18136,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18433,10 +18164,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18462,9 +18191,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18491,9 +18219,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18518,11 +18245,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -18553,11 +18277,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -18584,9 +18305,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18614,9 +18334,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18658,9 +18377,11 @@
    "source": "profiles",
    "targetRule": "single",
    "ops": [
-    "attack"
+    "attack",
+    "control"
    ],
    "dimensions": [
+    "control",
     "damage",
     "element",
     "target-single",
@@ -18675,6 +18396,7 @@
    "link": "linked",
    "signals": [
     "ability-id",
+    "ability-name",
     "enemy-name"
    ]
   },
@@ -18701,9 +18423,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18730,9 +18451,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18760,9 +18480,8 @@
    "telegraphed": false,
    "passive": false,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18783,9 +18502,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18845,9 +18563,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18880,10 +18597,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
-    "ability-name",
     "enemy-name"
    ]
   },
@@ -18915,9 +18630,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -18948,9 +18662,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "effect-id",
     "enemy-name"
    ]
   },
@@ -18979,9 +18692,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -19010,9 +18722,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -19041,9 +18752,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -19072,9 +18782,8 @@
    "telegraphed": false,
    "passive": true,
    "phases": false,
-   "link": "linked",
+   "link": "enemy-only",
    "signals": [
-    "ability-id",
     "enemy-name"
    ]
   },
@@ -19134,8 +18843,6 @@
    "phases": false,
    "link": "linked",
    "signals": [
-    "ability-id",
-    "ability-name",
     "effect-id",
     "enemy-name"
    ]

@@ -20,9 +20,10 @@ export function enemyBehavior(name: string): EnemyBehavior | undefined {
   // authored enemy otherwise silently dropped to the default attack.
   const key = name.replace(/ #\d+$/, '')
   // Endgame cards carry the raw variant title ("Gepard (Boss)", "Bronya (Boss)"); the authored
-  // behavior is registered under the base display name. Exact variant keys still win, so a future
-  // variant-specific profile can override the fallback without changing this resolver.
-  const base = key.replace(/ \((?:Boss|Complete|Illusion|Aether Spirit Enemy|Bug|Apocalyptic Shadow)\)$/, '')
+  // behavior is registered under the base display name. Variant titles inherit the original
+  // behavior — modes differ by stats, not by skills — unless a variant-specific profile exists.
+  // Exact variant keys still win, so an authored mode profile overrides the fallback.
+  const base = key.replace(/ \((?:Boss|Complete|Illusion|Aether Spirit Enemy|Bug|Apocalyptic Shadow|Projection|Giant|Synthetic|Phase \d+)\)$/, '')
   return BEHAVIORS.get(key) ?? (base !== key ? BEHAVIORS.get(base) : undefined)
 }
 

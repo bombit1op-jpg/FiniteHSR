@@ -43,6 +43,9 @@ export interface Buff {
   actionLock?: boolean
   /** free-form payload (e.g. Gallagher Besotted heal amount) */
   payload?: number
+  /** §58 marker: while carried, the unit's Toughness cannot be reduced (Tacit Teamwork Support
+   *  "Toughness Protection"). Read by `enemyToughnessImmune`. */
+  toughnessImmune?: boolean
   /** remaining damage absorbed by this shield buff (March 7th Skill) */
   shield?: number
   barrier?: boolean

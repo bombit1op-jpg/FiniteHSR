@@ -83,19 +83,25 @@ export function enemyAtLevel(name: string, level: number, count = 1, weaknesses?
   let toughness = toughnessBars ? toughnessBars[0]! : v.toughnessModel.primary
   if (toughness <= 0) toughness = rank === 'boss' ? 180 : rank === 'elite' ? 90 : 30 // wiki omits it for summon/construct entries
   const w = weaknesses ?? v.weaknesses
+  // Raw per-level rows are the authority when present (special bosses scale differently from
+  // the shared growth curve); the level curve is only a fallback.
+  const row = v.stats?.[level]
+  const hp = row?.hp && row.hp > 0 ? row.hp : Math.round((s80?.hp ?? 0) * hpMult(level))
+  const spd = row?.spd && row.spd > 0 ? row.spd : Math.round(baseSpd * spdAt(level) * 10) / 10
+  const atk = row?.atk && row.atk > 0 ? row.atk : Math.round(baseAtk * atkMult(level))
   return {
     name,
     count,
-    hp: Math.round((s80?.hp ?? 0) * hpMult(level)),
-    spd: Math.round(baseSpd * spdAt(level) * 10) / 10,
+    hp,
+    spd: Math.round(spd * 10) / 10,
     level,
     toughness,
     toughnessBars,
     weaknesses: w as Elem[],
     res: v.resistanceProfile,
-    atk: Math.round(baseAtk * atkMult(level)),
-    effectRes: s80?.effectRes ?? 0,
-    effectHitRate: v.stats?.[level]?.effectHitRate ?? s80?.effectHitRate ?? 0,
+    atk: Math.round(atk),
+    effectRes: row?.effectRes ?? s80?.effectRes ?? 0,
+    effectHitRate: row?.effectHitRate ?? s80?.effectHitRate ?? 0,
     debuffRes: v.effectResistanceProfile?.values,
     rank,
   }

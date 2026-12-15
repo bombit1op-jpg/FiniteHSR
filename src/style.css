@@ -1168,9 +1168,62 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 }
 
 /* Encounter Builder */
-.encounterModeRow { display: flex; gap: 16px; margin-bottom: 12px; padding: 8px; background: #12251a; border: 1px solid #2a4a35; border-radius: 8px; }
+.encounterModeRow { display: flex; gap: 8px; margin-bottom: 12px; padding: 8px; background: #12251a; border: 1px solid #2a4a35; border-radius: 8px; flex-wrap: wrap; }
 .encounterModeRow label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.8125rem; }
 .encounterModeRow input[type="radio"] { accent-color: #4ade80; }
+.encounterModeHidden { display: none; }
+.encounterModeBtn { padding: 8px 14px; border-radius: 8px; border: 1px solid #2f5a40; background: #143122; color: #b8e5c8; font-size: 0.8125rem; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.encounterModeBtn.active { background: #1d4a30; border-color: #4ade80; color: #eafff2; font-weight: 600; }
+.encounterModeBtn:disabled { opacity: .45; cursor: not-allowed; }
+@media (hover: hover) { .encounterModeBtn:not(:disabled):hover { background: #1c452c; border-color: #4ade80; } }
+
+.endgameModeRow { display: flex; gap: 8px; margin: 8px 0 12px; flex-wrap: wrap; }
+.endgameModeBtn { min-width: 58px; padding: 8px 12px; border-radius: 8px; border: 1px solid #2f5a40; background: #143122; color: #b8e5c8; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.endgameModeBtn.active { background: #1d4a30; border-color: #4ade80; color: #eafff2; }
+.endgameModeBtn:disabled { opacity: .45; cursor: not-allowed; }
+@media (hover: hover) { .endgameModeBtn:not(:disabled):hover { background: #1c452c; border-color: #4ade80; } }
+
+.endgameVersionRow { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.endgameVersionBtn { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px dashed #3a5a45; background: #102818; color: #4ade80; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .endgameVersionBtn:hover { background: #163820; border-color: #4ade80; } }
+.endgameVersionLabel { font-size: 0.75rem; color: #8fc8a8; }
+
+.endgameRoomRow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.endgameRoomBtn { padding: 6px 12px; border-radius: 8px; border: 1px solid #2f5a40; background: #143122; color: #b8e5c8; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.endgameRoomBtn.active { background: #1d4a30; border-color: #4ade80; color: #eafff2; }
+@media (hover: hover) { .endgameRoomBtn:hover { background: #1c452c; border-color: #4ade80; } }
+
+.endgamePickerOverlay .pickerGrid { display: flex; flex-direction: column; gap: 10px; }
+.egVersionList { display: flex; flex-direction: column; gap: 10px; }
+.egVersionCard { text-align: left; color: inherit; cursor: pointer; background: #111a14; border: 1px solid #26352b; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.egVersionCard.current { border-color: #f2c94c; }
+@media (hover: hover) { .egVersionCard:hover { border-color: #67b97b; background: #17241b; } }
+.egVersionHead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.egVersionTitle { font-weight: 600; color: #e6ebf2; font-size: 0.9375rem; }
+.egVersionBadge { padding: 1px 8px; border-radius: 999px; background: #1d4a30; border: 1px solid #4ade80; color: #eafff2; font-size: 0.75rem; font-weight: 600; }
+.egVersionPeriod { margin-left: auto; font-size: 0.75rem; color: #8fc8a8; }
+.egWaveCaption { font-size: 0.6875rem; color: #8fc8a8; text-transform: uppercase; letter-spacing: .04em; }
+.egBuff { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: #0d1a12; border: 1px solid #22352a; border-radius: 6px; }
+.egBuffName { font-size: 0.75rem; font-weight: 700; color: #cfe3d6; text-transform: uppercase; letter-spacing: .04em; }
+.egBuffDesc { font-size: 0.8125rem; line-height: 1.4; color: #a9bcae; }
+.egNodesRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+@media (max-width: 900px) { .egNodesRow { grid-template-columns: 1fr; } }
+.egWave { display: flex; flex-direction: column; gap: 5px; padding: 7px 8px; background: #0e1e14; border: 1px solid #22352a; border-radius: 8px; }
+.egWaveTag { font-size: 0.625rem; color: #67b97b; font-weight: 700; letter-spacing: .06em; }
+.egWaveRow { display: flex; align-items: flex-start; gap: 8px; }
+.egWaveRow + .egWaveRow { border-top: 1px solid #1b2b21; padding-top: 6px; margin-top: 2px; }
+.egWaveLabel { flex: 0 0 26px; align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 4px 6px 4px 0; border-right: 1px solid #22352a; font-size: 0.75rem; font-weight: 800; color: #c7d4e4; text-transform: uppercase; letter-spacing: .08em; writing-mode: vertical-rl; text-orientation: mixed; white-space: nowrap; }
+.egWaveField { display: grid; grid-template-columns: repeat(var(--cards, 1), minmax(0, 132px)); grid-template-rows: 88px minmax(2.5em, auto) 18px repeat(4, auto); gap: 2px 0; align-items: center; justify-content: start; flex: 1; min-width: 0; }
+.egEnemyCard { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; align-items: center; justify-items: center; text-align: center; min-width: 0; }
+.egEnemyArt { width: min(88px, 100%); height: 88px; display: flex; align-items: center; justify-content: center; }
+.egEnemyArt img { width: 100%; max-width: 88px; height: 88px; object-fit: contain; }
+.egEnemyName { font-size: 0.6875rem; font-weight: 700; color: #eef3ef; line-height: 1.15; max-width: 100%; overflow-wrap: break-word; align-self: start; }
+.egWeakRow { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.egWeakIcon { width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; }
+.egWeakIcon img { width: 15px; height: 15px; object-fit: contain; }
+.egStatLine { display: inline-flex; align-items: baseline; gap: 4px; font-size: 0.625rem; line-height: 1.15; }
+.egStatLine .egStatKey { color: #7fa992; text-transform: uppercase; letter-spacing: .02em; }
+.egStatLine .egStatVal { color: #e6ebf2; font-weight: 600; }
 
 .encounterBuilder { display: flex; flex-direction: column; gap: 12px; }
 .encounterWave { background: #0e1e14; border: 1px solid #2a4a35; border-radius: 8px; padding: 12px; }
@@ -1233,6 +1286,14 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simSlotRelics { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 100%; }
 
 .simParams { display: flex; flex-direction: column; gap: 10px; }
+/* Encounter tab: controls left, the selected half's full enemy preview right. */
+.simEncounterPanel .simParams { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.encounterControls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.encounterPreviewCol { min-width: 0; }
+.simEncounterPanel .endgameStageContainer { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 1000px) { .simEncounterPanel .simParams { grid-template-columns: 1fr; } }
+.paramsInlineRow { display: flex; flex-direction: row; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.paramsInlineRow label { flex: 1 1 90px; min-width: 90px; }
 .simParams label { display: flex; flex-direction: column; gap: 4px; font-size: 0.6875rem; color: #9aa7ba; }
 .simParams input, .simParams select { background: #0d1117; border: 1px solid #2a3342; border-radius: 8px; color: #e6ebf2; padding: 6px 8px; font: inherit; }
 .simParams input:focus, .simParams select:focus { outline: none; border-color: #4ade80; }
@@ -1240,6 +1301,12 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .encounterSelectLabel { display: flex; flex-direction: column; gap: 4px; }
 .encounterIconPreview { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .encounterEnemyIcon { width: 32px; height: 32px; border-radius: 4px; }
+.simEncounterSummary { display: flex; flex-direction: column; gap: 6px; }
+.simEncounterWave { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 32px; }
+.simEncounterWaveLabel { flex: 0 0 52px; font-size: 0.625rem; color: #6ea886; text-transform: uppercase; letter-spacing: .04em; }
+.encounterSummaryPreview { padding: 0; background: transparent; border: none; }
+.encounterSummaryPreview .egNodesRow { grid-template-columns: 1fr; }
+.simEncounterWave { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 32px; }
 
 .encounterBuilder { display: flex; flex-direction: column; gap: 12px; }
 .encounterWave { background: #0e1e14; border: 1px solid #2a4a35; border-radius: 8px; padding: 12px; }
@@ -1987,3 +2054,40 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
     order: -1;
   }
 }
+
+/* Team-page styling for Simulation and Encounter (dark slate surfaces, gold accents). */
+#panel-simulation .simHeader,
+#panel-encounter .simHeader { justify-content: flex-start; padding: 0; background: transparent; border: 0; }
+#panel-simulation .simTitle,
+#panel-encounter .simTitle { font-size: 1.875rem; font-weight: 800; letter-spacing: .06em; color: #e6ebf2; }
+#panel-simulation .simSection,
+#panel-encounter .simSection { background: #131820; border: 1px solid #2a3342; border-radius: 12px; padding: 14px; }
+#panel-simulation .simSection h2,
+#panel-encounter .simSection h2 { color: #a4b6c9; border-bottom-color: #2a3342; }
+#panel-simulation .simPartySlot { background: #0f141b; border-color: #2a3342; border-radius: 10px; }
+#panel-simulation .simPartySlot.empty { color: #66707e; }
+#panel-encounter .encounterModeRow { background: transparent; border-color: #2a3342; }
+#panel-encounter .simParams label { color: #9aa7ba; }
+#panel-encounter .encounterModeBtn,
+#panel-encounter .endgameModeBtn,
+#panel-encounter .endgameRoomBtn { background: #141a22; border-color: #2a3342; color: #c7d4e4; }
+#panel-encounter .encounterModeBtn.active,
+#panel-encounter .endgameModeBtn.active,
+#panel-encounter .endgameRoomBtn.active { background: rgba(242,201,76,.12); border-color: #f2c94c; color: #f2c94c; }
+#panel-encounter .endgameVersionBtn { background: #141a22; border-color: #3a4658; color: #f2c94c; }
+#panel-encounter .endgameVersionLabel { color: #7b8595; }
+#panel-encounter .egWave { background: #0f141b; border-color: #2a3342; }
+#panel-encounter .egWaveTag { color: #f2c94c; }
+#panel-encounter .egWaveLabel { color: #c7d4e4; border-right-color: #2a3342; }
+#panel-encounter .egWaveRow + .egWaveRow { border-top-color: #232d3b; }
+#panel-simulation .simEncounterWaveLabel { color: #c7d4e4; font-weight: 700; }
+#panel-simulation .simEncounterWave { border-bottom: 1px solid #232d3b; padding-bottom: 4px; }
+#panel-simulation .simEncounterWave:last-child { border-bottom: 0; padding-bottom: 0; }
+.egVersionBadge { background: rgba(242,201,76,.12); border-color: #f2c94c66; color: #f2c94c; }
+.egVersionPeriod { color: #7b8595; }
+.egWaveTag { color: #f2c94c; }
+.egWaveLabel { color: #c7d4e4; border-right-color: #2a3342; }
+.egWaveRow + .egWaveRow { border-top-color: #232d3b; }
+.egBuff { background: #0d1117; border-color: #2a3342; }
+.egBuffName { color: #c7d4e4; }
+.egBuffDesc { color: #a9b5c4; }

@@ -4,6 +4,7 @@ import type { HitOpts } from '../kit'
 import { dealDamage, dealElationDamage } from './DamageCalculator'
 import { buffSum, eff, isDebuff, runtimeString } from './StatResolver'
 import { consumeEnemyBarrier, enemyToughnessImmune, routeEnemyDamage } from '../enemy/defense'
+import { noteEnemyHitTaken } from '../enemy/state'
 import { fireEnemyCounter } from '../enemy/ability'
 import { enemyBehavior } from '../enemy/behaviors'
 import { dispelAlienDreamOnHit } from '../effects/AlienDream'
@@ -290,8 +291,11 @@ if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 
       fireEnemyCounter(this.s, target, attacker)
     // §57 enemy passive: a "reacts when attacked" status (War Armor). Once per attack-target, in the
     // same window as the Counter. Skipped when the attack is a unit hitting itself (no self-reaction).
-    if (attackLike && target.side === 'enemy' && !target.dead && attacker !== target)
+    if (attackLike && target.side === 'enemy' && !target.dead && attacker !== target) {
+      // §56c generalized hit counter for reversible state machines (Classroom channel tally).
+      noteEnemyHitTaken(target)
       enemyBehavior(target.name)?.passive?.onHitTaken?.(this.s, target, attacker, ctx.ability)
+    }
   }
 
   hitAoe(attacker: Unit, o: HitOpts): void {

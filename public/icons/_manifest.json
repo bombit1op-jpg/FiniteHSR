@@ -2651,7 +2651,7 @@
  },
  "relicsets": {
   "label": "Реликвии (Cavern Relics)",
-  "count": 32,
+  "count": 34,
   "icons": [
    {
     "file": "relicsets/As Navigator Isee Sees It.png",
@@ -2672,6 +2672,10 @@
    {
     "file": "relicsets/Diviner of Distant Reach.png",
     "name": "Diviner of Distant Reach"
+   },
+   {
+    "file": "relicsets/Dreamlit Actor.png",
+    "name": "Dreamlit Actor"
    },
    {
     "file": "relicsets/Eagle of Twilight Line.png",
@@ -2754,6 +2758,10 @@
     "name": "The Ashblazing Grand Duke"
    },
    {
+    "file": "relicsets/The Edacious Heretic.png",
+    "name": "The Edacious Heretic"
+   },
+   {
     "file": "relicsets/The Wind-Soaring Valorous.png",
     "name": "The Wind-Soaring Valorous"
    },
@@ -2785,7 +2793,7 @@
  },
  "planarsets": {
   "label": "Планарные наборы",
-  "count": 28,
+  "count": 30,
   "icons": [
    {
     "file": "planarsets/Amphoreus, The Eternal Land.png",
@@ -2844,6 +2852,10 @@
     "name": "Giant Tree of Rapt Brooding"
    },
    {
+    "file": "planarsets/God's Moment of Joy.png",
+    "name": "God's Moment of Joy"
+   },
+   {
     "file": "planarsets/Inert Salsotto.png",
     "name": "Inert Salsotto"
    },
@@ -2888,6 +2900,10 @@
     "name": "Sprightly Vonwacq"
    },
    {
+    "file": "planarsets/Subspace ASC Center.png",
+    "name": "Subspace ASC Center"
+   },
+   {
     "file": "planarsets/Talia- Kingdom of Banditry.png",
     "name": "Talia- Kingdom of Banditry"
    },
@@ -2903,8 +2919,32 @@
  },
  "relicpieces": {
   "label": "Части реликвий",
-  "count": 184,
+  "count": 196,
   "icons": [
+   {
+    "file": "relicpieces/ASC Dark Fissure.png",
+    "name": "ASC Dark Fissure"
+   },
+   {
+    "file": "relicpieces/ASC Negative Film.png",
+    "name": "ASC Negative Film"
+   },
+   {
+    "file": "relicpieces/Actor's Crescent Dance Boots.png",
+    "name": "Actor's Crescent Dance Boots"
+   },
+   {
+    "file": "relicpieces/Actor's Jester Garb.png",
+    "name": "Actor's Jester Garb"
+   },
+   {
+    "file": "relicpieces/Actor's Vibrant Handfan.png",
+    "name": "Actor's Vibrant Handfan"
+   },
+   {
+    "file": "relicpieces/Actor's Weeping Masque.png",
+    "name": "Actor's Weeping Masque"
+   },
    {
     "file": "relicpieces/Aidonia's Deathward Bone Chains.png",
     "name": "Aidonia's Deathward Bone Chains"
@@ -3154,6 +3194,22 @@
     "name": "Guard's Uniform of Old"
    },
    {
+    "file": "relicpieces/Heretic's Cranial Apparatus.png",
+    "name": "Heretic's Cranial Apparatus"
+   },
+   {
+    "file": "relicpieces/Heretic's Injection Gloves.png",
+    "name": "Heretic's Injection Gloves"
+   },
+   {
+    "file": "relicpieces/Heretic's Ravenous Ankle-Boots.png",
+    "name": "Heretic's Ravenous Ankle-Boots"
+   },
+   {
+    "file": "relicpieces/Heretic's Straitjacket of Reason.png",
+    "name": "Heretic's Straitjacket of Reason"
+   },
+   {
     "file": "relicpieces/Hero's Firechasing Shinguard.png",
     "name": "Hero's Firechasing Shinguard"
    },
@@ -3300,6 +3356,14 @@
    {
     "file": "relicpieces/Messenger's Transformative Arm.png",
     "name": "Messenger's Transformative Arm"
+   },
+   {
+    "file": "relicpieces/Moment of Joy's Eternal Stage.png",
+    "name": "Moment of Joy's Eternal Stage"
+   },
+   {
+    "file": "relicpieces/Moment of Joy's Magic Prop.png",
+    "name": "Moment of Joy's Magic Prop"
    },
    {
     "file": "relicpieces/Musketeer's Coarse Leather Gloves.png",

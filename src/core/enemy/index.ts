@@ -8,6 +8,11 @@ export { executeEnemyAbility, fireEnemyCounter, type EnemyAbilityDefinition, typ
 export { enemyCounterOf, enterEnemyCounter, resetEnemyCounter, counterFiredSeq, markCounterFired, type EnemyCounterDef } from './counter'
 export { chooseEnemyAction, enemyRuntimeOf, resetEnemyRuntime, SimpleAI, PatternAI, type EnemyAction, type EnemyActionPhase, type EnemyAI, type EnemyAIRuntime, type EnemyBehavior } from './ai'
 export { evaluateEnemyPhase, filterPhaseAbilities, enemyPhaseRuntimeOf, resetEnemyPhase, type EnemyPhaseCondition, type EnemyPhaseDefinition, type EnemyPhaseRuntime } from './phase'
+export {
+  evaluateEnemyStates, stateAbilityFilter, forceEnemyState, enemyStateRuntimeOf, resetEnemyState, noteEnemyHitTaken, stateRuntimeOf,
+  type EnemyStateTrigger, type EnemyStateDefinition, type EnemyStateTransition,
+  type EnemyStateMachineDefinition, type EnemyStateRuntime,
+} from './state'
 export { registerEnemyBehavior, enemyBehavior, unregisterEnemyBehavior } from './behaviors'
 export { registerEnemyDefense, unregisterEnemyDefense, enemyDefenseOf, resetEnemyDefense, consumeEnemyBarrier, enemyInvulnerable, enemyToughnessImmune, enemyDelayImmune, enemyControlImmune, routeEnemyDamage, ENEMY_BARRIER_BUFF_ID, type EnemyDefenseState, type EnemyLinkDef, type EnemyDefenseRuntime, type EnemyRelationship } from './defense'
 

@@ -1,6 +1,7 @@
 import type { Unit } from '../entities/Unit'
 import type { SimApi } from '../kit'
 import type { EnemyAbilityDefinition } from './ability'
+import type { EnemyStateMachineDefinition } from './state'
 import type { EnemyPhaseDefinition } from './phase'
 import type { EnemyPassive } from './passive'
 
@@ -13,8 +14,19 @@ export interface EnemyBehavior {
   ai: EnemyAI
   /** §56 — optional phase list; when present `enemyTurn` evaluates it before choosing. */
   phases?: EnemyPhaseDefinition[]
+  /** §56c — optional REVERSIBLE state machine (Classroom channel, Tacit Teamwork stances,
+   *  Overload). Evaluated every turn and after every ability; states may cycle. Ability
+   *  gating is state-level (`availableAbilities` / `disabledAbilities`), effects are data. */
+  states?: EnemyStateMachineDefinition
   /** §57 — optional reaction hooks (onSpawn/onHitTaken/onTurnEnd), e.g. War Armor. */
   passive?: EnemyPassive
+  /** §56 encounter timer callback: fired when a countdown this behavior put on the Action Order
+   *  resolves (Banacademic "End-of-Semester Dinner"). `owner` is the enemy that spawned it. */
+  onCountdownEnd?: (sim: SimApi, owner: Unit) => void
+  /** §57 encounter grouping: this enemy shares HP with every spawned enemy whose `name` matches
+   *  (Pride of the Monkey Pack). Applied at spawn to already-present units. */
+  sharedHpGroup?: string
+  sharedHpMembers?: RegExp
 }
 
 export interface EnemyAI {
@@ -47,8 +59,8 @@ export function resetEnemyRuntime(actor: Unit): void { RUNTIMES.delete(actor) }
 
 /** §54.1 SimpleAI — highest `aiPriority` among ready abilities (ties → declaration order). */
 export class SimpleAI implements EnemyAI {
-  choose(_sim: SimApi, actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior): EnemyAbilityDefinition | undefined {
-    const ready = behavior.abilities.filter(a => isReady(rt, actor, a))
+  choose(sim: SimApi, actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior): EnemyAbilityDefinition | undefined {
+    const ready = behavior.abilities.filter(a => isReady(sim, rt, actor, a))
     if (!ready.length) return undefined
     return ready.reduce((best, a) => ((a.aiPriority ?? 0) > (best.aiPriority ?? 0) ? a : best))
   }
@@ -59,14 +71,14 @@ export class SimpleAI implements EnemyAI {
 export class PatternAI implements EnemyAI {
   constructor(private pattern: string[], private repeat = true) {}
 
-  choose(_sim: SimApi, actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior): EnemyAbilityDefinition | undefined {
+  choose(sim: SimApi, actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior): EnemyAbilityDefinition | undefined {
     if (!this.pattern.length) return undefined
     const byId = new Map(behavior.abilities.map(a => [a.id, a]))
     const n = this.pattern.length
     for (let off = 0; off < n; off++) {
       const idx = (rt.patternIndex + off) % n
       const ab = byId.get(this.pattern[idx])
-      if (!ab || !isReady(rt, actor, ab)) continue
+      if (!ab || !isReady(sim, rt, actor, ab)) continue
       rt.patternIndex = this.repeat ? (idx + 1) % n : idx + 1
       return ab
     }
@@ -74,11 +86,18 @@ export class PatternAI implements EnemyAI {
   }
 }
 
-function isReady(rt: EnemyAIRuntime, actor: Unit, a: EnemyAbilityDefinition): boolean {
+function isReady(sim: SimApi, rt: EnemyAIRuntime, actor: Unit, a: EnemyAbilityDefinition): boolean {
   if ((rt.cooldowns[a.id] ?? 0) > 0) return false
   if ((rt.charges[a.id] ?? 1) <= 0) return false
   if (a.require?.buff && !actor.buffs.some(b => b.id === a.require!.buff)) return false
   if (a.require?.noBuff && actor.buffs.some(b => b.id === a.require!.noBuff)) return false
+  if (a.require?.allyName || a.require?.noAllyName) {
+    const allies = sim.allies(actor.side).filter(u => !u.dead && u.id !== actor.id)
+    // Duplicate spawns carry a " #N" suffix; match the base display name.
+    const named = (u: Unit, n: string): boolean => u.name === n || u.name.startsWith(`${n} #`)
+    if (a.require.allyName && !allies.some(u => named(u, a.require!.allyName!))) return false
+    if (a.require.noAllyName && allies.some(u => named(u, a.require!.noAllyName!))) return false
+  }
   return true
 }
 

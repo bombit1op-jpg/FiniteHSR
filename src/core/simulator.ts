@@ -135,6 +135,12 @@ export class Simulator implements SimApi {
       if (prev === undefined) this.pressedAbilityByUnit.delete(u.id)
       else this.pressedAbilityByUnit.set(u.id, prev)
       if (action.kind === 'skill' || action.kind === 'ult') gainGlory(this, u)
+      // Guardian Shadow "Ban": enemy behaviors may react to a player ability type (Basic/Skill).
+      if (u.side === 'ally' && u.kind === 'char') {
+        for (const e of this.allies('enemy')) {
+          enemyBehavior(e.name)?.passive?.onPlayerAbility?.(this, e, u, action.kind)
+        }
+      }
     }
   }
 cfg: SimConfig

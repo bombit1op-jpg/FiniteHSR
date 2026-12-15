@@ -24,4 +24,12 @@ setRouteEnter('simulation', () => {
   })
 })
 
+// Encounter selection is owned by the same panel (shared selection state) but renders into its tab.
+setRouteEnter('encounter', () => {
+  void import('./ui/simulationPanel').then(({ initSimulationPanel }) => {
+    const root = document.getElementById('simulationRoot')
+    if (root) initSimulationPanel(root, sharedStore)
+  })
+})
+
 initShell()

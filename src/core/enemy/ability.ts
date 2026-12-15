@@ -3,9 +3,11 @@ import type { Mod, DoT } from '../effects/Buff'
 import type { SimApi } from '../kit'
 import { counterFiredSeq, enterEnemyCounter, enemyCounterOf, markCounterFired, resetEnemyCounter } from './counter'
 import { ENEMY_BARRIER_BUFF_ID, enemyDefenseOf } from './defense'
-import { debuffResMult, effectHitRateOf, effectResOf, type DebuffCategory } from '../combat/StatResolver'
+import { debuffResMult, effectHitRateOf, effectResOf, eff, isDebuff, type DebuffCategory } from '../combat/StatResolver'
 import { applyAlienDream } from '../effects/AlienDream'
 import { enemyAtLevel } from './level'
+import { makeCountdown } from '../combat/Scheduled'
+import { enemyBehavior } from './behaviors'
 
 /** §53 — an enemy ability is a declared list of effects, not a bespoke action method.
  *
@@ -43,7 +45,7 @@ export type EnemyEffect =
    *  immediately; Frigid Prowler "Cryo-Extraction" — immediately take another action). Unlike
    *  `advance 100%`, this does NOT rewrite AV: the unit acts again between its normal turns and
    *  keeps its existing timeline slot. `buff` is applied to the same chosen recipient(s) once. */
-  | { op: 'extraAction'; to?: 'self' | 'allies' | 'alliesOther' | 'allyRandom' | 'allyRandomOther' | 'targets'; buff?: { id: string; name: string; mods: Mod[]; turns?: number } }
+  | { op: 'extraAction'; to?: 'self' | 'allies' | 'alliesOther' | 'allyRandom' | 'allyRandomOther' | 'targets'; buff?: { id: string; name: string; mods: Mod[]; turns?: number }; /** dispel ALL debuffs from each recipient first (Bronya Combat Redeployment) */ dispel?: boolean }
   /** Force every living player character to target the actor (canon: Automaton Grizzly "Enrage
    *  Order" — Taunt all targets). Uses the shared forced-target mark; auto AI honours it. */
   | { op: 'taunt'; chance?: number; turns?: number }
@@ -72,10 +74,10 @@ export type EnemyEffect =
    *  actor's living allies, or the resolved targets (`targets`, e.g. an enemy that GRANTS the player
    *  team a stat — Banacademic Charmony BananAdvisor "Monkey Yes! Holiday Activities!") — the
    *  enemy-side counterpart of `debuff`, applied without an EHR roll */
-  | { op: 'buff'; buff: { id: string; name: string; mods: Mod[]; turns?: number; stacks?: number; maxStacks?: number; debuff?: boolean }; to?: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom' }
+  | { op: 'buff'; buff: { id: string; name: string; mods: Mod[]; turns?: number; stacks?: number; maxStacks?: number; debuff?: boolean }; to?: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom'; /** restrict recipients to units with this display name (Svarog commands its Arm Unit) */ onlyName?: string; /** mark the granted buff as Toughness Protection (read by enemyToughnessImmune) */ toughnessImmune?: boolean }
   /** grant a damage-absorbing HP shield (fraction of the recipient's Max HP) to the actor
    *  (`self`, default) or the actor's living allies (§57 `routeEnemyDamage` absorbs it) */
-  | { op: 'shield'; frac: number; to?: 'self' | 'allies' }
+  | { op: 'shield'; frac?: number; /** absolute shield value, or a computed one (Gepard Collective Shield) */ flat?: number | ((sim: SimApi, actor: Unit, target: Unit) => number); to?: 'self' | 'allies' }
   | { op: 'barrier'; to?: 'self' | 'allies' | 'alliesOther' | 'targets' | 'allyRandom' | 'allyRandomOther' }
   /** §61 enter a Counter state: the next single-target ally attack on the actor makes it act
    *  immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect"). */
@@ -85,11 +87,11 @@ export type EnemyEffect =
    *  Imprisonment and Entanglement mirror their Weakness-Break application (apply-time delay).
    *  `chance` (default 1) is a BASE chance rolled once per target against the target's Effect RES and
    *  this category's Debuff RES (`rollsResist`), mirroring `applyDebuff`. */
-  | { op: 'control'; kind: 'Freeze' | 'Imprisonment' | 'Entanglement'; turns?: number; chance?: number; elem?: Elem }
+  | { op: 'control'; kind: 'Freeze' | 'Imprisonment' | 'Entanglement' | 'Outrage'; turns?: number; chance?: number; elem?: Elem; /** only targets that currently carry NO Shield (Sweet Gorilla "hitting targets without a Shield") */ noShield?: boolean; /** "Delayed DMG" as a fraction of the applier's ATK: Freeze on thaw, Entanglement per stack (Cocolia 150%, Dawn's Left Hand 50%) */ mult?: number; /** Action Delay fraction (raw Entanglement 30% / 50%, default mirrors the break value) */ delayPct?: number }
   /** inflict a stat debuff through the shared applyDebuff path: one Effect-RES roll per target,
    *  success adds the buff (`isDebuff` grouping ⇒ DEBUFF_APPLIED). Enemy sources never feed the
    *  ally `onDebuffInflict` kit hooks. */
-  | { op: 'debuff'; buff: { id: string; name: string; mods: Mod[]; turns?: number; stacks?: number; maxStacks?: number; unremovable?: boolean }; chance?: number }
+  | { op: 'debuff'; buff: { id: string; name: string; mods: Mod[]; turns?: number; stacks?: number; maxStacks?: number; unremovable?: boolean }; chance?: number; /** `targets` (the resolved unit) or the whole opposing player team (bans) */ to?: 'targets' | 'playerTeam' }
   | { op: 'alienDream'; healPct: number; vuln: number; turns?: number; chance?: number }
   /** change the shared Skill Point pool by `delta` (clamped to 0..max) — enemy SP drain/restore
    *  (canon: Abundance Lotus "Samsara" −1). Targets are ignored; the pool is team-wide. */
@@ -102,6 +104,15 @@ export type EnemyEffect =
   /** strip one of the actor's OWN buffs (Voidranger: Eliminator "Thermal Barrier" clears its
    *  Overloaded state). `id` removes exactly that buff, nothing else. */
   | { op: 'dispelSelf'; id: string }
+  /** remove a debuff id (or every debuff when `id` is omitted) from the actor's living allies —
+   *  raw "immediately removes Restrain status from friendly units" (Svarog Overload Warning). */
+  | { op: 'dispelAllies'; id?: string }
+  /** remove one living ally with this exact display name from the field (Frigid Prowler devours
+   *  its own Everwinter Shadewalker). Emits SUMMON_DESPAWNED-style log; no kill credit. */
+  | { op: 'consumeAlly'; name: string }
+  /** put a countdown entity on the Action Order (Banacademic "End-of-Semester Dinner"); its
+   *  resolution calls the behavior's `onCountdownEnd`. `firstAdvancePct` applies on spawn. */
+  | { op: 'countdown'; name: string; spd: number; firstAdvancePct?: number }
   /** §54 enemy support: grant `pct` × Max Energy to ONE random living player character through the
    *  ERR-scaled regen path (canon: Mr. Domescreen "Surprise Variety Show" +50%). No-op when the
    *  player side has no living character. */
@@ -146,7 +157,10 @@ export interface EnemyAbilityDefinition {
   /** §54 state gate: the ability is only ready while the actor has (`buff`) / lacks (`noBuff`) the
    *  given buff id. A gated-but-unmet ability is skipped by the AI (PatternAI advances to the next
    *  ready step), so a channel state machine self-corrects through the rotation. */
-  require?: { buff?: string; noBuff?: string }
+  require?: { buff?: string; noBuff?: string; /** ready only while a living ally with this exact name exists (devour the Otherling) */ allyName?: string; /** ready only while NO living ally has this name */ noAllyName?: string }
+  /** §62 target mark: when a living target carries this buff id, the ability hits that unit
+   *  instead of the aggro draw (Svarog "Disabling Field" only hits the Restrained target). */
+  targetBuff?: string
 }
 
 /** Effect-RES/Debuff-RES-aware resist roll for `dot` / `control` / `corrosion`. Mirrors
@@ -155,6 +169,32 @@ export interface EnemyAbilityDefinition {
 function rollsResist(sim: SimApi, actor: Unit, target: Unit, baseChance: number, kind?: DebuffCategory): boolean {
   const p = baseChance * (1 + effectHitRateOf(actor)) * (1 - effectResOf(target)) * debuffResMult(target, kind)
   return p < 1 && sim.rng() >= p
+}
+
+/** put an enemy-owned countdown on the Action Order (Banacademic "End-of-Semester Dinner").
+ *  Resolution runs the owner behavior's `onCountdownEnd` through TurnManager.timerTurn. */
+export function spawnEnemyCountdown(
+  sim: SimApi, actor: Unit, name: string, spd: number, firstAdvancePct = 0,
+): Unit {
+  const rt = sim.rt(actor)
+  const seq = ((rt.countdownSeq as number) ?? 0) + 1
+  rt.countdownSeq = seq
+  const timer = makeCountdown({ id: `cd_${actor.id}_${seq}`, name, side: actor.side, elem: actor.elem, spd })
+  const trt = sim.rt(timer)
+  trt.ownerId = actor.id
+  trt.countdownOnEnd = (s: SimApi, owner: Unit) => enemyBehavior(owner.name)?.onCountdownEnd?.(s, owner)
+  sim.registerUnit(timer)
+  sim.log(`${actor.name} adds "${name}" to the Action Order`, {
+    type: 'SUMMON_CREATED', source: actor.name, sourceId: actor.id, target: name, targetId: timer.id,
+    payload: { name, ownerId: actor.id, kind: 'timer', spd },
+  })
+  // A fresh countdown starts at AV 0; give it its base action value before a percentage advance,
+  // otherwise `advance` has nothing to cut (raw: the Dinner is advanced 25% when first added).
+  if (firstAdvancePct > 0) {
+    if (!(timer.av > 0)) timer.av = sim.baseAv(timer)
+    sim.advance(timer, firstAdvancePct)
+  }
+  return timer
 }
 
 /** run one ability's effects against `targets` (resolved by the caller per `targetRule`).
@@ -255,6 +295,12 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         for (const t of recipients(sim, actor, e.to, targets)) {
           if (t.dead) continue
           if (e.buff) sim.addBuff(t, { ...e.buff, sourceId: actor.id })
+          // 140401 "Dispels all debuffs on a friendly unit except Bronya" — the dispel and the
+          // Extra Action must land on the SAME ally, so it rides this effect, not a second one.
+          if (e.dispel) {
+            const n = t.buffs.filter(b => isDebuff(b) && !b.unremovable).length
+            for (let i = 0; i < n; i++) sim.dispel(t, actor)
+          }
           sim.queueEnemyExtraAction(t)
         }
         break
@@ -306,14 +352,15 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         for (let i = 0; i < (e.buff.stacks ?? 1); i++) {
           for (const t of recipients(sim, actor, e.to, targets)) {
             if (t.dead) continue
-            sim.addBuff(t, { ...e.buff, stacks: 1, sourceId: actor.id })
+            if (e.onlyName && t.name !== e.onlyName) continue
+            sim.addBuff(t, { ...e.buff, stacks: 1, sourceId: actor.id, ...(e.toughnessImmune ? { toughnessImmune: true } : {}) })
           }
         }
         break
       case 'shield':
         for (const t of recipients(sim, actor, e.to, targets)) {
           if (t.dead) continue
-          const amount = Math.round(t.maxHp * e.frac)
+          const amount = Math.round(typeof e.flat === 'function' ? e.flat(sim, actor, t) : (e.flat ?? t.maxHp * (e.frac ?? 0)))
           if (amount <= 0) continue
           const rt = enemyDefenseOf(t)
           rt.shield += amount
@@ -331,21 +378,46 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         const elem = e.elem ?? (kind === 'Freeze' ? 'Ice' : kind === 'Imprisonment' ? 'Imaginary' : 'Quantum')
         for (const t of targets) {
           if (t.dead) continue
-          if (rollsResist(sim, actor, t, e.chance ?? 1, kind)) { sim.log(`${t.name} resists ${kind}`); continue }
-          const dot: DoT & { sourceUnit?: Unit } = { kind, elem, turns: e.turns ?? 1, baseDmg: 0, sourceUnit: actor }
-          sim.applyDot(t, dot)
+          if (e.noShield && t.buffs.some(b => (b.shield ?? 0) > 0)) continue
+          if (rollsResist(sim, actor, t, e.chance ?? 1, kind === 'Outrage' ? undefined : kind)) { sim.log(`${t.name} resists ${kind}`); continue }
+          // "Outrage": the unit keeps acting but attacks a random ally of its own side
+          // (TurnManager charTurn). Not a DoT — a marker debuff with a turn count.
+          if (kind === 'Outrage') {
+            sim.addBuff(t, {
+              id: 'outrage', name: 'Outrage', mods: [], turns: e.turns ?? 2, debuff: true, sourceId: actor.id,
+            })
+            sim.logger.emit({ type: 'CONTROL_APPLIED', source: actor.name, target: t.name, sourceId: actor.id, targetId: t.id, payload: { kind, turns: e.turns ?? 2 } })
+            sim.log(`${t.name}: Outrage — will attack its own allies`)
+            continue
+          }
+          const dot: DoT & { sourceUnit?: Unit } = {
+            kind, elem, turns: e.turns ?? 1, sourceUnit: actor,
+            // "Freeze the target (150% ATK Delayed DMG)": the frozen turn deals that damage once,
+            // the same channel player freezes use (Gepard's technique).
+            baseDmg: e.mult ? Math.round(eff(actor).atk * e.mult) : 0,
+          }
+          // Stack merge for Entanglement: raw caps at 5 stacks on ONE status; a second
+          // application refreshes the turn and adds a stack instead of pushing a twin DoT.
+          const ex = kind === 'Entanglement' ? t.dots.find(d => d.kind === 'Entanglement') : undefined
+          if (ex) {
+            ex.stacks = Math.min(5, (ex.stacks ?? 1) + 1)
+            ex.turns = dot.turns
+            if (dot.baseDmg > 0) ex.baseDmg = dot.baseDmg
+          } else sim.applyDot(t, dot)
           // mirror the Weakness-Break application of the same DoT-kinds (BreakResolver §18)
           if (kind === 'Imprisonment') {
             sim.delay(t, 0.30)
             sim.addBuff(t, { id: 'imprisonSpd', name: 'Imprisoned SPD-10%', mods: [{ stat: 'spdDown', value: 0.1 }], sourceId: actor.id })
           } else if (kind === 'Entanglement') {
-            sim.delay(t, 0.20)
+            sim.delay(t, e.delayPct ?? 0.20)
           }
         }
         break
       }
       case 'debuff':
-        for (const t of targets) {
+        for (const t of (e.to === 'playerTeam'
+          ? sim.allies(actor.side === 'ally' ? 'enemy' : 'ally').filter(u => u.kind === 'char')
+          : targets)) {
           if (t.dead) continue
           sim.applyDebuff(actor, t, e.chance ?? 1, () => sim.addBuff(t, { ...e.buff, sourceId: actor.id, debuff: true }), e.buff.name)
         }
@@ -368,6 +440,29 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         sim.removeBuff(actor, e.id)
         sim.log(`${actor.name} sheds its Overloaded state (${e.id})`, { type: 'NOTE' })
         break
+      case 'countdown': {
+        spawnEnemyCountdown(sim, actor, e.name, e.spd, e.firstAdvancePct ?? 0)
+        break
+      }
+      case 'consumeAlly': {
+        const victim = sim.allies(actor.side).find(u => !u.dead && u.id !== actor.id &&
+          (u.name === e.name || u.name.startsWith(`${e.name} #`)))
+        if (!victim) break
+        sim.unregisterUnit(victim.id)
+        sim.log(`${actor.name} devours ${victim.name}`, {
+          type: 'SUMMON_DESPAWNED', source: actor.name, sourceId: actor.id,
+          target: victim.name, targetId: victim.id, payload: { kind: 'summon', consumed: true, consumedBy: actor.id },
+        })
+        break
+      }
+      case 'dispelAllies': {
+        for (const a of sim.allies(actor.side)) {
+          if (a.dead || a.id === actor.id) continue
+          const ids = e.id ? [e.id] : a.buffs.filter(isDebuff).map(b => b.id)
+          for (const id of ids) if (a.buffs.some(b => b.id === id)) sim.dispel(a, actor)
+        }
+        break
+      }
       case 'hpCount': {
         const recipients = e.to === 'all'
           ? sim.units().filter(u => !u.dead && u.kind !== 'timer')

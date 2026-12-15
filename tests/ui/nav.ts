@@ -7,7 +7,7 @@ import { initShell, navigate, currentRoute, ROUTES, GROUP_LABELS } from '../../s
  * `team` (deep link `#/team` unchanged) and its group header renders under one collapsed-capable
  * section. All other UI pages were removed from the shell.
  * 
- * Additionally, there is now a "Симуляция" route in the "Бой" group.
+ * Additionally, there are "Симуляция" and "Энкаунтер" routes in the "Бой" group.
  */
 export default () => {
   const win = new Window({ url: 'http://localhost/' })
@@ -31,7 +31,7 @@ export default () => {
   const railIds = [...rail.querySelectorAll('.nav-btn')].map(b => (b as HTMLElement).dataset.route)
   const headers = [...rail.querySelectorAll<HTMLButtonElement>('.nav-group')]
 
-  const expectedRoutes = ['team', 'simulation']
+  const expectedRoutes = ['team', 'simulation', 'encounter']
   const onlyTeam = JSON.stringify(railIds.sort()) === JSON.stringify(expectedRoutes.sort())
   const twoGroups = headers.length === 2
   const partyGroup = headers.some(h => h.textContent === GROUP_LABELS.PARTY)
@@ -42,14 +42,17 @@ export default () => {
   const teamOk = currentRoute() === 'team'
   navigate('simulation')
   const simOk = currentRoute() === 'simulation'
+  navigate('encounter')
+  const encOk = currentRoute() === 'encounter'
   navigate('dashboard')
   const fallbackOk = currentRoute() === 'team'
 
   return [
-    raw('nav renders exactly the team and simulation routes', onlyTeam, railIds.join(',')),
+    raw('nav renders the team, simulation and encounter routes', onlyTeam, railIds.join(',')),
     raw('nav renders two group headers: Отряд and Бой', twoGroups && partyGroup && battleGroup, headers.map(h => h.textContent).join('|')),
     raw('#/team resolves to the team route', teamOk, currentRoute()),
     raw('#/simulation resolves to the simulation route', simOk, currentRoute()),
+    raw('#/encounter resolves to the encounter route', encOk, currentRoute()),
     raw('an unknown route id falls back to team', fallbackOk, currentRoute()),
   ]
 }

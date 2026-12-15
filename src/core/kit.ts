@@ -168,6 +168,11 @@ export interface SimApi {
   superBreak(attacker: Unit, target: Unit, toughnessReduced: number, abilityMult: number): void
   /** apply a pre-computed Break-DMG-style number to an enemy (Boothill Pocket Trickshot Break) */
   applyTargetBreak(attacker: Unit, target: Unit, amount: number, label: string): number
+  /** scripted Weakness Break with NO break damage (raw "enters the Weakness Broken state", e.g.
+   *  Blaznana's Banacademic Incident). Emits WEAKNESS_BREAK; fires the enemy `onBreak` hook. */
+  scriptedBreak(target: Unit, elem?: Elem): void
+  /** restore a broken unit's Toughness to full (scripted "dispels Weakness Broken"). */
+  restoreToughness(target: Unit): void
 
   /** register a temporary Exo toughness bar owned by `owner` (Fugue Cloudflame): drains only on
    *  already-Broken targets, empties into a full Weakness Break. See combat/ToughnessBars. */

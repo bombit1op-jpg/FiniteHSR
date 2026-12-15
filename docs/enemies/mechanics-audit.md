@@ -13,15 +13,15 @@ and multi-phase bodies may need primitives the engine does not have yet.
 
 - Boss/elite base names: **117**
 - Fully covered raw skill lists: **27** / 117
-- Raw skills without a modeled ability: **318**
+- Raw skills without a modeled ability: **317**
 - Declared abilities unreachable from the AI pattern: **0**
 
 ## Work queue (most omissions first)
 
 | Enemy | Rank | Raw skills | Modeled | Missing | Unreachable | Passive | Phases |
 |---|---|---|---|---|---|---|---|
-| Blaznana Monkey Trick | boss | 16 | 4 | 12 | 0 | — | — |
 | Starbane Doombringer | boss | 17 | 5 | 12 | 0 | yes | — |
+| Blaznana Monkey Trick | boss | 16 | 5 | 11 | 0 | yes | — |
 | Silver Knight of Virtuous Gallantry | boss | 14 | 4 | 10 | 0 | — | — |
 | Sublime, Radiant, Avatar of the Sky | boss | 19 | 9 | 10 | 0 | — | — |
 | Unwaning Ageless Immortal | boss | 18 | 8 | 10 | 0 | — | — |
@@ -31,7 +31,7 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Flame Reaver of the Deepest Dark | boss | 14 | 4 | 8 | 0 | — | — |
 | Guide of Withering and Decay | boss | 12 | 4 | 8 | 0 | yes | — |
 | "Harmonious Choir" The Great Septimus | boss | 11 | 4 | 7 | 0 | — | — |
-| Doomsday Beast | boss | 12 | 5 | 7 | 0 | — | — |
+| Doomsday Beast | boss | 12 | 5 | 7 | 0 | yes | — |
 | First Genius, Entelechy, Zandar | boss | 12 | 5 | 7 | 0 | — | — |
 | Opportunistic Provocateur | boss | 15 | 8 | 7 | 0 | yes | — |
 | Super Idol: Center of Attention | boss | 10 | 3 | 7 | 0 | — | — |
@@ -89,7 +89,7 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Aurumaton Spectral Envoy | elite | 4 | 3 | 1 | 0 | — | — |
 | Black Tide's Champion | elite | 4 | 3 | 1 | 0 | — | — |
 | Black Tide's Corroded Daemon | elite | 4 | 3 | 1 | 0 | — | — |
-| Cirrus | boss | 3 | 2 | 1 | 0 | — | — |
+| Cirrus | boss | 3 | 2 | 1 | 0 | yes | — |
 | Cloud Knight Lieutenant: Yanqing | boss | 6 | 5 | 1 | 0 | — | — |
 | Cocolia, Mother of Deception | boss | 7 | 6 | 1 | 0 | — | — |
 | Cyclonic Swarm Mother | elite | 5 | 4 | 1 | 0 | — | — |
@@ -134,26 +134,11 @@ and multi-phase bodies may need primitives the engine does not have yet.
 | Moonlit Pegasus | elite | 3 | 3 | 0 | 0 | — | — |
 | Noontide Gryphon | elite | 3 | 3 | 0 | 0 | yes | — |
 | Silvermane Lieutenant | elite | 3 | 3 | 0 | 0 | — | — |
-| Svarog | boss | 6 | 6 | 0 | 0 | — | — |
+| Svarog | boss | 6 | 6 | 0 | 0 | yes | — |
 | Vessel of the Destruction, Khaslana | boss | 1 | 1 | 0 | 0 | — | — |
 | Voidranger: Trampler | elite | 4 | 5 | 0 | 0 | — | — |
 
 ## Missing skills by enemy
-
-### Blaznana Monkey Trick (boss)
-
-- Pride of the Monkey Pack
-- Regular Examination
-- Banacademic Curriculum
-- Appropriate Teachingnana
-- Change Banasyllabus
-- Banacademic Incident
-- Good Monkeys Come for Points
-- Bad Monkeys Get Demerits
-- Flee With the Bell
-- Class Time! Sit Down!
-- Monkeys, Take a Break!
-- Teach Monkeys a Banalesson
 
 ### Starbane Doombringer (boss)
 
@@ -169,6 +154,20 @@ and multi-phase bodies may need primitives the engine does not have yet.
 - Fallen Forge Hammer
 - Fallen Star's Visit
 - When the Dawn Is Dark
+
+### Blaznana Monkey Trick (boss)
+
+- Pride of the Monkey Pack
+- Regular Examination
+- Banacademic Curriculum
+- Appropriate Teachingnana
+- Banacademic Incident
+- Good Monkeys Come for Points
+- Bad Monkeys Get Demerits
+- Flee With the Bell
+- Class Time! Sit Down!
+- Monkeys, Take a Break!
+- Teach Monkeys a Banalesson
 
 ### Silver Knight of Virtuous Gallantry (boss)
 

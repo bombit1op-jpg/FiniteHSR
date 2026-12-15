@@ -25,6 +25,7 @@ export function panelOf(r: Route): string { return `panel-${r.id}` }
 export const ROUTES: Route[] = [
   { id: 'team', label: 'Отряд', group: 'PARTY' },
   { id: 'simulation', label: 'Симуляция', group: 'BATTLE', capability: 'battle.run' },
+  { id: 'encounter', label: 'Энкаунтер', group: 'BATTLE', capability: 'battle.run' },
 ]
 
 /** nav section titles */

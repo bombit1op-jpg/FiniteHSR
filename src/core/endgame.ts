@@ -1,4 +1,5 @@
 import ENDGAME from '../../hsr-data/data/endgame-slim.json'
+import MOC_ARCHIVE from '../../hsr-data/endgame-moc.json'
 import { ELEMS } from './enemy'
 import { enemyAtLevel } from './enemy/level'
 import type { Elem } from './entities/Unit'
@@ -14,11 +15,21 @@ export interface EndgameCard {
   name: string
   count: number
   weaknesses?: Elem[]
+  /** archive cards sometimes carry the fandom singular spelling */
+  weakness?: Elem[]
+  /** stage-resolved stats from the nanoka MoC archive (base enemy stats otherwise) */
+  hp?: number
+  atk?: number
+  def?: number
+  spd?: number
+  monsterId?: number
 }
 
 export interface EndgameNode {
   label: string
   cards: EndgameCard[]
+  /** real wave split of this node; `cards` is the flattened fallback */
+  waves?: EndgameCard[][]
   types?: Elem[]
 }
 
@@ -55,6 +66,8 @@ export interface EndgameRoom {
   id: string
   /** Existing enemy profiles with the archive's level curve applied. */
   enemies: EnemySpec[]
+  /** real waves of the node (each half has its own sequence); `[enemies]` when unknown */
+  waves?: EnemySpec[][]
   types?: Elem[]
 }
 
@@ -91,7 +104,10 @@ function plainText(html: string): string {
 
 // ---------------------------------------------------------------- sources
 
-const data = (ENDGAME as any).modes as Record<EndgameMode, any[]>
+const data = {
+  ...(ENDGAME as any).modes,
+  MoC: (MOC_ARCHIVE as any).modes.MoC,
+} as Record<EndgameMode, any[]>
 
 // ---------------------------------------------------------------- level curves / enemy specs
 // Live in `enemy/level.ts` so the battle engine does not bundle the archive JSON.
@@ -101,8 +117,13 @@ export { enemyAtLevel } from './enemy/level'
 export function buildEnemies(cards: EndgameCard[], level: number): EnemySpec[] {
   const out: EnemySpec[] = []
   for (const c of cards) {
-    const spec = enemyAtLevel(c.name, level, c.count ?? 1, c.weaknesses)
-    if (spec) out.push(spec)
+    const spec = enemyAtLevel(c.name, level, c.count ?? 1, (c.weaknesses?.length ? c.weaknesses : c.weakness))
+    if (!spec) continue
+    if (typeof c.hp === 'number') spec.hp = Math.round(c.hp)
+    if (typeof c.atk === 'number') spec.atk = Math.round(c.atk)
+    if (typeof c.def === 'number') spec.def = Math.round(c.def)
+    if (typeof c.spd === 'number') spec.spd = Math.round(c.spd * 10) / 10
+    out.push(spec)
   }
   return out
 }
@@ -159,7 +180,8 @@ function layoutTitle(sec: any, blocks: EndgameBlock[], layoutCount: number): str
   const cycleLine = general?.list?.find(x => x.includes('Maximum Cycles'))
   const cycleValue = cycleLine?.match(/:\s*([\d+ ]+)/)?.[1]?.replace(/\s+/g, '')
   const roomText = roomCount === 1 ? '1 комната' : roomCount >= 2 && roomCount <= 4 ? roomCount + ' комнаты' : roomCount + ' комнат'
-  return base + ' · ' + roomText + (cycleValue ? ' · ' + cycleValue + ' циклов' : '')
+  const rotation = blocks.find(b => b.label === 'Rotation')?.list?.[0]
+  return base + (rotation ? ' · ' + rotation : '') + ' · ' + roomText + (cycleValue ? ' · ' + cycleValue + ' циклов' : '')
 }
 
 function layoutOrder(sec: any, layouts: EndgameBlock[][]): number[] {
@@ -238,10 +260,22 @@ function giList(sec: EndgameSection): string[] {
   return [...(sec.blocks.find(b => b.label === 'General Information')?.list ?? [])]
 }
 
+function normalizeCard(c: EndgameCard): EndgameCard {
+  const weaknesses = c.weaknesses?.length ? c.weaknesses : c.weakness
+  return { ...c, count: c.count ?? 1, weaknesses }
+}
+
 function extract(enemiesBlock: EndgameBlock | undefined): EndgameNode[] {
   if (!enemiesBlock) return []
-  if (enemiesBlock.nodes?.length) return enemiesBlock.nodes
-  if (enemiesBlock.cards?.length) return [{ label: 'Wave 1', cards: enemiesBlock.cards, types: enemiesBlock.types }]
+  const normalizeNode = (n: EndgameNode): EndgameNode => ({
+    ...n,
+    cards: (n.cards ?? []).map(normalizeCard),
+    waves: n.waves?.map(w => w.map(normalizeCard)),
+  })
+  if (enemiesBlock.nodes?.length) return enemiesBlock.nodes.map(normalizeNode)
+  if (enemiesBlock.cards?.length) {
+    return [{ label: 'Wave 1', cards: enemiesBlock.cards.map(normalizeCard), types: enemiesBlock.types }]
+  }
   return []
 }
 
@@ -275,16 +309,23 @@ export function endgameStage(mode: EndgameMode, version: string, secId: string, 
     ? levels[Math.min(stagePick, levels.length - 1)]
     : levels.length ? levels[levels.length - 1] : 80
 
-  // Keep the variable room count and names from endgame.json. A room contains enemy groups;
-  // for MoC, rooms are sequential parts of one stage and share its total cycle budget.
-  const rooms: EndgameRoom[] = nodes.map((node, i) => ({
-    id: node.label || 'Room ' + (i + 1),
-    enemies: buildEnemies(node.cards, stageLevel),
-    types: node.types,
-  }))
+  // Keep the variable room count and names from endgame.json. A room is one half (Node) and
+  // carries its real wave split when the archive provides it.
+  const rooms: EndgameRoom[] = nodes.map((node, i) => {
+    const enemies = buildEnemies(node.cards, stageLevel)
+    const waves = node.waves
+      ?.map(wave => buildEnemies(wave, stageLevel))
+      .filter(wave => wave.length > 0)
+    return {
+      id: node.label || 'Room ' + (i + 1),
+      enemies,
+      waves: waves?.length ? waves : [enemies],
+      types: node.types,
+    }
+  })
 
   if (mode === 'MoC') {
-    const waves = rooms.map(room => room.enemies)
+    const waves = rooms.flatMap(room => room.waves ?? [room.enemies])
     return {
       mode, version, id: sec.id, title: sec.title,
       maxCycles: cycles, enemyLevels: levels, objectives, rooms,
@@ -296,14 +337,14 @@ export function endgameStage(mode: EndgameMode, version: string, secId: string, 
     const battles: EndgameBattle[] = rooms.map(room => ({
       id: room.id,
       level: stageLevel,
-      waves: [room.enemies],
+      waves: room.waves ?? [room.enemies],
       types: room.types,
     }))
     return { mode, version, id: sec.id, title: sec.title, maxCycles: cycles, enemyLevels: levels, objectives, rooms, battles }
   }
 
   // Arbitral Arena retains its mode-specific wave interpretation for now.
-  const waves = rooms.map(room => room.enemies)
+  const waves = rooms.flatMap(room => room.waves ?? [room.enemies])
   return {
     mode, version, id: sec.id, title: sec.title,
     maxCycles: cycles, enemyLevels: levels, objectives, rooms,
@@ -330,25 +371,28 @@ function parseCycles(gi: string[], mode: EndgameMode): number | number[] {
  *  MoC/AA have a single fight (all waves sequential). */
 export function endgameSetup(
   mode: EndgameMode, version: string, secId: string,
-  team: TeamSpec[], opts?: { battle?: number; stage?: number; seed?: number }
+  team: TeamSpec[], opts?: { battle?: number; stage?: number; room?: number; seed?: number }
 ): BattleSetup | undefined {
   const st = endgameStage(mode, version, secId, opts)
   if (!st) return undefined
   const b = st.battles[Math.min(opts?.battle ?? 0, st.battles.length - 1)]
+  // MoC runs one Node (room) at a time per team: an explicit room narrows the fight to it.
+  const room = opts?.room !== undefined ? st.rooms[opts.room] : undefined
+  const waves = room ? (room.waves ?? [room.enemies]) : b.waves
   const cycles = Array.isArray(st.maxCycles) ? st.maxCycles.reduce((a, x) => a + x, 0) : st.maxCycles
   return {
     team,
-    enemy: b.waves[0][0],
-    enemyWaves: b.waves,
+    enemy: waves[0]![0]!,
+    enemyWaves: waves,
     cycles: cycles || 10,
     seed: opts?.seed ?? 1,
     // §59/§61: an endgame run is a real encounter — it carries mode/stage identity and explicit
     // victory/defeat conditions, so the engine resolves §61 encounter events for it.
     encounter: {
-      id: `${mode}_${version}_${secId}_${b.id}`,
+      id: `${mode}_${version}_${secId}_${b.id}${room ? '_' + room.id : ''}`,
       mode,
       stageId: secId,
-      waves: b.waves,
+      waves,
       cycles: cycles || 10,
       victoryCondition: 'All enemies defeated',
       defeatCondition: 'Team wiped or cycles expired',

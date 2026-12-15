@@ -6,7 +6,7 @@
  */
 import { PartyStore } from './partyStore'
 import { KITS, KIT_PATH } from '../core/kits'
-import { runBattle, ENEMY_PRESETS } from '../core/battle'
+import { runBattle, ENEMY_PRESETS, type EnemySpec } from '../core/battle'
 import { resolveEncounter, type EncounterSpec, validateEncounter } from '../core/encounter'
 import { toTeamSpec } from './team'
 import { techniquesForRows } from './store'
@@ -21,6 +21,7 @@ import type { Party } from '../core/party'
 import type { Simulator } from '../core/simulator'
 import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endgameStage } from '../core/endgame'
 import { getEnemyStatRow, type EnemyVariant, type EnemyDefinition } from '../core/enemy'
+import { openEndgameVersionPicker, nodesPreview, versionPeriod } from './endgamePicker'
 
 const SIM_ENCOUNTER: EncounterSpec = {
   id: 'enemy-icons',
@@ -760,13 +761,41 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   partySection.append(partySummary)
 
   // --- Battle Parameters ---
+  // Encounter selection lives in its own tab (BATTLE → Энкаунтер); this panel keeps the compact
+  // per-wave icon preview plus the run controls.
   const paramsSection = section('Параметры боя')
   const paramsContainer = el('div', 'simParams')
   paramsSection.append(paramsContainer)
   leftCol.append(paramsSection)
 
-  // Mode toggle: preset vs custom vs endgame
+  const battleSummary = el('div', 'simEncounterSummary')
+  paramsContainer.append(battleSummary)
+
+  // Selection controls mount into `#encounterRoot` when the encounter tab exists; tests and the
+  // CLI harness that only mount the simulation root keep the old inline placement.
+  const encounterHost = document.getElementById('encounterRoot')
+  const selectionSection = section('Выбор энкаунтера')
+  selectionSection.classList.add('simEncounterPanel')
+  const selectionContainer = el('div', 'simParams')
+  const encounterControls = el('div', 'encounterControls')
+  const encounterPreviewCol = el('div', 'encounterPreviewCol')
+  selectionContainer.append(encounterControls, encounterPreviewCol)
+  selectionSection.append(selectionContainer)
+  if (encounterHost) {
+    encounterHost.innerHTML = ''
+    const encounterHeader = el('header', 'simHeader')
+    const encounterTitle = el('h1', 'simTitle')
+    encounterTitle.textContent = 'Энкаунтер'
+    encounterHeader.append(encounterTitle)
+    encounterHost.append(encounterHeader, selectionSection)
+  } else {
+    leftCol.append(selectionSection)
+  }
+
+  // Mode toggle: preset vs custom vs endgame. Buttons drive hidden radios so the rest of the
+  // panel logic stays untouched; "Свой энкаунтер" is a disabled stub for now (builder kept).
   const modeRow = el('div', 'encounterModeRow')
+  const hiddenModes = el('div', 'encounterModeHidden')
   const presetRadio = el('input') as HTMLInputElement
   presetRadio.type = 'radio'
   presetRadio.name = 'encounterMode'
@@ -789,12 +818,28 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   endgameRadio.name = 'encounterMode'
   endgameRadio.value = 'endgame'
   const endgameLabel = el('label')
-  endgameLabel.textContent = 'Эндгейм (MoC/PF/AS/AA)'
+  endgameLabel.textContent = 'Эндгейм'
   endgameLabel.prepend(endgameRadio)
+  hiddenModes.append(presetLabel, customLabel, endgameLabel)
 
-  modeRow.append(presetLabel, customLabel, endgameLabel)
-  paramsContainer.append(modeRow)
-
+  const modeButtons = new Map<'preset' | 'custom' | 'endgame', HTMLButtonElement>()
+  for (const [value, label] of [['preset', 'Готовый энкаунтер'], ['custom', 'Свой энкаунтер'], ['endgame', 'Эндгейм']] as const) {
+    const btn = el('button', 'encounterModeBtn' + (value === 'preset' ? ' active' : '')) as HTMLButtonElement
+    btn.type = 'button'
+    btn.dataset.mode = value
+    btn.textContent = label
+    if (value === 'custom') { btn.disabled = true; btn.title = 'Скоро' }
+    btn.onclick = () => {
+      if (btn.disabled) return
+      const radio = value === 'preset' ? presetRadio : value === 'custom' ? customRadio : endgameRadio
+      radio.checked = true
+      for (const [k, b] of modeButtons) b.classList.toggle('active', k === value)
+      toggleBuilder()
+    }
+    modeButtons.set(value, btn)
+    modeRow.append(btn)
+  }
+  encounterControls.append(modeRow, hiddenModes)
   const encounterLabel = el('div', 'encounterSelectLabel')
   encounterLabel.textContent = SIM_ENCOUNTER.mode ?? ''
   const encounterPreview = el('div', 'encounterIconPreview')
@@ -807,13 +852,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     }
   }
   encounterLabel.append(encounterPreview)
-  paramsContainer.append(encounterLabel)
+  encounterControls.append(encounterLabel)
 
-  // Endgame stage select (endgame mode)
+  // Endgame panel: four mode buttons (only MoC is live), "+ Выбрать версию" opens the picker,
+  // then the existing stage/battle selects. Hidden selects keep the run logic unchanged.
   const endgameContainer = el('div', 'endgameStageContainer')
   endgameContainer.style.display = 'none'
-  const endgameModeLabel = el('label', 'encounterSelectLabel')
-  endgameModeLabel.textContent = 'Режим'
+
   const endgameModeSel = el('select') as HTMLSelectElement
   for (const mode of ['MoC', 'PF', 'AS', 'AA']) {
     const opt = el('option')
@@ -821,8 +866,40 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     opt.textContent = mode
     endgameModeSel.append(opt)
   }
-  endgameModeLabel.append(endgameModeSel)
-  endgameContainer.append(endgameModeLabel)
+  endgameModeSel.style.display = 'none'
+
+  const endgameModeRow = el('div', 'endgameModeRow')
+  const endgameModeButtons = new Map<string, HTMLButtonElement>()
+  const paintModeButtons = (): void => {
+    for (const [k, b] of endgameModeButtons) b.classList.toggle('active', k === endgameModeSel.value)
+  }
+  for (const mode of ['MoC', 'PF', 'AS', 'AA'] as const) {
+    const btn = el('button', 'endgameModeBtn' + (mode === 'MoC' ? ' active' : '')) as HTMLButtonElement
+    btn.type = 'button'
+    btn.dataset.mode = mode
+    btn.textContent = mode
+    if (mode !== 'MoC') { btn.disabled = true; btn.title = 'Скоро' }
+    btn.onclick = () => {
+      if (btn.disabled) return
+      endgameModeSel.value = mode
+      paintModeButtons()
+      updateEndgameVersions()
+    }
+    endgameModeButtons.set(mode, btn)
+    endgameModeRow.append(btn)
+  }
+  endgameContainer.append(endgameModeSel, endgameModeRow)
+
+  // Version control: button opens the version picker; the label shows the active window.
+  const endgameVersionSel = el('select') as HTMLSelectElement
+  endgameVersionSel.style.display = 'none'
+  const versionRow = el('div', 'endgameVersionRow')
+  const versionBtn = el('button', 'endgameVersionBtn') as HTMLButtonElement
+  versionBtn.type = 'button'
+  versionBtn.textContent = '+ Выбрать версию'
+  const versionLabel = el('div', 'endgameVersionLabel')
+  versionRow.append(versionBtn, endgameVersionSel, versionLabel)
+  endgameContainer.append(versionRow)
 
   const endgameStageLabel = el('label', 'encounterSelectLabel')
   endgameStageLabel.textContent = 'Стадия'
@@ -830,20 +907,33 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   endgameStageLabel.append(endgameStageSel)
   endgameContainer.append(endgameStageLabel)
 
+  // MoC half choice: Node 1 / Node 2 are separate fights ("First Half" / "Second Half").
+  const endgameRoomLabel = el('div', 'encounterSelectLabel')
+  endgameRoomLabel.textContent = 'Половина'
+  const endgameRoomRow = el('div', 'endgameRoomRow')
+  const endgameRoomSel = el('select') as HTMLSelectElement
+  endgameRoomSel.style.display = 'none'
+  endgameRoomLabel.append(endgameRoomRow, endgameRoomSel)
+  endgameContainer.append(endgameRoomLabel)
+
   // Battle selector for PF/AS (multiple battles per stage)
   const endgameBattleLabel = el('label', 'encounterSelectLabel')
   endgameBattleLabel.textContent = 'Бой'
   const endgameBattleSel = el('select') as HTMLSelectElement
   endgameBattleLabel.append(endgameBattleSel)
   endgameContainer.append(endgameBattleLabel)
-  paramsContainer.append(endgameContainer)
+  encounterControls.append(endgameContainer)
+
+  // Live preview of the selected encounter, right of the controls.
+  const encounterSummary = el('div', 'simEncounterSummary encounterSummaryPreview')
+  encounterPreviewCol.append(encounterSummary)
 
   // --- Custom Encounter Builder ---
   const builderSection = section('Конструктор энкаунтера')
   builderSection.style.display = 'none'
   const builderContainer = el('div', 'encounterBuilder')
   builderSection.append(builderContainer)
-  paramsContainer.append(builderSection)
+  encounterControls.append(builderSection)
 
   // State for custom encounter
   let customEncounter: EncounterSpec = {
@@ -851,6 +941,69 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     mode: 'Custom',
     waves: [[{ name: '', count: 1, hp: 25000, spd: 132, level: 80, toughness: 30, weaknesses: ['Fire', 'Lightning'] }]],
     cycles: 6,
+  }
+
+  /** Waves of the currently selected encounter (preset / custom / endgame with the chosen half). */
+  function currentWaves(): EnemySpec[][] {
+    if (endgameRadio.checked) {
+      const mode = endgameModeSel.value as EndgameMode
+      const version = endgameVersionSel.value
+      const stageId = endgameStageSel.value
+      if (!version || !stageId) return []
+      const stage = endgameStage(mode, version, stageId)
+      if (!stage) return []
+      if (mode === 'MoC' && endgameRoomSel.value !== '') {
+        const room = stage.rooms[Number(endgameRoomSel.value)]
+        return room ? (room.waves ?? [room.enemies]) : []
+      }
+      return stage.battles[0]?.waves ?? []
+    }
+    if (customRadio.checked) return customEncounter.waves
+    return SIM_ENCOUNTER.waves
+  }
+
+  /** Rooms of the currently selected encounter, with their real wave split. */
+  function currentNodes(): Array<{ id: string; waves: EnemySpec[][] }> {
+    if (endgameRadio.checked) {
+      const mode = endgameModeSel.value as EndgameMode
+      const version = endgameVersionSel.value
+      const stageId = endgameStageSel.value
+      if (!version || !stageId) return []
+      const stage = endgameStage(mode, version, stageId)
+      if (!stage) return []
+      if (mode === 'MoC' && endgameRoomSel.value !== '') {
+        const room = stage.rooms[Number(endgameRoomSel.value)]
+        return room ? [{ id: room.id, waves: room.waves ?? [room.enemies] }] : []
+      }
+      return stage.rooms.map(room => ({ id: room.id, waves: room.waves ?? [room.enemies] }))
+    }
+    if (customRadio.checked) return [{ id: '', waves: customEncounter.waves }]
+    return [{ id: '', waves: SIM_ENCOUNTER.waves }]
+  }
+
+  /** Compact battle params: enemy icons grouped by wave, with a wave label. */
+  function renderBattleSummary(): void {
+    battleSummary.innerHTML = ''
+    for (const [wi, wave] of currentWaves().entries()) {
+      const row = el('div', 'simEncounterWave')
+      const label = el('span', 'simEncounterWaveLabel')
+      label.textContent = `Волна ${wi + 1}`
+      row.append(label)
+      for (const group of wave) {
+        for (let i = 0; i < Math.max(1, group.count); i++) {
+          if (!group.name) continue
+          row.append(iconNode(enemyIconUrl(group.name), group.name, {
+            cls: 'encounterEnemyIcon', size: 30, fit: 'contain',
+            fallbackText: safeInitial(group.name), tint: '#f5d76e', title: group.name,
+          }))
+        }
+      }
+      if (row.children.length > 1) battleSummary.append(row)
+    }
+
+    // Encounter tab: full enemy cards, exactly like the version picker preview.
+    encounterSummary.innerHTML = ''
+    encounterSummary.append(nodesPreview(currentNodes()))
   }
 
   function _renderBuilder(): void {
@@ -994,6 +1147,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       _renderBuilder()
     }
     builderContainer.append(addWaveBtn)
+    renderBattleSummary()
   }
 
   // Toggle handler
@@ -1003,15 +1157,29 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     encounterLabel.style.display = (isCustom || isEndgame) ? 'none' : ''
     endgameContainer.style.display = isEndgame ? '' : 'none'
     builderSection.style.display = isCustom ? '' : 'none'
+    renderBattleSummary()
   }
   presetRadio.onchange = customRadio.onchange = endgameRadio.onchange = toggleBuilder
 
-  // Version selector (declared early for closure)
-  const endgameVersionLabel = el('label', 'encounterSelectLabel')
-  endgameVersionLabel.textContent = 'Версия'
-  const endgameVersionSel = el('select') as HTMLSelectElement
-  endgameVersionLabel.append(endgameVersionSel)
-  endgameContainer.insertBefore(endgameVersionLabel, endgameStageLabel)
+  // Version label + picker wiring (declared early for closure)
+  function paintVersionLabel(): void {
+    const mode = endgameModeSel.value
+    const version = endgameVersionSel.value
+    const versions = endgameVersions(mode as EndgameMode)
+    const next = versions[versions.indexOf(version) + 1]
+    versionLabel.textContent = version
+      ? `${mode} · v${version} · ${versionPeriod(version, next)}`
+      : 'Версия не выбрана'
+  }
+
+  versionBtn.onclick = async () => {
+    const mode = endgameModeSel.value as EndgameMode
+    const chosen = await openEndgameVersionPicker(mode, endgameVersions(mode), endgameVersionSel.value)
+    if (chosen === null) return
+    endgameVersionSel.value = chosen
+    paintVersionLabel()
+    updateEndgameStages()
+  }
 
   // Endgame mode/version change handler
   function updateEndgameStages() {
@@ -1026,6 +1194,17 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       opt.textContent = section.title
       endgameStageSel.append(opt)
     }
+    // Default to the current rotation's highest stage (12 in recent MoC, 10 in older catalogues).
+    let bestIdx = 0
+    let bestN = -1
+    const seenStage = new Set<number>()
+    sections.forEach((section, i) => {
+      const n = Number(/stage\s*(\d+)/i.exec(section.title)?.[1] ?? -1)
+      if (n < 0 || seenStage.has(n)) return
+      seenStage.add(n)
+      if (n > bestN) { bestN = n; bestIdx = i }
+    })
+    if (bestN >= 0) endgameStageSel.selectedIndex = bestIdx
     updateEndgameBattles()
   }
 
@@ -1048,6 +1227,32 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     endgameBattleSel.style.display = stage.battles.length > 1 ? '' : 'none'
     const battleLabel = endgameBattleSel.closest('label')
     if (battleLabel) battleLabel.style.display = stage.battles.length > 1 ? '' : 'none'
+
+    // MoC rooms: show every Node and let the party enter the chosen one.
+    endgameRoomSel.innerHTML = ''
+    endgameRoomRow.innerHTML = ''
+    const rooms = stage.rooms ?? []
+    const showRooms = mode === 'MoC' && rooms.length > 1
+    endgameRoomLabel.style.display = showRooms ? '' : 'none'
+    if (!showRooms) { renderBattleSummary(); return }
+    rooms.forEach((room, i) => {
+      const opt = el('option')
+      opt.value = String(i)
+      opt.textContent = room.id
+      endgameRoomSel.append(opt)
+      const btn = el('button', 'endgameRoomBtn' + (i === 0 ? ' active' : '')) as HTMLButtonElement
+      btn.type = 'button'
+      btn.dataset.room = String(i)
+      btn.textContent = i === 0 ? 'First Half' : i === 1 ? 'Second Half' : room.id
+      btn.onclick = () => {
+        endgameRoomSel.value = String(i)
+        for (const other of [...endgameRoomRow.children]) other.classList.toggle('active', other === btn)
+        renderBattleSummary()
+      }
+      endgameRoomRow.append(btn)
+    })
+    endgameRoomSel.value = '0'
+    renderBattleSummary()
   }
 
   function updateEndgameVersions() {
@@ -1061,14 +1266,17 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       endgameVersionSel.append(opt)
     }
     endgameVersionSel.value = versions[0] || ''
+    paintVersionLabel()
     updateEndgameStages()
   }
   endgameModeSel.onchange = updateEndgameVersions
   endgameVersionSel.onchange = updateEndgameStages
+  endgameStageSel.onchange = updateEndgameBattles
   // Initial populate
   updateEndgameVersions()
 
-  // Cycles (preset mode)
+  // Cycles + Seed in one row (preset values kept for endgame display).
+  const paramsInlineRow = el('div', 'paramsInlineRow')
   const cyclesLabel = el('label')
   cyclesLabel.textContent = 'Циклы'
   const cyclesInp = el('input') as HTMLInputElement
@@ -1077,7 +1285,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   cyclesInp.max = '20'
   cyclesInp.value = String(SIM_ENCOUNTER.cycles ?? 8)
   cyclesLabel.append(cyclesInp)
-  paramsContainer.append(cyclesLabel)
+  paramsInlineRow.append(cyclesLabel)
 
   // Seed
   const seedLabel = el('label')
@@ -1088,7 +1296,9 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   seedInp.max = '2147483647'
   seedInp.value = '42'
   seedLabel.append(seedInp)
-  paramsContainer.append(seedLabel)
+  paramsInlineRow.append(seedLabel)
+  // Seed / Cycles belong to the encounter choice, directly under the half selector.
+  encounterControls.insertBefore(paramsInlineRow, builderSection)
 
   // Debug level
   const debugLabel = el('label')
@@ -1257,14 +1467,16 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       }
       // Determine which battle to run (for PF/AS with multiple battles)
       const battleIndex = endgameBattleSel ? endgameBattleSel.selectedIndex : 0
-      const battleSetup = endgameSetup(mode, version, stageId, team, { battle: battleIndex, seed: parseInt(seedInp.value) || 0 })
+      // MoC runs the chosen room (Node); hidden select stays authoritative.
+      const roomIndex = mode === 'MoC' && endgameRoomSel.value !== '' ? Number(endgameRoomSel.value) : undefined
+      const battleSetup = endgameSetup(mode, version, stageId, team, { battle: battleIndex, room: roomIndex, seed: parseInt(seedInp.value) || 0 })
       if (!battleSetup || !battleSetup.encounter) {
         showStatus('Не удалось собрать эндгейм-энкаунтер. Проверьте версию, стадию и состав отряда.', 'error')
         return
       }
-      // Use the actual EncounterSpec object for endgame
+      // Use the actual EncounterSpec object for endgame (a bare id string is not a registered preset).
       encounterSpec = resolveEncounter(battleSetup.encounter as EncounterSpec)
-      encounterId = `${mode}_${version}_${stageId}_battle${battleIndex}`
+      encounterId = battleSetup.encounter as EncounterSpec
       // Override cycles from endgame setup
       cyclesInp.value = String(battleSetup.cycles)
     } else if (customRadio.checked) {
