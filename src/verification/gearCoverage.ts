@@ -244,6 +244,8 @@ export const SET_TESTS: Record<string, string> = {
   poet: 'set-hooks: postMods CRIT Rate 0.32 @<95 spd / 0.20 @<110',
   warrior_goddess: 'set-hooks: onStart spdPct 0.06 + postMods critDmg 0.15',
   valorous: 'set-hooks: onAfterAttack FUA +36% Ult DMG',
+  heretic: 'set-hooks: onAfterAttack Basic ATK → ATK +20% for 2 turns',
+  dreamlit: 'set-hooks: onAfterSkill/onAfterUlt ally Elation +16% (3t) + CB≥10 team CRIT DMG 12%',
   // planar hooks — golden/gear/set-hooks.ts
   fleet: 'set-hooks: onStart atkPct 0.08 @spd≥120',
   banana: 'set-hooks: onStart critDmg 0.32 for the summon',
@@ -268,6 +270,8 @@ export const SET_TESTS: Record<string, string> = {
   penacony: 'set-hooks: onStart dmgAll 0.10 to same-element allies',
   lushaka: 'set-hooks: onStart atkPct 0.12 to the first lineup character',
   glamoth: 'set-hooks: onStart dmgAll 0.12 @spd≥160',
+  god_moment: 'set-hooks: onStart advance 0.40 @elation≥40%',
+  subspace: 'set-hooks: onStart be 0.18 to party @spd≥145',
 }
 /** relic / planar sets whose effect needs a mechanic the harness lacks */
 export const SET_BLOCKED: Record<string, string> = {}
