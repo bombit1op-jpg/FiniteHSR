@@ -159,7 +159,7 @@ export const ellenKit: KitDef = {
       // Astra Yao's Minuet Pianissimo and an extra turn for her to insert an Ultimate.
       const astra = sim.units().find(x => x.kitId === 'astra_yao' && x.kind === 'char' && !x.dead)
       if (astra) {
-        while (sim.dispel(astra)) { /* CC dispel */ }
+        sim.dispelAll(astra) // CC dispel
         autoDive(sim, u, true)
         const alv = levelsOf(sim.rt(astra))
         const enemies2 = sim.livingEnemiesOf(astra)
@@ -245,9 +245,7 @@ export const ellenKit: KitDef = {
     if (rt.inDive) return // Ice Sea Diving cannot trigger Better Call Bangboo's charge
     if (dmgType !== 'basic' && dmgType !== 'skill' && dmgType !== 'ult') return
     // one grant per attack, not per hit
-    const key = `${sim.attackNo()}|${attacker.id}|${target.id}`
-    if (rt.talentAtk === key) return
-    rt.talentAtk = key
+    if (!sim.oncePerAttackTarget('ellen:talent', `${attacker.id}|${target.id}`)) return
     gainBites(sim, u, sim.rt(u), mult(PID, 'talent_a3', levelsOf(sim.rt(u)).talent))
   },
   onAllyTurnStart(sim, ally) {

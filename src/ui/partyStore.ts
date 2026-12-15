@@ -11,6 +11,7 @@
  * legacy single-team array (if a future/older build ever wrote one) is migrated into one party.
  */
 import { store, type TeamRowState } from './store'
+import { kitById } from '../core/kits'
 import { DEFAULT_LEVELS } from '../core/kit'
 import {
   type Party, type PartyCollection,
@@ -74,7 +75,7 @@ function validate(v: unknown): PartyCollection {
   for (const p of c.parties) {
     if (!p || typeof p.id !== 'string' || !Array.isArray(p.slots)) continue
     const slots = p.slots.filter(isRow).slice(0, MAX_SLOTS).map(s =>
-      s.kitId === 'jingyuan' && (s.eidolon ?? 0) >= 7 ? { ...s, eidolon: 6, ex: true } : s)
+      kitById(s.kitId)?.exFromEidolon7 === true && (s.eidolon ?? 0) >= 7 ? { ...s, eidolon: 6, ex: true } : s)
     parties.push({ id: p.id, name: typeof p.name === 'string' ? p.name : 'Отряд', slots })
   }
   const activeId = typeof c.activeId === 'string' && parties.some(p => p.id === c.activeId)

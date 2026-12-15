@@ -10,7 +10,7 @@
  * Container ids are distinct from the player page's singletons (`team`, `run`, …): the party tab
  * must not clone any control that already has exactly one canonical instance in `#panel-player`.
  */
-import { KITS, KIT_PATH, defaultEidolonFor } from '../core/kits'
+import { KITS, KIT_PATH, defaultEidolonFor, kitById } from '../core/kits'
 import type { TeamSpec } from '../core/battle'
 import { resolveLevels, EIDOLON_LV, LEVEL_CAPS } from '../core/battle'
 import type { AbilityLevels } from '../core/entities/Unit'
@@ -122,22 +122,15 @@ function eidolonBonusForSlot(kitId: string, eidolon: number, slot: 'basic' | 'sk
   return bonus
 }
 
-// Characters whose memosprite levels use the shared memLevels logic (E3: mem_talent+1, E5: mem_skill+1)
-const MEMOSPRITE_EIDOLON_BONUS: ReadonlySet<string> = new Set([
-  'robin_summeretto',
-  'aglaea',
-  'cyrene',
-  'evernight',
-  'hyacine',
-  'robin',
-  'castorice',
-  'tribbie',
-  'sunday',
-  'trailblazer_remembrance',
-])
+function kitExMode(kitId: string | undefined): boolean {
+  return !!kitId && kitById(kitId)?.exMode === true
+}
 
-/** Kits with an EX eidolon button (the seventh, EX-only slot). */
-const EX_KITS: ReadonlySet<string> = new Set(['jingyuan', 'acheron', 'danhengil'])
+function kitExActive(kitId: string | undefined, slot?: { ex?: boolean; eidolon?: number }): boolean {
+  const kit = kitId ? kitById(kitId) : undefined
+  if (kit?.exMode !== true) return false
+  return slot?.ex === true || (kit.exFromEidolon7 === true && (slot?.eidolon ?? 0) >= 7)
+}
 
 interface CardView {
   rowId: string
@@ -496,7 +489,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         const slot = store.active?.slots.find(s => s.id === row.id)
         const eidolon = Math.min(Number(slot?.eidolon ?? 0), 6)
         if (e === 7) {
-          const ex = slot?.ex === true || (slot?.kitId === 'jingyuan' && (slot?.eidolon ?? 0) >= 7)
+          const ex = kitExActive(slot?.kitId, slot)
           patch({ ex: !ex, eidolon })
         } else {
           patch({ eidolon: eidolon === e ? 0 : e })
@@ -935,8 +928,8 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       techniqueSel.value = String(uses)
       techniqueChk.checked = uses > 0
       const eid = Math.min(Number(live.eidolon ?? 0), 6)
-      const hasEx = EX_KITS.has(kitId)
-      const ex = hasEx && (live.ex === true || (kitId === 'jingyuan' && Number(live.eidolon ?? 0) >= 7))
+      const hasEx = kitExMode(kitId)
+      const ex = hasEx && kitExActive(kitId, live)
       eidRow.classList.toggle('ex', hasEx)
       for (const b of eidButtons) {
         const n = Number(b.dataset.eidolon)
@@ -975,12 +968,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   }
 
   // Compute effective memosprite levels (base + eidolon bonuses) mirroring engine's memLevels()
-  function effMemoLevels(kitId: string, eidolon: number, baseLevels: AbilityLevels): { mem_skill: number; mem_talent: number } {
-    if (!MEMOSPRITE_EIDOLON_BONUS.has(kitId)) {
-      // No memosprite eidolon bonuses for this character
-      const ext = baseLevels as AbilityLevels & { mem_skill?: number; mem_talent?: number }
-      return { mem_skill: ext.mem_skill ?? 6, mem_talent: ext.mem_talent ?? 6 }
-    }
+  function effMemoLevels(_kitId: string, eidolon: number, baseLevels: AbilityLevels): { mem_skill: number; mem_talent: number } {
     const eid = eidolon
     const baseSkill = (baseLevels as AbilityLevels & { mem_skill?: number }).mem_skill ?? 6
     const baseTalent = (baseLevels as AbilityLevels & { mem_talent?: number }).mem_talent ?? 6
@@ -1079,7 +1067,7 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
     // Extra rows: Elation Skill is its own editable level; memosprite skills have their own
     // independent levels (up to 10); el_skill2 / talent2 have no separate level.
     const names = ABILITY_NAMES[kitId] ?? {}
-    const isAventurineWaveflair = kitId === 'aventurine_waveflair'
+    const hideElSkill2 = kitById(kitId)?.hideElSkill2 === true
     const extras: Array<{ key: string; label: string; slot: 'el_skill' | 'mem_skill' | 'mem_talent' | 'talent'; cap: number | 'memo'; type: ExtraType }> = [
       { key: 'el_skill', label: 'Elation Skill', slot: 'el_skill', cap: caps.el_skill ?? 12, type: 'elation' },
       { key: 'el_skill2', label: 'Elation Skill 2', slot: 'el_skill', cap: 0, type: 'elation' },
@@ -1090,8 +1078,8 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
     for (const { key, label, slot, cap, type } of extras) {
       const abilityName = names[key]
       if (!abilityName) continue
-      // Aventurine Waveflair: el_skill2 is just an enhanced version of el_skill with linked levels — hide it
-      if (isAventurineWaveflair && key === 'el_skill2') continue
+      // Kit declares el_skill2 as an enhanced variant with linked levels — hide the duplicate row
+      if (hideElSkill2 && key === 'el_skill2') continue
       if (key === 'el_skill') {
         const baseLvl = row.levels?.el_skill ?? row.levels?.skill ?? 10
         const effLvl = effLevels.el_skill ?? baseLvl

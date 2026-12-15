@@ -241,7 +241,7 @@ export default (): Case[] => {
   {
     const { s, n: g, h } = mk([{ kitId: 'gallagher', stats: { ...SUP }, skillPriority: 0 }, hook()])
     const enemy = s.livingEnemiesOf(g)[0]!
-    s.addBuff(enemy, { id: 'besotted', name: 'besotted', mods: [], payload: 1000, sourceId: g.id, turns: 2 })
+    s.addBuff(enemy, { id: 'besotted', name: 'besotted', mods: [], healAttackerOnHit: 1000, sourceId: g.id, turns: 2 })
     s.addBuff(g, { id: 'gall_ohb', name: 'gall_ohb', mods: [{ stat: 'outHeal', value: 0.5 }] })
     s.addBuff(h, { id: 'hook_ohb', name: 'hook_ohb', mods: [{ stat: 'outHeal', value: 0.2 }] })
     h.hp = h.maxHp - 20000

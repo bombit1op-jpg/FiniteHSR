@@ -29,7 +29,7 @@ export const gallagherKit: KitDef = {
             mods: [{ stat: 'vulnType:break', value: mult('gallagher', 'talent', lv.talent) }],
             turns: 2,
             sourceId: u.id,
-            payload: mult('gallagher', 'talent_a2', lv.talent),
+            healAttackerOnHit: mult('gallagher', 'talent_a2', lv.talent),
           }),
           'Besotted')
       sim.hitAoe(u, { type: 'basic', elem: 'Fire', mult: 0.5, label: 'Artisan Elixir' })
@@ -72,7 +72,7 @@ export const gallagherKit: KitDef = {
             mods: [{ stat: 'vulnType:break', value: mult('gallagher', 'talent', lv.talent) }],
             turns,
             sourceId: u.id,
-            payload: mult('gallagher', 'talent_a2', lv.talent),
+            healAttackerOnHit: mult('gallagher', 'talent_a2', lv.talent),
           })
         }, 'Besotted')
       }
@@ -155,10 +155,6 @@ export const gallagherKit: KitDef = {
 
 
 // ===== huohuo  (was huohuo.ts) =====
-function levelsOf_huohuo(ctx: { levels?: AbilityLevels }): AbilityLevels {
-  return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
-}
-
 // Talent flat heal amounts by level (L1-L10)
 const TALENT_FLAT = [30, 48, 61.5, 75, 84, 93, 99.75, 106.5, 113.25, 120]
 
@@ -210,7 +206,7 @@ function divineProc(sim: SimApi, hh: Unit, ally: Unit): void {
   const hhCtx = sim.rt(hh)
   const triggers = (hhCtx.divineProvTriggers as number) ?? 0
   const maxTriggers = (hhCtx.divineProvMax as number) ?? 6
-  const lv = levelsOf_huohuo(hhCtx)
+  const lv = levelsOf(hhCtx)
   const eid = (hhCtx.eidolon as number) ?? 0
   const amount = talentHeal(sim, hh, lv, ally, eid)
   healWithE6(sim, hh, ally, amount, eid)
@@ -278,7 +274,7 @@ export const huohuoKit: KitDef = {
   perform(sim, u, action, ctx) {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
-    const lv = levelsOf_huohuo(ctx)
+    const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
 
     if (action.kind === 'ult') {
@@ -703,10 +699,6 @@ export const natashaKit: KitDef = {
 }
 
 // ===== lynx  (was lynx.ts) =====
-function levelsOf_lynx(ctx: { levels?: AbilityLevels }): AbilityLevels {
-  return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
-}
-
 interface Hot_lynx { heal: number; turns: number; eid: number; srcId: string }
 
 function healOut(sim: SimApi, t: Unit, amount: number, eid: number, src?: Unit): void {
@@ -750,7 +742,7 @@ export const lynxKit: KitDef = {
     name: 'Chocolate Energy Bar',
     kind: 'buff',
     apply(sim, u, ctx) {
-      const lv = levelsOf_lynx(ctx)
+      const lv = levelsOf(ctx)
       const eid = (ctx.eidolon as number) ?? 0
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.dead) continue
@@ -770,7 +762,7 @@ export const lynxKit: KitDef = {
     return { kind: 'basic' }
   },
   perform(sim, u, action, ctx) {
-    const lv = levelsOf_lynx(ctx)
+    const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const enemies = sim.livingEnemiesOf(u)
 
@@ -854,10 +846,6 @@ export const lynxKit: KitDef = {
 }
 
 // ===== bailu  (was bailu.ts) =====
-function eid_bailu(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 /** per-holder Invigoration trigger count (talent heal-on-hit, cap talent_a5 + A4 Vidyadhara) */
 function invTrig(ctx: KitRuntime, a: Unit): number {
   return ((ctx.invTrig as Record<string, number>) ?? {})[a.id] ?? 0
@@ -897,7 +885,7 @@ function bailuRevive(sim: SimApi, target: Unit): void {
   if (!bailu || isCrowdControlled(bailu)) return
   const rctx = sim.rt(bailu)
   const used = (rctx.revives as number) ?? 0
-  const max = eid_bailu(rctx) >= 6 ? 2 : 1
+  const max = eid(rctx) >= 6 ? 2 : 1
   if (used >= max) return
   const lv = levelsOf(rctx)
   const revPct = mult('bailu', 'talent_a3', lv.talent)
@@ -908,7 +896,7 @@ function bailuRevive(sim: SimApi, target: Unit): void {
 }
 
 function invigEnergy(sim: SimApi, u: Unit, b: { id: string }, ctx: KitRuntime): void {
-  if (eid_bailu(ctx) < 1 || b.id !== 'bailu_invig' || u.dead || u.side !== 'ally') return
+  if (eid(ctx) < 1 || b.id !== 'bailu_invig' || u.dead || u.side !== 'ally') return
   if (u.hp < u.maxHp) return
   sim.gainEnergyFlat(u, 8)
   sim.log(`E1 Ambrosial Aqua: ${u.name} +8 energy`)
@@ -952,7 +940,7 @@ export const bailuKit: KitDef = {
         invigorate(sim, u, a, ctx)
       }
       // E2 Sylphic Slumber: ult → +15% Outgoing Healing 2t
-      if (eid_bailu(ctx) >= 2) sim.addBuff(u, { id: 'bailu_e2', name: 'Sylphic Slumber', mods: [{ stat: 'outHeal', value: 0.15 }], turns: 2 })
+      if (eid(ctx) >= 2) sim.addBuff(u, { id: 'bailu_e2', name: 'Sylphic Slumber', mods: [{ stat: 'outHeal', value: 0.15 }], turns: 2 })
       sim.log('Felicitous Thunderleap: heal all + Invigoration (energy +5)')
       return
     }
@@ -967,7 +955,7 @@ export const bailuKit: KitDef = {
         const overflow = sim.heal(t, Math.floor((u.maxHp * healPct + healFlat) * mul), u)
         qihuang(sim, t, overflow)
         // E4 Evil Excision: every Skill heal → recipient +10% DMG 2t (stacks ×3)
-        if (eid_bailu(ctx) >= 4) sim.addBuff(t, { id: 'bailu_e4', name: 'Evil Excision', mods: [{ stat: 'dmgAll', value: 0.1 }], turns: 2, maxStacks: 3 })
+        if (eid(ctx) >= 4) sim.addBuff(t, { id: 'bailu_e4', name: 'Evil Excision', mods: [{ stat: 'dmgAll', value: 0.1 }], turns: 2, maxStacks: 3 })
       }
       healOne(weakest, 1)
       // #4 random bounces (can re-hit the designated ally, so solo Bailu heals herself), each subsequent heal reduced by #3%
@@ -1076,7 +1064,7 @@ function fuyuanAct(sim: SimApi, fy: Unit, owner: Unit, ctx: KitRuntime, nested =
       }
     }
     // Dispel 1 debuff from all allies (#6), then heal all (#3% ATK + #4 flat)
-    for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, owner)
+    sim.dispelAllies(owner)
     healAllies(sim, owner, mult('lingsha', 'talent_a3', lv.talent), mult('lingsha', 'talent_a4', lv.talent), fy)
     // E4: heal lowest-HP ally 40% ATK
     if (eid >= 4) {

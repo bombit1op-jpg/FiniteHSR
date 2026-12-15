@@ -1,5 +1,5 @@
 import type { AbilityLevels, AbilityType, BaseStats, DmgType, Elem, Unit } from './entities/Unit'
-import type { Buff, DoT } from './effects/Buff'
+import type { Buff, DoT, DotApplySpec } from './effects/Buff'
 import type { TriggerWindow } from './battle/TriggerQueue'
 import type { HpChangeKind, HpChangeOpts } from './combat/HpChange'
 import type { AvailabilityState } from './combat/Availability'
@@ -90,6 +90,11 @@ export interface SimApi {
   /** Unified "once per attack" gate (one attack sequence = one `attackNo()`), for per-hit hooks
    *  that must fire once across all hits/targets of the same attack. */
   oncePerAttack(key: string): boolean
+  /** Once per attack per sub-key (usually a target id): multi-target dedup for per-attack triggers. */
+  oncePerAttackTarget(key: string, targetId: string): boolean
+  /** Per-attack set kept by the engine and auto-reset whenever `attackNo()` advances. Use for
+   *  per-attack accumulators (distinct targets hit, etc.) instead of hand-rolled Seq fields. */
+  attackSet(key: string): Set<string>
   /** Unified "once per activation" gate (`attackAct()` = attacker + AV; survives a mid-chain
    *  damage-type retype skill→FUA that mints a new attack sequence). */
   oncePerActivation(key: string): boolean
@@ -165,6 +170,8 @@ export interface SimApi {
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED). Kits MUST NOT push into
    *  `unit.dots` directly — that leaves the events unemitted and the log blind until first tick. */
   applyDot(target: Unit, dot: DoT & { sourceUnit?: Unit }): DoT & { sourceUnit?: Unit }
+  /** Apply-or-refresh a DoT of one kind (merge max base/turns/source) instead of duplicate statuses. */
+  applyOrRefreshDot(target: Unit, spec: DotApplySpec): DoT
   /** Remove matching DoTs through the owned roster field (returns removed count). Kits must not
    *  mutate `unit.dots` directly. */
   removeDots(u: Unit, predicate: (dot: DoT) => boolean): number
@@ -191,6 +198,8 @@ export interface SimApi {
   /** §8 typed HP mutation for cost/drain/redirect/set/restore semantics: signed delta (negative =
    *  loss) with explicit bounds, returns the applied delta. Replaces raw `unit.hp -= x` in kits/gear. */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number
+  /** Deduct positive HP loss through hpChange and broadcast onAllyHpLoss; returns actual lost HP. */
+  loseHp(target: Unit, amount: number, kind?: HpChangeKind, opts?: HpChangeOpts): number
 
   /** Weakness-break debuff application (after a real Weakness Break). */
   applyBreakDebuff(source: Unit, target: Unit, elem: Elem): void
@@ -310,6 +319,10 @@ export interface SimApi {
 
   /** remove the first removable debuff on u; emits DISPELLED + log; returns true if one was removed (Arlan E2, Sunday A6) */
   dispel(u: Unit, by?: Unit): boolean
+  /** remove up to `max` removable debuffs on u (default: all) through the dispel path. */
+  dispelAll(u: Unit, by?: Unit, max?: number): number
+  /** remove up to `max` debuffs from every living ally character (common Skill/Ult cleanse). */
+  dispelAllies(by?: Unit, max?: number): number
 
   /** deal fixed **True DMG** that ignores DEF/RES/mitigation/vuln (Tribbie E1 etc.).
    *  Applies hp directly, logs, runs kill check; does NOT fire onAfterAttack (no recursion). */
@@ -397,6 +410,26 @@ export function eid(ctx: KitRuntime): number {
  */
 export function unitOfKit(sim: SimApi, kitId: string): Unit | undefined {
   return sim.allies('ally').find(u => u.kind === 'char' && u.kitId === kitId && !u.dead)
+}
+
+/** Living enemy with the lowest raw current HP (all kits previously re-implemented this reduce). */
+export function lowestHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
+  const list = sim.livingEnemiesOf(u)
+  if (!list.length) return undefined
+  return list.reduce((m, e) => (e.hp < m.hp ? e : m), list[0])
+}
+
+/** Living enemies on the primary's blast line (target + adjacent). */
+export function blastTargetsOf(sim: SimApi, u: Unit, primary: Unit): Unit[] {
+  const all = sim.livingEnemiesOf(u)
+  const i = all.findIndex(e => e.id === primary.id)
+  if (i < 0) return [primary]
+  return all.filter((_, j) => Math.abs(j - i) <= 1)
+}
+
+/** True when any active buff lowers the unit's SPD. */
+export function isSlowed(t: Unit): boolean {
+  return t.buffs.some(b => b.mods.some(m => m.stat === 'spdDown'))
 }
 
 /**
@@ -553,6 +586,14 @@ export interface KitDef {
   energyMax: number
   base: BaseStats
   cbDurationBonus?: number
+  /** Declarative auto-battle profile (role, target biases, AI overrides) consumed by autoai. */
+  ai?: import('./aiProfiles').AiProfile
+  /** This kit has an EX-only mode toggled by the party panel's EX button. */
+  exMode?: boolean
+  /** Legacy saved parties encoded EX as eidolon 7; normalise to `{ ex: true, eidolon: 6 }`. */
+  exFromEidolon7?: boolean
+  /** `el_skill2` is an enhanced variant sharing the base `el_skill` levels (no separate row in UI). */
+  hideElSkill2?: boolean
   /** pre-fight Technique (optional) */
   technique?: TechniqueDef
   /** Ultimate readiness gate; absent = `energy >= maxEnergy` */

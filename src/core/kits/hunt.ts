@@ -1,6 +1,6 @@
 // Kits of the Hunt path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, isSlowed, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import { type AbilityLevels, type AbilityType, type Unit, type DmgType, type StatKey, type Elem } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -41,12 +41,6 @@ function castSheathedBlade(sim: SimApi, u: Unit, t: Unit, lv: AbilityLevels, eid
     onAfterHit: (x) => e1Clean(sim, u, x),
   })
 }
-export function lowestHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
-  const list = sim.livingEnemiesOf(u)
-  if (!list.length) return undefined
-  return list.reduce((m, e) => (e.hp < m.hp ? e : m), list[0])
-}
-
 function pickTarget(sim: SimApi, u: Unit): Unit | undefined {
   return lowestHpEnemy(sim, u)
 }
@@ -196,10 +190,6 @@ function spdRush(sim: SimApi, target: Unit, u: Unit): void {
   if (sim.rng() < 0.5) sim.addBuff(u, { id: 'danheng_a4', name: 'Faster Than Light', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 2 })
 }
 
-function isSlowed(sim: SimApi, t: Unit): boolean {
-  return t.buffs.some(b => b.mods.some(m => m.stat === 'spdDown'))
-}
-
 function findDanHeng(sim: SimApi): Unit | undefined {
   return unitOfKit(sim, 'danheng')
 }
@@ -254,7 +244,7 @@ decide(sim, u, ctx) {
       if (!payUlt(u)) return
       ctx.ultKilling = true
       amp()
-      const mult_ = mult('danheng', 'ult', lv.ult) + (isSlowed(sim, target) ? mult('danheng', 'ult_a2', lv.ult) : 0)
+      const mult_ = mult('danheng', 'ult', lv.ult) + (isSlowed(target) ? mult('danheng', 'ult_a2', lv.ult) : 0)
       sim.hit(u, target, { type: 'ult', mult: mult_, toughDmg: 30, label: 'Ethereal Dream' })
       deamp()
       // sp_base 5: castUlt refunds +5 Energy after a fired ult
@@ -287,8 +277,8 @@ decide(sim, u, ctx) {
     amp()
     // A6 High Gale: Basic ATK deals 40% more DMG to Slowed enemies (multiplicative)
     const baseB = mult('danheng', 'basic', lv.basic)
-    const basicMult = isSlowed(sim, target) ? baseB * 1.4 : baseB
-    if (isSlowed(sim, target)) sim.log('Dan Heng A6: +40% basic vs slowed')
+    const basicMult = isSlowed(target) ? baseB * 1.4 : baseB
+    if (isSlowed(target)) sim.log('Dan Heng A6: +40% basic vs slowed')
     sim.hit(u, target, { type: 'basic', mult: basicMult, toughDmg: 10, label: 'Cloudlancer Art: North Wind', split: [0.45, 0.55] })
     deamp()
     spdRush(sim, target, u)
@@ -334,10 +324,6 @@ function grantTalent(sim: SimApi, ctx: KitRuntime): void {
 }
 
 // ===== topaz  (was topaz.ts) =====
-function levelsOf_topaz(ctx: { levels?: AbilityLevels }): AbilityLevels {
-  return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
-}
-
 function numbyOf(sim: SimApi, u: Unit): Unit | undefined {
   return sim.find(`nb_${u.id}`)
 }
@@ -357,7 +343,7 @@ function applyPod(sim: SimApi, u: Unit, target: Unit, ctx: { levels?: AbilityLev
     }
   sim.addBuff(target, {
     id: 'topaz_pod', name: 'Proof of Debt FUA Taken+',
-    mods: [{ stat: 'vulnType:fua', value: mult('topaz', 'skill_a2', levelsOf_topaz(ctx).skill) }],
+    mods: [{ stat: 'vulnType:fua', value: mult('topaz', 'skill_a2', levelsOf(ctx).skill) }],
     // Raw 111202 has no duration: Proof of Debt lasts until it is applied to another target
     // (or the target dies). An Infinity mark also keeps the auto-reapply from fighting expiry.
     turns: Infinity,
@@ -407,7 +393,7 @@ export const topazKit: KitDef = {
     return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
   },
   perform(sim, u, action, ctx) {
-    const lv = levelsOf_topaz(ctx)
+    const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const nb = numbyOf(sim, u)
     if (!nb) return
@@ -446,7 +432,7 @@ export const topazKit: KitDef = {
   },
 
   onSummonTurn(sim, nb, owner, ctx) {
-    const lv = levelsOf_topaz(ctx)
+    const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const target = podTarget(sim, owner)
     // E4 Agile Operation: Numby's turn begins → Topaz +20% action advance
@@ -685,7 +671,7 @@ export const yanqingKit: KitDef = {
         if (!target.dead) afterHitDmg(sim, attacker, target, ctx)
         if (!target.dead) {
           sim.applyDebuff(attacker, target, mult('yanqing', 'talent_a6', lv.talent), () => {
-            sim.applyDot(target, {
+            sim.applyOrRefreshDot(target, {
               kind: 'Freeze', elem: 'Ice', turns: 1,
               baseDmg: sim.effAtk(attacker) * mult('yanqing', 'talent_a5', lv.talent),
               sourceUnit: attacker,
@@ -1639,11 +1625,7 @@ export function archerOnSpChange(sim: SimApi): void {
 }
 
 // ===== ashveil  (was ashveil.ts) =====
-function eid_ashveil(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
-const gluttonyMax = (ctx: KitRuntime): number => (eid_ashveil(ctx) >= 2 ? 18 : 12)
+const gluttonyMax = (ctx: KitRuntime): number => (eid(ctx) >= 2 ? 18 : 12)
 
 // Raw hit distributions (hsr-data/characters.json #150402/#150403/#150404 notes):
 //   Skill  "2 hits — 60% + 40%"
@@ -1700,7 +1682,7 @@ function sideDefDown(sim: SimApi, v: number): void {
 
 /** E6: +4% DMG per Gluttony stack (cap 30) — refreshed as Gluttony changes */
 function refreshE6Dmg(sim: SimApi, u: Unit, ctx: KitRuntime): void {
-  if (eid_ashveil(ctx) < 6) return
+  if (eid(ctx) < 6) return
   const v = 0.04 * Math.min((sim.rt(u).ashGlut as number) ?? 0, 30)
   sim.removeBuff(u, 'ash_e6_dmg')
   sim.addBuff(u, { id: 'ash_e6_dmg', name: 'Finale: And Then There Were None DMG+', mods: [{ stat: 'dmgAll', value: v }], turns: Infinity })
@@ -1728,7 +1710,7 @@ function addGlut(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
 /** E1 «Beware: Venture Not at Full Moon»: enemies take +24% DMG, or +36% while at ≤50% HP.
  *  Re-evaluated as HP changes (applied on the next hit after the threshold is crossed). */
 function refreshAshE1(sim: SimApi, ctx: KitRuntime): void {
-  if (eid_ashveil(ctx) < 1) return
+  if (eid(ctx) < 1) return
   for (const e of sim.allies('enemy')) {
     if (e.dead) continue
     const v = e.hp <= e.maxHp * 0.5 ? 0.36 : 0.24
@@ -1798,7 +1780,7 @@ export const ashveilKit: KitDef = {
         if (!next) return // all enemies died to the Ultimate: the enhanced FUA ends
         bait = ensureBait(sim, next)
       }
-      if (eid_ashveil(ctx) >= 4) sim.addBuff(u, { id: 'ash_e4', name: 'Heed: Swallow Truth Whole', mods: [{ stat: 'atkPct', value: 0.4 }], turns: 3 })
+      if (eid(ctx) >= 4) sim.addBuff(u, { id: 'ash_e4', name: 'Heed: Swallow Truth Whole', mods: [{ stat: 'atkPct', value: 0.4 }], turns: 3 })
       sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Enhanced Talent Follow-Up' }, () => {
         talentFua(sim, u, ctx, bait, true, 'Enhanced Talent Follow-Up (Ultimate)')
         // If that free enhanced FUA kills the Bait, the Gluttony chain continues on a new Bait.
@@ -1815,7 +1797,7 @@ export const ashveilKit: KitDef = {
           // Only a killing blow promotes a new Bait; a surviving Bait stays the target.
           if (b.dead) ensureBait(sim)
           // E2 Knock: each enhanced FUA refunds 35% of the removed Gluttony
-          if (eid_ashveil(ctx) >= 2) addGlut(sim, u, ctx, Math.ceil(step * 0.35))
+          if (eid(ctx) >= 2) addGlut(sim, u, ctx, Math.ceil(step * 0.35))
         }
       })
       return
@@ -1861,7 +1843,7 @@ export const ashveilKit: KitDef = {
     refreshPhantom(sim, u, ctx)
     // E1 Beware: +24% / +36% (≤50% HP) enemy DMG taken
     refreshAshE1(sim, ctx)
-    if (eid_ashveil(ctx) >= 6) {
+    if (eid(ctx) >= 6) {
       // Finale: And Then There Were None — the RES↓ applies only while the Bait exists
       // (applied by ensureBait); the per-Gluttony DMG buff is always re-derived.
       refreshE6Dmg(sim, u, ctx)

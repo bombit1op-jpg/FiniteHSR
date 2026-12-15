@@ -2285,7 +2285,7 @@ export const RELIC_SETS: RelicSet[] = [
       const deb = target.buffs.filter(isDebuff)
       if (!deb.length) return []
       const mods: Mod[] = [{ stat: 'critRate', value: 0.10 }]
-      if (deb.some(b => b.id === 'welt_imprison') || target.dots.some(d => d.kind === 'Imprisonment'))
+      if (target.dots.some(d => d.kind === 'Imprisonment') || deb.some(b => /imprison/i.test(`${b.id} ${b.name}`)))
         mods.push({ stat: 'critDmg', value: 0.20 })
       return mods
     },

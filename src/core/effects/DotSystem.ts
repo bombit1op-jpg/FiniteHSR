@@ -1,4 +1,4 @@
-import type { DoT } from './Buff'
+import type { DoT, DotApplySpec } from './Buff'
 import type { Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
 import { enemyControlImmune } from '../enemy/defense'
@@ -48,5 +48,33 @@ export class DotSystem {
     if (dot.kind === 'Freeze' || dot.kind === 'Imprisonment' || dot.kind === 'Entanglement')
       this.s.logger.emit({ type: 'CONTROL_APPLIED', source: src?.name, target: target.name, sourceId: dot.sourceId ?? src?.id, targetId: target.id, payload: { kind: dot.kind, turns: dot.turns, stacks: dot.stacks ?? 1, sourceId: dot.sourceId }, provenance: dot.provenance })
     return dot
+  }
+
+  /** Apply a DoT, merging/refreshing an existing one of the same kind instead of duplicating it.
+   *  Shared by every kit that previously hand-edited `dots.find(kind)` fields. */
+  applyOrRefresh(target: Unit, spec: DotApplySpec): DoT {
+    const existing = target.dots.find(d => d.kind === spec.kind) as DoT | undefined
+    if (!existing) {
+      return this.apply(target, {
+        kind: spec.kind, elem: spec.elem, turns: spec.turns, baseDmg: spec.baseDmg,
+        stacks: spec.stacks, sourceUnit: spec.sourceUnit,
+        sourceBe: spec.sourceBe, noDmgBoost: spec.noDmgBoost, defIgnore: spec.defIgnore,
+      })
+    }
+    const baseMode = spec.baseMode ?? 'max'
+    if (baseMode === 'max') existing.baseDmg = Math.max(existing.baseDmg ?? 0, spec.baseDmg)
+    else if (baseMode === 'replace') existing.baseDmg = spec.baseDmg
+    const turnsMode = spec.turnsMode ?? 'max'
+    if (turnsMode === 'max') existing.turns = Math.max(existing.turns, spec.turns)
+    else if (turnsMode === 'replace') existing.turns = spec.turns
+    if (spec.stackAdd !== undefined) {
+      existing.stacks = Math.min(spec.stackCap ?? Number.POSITIVE_INFINITY, (existing.stacks ?? 1) + spec.stackAdd)
+    }
+    if (spec.sourceUnit) {
+      adoptDotSource(existing, spec.sourceUnit, {
+        sourceBe: spec.sourceBe, noDmgBoost: spec.noDmgBoost, defIgnore: spec.defIgnore,
+      })
+    }
+    return existing
   }
 }

@@ -1,11 +1,10 @@
 // Kits of the Harmony path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
-import { lowestHpEnemy } from './hunt'
-import { adoptDotSource } from '../effects/DotSystem'
 import { eff, isDebuff } from '../combat/StatResolver'
+import { isControlDot, isCrowdControlBuff } from '../combat/Control'
 import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
 
@@ -694,9 +693,7 @@ function applyBurn(sim: SimApi, asta: Unit, target: Unit, basicDmg: number): voi
   if (target.dead) return
   sim.applyDebuff(asta, target, 0.80, () => {
     const baseDmg = Math.floor(basicDmg * 0.5)
-    const ex = target.dots.find(d => d.kind === 'Burn')
-    if (ex) { ex.baseDmg = Math.max(ex.baseDmg ?? 0, baseDmg); ex.turns = Math.max(ex.turns, 3); adoptDotSource(ex, asta) }
-    else sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 3, baseDmg, sourceUnit: asta } as never)
+    sim.applyOrRefreshDot(target, { kind: 'Burn', elem: 'Fire', turns: 3, baseDmg, sourceUnit: asta })
   }, 'Burn', 'Burn')
 }
 
@@ -854,11 +851,6 @@ export const tingyunKit: KitDef = {
 }
 
 // ===== tribbie  (was tribbie.ts) =====
-function lowestHp(sim: SimApi, u: Unit): Unit | undefined {
-  const l = sim.livingEnemiesOf(u)
-  if (!l.length) return undefined
-  return l.reduce((m, e) => (e.hp < m.hp ? e : m), l[0])
-}
 
 /** Apply/refresh the Zone's enemy DMG-taken vuln to all enemies. */
 function applyZoneVuln(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -971,7 +963,7 @@ export const tribbieKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = manualTarget(sim, action, lowestHp(sim, u) ?? enemies[0])
+    const t = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
     sim.hitBlast(u, t,
       { type: 'basic', elem: 'Quantum', mult: mult('tribbie', 'basic', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'Hundred Rockets' },
       { type: 'basic', elem: 'Quantum', mult: mult('tribbie', 'basic_en', lv.basic), scaleStat: 'hp', toughDmg: 5, label: 'Hundred Rockets (adj)' })
@@ -1250,7 +1242,6 @@ export const sundayKit: KitDef = {
 const CHARGE_CAP = 8
 const PEERAGE_AT = 6
 
-const CERYDRA_CC_NAMES = ['Freeze', 'Entanglement', 'Imprisonment', 'Dominance', 'Outrage', 'Strong Reverberation', 'Alien Dream', 'Snarelock', 'Terrified', 'Action Lock', 'Happiness Puppet', 'Grudge Ablaze']
 const MERIT_CARRIER_BUFFS = ['cerydra_merit', 'cerydra_atk', 'cerydra_def', 'cerydra_peer', 'cerydra_e2', 'cerydra_e6', 'cerydra_e1_skilldef']
 
 type CerydraRt = {
@@ -1423,9 +1414,7 @@ function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
 }
 
 function cleanseCrowdControl(sim: SimApi, u: Unit, target: Unit): void {
-  const norm = (v: string): string => v.toLowerCase().replace(/[\s_-]+/g, ' ')
-  const cc = (b: { id: string; name: string }): boolean => CERYDRA_CC_NAMES.some(n => norm(b.id).includes(n.toLowerCase()) || norm(b.name).includes(n.toLowerCase()))
-  const buffs = target.buffs.filter(b => isDebuff(b) && cc(b))
+  const buffs = target.buffs.filter(b => isDebuff(b) && isCrowdControlBuff(b))
   for (const b of buffs) {
     sim.removeBuff(target, b.id)
     sim.logger.emit({
@@ -1435,8 +1424,8 @@ function cleanseCrowdControl(sim: SimApi, u: Unit, target: Unit): void {
     })
     sim.log(`${target.name}: Peerage dispelled ${b.name}`)
   }
-  const dots = target.dots.filter(d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')
-  sim.removeDots(target, d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')
+  const dots = target.dots.filter(isControlDot)
+  sim.removeDots(target, isControlDot)
   for (const d of dots) {
     sim.logger.emit({
       type: 'DISPELLED', source: u.name, sourceId: u.id, target: target.name, targetId: target.id,
@@ -2149,7 +2138,7 @@ export const robinKit: KitDef = {
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
       if (((ctx.eidolon as number) ?? 0) >= 4) {
-        for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
+        sim.dispelAllies(u)
       }
       rt.concerto = true
       rt.e6Count = 0

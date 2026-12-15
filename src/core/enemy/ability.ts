@@ -237,7 +237,7 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
             const dot = e.dot
             if (rollsResist(sim, actor, t, dot.chance ?? 1, dot.kind)) continue
             const baseDmg = Math.max(0, Math.floor(sim.effAtk(actor) * (dot.mult ?? 0) + t.maxHp * (dot.fromMaxHp ?? 0)))
-            sim.applyDot(t, { kind: dot.kind, elem: DOT_ELEM[dot.kind], turns: dot.turns ?? 2, baseDmg, stacks: dot.stacks ?? 1, sourceUnit: actor })
+            sim.applyOrRefreshDot(t, { kind: dot.kind, elem: DOT_ELEM[dot.kind], turns: dot.turns ?? 2, baseDmg, stacks: dot.stacks ?? 1, sourceUnit: actor })
           }
         } else if (hits > 0) {
           sim.hitRandom(actor, hits, hitOpts(e.mult, ability, e.type, e.elem))
@@ -344,7 +344,7 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
           if (t.dead) continue
           if (rollsResist(sim, actor, t, e.chance ?? 1, e.kind)) { sim.log(`${t.name} resists ${e.kind}`); continue }
           const baseDmg = Math.max(0, Math.floor(sim.effAtk(actor) * (e.mult ?? 0) + t.maxHp * (e.fromMaxHp ?? 0)))
-          sim.applyDot(t, { kind: e.kind, elem, turns: e.turns ?? 2, baseDmg, stacks: e.stacks ?? 1, sourceUnit: actor })
+          sim.applyOrRefreshDot(t, { kind: e.kind, elem, turns: e.turns ?? 2, baseDmg, stacks: e.stacks ?? 1, sourceUnit: actor })
         }
         break
       }
@@ -396,14 +396,10 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
             // the same channel player freezes use (Gepard's technique).
             baseDmg: e.mult ? Math.round(eff(actor).atk * e.mult) : 0,
           }
-          // Stack merge for Entanglement: raw caps at 5 stacks on ONE status; a second
-          // application refreshes the turn and adds a stack instead of pushing a twin DoT.
-          const ex = kind === 'Entanglement' ? t.dots.find(d => d.kind === 'Entanglement') : undefined
-          if (ex) {
-            ex.stacks = Math.min(5, (ex.stacks ?? 1) + 1)
-            ex.turns = dot.turns
-            if (dot.baseDmg > 0) ex.baseDmg = dot.baseDmg
-          } else sim.applyDot(t, dot)
+          // One status per control kind; Entanglement caps at 5 stacks, refresh adds a stack.
+          sim.applyOrRefreshDot(t, kind === 'Entanglement'
+            ? { ...dot, stackAdd: 1, stackCap: 5, turnsMode: 'replace', baseMode: dot.baseDmg > 0 ? 'replace' : 'keep' }
+            : { ...dot, turnsMode: 'max' })
           // mirror the Weakness-Break application of the same DoT-kinds (BreakResolver §18)
           if (kind === 'Imprisonment') {
             sim.delay(t, 0.30)

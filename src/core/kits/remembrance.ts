@@ -1,6 +1,6 @@
 // Kits of the Remembrance path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, manualTarget, decideByPattern, mirrorOwnerCrit, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
+import { levelsOf, lowestHpEnemy, manualTarget, decideByPattern, mirrorOwnerCrit, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
 import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -8,12 +8,6 @@ import { buffSum, eff } from '../combat/StatResolver'
 import { enemyDefenseOf } from '../enemy/defense'
 
 // ===== aglaea  (was aglaea.ts) =====
-function lowestHp(sim: SimApi, u: Unit): Unit | undefined {
-  const list = sim.livingEnemiesOf(u)
-  if (!list.length) return undefined
-  return list.reduce((m, e) => (e.hp < m.hp ? e : m), list[0])
-}
-
 function garmentmakerOf(sim: SimApi, u: Unit): Unit | undefined {
   return sim.find(`gm_${u.id}`)
 }
@@ -297,7 +291,7 @@ export const aglaeaKit: KitDef = {
     }
 
     if (rt.supreme === true) {
-      const t = manualTarget(sim, action, lowestHp(sim, u)!)
+      const t = manualTarget(sim, action, lowestHpEnemy(sim, u)!)
       jointAtk(sim, u, t, ctx)
       sim.gainEnergy(u, EN_JOINT)
       return
@@ -321,7 +315,7 @@ export const aglaeaKit: KitDef = {
 
     sim.gainSp(1)
     sim.gainEnergy(u, EN_BASIC)
-    const t = manualTarget(sim, action, lowestHp(sim, u) ?? enemies[0])
+    const t = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
     if (garmentmakerOf(sim, u)) stitch(sim, u, t, ctx)
     sim.hit(u, t, { type: 'basic', elem: 'Lightning', mult: mult('aglaea', 'basic', lv.basic), toughDmg: 10, label: 'Thorned Nectar', split: [0.2, 0.2, 0.6] })
     if (eid >= 2) e2DefIgnore(sim, t)
@@ -332,7 +326,7 @@ export const aglaeaKit: KitDef = {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     refreshGm(sim, owner, gm, ctx)
-    const target = stitchedTarget(sim, owner) ?? lowestHp(sim, owner)
+    const target = stitchedTarget(sim, owner) ?? lowestHpEnemy(sim, owner)
     if (!target) return
     // Memosprite Skill "Thorned Snare": #1 of GM ATK to primary, #2 to adjacent.
     // toughDmg from `show_stance_list` [30, 0, 15] — the Blast's hidden toughness data.
@@ -701,7 +695,7 @@ export const hyacineKit: KitDef = {
       if (!payUlt(u)) return
       const ica = summonIca(sim, u, ctx)
       // A2 Stormy Caress: Skill/Ultimate dispel 1 debuff from ALL ally targets.
-      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
+      sim.dispelAllies(u)
       healAlliesExceptIca(sim, u, Math.round(eff(u).hp * mult('hyacine', 'ult', lv.ult)) + Math.round(mult('hyacine', 'ult_flat', lv.ult)), ica ? Math.round(eff(u).hp * mult('hyacine', 'ult_a2', lv.ult)) + Math.round(mult('hyacine', 'ult_a2_flat', lv.ult)) : 0, ctx)
       rt.afterRain = mult('hyacine', 'ult_turns', lv.ult)
       if (((rt.afterRainBefore as number) ?? 0) <= 0) sim.announceState(u, 'After Rain', true)
@@ -717,7 +711,7 @@ export const hyacineKit: KitDef = {
       sim.gainEnergy(u, 30)
       const ica = summonIca(sim, u, ctx)
       // A2 Stormy Caress: Skill/Ultimate dispel 1 debuff from ALL ally targets.
-      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
+      sim.dispelAllies(u)
       healAlliesExceptIca(sim, u, Math.round(eff(u).hp * mult('hyacine', 'skill', lv.skill)) + Math.round(mult('hyacine', 'skill_flat', lv.skill)), ica ? Math.round(eff(u).hp * mult('hyacine', 'skill_a2', lv.skill)) + Math.round(mult('hyacine', 'skill_a2_flat', lv.skill)) : 0, ctx)
       sim.log(`${u.name} Skill: heals all`)
       return
@@ -731,7 +725,7 @@ export const hyacineKit: KitDef = {
 
   // Ica is event-driven (0 SPD, not in AV): Take Sky resolves at the start of any turn AND after any
   // target acts (canon 1140903) — two resolution points, so both fire.
-  // Rainclouds is NOT here — canon casts it <immediately after Hyacine uses an ability> (see `perform`),
+  // Rainclouds is NOT here — canon casts it <immediately after Hyacine uses an ability> (see `onAfterAbility`),
   // it used to fire once per ally turn-start, i.e. ~4x too often.
   onAllyTurnStart(sim, ally, ctx) {
     const u = unitOfKit(sim, 'hyacine')
@@ -963,10 +957,9 @@ function drainAllies(sim: SimApi, u: Unit, ctx: KitRuntime, pct: number, _exclud
     if (cost <= 0) continue
     // Mooncocoon only bears the part that would push the ally below 1 HP.
     const borne = mooncocoonAbsorbCost(sim, u, a, cost)
-    const actual = -sim.hpChange(a, -(cost - borne), 'drain')
+    const actual = sim.loseHp(a, cost - borne, 'drain')
     // The drain floors at 1 HP, so a floored ally loses nothing -> no Newbud, no DMG+ stack.
     if (actual <= 0) continue
-    sim.fireAllyHpLoss(a, actual)
     lost += actual
   }
   return lost
@@ -1463,12 +1456,6 @@ export const castoriceKit: KitDef = {
 // ===== evernight  (was evernight.ts) =====
 const MEMORIA_CAP = 16
 
-function lowestHp_evernight(sim: SimApi, u: Unit): Unit | undefined {
-  const list = sim.livingEnemiesOf(u)
-  if (!list.length) return undefined
-  return list.reduce((m, e) => (e.hp < m.hp ? e : m), list[0])
-}
-
 function eveyOf(sim: SimApi, u: Unit): Unit | undefined {
   return sim.find(`evey_${u.id}`)
 }
@@ -1672,8 +1659,7 @@ function applyE6(sim: SimApi, u: Unit): void {
 function a0Ability(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const cost = Math.max(0, Math.round(eff(u).hp * 0.05))
   if (cost > 0) {
-    const actual = -sim.hpChange(u, -cost, 'cost')
-    if (actual > 0) sim.fireAllyHpLoss(u, actual)
+    const actual = sim.loseHp(u, cost, 'cost')
     onHpLoss(sim, u, ctx)
     sim.log(`${u.name} A0: loses ${actual} HP (5% current)`)
   }
@@ -1717,8 +1703,7 @@ function doSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const cdBuff = (): Buff => ({ id: 'ev_skill_cd', name: 'Day Gently Slips', sourceId: u.id, tickOnSource: true, mods: [{ stat: 'critDmg', value: cdMul }], turns, maxStacks: 1 })
   if (!eve) {
     if (cost > 0) {
-      const actual = -sim.hpChange(u, -cost, 'cost')
-      if (actual > 0) sim.fireAllyHpLoss(u, actual)
+      const actual = sim.loseHp(u, cost, 'cost')
       onHpLoss(sim, u, ctx)
       sim.log(`${u.name} Skill: consumes ${actual} HP to summon Evey`)
     }
@@ -1757,9 +1742,9 @@ function eveyDream(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): voi
   let t = (() => {
     const lt = sim.find((rt.everLastTarget as string) ?? '')
     if (lt && lt.side === 'enemy' && !lt.dead) return lt
-    return lowestHp_evernight(sim, owner)
+    return lowestHpEnemy(sim, owner)
   })() ?? undefined
-  if (!t) t = lowestHp_evernight(sim, owner)
+  if (!t) t = lowestHpEnemy(sim, owner)
   const enemies = sim.livingEnemiesOf(owner)
   sim.log(`-- Evey uses Dream, Dissolving, as Dew (×${n} Memoria)`)
   if (t) sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en', lv.skill) * n, scaleStat: 'hp', toughDmg: 30, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
@@ -1809,9 +1794,9 @@ function eveyAct(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): void 
   let t = (() => {
     const lt = sim.find((rt.everLastTarget as string) ?? '')
     if (lt && lt.side === 'enemy' && !lt.dead) return lt
-    return lowestHp_evernight(sim, owner)
+    return lowestHpEnemy(sim, owner)
   })() ?? undefined
-  if (!t) t = lowestHp_evernight(sim, owner)
+  if (!t) t = lowestHpEnemy(sim, owner)
   if (!t) return
   t = manualTarget(sim, { kind: 'skill' }, t)
   const extra = Math.floor(src / mult('evernight', 'mem_skill_a3', lv.skill)) * mult('evernight', 'mem_skill_a2', lv.skill)
@@ -1936,7 +1921,7 @@ export const evernightKit: KitDef = {
     // Basic "Time Thence Blurs": Ice DMG of Evernight's Max HP, single target; +20 Energy
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const t = manualTarget(sim, action, lowestHp_evernight(sim, u)!)
+    const t = manualTarget(sim, action, lowestHpEnemy(sim, u)!)
     sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('evernight', 'basic', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'Time Thence Blurs' })
     rt.everLastTarget = t.id
   },
@@ -1969,10 +1954,7 @@ export const evernightKit: KitDef = {
     const eve = eveyOf(sim, u)
     if (target !== u && target !== eve) return
     if (target.side !== 'ally') return
-    const rt = sim.rt(u)
-    const key = `${attacker?.id ?? '?'}|${target.id}|${sim.attackNo()}`
-    if (rt.everHitKey === key) return
-    rt.everHitKey = key
+    if (!sim.oncePerAttackTarget('evernight:hp-trigger', `${attacker?.id ?? '?'}|${target.id}`)) return
     onHpLoss(sim, u, ctx)
   },
 
@@ -2262,12 +2244,6 @@ function demiurgeTurn(sim: SimApi, demi: Unit): void {
   sim.log(`-- Demiurge acts: Minuet (Ice AoE) + Ode to Ego (${bounces} bounces)`)
 }
 
-function lowestHp_cyrene(sim: SimApi, u: Unit): Unit | undefined {
-  const list = sim.livingEnemiesOf(u)
-  if (!list.length) return undefined
-  return list.reduce((m, e) => (e.hp < m.hp ? e : m), list[0])
-}
-
 /** Zone True DMG for ONE ally damage instance. True DMG % = Skill (0.12..0.30); E2 adds +6% per
  *  distinct This-Ode recipient (cap 24%). 141502: every instance counts — DoT ticks and Weakness
  *  Break included, which is why the hit path, onDoTTick and onBreak all funnel through here. */
@@ -2431,7 +2407,7 @@ export const cyreneKit: KitDef = {
     if (rt.cyRipples === true) {
       // Enhanced Basic "To Love and Tomorrow ♪" — only ability usable in Ripples, cannot recover SP.
       gainRec(sim, u, mult('cyrene', 'basic_en_a2', lv.basic))
-      const t = lowestHp_cyrene(sim, u)!
+      const t = lowestHpEnemy(sim, u)!
       sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic_en_a3', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'To Love and Tomorrow (single)' })
       sim.hitAoe(u, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic_en', lv.basic), scaleStat: 'hp', toughDmg: 5, label: 'To Love and Tomorrow (AoE)' })
       return
@@ -2447,7 +2423,7 @@ export const cyreneKit: KitDef = {
     // Basic "Lo, Hope Takes Flight!"
     sim.gainSp(1)
     gainRec(sim, u, mult('cyrene', 'basic_a2', lv.basic))
-    const t = lowestHp_cyrene(sim, u)!
+    const t = lowestHpEnemy(sim, u)!
     sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'Lo, Hope Takes Flight!' })
   },
 
@@ -2946,7 +2922,7 @@ const CC_IMMUNE = 'rsu_fever_cc'
 function grantFeverImmunity(sim: SimApi, u: Unit, birds: Unit | undefined): void {
   for (const t of [u, birds]) {
     if (!t || t.dead) continue
-    while (sim.dispel(t)) { /* one DISPELLED event per removed CC/debuff */ }
+    sim.dispelAll(t) // one DISPELLED event per removed CC/debuff
     sim.removeBuff(t, CC_IMMUNE)
     sim.addBuff(t, { id: CC_IMMUNE, name: 'Fever (CC immunity)', sourceId: u.id, mods: [{ stat: 'controlRes', value: 1 }], turns: Infinity })
   }

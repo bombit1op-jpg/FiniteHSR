@@ -1,9 +1,8 @@
 // Kits of the Destruction path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, type Action, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, type Action, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
 import type { AbilityLevels, DmgType, Unit } from '../entities/Unit'
-import type { DoT, Mod } from '../effects/Buff'
-import { lowestHpEnemy } from './hunt'
+import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
 import { accAdd, accGet } from '../combat/Accumulator'
@@ -304,8 +303,7 @@ function e4Check(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 /** HP loss from self-cost (skill/ebasic/ult set-to-50%): reduces HP; onAllyHpLoss feeds tally/Charge. */
 function selfHpCost(sim: SimApi, u: Unit, amount: number, ctx: KitRuntime): void {
   if (amount <= 0) return
-  const actual = -sim.hpChange(u, -amount, 'cost')
-  sim.fireAllyHpLoss(u, actual)
+  const actual = sim.loseHp(u, amount, 'cost')
   sim.log(`${u.name} loses ${actual} HP (self-cost)`)
 }
 
@@ -484,10 +482,6 @@ function doBasic(sim: SimApi, u: Unit, ctx: KitRuntime, action: Action): void {
 }
 
 // ===== danhengil  (was danhengil.ts) =====
-function levelsOf_danhengil(ctx: { levels?: AbilityLevels }): AbilityLevels {
-  return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
-}
-
 interface StageInfo { slot: string; label: string; split: number[] | null }
 
 const STAGES: StageInfo[] = [
@@ -579,6 +573,7 @@ export const danhengilKit: KitDef = {
   name: 'Dan Heng • Imbibitor Lunae',
   elem: 'Imaginary',
   energyMax: 140,
+  exMode: true,
   base: { ...PROG.danhengil.base, level: 80, critRate: 0.05, critDmg: 0.5 },
   // #1004 "Heaven-Quelling Prismadrakon" (Technique): AoE Imaginary = 120% ATK + 1 Squama.
   technique: {
@@ -612,7 +607,7 @@ export const danhengilKit: KitDef = {
   perform(sim, u, action, ctx) {
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
-    const lv = levelsOf_danhengil(ctx)
+    const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const requested = Math.min(3, (ctx.stage as number) ?? 0)
     const squama = (ctx.squama as number) ?? 0
@@ -723,9 +718,8 @@ function refreshPain(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 /** Skill / Basic self HP cost (15% / flat). Never drops below 1 HP. */
 function hpCost(sim: SimApi, u: Unit, amount: number): void {
   if (amount <= 0) return
-  const actual = -sim.hpChange(u, -Math.round(amount), 'cost')
+  const actual = sim.loseHp(u, Math.round(amount), 'cost')
   if (actual <= 0) return
-  sim.fireAllyHpLoss(u, actual)
   sim.log(`${u.name} loses ${actual} HP (self-cost)`)
 }
 
@@ -858,10 +852,6 @@ export const arlanKit: KitDef = {
 
 
 // ===== jingliu  (was jingliu.ts) =====
-function levelsOf_jingliu(ctx: { levels?: AbilityLevels }): AbilityLevels {
-  return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
-}
-
 function inSpectral(ctx: Record<string, unknown>): boolean {
   return ctx.jlInSpectral === true
 }
@@ -926,13 +916,9 @@ function rebuildMoonlight(sim: SimApi, u: Unit, ctx: Record<string, unknown>, lv
 }
 
 // canon (talent #8): after allies receive DMG or consume HP a total of 20 times → +1 Syzygy.
-// Each attack received by each target counts once (dedup by attackNo + target id).
+// Each attack received by each target counts once.
 function allyHpEvent(sim: SimApi, u: Unit, target: Unit, ctx: Record<string, unknown>, lv: AbilityLevels): void {
-  const seq = sim.attackNo()
-  const key = `${seq}:${target.id}`
-  const set = ((ctx.jlEvtTags as Set<string>) ?? (ctx.jlEvtTags = new Set())) as Set<string>
-  if (set.has(key)) return
-  set.add(key)
+  if (!sim.oncePerAttackTarget('jingliu:hp-event', target.id)) return
   if (inSpectral(ctx)) {
     ctx.jlMoon = Math.min(mult('jingliu', 'talent_cap', lv.talent), ((ctx.jlMoon as number) ?? 0) + 1)
     rebuildMoonlight(sim, u, ctx, lv)
@@ -950,8 +936,7 @@ function drainAllies(sim: SimApi, u: Unit, lv: AbilityLevels): void {
   let consumed = 0
   for (const a of sim.allies('ally')) {
     if (a === u || a.kind !== 'char' || a.dead) continue
-    const lost = -sim.hpChange(a, -Math.round(a.maxHp * mult('jingliu', 'talent_hp', lv.talent)), 'drain')
-    sim.fireAllyHpLoss(a, lost)
+    const lost = sim.loseHp(a, Math.round(a.maxHp * mult('jingliu', 'talent_hp', lv.talent)), 'drain')
     consumed += lost
   }
   if (consumed > 0) sim.log(`${u.name} Spectral drain: team -5% Max HP`)
@@ -978,7 +963,7 @@ export const jingliuKit: KitDef = {
     kind: 'buff',
     apply(sim, u, ctx) {
       sim.gainEnergy(u, 15)
-      gainSyzygy(sim, u, ctx as unknown as Record<string, unknown>, levelsOf_jingliu(ctx), 1)
+      gainSyzygy(sim, u, ctx as unknown as Record<string, unknown>, levelsOf(ctx), 1)
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.applyDebuff(unitOfKit(sim, 'jingliu') ?? u, e, 1, () => {
           const d = { kind: 'Freeze' as const, elem: 'Ice' as const, turns: 1, baseDmg: u.maxHp * 0.8, jlFrozen: true }
@@ -1000,7 +985,7 @@ export const jingliuKit: KitDef = {
     return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
   },
   perform(sim, u, action, ctx) {
-    const lv = levelsOf_jingliu(ctx)
+    const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const rt = ctx as Record<string, unknown>
     const target = lowestHpEnemy(sim, u) ?? sim.livingEnemiesOf(u)[0]
@@ -1079,11 +1064,11 @@ export const jingliuKit: KitDef = {
     if (!target || target.side !== 'ally' || target.kind !== 'char' || target.dead) return
     const u = unitOfKit(sim, 'jingliu')
     if (!u) return
-    allyHpEvent(sim, u, target, ctx as Record<string, unknown>, levelsOf_jingliu(ctx))
+    allyHpEvent(sim, u, target, ctx as Record<string, unknown>, levelsOf(ctx))
   },
   onAllyHpLoss(sim, u, target, _amt, ctx) {
     if (!target || target.side !== 'ally' || target.kind !== 'char' || target.dead) return
-    allyHpEvent(sim, u, target, ctx as Record<string, unknown>, levelsOf_jingliu(ctx))
+    allyHpEvent(sim, u, target, ctx as Record<string, unknown>, levelsOf(ctx))
   },
   // Technique Freeze: Ice Additional DMG = 80% of Jingliu's Max HP at the frozen enemy's turn start.
   onFrozenTurn(sim, u) {
@@ -1893,7 +1878,7 @@ function applyBurn(sim: SimApi, hook: Unit, target: Unit, lv: { skill: number },
   const turns = e >= 2 ? 3 : 2
   const base = sim.effAtk(hook) * mult('hook', 'skill_a2', lv.skill)
   sim.applyDebuff(hook, target, 1.0, () => {
-    sim.applyDot(target, {
+    sim.applyOrRefreshDot(target, {
       kind: 'Burn', elem: 'Fire', turns, stacks: 1,
       baseDmg: base, sourceUnit: hook,
     })
@@ -1929,7 +1914,7 @@ export const hookKit: KitDef = {
       for (const e of enemies) {
         if (e.dead) continue
         sim.applyDebuff(u, e, 1.0, () => {
-          sim.applyDot(e, {
+          sim.applyOrRefreshDot(e, {
             kind: 'Burn', elem: 'Fire', turns: 3, stacks: 1,
             baseDmg: sim.effAtk(u) * 0.5, sourceUnit: u,
           })
@@ -2156,10 +2141,6 @@ export const xueyiKit: KitDef = {
 
 
 // ===== misha  (was misha.ts) =====
-function eid_misha(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 /** DoT that carries its source (Freeze's Ice Additional DMG needs it). */
 /** Talent Horological Escapement: fires from Simulator.spendSp — each ally SP → +1 hit + energy */
 export function mishaOnSpSpend(sim: SimApi, n = 1): void {
@@ -2175,11 +2156,11 @@ export function mishaOnSpSpend(sim: SimApi, n = 1): void {
 function tryFreeze(sim: SimApi, misha: Unit, t: Unit, chance: number, frozenDmg: number): void {
   if (t.dead) return
   sim.applyDebuff(misha, t, chance, () => {
-    sim.applyDot(t, {
+    sim.applyOrRefreshDot(t, {
       kind: 'Freeze', elem: 'Ice', turns: 1,
       baseDmg: sim.effAtk(misha) * frozenDmg,
       sourceUnit: misha,
-    } as DoT)
+    })
   }, 'Freeze', 'Freeze')
 }
 
@@ -2221,22 +2202,22 @@ export const mishaKit: KitDef = {
       const hits = ((ctx.ultHits as number) ?? 0)
       ctx.ultHits = 0
       // E1 Whimsicality: +1 hit per enemy (max +5)
-      const e1Bonus = eid_misha(ctx) >= 1 ? Math.min(5, sim.livingEnemiesOf(u).length) : 0
+      const e1Bonus = eid(ctx) >= 1 ? Math.min(5, sim.livingEnemiesOf(u).length) : 0
       const total = Math.min(3 + hits + e1Bonus, 10) // base 3 + skill/talent extra + E1, cap 10
       // E4 Visage of Kinship: Ult hit DMG multiplier +6 percentage points
       let m = mult('misha', 'ult', lv.ult)
-      if (eid_misha(ctx) >= 4) m += 0.06
+      if (eid(ctx) >= 4) m += 0.06
       const freezeChance = mult('misha', 'ult_a2', lv.ult)
       const frozenDmg = mult('misha', 'ult_a3', lv.ult)
       // E6 Estrangement of Dream: ult → own DMG+30% until end of turn + next Skill free SP
-      if (eid_misha(ctx) >= 6) {
+      if (eid(ctx) >= 6) {
         sim.addBuff(u, { id: 'misha_e6', name: 'Estrangement of Dream', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: 1 })
         ctx.e6FreeSp = true
       }
       // A2 Interlock: +60% EHR for the duration of the Ult
       sim.addBuff(u, { id: 'misha_a2_ehr', name: 'Interlock EHR+', mods: [{ stat: 'ehr', value: 0.6 }], turns: 99 })
       // E2 Yearning: 24% base chance DEF-16% 3 turns before each hit
-      const shred = (t: Unit) => { if (eid_misha(ctx) >= 2) sim.applyDebuff(u, t, 0.24, () => {
+      const shred = (t: Unit) => { if (eid(ctx) >= 2) sim.applyDebuff(u, t, 0.24, () => {
         sim.addBuff(t, { id: 'misha_e2', name: 'Yearning of Youth DEF↓', mods: [{ stat: 'defRed', value: 0.16 }], turns: 3 })
       }, 'E2 DEF shred') }
       // first hit: single target
@@ -2554,9 +2535,8 @@ function enterVendetta(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 function selfHpCost_mydei(sim: SimApi, u: Unit, ctx: KitRuntime, pctOfCurrent: number): number {
   const lv = levelsOf(ctx)
   void lv
-  const actual = -sim.hpChange(u, -Math.round(u.hp * pctOfCurrent), 'cost')
+  const actual = sim.loseHp(u, Math.round(u.hp * pctOfCurrent), 'cost')
   if (actual <= 0) return 0
-  sim.fireAllyHpLoss(u, actual)
   gainCharge_mydei(sim, u, ctx, Math.floor((actual / u.maxHp) * 100))
   sim.log(`Mydei: loses ${actual} HP (${Math.round(pctOfCurrent * 100)}% current HP) → Charge`)
   return actual

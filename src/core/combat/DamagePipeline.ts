@@ -288,10 +288,12 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     if (attackLike && target.hp > 0) dispelAlienDreamOnHit(this.s, attacker, target)
     if (attackLike && target.side === 'enemy') dispelTerrorGripOnAttack(this.s, attacker, target)
     if (attackLike) this.s.corrosion.restoreOnAttack(attacker, target)
-    const besot = target.buffs.find(b => b.id === 'besotted')
-    if (attackLike && besot?.payload && attacker.side === 'ally' && attacker.kind === 'char') {
-      const src = this.s.find(besot.sourceId ?? '')
-      if (src) this.s.heal(attacker, besot.payload, src)
+    if (attackLike && attacker.side === 'ally' && attacker.kind === 'char') {
+      const healOnHit = target.buffs.find(b => (b.healAttackerOnHit ?? 0) > 0)
+      if (healOnHit) {
+        const src = this.s.find(healOnHit.sourceId ?? '')
+        if (src) this.s.heal(attacker, healOnHit.healAttackerOnHit!, src)
+      }
     }
 
     if (!multi) {

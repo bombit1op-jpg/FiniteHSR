@@ -41,8 +41,10 @@ export interface Buff {
   /** while present, the owner's turn is skipped (action lock; e.g. Anaxa Sublimation for targets
    *  without Control RES). Consumed/expired at the start of the skipped turn. */
   actionLock?: boolean
-  /** free-form payload (e.g. Gallagher Besotted heal amount) */
+  /** free-form payload (e.g. Besotted heal amount / custom numeric marker) */
   payload?: number
+  /** When an ally character hits the holder, heal that attacker for this flat amount (Besotted). */
+  healAttackerOnHit?: number
   /** §58 marker: while carried, the unit's Toughness cannot be reduced (Tacit Teamwork Support
    *  "Toughness Protection"). Read by `enemyToughnessImmune`. */
   toughnessImmune?: boolean
@@ -51,6 +53,24 @@ export interface Buff {
   barrier?: boolean
   /** provenance information for effect tracking */
   provenance?: BuffProvenance
+}
+
+/** Spec for `sim.applyOrRefreshDot`: one existing DoT of the same kind is refreshed/merged instead
+ *  of stacking a duplicate. `baseMode` defaults to `'max'`, `turnsMode` to `'max'`. */
+export interface DotApplySpec {
+  kind: DoT['kind']
+  elem: Elem
+  turns: number
+  baseDmg: number
+  sourceUnit?: Unit
+  stacks?: number
+  sourceBe?: number
+  noDmgBoost?: boolean
+  defIgnore?: number
+  baseMode?: 'max' | 'replace' | 'keep'
+  turnsMode?: 'max' | 'replace' | 'keep'
+  stackAdd?: number
+  stackCap?: number
 }
 
 export interface DoT {

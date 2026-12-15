@@ -1,5 +1,6 @@
 import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
+import type { DoT } from '../effects/Buff'
 import type { Simulator } from '../simulator'
 
 const CC_NAMES = [
@@ -10,10 +11,20 @@ const CC_NAMES = [
 
 const norm = (v: string): string => v.toLowerCase().replace(/[\s_-]+/g, ' ')
 
+/** Control DoT kinds (Freeze / Imprisonment / Entanglement). */
+export function isControlDot(d: Pick<DoT, 'kind'>): boolean {
+  return d.kind === 'Freeze' || d.kind === 'Imprisonment' || d.kind === 'Entanglement'
+}
+
+/** A debuff buff that represents Crowd Control (or carries an action lock). */
+export function isCrowdControlBuff(b: Pick<Buff, 'id' | 'name' | 'debuff' | 'actionLock'>): boolean {
+  return b.actionLock === true || (b.debuff === true && CC_NAMES.some(n => norm(`${b.id} ${b.name}`).includes(n)))
+}
+
 /** Shared Crowd Control check: control DoTs plus debuff/action-lock buffs. */
 export function isCrowdControlled(u: Unit): boolean {
-  if (u.dots.some(d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')) return true
-  return u.buffs.some(b => b.actionLock === true || (b.debuff === true && CC_NAMES.some(n => norm(`${b.id} ${b.name}`).includes(n))))
+  if (u.dots.some(isControlDot)) return true
+  return u.buffs.some(isCrowdControlBuff)
 }
 
 /** "Terror Grip" (Howling Casket "Lupitoxin Synthesis", Hoolay "Decimation of Roaring Storms"):

@@ -1,8 +1,7 @@
 // Kits of the Erudition path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem } from '../entities/Unit'
-import { lowestHpEnemy } from './hunt'
 import { mult, PROG } from '../progression'
 import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
@@ -88,6 +87,8 @@ export const jingyuanKit: KitDef = {
   name: 'Jing Yuan',
   elem: 'Lightning',
   energyMax: 130,
+  exMode: true,
+  exFromEidolon7: true,
   base: { level: 80, hp: 1164, atk: 698, def: 485, spd: 99, critRate: 0.05, critDmg: 0.5 },
   // #130806 "Spiritus Invocation" (Technique): Lightning-Lord +3 Hits Per Action in its first turn.
   technique: {
@@ -222,7 +223,7 @@ function uiWrap(sim: SimApi, u: Unit, t: Unit, eid: number, fn: () => void): voi
 // A2 Starfire: 50% base chance to Burn for 2 turns (30% ATK Fire DoT) on attack
 function applyBurn(sim: SimApi, u: Unit, t: Unit): void {
   sim.applyDebuff(u, t, 0.5, () => {
-    sim.applyDot(t, {
+    sim.applyOrRefreshDot(t, {
       kind: 'Burn', elem: 'Fire', turns: 2,
       baseDmg: sim.effAtk(u) * 0.30, sourceUnit: u,
     })
@@ -493,13 +494,9 @@ export const hertaKit: KitDef = {
 
 
 // ===== serval  (was serval.ts) =====
-function eid_serval(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 function applyShock(sim: SimApi, source: Unit, target: Unit, turns: number, lv: { skill: number }, dotMult?: number): void {
   const baseDmg = Math.floor(sim.effAtk(source) * (dotMult ?? mult('serval', 'skill_a3', lv.skill)))
-  sim.applyDot(target, { kind: 'Shock', elem: 'Lightning', baseDmg, turns })
+  sim.applyOrRefreshDot(target, { kind: 'Shock', elem: 'Lightning', baseDmg, turns, sourceUnit: source })
 }
 
 function isShocked(t: Unit): boolean {
@@ -516,7 +513,7 @@ function lineBlast(sim: SimApi, u: Unit, primary: Unit): Unit[] {
 
 // E6 "This Song Rocks to Heaven!": 30% more DMG against Shocked enemies — transient buff around the hit
 function hitS(sim: SimApi, u: Unit, t: Unit, ctx: KitRuntime, o: { type: string; mult: number; elem: string; toughDmg: number; label: string; noSeq?: boolean }): number {
-  if (eid_serval(ctx) >= 6 && isShocked(t)) {
+  if (eid(ctx) >= 6 && isShocked(t)) {
     sim.addBuff(u, { id: 'serval_e6', name: 'This Song Rocks to Heaven!', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: Infinity } as never)
   }
   const d = sim.hit(u, t, o as never)
@@ -556,7 +553,7 @@ export const servalKit: KitDef = {
       if (!payUlt(u)) return
       sim.log(`${u.name} Here Comes the Mechanical Fever (energy +5)`) // +5 from castUlt
       const preShocked = new Set(sim.livingEnemiesOf(u).filter(isShocked).map(e => e.id))
-      if (eid_serval(ctx) >= 4) {
+      if (eid(ctx) >= 4) {
         for (const e of sim.livingEnemiesOf(u)) {
           if (!isShocked(e)) sim.applyDebuff(u, e, 1.0, () => applyShock(sim, u, e, 2, lv), 'Shock', 'Shock') // E4: 100% base chance
         }
@@ -574,7 +571,7 @@ export const servalKit: KitDef = {
       const primary = manualTarget(sim, action, enemies[0])
       const hitTargets = lineBlast(sim, u, primary)
       const e6 = (t: Unit) => {
-        if (eid_serval(ctx) >= 6 && isShocked(t)) sim.addBuff(u, { id: 'serval_e6', name: 'This Song Rocks to Heaven!', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: Infinity } as never)
+        if (eid(ctx) >= 6 && isShocked(t)) sim.addBuff(u, { id: 'serval_e6', name: 'This Song Rocks to Heaven!', mods: [{ stat: 'dmgAll', value: 0.3 }], turns: Infinity } as never)
       }
       const e6c = () => sim.removeBuff(u, 'serval_e6')
       sim.hitBlast(u, primary,
@@ -594,7 +591,7 @@ export const servalKit: KitDef = {
     const t = manualTarget(sim, action, enemies[0])
     hitS(sim, u, t, ctx, { type: 'basic', mult: mult('serval', 'basic', lv.basic), elem: 'Lightning', toughDmg: 10, label: 'Guitar String' })
     // E1 "Echo Chamber": 60% of Basic ATK DMG to a random target ADJACENT to the target
-    if (eid_serval(ctx) >= 1) {
+    if (eid(ctx) >= 1) {
       const others = lineBlast(sim, u, t).filter(e => e.id !== t.id && !e.dead)
       if (others.length) {
         const o = sim.rngPick(others)
@@ -607,7 +604,7 @@ export const servalKit: KitDef = {
     sim.gainEnergy(u, 15) // A4 "String Vibration": battle start +15 Energy
     sim.log(`A4 String Vibration (energy +15)`)
     // E6 also applies to Serval's Shock DoT ticks, which resolve outside a hit window.
-    if (eid_serval(ctx) >= 6) sim.addBuff(u, { id: 'serval_e6_dot', name: 'This Song Rocks to Heaven! (DoT)', mods: [{ stat: 'boost:dot', value: 0.3 }], turns: 999 })
+    if (eid(ctx) >= 6) sim.addBuff(u, { id: 'serval_e6_dot', name: 'This Song Rocks to Heaven! (DoT)', mods: [{ stat: 'boost:dot', value: 0.3 }], turns: 999 })
   },
 
   onKill(sim, u, ctx) {
@@ -625,7 +622,7 @@ export const servalKit: KitDef = {
     if (!sim.oncePerAttack('serval:talent')) return
     const lv = levelsOf(ctx)
     const base = mult('serval', 'talent', lv.talent)
-    if (eid_serval(ctx) >= 2) {
+    if (eid(ctx) >= 2) {
       sim.gainEnergy(attacker, 4) // E2 "Encore!": +4 Energy per Talent trigger
       sim.log(`Encore! (energy +4)`)
     }
@@ -1160,8 +1157,7 @@ export const jadeKit: KitDef = {
     if (!rt.jadeCostPaid && collector.kind === 'char') {
       rt.jadeCostPaid = true
       const amount = Math.min(Math.round(0.02 * collector.maxHp), Math.max(0, collector.hp - 1))
-      const actual = -sim.hpChange(collector, -amount, 'cost')
-      sim.fireAllyHpLoss(collector, actual)
+      sim.loseHp(collector, amount, 'cost')
     }
 
     checkFua(sim, jade, ctx)

@@ -1,5 +1,5 @@
 import { isFieldUnit, type Unit } from '../entities/Unit'
-import type { Buff, DoT, Mod } from '../effects/Buff'
+import type { DoT, Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
 import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
@@ -18,7 +18,7 @@ import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
 import { enemyBehavior } from '../enemy/behaviors'
 import { evaluateEnemyStates, stateAbilityFilter, stateRuntimeOf } from '../enemy/state'
 import { dispelAlienDreamOnHit, tickAlienDream } from '../effects/AlienDream'
-import { tickTerrorGrip } from '../combat/Control'
+import { isControlDot, isCrowdControlBuff, tickTerrorGrip } from '../combat/Control'
 import { tickBlackTideFever } from '../combat/BlackTide'
 import { applyHpChange } from '../combat/HpChange'
 
@@ -914,17 +914,14 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   }
 
   private ahaDispel(a: Unit, u: Unit): void {
-    const names = ['Freeze', 'Entanglement', 'Imprisonment', 'Dominance', 'Outrage', 'Strong Reverberation', 'Alien Dream', 'Snarelock', 'Terrified', 'Action Lock', 'Happiness Puppet', 'Grudge Ablaze']
-    const norm = (v: string): string => v.toLowerCase().replace(/[\s_-]+/g, ' ')
-    const cc = (b: Buff): boolean => isDebuff(b) && names.some(n => norm(b.id).includes(n.toLowerCase()) || norm(b.name).includes(n.toLowerCase()))
-    const buffs = u.buffs.filter(cc)
-    u.buffs = u.buffs.filter(b => !cc(b))
+    const buffs = u.buffs.filter(b => isDebuff(b) && isCrowdControlBuff(b))
     for (const b of buffs) {
+      this.s.removeBuff(u, b.id)
       this.s.logger.emit({ type: 'DISPELLED', source: a.name, target: u.name, sourceId: b.sourceId ?? a.id, targetId: u.id, payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id }, provenance: b.provenance })
       this.s.log(`${u.name}: Aha dispelled ${b.name}`)
     }
-    const dots = u.dots.filter(d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')
-    u.dots = u.dots.filter(d => d.kind !== 'Freeze' && d.kind !== 'Entanglement' && d.kind !== 'Imprisonment')
+    const dots = u.dots.filter(isControlDot)
+    this.s.removeDots(u, isControlDot)
     for (const d of dots) {
       this.s.logger.emit({ type: 'DISPELLED', source: a.name, target: u.name, sourceId: d.sourceId ?? a.id, targetId: u.id, payload: { id: d.kind.toLowerCase(), name: d.kind, turns: d.turns, stacks: d.stacks ?? 1, targetId: u.id }, provenance: d.provenance })
       this.s.log(`${u.name}: Aha dispelled ${d.kind}`)

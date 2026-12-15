@@ -141,6 +141,22 @@ export class Simulator implements SimApi {
     this.onceAttack.set(key, scope)
     return true
   }
+  private attackScopes = new Map<string, { seq: number; set: Set<string> }>()
+  attackSet(key: string): Set<string> {
+    const seq = this.attackNo()
+    let entry = this.attackScopes.get(key)
+    if (!entry || entry.seq !== seq) {
+      entry = { seq, set: new Set<string>() }
+      this.attackScopes.set(key, entry)
+    }
+    return entry.set
+  }
+  oncePerAttackTarget(key: string, targetId: string): boolean {
+    const set = this.attackSet(key)
+    if (set.has(targetId)) return false
+    set.add(targetId)
+    return true
+  }
   private onceActivation = new Map<string, string>()
   /** One-shot gate per activation (`attackAct()`), stable across a damage-type retype. */
   oncePerActivation(key: string): boolean {
@@ -580,6 +596,15 @@ cfg: SimConfig
     }
     return applied
   }
+  applyOrRefreshDot(target: Unit, spec: import('./effects/Buff').DotApplySpec): DoT {
+    const had = target.dots.some(d => d.kind === spec.kind)
+    const dot = this.dots.applyOrRefresh(target, spec)
+    if (!had && target.side === 'enemy' && !this.inBattleStart) {
+      const src = spec.sourceUnit ?? this.currentActor
+      if (src && src.side === 'ally') this.fireDebuffInflict(src, target)
+    }
+    return dot
+  }
   removeDots(u: Unit, predicate: (dot: DoT) => boolean): number {
     const before = u.dots.length
     u.dots = u.dots.filter(d => !predicate(d))
@@ -665,6 +690,21 @@ cfg: SimConfig
     return true
   }
 
+  dispelAll(u: Unit, by?: Unit, max = Number.POSITIVE_INFINITY): number {
+    let n = 0
+    while (n < max && this.dispel(u, by)) n++
+    return n
+  }
+
+  dispelAllies(by?: Unit, max = 1): number {
+    let n = 0
+    for (const a of this.allies('ally')) {
+      if (a.kind !== 'char' || a.dead) continue
+      n += this.dispelAll(a, by, max)
+    }
+    return n
+  }
+
   advance(u: Unit, pct: number): void { timelineAdvance(u, pct); this.logger.emit({ type: 'ACTION_ADVANCE', source: this.currentActor?.name ?? u.name, target: u.name, sourceId: this.currentActor?.id ?? u.id, targetId: u.id, payload: { pct, av: u.av } }) }
   delay(u: Unit, pct: number): void {
     // §58 delay-immune enemies: the delay command is a no-op (no ACTION_DELAY / AV change), one
@@ -693,6 +733,11 @@ cfg: SimConfig
   /** §8 typed HP mutation for kit/gear cost/drain/redirect/set/restore semantics (pure: no hook/kill) */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number {
     return applyHpChange(target, delta, kind, opts)
+  }
+  loseHp(target: Unit, amount: number, kind: HpChangeKind = 'cost', opts?: HpChangeOpts): number {
+    const lost = -this.hpChange(target, -Math.abs(amount), kind, opts)
+    if (lost > 0) this.fireAllyHpLoss(target, lost)
+    return lost
   }
 
   effBe(u: Unit): number { return eff(u).be }

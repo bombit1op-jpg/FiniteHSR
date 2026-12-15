@@ -1,6 +1,6 @@
 // Kits of the Elation path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { levelsOf, eid, blastTargetsOf, manualTarget, decideByPattern, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { DmgType, Unit, Elem } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -18,13 +18,6 @@ function pick(sim: SimApi, u: Unit): Unit | undefined {
 /** Main + adjacent targets of a Blast attack (the same set `hitBlast` hits).
  *  150104 resolves its "adjacent" Elation hit and its random Talent instances
  *  against the enemies actually attacked, not the whole field. */
-function blastTargets(sim: SimApi, u: Unit, primary: Unit): Unit[] {
-  const all = sim.livingEnemiesOf(u)
-  const i = all.findIndex(e => e.id === primary.id)
-  if (i < 0) return [primary]
-  return all.filter((_, j) => Math.abs(j - i) <= 1)
-}
-
 /** Thrill offsets Sparxie's Skill Point consumption (consuming Thrill counts as consuming SP). */
 function spendSpWithThrill(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
   const thrill = (rt.thrill as number) ?? 0
@@ -55,7 +48,7 @@ function sparxieBloom(sim: SimApi, u: Unit, rt: KitRuntime, lv: ReturnType<typeo
   const adj = mult('sparxie', 'basic_en_a2', lv.basic) + stacks * mult('sparxie', 'engage_a2', lv.skill)
   sim.gainSp(1)
   sim.gainEnergy(u, 40)
-  const attacked = blastTargets(sim, u, t)
+  const attacked = blastTargetsOf(sim, u, t)
   sim.hitBlast(u, t,
     { type: 'basic', elem: 'Fire', mult: main, toughDmg: 20, label: 'Bloom (main)' },
     { type: 'basic', elem: 'Fire', mult: adj, toughDmg: 10, label: 'Bloom (adj)' })
@@ -254,7 +247,7 @@ export const sparxieKit: KitDef = {
       sim.gainSp(1)
       sim.gainEnergy(u, 40)
       // snapshot the attacked set before any of them can die
-      const attacked = blastTargets(sim, u, t)
+      const attacked = blastTargetsOf(sim, u, t)
       sim.hitBlast(u, t,
         { type: 'basic', elem: 'Fire', mult: main, toughDmg: 20, label: 'Bloom (main)' },
         { type: 'basic', elem: 'Fire', mult: adj, toughDmg: 10, label: 'Bloom (adj)' })
@@ -701,7 +694,7 @@ function pickArchetype(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined 
 
 /** A2 Sensory Latitude: Enhanced Basic ATK or Skill dispels 1 debuff from all allies. */
 function pearlDispel(sim: SimApi, u: Unit): void {
-  for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
+  sim.dispelAllies(u)
 }
 
 /**
@@ -1264,7 +1257,7 @@ export const evanesciaKit: KitDef = {
       )
       if (sim.cbOf(u) > 0) {
         applyMerrymake(sim, u, ctx)
-        for (const e of blastTargets(sim, u, t)) {
+        for (const e of blastTargetsOf(sim, u, t)) {
           if (!e.dead) bonusCbElationHit(sim, u, e, mult(PID_evanescia, 'talent_a7', lv.talent), 'Discipline: Final Verdict (CB)', 'Physical')
         }
       }
@@ -1413,6 +1406,7 @@ export const aventurineWaveflairKit: KitDef = {
   id: PID_aventurine_waveflair,
   name: 'Aventurine • Waveflair',
   elem: 'Quantum',
+  hideElSkill2: true,
 energyMax: 130,
   base: {
     ...PROG.aventurine_waveflair.base,

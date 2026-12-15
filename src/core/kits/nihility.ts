@@ -1,10 +1,9 @@
 // Kits of the Nihility path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { blastTargetsOf, decideByPattern, eid, isSlowed, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem, StatKey } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
-import { adoptDotSource } from '../effects/DotSystem'
 import { buffSum, debuffResMult, eff, isDebuff } from '../combat/StatResolver'
 
 // ===== pela  (was pela.ts) =====
@@ -90,7 +89,7 @@ export const pelaKit: KitDef = {
       // `enemies` (line above) is already known non-empty; lowestHp re-queries livingEnemiesOf and
       // gainEnergy above can grant an immediate turn that DoT-ticks the last enemy away, so it may
       // come back undefined — fall back to the validated snapshot instead of asserting non-null.
-      const victim = manualTarget(sim, action, lowestHp(sim, u) ?? enemies[0])
+      const victim = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
       // Frostbite dispels 1 positive buff (canon 110602); never a debuff.
       const dispellable = victim.buffs.filter(b => b.sourceId !== 'gear' && !isDebuff(b))
       let dispelled = false
@@ -119,7 +118,7 @@ export const pelaKit: KitDef = {
     }
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    const target = manualTarget(sim, action, lowestHp(sim, u) ?? enemies[0])
+    const target = manualTarget(sim, action, lowestHpEnemy(sim, u) ?? enemies[0])
     // A2 Bash: +20% DMG vs debuffed targets
     const hasDebuffsBasic = isPelaDebuffed(target)
     if (hasDebuffsBasic) sim.addBuff(u, { id: 'pela_a2', name: 'Bash', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 })
@@ -155,11 +154,7 @@ function dataCollecting(sim: SimApi, u: Unit, targets: Unit[], talentLv: number)
   }
 }
 
-function lowestHp(sim: SimApi, u: Unit): Unit | undefined {
-  const list = sim.livingEnemiesOf(u)
-  if (!list.length) return undefined
-  return list.reduce((m, e) => (e.hp < m.hp ? e : m), list[0])
-}
+
 
 
 // ===== guinaifen  (was guinaifen.ts) =====
@@ -275,16 +270,9 @@ function applyBurn(sim: SimApi, gui: Unit, target: Unit, lv: AbilityLevels, eid:
     let dmg = sim.effAtk(gui) * mult('guinaifen', 'skill_a3', lv.skill)
     // E2: +40% Burn multiplier when target already Burning
     if (eid >= 2 && target.dots.some(d => d.kind === 'Burn')) dmg *= 1.4
-    const ex = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
-    if (ex) {
-      ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg)
-      ex.turns = Math.max(ex.turns, 2)
-      // Re-application is a fresh infliction: one Burn status per target, so ownership passes to the
-      // latest applier (canon E2 scales her Burn off it, E4 "Burn status INFLICTED BY Guinaifen's DMG").
-      adoptDotSource(ex, gui)
-    } else {
-      sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg, sourceUnit: gui })
-    }
+    // Re-application is a fresh infliction: one Burn status per target, so ownership passes to the
+    // latest applier (canon E2 scales her Burn off it, E4 "Burn status INFLICTED BY Guinaifen's DMG").
+    sim.applyOrRefreshDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg, sourceUnit: gui })
   }, 'Burn', 'Burn')
 }
 
@@ -312,10 +300,6 @@ function firekissTick(sim: SimApi, gui: Unit, target: Unit, ownBurn: boolean, lv
 
 
 // ===== welt  (was welt.ts) =====
-function isSlowed(t: Unit): boolean {
-  return t.buffs.some(b => b.mods.some(m => m.stat === 'spdDown'))
-}
-
 function hasWeightless(t: Unit): boolean {
   return t.buffs.some(b => b.id === 'welt_weightless')
 }
@@ -483,16 +467,9 @@ function shockDots(sim: SimApi, kafka: Unit, target: Unit, dotMult: number): voi
   const leg = eid >= 6 ? 1.56 : 0
   const dmg = sim.effAtk(kafka) * dotMult * (1 + leg)
   const turns = eid >= 6 ? 3 : 2
-  const ex = target.dots.find(d => d.kind === 'Shock') as DoT | undefined
-  if (ex) {
-    ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg)
-    ex.turns = Math.max(ex.turns, turns)
-    adoptDotSource(ex, kafka)
-  } else {
-    sim.applyDot(target, {
-      kind: 'Shock', elem: 'Lightning', turns, baseDmg: dmg, sourceUnit: kafka,
-    })
-  }
+  sim.applyOrRefreshDot(target, {
+    kind: 'Shock', elem: 'Lightning', turns, baseDmg: dmg, sourceUnit: kafka,
+  })
   if (leg) sim.log('Kafka E6: Shock 2.56×, 3 turns')
 }
 
@@ -588,7 +565,7 @@ export const kafkaKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const primary = manualTarget(sim, action, enemies[0])
-      const hitTargets = blastTargets(sim, u, primary)
+      const hitTargets = blastTargetsOf(sim, u, primary)
       sim.hitBlast(
         u, primary,
         { type: 'skill', mult: mult('kafka', 'skill', lv.skill), toughDmg: 20, label: 'Caressing Moonlight', split: [0.2, 0.3, 0.5] },
@@ -797,11 +774,7 @@ export const silverwolfKit: KitDef = {
     const isSw = attacker.kitId === 'silverwolf' && !attacker.dead
     if (!isSw && eid < 2) return
     // "After every attack" / "when an enemy gets attacked": one Bug roll per target per attack.
-    const act = sim.attackAct()
-    if (ctx.swBugAct !== act) { ctx.swBugAct = act; ctx.swBugTargets = new Set<string>() }
-    const seen = ctx.swBugTargets as Set<string>
-    if (seen.has(target.id)) return
-    seen.add(target.id)
+    if (!sim.oncePerAttackTarget('silverwolf:bug', target.id)) return
     const lv = levelsOf(ctx)
     const chance = isSw ? mult('silverwolf', 'talent', lv.talent) : 1.0
     const statOf = bugRoll(sim, lv)
@@ -959,9 +932,7 @@ export const lukaKit: KitDef = {
       sim.applyDebuff(u, t, 1.0, () => {
         const cap = mult('luka', 'skill_cap', lv.skill) * sim.effAtk(u)
         const base = Math.min(t.maxHp * 0.24, cap)
-        const ex = t.dots.find(d => d.kind === 'Bleed')
-        if (ex) { ex.baseDmg = Math.max(ex.baseDmg, base); adoptDotSource(ex, u) }
-        else sim.applyDot(t, { kind: 'Bleed', elem: 'Physical', turns: 3, baseDmg: base, sourceUnit: u } as unknown as DoT)
+        sim.applyOrRefreshDot(t, { kind: 'Bleed', elem: 'Physical', turns: 3, baseDmg: base, sourceUnit: u, turnsMode: 'keep' })
       }, 'Bleed', 'Bleed')
       addFighting(sim, u, ctx, 1)
     },
@@ -1011,9 +982,7 @@ export const lukaKit: KitDef = {
       sim.applyDebuff(u, t, mult('luka', 'skill', lv.skill) > 0 ? 1.0 : 0, () => {
         const cap = mult('luka', 'skill_cap', lv.skill) * sim.effAtk(u)
         const base = Math.min(t.maxHp * 0.24, cap)
-        const ex = t.dots.find(d => d.kind === 'Bleed')
-        if (ex) { ex.baseDmg = Math.max(ex.baseDmg, base); adoptDotSource(ex, u) }
-        else sim.applyDot(t, { kind: 'Bleed', elem: 'Physical', turns: 3, baseDmg: base, sourceUnit: u } as unknown as DoT)
+        sim.applyOrRefreshDot(t, { kind: 'Bleed', elem: 'Physical', turns: 3, baseDmg: base, sourceUnit: u, turnsMode: 'keep' })
         sim.log(`${t.name} Bleeded (${Math.round(base)} base)`)
       }, 'Bleed', 'Bleed')
       // E2: hitting a Physical-weak target → +1 stack of Fighting Will (canon ranks "gain 1 stack")
@@ -1086,9 +1055,10 @@ function setStacks(sim: SimApi, bs: Unit, t: Unit, ctx: KitRuntime, s: number): 
   const lv = levelsOf(ctx)
   const multTotal = mult('blackswan', 'talent', lv.talent) + mult('blackswan', 'talent_a3', lv.talent) * s
   const base = Math.floor(sim.effAtk(bs) * multTotal)
-  const ex = t.dots.find(d => d.kind === 'Arcana')
-  if (ex) { ex.baseDmg = base; adoptDotSource(ex, bs, { defIgnore: 0.2 }) }
-  else (t.dots as DoT[]).push({ kind: 'Arcana', elem: 'Wind', turns: 900, baseDmg: base, sourceUnit: bs, defIgnore: 0.2 })
+  sim.applyOrRefreshDot(t, {
+    kind: 'Arcana', elem: 'Wind', turns: 900, baseDmg: base, sourceUnit: bs, defIgnore: 0.2,
+    baseMode: 'replace', turnsMode: 'keep',
+  })
 }
 
 /** A2/E2/E6/Talent entry point. E6 doubles inflicted stacks; Epiphany adds +1 per stack at 50%. */
@@ -1215,7 +1185,7 @@ export const blackswanKit: KitDef = {
         { type: 'skill', mult: mult('blackswan', 'skill', lv.skill), toughDmg: 20, label: 'Decadence, False Twilight' },
         { type: 'skill', mult: mult('blackswan', 'skill', lv.skill), toughDmg: 10, label: 'Decadence, False Twilight (adj)' },
       )
-      for (const e of blastTargets(sim, u, primary)) {
+      for (const e of blastTargetsOf(sim, u, primary)) {
         if (e.dead) continue
         sim.applyDebuff(u, e, 1.0, () => defRed(sim, u, e, ctx), 'Decadence, False Twilight DEF↓')
         sim.applyDebuff(u, e, 0.65, () => addStacks(sim, u, e, ctx, 5, "Viscera's Disquiet Arcana ×5"), "Viscera's Disquiet Arcana ×5")
@@ -1322,13 +1292,6 @@ function ensurePatron(sim: SimApi, u: Unit, rt: KitRuntime, forced?: string): st
   return e?.id
 }
 
-function blastTargets(sim: SimApi, u: Unit, primary: Unit): Unit[] {
-  const all = sim.livingEnemiesOf(u)
-  const i = all.findIndex(e => e.id === primary.id)
-  if (i < 0) return [primary]
-  return all.filter((_, j) => Math.abs(j - i) <= 1)
-}
-
 function syncCipherA0(sim: SimApi, u: Unit, rt: KitRuntime): void {
   const spd = eff(u).spd
   const tier = spd >= 170 ? 2 : spd >= 140 ? 1 : 0
@@ -1427,7 +1390,7 @@ export const cipherKit: KitDef = {
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
       const main = manualTarget(sim, action, strongest)
-      const targets = blastTargets(sim, u, main)
+      const targets = blastTargetsOf(sim, u, main)
       ensurePatron(sim, u, rt, main.id)
       const tally = (rt.cipherTally as number) ?? 0
       sim.hit(u, main, { type: 'ult', elem: 'Quantum', mult: mult('cipher', 'ult', lv.ult), toughDmg: 10, label: 'Yours Truly' }, 'blast')
@@ -1449,7 +1412,7 @@ export const cipherKit: KitDef = {
     if (action.kind === 'skill' && sim.spendSp(1)) {
       sim.gainEnergy(u, 30)
       const main = manualTarget(sim, action, strongest)
-      const targets = blastTargets(sim, u, main)
+      const targets = blastTargetsOf(sim, u, main)
       ensurePatron(sim, u, rt, main.id)
       for (const e of targets) {
         const isMain = e.id === main.id
@@ -1755,18 +1718,11 @@ function sampoUnit(sim: SimApi): Unit | undefined {
 function applyWindShear(sim: SimApi, sampo: Unit, target: Unit, lv: { talent: number }, eid: number, baseChance = 0.65): void {
   const dmgMult = mult('sampo', 'talent', lv.talent) * (eid >= 6 ? 1.15 : 1)
   sim.applyDebuff(sampo, target, baseChance, () => {
-    const existing = target.dots.find(d => d.kind === 'WindShear')
-    if (existing) {
-      existing.stacks = Math.min(5, (existing.stacks ?? 1) + 1)
-      existing.turns = WIND_SHEAR_TURNS
-      existing.baseDmg = Math.max(existing.baseDmg ?? 0, sim.effAtk(sampo) * dmgMult)
-      adoptDotSource(existing, sampo)
-    } else {
-      sim.applyDot(target, {
-        kind: 'WindShear', elem: 'Wind', turns: WIND_SHEAR_TURNS, stacks: 1,
-        baseDmg: sim.effAtk(sampo) * dmgMult, sourceUnit: sampo,
-      })
-    }
+    sim.applyOrRefreshDot(target, {
+      kind: 'WindShear', elem: 'Wind', turns: WIND_SHEAR_TURNS, stacks: 1,
+      baseDmg: sim.effAtk(sampo) * dmgMult, sourceUnit: sampo,
+      stackAdd: 1, stackCap: 5, turnsMode: 'replace',
+    })
   }, 'Wind Shear', 'WindShear')
 }
 
@@ -1905,14 +1861,10 @@ function applyRoast(sim: SimApi, jq: Unit, target: Unit, n: number, ctx: KitRunt
   sim.rt(target).jqRoast = next
   // Burned: Fire DoT #6 of ATK per turn, 2 turns (E2 ×300%)
   const dotMult = mult('jiaoqiu', 'talent_a3', lv.talent) * (eid >= 2 ? 4 : 1)
-  const burn = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
-  if (burn) {
-    burn.baseDmg = Math.max(burn.baseDmg ?? 0, sim.effAtk(jq) * dotMult)
-    burn.turns = 2
-    adoptDotSource(burn, jq)
-  } else {
-    sim.applyDot(target, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: sim.effAtk(jq) * dotMult, sourceUnit: jq })
-  }
+  sim.applyOrRefreshDot(target, {
+    kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: sim.effAtk(jq) * dotMult,
+    sourceUnit: jq, turnsMode: 'replace',
+  })
   sim.log(`${jq.name} Ashen Roast ${next}/${cap} on ${target.name}`)
 }
 
@@ -2274,6 +2226,7 @@ export const acheronKit: KitDef = {
   name: 'Acheron',
   elem: 'Lightning',
   energyMax: 0,
+  exMode: true,
   // canon (Energy.md): Acheron does not use the Energy system; Slashed Dream is rt.sd.
   ultActivation: { kind: 'ready', check: (sim, u) => sdOf(sim, u) >= SD_MAX && sim.livingEnemiesOf(u).length > 0 },
   ultConsumption: 'none',
@@ -2472,19 +2425,12 @@ function applyTalentDot(sim: SimApi, hys: Unit, target: Unit, choice: HysDot, lv
   let dmg = sim.effAtk(hys) * dotMult
   // canon: Bleed is 20% of target MaxHP, capped at #4×ATK
   if (choice.kind === 'Bleed') dmg = Math.min(dmg, mult('hysilens', 'talent_a3', lv.talent) * target.maxHp)
-  const existing = target.dots.find(d => d.kind === choice.kind) as DoT | undefined
   const push = (): void => {
     sim.applyDot(target, { kind: choice.kind, elem: choice.elem, turns, baseDmg: dmg, sourceUnit: hys })
   }
-  if (existing) {
-    existing.baseDmg = Math.max(existing.baseDmg ?? 0, dmg)
-    existing.turns = Math.max(existing.turns, turns)
-    // baseDmg is now Hysilens'-derived, so the source must be too — computeDotDamage reads the
-    // owner's DMG-boost buffs and level, and A1's detonation scales off the same owner.
-    adoptDotSource(existing, hys)
-  } else {
-    push()
-  }
+  // baseDmg is Hysilens'-derived, so the source must be too — computeDotDamage reads the
+  // owner's DMG-boost buffs and level, and A1's detonation scales off the same owner.
+  sim.applyOrRefreshDot(target, { kind: choice.kind, elem: choice.elem, turns, baseDmg: dmg, sourceUnit: hys })
   sim.log(`Hysilens Talent: ${choice.kind} on ${target.name}`)
   // E1: additionally inflict 1 instance equivalent to the original, can coexist with pre-existing states
   if (eid >= 1) {
@@ -2710,10 +2656,6 @@ export const hysilensKit: KitDef = {
 }
 
 // ===== the_dahlia  (was the_dahlia.ts) =====
-function eid_the_dahlia(ctx: KitRuntime): number {
-  return (ctx.eidolon as number) ?? 0
-}
-
 function partnerOf(sim: SimApi, u: Unit): Unit | undefined {
   const id = sim.rt(u).dahlPartnerId as string | undefined
   if (!id) return undefined
@@ -2724,7 +2666,7 @@ function partnerOf(sim: SimApi, u: Unit): Unit | undefined {
  *  Re-picked whenever there is no other Dance Partner on the field. E6 adds +150% BE
  *  to both partners. */
 function assignPartner(sim: SimApi, u: Unit, ctx: KitRuntime): void {
-  const eid = eid_the_dahlia(ctx)
+  const eidRank = eid(ctx)
   const rt = sim.rt(u)
   let best: Unit | undefined
   let bestBe = -1
@@ -2735,7 +2677,7 @@ function assignPartner(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   }
   rt.dahlPartnerId = best?.id
   if (!best) return
-  if (eid >= 6) {
+  if (eidRank >= 6) {
     for (const p of [u, best])
       sim.addBuff(p, { id: 'dahl_e6', name: 'And Yet, Always, Deathly Beautiful', mods: [{ stat: 'be', value: 1.5 }], turns: Infinity })
   }
@@ -2832,7 +2774,7 @@ export const the_dahliaKit: KitDef = {
     rt.dahlFuneralTurn = -1
     rt.dahlA3Seq = -1
     rt.dahlA3Pending = undefined
-    if (eid_the_dahlia(ctx) >= 2) {
+    if (eid(ctx) >= 2) {
       for (const e of sim.allies('enemy')) {
         sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
         if (!e.dead) dahliaWilt(sim, u, ctx, e, 3)
@@ -2842,7 +2784,7 @@ export const the_dahliaKit: KitDef = {
 
   /** E2: enemies that enter the field are immediately Wilted for 3 turns. */
   onWaveStart(sim, u, ctx) {
-    if (eid_the_dahlia(ctx) < 2) return
+    if (eid(ctx) < 2) return
     for (const e of sim.allies('enemy')) {
       if (e.dead) continue
       sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
@@ -2923,7 +2865,7 @@ export const the_dahliaKit: KitDef = {
     // FUA's own hits: conversion was already applied per instance; don't chain.
     if (attacker === u && rt.dahlFuaSeq === seq) return
 
-    const e2 = eid_the_dahlia(ctx)
+    const e2 = eid(ctx)
     const isPartner = attacker === u || attacker.id === rt.dahlPartnerId
 
     // Talent: Dance Partner attacking a Weakness-Broken enemy converts this attack's toughness
@@ -2992,7 +2934,7 @@ export const the_dahliaKit: KitDef = {
   },
 
   onKill(sim, _u, victim, ctx) {
-    if (eid_the_dahlia(ctx) >= 1) {
+    if (eid(ctx) >= 1) {
       const rt = sim.rt(_u)
       const set = rt.dahlToughIds as Set<string>
       set.delete(victim.id)
@@ -3058,9 +3000,7 @@ function selfHpCost(sim: SimApi, m: Unit, pct: number): number {
   if (m.hp <= 1) return 0
   const cost = Math.min(m.hp - 1, Math.round(m.maxHp * pct))
   if (cost <= 0) return 0
-  const actual = -sim.hpChange(m, -cost, 'cost')
-  sim.fireAllyHpLoss(m, actual)
-  return actual
+  return sim.loseHp(m, cost, 'cost')
 }
 
 /** E6: HP consumption grants 1 Charge, rearming after any turn boundary. */

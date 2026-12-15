@@ -79,6 +79,7 @@ export class BuffSystem {
       if (b.unremovable !== undefined) ex.unremovable = b.unremovable
       if (b.barrier !== undefined) ex.barrier = b.barrier
       if (b.maxStacks !== undefined) ex.maxStacks = b.maxStacks
+      if (b.healAttackerOnHit !== undefined) ex.healAttackerOnHit = b.healAttackerOnHit
     }
     const amplifyShield = (): void => {
       if (b.shield === undefined || !b.sourceId) return

@@ -2,7 +2,7 @@
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import type { DoT, Mod } from '../effects/Buff'
 import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
-import { isFieldUnit, type Unit, type AbilityLevels, type StatKey } from '../entities/Unit'
+import { isFieldUnit, type Unit, type StatKey } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
 
@@ -44,7 +44,7 @@ export const march7thKit: KitDef = {
       if (!enemies.length) return
       const e = sim.rngPick(enemies)
       sim.applyDebuff(u, e, 1.0, () => {
-        sim.applyDot(e, {
+        sim.applyOrRefreshDot(e, {
           kind: 'Freeze', elem: 'Ice', turns: 1,
           baseDmg: sim.effAtk(u) * 0.5, sourceUnit: u,
         })
@@ -99,7 +99,7 @@ export const march7thKit: KitDef = {
         if (!e.dead) {
           // A6 Ice Spell: +15% Freeze chance (canon base #2 = 0.5 const)
           sim.applyDebuff(u, e, 0.65, () => {
-            sim.applyDot(e, {
+            sim.applyOrRefreshDot(e, {
               kind: 'Freeze', elem: 'Ice', turns: 1,
               baseDmg: sim.effAtk(u) * mult('march7th', 'ult_a2', lv.ult),
               sourceUnit: u,
@@ -178,15 +178,11 @@ export const march7thKit: KitDef = {
 }
 
 // ===== fuxuan  (was fuxuan.ts) =====
-function levelsOf_fuxuan(ctx: { levels?: AbilityLevels }): AbilityLevels {
-  return (ctx.levels as AbilityLevels) ?? { basic: 6, skill: 10, ult: 10, talent: 10 }
-}
-
 // Talent HP Restore: when Fu Xuan's HP falls to ≤50% Max HP, restore #3% of missing HP (max 2 charges, not on killing blow)
 function maybeHeal(sim: any, u: any, ctx: any) {
   const charges = (ctx.talentCharges as number) ?? 0
   if (charges <= 0 || u.hp <= 0) return
-  const lv = levelsOf_fuxuan(ctx)
+  const lv = levelsOf(ctx)
   ctx.talentCharges = charges - 1
   const heal = Math.round((u.maxHp - u.hp) * mult('fuxuan', 'talent_a2', lv.talent))
   sim.heal(u, heal, u)
@@ -211,7 +207,7 @@ function fxStartMatrix(sim: SimApi, u: Unit, ctx: KitRuntime, turns: number): vo
 }
 
 function fxApplyKnowledge(sim: SimApi, u: Unit, ctx: KitRuntime, turns: number): void {
-  const lv = levelsOf_fuxuan(ctx)
+  const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const kHp = Math.round(u.maxHp * mult('fuxuan', 'skill_a2', lv.skill))
   const kCrit = mult('fuxuan', 'skill_a3', lv.skill)
@@ -233,7 +229,7 @@ function fxDropKnowledge(sim: SimApi): void {
     sim.removeBuff(a, 'fx_knowledge')
     if (!had) continue
     eff(a)
-    a.hp = Math.min(a.hp, Math.max(1, a.maxHp))
+    sim.hpChange(a, Math.min(a.hp, Math.max(1, a.maxHp)) - a.hp, 'set')
   }
 }
 
@@ -269,10 +265,9 @@ export const fuxuanKit: KitDef = {
       if (!fx || fx === t || !sim.hasBuff(fx, 'fx_matrix')) return 0
       const transfer = Math.round(dmg * 0.65)
       if (transfer <= 0) return 0
-      const actual = -sim.hpChange(fx, -transfer, 'redirect', { floor: 0 })
+      const actual = sim.loseHp(fx, transfer, 'redirect', { floor: 0 })
       if (actual <= 0) return 0
       ctx.matrixPaid = ((ctx.matrixPaid as number) ?? 0) + actual
-      sim.fireAllyHpLoss(fx, actual)
       sim.log(`Fu Xuan redirects ${actual} DMG from ${t.name} before Shields (Matrix total ${ctx.matrixPaid})`)
       if (fx.hp <= 0) sim.kill(source ?? t, fx)
       else if (fx.hp <= fx.maxHp * 0.5) maybeHeal(sim, fx, ctx)
@@ -281,7 +276,7 @@ export const fuxuanKit: KitDef = {
     ctx.matrixFn = redirect
     sim.addPreShieldLossInterceptor(redirect, 'redirect')
     // Talent passive: Misfortune Avoidance — whole team takes less DMG while Fu Xuan is alive
-    const lv = levelsOf_fuxuan(ctx)
+    const lv = levelsOf(ctx)
     for (const a of sim.allies('ally')) {
       if (a.kind !== 'char' || a.dead) continue
       sim.addBuff(a, {
@@ -295,7 +290,7 @@ export const fuxuanKit: KitDef = {
     return { kind: 'basic' }
   },
   perform(sim, u, action, ctx) {
-    const lv = levelsOf_fuxuan(ctx)
+    const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const enemies = sim.livingEnemiesOf(u)
 
@@ -405,7 +400,7 @@ export const fuxuanKit: KitDef = {
     if (b.id !== 'fx_knowledge') return
     const k = b.payload ?? 0
     eff(target) // buff still present here: maxHp includes the boost
-    target.hp = Math.min(target.hp, Math.max(1, target.maxHp - k))
+    sim.hpChange(target, Math.min(target.hp, Math.max(1, target.maxHp - k)) - target.hp, 'set')
   },
 }
 
@@ -460,7 +455,7 @@ export const gepardKit: KitDef = {
       sim.hit(u, t, { type: 'skill', mult: mult('gepard', 'skill', lv.skill), elem: 'Ice', toughDmg: 20, label: 'Daunting Smite', split: [0.15, 0.35, 0.5] })
       if (!t.dead) {
         sim.applyDebuff(u, t, baseChance, () => {
-          sim.applyDot(t, {
+          sim.applyOrRefreshDot(t, {
             kind: 'Freeze', elem: 'Ice', turns: 1,
             baseDmg: sim.effAtk(u) * mult('gepard', 'skill_a4', lv.skill),
             sourceUnit: u,

@@ -11,7 +11,7 @@ import { store, techniquesForRows } from './store'
 import type { PieceState, TeamRowState } from './store'
 import { loadSettings } from './settings'
 import { charBadge, gearBadge, updateCharBadge, updateGearBadge, metaBadge, updateMetaBadges, pieceBadge, updatePieceBadge, statBadge, statIconUrlForKey, ratingTierClass, gearIconUrl } from './icons'
-import { KIT_PATH } from '../core/kits'
+import { KIT_PATH, kitById } from '../core/kits'
 import { scoreRelic } from '../core/relicScore'
 import { splitSubValue, getRecommendedMainStat, type SplitSub } from '../core/relicSplit'
 import type { DebugLevel } from '../core/battlelog'
@@ -435,7 +435,7 @@ export function toTeamSpec(tr: TeamRowState): TeamSpec {
     // not match the build (HP/DEF/EHR were never forwarded and stayed correct).
     gear: gearOfRow(tr),
     eidolon: Math.min(tr.eidolon ?? 0, 6),
-    ex: tr.ex === true || (tr.kitId === 'jingyuan' && (tr.eidolon ?? 0) >= 7),
+    ex: tr.ex === true || (kitById(tr.kitId)?.exFromEidolon7 === true && (tr.eidolon ?? 0) >= 7),
     levels: tr.levels,
     level: tr.level,
     traces: tr.traces,

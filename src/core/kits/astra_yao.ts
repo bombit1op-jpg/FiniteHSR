@@ -168,9 +168,7 @@ export const astraYaoKit: KitDef = {
     const lv = levelsOf(sim.rt(u))
     const rt = art(sim, u)
     // One Syncopation step and one Zone instance per ATTACK, not per hit.
-    const key = `${sim.attackNo()}|${attacker.id}|${dmgType}|${target.id}`
-    if (rt.syncAtk === key) return
-    rt.syncAtk = key
+    if (!sim.oncePerAttackTarget('astra:syncopation', `${attacker.id}|${dmgType}|${target.id}`)) return
     // Zone: after an ally Basic ATK, Astra deals one Quantum Additional DMG instance to the target.
     if ((rt.zone ?? 0) > 0 && dmgType === 'basic' && !target.dead) {
       const add = Math.round(eff(u).atk * mult(PID, 'ult_a4', lv.ult))
@@ -185,9 +183,7 @@ export const astraYaoKit: KitDef = {
     // E1: remember which enemies this Basic-ATK attack hit (the True DMG target is chosen at the
     // end of the whole attack, not per hit).
     if ((rt.zone ?? 0) > 0 && dmgType === 'basic' && !target.dead) {
-      const key = `${sim.attackNo()}`
-      if (rt.zoneHit?.key !== key) rt.zoneHit = { key, ids: [] }
-      if (!rt.zoneHit.ids.includes(target.id)) rt.zoneHit.ids.push(target.id)
+      sim.attackSet('astra:zone-hit').add(target.id)
     }
   },
 
@@ -199,10 +195,10 @@ export const astraYaoKit: KitDef = {
     if (!u || eid < 1 || attacker.side !== 'ally' || attacker.kind !== 'char' || totalDmg <= 0) return
     const rt = art(sim, u)
     if ((rt.zone ?? 0) <= 0) return
-    const hit = rt.zoneHit
-    if (!hit || hit.key !== String(sim.attackNo()) || !hit.ids.length) return
-    rt.zoneHit = undefined
-    const targets = hit.ids
+    const ids = [...sim.attackSet('astra:zone-hit')]
+    if (!ids.length) return
+    sim.attackSet('astra:zone-hit').clear()
+    const targets = ids
       .map(id => sim.find(id))
       .filter((e): e is Unit => !!e && !e.dead)
     if (!targets.length) return
@@ -217,7 +213,7 @@ export const astraYaoKit: KitDef = {
 /** Astra's half of "Zoned In on Zero": auto Cadenza, Ellen's Saw Teeth (+1 Shark's Gotta Bite), then
  *  one more Ice Sea Diving that does not consume charges. */
 function zonedAfterAstraUlt(sim: SimApi, astra: Unit, ellen: Unit, lv: ReturnType<typeof levelsOf>, ctx: KitRuntime): void {
-  for (const t of [ellen, astra]) while (sim.dispel(t)) { /* CC dispel */ }
+  for (const t of [ellen, astra]) sim.dispelAll(t) // CC dispel
   sim.log(`Zoned In on Zero: ${astra.name} auto-casts Cadenza Cascade`)
   cadenzaDamage(sim, astra, lv, (sim.rt(astra).eidolon as number) ?? 0)
   const enemies = sim.livingEnemiesOf(ellen)
