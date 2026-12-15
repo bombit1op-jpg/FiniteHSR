@@ -433,25 +433,43 @@ cfg: SimConfig
   maxSp = 5
   /** gain/spend shared Punchline (team resource) */
   gainPunchline(n: number, source?: Unit | string): void {
-    this.punchline += n
-    if (this.punchline > this._punchlinePeak) this._punchlinePeak = this.punchline
-    if (this.logger.on && n !== 0) {
+    if (!Number.isFinite(n) || n === 0) return
+    const before = this.punchline
+    const after = Math.max(0, before + n)
+    const delta = after - before
+    if (delta === 0) return
+    this.punchline = after
+    if (after > this._punchlinePeak) this._punchlinePeak = after
+    if (this.logger.on) {
       const from = source ?? this.currentActor
       this.logger.emit({
         type: 'RESOURCE_CHANGED',
         source: typeof from === 'string' ? from : from?.name,
         sourceId: typeof from === 'string' ? undefined : from?.id,
-        payload: { resource: 'Punchline', action: n > 0 ? 'gain' : 'spend', amount: Math.abs(n), total: this.punchline },
+        payload: { resource: 'Punchline', action: delta > 0 ? 'gain' : 'spend', amount: Math.abs(delta), total: after },
       })
     }
-    if (n > 0) {
-      const sw = this.roster.find(u => u.kitId === 'silver_wolf_lv999' && !u.dead)
-      if (sw) this.kits.get('silver_wolf_lv999')?.onPunchlineGain?.(this, sw, n, this.rt(sw))
+    for (const u of this.roster) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      this.kits.get(u.kitId)?.onPunchlineChange?.(this, u, delta, before, after, this.rt(u))
     }
-    if (n > 0 && !this.aha && this.cfg.aha !== false) this.addAha()
+    if (delta > 0 && !this.aha && this.cfg.aha !== false) this.addAha()
   }
   /** current shared Punchline pool */
   punchlinePool(): number { return this.ahaFixedP ?? this.punchline }
+  /** true while Aeon ★ Aha holds the Faces of Elation state (Path of Elation ascended) */
+  elationAscended(): boolean {
+    const a = this.roster.find(u => u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId === 'aeon_aha')
+    return !!a && (((this.rt(a).faces as number) ?? 0) > 0)
+  }
+  /** broadcast the current Path of Elation ascension state to every living ally char kit */
+  refreshElationAscension(): void {
+    const active = this.elationAscended()
+    for (const u of this.roster) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      this.kits.get(u.kitId)?.onElationAscension?.(this, u, active, this.rt(u))
+    }
+  }
   /** highest the shared pool reached this battle */
   punchlinePeak(): number { return this._punchlinePeak }
 

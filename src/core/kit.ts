@@ -252,8 +252,14 @@ export interface SimApi {
   sp(): number
   /** gain/spend shared team Punchline (Path of Elation) */
   gainPunchline(n: number, source?: Unit | string): void
-  /** current shared team Punchline pool */
+  /** the shared Punchline pool (ignores a temporary fixed Aha Instant pool) */
+  punchline: number
+  /** current shared team Punchline pool (fixed Aha Instant pool overrides during the instant) */
   punchlinePool(): number
+  /** true while Aeon ★ Aha holds Faces of Elation (Path of Elation ascended) */
+  elationAscended(): boolean
+  /** notify every living ally char kit that Path of Elation ascension toggled */
+  refreshElationAscension(): void
   /** highest the shared pool reached this battle (Aha drains it back to 0) */
   punchlinePeak(): number
   /** Certified Banger (cached Punchline, 2-turn states tracked independently, summed) */
@@ -656,8 +662,10 @@ export interface KitDef {
   /** the outermost attack of `attacker` closed; `totalDmg` is the HP damage every hit of that
    *  attack dealt (nested Follow-Ups resolve as their own attacks and are excluded). */
   onAttackEnd?(sim: SimApi, attacker: Unit, totalDmg: number, ctx: KitRuntime): void
-  /** this unit gained `amount` shared Punchline (positive only). */
-  onPunchlineGain?(sim: SimApi, u: Unit, amount: number, ctx: KitRuntime): void
+  /** the shared Punchline pool changed (fires for EVERY living ally char kit; delta signed). */
+  onPunchlineChange?(sim: SimApi, u: Unit, delta: number, before: number, after: number, ctx: KitRuntime): void
+  /** the Path of Elation ascension (Aeon ★ Aha's Faces of Elation) toggled active/inactive. */
+  onElationAscension?(sim: SimApi, u: Unit, active: boolean, ctx: KitRuntime): void
   onAdditionalDamage?(sim: SimApi, attacker: Unit, target: Unit, ctx: KitRuntime, dmg?: number, appliedDmg?: number): void
   /** Resolution window for this kit's `onAfterAttack` (§13). Default `hit` = per-hit (historical
    *  order). `attack` = defer to the end of the whole attack, so the attack's own remaining hits

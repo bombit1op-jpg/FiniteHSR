@@ -3,7 +3,7 @@ import type { DoT, Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
 import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
-import { elationHit, elationParticipantId, isElation, type CBStack } from '../../core/elation'
+import { elationAscended, elationHit, elationParticipantId, isElation, type CBStack } from '../../core/elation'
 import { autoDecide, autoPickUlts, autoTargetAction } from '../../core/autoai'
 import type { Action, KitDef, KitRuntime } from '../../core/kit'
 import { aggroWeight, type EnemyExt, type Simulator } from '../../core/simulator'
@@ -646,7 +646,7 @@ const p = this.turnPrologue(u)
   }
 
   /** Resolve queued extra Aha Instants without moving Aha's main timeline AV. */
-  private drainAhaExtras(): void {
+  drainAhaExtras(): void {
     while (this.s.ahaExtraQueue.length) {
       const item = this.s.ahaExtraQueue.shift()!
       const a = this.s.aha
@@ -895,9 +895,11 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     } else {
       this.letThereBeLaughter(a)
     }
+    let consumed = 0
     if (fixed === undefined && this.s.punchline > 0) {
-      this.s.log(`Aha consumes all Punchline (${this.s.punchline})`)
-      this.s.gainPunchline(-this.s.punchline, a)
+      consumed = this.s.punchline
+      this.s.log(`Aha consumes all Punchline (${consumed})`)
+      this.s.gainPunchline(-consumed, a)
     }
     // Both a natural and a fixed (Yao Guang Ultimate) Aha Instant regenerate Punchline
     // by the number of Elation characters on the team at the end; only the drain is
@@ -908,6 +910,14 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       this.s.log(`Aha regenerates ${elationCount} Punchline`)
     }
     for (const u of users) this.s.kits.get(u.kitId!)?.onAhaEnd?.(this.s, u, this.s.rt(u))
+    // Faces of Elation "Ex Nihilo": ascended Bliss recovers 10% of the consumed Punchline
+    // when Aha Instant ends (SW LV.999 converts that gain to Hidden MMR like any Punchline).
+    if (consumed > 0 && elationAscended(this.s)) {
+      const owner = this.s.roster.find(u => u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId === 'aeon_aha')
+      const back = consumed * 0.1
+      this.s.gainPunchline(back, owner ?? a)
+      this.s.log(`Faces of Elation: Bliss recovers ${back} Punchline (10% of ${consumed} consumed)`)
+    }
     this.s.ahaFixedP = undefined
     this.s.clearAhaSpdBonus(a)
     this.s.logger.turnEnd('Aha', 'aha_instant', a.id)

@@ -59,6 +59,21 @@ function refreshFaces(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   }
 }
 
+/** Talent "Work Wonders with THEM": after allies' Punchline reaches #2, Aha immediately gains
+ *  Wishpower and the team gains CRIT DMG; can trigger again after Aha's turn ends. */
+function tryPunchTalent(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const rt = art(sim, u)
+  const lv = levelsOf(ctx)
+  if (rt.punchHit || sim.punchlinePool() < mult(PID, 'talent_a2', lv.talent)) return
+  rt.punchHit = true
+  gainWish(sim, u, ctx, mult(PID, 'talent_a3', lv.talent))
+  const cd = mult(PID, 'talent_a9', lv.talent)
+  for (const a of sim.allies(u.side)) if (a.kind === 'char') {
+    sim.addBuff(a, { id: CRIT_TEAM, name: 'Work Wonders with THEM', sourceId: u.id, turns: mult(PID, 'talent_a10', lv.talent), mods: [{ stat: 'critDmg', value: cd }] })
+  }
+  sim.log(`Work Wonders with THEM: allies +${(cd * 100).toFixed(0)}% CRIT DMG (Punchline ${mult(PID, 'talent_a2', lv.talent)})`)
+}
+
 /** E4: Elation DMG also counts 100% of the Certified Banger held by teammates. */
 function elationPool(sim: SimApi, u: Unit, eid: number): number | undefined {
   if (eid < 4) return undefined
@@ -107,6 +122,7 @@ export const aeonAhaKit: KitDef = {
     kind: 'buff',
     apply(sim, u) {
       sim.rt(u).ahaTechPunchline = 20
+      sim.grantAhaExtra(20)
       sim.log(`${u.name} Technique: ABRACADABRA! — Optical Illusion; first turn counts 20 Punchline`)
     },
   },
@@ -129,11 +145,22 @@ export const aeonAhaKit: KitDef = {
   },
   onTurnStart(sim, u, ctx) {
     const rt = art(sim, u)
+    const wasAscended = (rt.faces ?? 0) > 0
     if ((rt.faces ?? 0) > 0) {
       rt.faces = (rt.faces ?? 0) - 1
       if (rt.faces <= 0) sim.announceState(u, 'Faces of Elation', false)
     }
     refreshFaces(sim, u, ctx)
+    if (wasAscended && (rt.faces ?? 0) <= 0) sim.refreshElationAscension()
+  },
+  onTurnEnd(sim, u, ctx) {
+    // "This can trigger again after Aha's turn ends."
+    art(sim, u).punchHit = false
+    tryPunchTalent(sim, u, ctx)
+  },
+  onUnitDeath(sim, u) {
+    art(sim, u).faces = 0
+    sim.refreshElationAscension()
   },
   decide(sim, u, ctx) {
     if ((art(sim, u).wish ?? 0) >= wishThreshold(ctx) && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
@@ -153,6 +180,7 @@ export const aeonAhaKit: KitDef = {
       rt.faces = mult(PID, 'ult_a6', lv.ult)
       sim.announceState(u, 'Faces of Elation', true)
       refreshFaces(sim, u, ctx)
+      sim.refreshElationAscension()
       for (const e of enemies) elationHit(sim, u, e, mult(PID, 'ult_a2', lv.ult), 'Aha! Let There Be Laughter', 'Quantum', true, elationPool(sim, u, eid))
       const instances = mult(PID, 'ult_a3', lv.ult)
       for (let i = 0; i < instances; i++) {
@@ -198,25 +226,23 @@ export const aeonAhaKit: KitDef = {
     onOwnAbility(sim, u, ctx)
   },
 
+  /** Punchline reached 40: trigger Wishpower + team CRIT DMG immediately on any pool change. */
+  onPunchlineChange(sim, u, delta, _before, _after, ctx) {
+    if (delta > 0) tryPunchTalent(sim, u, ctx)
+  },
+
   /** Talent: allies' first Punchline of 40 grants Wishpower + team CRIT DMG; Aha Instant tally and
    *  Aeonic Authority debt ride every damaging hit. */
   onAfterAttack(sim, attacker, target, dmgType, ctx, dmg) {
     const u = unitOfKit(sim, PID)
     if (!u || attacker.side !== 'ally' || target.side !== 'enemy') return
-    const lv = levelsOf(sim.rt(u))
     const rt = art(sim, u)
     const eid = (sim.rt(u).eidolon as number) ?? 0
     if (typeof dmg === 'number' && dmg > 0) {
       rt.instantTally = (rt.instantTally ?? 0) + dmg
       applyDebt(sim, u, target, dmg, eid)
     }
-    if (!rt.punchHit && sim.punchlinePool() >= mult(PID, 'talent_a2', lv.talent)) {
-      rt.punchHit = true
-      gainWish(sim, u, sim.rt(u), mult(PID, 'talent_a3', lv.talent))
-      const cd = mult(PID, 'talent_a9', lv.talent)
-      for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: CRIT_TEAM, name: 'Work Wonders with THEM', sourceId: u.id, turns: mult(PID, 'talent_a10', lv.talent), mods: [{ stat: 'critDmg', value: cd }] })
-      sim.log(`Work Wonders with THEM: allies +${(cd * 100).toFixed(0)}% CRIT DMG (Punchline ${mult(PID, 'talent_a2', lv.talent)})`)
-    }
+    tryPunchTalent(sim, u, sim.rt(u))
   },
 
   /** Aha Instant: Elation Skill "Yes Aha At Full Moon" — AoE Elation DMG + True DMG share of the

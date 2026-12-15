@@ -43,6 +43,8 @@ export class BattleEngine {
     this.s.fireSeasonCycle(this.s.cycle)
     this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle, time: this.s.avElapsed } })
     this.s.inBattleStart = false
+    // Pre-combat techniques can queue an immediate fixed-Punchline Aha Instant (Aeon ★ Aha).
+    if (this.s.ahaExtraQueue.length) this.s.turns.drainAhaExtras()
   }
 
   /** apply the activated pre-fight Techniques (§84.6.1): the ordered config list is resolved

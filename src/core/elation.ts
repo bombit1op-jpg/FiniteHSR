@@ -136,6 +136,19 @@ export function gainPunchline(sim: SimApi, n: number, source?: Unit | string): v
   sim.gainPunchline(n, source)
 }
 
+/** Path of Elation ascension level: 0 inactive, 1 ascended (Aha Faces), 2 E2-enhanced. */
+export function elationAscensionLevel(sim: SimApi): 0 | 1 | 2 {
+  const a = sim.allies('ally').find(x => x.kind === 'char' && !x.dead && x.kitId === 'aeon_aha')
+  if (!a) return 0
+  const r = sim.rt(a)
+  if (((r.faces as number) ?? 0) <= 0) return 0
+  return ((r.eidolon as number) ?? 0) >= 2 ? 2 : 1
+}
+
+export function elationAscended(sim: SimApi): boolean {
+  return elationAscensionLevel(sim) > 0
+}
+
 /** Engagement Farming remuneration (#EngagementFarming, docs/Punchline.md + vash transcript
  *  "The Actual Probability of Sparxie's Skill"). Real law:
  *  - Gift pools per skill chain: 3 grand ("Straight Fire" 2P+2SP) + 25 minor ("Unreal Banger" 1P).
@@ -176,13 +189,20 @@ export function engageFarming(sim: SimApi, u: Unit): void {
   if (isGrand) {
     rt.engageGrand = Math.max(0, grand0 - 1)
     rt.engagePity = 0
-    sim.gainPunchline(2)
+    sim.gainPunchline(2, u)
+    // Sparxie Faces of Elation "Hat Trick": while ascended, every 10 Party Trick (CB)
+    // held adds 1 Bliss (Punchline) to Straight Fire, up to 8.
+    let extra = 0
+    if (u.kitId === 'sparxie' && elationAscended(sim)) {
+      extra = Math.min(8, Math.floor(sim.cbOf(u) / 10))
+      if (extra > 0) sim.gainPunchline(extra, u)
+    }
     sim.gainSp(2)
-    sim.log(`${u.name} Engagement Farming: Straight Fire (2 Punchline, 2 SP) — pool ${sim.punchlinePool()}`)
+    sim.log(`${u.name} Engagement Farming: Straight Fire (2${extra ? ` + ${extra} Hat Trick` : ''} Punchline, 2 SP) — pool ${sim.punchlinePool()}`)
   } else {
     rt.engageMinor = Math.max(0, minor0 - 1)
     rt.engagePity = pity0 + 1
-    sim.gainPunchline(1)
+    sim.gainPunchline(1, u)
     sim.log(`${u.name} Engagement Farming: Unreal Banger (1 Punchline) — pool ${sim.punchlinePool()}`)
   }
 }
@@ -214,16 +234,18 @@ export function greatEncore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   const base = mult(char, 'el_skill_a3', lv) ?? 20
   const instances = eid >= 6 ? Math.min(40, base + sim.punchlinePool()) : base
+  // Sparxie Faces of Elation ★ Hat Trick: ascended Elation Skill multiplier +50% of original.
+  const ascMult = char === 'sparxie' && elationAscended(sim) ? 1.5 : 1
 
   for (const e of [...sim.livingEnemiesOf(u)]) {
-    elationSkillHit(sim, u, e, mult(char, 'el_skill', lv), 'The Great Encore!')
+    elationSkillHit(sim, u, e, mult(char, 'el_skill', lv) * ascMult, 'The Great Encore!')
   }
   const pool = [...sim.livingEnemiesOf(u)]
   for (let i = 0; i < instances; i++) {
     if (!pool.length) break
     const e = sim.rngPick(pool)
     if (e.dead || e.hp <= 0) continue
-    bonusElationSkillHit(sim, u, e, mult(char, 'el_skill_a2', lv), 'Encore extra touch')
+    bonusElationSkillHit(sim, u, e, mult(char, 'el_skill_a2', lv) * ascMult, 'Encore extra touch')
   }
 
   rt.thrill = ((rt.thrill as number) ?? 0) + 2 // Grants 2 Thrill

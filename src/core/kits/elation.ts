@@ -5,7 +5,7 @@ import type { DmgType, Unit, Elem } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { eff } from '../combat/StatResolver'
-import { engageFarming, engagePoolsReset, greatEncore, gainPunchline, isElation, elationHit, elationSkillHit, punchlineMult, bonusCbElationHit, bonusElationHit, bonusElationSkillHit, elationParticipantId } from '../elation'
+import { engageFarming, engagePoolsReset, greatEncore, gainPunchline, isElation, elationAscended, elationAscensionLevel, elationHit, elationSkillHit, punchlineMult, bonusCbElationHit, bonusElationHit, bonusElationSkillHit, elationParticipantId } from '../elation'
 import { elationLevelMultiplier } from '../combat/LevelMultiplier'
 
 // ===== sparxie  (was sparxie.ts) =====
@@ -73,7 +73,7 @@ function a4Dazzling(sim: SimApi, u: Unit, rt: KitRuntime): void {
   const elationCount = sim.allies('ally').filter(a => isElation(sim, a)).length
   const punchlineGain = elationCount >= 3 ? 8 : elationCount === 2 ? 4 : 2
   const thrillGain = elationCount >= 3 ? 4 : 1
-  gainPunchline(sim, punchlineGain)
+  gainPunchline(sim, punchlineGain, u)
   rt.thrill = ((rt.thrill as number) ?? 0) + thrillGain
   sim.log(`${u.name} A4 Dazzling! (+${punchlineGain} Punchline, +${thrillGain} Thrill, ${elationCount} Elation ally)`)
 }
@@ -82,7 +82,7 @@ function a4Dazzling(sim: SimApi, u: Unit, rt: KitRuntime): void {
  *  E1 #GoingViral #WhoIsShe: all allies +1.5% All-Type RES PEN per Punchline (cap +15%).
  *  Both ride the shared Punchline pool, so they are re-derived whenever it changes. */
 function refreshSparxiePunchlineBuffs(sim: SimApi, u: Unit): void {
-  const pool = sim.punchlinePool()
+  const pool = sim.punchline
   const eid = (sim.rt(u).eidolon as number) ?? 0
   const cd = Math.min(0.8, pool * 0.08)
   const pen = eid >= 1 ? Math.min(0.15, pool * 0.015) : 0
@@ -142,6 +142,17 @@ export const sparxieKit: KitDef = {
     const u = unitOfKit(sim, 'sparxie')
     if (u) refreshSparxiePunchlineBuffs(sim, u)
   },
+  onPunchlineChange(sim, u) {
+    refreshSparxiePunchlineBuffs(sim, u)
+  },
+  onElationAscension(sim, _u, active) {
+    // Faces of Elation ★ Hat Trick: ascended allies ignore 15% DEF when dealing DMG.
+    for (const a of sim.allies('ally')) {
+      if (a.kind !== 'char' || a.dead) continue
+      sim.removeBuff(a, 'sparxie_hattrick_def')
+      if (active) sim.addBuff(a, { id: 'sparxie_hattrick_def', name: 'Faces of Elation ★ Hat Trick', mods: [{ stat: 'defIgnore', value: 0.15 }], turns: Infinity })
+    }
+  },
   decide(sim, u, _ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
     const rt = sim.rt(u)
@@ -179,9 +190,9 @@ export const sparxieKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
-      gainPunchline(sim, 2)
+      gainPunchline(sim, 2, u)
       if (eid >= 4) {
-        gainPunchline(sim, 5)
+        gainPunchline(sim, 5, u)
         sim.addBuff(u, { id: 'sparxie_e4', name: '#LockedIn #FaceCard', mods: [{ stat: 'elation', value: 0.36 }], turns: 3 })
       }
       a4Dazzling(sim, u, rt)
@@ -307,7 +318,7 @@ function yaoSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     sim.addBuff(a, { id: 'yg_zone', name: 'Decalight Unveils All', mods: mods as never, turns: Infinity })
   }
   // Skill 150202: while the Zone is active, using Basic or Skill grants #3 Punchline.
-  sim.gainPunchline(mult('yao_guang', 'skill_a3', lv.skill))
+  sim.gainPunchline(mult('yao_guang', 'skill_a3', lv.skill), u)
   sim.log(`${u.name} Skill: Decalight Unveils All (zone, Elation share)`)
 }
 
@@ -364,7 +375,14 @@ export const yao_guangKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
-      sim.gainPunchline(mult('yao_guang', 'ult', lv.ult))
+      sim.gainPunchline(mult('yao_guang', 'ult', lv.ult), u)
+      // Faces of Elation ★ Mind Reading: while ascended, Ultimate restores 12 fixed Energy
+      // and grants 10 Bliss (Punchline).
+      if (elationAscended(sim)) {
+        sim.gainEnergyFlat(u, 12)
+        sim.gainPunchline(10, u)
+        sim.log(`${u.name} Faces of Elation ★ Mind Reading: +12 Energy, +10 Bliss`)
+      }
       for (const a of sim.allies('ally')) {
         if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'yg_rpen', name: 'Hexagram of Feathered Fortune', mods: [{ stat: 'resPenAll', value: mult('yao_guang', 'ult_a2', lv.ult) }], turns: mult('yao_guang', 'ult_a3', lv.ult) })
       }
@@ -442,7 +460,7 @@ export const yao_guangKit: KitDef = {
     const rt = sim.rt(u)
     if (attacker === u && dmgType === 'basic' && sim.oncePerAttack('yao_guang:skill-punchline')) {
       // Skill 150202: while the Zone is active, a Basic ATK grants #3 Punchline.
-      if ((rt.ygZone as number) > 0) sim.gainPunchline(mult('yao_guang', 'skill_a3', levelsOf(ctx).skill))
+      if ((rt.ygZone as number) > 0) sim.gainPunchline(mult('yao_guang', 'skill_a3', levelsOf(ctx).skill), u)
     }
     // Talent: Great Boon — while holding Certified Banger, ally attacks deal Elation DMG.
     // Boon sources the Elation/CB from the ally with the HIGHER Elation (attacker if it
@@ -464,9 +482,10 @@ export const yao_guangKit: KitDef = {
     const src = eff(attacker).elation >= eff(u).elation ? attacker : u
     // "to 1 random target hit": stay inside the attack's hit target instead of any living
     // enemy. The per-attack dedup above resolves this on the first hit of the attack.
+    const boonBase = mult('yao_guang', 'talent', lv.talent) * (elationAscended(sim) ? 1.2 : 1)
     for (let i = 0; i < count; i++) {
       if (!target || target.dead) break
-      bonusCbElationHit(sim, attacker, target, mult('yao_guang', 'talent', lv.talent), 'Great Boon', attacker.elem, src)
+      bonusCbElationHit(sim, attacker, target, boonBase, 'Great Boon', attacker.elem, src)
     }
     rt.ygBoonBusy = false
   },
@@ -566,7 +585,7 @@ export const trailblazerElationKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
-      gainPunchline(sim, mult(TID, 'ult_a6', lv.ult)) // +5 Punchline
+      gainPunchline(sim, mult(TID, 'ult_a6', lv.ult), u) // +5 Punchline
       const e1 = eid >= 1 ? Math.min(3, (rt.tbElaE1 as number) ?? 0) : 0
       // Enchanted Praise: one designated ally
       const allies = sim.allies('ally').filter(a => a.kind === 'char' && a.id !== u.id)
@@ -631,7 +650,7 @@ export const trailblazerElationKit: KitDef = {
     if (attacker.kitId !== TID) return
     if (!sim.oncePerAttack('trailblazer_elation:talent')) return
     sim.gainEnergyFlat(attacker, mult(TID, 'talent', levelsOf(ctx).talent))
-    gainPunchline(sim, mult(TID, 'talent_a2', levelsOf(ctx).talent))
+    gainPunchline(sim, mult(TID, 'talent_a2', levelsOf(ctx).talent), attacker)
   },
 
   // Aha Instant ({K}nutty Banger): TB uses her own Elation Skill
@@ -664,9 +683,11 @@ function elationCount(sim: SimApi): number {
   return sim.allies('ally').filter(a => a.kind === 'char' && isElation(sim, a)).length
 }
 
-/** Pearl's Certified Banger = Repellency pool. 1 CB = 200 Repellency; cap 50 CB (10000). */
-function addRep(r: KitRuntime, pts: number): void {
-  r.pearlRep = Math.min(10000, ((r.pearlRep as number) ?? 0) + pts * 200)
+/** Pearl's Certified Banger = Repellency pool. 1 CB = 200 Repellency; cap 50 CB
+ *  (10000), or 75 while Path of Elation is ascended (Faces of Elation ★ Leaping Off the Page). */
+function addRep(sim: SimApi, r: KitRuntime, pts: number): void {
+  const cap = (elationAscended(sim) ? 75 : 50) * 200
+  r.pearlRep = Math.min(cap, ((r.pearlRep as number) ?? 0) + pts * 200)
 }
 function rep(r: KitRuntime): number {
   return (r.pearlRep as number) ?? 0
@@ -725,7 +746,7 @@ export const pearlKit: KitDef = {
     kind: 'buff',
     apply(sim, u, ctx) {
       const r = rt(sim, u)
-      addRep(r, 20)
+      addRep(sim, r, 20)
       const arch = pickArchetype(sim, u, ctx)
       if (arch) {
         r.pearlArchetype = arch.id
@@ -802,7 +823,7 @@ export const pearlKit: KitDef = {
   // start, Aha Instant end, ally-granted CB) must feed the same pool as her Skill/Ult grants.
   onCbGain(sim, gainer, pts, _ctx) {
     if (gainer.kitId !== PID) return
-    addRep(rt(sim, gainer), pts)
+    addRep(sim, rt(sim, gainer), pts)
   },
 
   // A2 Sensory Latitude: ally turn begins → Pearl +5 CB, up to 50 per Pearl turn;
@@ -813,7 +834,7 @@ export const pearlKit: KitDef = {
     const r = rt(sim, p)
     const already = (r.pearlA2Gain as number) ?? 0
     if (already < 50) {
-      addRep(r, 5)
+      addRep(sim, r, 5)
       r.pearlA2Gain = already + 5
     }
     if (rep(r) > 0) {
@@ -934,7 +955,7 @@ export const pearlKit: KitDef = {
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
-      addRep(r, mult(PID, 'ult_a3', lv.ult)) // +20 Certified Banger
+      addRep(sim, r, mult(PID, 'ult_a3', lv.ult)) // +20 Certified Banger
       const arch = pickArchetype(sim, u, ctx)
       if (arch) {
         const prev = r.pearlArchetype as string | undefined
@@ -959,9 +980,17 @@ export const pearlKit: KitDef = {
           const cbGain = mult(PID, 'ult_a8', lv.ult) * mul // #8 CB to the Aesthetic Archetype
           const punch = mult(PID, 'ult_a7', lv.ult) * mul // #7 Punchline, temporary
           // Granted at the actual start of the Archetype's extra turn and removed at its end.
+          // Faces of Elation ★ Leaping Off the Page retains 10% of both when ascended.
           sim.grantExtraTurn(arch, false, false, {
-            onStart: () => { sim.addCb(arch, cbGain); sim.gainPunchline(punch) },
-            onEnd: () => { sim.removeCb(arch, cbGain); sim.gainPunchline(-punch) },
+            onStart: () => { sim.addCb(arch, cbGain); sim.gainPunchline(punch, u) },
+            onEnd: () => {
+              const keep = elationAscended(sim) ? 0.1 : 0
+              const cbRemove = cbGain - Math.round(cbGain * keep)
+              if (cbRemove > 0) sim.removeCb(arch, cbRemove)
+              const pRemove = punch - punch * keep
+              if (pRemove > 0) sim.gainPunchline(-pRemove, u)
+              if (keep > 0) sim.log(`Pearl Faces of Elation ★ Leaping Off the Page: retains 10% of temporary CB/Punchline`)
+            },
           })
         }
       }
@@ -972,7 +1001,7 @@ export const pearlKit: KitDef = {
     if (action.kind === 'skill') {
       if (!sim.spendSp(1)) return
       sim.gainEnergy(u, 30)
-      addRep(r, mult(PID, 'skill', lv.skill)) // +15 Certified Banger
+      addRep(sim, r, mult(PID, 'skill', lv.skill)) // +15 Certified Banger
       const heal = sim.effDef(u) * mult(PID, 'skill_a2', lv.skill) + mult(PID, 'skill_a3', lv.skill)
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, heal, u)
       const low = sim.lowestHpAlly(u)
@@ -1244,7 +1273,7 @@ export const evanesciaKit: KitDef = {
     if (action.kind === 'skill') {
       if (!sim.spendSp(1)) return
       sim.gainEnergy(u, 30)
-      gainPunchline(sim, mult(PID_evanescia, 'skill_a4', lv.skill))
+      gainPunchline(sim, mult(PID_evanescia, 'skill_a4', lv.skill), u)
       const enemies = sim.livingEnemiesOf(u)
       if (!enemies.length) return
       const t = manualTarget(sim, action, enemies[0])
@@ -1287,6 +1316,23 @@ function awOf(sim: SimApi): Unit | undefined {
   return sim.allies('ally').find(a => a.kitId === PID_aventurine_waveflair)
 }
 
+/** Faces of Elation ★ Three-Card Monte: while ascended, if Aeon ★ Aha is the only
+ *  Elation teammate, the solo-Elation branch of Revel in Raging Tides activates and is enhanced. */
+function awAscensionTrace(sim: SimApi, aw: Unit): boolean {
+  if (!elationAscended(sim)) return false
+  const others = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== aw.id && isElation(sim, a))
+  return others.length === 1 && others[0].kitId === 'aeon_aha'
+}
+
+function refreshAwAscension(sim: SimApi, aw: Unit): void {
+  const on = awAscensionTrace(sim, aw)
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a.dead) continue
+    sim.removeBuff(a, 'aw_tcm_spd')
+    if (on) sim.addBuff(a, { id: 'aw_tcm_spd', name: 'Faces of Elation ★ Three-Card Monte', mods: [{ stat: 'spdPct', value: 0.15 }], turns: Infinity })
+  }
+}
+
 /** Fervor upper limit: talent_a4 (30), E2 "Idle as the Turning Tide" raises it to 50. */
 function fervorCap(ctx: KitRuntime): number {
   return ((ctx.eidolon as number) ?? 0) >= 2 ? 50 : mult(PID_aventurine_waveflair, 'talent_a4', levelsOf(ctx).talent)
@@ -1309,7 +1355,7 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const lvl = lv.el_skill ?? lv.skill
-  const soloFua = r.awSoloA1 === true
+  const soloFua = r.awSoloA1 === true || awAscensionTrace(sim, u)
   const alsoTags: DmgType[] | undefined = soloFua ? ['fua'] : undefined
   const afterAttackType: DmgType | undefined = soloFua ? 'fua' : undefined
   r.awElUses = ((r.awElUses as number) ?? 0) + 1
@@ -1453,6 +1499,9 @@ energyMax: 130,
     // A2 "Sift Through Gilded Dreams": baseline CRIT DMG +48%.
     sim.addBuff(u, { id: 'aw_a2_self', name: 'Sift Through Gilded Dreams', mods: [{ stat: 'critDmg', value: 0.48 }], turns: Infinity })
   },
+  onElationAscension(sim, u) {
+    refreshAwAscension(sim, u)
+  },
 
   /** Aha Instant: uses the Elation Skill ("Cheers!", or the enhanced "All In!" when the Talent armed it). */
   onAhaInstant(sim, u, ctx) {
@@ -1467,8 +1516,9 @@ energyMax: 130,
     const r = rt_aventurine_waveflair(sim, aw)
     if (!sim.oncePerAttack('aventurine_waveflair:talent')) return
     const lv = levelsOf(r)
-    addFervor(sim, aw, r, mult(PID_aventurine_waveflair, 'talent_a7', lv.talent))
-    sim.gainPunchline(mult(PID_aventurine_waveflair, 'talent_a6', lv.talent), aw)
+    const trace = awAscensionTrace(sim, aw)
+    addFervor(sim, aw, r, mult(PID_aventurine_waveflair, 'talent_a7', lv.talent) + (trace ? 1 : 0))
+    sim.gainPunchline(mult(PID_aventurine_waveflair, 'talent_a6', lv.talent) + (trace ? 1 : 0), aw)
     // A2 "Sift Through Gilded Dreams": up to 6 triggers, reset when AW uses Skill.
     if (((r.awSift as number) ?? 0) < 6) {
       r.awSift = ((r.awSift as number) ?? 0) + 1
@@ -1477,7 +1527,7 @@ energyMax: 130,
       }
       addFervor(sim, aw, r, 2)
     }
-    if (r.awSoloA1 === true) {
+    if (r.awSoloA1 === true || trace) {
       sim.addCb(aw, 2)
       sim.gainPunchline(1, aw)
       const aha = sim.units().find(x => x.kind === 'aha')
@@ -1504,7 +1554,7 @@ energyMax: 130,
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
       sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'ult', lv.ult), toughDmg: 30, label: 'Grand Slam, Crest That High Tide' })
-      sim.gainPunchline(mult(PID_aventurine_waveflair, 'ult_a3', lv.ult))
+      sim.gainPunchline(mult(PID_aventurine_waveflair, 'ult_a3', lv.ult), u)
       addFervor(sim, u, ctx, mult(PID_aventurine_waveflair, 'ult_a2', lv.ult))
       sim.addBuff(u, { id: 'aw_ult_spd', name: 'Grand Slam: Crest That High Tide', mods: [{ stat: 'spdPct', value: mult(PID_aventurine_waveflair, 'ult_a4', lv.ult) }], turns: Math.round(mult(PID_aventurine_waveflair, 'ult_a5', lv.ult)) })
       if (sim.cbOf(u) > 0) {
@@ -1517,7 +1567,7 @@ energyMax: 130,
       if (!sim.spendSp(1)) return
       rt_aventurine_waveflair(sim, u).awSift = 0
       sim.gainEnergy(u, 30)
-      sim.gainPunchline(mult(PID_aventurine_waveflair, 'skill_a2', lv.skill))
+      sim.gainPunchline(mult(PID_aventurine_waveflair, 'skill_a2', lv.skill), u)
       sim.hitAoe(u, { type: 'skill', elem: 'Quantum', mult: mult(PID_aventurine_waveflair, 'skill', lv.skill), toughDmg: 30, label: 'Kill Shot, the Sands Boil' })
       addFervor(sim, u, ctx, mult(PID_aventurine_waveflair, 'skill_a3', lv.skill))
       if (sim.cbOf(u) > 0) {
@@ -1587,9 +1637,12 @@ function mmrOf(r: KitRuntime): number {
   return (r.swMmr as number) ?? 0
 }
 
-/** Hidden MMR cap: talent (max) + talent_a2 (overflow allowance) = 300. */
-function mmrCap(lv: ReturnType<typeof levelsOf>): number {
-  return mult(PID_silver_wolf_lv999, 'talent', lv.talent) + mult(PID_silver_wolf_lv999, 'talent_a2', lv.talent)
+/** Hidden MMR cap: talent (max 60) + overflow allowance (talent_a2 240; ascended 360,
+ *  E2-enhanced ascension 999 from Faces of Elation ★ Holographic Mirage). */
+function mmrCap(sim: SimApi, lv: ReturnType<typeof levelsOf>): number {
+  const asc = elationAscensionLevel(sim)
+  const overflow = asc === 0 ? mult(PID_silver_wolf_lv999, 'talent_a2', lv.talent) : asc === 2 ? 999 : 360
+  return mult(PID_silver_wolf_lv999, 'talent', lv.talent) + overflow
 }
 
 /** Hidden MMR -> CRIT Rate (talent_a4), spilling into CRIT DMG (talent_a6) past 100%. */
@@ -1609,7 +1662,7 @@ function addMmr(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   const r = rt_silver_wolf_lv999(sim, u)
   const lv = levelsOf(ctx)
   const before = mmrOf(r)
-  r.swMmr = Math.min(mmrCap(lv), before + n)
+  r.swMmr = Math.min(mmrCap(sim, lv), before + n)
   applyMmr(sim, u, r, lv)
   if (r.swGod) e2Payout(sim, u, ctx)
   sim.log(`${u.name} Hidden MMR ${before} -> ${mmrOf(r)}`)
@@ -1737,7 +1790,7 @@ function topLootBoxApply(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean):
     sim.log(`${u.name} Top Loot Box -> Kaboom Eggsplosion (+${mult(PID_silver_wolf_lv999, 'ult_a7', lv.ult)} SP)`)
   } else {
     const n = mult(PID_silver_wolf_lv999, 'ult_a6', lv.ult)
-    sim.gainPunchline(n)
+    sim.gainPunchline(n, u)
     sim.log(`${u.name} Top Loot Box -> Funky Munch Bean (+${n} Punchline)`)
   }
   return gift
@@ -1850,8 +1903,24 @@ export const silverWolfLv999Kit: KitDef = {
   },
 
   /** Talent: whenever Silver Wolf gains Punchline, she gains the same amount of Hidden MMR. */
-  onPunchlineGain(sim, u, amount, ctx) {
-    addMmr(sim, u, ctx, amount)
+  onPunchlineChange(sim, u, delta, _before, _after, ctx) {
+    if (delta > 0) addMmr(sim, u, ctx, delta)
+  },
+
+  /** Faces of Elation ★ Holographic Mirage: while ascended, every Party Trick (CB) gained
+   *  also grants 20% / 40% (Aeon ★ Aha E2) of that amount as Hidden MMR. */
+  onCbGain(sim, gainer, pts, ctx) {
+    if (gainer.kitId !== PID_silver_wolf_lv999) return
+    const asc = elationAscensionLevel(sim)
+    if (asc === 0 || pts <= 0) return
+    const rate = asc === 2 ? 0.4 : 0.2
+    addMmr(sim, gainer, ctx, pts * rate)
+  },
+
+  /** Faces of Elation ★ Holographic Mirage: while ascended, CRIT DMG +40%. */
+  onElationAscension(sim, u, active) {
+    sim.removeBuff(u, 'sw_holographic_cd')
+    if (active) sim.addBuff(u, { id: 'sw_holographic_cd', name: 'Faces of Elation ★ Holographic Mirage', mods: [{ stat: 'critDmg', value: 0.4 }], turns: Infinity })
   },
 
   /** E6 Absolute Weakness applies to enemies that enter combat (wave start). */
@@ -1904,7 +1973,7 @@ export const silverWolfLv999Kit: KitDef = {
     if (action.kind === 'skill') {
       if (!sim.spendSp(1)) return
       const p = mult(PID_silver_wolf_lv999, 'skill_a2', lv.skill)
-      sim.gainPunchline(p)
+      sim.gainPunchline(p, u)
       sim.hitAoe(u, { type: 'skill', elem: 'Imaginary', mult: mult(PID_silver_wolf_lv999, 'skill', lv.skill), toughDmg: 30, label: 'Trigger Happy' })
       cbBonus(sim, u, lv, enemies, 'Trigger Happy')
       return
@@ -2003,11 +2072,14 @@ export const silverWolfLv999Kit: KitDef = {
     sim.fireElationSkill(u, enhanced ? 'honkai_dmg_demo' : 'pro_gamer_move')
     if (enhanced) {
       const instances = mult(PID_silver_wolf_lv999, 'el_skill_en_a2', lvl)
-      const base = mult(PID_silver_wolf_lv999, 'el_skill_en', lvl) * ((((ctx.eidolon as number) ?? 0) >= 4) ? 5 : 1)
+      const base = mult(PID_silver_wolf_lv999, 'el_skill_en', lvl)
+      // E4 "I Came. I Saw. I One-Shot.": Honkai-DMG Demo additionally takes into account
+      // Punchline equal to the original amount × 5 (the multiplier is not ×5).
+      const e4P = ((ctx.eidolon as number) ?? 0) >= 4 ? sim.punchlinePool() * 5 : undefined
       for (let i = 0; i < instances; i++) {
         const pool2 = sim.livingEnemiesOf(u)
         if (!pool2.length) break
-        elationSkillHit(sim, u, sim.rngPick(pool2), base, 'Honkai-DMG Demo', 'Imaginary')
+        elationSkillHit(sim, u, sim.rngPick(pool2), base, 'Honkai-DMG Demo', 'Imaginary', true, e4P)
       }
       r.swLoot = 1
       sim.log(`${u.name} Honkai-DMG Demo (${instances} instances, Top Loot Box chance reset)`)
