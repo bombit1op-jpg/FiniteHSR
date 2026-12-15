@@ -1,6 +1,6 @@
 // Kits of the Remembrance path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, manualTarget, decideByPattern, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
+import { levelsOf, manualTarget, decideByPattern, mirrorOwnerCrit, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
 import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -384,21 +384,17 @@ export const aglaeaKit: KitDef = {
 
     // Talent: attacking the Seam-Stitched enemy → ONE Additional DMG per attack.
     // Reference hit definitions add a single additional hit to the ability, not one per hit.
-    const act = sim.attackNo()
-    if (isU && rt.aglStitchSeq !== act) {
-      rt.aglStitchSeq = act
+    if (isU && sim.oncePerAttack('aglaea:stitch')) {
       if (sim.hasBuff(target, 'gm_stitch'))
         sim.hit(u, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: mult('aglaea', 'talent', lv.talent), label: 'Seam Stitch' })
       // E1: Aglaea's attack on the stitched target → +20 Energy, once per attack.
       if (eid >= 1 && sim.hasBuff(target, 'gm_stitch')) { sim.gainEnergy(u, 20); sim.log('Aglaea E1: +20 Energy') }
       // E4: after Aglaea uses an attack, Garmentmaker gains one SPD-boost stack.
-      if (eid >= 4 && gm && rt.aglE4Seq !== act) {
-        rt.aglE4Seq = act
+      if (eid >= 4 && gm) {
         const stacks = Math.min(gmSpdMax(eid), ((rt.supStacks as number) ?? 0) + 1)
         setGmSpdStacks(sim, gm, u, ctx, stacks)
       }
-    } else if (isGm && rt.aglGmE1Seq !== act) {
-      rt.aglGmE1Seq = act
+    } else if (isGm && sim.oncePerAttack('aglaea:garmentmaker-stitch')) {
       // E1: Garmentmaker's own attack on the stitched target → +20 Energy, once per attack.
       if (eid >= 1 && sim.hasBuff(target, 'gm_stitch')) { sim.gainEnergy(u, 20); sim.log('Aglaea E1: +20 Energy') }
     }
@@ -1128,16 +1124,13 @@ function despawnWing(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime): void 
   // Wings is its own card: open it BEFORE the unit leaves the roster, so the payout card is
   // created first and the disappearance card sorts after it. The wing is off the roster while the
   // heal resolves, so Contained Dark Tide cannot convert that heal back into wing HP.
-  followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Wings Sweep the Ruins' })
-  try {
+  sim.runFollowUp({ source: nw.name, sourceId: nw.id, abilityName: 'Wings Sweep the Ruins' }, () => {
     sim.unregisterUnit(nw.id)
     clearMooncocoon(sim, owner)
     sim.fireMemospriteDisappear(owner)
     wingsSweep(sim, owner, ctx, nw)
     removeTerritory(sim, owner)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 /** One "Breath Scorches the Shadow" press. Returns true when the wing despawned (Wings Sweep fired).
@@ -1191,13 +1184,15 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
   // 1140702: every press is its own ability use — give it its own action card so the log shows
   // press by press instead of one blob of hits. The FIRST press reuses the summon-turn card
   // (renamed), so the turn does not open with an empty "Claw Splits the Veil" effect card.
-  if (firstPress) sim.logger.renameCurrentAction('Breath Scorches')
-  else followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' })
-  try {
+  const press = (): void => {
     for (const e of sim.livingEnemiesOf(owner))
       sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, owner, frac) * e1Mul(e, eid), scaleStat: 'hp', mult: 1, split: [...BREATH_SPLIT], label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
-  } finally {
-    if (!firstPress) sim.logger.endFollowUpAttack()
+  }
+  if (firstPress) {
+    sim.logger.renameCurrentAction('Breath Scorches')
+    press()
+  } else {
+    sim.runFollowUp({ source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' }, press)
   }
   if (payoutPress) {
     // Payout after the final damaging press.
@@ -1228,14 +1223,11 @@ export function clawSplitsVeil(sim: SimApi, nw: Unit, owner: Unit, lv: ReturnTyp
   sim.newAttack()
   const memSkill = lv.skill + (eid >= 5 ? 1 : 0) // Claw = Memosprite Skill; E5 +1
   const frac = mult('castorice', 'mem_claw', memSkill)
-  followUp(sim, { source: nw.name, sourceId: nw.id, abilityName: 'Claw Splits the Veil' })
-  try {
+  sim.runFollowUp({ source: nw.name, sourceId: nw.id, abilityName: 'Claw Splits the Veil' }, () => {
     for (const e of sim.livingEnemiesOf(owner))
       sim.hit(nw, e, { type: 'fua', elem: 'Quantum', flat: hpBase(sim, owner, frac) * e1Mul(e, eid), label: 'Claw Splits the Veil', toughDmg: CLAW_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
     sim.log(`Netherwing: Claw Splits the Veil (${Math.round(frac * 100)}% of Castorice MaxHP, all enemies, 30 Toughness)`)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 export const castoriceKit: KitDef = {
@@ -1750,7 +1742,6 @@ function doSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   // A2 "Kindle the Morn": extra memosprite CD by Remembrance count while Skill lasts
   a2Kindle(sim, u, ctx, turns)
   sim.gainEnergy(u, 30)
-  a1Ability(sim, u, ctx)
 }
 
 /** "Dream, Dissolving, as Dew": per Memoria — primary #1 of Evey Max HP, others #2.
@@ -1933,15 +1924,12 @@ export const evernightKit: KitDef = {
         sim.addBuff(e, { id: 'ev_dr_vuln', name: 'O Wakeful World, Goodnight DMG Taken+', mods: [{ stat: 'vulnAll', value: mult('evernight', 'ult_a4', lv.ult) }], turns: Infinity })
       sim.log(`${u.name} Ultimate: O Wakeful World, Goodnight (Darkest Riddle Charge ${rt.darkestRiddle})`)
       sim.announceState(u, 'Darkest Riddle', true)
-      a0Ability(sim, u, ctx)
-      a1Ability(sim, u, ctx)
       return
     }
 
     // Skill is free; skill_en behaves identically.
     if (action.kind === 'skill') {
       doSkill(sim, u, ctx)
-      a0Ability(sim, u, ctx)
       return
     }
 
@@ -1951,8 +1939,14 @@ export const evernightKit: KitDef = {
     const t = manualTarget(sim, action, lowestHp_evernight(sim, u)!)
     sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('evernight', 'basic', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'Time Thence Blurs' })
     rt.everLastTarget = t.id
-    a0Ability(sim, u, ctx)
-    a1Ability(sim, u, ctx)
+  },
+
+  // A0 "Dark the Night, Still the Moon" + A1 "Rouse the Flame, Lull the Light": after EVERY
+  // Evernight ability, resolved once by the engine post-ability hook instead of per perform branch.
+  onAfterAbility(sim, actor, _action, ctx) {
+    if (actor.kind !== 'char' || actor.kitId !== 'evernight') return
+    a0Ability(sim, actor, ctx)
+    a1Ability(sim, actor, ctx)
   },
 
   // Evey's own turn on the timeline → auto attack (Whirling Rain or Dream Dissolving).
@@ -2960,8 +2954,7 @@ function grantFeverImmunity(sim: SimApi, u: Unit, birds: Unit | undefined): void
 
 function startFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   // Talent note: entering Fever triggers a Follow-Up Action of Robin (a triggered action, not a FUA).
-  followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Wings Heed No Borders' })
-  try {
+  sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Wings Heed No Borders' }, () => {
   const rt = sim.rt(u)
   rt.fever = true
   // E4: +12 Vibes on entering Fever (Vibes now >= 3 members, so no re-trigger loop)
@@ -2989,9 +2982,7 @@ function startFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     sim.log(`E6 A Song Yet Unnamed: ${u.name} regenerates a fixed 140 Energy`)
     maybeStoreUlt(sim, u, ctx)
   }
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 /** E6: while in Fever the Ult can be stored (up to 2) — the energy is banked, then released on exit. */
@@ -3098,8 +3089,7 @@ function addVibes(sim: SimApi, u: Unit, ctx: KitRuntime, n: number, byAlly?: Uni
   if (before >= cap) return
   let amt = n
   // E2: the FIRST ability-caused Vibes gain of any turn by an ALLY target (not Robin's own Skill) → +2
-  if (byAlly && ((ctx.eidolon as number) ?? 0) >= 2 && (rt.e2Turn as number) !== sim.battleTurn) {
-    rt.e2Turn = sim.battleTurn
+  if (byAlly && ((ctx.eidolon as number) ?? 0) >= 2 && sim.oncePerTurn('robin_summeretto:e2-vibes')) {
     amt += 2
   }
   const after = Math.min(cap, before + amt)
@@ -3109,8 +3099,7 @@ function addVibes(sim: SimApi, u: Unit, ctx: KitRuntime, n: number, byAlly?: Uni
   else sim.log(`${reason}: ${u.name} gains ${amt} Vibes (${before} → ${after})`)
 
   // Trace "Improvised Blues": first Vibes of any turn consumes 1 Groove → fixed 3 Energy
-  if ((rt.grooveTurn as number) !== sim.battleTurn) {
-    rt.grooveTurn = sim.battleTurn
+  if (sim.oncePerTurn('robin_summeretto:improvised-blues')) {
     const g = (rt.groove as number) ?? 0
     if (g > 0) {
       rt.groove = g - 1
@@ -3175,13 +3164,9 @@ function summonBirds(sim: SimApi, u: Unit, ctx: KitRuntime): Unit {
 }
 
 /** heal/shield providers that already paid their "first time in any target's turn" Vibes */
-function firstHealThisTurn(sim: SimApi, rt: KitRuntime, src: Unit | undefined): boolean {
+function firstHealThisTurn(sim: SimApi, src: Unit | undefined): boolean {
   if (!src) return false
-  const seen = (rt.healTurns ?? {}) as Record<string, number>
-  if (seen[src.id] === sim.battleTurn) return false
-  seen[src.id] = sim.battleTurn
-  rt.healTurns = seen
-  return true
+  return sim.oncePerTurn(`robin_summeretto:heal:${src.id}`)
 }
 
 export const robinSummerettoKit: KitDef = {
@@ -3365,7 +3350,7 @@ export const robinSummerettoKit: KitDef = {
     emitGroove(sim, u, gBefore, g)
     sim.log(`Improvised Blues: ${u.name} gains ${g - gBefore} Groove (${g}/12)`)
     // Talent: heal for the first time in any target's turn → +1 Vibes
-    if (firstHealThisTurn(sim, rt, src)) addVibes(sim, u, ctx, 1, src)
+    if (firstHealThisTurn(sim, src)) addVibes(sim, u, ctx, 1, src)
   },
 
   onAllyShield(sim, target, _amount, ctx, src) {
@@ -3380,7 +3365,7 @@ export const robinSummerettoKit: KitDef = {
     rt.groove = g
     emitGroove(sim, u, gBefore, g)
     sim.log(`Improvised Blues: ${u.name} gains ${g - gBefore} Groove (${g}/12)`)
-    if (firstHealThisTurn(sim, rt, src)) addVibes(sim, u, ctx, 1, src)
+    if (firstHealThisTurn(sim, src)) addVibes(sim, u, ctx, 1, src)
   },
 
   onUnitDeath(sim, u) {

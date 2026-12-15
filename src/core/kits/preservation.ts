@@ -1,7 +1,7 @@
 // Kits of the Preservation path, merged from the former per-character modules (6 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import type { DoT, Mod } from '../effects/Buff'
-import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
+import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
 import { isFieldUnit, type Unit, type AbilityLevels, type StatKey } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
@@ -160,15 +160,12 @@ export const march7thKit: KitDef = {
     const flat = eid >= 4 ? eff(march).def * 0.3 : 0
     sim.gainEnergy(march, 10)
     sim.log(`March Talent: Girl Power (counter +10 Energy)`)
-    followUp(sim, { source: march.name, sourceId: march.id, abilityName: 'Girl Power (Counter)' })
-    try {
+    sim.runFollowUp({ source: march.name, sourceId: march.id, abilityName: 'Girl Power (Counter)' }, () => {
       sim.hit(march, attacker, {
         type: 'fua', mult: mult('march7th', 'talent', lv.talent), flat,
         toughDmg: 10, label: 'Girl Power (Counter)',
       })
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   },
 
   // Ultimate: Frozen enemies take Ice Additional DMG at the start of each turn
@@ -224,7 +221,7 @@ function fxApplyKnowledge(sim: SimApi, u: Unit, ctx: KitRuntime, turns: number):
     const mods: Mod[] = [{ stat: 'critRate', value: kCrit }, { stat: 'hpFlat', value: kHp }]
     if (eid >= 1) mods.push({ stat: 'critDmg', value: 0.3 })
     sim.addBuff(a, { id: 'fx_knowledge', name: 'Knowledge of Preserving', mods, turns, sourceId: u.id, tickOnSource: true, payload: kHp })
-    if (fresh) a.hp += kHp
+    if (fresh) sim.hpChange(a, kHp, 'heal', { ceil: eff(a).hp })
     eff(a)
   }
   sim.log(`Fu Xuan: Knowledge of Preserving (MaxHP+${kHp}, CRIT rate +${kCrit})`)
@@ -804,9 +801,7 @@ export const danhengpermanKit: KitDef = {
     const rt = sim.rt(u)
     if (attacker.id !== (rt.dhBondmate as string)) return
     // "When the Bondmate uses an attack" — once per attack, not once per hit.
-    const seq = sim.attackNo()
-    if (rt.dhBondSeq === seq) return
-    rt.dhBondSeq = seq
+    if (!sim.oncePerAttack('danhengperman:bondmate')) return
     sim.gainEnergy(u, 6)
     const d = dragon(sim, u)
     if (d) sim.advance(d, 0.15)
@@ -901,14 +896,11 @@ function addBlindBet(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   }
   rt.blindBet -= BLIND_BET_THRESHOLD
   const hits = mult('aventurine', 'talent_a2', lv.talent) + (eid >= 4 ? 3 : 0)
-  followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Roulette Shark FUA' })
-  try {
+  sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Roulette Shark FUA' }, () => {
     sim.hitRandom(u, hits, { type: 'fua', elem: 'Imaginary', scaleStat: 'def', mult: mult('aventurine', 'talent_a3', lv.talent), toughDmg: 10 / 3, label: "Roulette Shark FUA" })
     sim.log(`Aventurine: Blind Bet ${BLIND_BET_THRESHOLD} → FUA ×${hits}`)
     bingoShield(sim, u, ctx)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 export const aventurineKit: KitDef = {
@@ -979,10 +971,8 @@ export const aventurineKit: KitDef = {
     const av = findAv(sim)
     if (!av || attacker.id === av.id) return
     if (!sim.hasBuff(attacker, 'fort_wager')) return
-    const rt = ctx as { bingoSeq?: number; bingoCount?: number }
-    const seq = sim.attackNo()
-    if (rt.bingoSeq === seq) return
-    rt.bingoSeq = seq
+    const rt = ctx as { bingoCount?: number }
+    if (!sim.oncePerAttack('aventurine:bingo')) return
     if ((rt.bingoCount ?? 0) >= BINGO_MAX) return
     rt.bingoCount = (rt.bingoCount ?? 0) + 1
     addBlindBet(sim, av, ctx, 1)

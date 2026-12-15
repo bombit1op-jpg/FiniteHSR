@@ -57,7 +57,7 @@ export default (): Case[] => {
     cases.push(t.eq('C89.STAT.005 A2 teammate attack adds +1 talent Fervor and +2 A2 Fervor', sim.rt(aw).awFervor, 3))
     // A2 "can trigger up to 6 times": repeated teammate attacks stack the same team CRIT DMG.
     for (let i = 0; i < 2; i++) {
-      sim.rt(aw).awLastSeq = -1
+      sim.attackSeq = sim.attackSeq + 1
       kit.onAfterAttack!(sim, ally, boss, 'basic', sim.rt(aw), 100, 10, 'basic')
     }
     const a2Team = hasBuff(aw, 'aw_a2_team')

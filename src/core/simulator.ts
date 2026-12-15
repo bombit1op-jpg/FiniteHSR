@@ -133,6 +133,30 @@ export class Simulator implements SimApi {
     this.onceFallback.set(key, scope)
     return true
   }
+  private onceAttack = new Map<string, number>()
+  /** One-shot gate per attack sequence (`attackNo()`), shared across all hits/targets of one attack. */
+  oncePerAttack(key: string): boolean {
+    const scope = this.attackNo()
+    if (this.onceAttack.get(key) === scope) return false
+    this.onceAttack.set(key, scope)
+    return true
+  }
+  private onceActivation = new Map<string, string>()
+  /** One-shot gate per activation (`attackAct()`), stable across a damage-type retype. */
+  oncePerActivation(key: string): boolean {
+    const scope = this.attackAct()
+    if (this.onceActivation.get(key) === scope) return false
+    this.onceActivation.set(key, scope)
+    return true
+  }
+  private onceTurn = new Map<string, number>()
+  /** One-shot gate per global battle turn (`battleTurn`). */
+  oncePerTurn(key: string): boolean {
+    const scope = this.battleTurn
+    if (this.onceTurn.get(key) === scope) return false
+    this.onceTurn.set(key, scope)
+    return true
+  }
   /** Open a follow-up attack action, run `fn`, and always close it. */
   runFollowUp(opts: Parameters<BattleLogger['startFollowUpAttack']>[1], fn: () => void): void {
     this.logger.startFollowUpAttack(this.logger.getActionContext()?.combatActionId, opts)
@@ -555,6 +579,11 @@ cfg: SimConfig
       if (src && src.side === 'ally') this.fireDebuffInflict(src, target)
     }
     return applied
+  }
+  removeDots(u: Unit, predicate: (dot: DoT) => boolean): number {
+    const before = u.dots.length
+    u.dots = u.dots.filter(d => !predicate(d))
+    return before - u.dots.length
   }
   private fireDebuffInflict(source: Unit, target: Unit): void {
     for (const u of this.roster) {
@@ -1056,24 +1085,23 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     if (!kit) return
     const ctx = this.rt(u)
     const prevCopy = ctx.coupCopyAction === true
-    const parentActionId = this.logger.getActionContext()?.combatActionId
     const copiedName = action.abilityName ?? abilityDisplayName(u.kitId!, action.kind) ?? label
-    this.logger.startFollowUpAttack(parentActionId, {
+    this.runFollowUp({
       source: u.name,
       sourceId: u.id,
       abilityName: copiedName,
       category: 'coupDeMain',
       provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name },
+    }, () => {
+      ctx.coupCopyAction = true
+      try {
+        this.newAttack()
+        this.performAbility(kit, u, action, ctx)
+        if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
+      } finally {
+        ctx.coupCopyAction = prevCopy
+      }
     })
-    ctx.coupCopyAction = true
-    try {
-      this.newAttack()
-      this.performAbility(kit, u, action, ctx)
-      if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
-    } finally {
-      ctx.coupCopyAction = prevCopy
-      this.logger.endFollowUpAttack()
-    }
     if (!u.dead) this.fireAllyMemospriteAct(u)
   }
 

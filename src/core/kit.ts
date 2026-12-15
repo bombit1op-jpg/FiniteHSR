@@ -87,6 +87,14 @@ export interface SimApi {
   /** Unified "once per ability use" gate: true only on the first call for `key` inside the same
    *  ability action. Replaces ad-hoc attackAct()/attackNo()/combatActionId counters across kits. */
   oncePerAction(key: string): boolean
+  /** Unified "once per attack" gate (one attack sequence = one `attackNo()`), for per-hit hooks
+   *  that must fire once across all hits/targets of the same attack. */
+  oncePerAttack(key: string): boolean
+  /** Unified "once per activation" gate (`attackAct()` = attacker + AV; survives a mid-chain
+   *  damage-type retype skill→FUA that mints a new attack sequence). */
+  oncePerActivation(key: string): boolean
+  /** Unified "once per turn" gate scoped by the global battle turn counter (`battleTurn`). */
+  oncePerTurn(key: string): boolean
   /** Open a follow-up attack action, run `fn`, and always close it. The single safe wrapper for
    *  the `followUp` + try/finally + endFollowUpAttack pattern kits used to hand-roll. */
   runFollowUp(opts: Parameters<BattleLogger['startFollowUpAttack']>[1], fn: () => void): void
@@ -157,6 +165,9 @@ export interface SimApi {
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED). Kits MUST NOT push into
    *  `unit.dots` directly — that leaves the events unemitted and the log blind until first tick. */
   applyDot(target: Unit, dot: DoT & { sourceUnit?: Unit }): DoT & { sourceUnit?: Unit }
+  /** Remove matching DoTs through the owned roster field (returns removed count). Kits must not
+   *  mutate `unit.dots` directly. */
+  removeDots(u: Unit, predicate: (dot: DoT) => boolean): number
   removeBuff(u: Unit, id: string): void
   hasBuff(u: Unit, id: string): boolean
   /** decrement a unit's timed buffs by `by`, firing onBuffExpire for each that ends; returns the count
@@ -396,15 +407,6 @@ export function payUlt(u: Unit): boolean {
   if (u.energy < u.maxEnergy) return false
   u.energy = 0
   return true
-}
-
-/**
- * Open a follow-up attack in the owning action's combat context. Call sites keep their own
- * try/finally around the hits; this owns the rule that a follow-up is always parented to the
- * action that triggered it.
- */
-export function followUp(sim: SimApi, opts: Parameters<BattleLogger['startFollowUpAttack']>[1]): void {
-  sim.logger.startFollowUpAttack(sim.logger.getActionContext()?.combatActionId, opts)
 }
 
 /**

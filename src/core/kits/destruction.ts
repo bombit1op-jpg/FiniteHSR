@@ -1,6 +1,6 @@
 // Kits of the Destruction path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, followUp, type Action, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, type Action, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
 import type { AbilityLevels, DmgType, Unit } from '../entities/Unit'
 import type { DoT, Mod } from '../effects/Buff'
 import { lowestHpEnemy } from './hunt'
@@ -342,16 +342,13 @@ function triggerFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   // A6: FUA DMG +20%; E6: FUA DMG +50% of Max HP
   let m = mult('blade', 'talent', lv.talent) * 1.2
   if (eid >= 6) m += 0.5
-  followUp(sim, { source: u.name, sourceId: u.id, abilityName: "Shuhu's Gift" })
-  try {
+  sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: "Shuhu's Gift" }, () => {
     sim.hitAoe(u, { type: 'fua', scaleStat: 'hp', mult: m, toughDmg: 20, label: "Shuhu's Gift (FUA)", split: [0.33, 0.33, 0.34] })
     // restores 25% Max HP (canon talent #3); A2 converts 25% of healed into the tally via onAllyHeal
     sim.heal(u, Math.round(u.maxHp * 0.25), u)
     sim.gainEnergy(u, 25)
     sim.log(`${u.name} Talent FUA + self-heal (energy +25)`)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 export const bladeKit: KitDef = {
@@ -556,10 +553,9 @@ export function flushDhilEx(sim: SimApi, u: Unit, overkillTargets?: Unit[]): voi
     const targets = living.length ? living : (overkillTargets ?? []).filter(e => e.side === 'enemy')
     if (!targets.length) continue
     const overkill = living.length === 0
-    followUp(sim, {
+    sim.runFollowUp({
       source: u.name, sourceId: u.id, abilityName: 'Moonset Stills the Deep',
-    })
-    try {
+    }, () => {
       sim.addBuff(u, {
         id: 'dhl_ex_dmg', name: 'Moonset Stills the Deep',
         mods: [{ stat: 'dmgAll', value: DHL_EX_BOOST }], turns: DHL_EX_TURNS,
@@ -574,9 +570,7 @@ export function flushDhilEx(sim: SimApi, u: Unit, overkillTargets?: Unit[]): voi
       }
       ctx.squama = Math.min(dhlSquamaCap(ctx), ((ctx.squama as number) ?? 0) + 1)
       sim.log(`${u.name} EX: Moonset Stills the Deep (Squama ${ctx.squama}/${dhlSquamaCap(ctx)})`)
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   }
 }
 
@@ -1425,10 +1419,8 @@ function pyric(sim: SimApi, target: Unit, ctx: KitRuntime, byTeammate: boolean):
 }
 
 /** Bide in Flames: once per turn when a teammate heals or shields Phainon. */
-function bideInFlames(sim: SimApi, target: Unit, ctx: KitRuntime): void {
-  const rt = gains(sim, target)
-  if (rt.bideTurn === sim.battleTurn) return
-  rt.bideTurn = sim.battleTurn
+function bideInFlames(sim: SimApi, target: Unit, _ctx: KitRuntime): void {
+  if (!sim.oncePerTurn('phainon:bide')) return
   sim.addBuff(target, { id: 'ph_a2', name: 'Bide in Flames', mods: [{ stat: 'dmgAll', value: 0.45 }], turns: 4 })
 }
 
@@ -1548,9 +1540,7 @@ export const phainonKit: KitDef = {
     if (!owner) return
     const rt = gains(sim, owner)
     if (rt.eternalIgnition !== true) return
-    const seq = sim.attackNo()
-    if (rt.eiSeq === seq) return
-    rt.eiSeq = seq
+    if (!sim.oncePerAttack('khaslana:eternal-ignition')) return
     for (let i = 0; i < 5; i++) {
       const pool = sim.livingEnemiesOf(owner)
       if (!pool.length) break
@@ -1763,8 +1753,7 @@ function fireCounter(sim: SimApi, clara: Unit, attacker: Unit, enhanced: boolean
   // Ult #2: the enhanced Counter's DMG multiplier "increases by #2%" → multiplicative on the
   // normal (Revenge-boosted) Counter, not an additive flat term.
   const m = enhanced ? base * (1 + mult('clara', 'ult_a2', lv.ult)) : base
-  followUp(sim, { source: clara.name, sourceId: clara.id, abilityName: enhanced ? 'Svarog Counter (Enhanced)' : 'Svarog Counter' })
-  try {
+  sim.runFollowUp({ source: clara.name, sourceId: clara.id, abilityName: enhanced ? 'Svarog Counter (Enhanced)' : 'Svarog Counter' }, () => {
     if (enhanced) {
       // Enhanced Counter: enemies adjacent to the primary take 50% of the primary DMG
       sim.hitBlast(clara, attacker,
@@ -1778,9 +1767,7 @@ function fireCounter(sim: SimApi, clara: Unit, attacker: Unit, enhanced: boolean
     // Because We're Family talent sp_base 5 → Counter regenerates energy (herta/kafka pattern)
     sim.gainEnergy(clara, 5)
     sim.log(`Svarog Counter → ${attacker.name}${enhanced ? ' (Enhanced)' : ''} (energy +5)`)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 export const claraKit: KitDef = {
@@ -1817,8 +1804,7 @@ export const claraKit: KitDef = {
     const claraTarget = target.kitId === 'clara'
     // One Counter per enemy attack, even when an AoE hits several allies. The follow-up that
     // resolves the Counter mints its own attack identity, so use the enclosing action id.
-    const actionId = sim.logger.getActionContext()?.combatActionId
-    const key = actionId ?? `${attacker.id}:${sim.turnCount.get(attacker.id) ?? 0}`
+    const key = sim.actionKey()
     const alreadyCountered = ctx.claraCounterSeq === key
 
     // E4 Family's Warmth: after Clara is hit, DMG taken -30% until her next turn
@@ -2021,9 +2007,7 @@ export const hookKit: KitDef = {
     if (attacker.kitId !== 'hook' || attacker.side !== 'ally') return
     if (dmgType === 'fua' || dmgType === 'dot' || dmgType === 'break' || dmgType === 'add') return
     if (target.dead || target.side !== 'enemy' || !isBurned(target)) return
-    const seq = sim.attackNo()
-    if (ctx.hookTalentSeq === seq) return
-    ctx.hookTalentSeq = seq
+    if (!sim.oncePerAttack('hook:talent')) return
     const hook = attacker
     const lv = levelsOf(ctx)
     const e = eid(ctx)
@@ -2070,15 +2054,12 @@ function fireFua(sim: SimApi, xueyi: Unit, ctx: KitRuntime): void {
   const eid = xueyiEid(ctx)
   let m = mult('xueyi', 'talent', lv.talent)
   if (eid >= 1) m *= 1.4 // E1 Dvesha: +40% FUA DMG
-  followUp(sim, { source: xueyi.name, sourceId: xueyi.id, abilityName: 'Karmic Perpetuation' })
-  try {
+  sim.runFollowUp({ source: xueyi.name, sourceId: xueyi.id, abilityName: 'Karmic Perpetuation' }, () => {
     sim.hitRandom(xueyi, FUA_HITS, { type: 'fua', mult: m, elem: 'Quantum', toughDmg: FUA_TOUGH, pierceRatio: eid >= 2 ? 1 : undefined, label: 'Karmic Perpetuation FUA' })
     sim.gainEnergy(xueyi, FUA_HITS * FUA_ENERGY)
     if (eid >= 2) sim.heal(xueyi, Math.floor(xueyi.maxHp * 0.05), xueyi) // E2: heal 5% MaxHP
     sim.log('Xueyi Karma full → Follow-Up ATK (3 bounces)')
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 /** gain karma; consume-all + FUA when it maxes, A3 tally returns right after */
@@ -3196,17 +3177,14 @@ export const gilgameshKit: KitDef = {
     // Joint Follow-Up ATK, resets the attack tally").
     if (dmgType === 'fua') return
     // "When Gilgamesh or Saber attacks, the attack tally increases by 1" — per attack, not per hit.
-    const act = sim.attackAct()
-    if (ctx.tallyAct === act) return
-    ctx.tallyAct = act
+    if (!sim.oncePerActivation('gilgamesh:attack-tally')) return
     const lv = levelsOf(ctx)
     ctx.tally = ((ctx.tally as number) ?? 0) + 1
     const thresh = mult('gilgamesh', 'talent2_a5', lv.talent)
     if ((ctx.tally as number) < thresh) return
     ctx.tally = 0
     const saber = unitOfKit(sim, 'saber')
-    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Joint FUA' })
-    try {
+    sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Joint FUA' }, () => {
       for (const e of [...sim.livingEnemiesOf(u)]) {
         // canon notes: Saber attacks first, then Gilgamesh
         if (saber) sim.hit(saber, e, { type: 'fua', mult: mult('gilgamesh', 'talent2_a2', lv.talent), elem: 'Wind', toughDmg: 10, label: 'Joint FUA (Saber)' })
@@ -3220,9 +3198,7 @@ export const gilgameshKit: KitDef = {
         saberRt.gilNextUltMul = mult('gilgamesh', 'talent2_a6', lv.talent)
       }
       sim.log(`${u.name} Joint FUA triggered (tally reset)`)
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   },
 }
 
@@ -3300,10 +3276,7 @@ const TID = 'trailblazer_destruction'
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
     if (attacker.kitId !== TID || target.side !== 'enemy' || target.dead) return
     if (((ctx.eidolon as number) ?? 0) < 2 || !target.weaknesses.includes('Physical')) return
-    const rt = sim.rt(attacker)
-    const seq = sim.attackNo()
-    if (rt.tbDestE2Seq === seq) return
-    rt.tbDestE2Seq = seq
+    if (!sim.oncePerAttack('trailblazer_destruction:e2')) return
     sim.heal(attacker, Math.round(eff(attacker).atk * 0.05), attacker)
   },
 
@@ -3334,9 +3307,7 @@ const TID = 'trailblazer_destruction'
       })
     }
     // E1: when enemies defeated due to Ultimate, +10 extra Energy, once per attack
-    const rt = sim.rt(killer)
-    if (eid >= 1 && rt.tbDestLastAction === 'ult' && rt.tbDestE1Seq !== sim.attackNo()) {
-      rt.tbDestE1Seq = sim.attackNo()
+    if (eid >= 1 && sim.rt(killer).tbDestLastAction === 'ult' && sim.oncePerAttack('trailblazer_destruction:e1')) {
       sim.gainEnergy(killer, 10)
     }
   },

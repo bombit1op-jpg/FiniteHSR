@@ -1,6 +1,6 @@
 // Aeon ★ Aha — Elation / Quantum. Wishpower Ultimate gauge, "Emanator of Elation" ally state,
 // Aha Instant Elation Skill, Elation Debt and the Faces of Elation state.
-import { levelsOf, manualTarget, followUp, unitOfKit, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { levelsOf, manualTarget, unitOfKit, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import { eff } from '../combat/StatResolver'
 import type { Unit } from '../entities/Unit'
 import { mult, PROG } from '../progression'
@@ -179,8 +179,7 @@ export const aeonAhaKit: KitDef = {
         sim.addBuff(target, { id: EMANATOR, name: 'Emanator of Elation', sourceId: u.id, turns: Infinity, mods: [{ stat: 'elation', value: mult(PID, 'skill', lv.skill) }] })
         sim.log(`This Emanator Was Certified by Aha™: ${target.name} is the Emanator of Elation (+${(mult(PID, 'skill', lv.skill) * 100).toFixed(0)}% Elation)`)
       }
-      followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'This Emanator Was Certified by Aha™' })
-      try {
+      sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'This Emanator Was Certified by Aha™' }, () => {
         for (const e of sim.livingEnemiesOf(u)) elationSkillHit(sim, u, e, mult(PID, 'skill_a2', lv.skill), 'This Emanator Was Certified by Aha™', 'Quantum', true, elationPool(sim, u, eid))
         // Bonus "A Prank on Aeons": additionally 20% Elation DMG of the Emanator's Type and +1 SP.
         const eman = emanatorTarget(sim, u)
@@ -188,9 +187,7 @@ export const aeonAhaKit: KitDef = {
           for (const e of sim.livingEnemiesOf(u)) elationHit(sim, u, e, 0.2, 'A Prank on Aeons', eman.elem, true, elationPool(sim, u, eid), true, false, true)
           sim.gainSp(1)
         }
-      } finally {
-        sim.logger.endFollowUpAttack()
-      }
+      })
       onOwnAbility(sim, u, ctx)
       return
     }

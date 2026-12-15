@@ -39,7 +39,7 @@ export default (): Case[] => {
   // Zone expired: the same Basic grants nothing. Reset the per-attack gate to model a new turn.
   rt.ygZone = 0
   for (const a of sim.allies('ally')) sim.removeBuff(a, 'yg_zone')
-  rt.ygSeq = -1
+  sim.newAttack()
   const pool1 = sim.punchlinePool()
   sim.hit(yg, foes[0], { type: 'basic', elem: 'Physical', mult: 1, toughDmg: 0, label: 'Yao basic (no zone)' })
   const noZone = sim.punchlinePool() - pool1
@@ -64,8 +64,8 @@ export default (): Case[] => {
   // "If this attack consumes Skill Points, additionally triggers Great Boon 1 time."
   const boonRun = (spend: boolean, kind: 'basic' | 'skill'): number => {
     sim.addCb(yg, 20)
-    rt.ygBoonSeq = -1
     rt.ygBoonBusy = false
+    sim.newAttack()
     const markRun = sim.logger.events.length
     sim.logger.turnStart(ally.name, kind, {}, ally.id)
     try {

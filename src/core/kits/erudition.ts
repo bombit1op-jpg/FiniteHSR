@@ -1,6 +1,6 @@
 // Kits of the Erudition path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem } from '../entities/Unit'
 import { lowestHpEnemy } from './hunt'
 import { mult, PROG } from '../progression'
@@ -242,15 +242,12 @@ function syncBenchmark(sim: SimApi, t: Unit): void {
 function victoryRush(sim: SimApi, himeko: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   if (eid >= 1) sim.addBuff(himeko, { id: 'himeko_e1', name: 'Childhood', mods: [{ stat: 'spdPct', value: 0.20 }], turns: 2 })
-  followUp(sim, { source: himeko.name, sourceId: himeko.id, abilityName: 'Victory Rush' })
-  try {
+  sim.runFollowUp({ source: himeko.name, sourceId: himeko.id, abilityName: 'Victory Rush' }, () => {
     for (const e of [...sim.livingEnemiesOf(himeko)]) {
       uiWrap(sim, himeko, e, eid, () => sim.hit(himeko, e, { type: 'fua', mult: mult('himeko', 'talent', levelsOf(ctx).talent), toughDmg: 15, label: 'Victory Rush', split: [0.2, 0.2, 0.2, 0.4] }))
       applyBurn(sim, himeko, e)
     }
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 export const himekoKit: KitDef = {
@@ -479,16 +476,15 @@ export const hertaKit: KitDef = {
     const hpBefore = appliedDmg === undefined ? Number.POSITIVE_INFINITY : target.hp + appliedDmg
     if (hpBefore / target.maxHp <= 0.5) return
     if ((ctx.herta_firing as boolean)) return
-    if (ctx.herta_fuaSeq === sim.attackNo()) return
-    ctx.herta_fuaSeq = sim.attackNo()
+    if (!sim.oncePerAttack('herta:talent')) return
     const herta = unitOfKit(sim, 'herta')
     if (herta) {
       ctx.herta_firing = true
-      followUp(sim, { source: herta.name, sourceId: herta.id, abilityName: "Fine, I'll Do It Myself!" })
       try {
-        fireTalent(sim, herta, ctx)
+        sim.runFollowUp({ source: herta.name, sourceId: herta.id, abilityName: "Fine, I'll Do It Myself!" }, () => {
+          fireTalent(sim, herta, ctx)
+        })
       } finally {
-        sim.logger.endFollowUpAttack()
         ctx.herta_firing = false
       }
     }
@@ -626,8 +622,7 @@ export const servalKit: KitDef = {
     // enemies still take the Additional DMG.
     if (target.side !== 'enemy') return
     // Talent "Galvanic Chords": once per attack (dedup across multi-target hits), hits ALL Shocked enemies
-    if (sim.attackNo() === (ctx.servalTalentSeq as number)) return
-    ctx.servalTalentSeq = sim.attackNo()
+    if (!sim.oncePerAttack('serval:talent')) return
     const lv = levelsOf(ctx)
     const base = mult('serval', 'talent', lv.talent)
     if (eid_serval(ctx) >= 2) {
@@ -1697,8 +1692,7 @@ export const the_hertaKit: KitDef = {
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     const herta = theHerta(sim)
     if (!herta || target.side !== 'enemy' || attacker.side !== 'ally') return
-    if (ctx.lastSeq === sim.attackNo()) return
-    ctx.lastSeq = sim.attackNo()
+    if (!sim.oncePerAttack('the_herta:aloofly')) return
     const rt = sim.rt(herta)
     const msg = (rt.thMsg as boolean) ?? false
     addInterpretation(sim, herta, target, 1)
@@ -2200,25 +2194,20 @@ export const rinKit: KitDef = {
     const rin = findRin(sim)
     if (!rin || rin === attacker) return
     if (ctx.freeform) return
-    const seq = sim.attackNo()
-    if (ctx.freeformSeq === seq) return
     const lv = levelsOf(ctx)
     const archerCtx = sim.rt(attacker)
     const ccUses = (archerCtx.ccUses as number) ?? 0
     if (sim.sp() > mult('rin', 'talent2_a3', lv.talent) && ccUses < 5) return
+    if (!sim.oncePerAttack('rin:freeform')) return
     ctx.freeform = true
-    ctx.freeformSeq = seq
     const enemies = [...sim.livingEnemiesOf(rin)]
     if (!enemies.length) return
-    followUp(sim, { source: rin.name, sourceId: rin.id, abilityName: 'Freeform' })
-    try {
+    sim.runFollowUp({ source: rin.name, sourceId: rin.id, abilityName: 'Freeform' }, () => {
       for (const x of enemies) sim.hit(attacker, x, { type: 'fua', mult: mult('rin', 'talent2_a4', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Archer)', split: [0.25, 0.25, 0.25, 0.25] })
       for (const x of [...sim.livingEnemiesOf(rin)]) sim.hit(rin, x, { type: 'fua', mult: mult('rin', 'talent2', lv.talent), elem: 'Quantum', toughDmg: 10, label: 'Freeform (Rin)', split: [0.2, 0.2, 0.2, 0.2, 0.2] })
       sim.gainSp(Math.round(mult('rin', 'talent2_a2', lv.talent)))
       sim.log(`${rin.name} & Archer Freeform Tohsaka Style Joint FUA (+${Math.round(mult('rin', 'talent2_a2', lv.talent))} SP)`)
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   },
 }
 

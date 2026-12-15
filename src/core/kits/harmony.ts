@@ -1,6 +1,6 @@
 // Kits of the Harmony path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { lowestHpEnemy } from './hunt'
@@ -71,12 +71,9 @@ export const bronyaKit: KitDef = {
     rt.e4Used = true
     const lv = levelsOf(ctx)
     sim.log('E4 Take by Surprise')
-    followUp(sim, { source: bronya.name, sourceId: bronya.id, abilityName: 'Take by Surprise (FUA)' })
-    try {
+    sim.runFollowUp({ source: bronya.name, sourceId: bronya.id, abilityName: 'Take by Surprise (FUA)' }, () => {
       sim.hit(bronya, target, { type: 'fua', mult: mult('bronya', 'basic', lv.basic) * 0.80, toughDmg: 10, label: 'Take by Surprise (FUA)' })
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   },
   perform(sim, u, action, ctx) {
     const lv = levelsOf(ctx)
@@ -821,18 +818,14 @@ export const tingyunKit: KitDef = {
     if (!ben) return
     const lv = levelsOf(ctx)
 
-    // Both add-ons fire "1 time" per attack, so dedup across multi-hit attacks by attackNo.
-    const rt = ctx as unknown as Record<string, unknown>
-    const seq = sim.attackNo()
+    // Both add-ons fire "1 time" per attack, deduped across multi-hit attacks.
     if (attacker === ting) {
       // Talent Violet Sparknado: Tingyun hits an enemy → Benediction ally adds Lightning DMG
-      if (rt.tingTalentSeq === seq) return
-      rt.tingTalentSeq = seq
+      if (!sim.oncePerAttack('tingyun:talent')) return
       sim.hit(ben, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: mult('tingyun', 'talent', lv.talent), label: 'Violet Sparknado' })
     } else if (attacker === ben) {
       // Skill: the Benediction ally attacking deals Lightning Additional DMG (1 time per attack)
-      if (rt.tingSkillSeq === seq) return
-      rt.tingSkillSeq = seq
+      if (!sim.oncePerAttack('tingyun:skill')) return
       const multv = mult('tingyun', 'skill', lv.skill) * (((ctx.eidolon as number) ?? 0) >= 4 ? 1.2 : 1)
       sim.hit(ben, target, { type: 'add', noSeq: true, elem: 'Lightning', mult: multv, label: 'Soothing Melody' })
     }
@@ -911,14 +904,11 @@ function clearNuminosity(sim: SimApi, u: Unit): void {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const e6mult = eid >= 6 ? 1 + 7.29 : 1
-    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Busy as Tribbie' })
-    try {
+    sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Busy as Tribbie' }, () => {
       sim.hitAoe(u, { type: 'fua', elem: 'Quantum', mult: mult('tribbie', 'talent', lv.talent) * e6mult, scaleStat: 'hp', toughDmg: 10, label: 'Busy as Tribbie' })
       // A0: +72% DMG, stacks 3, 3 turns
       sim.addBuff(u, { id: 'tri_a0', name: 'Lamb Outside the Wall...', mods: [{ stat: 'dmgAll', value: 0.72 }], turns: 3, maxStacks: 3 } as never)
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   }
 
 export const tribbieKit: KitDef = {
@@ -1436,8 +1426,8 @@ function cleanseCrowdControl(sim: SimApi, u: Unit, target: Unit): void {
   const norm = (v: string): string => v.toLowerCase().replace(/[\s_-]+/g, ' ')
   const cc = (b: { id: string; name: string }): boolean => CERYDRA_CC_NAMES.some(n => norm(b.id).includes(n.toLowerCase()) || norm(b.name).includes(n.toLowerCase()))
   const buffs = target.buffs.filter(b => isDebuff(b) && cc(b))
-  target.buffs = target.buffs.filter(b => !(isDebuff(b) && cc(b)))
   for (const b of buffs) {
+    sim.removeBuff(target, b.id)
     sim.logger.emit({
       type: 'DISPELLED', source: u.name, sourceId: u.id, target: target.name, targetId: target.id,
       payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: target.id },
@@ -1446,7 +1436,7 @@ function cleanseCrowdControl(sim: SimApi, u: Unit, target: Unit): void {
     sim.log(`${target.name}: Peerage dispelled ${b.name}`)
   }
   const dots = target.dots.filter(d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')
-  target.dots = target.dots.filter(d => d.kind !== 'Freeze' && d.kind !== 'Entanglement' && d.kind !== 'Imprisonment')
+  sim.removeDots(target, d => d.kind === 'Freeze' || d.kind === 'Entanglement' || d.kind === 'Imprisonment')
   for (const d of dots) {
     sim.logger.emit({
       type: 'DISPELLED', source: u.name, sourceId: u.id, target: target.name, targetId: target.id,
@@ -1459,12 +1449,10 @@ function cleanseCrowdControl(sim: SimApi, u: Unit, target: Unit): void {
 }
 
 function emitPeerageFollowUp(sim: SimApi, u: Unit): void {
-  const parent = sim.logger.getActionContext()?.combatActionId
-  sim.logger.startFollowUpAttack(parent, {
+  sim.runFollowUp({
     source: u.name, sourceId: u.id, abilityName: 'Peerage', category: 'extraTurn',
     provenance: cerydraProv(u, '141202', "Pawn's Promotion", 'skill'),
-  })
-  sim.logger.endFollowUpAttack()
+  }, () => {})
   sim.log(`${u.name}: Follow-Up Action (Peerage)`)
 }
 
@@ -1668,11 +1656,9 @@ export const cerydraKit: KitDef = {
     if (!u) return
     const rt = sim.rt(u) as CerydraRt
     if (rt.mmId !== attacker.id || target.side !== 'enemy') return
-    // Raw keys on "uses Basic ATK or Skill" / "uses an attack": one reaction per attack identity,
+    // Raw keys on "uses Basic ATK or Skill" / "uses an attack": one reaction per attack,
     // not per hit/target (an AoE carrier Skill must not grant 3 Charge).
-    const seq = sim.attackNo()
-    if (rt.lastCarrySeq === seq) return
-    rt.lastCarrySeq = seq
+    if (!sim.oncePerAttack('cerydra:carrier-attack')) return
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     if (dmgType === 'basic' || dmgType === 'skill') {
@@ -1743,8 +1729,7 @@ function onBurdenAttack(sim: SimApi, attacker: Unit, target: Unit, dmgType: stri
   if (dmgType !== 'basic' && dmgType !== 'skill' && dmgType !== 'ult') return
   const burden = target.buffs.find(b => b.id === 'hanya_burden')
   if (!burden) return
-  if (ctx.burdenSeq === sim.attackNo()) return // раз на применение, не на хит (Blast/мультихит)
-  ctx.burdenSeq = sim.attackNo()
+  if (!sim.oncePerAttack('hanya:burden')) return // раз на применение, не на хит (Blast/мультихит)
   // Talent Sanction: ally hits burdened enemy → +DMG 2t
   const lv = levelsOf(ctx)
   let dmg = mult('hanya', 'talent', lv.talent)
@@ -2133,16 +2118,13 @@ export const robinKit: KitDef = {
     if (!robin || target.side !== 'enemy') return
     const rt = sim.rt(robin)
     const eid = (ctx.eidolon as number) ?? 0
-    const seq = sim.attackNo()
     // Talent Tonal Resonance: after ally targets attack → Robin regens Energy (E2 +1)
-    if (attacker.side === 'ally' && attacker !== robin && dmgType !== 'add' && rt.energySeq !== seq) {
-      rt.energySeq = seq
+    if (attacker.side === 'ally' && attacker !== robin && dmgType !== 'add' && sim.oncePerAttack('robin:talent-energy')) {
       sim.gainEnergy(robin, 2 + (eid >= 2 ? 1 : 0))
     }
     // Ultimate: while Concerto, after every attack by ally targets → Physical Additional DMG, fixed CRIT
     if (rt.concerto && attacker.side === 'ally' && attacker !== robin && dmgType !== 'add' && !target.dead) {
-      if (rt.lastSeq !== seq) {
-        rt.lastSeq = seq
+      if (sim.oncePerAttack('robin:concerto-proc')) {
         // E6 Moonless Midnight: first 8 procs per ult gain +450% CRIT DMG (600%); bonus then lapses but the base proc keeps firing
         const enhanced = eid >= 6 && ((rt.e6Count as number) ?? 0) < 8
         // fixed CRIT DMG 150% (enhanced → 600%): neutralize Robin's own CD via target-mod lane
@@ -2313,12 +2295,9 @@ export const trailblazerHarmonyKit: KitDef = {
     if (attacker.side !== 'ally') return
     if (target.side !== 'enemy' || target.dead || !target.broken) return
     if (!sim.hasBuff(attacker, 'tb_harm_bd')) return
-    const rt = ctx as { tbHarmBdSeq?: number }
-    const seq = sim.attackNo()
-    if (rt.tbHarmBdSeq === seq) return
-    rt.tbHarmBdSeq = seq
     const toughness = atkToughRed ?? 0
     if (toughness <= 0) return
+    if (!sim.oncePerAttack('trailblazer_harmony:backup-dancer')) return
     sim.superBreak(attacker, target, toughness, danceMult(sim))
   },
 }

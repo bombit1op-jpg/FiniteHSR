@@ -1,6 +1,6 @@
 // Kits of the Nihility path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem, StatKey } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -140,8 +140,7 @@ function pelaE6(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   if (((ctx.eidolon as number) ?? 0) < 6) return
   if (target.dead || target.side !== 'enemy') return
   if (!isPelaDebuffed(target)) return
-  if (ctx.pelaE6Seq === sim.attackNo()) return
-  ctx.pelaE6Seq = sim.attackNo()
+  if (!sim.oncePerAttack('pela:e6')) return
   sim.hit(u, target, { type: 'add', mult: 0.40, label: 'E6 Feeble Pursuit', noSeq: true })
 }
 
@@ -618,15 +617,12 @@ export const kafkaKit: KitDef = {
     if (target.side !== 'enemy') return
     if (dmgType === 'add') return
     // "After Kafka's teammate uses an attack": one trigger per attack, not per hit.
-    const act = sim.attackAct()
-    if (ctx.fuAct === act) return
-    ctx.fuAct = act
+    if (!sim.oncePerActivation('kafka:talent')) return
     const kafka = unitOfKit(sim, 'kafka')
     if (!kafka) return
     if (((ctx.fuUses as number) ?? 0) >= 2) return
     ctx.fuUses = ((ctx.fuUses as number) ?? 0) + 1
-    followUp(sim, { source: kafka.name, sourceId: kafka.id, abilityName: 'Gentle but Cruel' })
-    try {
+    sim.runFollowUp({ source: kafka.name, sourceId: kafka.id, abilityName: 'Gentle but Cruel' }, () => {
       sim.hit(kafka, target, { type: 'fua', mult: mult('kafka', 'talent', levelsOf(ctx).talent), toughDmg: 10, label: 'Gentle but Cruel', split: [0.15, 0.15, 0.15, 0.15, 0.15, 0.25] })
       if (target.dead) return
       // talent sp_base 10: FUA regenerates 10 Energy
@@ -639,9 +635,7 @@ export const kafkaKit: KitDef = {
         sim.log('Kafka A6: Thorns DoT detonation')
       }
       sim.applyDebuff(kafka, target, 1.0, () => shockDots(sim, kafka, target, mult('kafka', 'ult_a3', levelsOf(ctx).ult)), 'Shock (Gentle but Cruel)', 'Shock')
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   },
 
   // A4 Plunder: enemy defeated while Shocked → +5 Energy (any Shock source)
@@ -733,13 +727,11 @@ function transferWeakness(sim: SimApi, sw: Unit, victim: Unit): void {
   if (!candidates.length) return
   candidates.sort((a, b) => (b.rank === 'elite' || b.rank === 'boss' ? 1 : 0) - (a.rank === 'elite' || a.rank === 'boss' ? 1 : 0))
   const t = candidates[0]
-  const old = t.buffs.find(b => b.id === `sw_weak_${elem}`)
   sim.applyWeakness(sw, t, elem, 3)
-  if (old) {
-    old.turns = 3
-  } else {
-    t.buffs.push({ id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`, mods: [{ stat: `resRed:${elem}`, value: 0.2 }], turns: 3 })
-  }
+  sim.addBuff(t, {
+    id: `sw_weak_${elem}`, name: `Allow Changes? ${elem} Weakness`,
+    mods: [{ stat: `resRed:${elem}`, value: 0.2 }], turns: 3, sourceId: sw.id,
+  })
   sim.log(`Transfer weakness ${elem} → ${t.name}`)
 }
 
@@ -1087,7 +1079,7 @@ function setStacks(sim: SimApi, bs: Unit, t: Unit, ctx: KitRuntime, s: number): 
   ctx.arcana = (ctx.arcana as Record<string, number>) ?? {}
   if (s <= 0) {
     delete (ctx.arcana as Record<string, number>)[t.id]
-    t.dots = t.dots.filter(d => d.kind !== 'Arcana')
+    sim.removeDots(t, d => d.kind === 'Arcana')
     return
   }
   ;(ctx.arcana as Record<string, number>)[t.id] = s
@@ -1307,10 +1299,7 @@ export const blackswanKit: KitDef = {
     const bs = unitOfKit(sim, 'blackswan')
     if (!bs) return
     // E6: "when an enemy target gets attacked by Black Swan's teammates" — one roll per attack.
-    const rt = sim.rt(bs) as { bsE6Seq?: number }
-    const seq = sim.attackNo()
-    if (rt.bsE6Seq === seq) return
-    rt.bsE6Seq = seq
+    if (!sim.oncePerAttack('black_swan:e6')) return
     sim.applyDebuff(bs, target, 0.65, () => addStacks(sim, bs, target, ctx, 1, 'Pantheon Merciful, Masses Pitiful Arcana'), 'Pantheon Merciful, Masses Pitiful Arcana')
   },
 }
@@ -1498,7 +1487,6 @@ export const cipherKit: KitDef = {
     if (eid >= 2 && attacker.id === u.id && !target.dead) {
       sim.applyDebuff(u, target, 1.2, () => sim.addBuff(target, { id: 'cipher_e2', name: 'In the Fray, Nab On a Spree', mods: [{ stat: 'vulnAll', value: 0.30 }], turns: 2 } as never), 'E2 DMG taken+')
     }
-    const triggerSeq = sim.attackNo()
     if (wasPatron && !target.dead && attacker.id !== u.id) {
       const cap = mult('cipher', 'talent_a3', lv.talent)
       const cnt = (rt.cipherFuaCount as number) ?? 0
@@ -1506,16 +1494,12 @@ export const cipherKit: KitDef = {
         rt.cipherFuaCount = cnt + 1
         if (eid >= 1) sim.addBuff(u, { id: 'cipher_e1', name: 'Read the Room, Seek the Glee', mods: [{ stat: 'atkPct', value: 0.8 }], turns: 2 } as never)
         const fuaMult = mult('cipher', 'talent', lv.talent) * (eid >= 6 ? 4.5 : 1)
-        followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Hospitable Dolosian (FUA)' })
-        try {
+        sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Hospitable Dolosian (FUA)' }, () => {
           sim.hit(u, target, { type: 'fua', elem: 'Quantum', mult: fuaMult, toughDmg: 5, label: 'Hospitable Dolosian (FUA)', split: [0.2, 0.1, 0.1, 0.6] })
-        } finally {
-          sim.logger.endFollowUpAttack()
-        }
+        })
       }
     }
-    if (wasPatron && eid >= 4 && !target.dead && rt.cipherE4Seq !== triggerSeq) {
-      rt.cipherE4Seq = triggerSeq
+    if (wasPatron && eid >= 4 && !target.dead && sim.oncePerAttack('cipher:e4')) {
       sim.hit(u, target, { type: 'add', noSeq: true, elem: 'Quantum', flat: Math.round(eff(u).atk * 0.5), canCrit: false, label: 'E4 add DMG' })
     }
     if (rt.cipherPatron && !sim.find(rt.cipherPatron as string)) ensurePatron(sim, u, rt)
@@ -1742,13 +1726,10 @@ export const fugueKit: KitDef = {
     const u = unitOfKit(sim, 'fugue')
     if (!u) return
     const lv = levelsOf(ctx)
-    const rt = sim.rt(u)
-    const seq = sim.attackNo()
 
     // Torrid Scorch (Skill #3/#4/#5): every attack by the Foxian Prayer bearer has a base chance to
     // reduce the enemy's DEF (`fugue_scorch`, same state the Technique seeds), 2 turns. Once per attack.
-    if (sim.hasBuff(attacker, 'fox_prayer') && rt.fugueScorchSeq !== seq) {
-      rt.fugueScorchSeq = seq
+    if (sim.hasBuff(attacker, 'fox_prayer') && sim.oncePerAttack('fugue:scorch')) {
       sim.applyDebuff(u, target, mult('fugue', 'skill_a3', lv.skill), () => {
         sim.removeBuff(target, 'fugue_scorch')
         sim.addBuff(target, { id: 'fugue_scorch', name: 'Torrid Scorch DEF↓', mods: [{ stat: 'defRed', value: mult('fugue', 'skill_def', lv.skill) }], turns: mult('fugue', 'skill_a4', lv.skill), debuff: true })
@@ -1757,8 +1738,7 @@ export const fugueKit: KitDef = {
 
     // Talent: after an ally attacks a Weakness Broken enemy, converts this attack's Toughness
     // Reduction into one instance of Super Break DMG. Once per attack.
-    if (target.broken && (atkToughRed ?? 0) > 0 && rt.fugueSbSeq !== seq) {
-      rt.fugueSbSeq = seq
+    if (target.broken && (atkToughRed ?? 0) > 0 && sim.oncePerAttack('fugue:super-break')) {
       sim.superBreak(attacker, target, atkToughRed as number, mult('fugue', 'talent', lv.talent))
     }
   },
@@ -2193,10 +2173,9 @@ function addThunderCore(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 /** EX "A Glance Through Rime to Bone": ally hits a Crimson-Knotted target → Acheron FUA. */
 function acheronExFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const abyss = (ctx.abyssMult as number) ?? 1
-  followUp(sim, {
+  sim.runFollowUp({
     source: u.name, sourceId: u.id, abilityName: 'A Glance Through Rime to Bone',
-  })
-  try {
+  }, () => {
     sim.hitAoe(u, {
       type: 'fua', also: ['ult'], elem: 'Lightning', mult: ACHERON_EX_AOE * abyss,
       toughDmg: 10, label: 'A Glance Through Rime to Bone',
@@ -2217,9 +2196,7 @@ function acheronExFua(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     }
     if (best) setCK(sim, best, ckOf(best) + 1)
     sim.log(`${u.name} EX: A Glance Through Rime to Bone`)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 /**
@@ -2709,9 +2686,7 @@ export const hysilensKit: KitDef = {
     if (dmgType === 'add' || dmgType === 'dot') return
     const hys = unitOfKit(sim, 'hysilens')
     if (!hys) return
-    const seq = sim.attackNo()
-    if (ctx.hysTalentSeq === seq) return
-    ctx.hysTalentSeq = seq
+    if (!sim.oncePerAttack('hysilens:talent')) return
     const lv = levelsOf(ctx)
     sim.applyDebuff(hys, target, mult('hysilens', 'talent', lv.talent), (roll, chance) => {
       const choice = pickHysDot(sim, target)
@@ -2923,9 +2898,7 @@ export const the_dahliaKit: KitDef = {
     if (dahl) {
       const drt = sim.rt(dahl)
       const pend = drt.dahlA3Pending as { attackerId: string; targets: string[] } | undefined
-      const seq0 = sim.attackNo()
-      if (pend && pend.attackerId === attacker.id && drt.dahlA3Seq !== seq0) {
-        drt.dahlA3Seq = seq0
+      if (pend && pend.attackerId === attacker.id && sim.oncePerAttack('the_dahlia:a3-toughness')) {
         for (const id of pend.targets) {
           const e = sim.find(id)
           if (e && e.side === 'enemy' && !e.dead) sim.applyToughness(dahl, e, 'Fire', 20, 0)
@@ -2955,8 +2928,7 @@ export const the_dahliaKit: KitDef = {
 
     // Talent: Dance Partner attacking a Weakness-Broken enemy converts this attack's toughness
     // reduction into Super Break. E1: holds for ALL allies, partner gets a +40% boost.
-    if (target.broken && (isPartner || e2 >= 1) && rt.dahlConvSeq !== seq) {
-      rt.dahlConvSeq = seq
+    if (target.broken && (isPartner || e2 >= 1) && sim.oncePerAttack('the_dahlia:super-break')) {
       const boost = e2 >= 1 && attacker.id === rt.dahlPartnerId ? 1.4 : 1
       const sbTough = atkToughRed ?? 0
       if (sbTough > 0) sim.superBreak(attacker, target, sbTough, mult('the_dahlia', 'talent_a5', levelsOf(ctx).talent) * boost)
@@ -2972,15 +2944,14 @@ export const the_dahliaKit: KitDef = {
     }
 
     // Talent Follow-Up ATK: fires when the partner attacks (once per turn); R4 +5 instances
-    if (attacker.id !== rt.dahlPartnerId || rt.dahlFuaTurn === sim.battleTurn) return
+    if (attacker.id !== rt.dahlPartnerId) return
     if (attacker.id === u.id) return
+    if (!sim.oncePerTurn('the_dahlia:talent-fua')) return
     const lv = levelsOf(ctx)
-    rt.dahlFuaTurn = sim.battleTurn
     rt.dahlFuaSeq = seq
     const n = mult('the_dahlia', 'talent_a2', lv.talent) + (e2 >= 4 ? 5 : 0)
     sim.log(`${u.name}: Talent FUA (${n} hits) after ${attacker.name}`)
-    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Talent FUA', provenance: { sourceKind: 'ability', abilityName: 'Talent FUA', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
-    try {
+    sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Talent FUA', provenance: { sourceKind: 'ability', abilityName: 'Talent FUA', triggeredByUnitId: u.id, triggeredByUnitName: u.name } }, () => {
       for (let i = 0; i < n; i++) {
         const pool = sim.allies('enemy').filter(e => !e.dead)
         if (!pool.length) break
@@ -2990,9 +2961,7 @@ export const the_dahliaKit: KitDef = {
         const sbTough = sim.attackToughRed - beforeSb
         if (!t.dead && t.broken && sbTough > 0) sim.superBreak(u, t, sbTough, mult('the_dahlia', 'talent_a3', lv.talent))
       }
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
     rt.dahlFuaCount = (rt.dahlFuaCount as number) + 1
     if ((rt.dahlFuaCount as number) % 2 === 0) sim.gainSp(1) // A1: 1 SP per 2 FUA uses
     if (e2 >= 4) {
@@ -3037,9 +3006,7 @@ function dahliaFuneralOnSupport(sim: SimApi, target: Unit, _ctx: KitRuntime, src
   const d = unitOfKit(sim, 'the_dahlia')
   if (!d || target.id !== d.id) return
   if (!src || src.side !== 'ally' || src.id === d.id) return
-  const rt = sim.rt(d)
-  if (rt.dahlFuneralTurn === sim.battleTurn) return
-  rt.dahlFuneralTurn = sim.battleTurn
+  if (!sim.oncePerTurn('the_dahlia:funeral')) return
   const beStat = 0.24 * sim.effBe(d) + 0.5
   for (const a of sim.allies('ally')) {
     if (a.kind === 'char' && a !== d && !a.dead) sim.addBuff(a, { id: 'dahl_a0', name: 'Yet Another Funeral', mods: [{ stat: 'be', value: beStat }], turns: 3 })
@@ -3119,12 +3086,9 @@ function addCharge(sim: SimApi, m: Unit, ctx: KitRuntime, n: number): void {
   sim.log(`${m.name} consumes ${cap} Charge → extra Skill (Follow-Up ATK)`)
   // The extra Skill is a Follow-Up ATK: give it its own bonus-action card instead of
   // folding it into the ally attack that filled the Charge.
-  followUp(sim, { source: m.name, sourceId: m.id, abilityName: 'A Rain of Blades Seals Fate (extra Skill)' })
-  try {
+  sim.runFollowUp({ source: m.name, sourceId: m.id, abilityName: 'A Rain of Blades Seals Fate (extra Skill)' }, () => {
     rainOfBlades(sim, m, ctx, true)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 /** Skill A Rain of Blades Seals Fate: AoE main + 4 random instances, 10% Max HP cost, 0 SP */
@@ -3327,11 +3291,8 @@ export const mortenaxBladeKit: KitDef = {
     if (!m) return
     const rt = sim.rt(m)
     if (!rt.mbZone || rt.mbFua === true) return
-    // once per *activation*: `attackNo()` is keyed attacker|type|avElapsed, so a chain that retypes
-    // mid-activation (skill→FUA, e.g. a Shifu Additional DMG) minted a second sequence and paid
-    // double. `attackAct()` = attacker|avElapsed is stable across the retype.
-    if (rt.mbAct === sim.attackAct()) return
-    rt.mbAct = sim.attackAct()
+    // once per *activation*: a chain that retypes mid-activation (skill→FUA) must not pay double.
+    if (!sim.oncePerActivation('mortenax_blade:zone-charge')) return
     bind(sim, m, target, ctx)
     addCharge(sim, m, ctx, 1)
   },
@@ -3349,8 +3310,7 @@ export const mortenaxBladeKit: KitDef = {
       return
     }
     // A1: after being attacked — bind the attacker and gain 1 Charge
-    if (attacker.side !== target.side && rt.lastSeq !== sim.attackNo()) {
-      rt.lastSeq = sim.attackNo()
+    if (attacker.side !== target.side && sim.oncePerAttack('mortenax_blade:ally-hit')) {
       bind(sim, target, attacker, ctx)
       addCharge(sim, target, ctx, 1)
     }

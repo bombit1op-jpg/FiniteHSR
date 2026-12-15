@@ -1,6 +1,6 @@
 // Kits of the Elation path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, followUp, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { DmgType, Unit, Elem } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -447,13 +447,9 @@ export const yao_guangKit: KitDef = {
     const u = unitOfKit(sim, 'yao_guang')
     if (!u) return
     const rt = sim.rt(u)
-    if (attacker === u && dmgType === 'basic') {
+    if (attacker === u && dmgType === 'basic' && sim.oncePerAttack('yao_guang:skill-punchline')) {
       // Skill 150202: while the Zone is active, a Basic ATK grants #3 Punchline.
-      const seq = sim.attackNo()
-      if ((rt.ygSeq as number) !== seq) {
-        rt.ygSeq = seq
-        if ((rt.ygZone as number) > 0) sim.gainPunchline(mult('yao_guang', 'skill_a3', levelsOf(ctx).skill))
-      }
+      if ((rt.ygZone as number) > 0) sim.gainPunchline(mult('yao_guang', 'skill_a3', levelsOf(ctx).skill))
     }
     // Talent: Great Boon — while holding Certified Banger, ally attacks deal Elation DMG.
     // Boon sources the Elation/CB from the ally with the HIGHER Elation (attacker if it
@@ -466,9 +462,7 @@ export const yao_guangKit: KitDef = {
     if (dmgType === 'elation' && !elationSkillAttack) return
     if (rt.ygBoonBusy) return
     if (sim.cbOf(u) <= 0) return
-    const boonSeq = sim.attackNo()
-    if (rt.ygBoonSeq === boonSeq) return
-    rt.ygBoonSeq = boonSeq
+    if (!sim.oncePerAttack('yao_guang:great-boon')) return
     rt.ygBoonBusy = true
     const lv = levelsOf(ctx)
     // "If this attack consumes Skill Points, additionally triggers Great Boon 1 time":
@@ -642,9 +636,7 @@ export const trailblazerElationKit: KitDef = {
   // +talent_a2 Punchline (once per attack).
   onAfterAttack(sim, attacker, _target, _dmgType, ctx) {
     if (attacker.kitId !== TID) return
-    const rt = sim.rt(attacker)
-    if (rt.tbElaAtkSeq === sim.attackNo()) return
-    rt.tbElaAtkSeq = sim.attackNo()
+    if (!sim.oncePerAttack('trailblazer_elation:talent')) return
     sim.gainEnergyFlat(attacker, mult(TID, 'talent', levelsOf(ctx).talent))
     gainPunchline(sim, mult(TID, 'talent_a2', levelsOf(ctx).talent))
   },
@@ -905,8 +897,7 @@ export const pearlKit: KitDef = {
 
     // Elation Skill "Dissolve Reason into Elation": the ally's next attack additionally deals
     // Elation DMG of that ally's Type to the ATTACK TARGET only.
-    if (sim.hasBuff(attacker, 'pearl_el') && r.pearlElSeq !== sim.attackNo()) {
-      r.pearlElSeq = sim.attackNo()
+    if (sim.hasBuff(attacker, 'pearl_el') && sim.oncePerAttack('pearl:elation-buff')) {
       const pct = (r.pearlElPct as number) ?? 0
       if (!target.dead) elationFrom(sim, attacker, attacker, target, pct, attacker.elem, 'Dissolve Reason into Elation', true)
       sim.removeBuff(attacker, 'pearl_el')
@@ -1082,8 +1073,7 @@ function elSkill_evanescia(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     r.evFox = true
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Master Fox' })
-    try {
+    sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Master Fox' }, () => {
       refreshEvElation(sim, u, ctx)
       applyMerrymake(sim, u, ctx)
       const base = mult(PID_evanescia, 'talent', lv.talent)
@@ -1097,9 +1087,7 @@ function elSkill_evanescia(sim: SimApi, u: Unit, ctx: KitRuntime): void {
       if (eid >= 1) elSkill_evanescia(sim, u, ctx)
       sim.gainEnergy(u, mult(PID_evanescia, 'talent_a4', lv.talent))
       sim.log(`Evanescia Master Fox: Follow-Up ATK ${Math.round(base * 100)}% ATK to all enemies`)
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
     r.evFox = false
   }
 
@@ -1342,12 +1330,9 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
   const noSeq = !inAha
   // Inside the real Aha Instant turn the Elation Skill is part of the Aha action, not a new
   // follow-up card. A standalone `onAhaInstant` call (tests/probes) keeps the FUA wrapper.
-  const inAhaTurn = inAha && sim.logger.getActionContext()?.abilityName === 'aha_instant'
+  const inAhaTurn = inAha && sim.currentAbility()?.name === 'aha_instant'
   const wrapFua = soloFua && !inAhaTurn
-  if (wrapFua) {
-    followUp(sim, { source: u.name, sourceId: u.id, abilityName: label, provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
-  }
-  try {
+  const cast = (): void => {
     sim.fireElationSkill(u, allIn ? 'all_in' : 'cheers')
     for (const e of sim.livingEnemiesOf(u)) {
       elationSkillHit(sim, u, e, mult(PID_aventurine_waveflair, allIn ? 'el_skill' : 'el_skill2', lvl), label, 'Quantum', true, allIn ? undefined : fixedP, noSeq, false, alsoTags, afterAttackType)
@@ -1374,8 +1359,11 @@ function elSkill(sim: SimApi, u: Unit, ctx: KitRuntime, inAha: boolean, forceChe
     sim.log(`${u.name} Elation Skill: ${label} (${fixed} instance${fixed === 1 ? '' : 's'}${bonus ? ` + ${bonus} from Fervor` : ''})`)
     // E2: +4 Fervor after using an Elation Skill
     if (eid >= 2) addFervor(sim, u, ctx, 4)
-  } finally {
-    if (wrapFua) sim.logger.endFollowUpAttack()
+  }
+  if (wrapFua) {
+    sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: label, provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name } }, cast)
+  } else {
+    cast()
   }
 }
 
@@ -1483,9 +1471,7 @@ energyMax: 130,
     if (!aw || aw.dead) return
     if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.id === aw.id) return
     const r = rt_aventurine_waveflair(sim, aw)
-    const seq = sim.attackNo()
-    if (r.awLastSeq === seq) return
-    r.awLastSeq = seq
+    if (!sim.oncePerAttack('aventurine_waveflair:talent')) return
     const lv = levelsOf(r)
     addFervor(sim, aw, r, mult(PID_aventurine_waveflair, 'talent_a7', lv.talent))
     sim.gainPunchline(mult(PID_aventurine_waveflair, 'talent_a6', lv.talent), aw)
@@ -1788,17 +1774,12 @@ export function swOnSpSpend(sim: SimApi, n: number): void {
   for (let i = 0; i < n; i++) {
     if (!topLootBoxChance(sim, sw, ctx, true)) continue
     // One separate "Effect" card per successful box, titled by the gift rolled inside.
-    const parent = sim.logger.getActionContext()?.combatActionId
-    sim.logger.startFollowUpAttack(parent, {
+    sim.runFollowUp({
       source: sw.name, sourceId: sw.id, abilityName: 'Top Loot Box', category: 'effect',
-    })
-    let gift = 2
-    try {
-      gift = topLootBoxApply(sim, sw, ctx, true)
-    } finally {
+    }, () => {
+      const gift = topLootBoxApply(sim, sw, ctx, true)
       sim.logger.renameCurrentAction(LOOT_GIFTS[gift]!)
-      sim.logger.endFollowUpAttack()
-    }
+    })
   }
 }
 
@@ -1965,10 +1946,7 @@ export const silverWolfLv999Kit: KitDef = {
         r.swResumeFinal = finalPending
         r.swPaused = true
         // "The first time this effect triggers in each turn, extends the duration of all buffs on this unit by 1 turn."
-        if (r.swBuffExt !== sim.battleTurn) {
-          r.swBuffExt = sim.battleTurn
-          extendOwnBuffs(u, 'aWolf Instant', sim)
-        }
+        if (sim.oncePerTurn('silver_wolf_lv999:buff-extend')) extendOwnBuffs(u, 'aWolf Instant', sim)
         if (eid >= 6) sim.removeBuff(u, 'sw_e6')
         sim.log(`${u.name} Enhanced Basic paused (${why}) - resumes with the next wave`)
       }

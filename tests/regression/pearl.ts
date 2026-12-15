@@ -93,7 +93,6 @@ export default (): Case[] => {
     d.rt(dp).pearlArchetype = ds.id
     d.rt(dp).pearlDeep = 1
     d.rt(dp).pearlElPct = 0.4
-    d.rt(dp).pearlElSeq = -1
     d.addBuff(ds, { id: 'pearl_deep', name: 'Deep Learning', mods: [], turns: 999 })
     d.addBuff(ds, { id: 'pearl_el', name: 'Dissolve Reason into Elation', mods: [], turns: 2 })
     const m = d.logger.events.length

@@ -1,6 +1,6 @@
 // Kits of the Hunt path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import { type AbilityLevels, type AbilityType, type Unit, type DmgType, type StatKey, type Elem } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -147,15 +147,10 @@ export const seeleKit: KitDef = {
     const bf = target.buffs.find(b => b.id === 'seele_e6')
     if (bf) {
       const seele = findSeele(sim)
-      if (seele && !seele.dead) {
-        const rt = sim.rt(seele)
-        const seq = sim.attackNo()
-        if (rt.bfSeq !== seq) {
-          rt.bfSeq = seq
-          const ultDmg = (bf.payload as number) || 0
-          const addDmg = Math.floor(ultDmg * 0.3)
-          if (addDmg > 0) sim.trueDamage(seele, target, addDmg)
-        }
+      if (seele && !seele.dead && sim.oncePerAttack('seele:e6')) {
+        const ultDmg = (bf.payload as number) || 0
+        const addDmg = Math.floor(ultDmg * 0.3)
+        if (addDmg > 0) sim.trueDamage(seele, target, addDmg)
       }
     }
   },
@@ -173,12 +168,9 @@ export const seeleKit: KitDef = {
     // multi-kill AoE grants one extra turn (not one per victim).
     if (rt.inExtraTurn) return
     if (!sim.hasBuff(u, 'amplif')) enterAmplification(sim, u, levelsOf(ctx))
-    const act = sim.attackNo()
-    if (rt.seeleExtraAct === act) return
-    if (sim.livingEnemiesOf(u).length) {
-      rt.seeleExtraAct = act
-      sim.grantExtraTurn(u, false, true)
-    }
+    if (!sim.livingEnemiesOf(u).length) return
+    if (!sim.oncePerAttack('seele:resurgence')) return
+    sim.grantExtraTurn(u, false, true)
   },
   onAllyKill(sim, killer, victim, ctx) {
     // E6: a Butterfly Flurry target defeated by another unit also triggers Resurgence.
@@ -494,16 +486,13 @@ export const topazKit: KitDef = {
     if (!sim.hasBuff(target, 'topaz_pod')) return
     const u = unitOfKit(sim, 'topaz')
     if (!u) return
-    const rt = sim.rt(u)
-    const seq = sim.attackNo()
     const eid = (ctx.eidolon as number) ?? 0
     // A2 Overdraft + canon: Topaz's Skill also counts as a Follow-up ATK
     const isFua = dmgType === 'fua' || (attacker.kitId === 'topaz' && (dmgType === 'skill' || dmgType === 'basic'))
 
     // E1 Future Market: FUA on a PoD enemy makes it a Debtor (+25% FUA CRIT DMG taken, 2 stacks,
     // once per attack, removed with PoD)
-    if (eid >= 1 && isFua && rt.e1Seq !== seq) {
-      rt.e1Seq = seq
+    if (eid >= 1 && isFua && sim.oncePerAttack('topaz:e1')) {
       sim.addBuff(target, {
         id: 'topaz_debtor', name: 'Difficulty Paying? FUA Crit Taken+', sourceId: u.id,
         mods: [{ stat: 'critDmgTaken:fua', value: 0.25 }],
@@ -516,13 +505,12 @@ export const topazKit: KitDef = {
     // (Talent: cannot trigger during Numby's own turn; Ult: only ally attacks)
     const nb = numbyOf(sim, u)
     if (!nb || attacker === nb || attacker.kind !== 'char') return
-    if (rt.advSeq === seq) return
     // Talent #3: an ally FOLLOW-UP on a PoD enemy advances Numby 50%. Ult #3 (Windfall Bonanza!)
     // additionally lets an ally's Basic/Skill/Ultimate on a PoD enemy advance Numby.
     const windfall = !!(sim.rt(nb) as { numby?: unknown }).numby
     const advances = isFua || (windfall && (dmgType === 'basic' || dmgType === 'skill' || dmgType === 'ult'))
     if (!advances) return
-    rt.advSeq = seq
+    if (!sim.oncePerAttack('topaz:numby-advance')) return
     sim.advance(nb, 0.5)
     sim.log(`${u.name}: Numby advance 50% (${attacker.name} ${dmgType} on PoD)`)
   },
@@ -686,15 +674,12 @@ export const yanqingKit: KitDef = {
     if (attacker.kitId !== 'yanqing' || target.side !== 'enemy' || target.dead) return
     const ctx = sim.rt(attacker)
     if (ctx.yqProc) return
-    const seq = sim.attackNo()
-    if ((ctx.atkSeq as number) === seq) return
-    ctx.atkSeq = seq
+    if (!sim.oncePerAttack('yanqing:talent')) return
     ctx.yqProc = true
     const lv = levelsOf(ctx)
     afterHitDmg(sim, attacker, target, ctx)
     if (sim.hasBuff(attacker, SOULSTEEL) && sim.rng() < mult('yanqing', 'talent', lv.talent)) {
-      followUp(sim, { source: attacker.name, sourceId: attacker.id, abilityName: 'Soulsteel Sync FUA' })
-      try {
+      sim.runFollowUp({ source: attacker.name, sourceId: attacker.id, abilityName: 'Soulsteel Sync FUA' }, () => {
         yqHit(sim, attacker, target, { type: 'fua', mult: mult('yanqing', 'talent_a4', lv.talent), toughDmg: 10, label: 'Soulsteel Sync FUA', split: [0.3, 0.7], onCrit: () => critSpd(sim, attacker) })
         sim.log(`${attacker.name} Soulsteel Sync FUA`)
         if (!target.dead) afterHitDmg(sim, attacker, target, ctx)
@@ -708,9 +693,7 @@ export const yanqingKit: KitDef = {
             sim.log(`${target.name} Frozen`)
           }, 'Freeze', 'Freeze')
         }
-      } finally {
-        sim.logger.endFollowUpAttack()
-      }
+      })
     }
     ctx.yqProc = false
   },
@@ -882,12 +865,9 @@ export const feixiaoKit: KitDef = {
         ;(sim.rt(u) as FxRt).fuaThisTurn = true
         sim.hit(u, primary, { type: 'skill', mult: mult('feixiao', 'skill', lv.skill), elem: 'Wind', toughDmg: 20, label: 'Waraxe', split: [0.34, 0.33, 0.33] })
         // Skill Waraxe: immediately launches 1 extra instance of Talent's FUA against the target
-        followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Thunderhunt FUA (Skill extra)' })
-        try {
+        sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Thunderhunt FUA (Skill extra)' }, () => {
           thunderhuntFua(sim, u, ctx, primary, true)
-        } finally {
-          sim.logger.endFollowUpAttack()
-        }
+        })
         sim.log(`${u.name} Skill: Waraxe`)
       }
       return
@@ -908,26 +888,18 @@ export const feixiaoKit: KitDef = {
     // Ultimate attacks do not grant Flying Aureus
     if (dmgType !== 'ult') {
       // attack-level gate: fireAfterAttack fires per hit, canon counts one attack per action
-      const seq = sim.attackNo()
-      if (rt.fxAttackSeq !== seq) {
-        aureusTick(sim, feixiao, rt)
-        rt.fxAttackSeq = seq
-      }
+      if (sim.oncePerAttack('feixiao:aureus')) aureusTick(sim, feixiao, rt)
       // E2 Moonward: each ally FUA instance → +1 FA (up to 6/turn)
-      if (eid >= 2 && dmgType === 'fua' && (rt.e2AureusCount as number) < 6 && rt.e2Seq !== seq) {
+      if (eid >= 2 && dmgType === 'fua' && (rt.e2AureusCount as number) < 6 && sim.oncePerAttack('feixiao:e2')) {
         flyingAureus(sim, feixiao, 1)
         rt.e2AureusCount = ((rt.e2AureusCount as number) ?? 0) + 1
-        rt.e2Seq = seq
       }
     }
     // Talent FUA triggered by teammate attacks (not Feixiao's own hits), vs the attacked primary target
     if (attacker !== feixiao && attacker.side === 'ally' && attacker.kind === 'char' && !rt.fuaThisTurn) {
-      followUp(sim, { source: feixiao.name, sourceId: feixiao.id, abilityName: 'Thunderhunt' })
-      try {
+      sim.runFollowUp({ source: feixiao.name, sourceId: feixiao.id, abilityName: 'Thunderhunt' }, () => {
         thunderhuntFua(sim, feixiao, ctx, target)
-      } finally {
-        sim.logger.endFollowUpAttack()
-      }
+      })
     }
   },
 
@@ -973,8 +945,7 @@ function triggerFua(sim: SimApi, ratio: Unit, target: Unit, ctx: KitRuntime): vo
   // Deduction: target with ≥3 debuffs → +10% per debuff, cap 50%
   const dc = debuffCount(sim, target)
   if (dc >= 3) sim.addBuff(ratio, { id: 'ratio_deduction', name: 'Deduction', mods: [{ stat: 'dmgAll', value: Math.min(0.5, dc * 0.1) }], turns: Infinity })
-  followUp(sim, { source: ratio.name, sourceId: ratio.id, abilityName: 'Cogito, Ergo Sum FUA' })
-  try {
+  sim.runFollowUp({ source: ratio.name, sourceId: ratio.id, abilityName: 'Cogito, Ergo Sum FUA' }, () => {
     sim.hit(ratio, target, { type: 'fua', elem: 'Imaginary', mult: fuaMult, toughDmg: 10, label: 'Cogito, Ergo Sum FUA' })
     sim.removeBuff(ratio, 'ratio_deduction')
     // E2: per-debuff Imaginary Additional 20% ATK, max 4 hits
@@ -986,9 +957,7 @@ function triggerFua(sim: SimApi, ratio: Unit, target: Unit, ctx: KitRuntime): vo
     // E4: +15 Energy on talent trigger
     if (eid >= 4) sim.gainEnergy(ratio, 15)
     sim.log(`${ratio.name} Cogito, Ergo Sum FUA`)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 /** Deduction trace: dmgAll = 10% per debuff on the target (needs ≥3), cap 50%. */
@@ -1083,9 +1052,7 @@ export const dr_ratioKit: KitDef = {
     if (!rt.wisemanTarget || target.id !== (rt.wisemanTarget as string)) return
     if ((rt.wisemanCharges as number) <= 0) return
     // "next 2 ally attacks" — one charge per attack, not per hit.
-    const seq = sim.attackNo()
-    if (rt.wisemanSeq === seq) return
-    rt.wisemanSeq = seq
+    if (!sim.oncePerAttack('dr_ratio:wiseman')) return
     triggerFua(sim, ratio, target, ctx)
     rt.wisemanCharges = (rt.wisemanCharges as number) - 1
     if ((rt.wisemanCharges as number) <= 0) rt.wisemanTarget = undefined
@@ -1106,8 +1073,7 @@ function fireFua(sim: SimApi, moze: Unit, ctx: KitRuntime, want?: Unit, tag?: st
   const target = want && !want.dead ? want : sim.rngPick(living)
   // E6 Faithbinder: FUA multiplier +25%
   const fuaMult = mult('moze', 'talent', lv.talent) * (eid >= 6 ? 1.25 : 1)
-  followUp(sim, { source: moze.name, sourceId: moze.id, abilityName: 'Cascading Featherblade FUA' })
-  try {
+  sim.runFollowUp({ source: moze.name, sourceId: moze.id, abilityName: 'Cascading Featherblade FUA' }, () => {
     sim.hit(moze, target, { type: 'fua', elem: 'Lightning', mult: fuaMult, toughDmg: 10, label: tag ? `Cascading Featherblade FUA (${tag})` : 'Cascading Featherblade FUA', split: [0.08, 0.08, 0.08, 0.08, 0.08, 0.6], noSeq: true })
     // A1 Nightfeather: +1 SP after Talent FUA, once per 1 turn (by global turn counter)
     const tc = sim.turnCount.get(moze.id) ?? 0
@@ -1117,9 +1083,7 @@ function fireFua(sim: SimApi, moze: Unit, ctx: KitRuntime, want?: Unit, tag?: st
       rt.nightfeatherCd = tc + 1
       sim.log('Nightfeather: +1 SP')
     }
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 function clearPrey(sim: SimApi, moze: Unit, ctx: KitRuntime, advancePct: number): void {
@@ -1257,10 +1221,7 @@ export const mozeKit: KitDef = {
     if (dmgType === 'add') return
     if (attacker === moze && dmgType === 'fua') return
     // canon: "each time an ally attacks" the Prey — once per attack instance, not per hit
-    // (multi-hit skills share one attackNo() seq; fireAfterAttack runs per hit)
-    const seq = sim.attackNo()
-    if ((rt.lastSeq as number) === seq) return
-    rt.lastSeq = seq
+    if (!sim.oncePerAttack('moze:prey-charge')) return
     const lv = levelsOf(rt)
     const eid = (rt.eidolon as number) ?? 0
     // charge is spent before the hit: sim.hit re-enters fireAfterAttack, so a nested trigger
@@ -1342,10 +1303,9 @@ function grantTrick(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (rt.standoffId) {
     sim.gainEnergy(u, 10)
     // E2 Milestonemonger: +1 SP, BE+30% 2t, once per turn (global battle turn)
-    if (eid >= 2 && rt.e2BattleTurn !== sim.battleTurn) {
+    if (eid >= 2 && sim.oncePerTurn('boothill:e2')) {
       sim.gainSp(1)
       sim.addBuff(u, { id: 'bh_e2', name: 'Milestonemonger', mods: [{ stat: 'be', value: 0.3 }], turns: 2 })
-      rt.e2BattleTurn = sim.battleTurn
       sim.log('E2: +1 SP, Break Effect +30%')
     }
   }
@@ -1655,9 +1615,7 @@ export const archerKit: KitDef = {
     const archer = findArcher(sim)
     if (!archer || attacker === archer) return
     if (((ctx.charge as number) ?? 0) < 1) return
-    const seq = sim.attackNo()
-    if (ctx.eyeSeq === seq) return
-    ctx.eyeSeq = seq
+    if (!sim.oncePerAttack('archer:eye')) return
     const lv = levelsOf(ctx)
     let t = target
     if (t.dead) {
@@ -1841,8 +1799,7 @@ export const ashveilKit: KitDef = {
         bait = ensureBait(sim, next)
       }
       if (eid_ashveil(ctx) >= 4) sim.addBuff(u, { id: 'ash_e4', name: 'Heed: Swallow Truth Whole', mods: [{ stat: 'atkPct', value: 0.4 }], turns: 3 })
-      followUp(sim, { source: u.name, sourceId: u.id, abilityName: 'Enhanced Talent Follow-Up' })
-      try {
+      sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Enhanced Talent Follow-Up' }, () => {
         talentFua(sim, u, ctx, bait, true, 'Enhanced Talent Follow-Up (Ultimate)')
         // If that free enhanced FUA kills the Bait, the Gluttony chain continues on a new Bait.
         if (bait.dead && sim.allies('enemy').some(e => !e.dead)) ensureBait(sim)
@@ -1860,9 +1817,7 @@ export const ashveilKit: KitDef = {
           // E2 Knock: each enhanced FUA refunds 35% of the removed Gluttony
           if (eid_ashveil(ctx) >= 2) addGlut(sim, u, ctx, Math.ceil(step * 0.35))
         }
-      } finally {
-        sim.logger.endFollowUpAttack()
-      }
+      })
       return
       } finally {
         sim.endAfterAttackDefer()
@@ -2241,21 +2196,16 @@ function filigree(sim: SimApi, m: Unit, target: Unit): number | undefined {
 function e2FollowUp(sim: SimApi, m: Unit, ctx: KitRuntime, attacker: Unit, target: Unit, abilityType: AbilityType): void {
   if (((ctx.eidolon as number) ?? 0) < 2) return
   if (abilityType !== 'basic' && abilityType !== 'skill') return
-  const rt = sim.rt(m)
-  if ((rt.e2Turn as number) === sim.battleTurn) return
-  rt.e2Turn = sim.battleTurn
+  if (!sim.oncePerTurn('march7th_the_hunt:e2')) return
   const primary = target && target.side === 'enemy' && !target.dead ? target : sim.livingEnemiesOf(m)[0]
   if (!primary) return
-  followUp(sim, {
+  sim.runFollowUp({
     source: m.name, sourceId: m.id, abilityName: 'Blade Dances on Waves\' Fight',
-  })
-  try {
+  }, () => {
     sim.hit(m, primary, { type: 'fua', mult: 0.6, label: 'Blade Dances on Waves Fight (Shifu FUA)' })
     shifuEffect(sim, m, ctx, primary, 1)
     addCharge(sim, m, ctx, 1)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
 }
 
 export const march7thTheHuntKit: KitDef = {
@@ -2388,15 +2338,10 @@ export const march7thTheHuntKit: KitDef = {
     if (!m) return
     const s = shifuOf(sim, m)
     if (!s || attacker.id !== s.id) return
-    const rt = sim.rt(m)
-    const seq = sim.attackNo()
-    const firstHit = rt.lastSeq !== seq
-    rt.lastSeq = seq
     // Talent 122404 «Master, I've Ascended!»: «After Shifu uses an attack or Ultimate» → +1 Charge.
-    // Триггерит по любому удару Shifu, кроме не-атак (DoT/break); `firstHit` — один раз на атаку.
-    // E2 (Blade Dances) отдельно: только Basic ATK/Skill — гейт по abilityType внутри e2FollowUp.
+    // Once per attack, not per hit of a multi-hit/Blast attack.
     if (dmgType !== 'dot' && dmgType !== 'break') {
-      if (firstHit) addCharge(sim, m, ctx, mult(PID, 'basic_a2', levelsOf(ctx).basic))
+      if (sim.oncePerAttack('march7th_the_hunt:charge')) addCharge(sim, m, ctx, mult(PID, 'basic_a2', levelsOf(ctx).basic))
       e2FollowUp(sim, m, ctx, attacker, target, abilityType ?? 'other')
     }
   },

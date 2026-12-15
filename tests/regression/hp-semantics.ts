@@ -128,7 +128,7 @@ export default (): Case[] => {
     const losses = installProbe(s, [e])
     const cost = Math.round(e.hp * 0.05)
     void enemyUnit
-    s.kits.get('evernight')!.perform!(s, e, { kind: 'basic' }, s.rt(e))
+    s.performAbility(s.kits.get('evernight')!, e, { kind: 'basic' }, s.rt(e))
     cases.push(case_('P1.32.EXEC.005 Evernight A0 drains current HP and fires hook',
       e.hp === e.maxHp - cost && losses.some(x => x.name === e.name && x.amount === cost),
       `hp=${e.hp}/${e.maxHp} losses=${JSON.stringify(losses)}`))

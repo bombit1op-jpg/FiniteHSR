@@ -1,6 +1,6 @@
 // Kits of the Abundance path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, followUp, type KitDef, type SimApi, type KitRuntime } from '../kit'
+import { decideByPattern, eid, levelsOf, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime } from '../kit'
 import { mult, PROG } from '../progression'
 import { isDebuff, eff, buffSum } from '../combat/StatResolver'
 import { isFieldUnit, type AbilityLevels, type Unit } from '../entities/Unit'
@@ -142,8 +142,7 @@ export const gallagherKit: KitDef = {
   onAfterAttack(sim, attacker, target, _dmgType, ctx) {
     if (target.dead || !attacker || attacker.side !== 'ally' || attacker.dead) return
     if (!target.buffs.some(b => b.id === 'besotted')) return
-    if (ctx.gallTalentSeq === sim.attackNo()) return // once per attack (multi-hit/bounce)
-    ctx.gallTalentSeq = sim.attackNo()
+    if (!sim.oncePerAttack('gallagher:talent')) return // once per attack (multi-hit/bounce)
     const lv = levelsOf(ctx)
     // Novel Concoction bonus scales Gallagher's OWN outgoing healing, not the attacker's BE
     const g = unitOfKit(sim, 'gallagher') ?? attacker
@@ -451,9 +450,7 @@ export const luochaKit: KitDef = {
     if (target.dead || target.side !== 'enemy') return
     const lc = findLuocha(sim)
     if (!lc || !sim.hasBuff(lc, 'luocha_zone')) return
-    const seq = sim.attackNo()
-    if (ctx.luochaZoneHealSeq === seq) return
-    ctx.luochaZoneHealSeq = seq
+    if (!sim.oncePerAttack('luocha:zone-heal')) return
     const lv = levelsOf(ctx)
     const main = Math.round(sim.effAtk(lc) * mult('luocha', 'talent_a2', lv.talent) + mult('luocha', 'talent_a3', lv.talent))
     sim.heal(attacker, main, lc)
@@ -1100,12 +1097,7 @@ function fuyuanAct(sim: SimApi, fy: Unit, owner: Unit, ctx: KitRuntime, nested =
     }
   }
   if (!nested) { run(); return }
-  followUp(sim, { source: fy.name, sourceId: fy.id, abilityName: 'Fuyuan Follow-Up' })
-  try {
-    run()
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  sim.runFollowUp({ source: fy.name, sourceId: fy.id, abilityName: 'Fuyuan Follow-Up' }, run)
 }
 
 /** A3 Ember's Echo: ally HP loss while someone is at ≤60% → Fuyuan acts, 2-turn cooldown. */
