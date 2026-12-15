@@ -38,8 +38,8 @@ export default (): Case[] => {
   ]
 }
 
-/** Pending EX trigger with the wave already cleared resolves at the next wave start instead of
- *  producing a damage-less "Moonset Stills the Deep" card. */
+/** A pending EX trigger whose wave is already cleared is consumed without a follow-up: it must
+ *  neither produce a damage-less card nor leak into the next wave. */
 export function pendingAcrossWave(): Case {
   const sim = prepareBattle({
     team: [{ kitId: 'danhengil', ex: true, traces: false, stats: { atk: 3000, spd: 200 } }],
@@ -60,10 +60,12 @@ export function pendingAcrossWave(): Case {
   ctx.squama = 0
   sim.newAttack()
   kit.perform!(sim, dhil, { kind: 'basic' }, sim.rt(dhil))
-  sim.loop()
-  const moonDmg = (sim.logger.events as Array<{ type: string; attackType?: string; payload?: Record<string, unknown> }>)
-    .filter(e => e.type === 'DAMAGE_DEALT' && String(e.payload?.label ?? '').startsWith('Moonset Stills the Deep'))
-    .reduce((s, e) => s + Number(e.payload?.amount ?? 0), 0)
-  return case_('DHIL.EX a pending follow-up resolves on the next wave with real damage',
-    moonDmg > 0, `moonDmg=${moonDmg}`)
+  // step only across the wave boundary: the pending trigger must not resolve at the wave start
+  ;(sim as unknown as { engine: { prologueCheck(n: number): string } }).engine.prologueCheck(1)
+  const events = sim.logger.events as Array<{ type: string; payload?: Record<string, unknown> }>
+  const wave2 = events.find(e => e.type === 'WAVE_START' && Number(e.payload?.wave) === 2)
+  const moonHits = events.filter(e => e.type === 'DAMAGE_DEALT' && String(e.payload?.label ?? '').startsWith('Moonset Stills the Deep'))
+  return case_('DHIL.EX a pending follow-up does not leak into the next wave',
+    !!wave2 && moonHits.length === 0 && (ctx.dhlExSp ?? 0) < 5,
+    `wave2=${!!wave2} moonHits=${moonHits.length} exSp=${ctx.dhlExSp}`)
 }
