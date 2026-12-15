@@ -486,18 +486,32 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
     ]
     if (effectRows.length) {
       lines.push('Эффекты:')
-      const groupedEffects = new Map<string, { kind: string; name: string; stacks: number; turns?: number; targets: string[] }>()
+      // One final row per (kind, name, target), then merge equal-stack rows across targets.
+      const perTarget = new Map<string, { kind: string; name: string; stacks: number; turns?: number; target: string }>()
       for (const { effect, kind } of effectRows) {
         const stacks = Number((effect as { stacks?: number }).stacks ?? 1)
         const turns = (effect as { turns?: number }).turns
         const name = String((effect as { name?: string }).name ?? '?')
         const target = effectTargetFor(effect as EffectIdentity, sim).name
-        const key = `${kind}|${name}|${stacks}|${turns ?? ''}`
+        const key = `${kind}|${name}|${target}`
+        const prev = perTarget.get(key)
+        if (prev) {
+          prev.stacks = Math.max(prev.stacks, stacks)
+          if (turns !== undefined) prev.turns = turns
+        } else {
+          perTarget.set(key, { kind, name, stacks, turns, target })
+        }
+      }
+      const groupedEffects = new Map<string, { kind: string; name: string; stacks: number; turns?: number; targets: string[] }>()
+      for (const row of perTarget.values()) {
+        // One row per effect name: targets are listed together and the row shows the highest stack.
+        const key = `${row.kind}|${row.name}|${row.turns ?? ''}`
         const prev = groupedEffects.get(key)
         if (prev) {
-          if (!prev.targets.includes(target)) prev.targets.push(target)
+          prev.stacks = Math.max(prev.stacks, row.stacks)
+          if (!prev.targets.includes(row.target)) prev.targets.push(row.target)
         } else {
-          groupedEffects.set(key, { kind, name, stacks, turns, targets: [target] })
+          groupedEffects.set(key, { kind: row.kind, name: row.name, stacks: row.stacks, turns: row.turns, targets: [row.target] })
         }
       }
       for (const row of groupedEffects.values()) {
@@ -1673,7 +1687,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ['Общий урон', Math.round(totalDamage).toLocaleString()],
       ['DMG / AV', Math.round(dmgPerAv).toLocaleString()],
       ['Длительность (AV)', sim.totalAv.toFixed(1)],
-      ['Циклы', String(sim.cycle + 1)],
+      ['Циклы', String(sim.cycle)],
       ['Действий', combatActions.length.toString()],
       ['Ходов', sim.logger.turn.toString()],
       ['Пробитий', sim.logger.events.filter(e => e.type === 'WEAKNESS_BREAK').length.toString()],
@@ -2145,22 +2159,24 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
     /** Inline icons for every buff/debuff/DoT/shield event on the card, including target-side effects. */
     function createActionEffectChanges(action: CombatActionRecord, sim: Simulator): HTMLElement | undefined {
-      const chips: HTMLElement[] = []
-      const seen = new Set<string>()
-      const add = (effect: any, kind: 'buff' | 'debuff' | 'dot' | 'control' | 'shield', removed = false) => {
+      // One chip per effect name (targets collapsed into the tooltip) so one AoE buff does not
+      // repeat the same icon once per recipient.
+      type Group = { effect: any; kind: 'buff' | 'debuff' | 'dot' | 'control' | 'shield'; removed: boolean; targets: string[] }
+      const groups = new Map<string, Group>()
+      const add = (effect: any, kind: Group['kind'], removed = false) => {
         if (!effect?.name || isNeutralEffect(effect)) return
         const name = String(effect.name)
-        const key = `${removed ? '-' : '+'}|${kind}|${name}|${effect.targetId ?? ''}`
-        if (seen.has(key)) return
-        seen.add(key)
-        const chip = snapshotEffectChip(effect, kind, sim)
-        if (removed) chip.classList.add('removed')
-        const stacks = Number(effect.stacks ?? 1)
-        const turns = effect.turns
-        const duration = turns === undefined ? '' : turns === Infinity ? ' · ∞' : ` · ${turns} ход.`
-        const target = effect.targetName ? ` → ${effect.targetName}` : ''
-        chip.title = `${removed ? 'Снято' : 'Наложено'}: ${name}${stacks > 1 ? ` x${stacks}` : ''}${duration}${target}`
-        chips.push(chip)
+        const key = `${removed ? '-' : '+'}|${kind}|${name}`
+        const targetName = effect.targetName ? String(effect.targetName) : ''
+        const prev = groups.get(key)
+        if (prev) {
+          prev.effect.stacks = Math.max(Number(prev.effect.stacks ?? 1), Number(effect.stacks ?? 1))
+          if (prev.effect.mods === undefined && effect.mods !== undefined) prev.effect.mods = effect.mods
+          if (effect.turns !== undefined) prev.effect.turns = effect.turns
+          if (targetName && !prev.targets.includes(targetName)) prev.targets.push(targetName)
+          return
+        }
+        groups.set(key, { effect: { ...effect }, kind, removed, targets: targetName ? [targetName] : [] })
       }
       for (const effect of action.effects.buffs) add(effect, 'buff')
       for (const effect of action.effects.debuffs) add(effect, 'debuff')
@@ -2168,6 +2184,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       for (const effect of action.effects.controls ?? []) add(effect, 'control')
       for (const effect of action.effects.shields) add(effect, 'shield')
       for (const effect of action.effects.removals) add(effect, effect.kind, true)
+      const chips: HTMLElement[] = []
+      for (const group of groups.values()) {
+        const chip = snapshotEffectChip(group.effect, group.kind, sim)
+        if (group.removed) chip.classList.add('removed')
+        const targets = group.targets.length ? ` → ${group.targets.join(', ')}` : ''
+        chip.title = `${group.removed ? 'Снято' : 'Наложено'}: ${chip.title}${targets}`
+        chips.push(chip)
+      }
       if (chips.length === 0) return undefined
       const row = el('div', 'simActionEffectChanges')
       row.append(...chips)
