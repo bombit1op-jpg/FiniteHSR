@@ -112,6 +112,32 @@ export class Simulator implements SimApi {
   /** pressed ability currently being performed by `id`, or undefined off-turn (DamagePipeline
    *  falls back to deriving it from the hit's damage type). */
   pressedAbility(id: string): AbilityType | undefined { return this.pressedAbilityByUnit.get(id) }
+  /** Metadata of the ability action currently open (approach frame), undefined off-action. */
+  currentAbility(): import('./kit').AbilityView | undefined {
+    const ctx = this.logger.getActionContext()
+    if (!ctx) return undefined
+    return { id: ctx.combatActionId, type: ctx.abilityType, name: ctx.abilityName, actorId: ctx.sourceId }
+  }
+  /** Stable identity of the current ability use (combatActionId, or the legacy attack fallback). */
+  actionKey(): string {
+    const ctx = this.logger.getActionContext()
+    return ctx?.combatActionId ?? `${this.attackNo()}|${this.actSeq}`
+  }
+  private onceFallback = new Map<string, string>()
+  /** One-shot gate per ability use. Uses the open action frame when present, else the legacy
+   *  attack-seq scope (direct kit probes that never enter the turn loop). */
+  oncePerAction(key: string): boolean {
+    if (this.logger.getActionContext()) return this.logger.markOnce(key)
+    const scope = `${this.attackNo()}|${this.actSeq}`
+    if (this.onceFallback.get(key) === scope) return false
+    this.onceFallback.set(key, scope)
+    return true
+  }
+  /** Open a follow-up attack action, run `fn`, and always close it. */
+  runFollowUp(opts: Parameters<BattleLogger['startFollowUpAttack']>[1], fn: () => void): void {
+    this.logger.startFollowUpAttack(this.logger.getActionContext()?.combatActionId, opts)
+    try { fn() } finally { this.logger.endFollowUpAttack() }
+  }
   /** Run a kit ability with its pressed-ability context set, so the damage pipeline can tag every
    *  hit it produces (even one retyped away from the ability). Save/restore so a nested perform of
    *  the same unit keeps the outer context. Always route engine ability execution through here. */
@@ -126,6 +152,7 @@ export class Simulator implements SimApi {
         if (prevA === undefined) this.pressedAbilityByUnit.delete(u.id)
         else this.pressedAbilityByUnit.set(u.id, prevA)
       }
+      if (!u.dead) this.events.fireAfterAbility(u, action)
       return
     }
     // §P5: a kit may intercept this action (Cerydra Coup de Main), which resolves the original first
@@ -133,7 +160,10 @@ export class Simulator implements SimApi {
     if (this.events.resolveBeforeAction(u, action)) return
     const prev = this.pressedAbilityByUnit.get(u.id)
     this.pressedAbilityByUnit.set(u.id, action.kind === 'enhance' ? 'basic' : action.kind)
-    try { kit.perform(this, u, action, ctx) }
+    try {
+      kit.perform(this, u, action, ctx)
+      if (!u.dead) this.events.fireAfterAbility(u, action)
+    }
     finally {
       if (prev === undefined) this.pressedAbilityByUnit.delete(u.id)
       else this.pressedAbilityByUnit.set(u.id, prev)

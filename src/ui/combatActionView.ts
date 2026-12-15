@@ -556,6 +556,9 @@ export function aggregateCombatActions(
       .filter((pos): pos is number => pos !== undefined)
     const firstPos = actionPositions.length ? Math.min(...actionPositions) : -1
     const lastPos = actionPositions.length ? Math.max(...actionPositions) : -1
+    // Cycle/wave belong to the action's own opening boundary, not to the earliest attached event:
+    // turn-start heals or reaction events can sit just before the next CYCLE_START at the new AV.
+    const boundaryPos = eventPositions.get(boundary) ?? firstPos
     const beforeSnapshot = (firstPos >= 0
       ? [...snapshotPositions].reverse().find(s => s.index <= firstPos)?.state
       : undefined)
@@ -663,8 +666,8 @@ export function aggregateCombatActions(
       av: boundary.time,
       turn: boundary.turn,
       actionId: boundary.actionId,
-      cycle: lastMark(cycleMarks, firstPos >= 0 ? firstPos : 0) ?? 0,
-      wave: lastMark(waveMarks, firstPos >= 0 ? firstPos : 0) ?? 1,
+      cycle: lastMark(cycleMarks, boundaryPos >= 0 ? boundaryPos : 0) ?? 0,
+      wave: lastMark(waveMarks, boundaryPos >= 0 ? boundaryPos : 0) ?? 1,
       targetIds,
       targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? 'Unknown'),
       attacks: attacksArray,

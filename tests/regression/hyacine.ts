@@ -40,11 +40,59 @@ export default (): Case[] => {
   e1.kits.get('hyacine')!.perform(e1, e1Hy, { kind: 'ult' }, e1.rt(e1Hy))
   const postMax = eff(e1Ally).hp
 
+  // Memosprite Talent 1140903: while After Rain is active, Little Ica casts Rainclouds immediately
+  // after Hyacine uses ANY ability — including Basic. The engine fireAfterAbility hook is the one
+  // call site; Skill/Ultimate must not also fire it twice.
+  const act = prepareBattle({
+    team: [
+      { kitId: 'hyacine', stats: { hp: 8000, atk: 1000, def: 800, spd: 110 }, energyStartFrac: 1 },
+      { kitId: 'bronya', stats: { hp: 5000, atk: 1200, def: 800, spd: 90 } },
+    ],
+    enemy: { name: 'C36 Hook Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Wind'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  act.initBattle()
+  const actHy = act.roster.find(u => u.kitId === 'hyacine')!
+  const actAlly = act.roster.find(u => u.kitId === 'bronya')!
+  const actKit = act.kits.get('hyacine')!
+  const rainCount = (): number => act.logger.events.filter(e => e.type === 'ACTION_START' && e.payload.action === 'Rainclouds, Time to Go!').length
+  actHy.energy = actHy.maxEnergy
+  ;(act.rt(actHy) as { hyTally?: number }).hyTally = 1000
+  act.performAbility(actKit, actHy, { kind: 'ult' }, act.rt(actHy))
+  const afterUlt = rainCount()
+  ;(act.rt(actHy) as { hyTally?: number }).hyTally = 1000
+  act.performAbility(actKit, actHy, { kind: 'basic' }, act.rt(actHy))
+  const afterBasic = rainCount()
+  ;(act.rt(actHy) as { hyTally?: number }).hyTally = 1000
+  act.performAbility(actKit, actHy, { kind: 'skill' }, act.rt(actHy))
+  const afterSkill = rainCount()
+  act.performAbility(act.kits.get('bronya')!, actAlly, { kind: 'basic' }, act.rt(actAlly))
+  const afterOtherActor = rainCount()
+
+  // Unified action-context primitives: metadata of the open ability + one-shot gate per action.
+  act.logger.turnStart('Hyacine', 'skill', { actionKind: 'skill', abilityId: '140902' }, actHy.id)
+  const onceFirst = act.oncePerAction('probe')
+  const onceSecond = act.oncePerAction('probe')
+  const ability = act.currentAbility()
+  act.logger.turnEnd('Hyacine', 'skill', actHy.id)
+  act.logger.turnStart('Hyacine', 'skill', { actionKind: 'skill' }, actHy.id)
+  const onceNextAction = act.oncePerAction('probe')
+  act.logger.turnEnd('Hyacine', 'skill', actHy.id)
+
   return [
     t.ok('Skill summons Little Ica', !!ica),
     t.ok('Stormy Caress: Skill dispels a debuff from the ally', !sim.hasBuff(ally, 'c36_debuff')),
     t.ok('Little Ica is immune to debuffs', !!ica && enemyDefenseOf(ica).defense.controlImmune === true),
     t.ok('E1 After Rain gives +50% Max HP on top of the base 30%+600',
       postMax >= preMax * 1.75, `${preMax} -> ${postMax}`),
+    t.ok('After Rain: Little Ica casts once after Ultimate', afterUlt === 1, `rain=${afterUlt}`),
+    t.ok('After Rain: Little Ica casts once after Basic', afterBasic === 2, `rain=${afterBasic}`),
+    t.ok('After Rain: Little Ica casts once after Skill (no duplicate)', afterSkill === 3, `rain=${afterSkill}`),
+    t.ok('After Rain: another ally ability does not trigger Little Ica', afterOtherActor === 3, `rain=${afterOtherActor}`),
+    t.ok('oncePerAction gates one shot per open ability action', onceFirst && !onceSecond && onceNextAction,
+      `${onceFirst}/${onceSecond}/${onceNextAction}`),
+    t.ok('currentAbility exposes the open action metadata',
+      ability?.type === 'skill' && ability?.name === 'skill' && !!ability?.id && ability.actorId === actHy.id,
+      JSON.stringify(ability)),
   ]
 }

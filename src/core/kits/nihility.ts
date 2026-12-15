@@ -2435,11 +2435,8 @@ export const acheronKit: KitDef = {
     }
     if (art.suppressDebuffFeed || art.inUlt) return
     // Raw 130804: "This effect can only trigger once for every ability use." Gate on the
-    // combat action (each ability use, including non-attack debuff skills).
-    const actionCtx = (sim.logger as unknown as { getActionContext?: () => { combatActionId?: string } })
-      .getActionContext?.()
-    const actSeq = (sim as unknown as { actSeq?: number }).actSeq ?? 0
-    const act = actionCtx?.combatActionId ?? `${sim.attackNo()}|${actSeq}`
+    // ability action identity (each ability use, including non-attack debuff skills).
+    const act = sim.actionKey()
     if (art.achDebuffAct === act) {
       // Same ability use touching another enemy: re-check the multi-target CK placement.
       if (target.side !== 'enemy' || art.achDebuffTargets?.includes(target.id)) return

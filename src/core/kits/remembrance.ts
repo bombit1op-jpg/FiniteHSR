@@ -520,14 +520,21 @@ function rainclouds(sim: SimApi, u: Unit, ica: Unit, ctx: KitRuntime): void {
   const flat = Math.round(tally * mult('hyacine', 'mem_skill', lv.skill))
   const clear = eid >= 6 ? 0.12 : mult('hyacine', 'mem_skill_a2', lv.skill)
   rt.hyTally = Math.max(0, tally - Math.round(tally * clear))
-  followUp(sim, { source: ica.name, sourceId: ica.id, abilityName: 'Rainclouds, Time to Go!' })
-  try {
+  sim.runFollowUp({ source: ica.name, sourceId: ica.id, abilityName: 'Rainclouds, Time to Go!' }, () => {
     sim.hitAoe(ica, { type: 'fua', elem: 'Wind', flat, memoSkill: true, label: 'Rainclouds, Time to Go!' })
     sim.log(`${ica.name} Rainclouds: ${flat.toFixed(0)} Wind DMG (tally ${tally.toFixed(0)} → ${((rt.hyTally as number) ?? 0).toFixed(0)})`)
-  } finally {
-    sim.logger.endFollowUpAttack()
-  }
+  })
   icaActed(sim, u, ica, ctx)
+}
+
+/** Memosprite Talent 1140903: while After Rain is active, Little Ica takes 1 extra turn and
+ *  automatically casts Rainclouds immediately after Hyacine uses ANY ability. One hook, no
+ *  per-branch calls (Basic used to be forgotten while Skill/Ult fired it). */
+function icaAfterHyacineAbility(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const ica = icaOf(sim, u)
+  if (!ica || ((sim.rt(u).afterRain as number) ?? 0) <= 0) return
+  if (!sim.livingEnemiesOf(u).length) return
+  rainclouds(sim, u, ica, ctx)
 }
 
 /** Little Ica "Take Sky in Hand": consume #1% own MaxHP, heal the HP-reduced ally by #2% Hyacine
@@ -707,7 +714,6 @@ export const hyacineKit: KitDef = {
       if (ica) refreshIca(sim, u, ica, ctx)
       refreshTempestuous(sim, u, ica, ctx)
       sim.log(`${u.name} Ultimate: summons Little Ica, heals all; After Rain ${rt.afterRain} turns`)
-      if (ica) rainclouds(sim, u, ica, ctx)
       return
     }
 
@@ -718,8 +724,6 @@ export const hyacineKit: KitDef = {
       for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.dispel(a, u)
       healAlliesExceptIca(sim, u, Math.round(eff(u).hp * mult('hyacine', 'skill', lv.skill)) + Math.round(mult('hyacine', 'skill_flat', lv.skill)), ica ? Math.round(eff(u).hp * mult('hyacine', 'skill_a2', lv.skill)) + Math.round(mult('hyacine', 'skill_a2_flat', lv.skill)) : 0, ctx)
       sim.log(`${u.name} Skill: heals all`)
-      // <automatically casts "Rainclouds, Time to Go!" immediately after Hyacine uses an ability> — After Rain only.
-      if (ica && (rt.afterRain as number) > 0) rainclouds(sim, u, ica, ctx)
       return
     }
 
@@ -783,6 +787,13 @@ export const hyacineKit: KitDef = {
     const before = attacker.hp
     healOut(sim, attacker, heal, u)
     tallyHeal(sim, u, hpRestored(new Map([[attacker.id, before]]), attacker))
+  },
+
+  /** Little Ica's After Rain extra action: fires once after Hyacine uses ANY ability (Basic,
+   *  Skill, Ultimate) through the engine's single post-ability hook. */
+  onAfterAbility(sim, actor, _action, ctx) {
+    if (actor.kind !== 'char' || actor.kitId !== 'hyacine') return
+    icaAfterHyacineAbility(sim, actor, ctx)
   },
 }
 

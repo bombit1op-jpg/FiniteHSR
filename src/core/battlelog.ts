@@ -335,6 +335,11 @@ interface ActionContextFrame {
   source?: string
   sourceId?: string
   abilityName?: string
+  abilityId?: string
+  /** ability kind of the open action: basic/skill/ult/enhance/assist, or followUpAttack/coupDeMain/extraTurn/effect */
+  abilityType?: string
+  /** per-action one-shot flags (`oncePerAction`) live on the frame, so nested actions stay independent */
+  onceKeys?: Set<string>
   attackUsed: boolean
   parentAtkNo?: number
   parentHitNo?: number
@@ -422,6 +427,16 @@ export class BattleLogger {
     return this.actionContextStack[this.actionContextStack.length - 1]
   }
 
+  /** One-shot gate scoped to the open ability action (returns true on the first call for `key`). */
+  markOnce(key: string): boolean {
+    const ctx = this.getActionContext()
+    if (!ctx) return false
+    const seen = ctx.onceKeys ?? (ctx.onceKeys = new Set<string>())
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  }
+
   /** §32: 0 = OFF. Everything else returns early before allocating an event. */
   get on(): boolean { return (this.cfg.debug ?? 0) > 0 }
   get debug(): DebugLevel { return this.cfg.debug ?? 0 }
@@ -482,7 +497,9 @@ export class BattleLogger {
       provenance: payload?.provenance as BattleEvent['provenance'],
       source,
       sourceId,
-      abilityName: action,
+      abilityName: typeof payload?.abilityName === 'string' ? payload.abilityName : action,
+      abilityId: typeof payload?.abilityId === 'string' ? payload.abilityId : undefined,
+      abilityType: String(actionKind),
     })
 
     this.emit({ type: 'ACTION_START', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra, ...payload } })
@@ -518,6 +535,7 @@ export class BattleLogger {
       source: meta.source,
       sourceId: meta.sourceId,
       abilityName: meta.abilityName,
+      abilityType: category,
       parentAtkNo,
       parentHitNo,
       parentDmgNo,

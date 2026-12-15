@@ -1926,23 +1926,16 @@ export const ashveilKit: KitDef = {
     const ash = ashVeil(sim)
     if (!ash || attacker === ash) return
     const rt = sim.rt(ash)
-    // Once per action: `attackNo()`/`attackAct()` change across a nested FUA, and the
-    // parent's `noSeq` hits (Mortenax's extra Skill) do not restore them. The action
-    // context id is stable across the nested FUA and across all parent hits.
-    const gate = sim.logger.getActionContext()?.combatActionId ?? `act:${sim.attackAct()}`
-    if (gate === (rt.ashLastAct as string)) return
-    rt.ashLastAct = gate
+    // Once per ability action: the action frame is stable across nested FUAs and parent hits.
+    if (!sim.oncePerAction('ashveil:talent')) return
     sim.gainEnergyFlat(ash, mult('ashveil', 'talent_a7', levelsOf(ctx).talent))
     // No Charge -> no Follow-Up ATK: do not open an empty bonus-action card.
     const chargeNow = (rt.ashCharge as number) ?? 2
     if (chargeNow <= 0) return
     // The Talent FUA is its own bonus-action card, not part of the attacker's action.
-    followUp(sim, { source: ash.name, sourceId: ash.id, abilityName: 'Rancor: Enmity Reprisal' })
-    try {
+    sim.runFollowUp({ source: ash.name, sourceId: ash.id, abilityName: 'Rancor: Enmity Reprisal' }, () => {
       talentFua(sim, ash, ctx, target, false)
-    } finally {
-      sim.logger.endFollowUpAttack()
-    }
+    })
   },
 
   /** E1/A6 read "While Ashveil is on the field"; both must drop when she is defeated. */

@@ -37,6 +37,14 @@ export type Action = { targetId?: string; abilityName?: string; abilityId?: stri
   | { kind: 'assist' }
 )
 
+/** Read-only view of the ability action currently open in the engine/logger. */
+export interface AbilityView {
+  id: string
+  type?: string
+  name?: string
+  actorId?: string
+}
+
 export interface TerritorySpec {
   id: string
   name: string
@@ -70,6 +78,18 @@ export interface SimApi {
    *  NOT change when a chain switches dmg type (skill→FUA), so "once per attack" gates that must
    *  survive a mid-chain retype (Mortenax Talent) use this instead */
   attackAct(): string
+  /** Metadata of the ability action currently open (Ability basic/skill/ult, or a follow-up frame).
+   *  Undefined outside an ability action (battle-start effects, direct test probes). */
+  currentAbility(): AbilityView | undefined
+  /** Stable key of the current ability action: combatActionId, or the legacy attack sequence
+   *  fallback outside an action frame. Use it to store per-ability state (`ctx.fooAct === act`). */
+  actionKey(): string
+  /** Unified "once per ability use" gate: true only on the first call for `key` inside the same
+   *  ability action. Replaces ad-hoc attackAct()/attackNo()/combatActionId counters across kits. */
+  oncePerAction(key: string): boolean
+  /** Open a follow-up attack action, run `fn`, and always close it. The single safe wrapper for
+   *  the `followUp` + try/finally + endFollowUpAttack pattern kits used to hand-roll. */
+  runFollowUp(opts: Parameters<BattleLogger['startFollowUpAttack']>[1], fn: () => void): void
   /** close the current attack so the next hit opens a new sequence — for an ability re-activated several times
    *  inside one turn (Netherwing pressing "Breath Scorches the Shadow"). One activation hitting several targets
    *  must NOT call it: those hits share the sequence on purpose */
@@ -586,6 +606,10 @@ export interface KitDef {
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
   onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number, elationSkillAttack?: boolean): void
+  /** After `actor` finishes using an ability (Basic / Skill / Ultimate / Enhance / Assist).
+   *  Fires for EVERY living ally char kit with that kit's runtime in `ctx`; `actor` is the user.
+   *  One engine choke point for "after X uses an ability" — kits must not duplicate it per branch. */
+  onAfterAbility?(sim: SimApi, actor: Unit, action: Action, ctx: KitRuntime): void
   /** the outermost attack of `attacker` closed; `totalDmg` is the HP damage every hit of that
    *  attack dealt (nested Follow-Ups resolve as their own attacks and are excluded). */
   onAttackEnd?(sim: SimApi, attacker: Unit, totalDmg: number, ctx: KitRuntime): void

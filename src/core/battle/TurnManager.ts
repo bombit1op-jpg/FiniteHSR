@@ -567,6 +567,7 @@ const p = this.turnPrologue(u)
         source: u.name,
         sourceId: u.id,
         abilityName: kit.name,
+        abilityType: 'ult',
       })
       const ultPayload = { action: 'ultimate', actionKind: 'ultimate', extra: true, hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy }
       this.s.logger.emit({ type: 'ACTION_START', source: u.name, sourceId: u.id, payload: ultPayload })
