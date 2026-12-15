@@ -102,6 +102,10 @@ export function renderSupportLog(action: CombatActionRecord): HTMLElement | unde
 
 const OTHER_EVENT_LABELS: Partial<Record<EventType, string>> = {
   NOTE: 'Заметка',
+  WAVE_START: 'Волна',
+  WAVE_END: 'Конец волны',
+  CYCLE_START: 'Цикл',
+  CYCLE_END: 'Конец цикла',
   PHASE_START: 'Фаза',
   PHASE_END: 'Конец фазы',
   BOSS_RESET: 'Сброс босса',
@@ -151,12 +155,14 @@ function loggableOtherEvents(action: CombatActionRecord) {
     'TARGET_SELECTED', 'HIT_START', 'HIT_END', 'DAMAGE_CALCULATED', 'DAMAGE_DEALT',
     'SP_GAIN', 'SP_LOSS', 'ENERGY_GAIN', 'ENERGY_LOSS', 'TOUGHNESS_DAMAGE',
     'RESOURCE_CHANGED', 'STAT_CHANGED',
+    // timeline markers have their own dividers now; they must not read as card events
+    'CYCLE_START', 'CYCLE_END', 'WAVE_START', 'WAVE_END',
   ])
   return action.effects.other.filter(e => {
     if (IGNORE.has(e.type)) return false
     if (e.type === 'NOTE') {
       const text = formatOtherDescription(e.description)
-      if (text.startsWith('>>>') || /R:\{|cbStacks|corrosion=|hash:/.test(text)) return false
+      if (text.startsWith('>>>') || text.startsWith('=== ') || /R:\{|cbStacks|corrosion=|hash:/.test(text)) return false
     }
     return true
   })
