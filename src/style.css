@@ -2091,3 +2091,76 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .egBuff { background: #0d1117; border-color: #2a3342; }
 .egBuffName { color: #c7d4e4; }
 .egBuffDesc { color: #a9b5c4; }
+
+/* Popup surfaces (character / cone / set / party / enemy / endgame pickers) follow the same
+ * dark-slate + gold palette as the rest of the site chrome instead of the legacy green. */
+.pickerOverlay { background: rgba(4, 8, 12, .68); }
+.pickerPanel { background: #0d1117; border-color: #2a3342; }
+.pickerHead { border-bottom-color: #1e2530; }
+.pickerTitle { color: #f2c94c; }
+.pickerClose { border-color: #2a3342; background: #131820; color: #aab6c5; }
+@media (hover: hover) { .pickerClose:hover { border-color: #f2c94c; color: #f2c94c; } }
+.pickerSearch { background: #131820; }
+.pickerToggle { border-color: #2a3342; background: #131820; color: #aab6c5; }
+@media (hover: hover) { .pickerToggle:hover { border-color: #3b4a60; } }
+.pickerToggle.active { border-color: #f2c94c; background: rgba(242, 201, 76, .12); color: #f2c94c; }
+.pickerChar,
+.pickerCharIcon,
+.pickConeCard,
+.pickSetCard,
+.pickerParty,
+.enemyPickerCard,
+.egVersionCard { background: #131820; border-color: #1e2530; }
+.pickerCone.current { background: rgba(242, 201, 76, .10); }
+.pickerParty.current,
+.enemyPickerCard.current { box-shadow: 0 0 16px rgba(242, 201, 76, .18); }
+@media (hover: hover) {
+  .pickerChar:hover,
+  .pickerCharIcon:hover,
+  .pickConeCard:hover,
+  .pickSetCard:hover,
+  .pickerCone:hover,
+  .pickerParty:hover,
+  .enemyPickerCard:hover,
+  .egVersionCard:hover { background: #1a212e; border-color: #2a3342; }
+}
+.pickerChar .pickPortrait,
+.pickerCharIcon,
+.pickConeCard .gearIcon,
+.pickSetCard .gearIcon,
+.partyPickIcon,
+.enemyPickIcon { background: #0a0d12; }
+.pickerChar .pickName,
+.pickSetName,
+.pickConeCard .pickConeName,
+.pickerCone .pickName { color: #e6ebf2; }
+.pickerChar .pickMeta,
+.pickerConeInfo .pickMeta,
+.partyPickSlotCount,
+.partyPickLightConeDetails,
+.partyPickLightConeEmpty,
+.partyPickRelicsEmpty,
+.partyPickMemberPlaceholder,
+.enemyPickPreview { color: #7b8595; }
+.pickSetEffect { color: #aab6c5; }
+.partyPickMember.empty { color: #7b8595; }
+.partyPickCharacterEidolon { color: #f2c94c; }
+.enemyRankBadge,
+.enemyRankBadge.rank-mob { background: #1a212e; border-color: #2a3342; color: #aab6c5; }
+.enemyPickPreview .enemyRankText { color: #c7d4e4; }
+.egVersionCard.current { border-color: #f2c94c; }
+.egWave { background: #0f141b; border-color: #2a3342; }
+/* The overlays mount on <body>, so the #panel-encounter scope above does not reach their
+ * mode/version/room controls: theme them unscoped. */
+.endgameModeBtn,
+.endgameRoomBtn { border-color: #2a3342; background: #141a22; color: #c7d4e4; }
+.endgameModeBtn.active,
+.endgameRoomBtn.active { background: rgba(242, 201, 76, .12); border-color: #f2c94c; color: #f2c94c; }
+@media (hover: hover) {
+  .endgameModeBtn:not(:disabled):hover,
+  .endgameRoomBtn:hover { background: #1a212e; border-color: #2a3342; }
+}
+.endgameVersionBtn { border-color: #3a4658; background: #141a22; color: #f2c94c; }
+@media (hover: hover) { .endgameVersionBtn:hover { background: #1a212e; border-color: #f2c94c66; } }
+.endgameVersionLabel { color: #7b8595; }
+
