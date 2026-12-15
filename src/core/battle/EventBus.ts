@@ -70,6 +70,11 @@ const g = this.s.gearMap.get(u.id)
       g?.relicSets4?.forEach(s => s.onAllyAttack?.(this.s, u, attacker, target, dmgType))
       g?.cone?.onAllyAttack?.(this.s, u, attacker, target, dmgType, g.coneSi, memoSkill)
     }
+    // MoC "Memory Turbulence": per-ally-attack trigger counting (hits / Charge for the season).
+    const season = this.s.season
+    if (season?.onAllyAttack && attacker.side === 'ally' && attacker.kind === 'char') {
+      season.onAllyAttack(this.s, attacker, abilityType, dmgType, this.s.seasonState)
+    }
   }
 
   /** §P5 cross-kit action interception. Forward slot order (the first kit to claim the action wins);

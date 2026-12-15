@@ -24,6 +24,9 @@ import { getEnemyStatRow, type EnemyVariant, type EnemyDefinition } from '../cor
 import { openEndgameVersionPicker, nodesPreview, versionPeriod } from './endgamePicker'
 import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs, type LastLog } from './simulationStore'
 
+/** pale pink accent for MoC "Memory Turbulence" actions/dividers */
+const SEASON_ACCENT = '#e8a9c3'
+
 const SIM_ENCOUNTER: EncounterSpec = {
   id: 'enemy-icons',
   mode: 'Иконки врагов',
@@ -1664,7 +1667,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ['Общий урон', Math.round(totalDamage).toLocaleString()],
       ['DMG / AV', Math.round(dmgPerAv).toLocaleString()],
       ['Длительность (AV)', sim.avElapsed.toFixed(1)],
-      ['Циклы', sim.cycle.toString()],
+      ['Циклы', String(sim.cycle + 1)],
       ['Действий', combatActions.length.toString()],
       ['Ходов', sim.logger.turn.toString()],
       ['Пробитий', sim.logger.events.filter(e => e.type === 'WEAKNESS_BREAK').length.toString()],
@@ -1852,6 +1855,20 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     workspace.append(inspectorPane)
 
     let timelineObserver: IntersectionObserver | undefined
+    /** cycle / wave separator; the cycle row also names the active MoC season effect */
+    function createLogDivider(text: string, kind: 'wave' | 'cycle'): HTMLElement {
+      const row = el('div', `simLogDivider ${kind}`)
+      const label = el('span', 'simLogDividerText')
+      label.textContent = text
+      row.append(label)
+      if (kind === 'cycle' && sim.season) {
+        const season = el('span', 'simLogSeason')
+        season.textContent = `Memory Turbulence · ${sim.season.name}`
+        season.title = sim.season.desc
+        row.append(season)
+      }
+      return row
+    }
     function applyFilters(): void {
       timelineObserver?.disconnect()
       timelineObserver = undefined
@@ -1860,6 +1877,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
       const PAGE = 80
       let rendered = 0
+      let lastWave: number | undefined
+      let lastCycle: number | undefined
       const sentinel = el('div', 'simLogLoadMore')
       const moreBtn = el('button', 'simLogClearBtn') as HTMLButtonElement
       moreBtn.type = 'button'
@@ -1873,6 +1892,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const frag = document.createDocumentFragment()
         for (; rendered < end; rendered++) {
           const action = combatActions[rendered]
+          if (action.wave !== undefined && action.wave !== lastWave) {
+            lastWave = action.wave
+            frag.append(createLogDivider(`Волна ${action.wave}`, 'wave'))
+          }
+          if (action.cycle !== undefined && action.cycle !== lastCycle) {
+            lastCycle = action.cycle
+            frag.append(createLogDivider(`Цикл ${action.cycle}`, 'cycle'))
+          }
           frag.append(createActionCard(action, sim, () => selectAction(action)))
         }
         timeline.insertBefore(frag, sentinel)
@@ -2400,6 +2427,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (energyLog) card.append(energyLog)
       const eventLog = renderEventLog(action)
       if (eventLog) card.append(eventLog)
+
+      if (action.season) {
+        card.classList.add('simActionCardSeason')
+        card.style.borderLeftColor = SEASON_ACCENT
+        const detail = el('div', 'simSeasonDetail')
+        detail.textContent = String(action.events[0]?.payload?.detail ?? '')
+        card.append(detail)
+      }
 
       card.onclick = onClick
       return card

@@ -265,6 +265,11 @@ export interface CombatActionRecord {
   av: number
   turn: number
   actionId: number
+  /** MoC "Memory Turbulence" activation card (pale-pink in the journal) */
+  season?: boolean
+  /** cycle/wave index (1-based) the action belongs to, for the journal dividers */
+  cycle?: number
+  wave?: number
 
   targetIds: string[]
   targetNames: string[]
@@ -416,6 +421,16 @@ export function aggregateCombatActions(
     if (e.sourceId && e.source) namesById.set(e.sourceId, e.source)
     if (e.targetId && e.target) namesById.set(e.targetId, e.target)
   }
+  // Cycle / wave boundaries for the journal dividers: each action belongs to the latest marker
+  // that opened before its first event.
+  const cycleMarks: Array<{ pos: number; n: number }> = []
+  const waveMarks: Array<{ pos: number; n: number }> = []
+  events.forEach((e, i) => {
+    if (e.type === 'CYCLE_START') cycleMarks.push({ pos: i, n: Number(e.payload.cycle ?? 0) || 0 })
+    if (e.type === 'WAVE_START') waveMarks.push({ pos: i, n: Number(e.payload.wave ?? 0) || 0 })
+  })
+  const lastMark = (marks: Array<{ pos: number; n: number }>, pos: number): number | undefined =>
+    marks.filter(m => m.pos <= pos).at(-1)?.n
   // Turn-start heals (HuoHuo Talent) fire before the actor's ACTION_START, so they have no
   // combatActionId. Attach each orphan heal to the next action so it appears on that card.
   const orphanHealAction = new Map<number, string>()
@@ -648,6 +663,8 @@ export function aggregateCombatActions(
       av: boundary.time,
       turn: boundary.turn,
       actionId: boundary.actionId,
+      cycle: lastMark(cycleMarks, firstPos >= 0 ? firstPos : 0),
+      wave: lastMark(waveMarks, firstPos >= 0 ? firstPos : 0),
       targetIds,
       targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? 'Unknown'),
       attacks: attacksArray,
@@ -732,6 +749,39 @@ export function aggregateCombatActions(
       effects: buildEffectsSummary([e], sim),
       events: [e],
       provenance: e.provenance,
+      isOutOfTurn: true,
+    })
+  }
+
+  // MoC "Memory Turbulence" activations are emitted as NOTE events outside any combat action; give
+  // each its own pale-pink card at the right point of the timeline.
+  for (const e of events) {
+    if (e.type !== 'NOTE' || e.payload.season !== true) continue
+    const pos = eventPositions.get(e) ?? 0
+    actions.push({
+      id: `season:${e.eventId}`,
+      combatActionId: `season:${e.eventId}`,
+      order: 0,
+      category: 'effect',
+      tags: ['effect'],
+      sourceName: 'Memory Turbulence',
+      abilityName: String(e.payload.name ?? 'Memory Turbulence'),
+      av: e.time,
+      turn: e.turn,
+      actionId: e.actionId,
+      season: true,
+      cycle: lastMark(cycleMarks, pos),
+      wave: lastMark(waveMarks, pos),
+      targetIds: [],
+      targetNames: [],
+      attacks: [],
+      totalDamage: 0,
+      shieldDamage: 0,
+      toughnessDamage: 0,
+      toughnessDamageByTarget: [],
+      spDelta: 0,
+      effects: buildEffectsSummary([], sim),
+      events: [e],
       isOutOfTurn: true,
     })
   }

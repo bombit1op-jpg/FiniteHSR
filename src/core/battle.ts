@@ -335,6 +335,8 @@ export interface BattleSetup {
   cycles: number
   seed: number
   manualMods?: ManualMod[]
+  /** MoC "Memory Turbulence" season rules (endgame setup attaches them; sweeps/plain encoders omit) */
+  season?: import('./endgameSeason').SeasonDef
   /** include the Aha battle-event unit (default: true when the team has an Elation-path
    *  character; the event also appears in some endgame modes without one — pass true to force) */
   aha?: boolean
@@ -403,6 +405,8 @@ function setupSim(setup: BattleSetup): Simulator {
   const manualMods = resolved?.manualMods ? [...resolved.manualMods, ...(setup.manualMods ?? [])] : setup.manualMods
 
   const sim = new Simulator({ cycles, seed: setup.seed, techniques: setup.techniques, log: setup.log, aha: setup.aha })
+  sim.season = setup.season
+  sim.seasonState = { hits: 0, charge: 0 }
   for (const k of KITS) sim.kits.set(k.id, k)
 
   for (const spec of setup.team) {

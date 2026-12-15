@@ -2166,3 +2166,30 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 @media (hover: hover) { .endgameVersionBtn:hover { background: #1a212e; border-color: #f2c94c66; } }
 .endgameVersionLabel { color: #7b8595; }
 
+/* Combat journal: flatter surfaces (one frame per card, no nested containers) plus the MoC
+ * "Memory Turbulence" cycle/wave dividers and their pale-pink accent. */
+.simLogContainer { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.simLogTimeline { padding: 0; }
+.simLogTimelinePane { min-width: 0; }
+.simCombatActionCard { margin: 0 0 8px; }
+.simLogDivider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 12px 0 8px; padding: 6px 2px;
+  border-top: 1px solid #232d3b;
+  font-size: 0.6875rem; letter-spacing: .08em; text-transform: uppercase;
+  color: #aab6c5;
+}
+.simLogDivider:first-child { margin-top: 0; border-top: 0; }
+.simLogDividerText { font-weight: 700; color: #c7d4e4; }
+.simLogDivider.cycle .simLogDividerText { color: #e8a9c3; }
+.simLogSeason {
+  margin-left: auto;
+  padding: 1px 8px; border-radius: 999px;
+  border: 1px solid rgba(232, 169, 195, .45);
+  background: rgba(232, 169, 195, .08);
+  color: #e8a9c3; font-size: 0.625rem; letter-spacing: .02em; text-transform: none;
+}
+.simActionCardSeason { background: rgba(232, 169, 195, .07) !important; border-color: rgba(232, 169, 195, .45) !important; }
+.simSeasonDetail { margin-top: 6px; font-size: 0.6875rem; color: #e8a9c3; }
+
+

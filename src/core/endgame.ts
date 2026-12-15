@@ -4,6 +4,7 @@ import { ELEMS } from './enemy'
 import { enemyAtLevel } from './enemy/level'
 import type { Elem } from './entities/Unit'
 import type { BattleSetup, EnemySpec, TeamSpec } from './battle'
+import { seasonFor, SEASON_MODS } from './endgameSeason'
 
 export type EndgameMode = 'MoC' | 'PF' | 'AS' | 'AA'
 
@@ -380,12 +381,15 @@ export function endgameSetup(
   const room = opts?.room !== undefined ? st.rooms[opts.room] : undefined
   const waves = room ? (room.waves ?? [room.enemies]) : b.waves
   const cycles = Array.isArray(st.maxCycles) ? st.maxCycles.reduce((a, x) => a + x, 0) : st.maxCycles
+  const season = seasonFor(mode, version)
   return {
     team,
     enemy: waves[0]![0]!,
     enemyWaves: waves,
     cycles: cycles || 10,
     seed: opts?.seed ?? 1,
+    ...(SEASON_MODS(version).length ? { manualMods: SEASON_MODS(version) } : {}),
+    ...(season ? { season } : {}),
     // §59/§61: an endgame run is a real encounter — it carries mode/stage identity and explicit
     // victory/defeat conditions, so the engine resolves §61 encounter events for it.
     encounter: {

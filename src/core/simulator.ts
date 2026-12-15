@@ -66,6 +66,9 @@ export class Simulator implements SimApi {
   roster: Unit[] = []
   kits = new Map<string, KitDef>()
   runtimes = new Map<string, KitRuntime>()
+  /** MoC seasonal ("Memory Turbulence") rule set attached by the endgame setup, if any */
+  season?: import('./endgameSeason').SeasonDef
+  seasonState: import('./endgameSeason').SeasonRuntime = { hits: 0, charge: 0 }
   activeTerritory?: ActiveTerritory
   /** battle state — av/wave/cycle, attack identity, actor/target, damage accounting (L87);
    *  all fields below are exposed through thin get/set accessors (see "BattleState accessors") */
@@ -792,6 +795,9 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
 
   // ---------- events ----------
   // dispatch lives in EventBus; these one-liners keep the SimApi surface kits/gear/probes code against
+  fireSeasonBattleStart(): void { this.season?.onBattleStart?.(this, this.seasonState) }
+  fireSeasonWave(): void { this.season?.onWaveStart?.(this, this.seasonState) }
+  fireSeasonCycle(cycle: number): void { this.season?.onCycleStart?.(this, cycle, this.seasonState) }
   fireAttackEnd(attacker: Unit, totalDmg: number): void {
     for (const u of this.roster) {
       if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue

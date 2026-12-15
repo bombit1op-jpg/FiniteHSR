@@ -32,12 +32,15 @@ export class BattleEngine {
       if (u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)) this.s.addCb(u, 20)
     }
     this.applyTechniques()
+    this.s.fireSeasonBattleStart()
     // wave 1 starts at battle start: fire wave-start hooks (wave energy, Great Fortune 3t, Summer wave-SP)
     this.s.fireWaveStart()
+    this.s.fireSeasonWave()
     this.s.logger.emit({ type: 'WAVE_START', payload: { wave: this.s.wave, waveCount: this.s.waveCount, enemies: this.s.currentWaveEnemies().map(e => e.name), enemyIds: this.s.currentWaveEnemies().map(e => e.id) } })
     // the first cycle opens here; without this the CYCLE_START/CYCLE_END pair is unbalanced.
     // onCycleStart has zero implementations today, so firing the hook is provably a no-op.
     this.s.fireCycle('start', this.s.cycle)
+    this.s.fireSeasonCycle(this.s.cycle + 1)
     this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle + 1, time: this.s.avElapsed } })
     this.s.inBattleStart = false
   }
@@ -93,11 +96,10 @@ export class BattleEngine {
     const leaving = this.s.roster.filter(u => u.side === 'enemy' && (u.wave ?? 1) === this.s.wave)
     this.s.logger.emit({ type: 'ENEMY_DESPAWN', payload: { wave: this.s.wave, enemies: leaving.map(u => u.name), enemyIds: leaving.map(u => u.id) } })
     this.s.wave++
-    this.s.avElapsed = 0
-    this.s.cycle = 0
     for (const u of this.s.roster) {
       if (u.dead) continue
-      // MoC: Action Value elapsed resets to its initial value at the start of a new wave
+      // MoC: a new wave re-enters at the units' own base AV, but the battle clock keeps running —
+      // the cycle counter must not restart (two waves are one fight, not two).
       u.av = this.s.baseAv(u)
     }
     for (const u of this.s.roster) {
@@ -118,10 +120,8 @@ export class BattleEngine {
     if (bosses.length) this.s.logger.emit({ type: 'BOSS_RESET', payload: { wave: this.s.wave, enemies: bosses.map(u => u.name), enemyIds: bosses.map(u => u.id) } })
     this.s.log(`=== WAVE ${this.s.wave} ===`)
     this.s.fireWaveStart()
+    this.s.fireSeasonWave()
     this.s.logger.emit({ type: 'WAVE_START', payload: { wave: this.s.wave, waveCount: this.s.waveCount, enemies: this.s.currentWaveEnemies().map(e => e.name), enemyIds: this.s.currentWaveEnemies().map(e => e.id) } })
-    // per-wave AV/cycle reset reopens cycle 1 — same pairing as initBattle
-    this.s.fireCycle('start', this.s.cycle)
-    this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle + 1, time: this.s.avElapsed } })
   }
 
   start(): void {
@@ -260,6 +260,7 @@ export class BattleEngine {
     this.s.cycle = cyc
     this.s.log(`=== CYCLE ${this.s.cycle + 1} ===`)
     this.s.fireCycle('start', this.s.cycle)
+    this.s.fireSeasonCycle(this.s.cycle + 1)
     this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle + 1, time: this.s.avElapsed } })
   }
 }
