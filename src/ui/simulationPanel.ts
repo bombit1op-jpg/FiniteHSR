@@ -2185,9 +2185,20 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       for (const effect of action.effects.shields) add(effect, 'shield')
       for (const effect of action.effects.removals) add(effect, effect.kind, true)
       const chips: HTMLElement[] = []
+      const pluralTargets = (n: number): string => {
+        const mod10 = n % 10, mod100 = n % 100
+        if (mod10 === 1 && mod100 !== 11) return `${n} цель`
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} цели`
+        return `${n} целей`
+      }
       for (const group of groups.values()) {
         const chip = snapshotEffectChip(group.effect, group.kind, sim)
         if (group.removed) chip.classList.add('removed')
+        if (group.targets.length > 1) {
+          const count = el('span', 'simActionStateTargets')
+          count.textContent = pluralTargets(group.targets.length)
+          chip.append(count)
+        }
         const targets = group.targets.length ? ` → ${group.targets.join(', ')}` : ''
         chip.title = `${group.removed ? 'Снято' : 'Наложено'}: ${chip.title}${targets}`
         chips.push(chip)
