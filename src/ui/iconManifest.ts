@@ -3,7 +3,7 @@
  * Maps stable display keys (character/Light Cone/set/stat/... names) to committed icon paths.
  * Keys are display names because that is the identity the raw game data and the manifest share;
  * the UI call sites do the id -> name lookup through the existing gear/kit tables.
- * Source: public/icons/_manifest.json (2700 files).
+ * Source: public/icons/_manifest.json (2716 files).
  */
 
 export const CHARACTERS_ICONS: Record<string, string> = {
@@ -671,6 +671,7 @@ export const RELICSETS_ICONS: Record<string, string> = {
   'Champion of Streetwise Boxing': '/icons/relicsets/Champion of Streetwise Boxing.png',
   'Divine-Querying Master Smith': '/icons/relicsets/Divine-Querying Master Smith.png',
   'Diviner of Distant Reach': '/icons/relicsets/Diviner of Distant Reach.png',
+  'Dreamlit Actor': '/icons/relicsets/Dreamlit Actor.png',
   'Eagle of Twilight Line': '/icons/relicsets/Eagle of Twilight Line.png',
   'Ever-Glorious Magical Girl': '/icons/relicsets/Ever-Glorious Magical Girl.png',
   'Firesmith of Lava-Forging': '/icons/relicsets/Firesmith of Lava-Forging.png',
@@ -691,6 +692,7 @@ export const RELICSETS_ICONS: Record<string, string> = {
   'Scholar Lost in Erudition': '/icons/relicsets/Scholar Lost in Erudition.png',
   'Self-Enshrouded Recluse': '/icons/relicsets/Self-Enshrouded Recluse.png',
   'The Ashblazing Grand Duke': '/icons/relicsets/The Ashblazing Grand Duke.png',
+  'The Edacious Heretic': '/icons/relicsets/The Edacious Heretic.png',
   'The Wind-Soaring Valorous': '/icons/relicsets/The Wind-Soaring Valorous.png',
   'Thief of Shooting Meteor': '/icons/relicsets/Thief of Shooting Meteor.png',
   'Warrior Goddess of Sun and Thunder': '/icons/relicsets/Warrior Goddess of Sun and Thunder.png',
@@ -715,6 +717,7 @@ export const PLANARSETS_ICONS: Record<string, string> = {
   'Fleet of the Ageless': '/icons/planarsets/Fleet of the Ageless.png',
   'Forge of the Kalpagni Lantern': '/icons/planarsets/Forge of the Kalpagni Lantern.png',
   'Giant Tree of Rapt Brooding': '/icons/planarsets/Giant Tree of Rapt Brooding.png',
+  'God\'s Moment of Joy': '/icons/planarsets/God\'s Moment of Joy.png',
   'Inert Salsotto': '/icons/planarsets/Inert Salsotto.png',
   'Izumo Gensei and Takama Divine Realm': '/icons/planarsets/Izumo Gensei and Takama Divine Realm.png',
   'Lushaka, the Sunken Seas': '/icons/planarsets/Lushaka, the Sunken Seas.png',
@@ -726,6 +729,7 @@ export const PLANARSETS_ICONS: Record<string, string> = {
   'Sigonia, the Unclaimed Desolation': '/icons/planarsets/Sigonia, the Unclaimed Desolation.png',
   'Space Sealing Station': '/icons/planarsets/Space Sealing Station.png',
   'Sprightly Vonwacq': '/icons/planarsets/Sprightly Vonwacq.png',
+  'Subspace ASC Center': '/icons/planarsets/Subspace ASC Center.png',
   'Talia- Kingdom of Banditry': '/icons/planarsets/Talia- Kingdom of Banditry.png',
   'Tengoku@Livestream': '/icons/planarsets/Tengoku@Livestream.png',
   'The Wondrous BananAmusement Park': '/icons/planarsets/The Wondrous BananAmusement Park.png',
@@ -2129,6 +2133,12 @@ export const RELICPIECES_ICONS: Record<string, Record<string, string>> = {
     '2': '/icons/relicpieces/Diviner\'s Astral Robe.png',
     '3': '/icons/relicpieces/Diviner\'s Cloud-Soaring Boots.png',
   },
+  'dreamlit': {
+    '0': '/icons/relicpieces/Actor\'s Weeping Masque.png',
+    '1': '/icons/relicpieces/Actor\'s Vibrant Handfan.png',
+    '2': '/icons/relicpieces/Actor\'s Jester Garb.png',
+    '3': '/icons/relicpieces/Actor\'s Crescent Dance Boots.png',
+  },
   'duran': {
     '0': '/icons/relicpieces/Duran\'s Tent of Golden Sky.png',
     '1': '/icons/relicpieces/Duran\'s Mechabeast Bridle.png',
@@ -2163,6 +2173,10 @@ export const RELICPIECES_ICONS: Record<string, Record<string, string>> = {
     '0': '/icons/relicpieces/Grove of Epiphany\'s Pondering Colossus.png',
     '1': '/icons/relicpieces/Grove of Epiphany\'s Interwoven Veins.png',
   },
+  'god_moment': {
+    '0': '/icons/relicpieces/Moment of Joy\'s Eternal Stage.png',
+    '1': '/icons/relicpieces/Moment of Joy\'s Magic Prop.png',
+  },
   'grand_duke': {
     '0': '/icons/relicpieces/Grand Duke\'s Crown of Netherflame.png',
     '1': '/icons/relicpieces/Grand Duke\'s Gloves of Fieryfur.png',
@@ -2174,6 +2188,12 @@ export const RELICPIECES_ICONS: Record<string, Record<string, string>> = {
     '1': '/icons/relicpieces/Guard\'s Shining Gauntlets.png',
     '2': '/icons/relicpieces/Guard\'s Uniform of Old.png',
     '3': '/icons/relicpieces/Guard\'s Silver Greaves.png',
+  },
+  'heretic': {
+    '0': '/icons/relicpieces/Heretic\'s Cranial Apparatus.png',
+    '1': '/icons/relicpieces/Heretic\'s Injection Gloves.png',
+    '2': '/icons/relicpieces/Heretic\'s Straitjacket of Reason.png',
+    '3': '/icons/relicpieces/Heretic\'s Ravenous Ankle-Boots.png',
   },
   'hero': {
     '0': '/icons/relicpieces/Hero\'s Wreath of Championship.png',
@@ -2326,6 +2346,10 @@ export const RELICPIECES_ICONS: Record<string, Record<string, string>> = {
   'sss': {
     '0': '/icons/relicpieces/Herta\'s Space Station.png',
     '1': '/icons/relicpieces/Herta\'s Wandering Trek.png',
+  },
+  'subspace': {
+    '0': '/icons/relicpieces/ASC Dark Fissure.png',
+    '1': '/icons/relicpieces/ASC Negative Film.png',
   },
   'tengoku': {
     '0': '/icons/relicpieces/Livestream\'s Protean Vistas.png',

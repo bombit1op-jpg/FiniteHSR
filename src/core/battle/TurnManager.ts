@@ -594,7 +594,7 @@ const p = this.turnPrologue(u)
       if (!fired && this.canUltimate(kit, u)) return
       if (paid && kit.ultConsumption !== 'none') this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number((before - u.energy).toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
       if (paid && kit.ultConsumption !== 'none') this.s.gainEnergy(u, 5)
-      this.s.fireGear('onAfterUlt', u, undefined, outOfTurn)
+      this.s.fireGear('onAfterUlt', u, this.skillGearTarget(), outOfTurn)
       if (u.side === 'ally' && u.kind === 'char') {
         this.s.fireAllyUlt(u)
         kit.onSelfUlt?.(this.s, u, ctx)

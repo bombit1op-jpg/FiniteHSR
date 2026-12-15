@@ -514,5 +514,64 @@ export default (): Case[] => {
     c.push(t.ok('cosmic postMods: +0.2% DMG per energyMax above 200, capped at 0.32', near(pm({ energyMax: 300 })[0]?.value, 0.20) && near(pm({ energyMax: 400 })[0]?.value, 0.32) && pm({ energyMax: 150 }).length === 0, `300=${pm({ energyMax: 300 })[0]?.value} 400=${pm({ energyMax: 400 })[0]?.value}`))
   }
 
+  { // heretic (The Edacious Heretic)
+    const s = R('heretic')
+    const r = rec()
+    const u = unit()
+    hook(s, 'onAfterAttack')(r.sim, u, unit({ id: 'e1', side: 'enemy' }), 'basic', 'basic')
+    hook(s, 'onAfterAttack')(r.sim, u, unit({ id: 'e1', side: 'enemy' }), 'skill', 'skill')
+    c.push(t.ok('heretic: 2pc CRIT DMG +16%, 4pc Basic DMG +36%, Basic ATK grants ATK +20% for 2 turns',
+      near((s.twoPc[0] as any).value, 0.16) && near((s.fourPc![0] as any).value, 0.36)
+      && r.buffs('heretic_atk').length === 1 && near(mod(r.first('heretic_atk'), 'atkPct'), 0.20) && r.first('heretic_atk').turns === 2,
+      `buffs=${r.buffs('heretic_atk').length}`))
+  }
+
+  { // dreamlit (Dreamlit Actor)
+    const s = R('dreamlit')
+    const u = unit(); const ally = unit({ id: 'a2' }); const foe = unit({ id: 'e1', side: 'enemy' })
+    const r = rec({ allies: [u, ally], extra: { cbOf: () => 0 } })
+    hook(s, 'onAfterSkill')(r.sim, u, ally)
+    hook(s, 'onAfterSkill')(r.sim, u, foe)
+    hook(s, 'onAfterSkill')(r.sim, u, u)
+    const r2 = rec({ allies: [u, ally], extra: { cbOf: () => 10 } })
+    hook(s, 'onAfterSkill')(r2.sim, u, ally)
+    const r3 = rec({ allies: [u, ally], extra: { cbOf: () => 10 } })
+    hook(s, 'onAfterUlt')(r3.sim, u, false, ally)
+    c.push(t.ok('dreamlit: 2pc SPD +6%, ally-target Skill/Ult grants Elation +16% for 3 turns, CB>=10 adds all-ally CRIT DMG +12%',
+      near((s.twoPc[0] as any).value, 0.06)
+      && r.buffs('dreamlit_e').length === 1 && r.applied.find(a => a.b.id === 'dreamlit_e')?.u === ally
+      && near(mod(r.first('dreamlit_e'), 'elation'), 0.16) && r.first('dreamlit_e').turns === 3
+      && r.buffs('dreamlit_cd').length === 0
+      && r2.buffs('dreamlit_cd').length === 2 && near(mod(r2.first('dreamlit_cd'), 'critDmg'), 0.12) && r2.first('dreamlit_cd').turns === 3
+      && r3.buffs('dreamlit_e').length === 1 && r3.buffs('dreamlit_cd').length === 2,
+      `e=${r.buffs('dreamlit_e').length} cd0=${r.buffs('dreamlit_cd').length} cd10=${r2.buffs('dreamlit_cd').length} ult=${r3.buffs('dreamlit_e').length}`))
+  }
+
+  { // god_moment (God's Moment of Joy)
+    const s = P('god_moment')
+    const hi = unit({ id: 'a1', buffs: [{ id: 'el', mods: [{ stat: 'elation', value: 0.40 }] }] })
+    const lo = unit({ id: 'a2', buffs: [{ id: 'el', mods: [{ stat: 'elation', value: 0.39 }] }] })
+    const r = rec({ allies: [hi, lo] })
+    hook(s, 'onStart')(r.sim, hi)
+    hook(s, 'onStart')(r.sim, lo)
+    c.push(t.ok("god_moment onStart: 2pc SPD +6%, Elation >= 40% advances 40%",
+      near((s.mods[0] as any).value, 0.06) && r.advances.length === 1 && r.advances[0].u === hi && near(r.advances[0].pct, 0.40),
+      `advances=${r.advances.length} pct=${r.advances[0]?.pct}`))
+  }
+
+  { // subspace (Subspace ASC Center)
+    const s = P('subspace')
+    const fast = unit({ id: 'a1', base: { ...BASE, spd: 145 } }); const ally = unit({ id: 'a2' })
+    const r = rec({ allies: [fast, ally] })
+    hook(s, 'onStart')(r.sim, fast)
+    const slow = unit({ id: 'a3', base: { ...BASE, spd: 144 } }); const ally2 = unit({ id: 'a4' })
+    const r2 = rec({ allies: [slow, ally2] })
+    hook(s, 'onStart')(r2.sim, slow)
+    c.push(t.ok('subspace onStart: 2pc SPD +6%, SPD >= 145 grants all allies Break Effect +18%',
+      near((s.mods[0] as any).value, 0.06) && r.buffs('subspace_be').length === 2
+      && near(mod(r.first('subspace_be'), 'be'), 0.18) && r2.buffs('subspace_be').length === 0,
+      `fast=${r.buffs('subspace_be').length} slow=${r2.buffs('subspace_be').length}`))
+  }
+
   return c
 }

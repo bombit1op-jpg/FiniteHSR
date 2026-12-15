@@ -9,7 +9,7 @@
 // Run: npx tsx src/core/gen-gear-prefs.ts
 import fs from 'node:fs'
 import path from 'node:path'
-import { KITS } from './kits/index'
+import { KITS, KIT_PATH } from './kits/index'
 import { LIGHT_CONES, RELIC_SETS, PLANAR_SETS } from './gear'
 
 const REF = path.join('reference', 'hsr-optimizer-main')
@@ -217,6 +217,24 @@ for (const a of abstracts) {
     if (!a.ornaments.length) a.ornaments = [...fb.ornaments]
   }
   result[slug] = a
+}
+
+// Kits newer than the Fribbels snapshot have no reference entry; derive the pref from raw data.
+const cleanName = (s: string) => s.replace(/<\/?unbreak>/g, '')
+for (const k of KITS) {
+  if (result[k.id]) continue
+  const waterPath = KIT_PATH[k.id] ?? ''
+  const raw = rawChars.find(c =>
+    norm(cleanName(c.name)) === norm(k.name)
+    && (!waterPath || !c.base_type || norm(c.base_type) === norm(waterPath)))
+  if (!raw) continue
+  result[k.id] = {
+    id: 'raw', name: k.name, path: waterPath,
+    signature: (raw.lightcones ?? []).map(n => refConeToOurs.get(norm(n))).find((id): id is string => !!id),
+    relics: (raw.relics?.set4 ?? []).map(n => refSetToOurs.get(norm(n))).filter((id): id is string => !!id),
+    ornaments: (raw.relics?.set2 ?? []).map(n => refSetToOurs.get(norm(n))).filter((id): id is string => !!id),
+  }
+  console.log(`raw-only pref: ${k.id} sig=${result[k.id].signature ?? 'NONE'} relics=${result[k.id].relics.join(',')} ornaments=${result[k.id].ornaments.join(',')}`)
 }
 
 const slugs = Object.keys(result).sort()

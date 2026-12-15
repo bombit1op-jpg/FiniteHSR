@@ -213,11 +213,13 @@ export interface RelicSet {
   /** the wearer used the Elation Skill/Great Encore (Diviner: once-per-battle team Elation buff) */
   onElationSkill?(sim: SimApi, u: Unit): void
   onAfterSkill?(sim: SimApi, u: Unit, target: Unit | undefined): void
-  /** outOfTurn = ult cast outside any unit's own turn (gates advance-forward effects) */
-  onAfterUlt?(sim: SimApi, u: Unit, outOfTurn: boolean): void
+  /** outOfTurn = ult cast outside any unit's own turn (gates advance-forward effects); target =
+   *  the single ally the ult marked via markAlliedTarget, if any (Dreamlit Actor 4pc). */
+  onAfterUlt?(sim: SimApi, u: Unit, outOfTurn: boolean, target?: Unit): void
   onKill?(sim: SimApi, u: Unit, victim: Unit): void
   onAfterBreak?(sim: SimApi, u: Unit, victim: Unit): void
-  onAfterAttack?(sim: SimApi, u: Unit, target: Unit, dmgType: DmgType): void
+  /** abilityType = the pressed-ability axis (basic/skill/ult/other), independent of the hit dmgType */
+  onAfterAttack?(sim: SimApi, u: Unit, target: Unit, dmgType: DmgType, abilityType?: AbilityType): void
   /** any ally attack (incl. the wearer's own memosprite); attacker carries the acting unit (Hero 4pc CD on memosprite attack) */
   onAllyAttack?(sim: SimApi, u: Unit, attacker: Unit, target: Unit, dmgType: DmgType): void
   /** per-hit conditional mods (Wastelander, Pioneer) */
@@ -2469,6 +2471,23 @@ export const RELIC_SETS: RelicSet[] = [
         if (a.kind === 'char') sim.addBuff(a, gearBuff('smith_comb', 'Comburent', [{ stat: 'dmgAll', value: 0.15 }], 2))
     },
   },
+  { id: 'heretic', name: 'The Edacious Heretic',
+    twoPc: [{ stat: 'critDmg', value: 0.16 }],
+    fourPc: [{ stat: 'boost:basic', value: 0.36 }],
+    // 4pc: using a Basic ATK grants the wearer ATK +20% for 2 turns
+    onAfterAttack: (sim, u, _target, _dmgType, abilityType) => {
+      if (abilityType !== 'basic') return
+      sim.addBuff(u, gearBuff('heretic_atk', 'Edacious Heretic ATK', [{ stat: 'atkPct', value: 0.20 }], 2))
+    },
+  },
+  { id: 'dreamlit', name: 'Dreamlit Actor',
+    twoPc: [{ stat: 'spdPct', value: 0.06 }],
+    fourPc: [],
+    // 4pc: Skill/Ult on one other ally -> that ally Elation +16% for 3 turns; with >=10
+    // Certified Banger the wearer also grants all allies CRIT DMG +12% for 3 turns
+    onAfterSkill: (sim, u, target) => dreamlitApply(sim, u, target),
+    onAfterUlt: (sim, u, _outOfTurn, target) => dreamlitApply(sim, u, target),
+  },
 ]
 
 // ---------------------------------------------------------------- planar sets
@@ -2659,6 +2678,23 @@ export const PLANAR_SETS: PlanarSet[] = [
   { id: 'cosmic', name: 'Cosmic Life Sciences Institute',
     mods: [],
     postMods: f => f.energyMax >= 200 ? [{ stat: 'dmgAll', value: Math.min(0.32, 0.002 * (f.energyMax - 200)) }] : [],
+  },
+  { id: 'god_moment', name: "God's Moment of Joy",
+    mods: [{ stat: 'spdPct', value: 0.06 }],
+    // 2pc+: entering combat with Elation >= 40% advances the wearer 40%
+    onStart: (sim, u) => {
+      if (eff(u).elation < 0.40) return
+      sim.advance(u, 0.40); sim.log(`${u.name} God's Moment of Joy: Elation >= 40%, advances 40%`)
+    },
+  },
+  { id: 'subspace', name: 'Subspace ASC Center',
+    mods: [{ stat: 'spdPct', value: 0.06 }],
+    // 2pc+: entering combat with SPD >= 145 grants all allies Break Effect +18% (non-stacking)
+    onStart: (sim, u) => {
+      if (eff(u).spd < 145) return
+      for (const a of sim.allies(u.side))
+        if (a.kind === 'char') sim.addBuff(a, gearBuff('subspace_be', 'Subspace ASC Center', [{ stat: 'be', value: 0.18 }], Infinity))
+    },
   },
 ]
 
@@ -2894,6 +2930,14 @@ function punklordeApply(sim: SimApi, u: Unit): void {
     sim.rt(u).punkTier = 1
     sim.addBuff(u, gearBuff('punklorde_cd', 'Punklorde CRIT DMG', [{ stat: 'critDmg', value: 0.20 }], Infinity))
   }
+}
+
+function dreamlitApply(sim: SimApi, u: Unit, target: Unit | undefined): void {
+  if (!target || target.dead || target.side !== u.side || target.id === u.id) return
+  sim.addBuff(target, gearBuff('dreamlit_e', 'Dreamlit Actor Elation', [{ stat: 'elation', value: 0.16 }], 3))
+  if (sim.cbOf(u) < 10) return
+  for (const a of sim.allies(u.side))
+    if (a.kind === 'char') sim.addBuff(a, gearBuff('dreamlit_cd', 'Dreamlit Actor CRIT DMG', [{ stat: 'critDmg', value: 0.12 }], 3))
 }
 
 export interface GearAggregate {

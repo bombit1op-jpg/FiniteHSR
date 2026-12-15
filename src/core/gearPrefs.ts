@@ -11,6 +11,7 @@ export type GearPref = {
 
 export const GEAR_PREFS: Record<string, GearPref> = {
   acheron: { relics: ["pioneer", "eagle"], ornaments: ["izumo", "sigonia", "arcadia"], signature: "passing_shore" },
+  aeon_aha: { relics: ["dreamlit", "diviner", "sacerdos"], ornaments: ["god_moment", "vonwacq", "broken_keel"], signature: "first_echo_aha" },
   aglaea: { relics: ["hero", "eagle"], ornaments: ["banana", "rutilant", "sigonia", "arcadia"], signature: "time_woven_gold" },
   anaxa: { relics: ["scholar", "genius", "pioneer", "eagle"], ornaments: ["rutilant", "glamoth", "izumo", "sss", "sigonia", "arcadia", "vonwacq", "broken_keel", "penacony", "fleet", "lushaka", "converging"], signature: "life_flames" },
   archer: { relics: ["wavestrider", "genius", "eagle"], ornaments: ["rutilant", "tengoku", "sigonia", "arcadia"], signature: "hell_ideals_burn" },
@@ -18,6 +19,7 @@ export const GEAR_PREFS: Record<string, GearPref> = {
   arlan: { relics: ["scholar", "eagle"], ornaments: ["rutilant", "sigonia", "arcadia"], signature: "secret_vow" },
   ashveil: { relics: ["grand_duke", "pioneer", "eagle"], ornaments: ["converging", "duran", "izumo", "sigonia", "salsotto", "arcadia"], signature: "finale_of_a_lie" },
   asta: { relics: ["messenger", "thief", "guard"], ornaments: ["fleet", "broken_keel", "vonwacq"], signature: "planetary" },
+  astra_yao: { relics: ["heretic", "genius", "eagle"], ornaments: ["lushaka", "vonwacq", "sss"], signature: "shine_bright_her" },
   aventurine: { relics: ["self_enshrouded", "knight", "sacerdos", "eagle", "messenger"], ornaments: ["lushaka", "vonwacq", "broken_keel", "penacony", "fleet", "converging"], signature: "unjust_destiny" },
   aventurine_waveflair: { relics: ["magical_girl", "eagle"], ornaments: ["punklorde", "sigonia", "arcadia"], signature: "summer_rides_surf" },
   bailu: { relics: ["warrior_goddess", "passerby", "sacerdos", "eagle", "messenger"], ornaments: ["lushaka", "giant_tree", "vonwacq", "broken_keel", "penacony", "fleet", "converging"], signature: "time_waits" },
@@ -34,6 +36,7 @@ export const GEAR_PREFS: Record<string, GearPref> = {
   danhengil: { relics: ["musketeer", "genius", "wastelander", "eagle"], ornaments: ["rutilant", "tengoku", "sigonia", "arcadia"], signature: "brighter_sun" },
   danhengperman: { relics: ["self_enshrouded", "knight", "sacerdos", "eagle", "messenger"], ornaments: ["lushaka", "vonwacq", "broken_keel", "penacony", "fleet", "converging"], signature: "though_worlds_apart" },
   dr_ratio: { relics: ["pioneer", "eagle"], ornaments: ["duran", "izumo", "sigonia", "salsotto", "arcadia"], signature: "baptism_pure_thought" },
+  ellen: { relics: ["heretic", "musketeer"], ornaments: ["rutilant", "sss", "converging"], signature: "no_shifts_rainy" },
   evanescia: { relics: ["magical_girl", "eagle"], ornaments: ["punklorde", "tengoku", "sigonia", "arcadia"], signature: "until_flowers" },
   evernight: { relics: ["world_remaking", "poet", "eagle"], ornaments: ["bone", "arcadia", "sigonia"], signature: "evernight_stars" },
   feixiao: { relics: ["valorous", "grand_duke", "eagle"], ornaments: ["duran", "sigonia", "salsotto", "arcadia"], signature: "venture_forth_hunt" },

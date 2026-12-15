@@ -26,7 +26,7 @@ export class EventBus {
     else if (kind === 'onKill') g.cone?.onKill?.(this.s, u, extra!, g.coneSi)
     for (const s of g.relicSets4 ?? []) {
       if (kind === 'onAfterSkill') s.onAfterSkill?.(this.s, u, extra)
-      else if (kind === 'onAfterUlt') s.onAfterUlt?.(this.s, u, outOfTurn)
+      else if (kind === 'onAfterUlt') s.onAfterUlt?.(this.s, u, outOfTurn, extra)
       else if (kind === 'onKill') s.onKill?.(this.s, u, extra!)
     }
   }
@@ -64,7 +64,7 @@ export class EventBus {
 const g = this.s.gearMap.get(u.id)
       if (u === attacker || u.id === attackerOwner) {
         g?.cone?.onAfterAttack?.(this.s, u, target, dmgType, g.coneSi)
-        g?.relicSets4?.forEach(s => s.onAfterAttack?.(this.s, u, target, dmgType))
+        g?.relicSets4?.forEach(s => s.onAfterAttack?.(this.s, u, target, dmgType, abilityType))
       }
       g?.planar?.onAfterAttack?.(this.s, u, attacker, target, dmgType)
       g?.relicSets4?.forEach(s => s.onAllyAttack?.(this.s, u, attacker, target, dmgType))
