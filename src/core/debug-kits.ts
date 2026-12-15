@@ -172,7 +172,7 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
       if (!pick) { console.log(`    ✗ json-строка не найдена`); failures++; FAILS.push(`data-verify ${kid}: нет записи в json`); continue }
       const row = pick.c
       const slot0 = row.skills as Record<string, { name: string; levels?: Record<string, { params: number[] }>; level?: Record<string, { param_list: number[] }> }>
-      const memSkills = (row.memosprite as { skills?: Record<string, { level: Record<string, { param_list: number[] }> }> } | undefined)?.skills ?? {}
+      const memSkills = (row.memosprite as { skills?: Record<string, { levels?: Record<string, { params: number[] }>; level?: Record<string, { param_list: number[] }> }> } | undefined)?.skills ?? {}
       const paramsOf = (sk: { levels?: Record<string, { params: number[] }>; level?: Record<string, { param_list: number[] }> }): number[][] => {
         const lv = (sk.levels ?? sk.level) as Record<string, { params?: number[]; param_list?: number[] }> | undefined
         if (!lv) return []

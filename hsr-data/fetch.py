@@ -655,18 +655,33 @@ def _ordered_tail(d):
     return out
 
 
+def _compact_levels(s):
+    """Rewrite a raw skill level table to the committed shape:
+    `{level: {n: {level, param_list}}}` -> `{levels: {n: {params: [...]}}}` (key keeps its place)."""
+    lv = s.get('level')
+    if not isinstance(lv, dict):
+        return s
+    out = {}
+    for k, v in s.items():
+        if k == 'level':
+            out['levels'] = {lk: {'params': lv2.get('params') or lv2.get('param_list') or []}
+                             for lk, lv2 in lv.items()}
+        else:
+            out[k] = v
+    return out
+
+
 def reorder_char(c):
     """Stable key order, so a regeneration without data changes produces no diff."""
-    for s in (c.get('skills') or {}).values():
-        lv = s.get('levels')
-        if isinstance(lv, dict):
-            # `level` only repeats the dict key — keep the params matrix, drop the noise
-            s['levels'] = {k: {'params': v.get('params') or v.get('param_list') or []} for k, v in lv.items()}
+    for k, s in list((c.get('skills') or {}).items()):
+        (c['skills'])[k] = _compact_levels(s)
     c['skills'] = {k: _ordered(s, SKILL_KEYS) for k, s in (c.get('skills') or {}).items()}
     c['ranks'] = {k: _ordered(r, RANK_KEYS) for k, r in (c.get('ranks') or {}).items()}
     c['bonus_abilities'] = [_ordered(b, EXTRA_ABILITY_KEYS) for b in (c.get('bonus_abilities') or [])]
     mem = c.get('memosprite') or {}
     if mem.get('skills'):
+        for k, s in list(mem['skills'].items()):
+            mem['skills'][k] = _compact_levels(s)
         mem['skills'] = {k: _ordered_tail(s) for k, s in mem['skills'].items()}
 
 

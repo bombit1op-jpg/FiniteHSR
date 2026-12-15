@@ -73,7 +73,7 @@ function hpParams(name: string, skillId: number, level: string, hpSkill?: number
 }
 
 function spriteParam(name: string, skillId: number, level: string, idx: number, hpSkill?: number): number {
-  return rawChar(name, hpSkill).memosprite.skills[skillId].level[level].param_list[idx]
+  return rawChar(name, hpSkill).memosprite.skills[skillId].levels[level].params[idx]
 }
 
 function events(s: Any, type: string, pred?: (e: Any) => boolean): Any[] {
