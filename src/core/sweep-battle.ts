@@ -56,7 +56,7 @@ export async function runOne(
     // fallback when a unit never acted (dead/departed before its first turn)
     const avs = team.map(t => {
       const owner = ownerOf(t)
-      return owner?.lastActAv ?? sim.avElapsed
+      return owner?.lastActAv ?? sim.totalAv
     })
     // per-character damage split (every team slot, not just the carrier): ability labels + damage axis
     // Aha is a neutral battlefield unit, not anyone's summon, so its Elation-Skill damage has no

@@ -1,5 +1,5 @@
 import type { Unit } from '../entities/Unit'
-import { cycleIndexOf as timelineCycleIndexOf, totalBudget as timelineTotalBudget } from '../timeline/Timeline'
+import { cycleIndexOf as timelineCycleIndexOf, totalBudget as timelineTotalBudget, cycleStartAv } from '../timeline/Timeline'
 import type { BattleIO } from '../../core/battle'
 import type { Simulator } from '../../core/simulator'
 import { resolvePreCombat, type PreCombatInput } from './PreCombat'
@@ -96,10 +96,12 @@ export class BattleEngine {
     const leaving = this.s.roster.filter(u => u.side === 'enemy' && (u.wave ?? 1) === this.s.wave)
     this.s.logger.emit({ type: 'ENEMY_DESPAWN', payload: { wave: this.s.wave, enemies: leaving.map(u => u.name), enemyIds: leaving.map(u => u.id) } })
     this.s.wave++
+    // MoC: a new wave re-enters at the units' own base AV (as at battle start, minus battle-start
+    // effects) and the DISPLAY clock rewinds to the current cycle start (0 / 150 / 250 ...). The
+    // cumulative `totalAv` keeps running for duration and DMG/AV, and the cycle counter continues.
+    this.s.avElapsed = cycleStartAv(this.s.cycle)
     for (const u of this.s.roster) {
       if (u.dead) continue
-      // MoC: a new wave re-enters at the units' own base AV, but the battle clock keeps running —
-      // the cycle counter must not restart (two waves are one fight, not two).
       u.av = this.s.baseAv(u)
     }
     for (const u of this.s.roster) {
@@ -122,6 +124,8 @@ export class BattleEngine {
     this.s.fireWaveStart()
     this.s.fireSeasonWave()
     this.s.logger.emit({ type: 'WAVE_START', payload: { wave: this.s.wave, waveCount: this.s.waveCount, enemies: this.s.currentWaveEnemies().map(e => e.name), enemyIds: this.s.currentWaveEnemies().map(e => e.id) } })
+    // A new wave opens at its 0-AV mark with an Ultimate window, exactly like battle start.
+    this.s.turns.autoOutOfTurnUlts(this.s.roster.filter(u => !u.dead), true)
   }
 
   start(): void {
@@ -153,7 +157,7 @@ export class BattleEngine {
       if (this.s.wave >= this.s.waveCount) { this.stop('win', '=== ALL ENEMIES DEFEATED ==='); return 'win' }
       this.advanceWave()
     }
-    if (this.s.avElapsed >= this.totalBudget()) { this.stop('timeout', '=== CYCLES EXPIRED ==='); return 'timeout' }
+    if (this.s.totalAv >= this.totalBudget()) { this.stop('timeout', '=== CYCLES EXPIRED ==='); return 'timeout' }
     return 'ok'
   }
 
@@ -197,6 +201,7 @@ export class BattleEngine {
       const next = this.s.queue.next(alive)!
       const delta = this.s.queue.advanceTime(alive, next)
       this.s.avElapsed += delta
+      this.s.totalAv += delta
       this.syncCycle()
       // Aha takes action on his own timeline; his SPD follows the team's Elation chars in real time
       if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
@@ -236,6 +241,7 @@ export class BattleEngine {
       const next = this.s.queue.next(alive)!
       const delta = this.s.queue.advanceTime(alive, next)
       this.s.avElapsed += delta
+      this.s.totalAv += delta
       this.syncCycle()
       if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
       // before `next.av = 0`: payload.av is the AV the unit actually waited, i.e. `delta`

@@ -33,6 +33,11 @@ export function cycleIndexOf(av: number): number {
   return av < 150 ? 0 : 1 + Math.floor((av - 150) / 100)
 }
 
+/** AV value at the start of cycle `cycle` (0-based index): 0, 150, 250, ... */
+export function cycleStartAv(cycle: number): number {
+  return cycle <= 0 ? 0 : 150 + (cycle - 1) * 100
+}
+
 /** total AV budget for `cycles` MoC cycles (first 150, then 100). */
 export function totalBudget(cycles: number): number {
   return 150 + (cycles - 1) * 100

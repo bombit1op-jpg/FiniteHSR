@@ -706,6 +706,8 @@ export function aggregateCombatActions(
       av: e.time,
       turn: e.turn,
       actionId: e.actionId,
+      cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 1,
+      wave: lastMark(waveMarks, eventPositions.get(e) ?? 0) ?? 1,
       targetIds: targetId ? [targetId] : [],
       targetNames: targetId ? [targetName] : [],
       attacks: [],
@@ -738,6 +740,8 @@ export function aggregateCombatActions(
       av: e.time,
       turn: e.turn,
       actionId: e.actionId,
+      cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 1,
+      wave: lastMark(waveMarks, eventPositions.get(e) ?? 0) ?? 1,
       targetIds: sourceId ? [sourceId] : [],
       targetNames: sourceId ? [sourceName] : [],
       attacks: [],
@@ -818,15 +822,15 @@ export function aggregateCombatActions(
   const visibleActions = actions.filter(a => !absorbed.has(a.combatActionId))
 
   visibleActions.sort((a, b) => {
+    // Wave first (the display clock rewinds at each wave, so AV alone is not monotonic across
+    // waves), then the displayed AV inside the wave, then the chronological event id for equal
+    // timestamps (death/despawn and state cards carry no ACTION_START of their own).
+    if ((a.wave ?? 1) !== (b.wave ?? 1)) return (a.wave ?? 1) - (b.wave ?? 1)
     if (a.av !== b.av) return a.av - b.av
-    // Chronological key: an action's ACTION_START event. Death/state cards have no ACTION_START,
-    // so they use their own event id and stay between the frames they really happened in (a
-    // despawn emitted after the last press used to sort ahead of that press via its actionId).
     const boundaryId = (x: CombatActionRecord): number =>
       x.events.find(e => e.type === 'ACTION_START')?.eventId ?? x.events[0]?.eventId ?? 0
-    const aFirstEventId = boundaryId(a)
-    const bFirstEventId = boundaryId(b)
-    if (aFirstEventId !== bFirstEventId) return aFirstEventId - bFirstEventId
+    const diff = boundaryId(a) - boundaryId(b)
+    if (diff !== 0) return diff
     return a.id.localeCompare(b.id)
   })
   visibleActions.forEach((a, i) => { a.order = i + 1 })

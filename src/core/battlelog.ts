@@ -1036,7 +1036,7 @@ units[u.id] = {
   /** §34 combat summary. */
   summary(): string {
     const sim = this.sim
-    const dur = sim.avElapsed
+    const dur = sim.totalAv
     const byOwner = [...sim.ownerDamage].map(([id, total]) => ({ name:this.ownerName(id), total }))
       .sort((a, b) => b.total - a.total)
     const byType = new Map<string, number>()
@@ -1120,7 +1120,7 @@ units[u.id] = {
   summaryJson(): string {
     return JSON.stringify({
       seed: this.sim.cfg.seed, cycles: this.sim.cfg.cycles, result: this.sim.endReason ?? 'running',
-      avElapsed: this.sim.avElapsed, actions: this.actNo, turns: this.turnNo,
+      avElapsed: this.sim.totalAv, actions: this.actNo, turns: this.turnNo,
       totalDamage: Math.round([...this.sim.ownerDamage.values()].reduce((a, b) => a + b, 0)),
       counts: this.counts,
       ownerDamage: Object.fromEntries([...this.sim.ownerDamage].map(([id, v]) => [this.ownerName(id), Math.round(v)])),

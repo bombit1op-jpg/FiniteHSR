@@ -1668,11 +1668,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     const stats = el('div', 'simStats')
     const damageTableRows = damageRows(sim)
     const totalDamage = damageTableRows.reduce((sum, row) => sum + row.damage, 0)
-    const dmgPerAv = sim.avElapsed > 0 ? totalDamage / sim.avElapsed : 0
+    const dmgPerAv = sim.totalAv > 0 ? totalDamage / sim.totalAv : 0
     const statsData: Array<[string, string]> = [
       ['Общий урон', Math.round(totalDamage).toLocaleString()],
       ['DMG / AV', Math.round(dmgPerAv).toLocaleString()],
-      ['Длительность (AV)', sim.avElapsed.toFixed(1)],
+      ['Длительность (AV)', sim.totalAv.toFixed(1)],
       ['Циклы', String(sim.cycle + 1)],
       ['Действий', combatActions.length.toString()],
       ['Ходов', sim.logger.turn.toString()],

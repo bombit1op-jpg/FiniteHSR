@@ -9,6 +9,9 @@ import type { TargetOverride } from '../combat/TargetOverride'
  *  (cfg/logger/rngf/uid) and hook arrays (hpLoss*) stay on `Simulator` by design. */
 export class BattleState {
   avElapsed = 0
+  /** cumulative battle length in AV: never rewinds at wave transitions, so duration and DMG/AV
+   *  stay true even though the displayed clock restarts at the current cycle start each wave. */
+  totalAv = 0
   /** current battle wave (1-indexed) and total wave count */
   wave = 1
   waveCount = 1

@@ -106,7 +106,7 @@ export class Simulator implements SimApi {
   mintEnemyAttack(e: Unit): void {
     this.state.attackSeq++
     this.state.actSeq++
-    this.state.atkKey = `${e.id}|enemy|${this.avElapsed}`
+    this.state.atkKey = `${e.id}|enemy|${this.totalAv}`
     this.state.atkAct = `${e.id}|${this.state.actSeq}`
   }
   /** pressed ability currently being performed by `id`, or undefined off-turn (DamagePipeline
@@ -211,6 +211,9 @@ cfg: SimConfig
   // `sim.X` / `this.s.X` call site (kits, gear, engine files, debug scripts) unchanged.
   get avElapsed(): number { return this.state.avElapsed }
   set avElapsed(v: number) { this.state.avElapsed = v }
+  /** cumulative battle length in AV (wave transitions rewind `avElapsed`, this never rewinds) */
+  get totalAv(): number { return this.state.totalAv }
+  set totalAv(v: number) { this.state.totalAv = v }
   get wave(): number { return this.state.wave }
   set wave(v: number) { this.state.wave = v }
   get waveCount(): number { return this.state.waveCount }

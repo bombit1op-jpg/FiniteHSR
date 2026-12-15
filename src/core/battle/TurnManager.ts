@@ -115,7 +115,7 @@ export class TurnManager {
 const p = this.turnPrologue(u)
     // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
     // turn's action). Unset for units that never acted (departed/frozen skips).
-    u.lastActAv = this.s.avElapsed
+    u.lastActAv = this.s.totalAv
     if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
     if (p === 'frozen') return
     this.dispatchTurn(u)
@@ -237,7 +237,7 @@ const p = this.turnPrologue(u)
 const p = this.turnPrologue(u)
     // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
     // turn's action). Unset for units that never acted (departed/frozen skips).
-    u.lastActAv = this.s.avElapsed
+    u.lastActAv = this.s.totalAv
     if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
     if (p === 'frozen') return
     // nested immediateTurn (Bronya skill) resolves via auto AI — sync kits can't await prompts
