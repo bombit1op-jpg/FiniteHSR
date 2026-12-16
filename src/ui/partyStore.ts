@@ -363,6 +363,7 @@ export class PartyStore {
         const map = new Map<RelicSlot, PieceState>()
         for (const pc of base) map.set(pc.slot, pc)
         for (const slot of RELIC_SLOTS) {
+          if (map.get(slot)?.setId) continue
           const item = bySlot.get(slot)
           if (!item) continue
           chosen.set(slot, item)

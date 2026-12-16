@@ -274,6 +274,18 @@ export default async () => {
     const mainBtnOrder = [...host2.querySelectorAll<HTMLElement>('.relicMainsGrid .relicMainBtn')].map(b => b.dataset.slot)
     cases.push(raw('main stats are 2 rows of buttons in requested order', JSON.stringify(mainBtnOrder) === JSON.stringify(['head', 'body', 'sphere', 'hands', 'feet', 'rope']),
       mainBtnOrder.join(',')))
+    const sphereMainBtn = host2.querySelector<HTMLButtonElement>('.relicMainBtn[data-slot="sphere"]')!
+    const iceMainIconSrc = await (async () => {
+      const p = sphereMainBtn.onclick?.call(sphereMainBtn, new Event('click') as never) as Promise<void> | undefined
+      const ov = doc.querySelector<HTMLElement>('.relicStatPickerOverlay')!
+      const src = ov.querySelector<HTMLImageElement>('.relicMainOpt[data-main="dmg:Ice"] img')?.getAttribute('src') ?? ''
+      const close = ov.querySelector<HTMLButtonElement>('.pickerClose')
+      if (close?.onclick) close.onclick.call(close, new Event('click') as never)
+      await p
+      return src
+    })()
+    cases.push(raw('elemental main stat option uses its element DMG Boost icon', iceMainIconSrc.startsWith('/icons/buffs/')
+      && iceMainIconSrc.includes('Ice') && iceMainIconSrc.includes('DMG'), iceMainIconSrc))
     const activeToggles = [...host2.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
     const usefulPref = usefulSubstats(genKit)
     const genRolls = host2.querySelector<HTMLInputElement>('.relicRollsInput')!
@@ -375,6 +387,27 @@ export default async () => {
       && bodyMain3.dataset.main === 'critDmg'
       && !useful3.includes('atkPct') && useful3.length > 0,
     `char=${genChar3.dataset.kitId} planar=${genPlanar3.dataset.value} rolls=${rolls3.value} slot=${slot3.value}`))
+
+    // team tab splits elemental DMG into only present element rows
+    const host4 = doc.createElement('div')
+    doc.body.append(host4)
+    const pStore4 = new PartyStore(validateCollection({
+      parties: [{
+        id: 'p4', name: 'Элементы',
+        slots: [{
+          ...row('r4', 'seele'),
+          pieces: [{ slot: 'sphere', setId: 'sss', main: 'dmg:Ice', subs: [] }],
+        }],
+      }],
+      activeId: 'p4',
+    }))
+    initPartyPanel(host4, pStore4)
+    const statNames4 = [...host4.querySelectorAll<HTMLElement>('.statCell .statName')].map(n => n.textContent ?? '')
+    const elemental4 = statNames4.filter(n => /^(Physical|Fire|Ice|Wind|Lightning|Quantum|Imaginary) DMG$/.test(n))
+    cases.push(raw('team stats split elemental DMG and hide zero-bonus elements', statNames4.includes('Ice DMG')
+      && !statNames4.includes('Elemental DMG Boost')
+      && elemental4.length === 1,
+    elemental4.join('|')))
 
     // persistence: saved relics reload through loadRelics
     const saved = loadRelics()

@@ -28,7 +28,7 @@ import {
 import { ABILITY_NAMES } from '../core/abilityNames'
 import { buildPieceEditors, pieceOf, toTeamSpec, type PieceEditor } from './team'
 import { scoreRelic } from '../core/relicScore'
-import { charFinalStats, SKILL_LABELS } from '../core/charStats'
+import { charFinalStats, SKILL_LABELS, ELEMENT_DMG_KEYS } from '../core/charStats'
 import { traceMods } from '../core/progression'
 import { PartyStore } from './partyStore'
 import { MAX_SLOTS } from '../core/party'
@@ -1200,7 +1200,7 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
     view.statsBox.innerHTML = ''
     if (!kitId) {
       // Show dashes for all stats when no character selected
-      const statKeys = ['hp', 'atk', 'def', 'spd', 'critRate', 'critDmg', 'ehr', 'effRes', 'be', 'err', 'energyMax', 'outHeal', 'elemDmgBoost', 'elation']
+      const statKeys = ['hp', 'atk', 'def', 'spd', 'critRate', 'critDmg', 'ehr', 'effRes', 'be', 'err', 'energyMax', 'outHeal', 'elation']
       const grid = el('div', 'statGrid')
       for (const key of statKeys) {
         const cell = el('div', 'statCell')
@@ -1244,9 +1244,14 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
       ['err', pct(s.err)],
       ['energyMax', String(Math.round(s.energyMax))],
       ['outHeal', pct(s.outHeal)],
-      ['elemDmgBoost', pct(s.elemDmgBoost)],
       ['elation', pct(s.elation)],
     ]
+    for (const elem of ELEMENT_DMG_KEYS) {
+      const bonus = s.elemDmg[elem] ?? 0
+      if (bonus > 0) rows.push([`dmg:${elem}`, pct(bonus)])
+    }
+    // keep elemental rows right before elation so the usual stat order stays intact
+    rows.sort((a, b) => (a[0] === 'elation' ? 1 : 0) - (b[0] === 'elation' ? 1 : 0))
     const grid = el('div', 'statGrid')
     for (const [key, val] of rows) {
       const cell = el('div', 'statCell')

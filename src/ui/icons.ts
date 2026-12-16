@@ -164,15 +164,20 @@ const STAT_ICON_KEY: Record<string, StatIconKey> = {
 
 /** icon art URL for an engine stat key (undefined = no committed art) */
 export function statIconUrlForKey(stat: string): string | undefined {
-  const key = stat.startsWith('dmg:') ? 'DMG Boost' : STAT_ICON_KEY[stat] ?? stat
+  if (stat.startsWith('dmg:')) {
+    const elem = stat.slice(4)
+    return BUFFS_ICONS[`${elem} DMG Boost`]
+  }
+  const key = STAT_ICON_KEY[stat] ?? stat
   return key === 'SPD' ? '/icons/buffs/SPD%20Boost.png' : statIconUrl(key)
 }
 
 /** small stat icon chip (real art or a neutral letter chip); `stat` is an engine stat key or display name */
 export function statBadge(stat: string): HTMLElement {
-  const key = stat.startsWith('dmg:') ? 'DMG Boost' : STAT_ICON_KEY[stat] ?? stat
+  const elemUrl = stat.startsWith('dmg:') ? BUFFS_ICONS[`${stat.slice(4)} DMG Boost`] : undefined
+  const key = stat.startsWith('dmg:') ? `${stat.slice(4)} DMG Boost` : STAT_ICON_KEY[stat] ?? stat
   // SPD has no `stats/` art; the game keeps it under `buffs/`
-  const url = key === 'SPD' ? '/icons/buffs/SPD%20Boost.png' : statIconUrl(key)
+  const url = elemUrl ?? (key === 'SPD' ? '/icons/buffs/SPD%20Boost.png' : statIconUrl(key))
   const node = el('span', 'metaBadge statBadge')
   node.dataset.stat = key
   node.title = `Stat: ${key}`

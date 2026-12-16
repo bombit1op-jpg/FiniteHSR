@@ -15,6 +15,10 @@ import { buffSum, eff, effectHitRateOf, effectResOf } from './combat/StatResolve
 import type { Unit } from './entities/Unit'
 import { KITS } from './kits'
 
+/** Elemental DMG boost keys in display order (buffs on the unit: `dmg:<Element>`). */
+export const ELEMENT_DMG_KEYS = ['Physical', 'Fire', 'Ice', 'Wind', 'Lightning', 'Quantum', 'Imaginary'] as const
+export type ElementDmgKey = typeof ELEMENT_DMG_KEYS[number]
+
 /** resolved pre-battle stats; percentages are fractions (0.05 = 5%) like the engine's `eff` */
 export interface CharFinalStats {
   hp: number
@@ -34,6 +38,8 @@ export interface CharFinalStats {
   outHeal: number
   /** elemental DMG boost of the character's own element (gear) */
   elemDmgBoost: number
+  /** per-element DMG boost values (`dmg:<Element>` buffs), zero when absent */
+  elemDmg: Record<ElementDmgKey, number>
   /** Elation DMG Boost (separate from regular DMG Boost) */
   elation: number
   /** kit's energy maximum for the Ultimate resource (for the energy-start slider) */
@@ -58,6 +64,9 @@ export function charFinalStats(spec: TeamSpec): CharFinalStats | null {
   const u: Unit | undefined = sim.roster.find(x => x.side === 'ally' && x.kind === 'char')
   if (!u) return null
   const s = eff(u)
+  const elemDmg = Object.fromEntries(
+    ELEMENT_DMG_KEYS.map(e => [e, buffSum(u.buffs, `dmg:${e}`)]),
+  ) as Record<ElementDmgKey, number>
   return {
     hp: s.hp, atk: s.atk, def: s.def, spd: s.spd,
     critRate: s.critRate, critDmg: s.critDmg, be: s.be,
@@ -67,6 +76,7 @@ export function charFinalStats(spec: TeamSpec): CharFinalStats | null {
     err: 1 + buffSum(u.buffs, 'err'),
     outHeal: buffSum(u.buffs, 'outHeal'),
     elemDmgBoost: buffSum(u.buffs, `dmg:${kit.elem}`),
+    elemDmg,
     elation: s.elation,
     energyMax: kit.energyMax,
   }
