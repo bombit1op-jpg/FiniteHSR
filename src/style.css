@@ -577,7 +577,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .partyPicker .dd { min-width: 160px; }
 
 /* fill the page width: as many equal columns as the screen fits, never a fixed narrow strip on the right */
-.partyCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: stretch; }
+.partyCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
 
 .partyCard { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 10px; background: #131820; border: 1px solid #2a3342; border-radius: 12px; flex: 1; container-type: inline-size; container-name: party-card; }
 
@@ -646,14 +646,14 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .eidolonDisplay { flex: 0 0 auto; align-items: center; }
 .pcClear { grid-row: 1; grid-column: 2; justify-self: end; align-self: start; padding: 4px 9px; line-height: 1; }
 
-.pcBody { display: grid; grid-template-rows: minmax(56px, auto) minmax(180px, 1fr) minmax(160px, auto) minmax(200px, auto); gap: 11px; }
+.pcBody { display: grid; grid-template-rows: minmax(56px, auto) auto minmax(160px, auto) minmax(200px, auto); gap: 11px; }
 .pcBody > .pcLeftColumn { display: flex; flex-direction: column; gap: 11px; flex: 1; }
 .pcBody > .pcRightColumn { display: flex; flex-direction: column; gap: 11px; flex: 1; min-width: 0; }
 .pcBody > section:not(.pcLeftColumn):not(.pcRightColumn) { width: 100%; }
 
 /* Grid row assignment for direct children */
 .pcBody > .pcBody-eidolons { grid-row: 1; }    /* Eidolons */
-.pcBody > .pcBody-details { grid-row: 2; height: 100%; min-height: 0; }     /* Cone + Traces + Stats */
+.pcBody > .pcBody-details { grid-row: 2; height: auto; min-height: 0; }     /* Cone + Traces + Stats */
 .pcBody > .pcBody-skills { grid-row: 3; }      /* Skills */
 .pcBody > .pcBody-relics { grid-row: 4; }      /* Relics */
 
@@ -679,7 +679,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   color: #e4ffe9;
 }
 
-.coneRow { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 140px; }
+.coneRow { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; max-width: 140px; }
 .coneTitle { display: flex; align-items: baseline; gap: 6px; }
 .coneName { font-size: 0.8125rem; font-weight: 600; color: #cfe0ef; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .coneName.dim { color: #71837a; font-weight: 500; }
@@ -732,7 +732,8 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 .pcMisc { display: flex; flex-direction: column; gap: 10px; }
 .tracesWrap { display: flex; flex-direction: column; gap: 6px; }
-.traceRow { display: flex; gap: 8px; align-items: center; font-size: 0.6875rem; color: #9aa7ba; cursor: pointer; }
+.pcMisc label, .techEnergyRow label { margin: 0; }
+.traceRow { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 0.6875rem; color: #9aa7ba; cursor: pointer; }
 .traceRow .statBadge { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: 0 0 16px; }
 .traceRow .statIcon { width: 16px; height: 16px; }
 .traceRow .traceVal { color: #cfe0ef; font-variant-numeric: tabular-nums; }
@@ -1049,46 +1050,51 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .enemyRankBadge.rank-boss { background: #3a1a1a; border-color: #5a2a2a; color: #f7a8a8; }
 .pcDetailsGrid {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     "left stats"
     "left stats";
   gap: 12px;
-  align-items: stretch;
+  align-items: start;
   min-width: 0;
   container-type: inline-size;
-  height: 100%;
+  height: auto;
   min-height: 0;
 }
 .pcDetailsGrid > .pcLeftColumn {
   grid-area: left;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: start;
+  align-self: start;
   gap: 12px;
   min-width: 0;
   min-height: 0;
+  height: auto;
 }
 .pcDetailsGrid > .pcRightColumn {
   grid-area: stats;
   display: flex;
   flex-direction: column;
+  align-self: start;
   min-width: 0;
   min-height: 0;
+  height: auto;
   flex: 1;
 }
 .pcDetailsGrid .pcSection { min-width: 0; }
 .pcDetailsGrid .coneRow { align-items: stretch; }
 .pcDetailsGrid .coneArt { width: min(100%, 140px); }
 .pcDetailsGrid > .pcRightColumn > .pcSection {
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
 }
 .pcDetailsGrid > .pcLeftColumn > .pcSection {
   min-height: 0;
 }
 .pcDetailsGrid .pcStats {
-  flex: 1;
+  flex: 0 0 auto;
   min-width: 0;
   min-height: 0;
   height: auto;
@@ -1163,13 +1169,13 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .skillContent .lvlInput { min-width: 0; width: 100%; }
 @container party-card (max-width: 359px) {
   .pcDetailsGrid {
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
     grid-template-areas:
       "left stats"
       "left stats";
   }
-  .pcDetailsGrid > .pcLeftColumn { grid-template-rows: auto minmax(0, 1fr); }
-  .pcDetailsGrid > .pcRightColumn > .pcSection { flex: 1; min-height: 0; }
+  .pcDetailsGrid > .pcLeftColumn { grid-template-rows: auto auto; }
+  .pcDetailsGrid > .pcRightColumn > .pcSection { flex: 0 0 auto; min-height: 0; }
   .pcDetailsGrid .pcStats { height: auto; }
 }
 @media (max-width: 460px) {

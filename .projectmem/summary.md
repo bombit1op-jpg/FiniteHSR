@@ -45,8 +45,8 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 
 ## Key files
 - `src/ui/simulationPanel.ts`
-- `src/core/simulator.ts`
 - `src/style.css`
+- `src/core/simulator.ts`
 - `src/core/battle/TurnManager.ts`
 - `src/ui/combatActionView.ts`
 - `src/core/kit.ts`
@@ -60,10 +60,10 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `tests/regression/castorice.ts`
 - `tests/ui/simulation-panel.ts`
 - `characters.json`
-- `verification/golden/castorice/e2.json`
-- `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e0.json`
+- `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e3.json`
+- `verification/golden/castorice/e2.json`
 
 ## Open questions
 - None logged yet.
