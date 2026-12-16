@@ -352,28 +352,69 @@ export function damageRows(sim: Simulator): DamageRow[] {
   return [...rows.values()].filter(row => row.damage > 0)
 }
 
-export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string; dot?: boolean }> {
-  const byKey = new Map<string, { element: string; amount: number; color: string; dot?: boolean }>()
+type DamagePart = { element: string; amount: number; color: string; dot?: boolean }
+
+function damagePartsFromHits(hits: Array<Pick<CombatHitRecord, 'damage' | 'element' | 'attackType' | 'dotKind'>>, fallbackElement?: string): DamagePart[] {
+  const byKey = new Map<string, DamagePart>()
+  for (const hit of hits) {
+    const amount = Math.max(0, Number(hit.damage) || 0)
+    if (amount <= 0) continue
+    const dotKey = hit.attackType === 'dot' && hit.dotKind ? `dot:${hit.dotKind}` : undefined
+    const element = dotKey
+      ? (dotDisplayName(hit.dotKind as DoT['kind']) || hit.dotKind!)
+      : hit.attackType === 'true' ? 'True DMG' : (hit.element || fallbackElement || '')
+    const key = dotKey ?? element
+    const existing = byKey.get(key)
+    if (existing) { existing.amount += amount; continue }
+    byKey.set(key, {
+      element,
+      amount,
+      color: dotKey ? '#84cc16' : (element === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[element] ?? '#f2c94c')),
+      ...(dotKey ? { dot: true } : {}),
+    })
+  }
+  return [...byKey.values()].sort((a, b) => b.amount - a.amount || a.element.localeCompare(b.element))
+}
+
+export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): DamagePart[] {
+  return damagePartsFromHits(action.attacks.flatMap(a => a.hits), fallbackElement)
+}
+
+export interface DamageSourcePart {
+  sourceId?: string
+  sourceName: string
+  dot: boolean
+  total: number
+  parts: DamagePart[]
+}
+
+/** Damage split by the unit/mechanic that dealt it: direct hits vs DoT ticks from each applier.
+ *  Keeps a turn card readable when it also contains DoT damage (e.g. enemy turn with ally DoTs,
+ *  or ally turn with an enemy-applied DoT). */
+export function damageSourceParts(action: CombatActionRecord, fallbackElement?: string): DamageSourcePart[] {
+  const groups = new Map<string, { sourceId?: string; sourceName: string; dot: boolean; hits: CombatHitRecord[] }>()
   for (const attack of action.attacks) {
     for (const hit of attack.hits) {
       const amount = Math.max(0, Number(hit.damage) || 0)
       if (amount <= 0) continue
-      const dotKey = hit.attackType === 'dot' && hit.dotKind ? `dot:${hit.dotKind}` : undefined
-      const element = dotKey
-        ? (dotDisplayName(hit.dotKind as DoT['kind']) || hit.dotKind!)
-        : hit.attackType === 'true' ? 'True DMG' : (hit.element || fallbackElement || '')
-      const key = dotKey ?? element
-      const existing = byKey.get(key)
-      if (existing) { existing.amount += amount; continue }
-      byKey.set(key, {
-        element,
-        amount,
-        color: dotKey ? '#84cc16' : (element === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[element] ?? '#f2c94c')),
-        ...(dotKey ? { dot: true } : {}),
-      })
+      const dot = hit.attackType === 'dot'
+      const sourceId = hit.sourceId ?? attack.sourceId ?? action.sourceId
+      const sourceName = hit.sourceName ?? attack.sourceName ?? (sourceId === action.sourceId ? action.sourceName : '')
+      const key = `${sourceId ?? sourceName}|${dot ? 'dot' : 'hit'}`
+      const group = groups.get(key) ?? { sourceId, sourceName: sourceName || action.sourceName || '—', dot, hits: [] }
+      group.hits.push(hit)
+      groups.set(key, group)
     }
   }
-  return [...byKey.values()].sort((a, b) => b.amount - a.amount || a.element.localeCompare(b.element))
+  return [...groups.values()]
+    .map(group => ({
+      sourceId: group.sourceId,
+      sourceName: group.sourceName,
+      dot: group.dot,
+      total: group.hits.reduce((sum, hit) => sum + Math.max(0, Number(hit.damage) || 0), 0),
+      parts: damagePartsFromHits(group.hits, fallbackElement),
+    }))
+    .sort((a, b) => (a.dot === b.dot ? b.total - a.total : a.dot ? 1 : -1))
 }
 
 export function damageDisplay(action: CombatActionRecord, fallbackElement?: string): { color: string; elation: boolean } {
@@ -435,10 +476,18 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
     if (unitSnapshot?.cb) counters.push(`Certified Banger ${unitSnapshot.cb}`)
     if (counters.length) lines.push(`Ресурсы: ${counters.join(' · ')}`)
     const sourceElem = action.sourceId ? sim.roster.find(u => u.id === action.sourceId)?.elem : undefined
-    const parts = damageElementParts(action, sourceElem)
-    lines.push(`Урон: ${parts.length
-      ? parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}`).join(' / ')
-      : (action.totalDamage > 0 ? Math.round(action.totalDamage).toLocaleString() : '—')}`)
+    const sourceParts = damageSourceParts(action, sourceElem)
+    if (sourceParts.length <= 1 && !sourceParts[0]?.dot) {
+      const parts = damageElementParts(action, sourceElem)
+      lines.push(`Урон: ${parts.length
+        ? parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}`).join(' / ')
+        : (action.totalDamage > 0 ? Math.round(action.totalDamage).toLocaleString() : '—')}`)
+    } else {
+      for (const group of sourceParts) {
+        const label = group.dot ? `DoT ${group.sourceName}` : `Урон: ${group.sourceName}`
+        lines.push(`${label}: ${group.parts.map(p => `${Math.round(p.amount).toLocaleString()} ${p.element}`).join(' / ')}`)
+      }
+    }
     if (action.toughnessDamage > 0) lines.push(`Tgh: ${Math.round(action.toughnessDamage).toLocaleString()}`)
 
     const hits = action.attacks.flatMap(a => a.hits)
@@ -484,7 +533,9 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
       for (const { attack, hit } of detailHits) {
         const crit = hit.crit ? ' CRIT' : ''
         const broken = hit.breakdown?.broken ? ' BREAK' : ''
-        lines.push(`  ${hit.label ?? attack.abilityName} → ${hit.targetName}: ${Math.round(hit.damage).toLocaleString()}${crit}${broken}`)
+        const sourceName = hit.sourceName ?? attack.sourceName
+        const sourcePrefix = sourceName ? `${sourceName} → ` : ''
+        lines.push(`  ${hit.label ?? attack.abilityName} · ${sourcePrefix}${hit.targetName}: ${Math.round(hit.damage).toLocaleString()}${crit}${broken}`)
       }
     }
     const effectRows = [
@@ -2026,8 +2077,16 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       const header = el('div', 'simInspectorHitHeader')
       const target = el('span', 'simInspectorHitTarget')
       const targetName = (sim.roster.find(u => u.id === hit.targetId)?.name ?? hit.targetName) || hit.targetId
+      const sourceName = (hit.sourceId ? sim.roster.find(u => u.id === hit.sourceId)?.name : undefined) ?? hit.sourceName
       const labelledHit = (hit.attackType === 'dot' || hit.attackType === 'break' || hit.attackType === 'superbreak') && hit.label
-      target.textContent = labelledHit ? `${hit.label} · ${targetName}` : targetName
+      if (labelledHit) target.append(document.createTextNode(`${hit.label} · `))
+      if (sourceName) {
+        const sourceEl = el('span', 'simInspectorHitSource')
+        sourceEl.textContent = `${sourceName} → `
+        target.append(sourceEl)
+      }
+      target.append(document.createTextNode(targetName))
+      hitEl.dataset.source = sourceName ?? ''
       const damage = el('span', 'simInspectorHitDamage')
       damage.textContent = hit.damage.toLocaleString()
       if (hit.shieldDamage > 0) {
@@ -2455,17 +2514,20 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
       const summary = el('div', 'simActionSummary')
       const display = damageDisplay(action, sourceUnit?.elem)
-      const damageParts = damageElementParts(action, sourceUnit?.elem)
+      const sourceParts = damageSourceParts(action, sourceUnit?.elem)
       const damageGroup = el('span', 'simActionDamageGroup')
-      const dmgSpan = el('span', 'simActionDamage')
-      if (display.elation) dmgSpan.classList.add('elation')
-      dmgSpan.style.color = display.color
-      dmgSpan.title = damageParts.map(p => `${p.element || 'Урон'}: ${p.amount.toLocaleString()}`).join(' / ')
-      if (damageParts.length === 0) {
-        dmgSpan.textContent = `Урон: ${totalDamage > 0 ? totalDamage.toLocaleString() : '—'}`
-      } else {
-        dmgSpan.append(document.createTextNode('Урон: '))
-        damageParts.forEach((part, i) => {
+      const renderDamageLine = (group: DamageSourcePart): HTMLElement => {
+        const dmgSpan = el('span', 'simActionDamage')
+        if (display.elation) dmgSpan.classList.add('elation')
+        dmgSpan.style.color = group.parts[0]?.color ?? display.color
+        dmgSpan.dataset.source = group.sourceName
+        dmgSpan.dataset.dot = group.dot ? '1' : '0'
+        dmgSpan.title = group.parts.map(p => `${p.element || 'Урон'}: ${p.amount.toLocaleString()}`).join(' / ')
+        const prefix = group.dot
+          ? `DoT ${group.sourceName}: `
+          : (sourceParts.length > 1 ? `Урон: ${group.sourceName}: ` : 'Урон: ')
+        dmgSpan.append(document.createTextNode(prefix))
+        group.parts.forEach((part, i) => {
           if (i > 0) {
             const slash = el('span', 'simActionDamageSlash')
             slash.textContent = '/'
@@ -2483,8 +2545,17 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           }))
           dmgSpan.append(value, icon)
         })
+        return dmgSpan
       }
-      damageGroup.append(dmgSpan)
+      if (sourceParts.length === 0) {
+        const dmgSpan = el('span', 'simActionDamage')
+        if (display.elation) dmgSpan.classList.add('elation')
+        dmgSpan.style.color = display.color
+        dmgSpan.textContent = `Урон: ${totalDamage > 0 ? totalDamage.toLocaleString() : '—'}`
+        damageGroup.append(dmgSpan)
+      } else {
+        for (const group of sourceParts) damageGroup.append(renderDamageLine(group))
+      }
       if (action.toughnessDamage > 0) {
         const tghSpan = el('span', 'simActionToughnessDamage')
         tghSpan.textContent = `Tgh: ${floorDisplay(action.toughnessDamage).toLocaleString()}`
@@ -2554,7 +2625,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
             if (attack.hits.length === 0) continue
             const attackBlock = el('div', 'simActionAttack')
             const attackTitle = el('div', 'simActionAttackTitle')
-            attackTitle.textContent = `${attack.abilityName} · ${attack.hits.length} попад. · ${attack.totalDamage.toLocaleString()}${attack.shieldDamage > 0 ? ` · ${floorDisplay(attack.shieldDamage).toLocaleString()} по щиту` : ''}`
+            const attackSource = attack.sourceName && attack.sourceName !== action.sourceName ? ` (${attack.sourceName})` : ''
+            attackTitle.textContent = `${attack.abilityName}${attackSource} · ${attack.hits.length} попад. · ${attack.totalDamage.toLocaleString()}${attack.shieldDamage > 0 ? ` · ${floorDisplay(attack.shieldDamage).toLocaleString()} по щиту` : ''}`
             attackBlock.append(attackTitle)
             for (const hit of attack.hits) attackBlock.append(createHitEl(hit, sim))
             details.append(attackBlock)

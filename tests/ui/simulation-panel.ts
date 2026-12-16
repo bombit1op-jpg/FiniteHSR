@@ -21,7 +21,7 @@ export default async () => {
   const { store } = await import('../../src/ui/store')
   const { PartyStore } = await import('../../src/ui/partyStore')
   const { KITS, KIT_PATH } = await import('../../src/core/kits')
-  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, supportSummaryParts, damageRows, formatCombatLogText } = await import('../../src/ui/simulationPanel')
+  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, damageSourceParts, supportSummaryParts, damageRows, formatCombatLogText } = await import('../../src/ui/simulationPanel')
   const { runBattle, ENEMY_PRESETS, presetTeam } = await import('../../src/core/battle')
   const { aggregateCombatActions, collectSnapshots } = await import('../../src/ui/combatActionView')
   const { isDebuff } = await import('../../src/core/combat/StatResolver')
@@ -715,6 +715,8 @@ export default async () => {
     { eventId: -324, time: 10, turn: 2, actionId: 321, type: 'DAMAGE_DEALT', source: enemy.name, sourceId: enemy.id, target: allyA.name, targetId: allyA.id, attackId: 'probe_enemy_atk', payload: { amount: 500 }, combatActionId: 'probe_enemy_turn' },
   ] as any, sim, [])
   const dotAttachedAction = dotAttachedActions[0]
+  const dotMixedSourceParts = damageSourceParts(dotAttachedAction!)
+  const dotMixedLog = formatCombatLogText([dotAttachedAction!], sim)
   const detonationHitAction = aggregateCombatActions([
     { eventId: -311, time: 1, turn: 1, actionId: 311, type: 'ACTION_START', source: allyA.name, sourceId: allyA.id, payload: { action: 'skill' }, actionCategory: 'attack', combatActionId: 'probe_detonation' },
     { eventId: -312, time: 1, turn: 1, actionId: 311, type: 'DAMAGE_DEALT', source: allyA.name, sourceId: allyA.id, target: enemy.name, targetId: enemy.id, element: 'Fire', attackId: 'probe_detonation_atk', attackType: 'dot', payload: { amount: 987, label: 'DoT Detonation' }, combatActionId: 'probe_detonation' },
@@ -915,6 +917,9 @@ export default async () => {
     raw('empty system actions hidden from log', hiddenSystemAction === undefined, String(hiddenSystemAction?.category)),
     raw('combat log drops category headers', uiHost.querySelectorAll('.simLogCategoryHeader').length === 0, `headers=${uiHost.querySelectorAll('.simLogCategoryHeader').length}`),
     raw('plain-text combat log copy is structured', plainLog.startsWith('№1 | AV') && plainLog.includes('Урон:') && plainLog.includes('\n\n') && !plainLog.includes('<'), plainLog.slice(0, 120)),
+    raw('plain-text combat log names hit source and DoT damage groups',
+      plainLog.includes('DoT ') && /· [^\n]+ → /.test(plainLog),
+      plainLog.split('\n').filter(line => line.includes('DoT ') || line.includes(' → ')).slice(0, 4).join(' | ')),
     raw('combat log drops filter and search bar', !uiHost.querySelector('.simLogFilterBar') && !uiHost.querySelector('.simLogSearch'), `filterBar=${!!uiHost.querySelector('.simLogFilterBar')} search=${!!uiHost.querySelector('.simLogSearch')}`),
     raw('combat log drops system filter', ![...uiHost.querySelectorAll<HTMLOptionElement>('.simLogFilter option')].some(o => o.value === 'system'), 'system filter'),
     raw('combat log drops system rows', !cards.some(c => c.classList.contains('system')), `systemCards=${cards.filter(c => c.classList.contains('system')).length}`),
@@ -989,8 +994,22 @@ export default async () => {
     raw('turn-start DoT ticks attach to the target enemy turn card with its cycle/ACT',
       dotAttachedActions.length === 1 && dotAttachedAction?.sourceId === enemy.id && dotAttachedAction?.category === 'enemyAttack'
       && dotAttachedAction?.cycle === 1 && dotAttachedAction?.turn === 2 && dotAttachedAction?.totalDamage === 4821
-      && dotAttachedAction?.attacks.flatMap(a => a.hits).some(h => h.label === 'DoT Shock' && h.damage === 4321),
-      `actions=${dotAttachedActions.length} src=${dotAttachedAction?.sourceId === enemy.id} cat=${dotAttachedAction?.category} cycle=${dotAttachedAction?.cycle} turn=${dotAttachedAction?.turn} dmg=${dotAttachedAction?.totalDamage} hits=${dotAttachedAction?.attacks.flatMap(a => a.hits).map(h => `${h.label}:${h.damage}`).join('|')}`),
+      && dotAttachedAction?.attacks.flatMap(a => a.hits).some(h => h.label === 'DoT Shock' && h.damage === 4321 && h.sourceId === allyA.id),
+      `actions=${dotAttachedActions.length} src=${dotAttachedAction?.sourceId === enemy.id} cat=${dotAttachedAction?.category} cycle=${dotAttachedAction?.cycle} turn=${dotAttachedAction?.turn} dmg=${dotAttachedAction?.totalDamage} hits=${dotAttachedAction?.attacks.flatMap(a => a.hits).map(h => `${h.label}:${h.damage}:${h.sourceName}`).join('|')}`),
+    raw('damage summary splits direct enemy hit from each DoT applier',
+      dotMixedSourceParts.length === 2
+      && dotMixedSourceParts[0]?.dot === false && dotMixedSourceParts[0]?.sourceName === enemy.name && dotMixedSourceParts[0]?.parts.map(p => `${p.element}:${p.amount}`).join('|') === 'Physical:500'
+      && dotMixedSourceParts[1]?.dot === true && dotMixedSourceParts[1]?.sourceName === allyA.name && dotMixedSourceParts[1]?.parts.map(p => `${p.element}:${p.amount}`).join('|') === 'Shock:4321',
+      JSON.stringify(dotMixedSourceParts)),
+    raw('plain-text combat log splits DoT and direct damage with source names',
+      /DoT Serval: 4.321 Shock/.test(dotMixedLog)
+      && dotMixedLog.includes(`Урон: ${enemy.name}: 500 Physical`)
+      && dotMixedLog.includes(`DoT Shock · ${allyA.name} → ${enemy.name}: 4`) && dotMixedLog.includes('321')
+      && dotMixedLog.includes(`Enemy Probe · ${enemy.name} → ${allyA.name}: 500`),
+      dotMixedLog),
+    raw('hit rows name the source unit before the target',
+      [...uiHost.querySelectorAll<HTMLElement>('.simInspectorHitSource')].some(n => (n.textContent ?? '').includes('→')),
+      `sources=${[...uiHost.querySelectorAll<HTMLElement>('.simInspectorHitSource')].slice(0, 5).map(n => n.textContent).join('|') || 'none'}`),
     raw('DoT detonation hit keeps its label and element split', detonationHitAction?.attacks[0]?.hits[0]?.label === 'DoT Detonation' && detonationHitAction?.attacks[0]?.hits[0]?.damage === 987 && detonationHitAction?.attacks[0]?.hits[0]?.attackType === 'dot' && damageElementParts(detonationHitAction!).map(p => p.element).join('|') === 'Fire|Wind', JSON.stringify({ hits: detonationHitAction?.attacks[0]?.hits ?? [], parts: detonationHitAction ? damageElementParts(detonationHitAction) : [] })),
     raw('damage rows exclude enemy damage and keep ally rows', !enemyDamageRow && !!allyDamageRow, JSON.stringify({ row: enemyDamageRow, ally: allyDamageRow, rows: damageRowsWithEnemy.map(r => `${r.name}:${r.damage}`) })),
     raw('control, tick, and expiration recorded', controlStateAction?.effects.controls.length === 1 && controlStateAction?.effects.ticks[0]?.amount === 55 && controlStateAction?.effects.removals.some((r: any) => r.kind === 'debuff' && r.id === 'Freeze'), JSON.stringify({ controls: controlStateAction?.effects.controls, ticks: controlStateAction?.effects.ticks, removals: controlStateAction?.effects.removals })),

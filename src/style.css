@@ -1787,6 +1787,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   margin-bottom: 8px;
 }
 .simInspectorHitTarget { font-weight: 600; color: #e6ebf2; }
+.simInspectorHitSource { color: #8b9aab; font-weight: 500; }
 .simInspectorHitDamage { font-weight: 700; color: #f2c94c; font-variant-numeric: tabular-nums; }
 .simInspectorHitShieldDamage { color: #7ec8ff; font-weight: 600; }
 .simInspectorHitDamage .crit { color: #ffd76a; }

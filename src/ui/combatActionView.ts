@@ -25,6 +25,9 @@ export interface CombatHitRecord {
   hitIndex: number
   targetId: string
   targetName: string
+  /** unit that dealt this hit (the DoT applier for ticks, the attacker for direct hits) */
+  sourceId?: string
+  sourceName?: string
   damage: number
   shieldDamage: number
   crit: boolean
@@ -538,7 +541,7 @@ export function aggregateCombatActions(
           ...tick,
           type: 'DAMAGE_DEALT',
           attackType: 'dot',
-          attackId: `${dotKey}:attack`,
+          attackId: `${dotKey}:${tick.sourceId ?? tick.source ?? 'unknown'}:attack`,
           combatActionId: attached ? key : dotKey,
           payload: { ...tick.payload, amount, label: `DoT ${kind}`, abilityName: 'DoT', dotKind: String(tick.payload.kind ?? tick.payload.name ?? '') },
         })
@@ -569,7 +572,12 @@ export function aggregateCombatActions(
     if (!boundary) continue
     // Prefer the event carrying an explicit ability name (ACTION_START/EXTRA_TURN); ABILITY_USED
     // often only repeats the action slot and would resolve to the kit's default Basic name.
-    const namedEvent = actionEvents.find(e => typeof e.payload.abilityName === 'string' && !!e.payload.abilityName)
+    // Synthetic DoT tick hits carry abilityName 'DoT' for their own attack record — never let
+    // that override the turn card's real ability name.
+    const namedEvent = actionEvents.find(e => (e.type === 'ACTION_START' || e.type === 'EXTRA_TURN')
+      && typeof e.payload.abilityName === 'string' && !!e.payload.abilityName)
+      ?? actionEvents.find(e => e.type !== 'DAMAGE_DEALT' && e.type !== 'HIT_START'
+        && typeof e.payload.abilityName === 'string' && !!e.payload.abilityName)
     const abilityEvent = namedEvent
       ?? actionEvents.find(e => e.type === 'ABILITY_USED' || e.type === 'TECHNIQUE_APPLIED' || e.type === 'EXTRA_TURN')
       ?? boundary
@@ -1113,6 +1121,13 @@ function buildAttackRecord(
 function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord[] {
   const hits: CombatHitRecord[] = []
   const pendingShield = new Map<string, number>()
+  const sourceOf = (e: BattleEvent): { sourceId?: string; sourceName?: string } => {
+    const payload = e.payload as Record<string, unknown>
+    const sourceId = e.sourceId ?? (typeof payload.sourceId === 'string' ? payload.sourceId : undefined)
+    const sourceName = (sourceId ? sim.roster.find(u => u.id === sourceId)?.name : undefined)
+      ?? e.source ?? (typeof payload.sourceName === 'string' ? payload.sourceName : undefined)
+    return { sourceId, sourceName }
+  }
 
   for (const e of attackEvents) {
     if (e.type === 'SHIELD_ABSORBED') {
@@ -1131,6 +1146,7 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
         hitIndex: hits.length,
         targetId,
         targetName: targetUnit?.name ?? e.target ?? 'Unknown',
+        ...sourceOf(e),
         damage: amount,
         shieldDamage: 0,
         crit: false,
@@ -1156,6 +1172,7 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
       hitIndex: hits.length,
       targetId,
       targetName: targetUnit?.name ?? e.target ?? 'Unknown',
+      ...sourceOf(e),
       damage: Math.round(Number(payload.amount) ?? 0),
       shieldDamage: Math.round(pendingShield.get(targetId) ?? 0),
       crit: payload.crit === true,
@@ -1199,6 +1216,7 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
       hitIndex: hits.length,
       targetId,
       targetName: targetUnit?.name ?? shieldEvent?.target ?? 'Unknown',
+      ...(shieldEvent ? sourceOf(shieldEvent) : {}),
       damage: 0,
       shieldDamage: Math.round(amount),
       crit: false,
