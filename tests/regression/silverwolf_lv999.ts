@@ -167,7 +167,7 @@ export default (): Case[] => {
     `fua=${fuaIndices.join(',')} swExtra=${swExtraIndex}`)
 
   return [
-    t.ok('Technique adds the fixed 99 Certified Banger (on top of the 20 starting CB)', sim.cbOf(sw) >= 99, `cb=${sim.cbOf(sw)}`),
+    t.eq('Technique uses a fixed 99 Certified Banger only for that Elation instance (not a real CB stack)', sim.cbOf(sw), 20),
     t.ok('Technique triggers a Top Loot Box at wave start', boxes.length >= 2, `boxes=${boxes.length}`),
     t.eq('each SP-spend Top Loot Box opens its own Effect card', lootCards.length, 3),
     t.ok('Effect cards are titled by the rolled gift', titles.length === 3 && titles.every(n => giftNames.has(n)), titles.join('|')),

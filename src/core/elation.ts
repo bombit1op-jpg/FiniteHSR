@@ -117,9 +117,9 @@ export function bonusElationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number
  *  when the attacker's own is lower).
  *  Returns the damage dealt (0 while CB-gated out) — Silver Wolf LV.999 scales
  *  "Big Flipping Sword" True DMG off the Top Loot Box hit that preceded it. */
-export function cbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, noSeq = false, bonus = false): number {
+export function cbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, noSeq = false, bonus = false, cbOverride?: number): number {
   const src = statsFrom ?? u
-  const cb = sim.cbOf(src)
+  const cb = cbOverride ?? sim.cbOf(src)
   if (cb <= 0) return 0
   const elation = eff(src).elation
   const merrymake = eff(src).merrymake
@@ -127,8 +127,8 @@ export function cbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label:
   return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit: true, label, noSeq: noSeq || bonus, noAfterAttack: bonus })
 }
 
-export function bonusCbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit): number {
-  return cbElationHit(sim, u, t, base, label, elem, statsFrom, true, true)
+export function bonusCbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, cbOverride?: number): number {
+  return cbElationHit(sim, u, t, base, label, elem, statsFrom, true, true, cbOverride)
 }
 
 /** Gain shared team Punchline (Ult bonus, E4, Engagement Farming gift, ...). */

@@ -63,8 +63,10 @@ export class DotSystem {
       stacks: dot.stacks ?? 1, baseDmg: Math.round(dot.baseDmg), sourceId: dot.sourceId,
     }
     this.s.logger.emit({ type: 'DOT_APPLIED', source: src?.name, target: target.name, sourceId: dot.sourceId ?? src?.id, targetId: target.id, element: dot.elem, payload, provenance: dot.provenance })
-    if (dot.kind === 'Freeze' || dot.kind === 'Imprisonment' || dot.kind === 'Entanglement')
+    if (dot.kind === 'Freeze' || dot.kind === 'Imprisonment' || dot.kind === 'Entanglement') {
       this.s.logger.emit({ type: 'CONTROL_APPLIED', source: src?.name, target: target.name, sourceId: dot.sourceId ?? src?.id, targetId: target.id, payload: { id: dot.kind, kind: dot.kind, name, turns: dot.turns, stacks: dot.stacks ?? 1, sourceId: dot.sourceId }, provenance: dot.provenance })
+      if (src) this.s.notifyEnemyCrowdControl(src, target)
+    }
     return dot
   }
 

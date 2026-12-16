@@ -44,7 +44,7 @@
     },
     {
       "id": "e6-weakness",
-      "env": "Silver Wolf LV.999 E6 solo vs the same Elite, 10 cycles. E6 implants Absolute Weakness (sw_absweak, vulnAll +20%) on enemies entering combat at wave start, in addition to the base Godmode rotation.",
+      "env": "Silver Wolf LV.999 E6 solo vs the same Elite, 10 cycles. E6 implants Absolute Weakness (sw_absweak: All-Type Weakness, Base RES -> 0 or -20% Type RES when base is 0) on enemies entering combat at wave start, in addition to the base Godmode rotation.",
       "battle": {
         "team": [
           {
@@ -172,12 +172,12 @@
     {
       "id": "zone_vuln",
       "layer": "interactions",
-      "claim": "While in Godmode a Zone is deployed on the field (sw_zone, vulnAll +20%) and removed on exiting Godmode.",
+      "claim": "At E0 the Godmode Zone is deployed but the E1-only vulnerability (+20% DMG taken, sw_zone) is not applied; it is covered by tests/regression/silverwolf_lv999_audit.ts at E1.",
       "fixtures": [
         "base-solo"
       ],
       "assertion": {
-        "assert": "buff",
+        "assert": "noBuff",
         "id": "sw_zone",
         "target": "Elite"
       }
@@ -201,7 +201,7 @@
     {
       "id": "e6_absolute_weakness",
       "layer": "interactions",
-      "claim": "E6 implants Absolute Weakness (sw_absweak, All-Type Weakness + vulnAll +20%) on enemies entering combat at wave start.",
+      "claim": "E6 implants Absolute Weakness (sw_absweak, All-Type Weakness + Base RES -> 0 / -20% Type RES when base is 0) on enemies entering combat at wave start.",
       "fixtures": [
         "e6-weakness"
       ],

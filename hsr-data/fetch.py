@@ -351,11 +351,21 @@ def compute_byLevel(stats):
 def clean_skill(skill):
     cleaned = {}
     for lid, lvl in (skill.get('level') or {}).items():
-        cleaned[lid] = {'level': lvl.get('level'), 'params': lvl.get('param_list', [])}
+        cleaned[lid] = {'params': lvl.get('param_list', [])}
+    # `desc` is null for sub-skills that only publish `simple_desc` (e.g. Top Loot Box gifts);
+    # keep the short description as a field and fall back to it so no skill is left blank.
+    raw_desc = skill.get('desc')
+    simple_desc = skill.get('simple_desc')
     out = {'id': skill.get('id'), 'name': skill.get('name'),
            'type_name': skill.get('type_name'),
-           'desc': strip_html(skill.get('desc', '')), 'sp_base': skill.get('sp_base'),
+           'desc': strip_html(raw_desc if raw_desc else (simple_desc or '')),
+           'sp_base': skill.get('sp_base'),
            'bp_need': skill.get('bp_need'), 'bp_add': skill.get('bp_add'), 'levels': cleaned}
+    if simple_desc:
+        out['simple_desc'] = strip_html(simple_desc)
+    stance = skill.get('show_stance_list')
+    if stance:
+        out['show_stance_list'] = stance
     _put_tags(out, skill.get('extra'))
     return out
 
@@ -387,7 +397,7 @@ def enrich_names():
 
     for c in chars:
         r = c.get('relics')
-        if r:
+        if r and ('set4_id_list' in r or 'property_list' in r):
             r['set4'] = [rs_name(i) for i in r.get('set4_id_list', [])]
             r['set2'] = [rs_name(i) for i in r.get('set2_id_list', [])]
             r['main'] = [{'slot': SLOT.get(p.get('relic_type'), p.get('relic_type')),
@@ -399,7 +409,7 @@ def enrich_names():
                       'property_list', 'property_list3', 'property_list4',
                       'property_list5', 'property_list6'):
                 r.pop(k, None)
-        if isinstance(c.get('lightcones'), list):
+        if isinstance(c.get('lightcones'), list) and any(isinstance(i, int) for i in c['lightcones']):
             c['lightcones'] = [lc_name(i) for i in c['lightcones']]
         # teams: names-only, backup alt per slot (idempotent — skips reshaped records)
         new_teams = []
@@ -479,6 +489,18 @@ def fetch_chars(only=None, notes=True, enrich=True):
                         _put_tags(ba, node.get('extra'))
                         bonus_abilities.append(ba)
             stat_bonus_list = [{'property': k, 'value': round(v, 6)} for k, v in sorted(stat_bonus.items())]
+            # Exclusive effect ("McAwolfee 999" etc.): `unique` is keyed by the owning skill id.
+            exclusive_effects = []
+            for uid, ue in (d.get('unique') or {}).items():
+                if not isinstance(ue, dict):
+                    continue
+                eff = {'id': int(uid) if str(uid).isdigit() else uid,
+                       'name': strip_html(ue.get('name', '')),
+                       'tag': ue.get('tag'),
+                       'desc': strip_html(resolve_params(ue.get('desc', '') or '', ue.get('param') or [])),
+                       'exclusive': bool(ue.get('exclusive'))}
+                _put_tags(eff, ue.get('extra'))
+                exclusive_effects.append(eff)
             source_skills = {}
             if enhanced_data:
                 for rd in enhanced_data.values():
@@ -512,6 +534,10 @@ def fetch_chars(only=None, notes=True, enrich=True):
                 'relics': d.get('relics'), 'lightcones': d.get('lightcones'),
                 'teams': d.get('teams'),
             }
+            if exclusive_effects:
+                char['exclusive_effects'] = exclusive_effects
+            if d.get('ex_ranks'):
+                char['ex_ranks'] = d.get('ex_ranks')
             note_count = 0
             if notes:
                 try:
@@ -527,13 +553,14 @@ def fetch_chars(only=None, notes=True, enrich=True):
 
     if only and os.path.exists(CHAR_PATH):
         existing = json.load(open(CHAR_PATH, encoding='utf8'))
-        fetched_ids = {_avatar_id(c) for c in all_chars}
-        all_chars = [c for c in existing if _avatar_id(c) not in fetched_ids] + all_chars
-        print(f'Merged --only results ({len(fetched_ids)} fetched, {len(existing)} existing)')
+        fetched = {_avatar_id(c): c for c in all_chars}
+        merged = [fetched.pop(_avatar_id(c), c) for c in existing]
+        merged.extend(fetched.values())
+        print(f'Merged --only results ({len(all_chars)} fetched, {len(existing)} existing)')
+        all_chars = merged
 
     os.makedirs(DATA_DIR, exist_ok=True)
-    with open(CHAR_PATH, 'w', encoding='utf-8') as f:
-        json.dump(all_chars, f, indent=2, ensure_ascii=False)
+    write_chars(all_chars)
     print(f'Saved {len(all_chars)} characters')
 
     if not only:
@@ -593,9 +620,10 @@ def refresh_tags(only=None):
     print(f'Saved tags for {len(chars)} characters ({total} tagged objects)')
 
 
-SKILL_KEYS = ('id', 'name', 'type_name', 'desc', 'sp_base', 'bp_need', 'bp_add', 'levels', 'notes', 'tags')
+SKILL_KEYS = ('id', 'name', 'type_name', 'desc', 'simple_desc', 'sp_base', 'bp_need', 'bp_add', 'show_stance_list', 'levels', 'notes', 'tags')
 RANK_KEYS = ('id', 'name', 'desc', 'param_list', 'tags')
 EXTRA_ABILITY_KEYS = ('name', 'desc', 'tags')
+EXCLUSIVE_KEYS = ('id', 'name', 'tag', 'desc', 'exclusive', 'tags')
 
 
 def _ordered(d, keys):
@@ -678,6 +706,8 @@ def reorder_char(c):
     c['skills'] = {k: _ordered(s, SKILL_KEYS) for k, s in (c.get('skills') or {}).items()}
     c['ranks'] = {k: _ordered(r, RANK_KEYS) for k, r in (c.get('ranks') or {}).items()}
     c['bonus_abilities'] = [_ordered(b, EXTRA_ABILITY_KEYS) for b in (c.get('bonus_abilities') or [])]
+    if c.get('exclusive_effects'):
+        c['exclusive_effects'] = [_ordered(x, EXCLUSIVE_KEYS) for x in c['exclusive_effects']]
     mem = c.get('memosprite') or {}
     if mem.get('skills'):
         for k, s in list(mem['skills'].items()):

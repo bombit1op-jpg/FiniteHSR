@@ -29028,9 +29028,11 @@
         "name": "One Punch!",
         "type_name": "Basic ATK",
         "desc": "Deals Imaginary DMG equal to #1[i]% of Silver Wolf LV.999's ATK to one designated enemy.",
+        "simple_desc": "Deals minor Imaginary DMG to one designated enemy.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": 1,
+        "show_stance_list": [30, 0, 0],
         "levels": {
           "1": {"params": [0.5]},
           "2": {"params": [0.6]},
@@ -29049,9 +29051,11 @@
         "name": "Trigger Happy",
         "type_name": "Skill",
         "desc": "Gains #2[i] Punchline point(s) and deals Imaginary DMG equal to #1[i]% of Silver Wolf LV.999's ATK to all enemies.",
+        "simple_desc": "Gains Punchline. Deals Imaginary DMG to all enemies.",
         "sp_base": null,
         "bp_need": 1,
         "bp_add": null,
+        "show_stance_list": [0, 30, 0],
         "levels": {
           "1": {"params": [0.8, 5]},
           "2": {"params": [0.88, 5]},
@@ -29082,9 +29086,11 @@
         "name": "God Mode: ON!",
         "type_name": "Ultimate",
         "desc": "Enters the \"Godmode Player\" state, and advances action by 100%.\nDeploys a Zone while in the \"Godmode Player\" state. While Silver Wolf LV.999 holds \"Certified Banger,\" for every 1 Skill Point consumed by an ally target within the Zone, there is a chance to trigger 1 instance of Silver Wolf LV.999's \"Top Loot Box\": Deals #3[i]% Imaginary Elation DMG that is distributed evenly among all enemies, and randomly triggers 1 of the following effects:\n\"Big Flipping Sword\": Additionally deals True DMG equal to #5[i]% of the total DMG dealt this time to the enemy target with the highest HP.\n\"Kaboom Eggsplosion\": Recovers #7[i] Skill Point(s).\n\"Funky Munch Bean\": Gains #6[i] Punchline point(s).\nThe initial fixed chance to trigger the effect is 100%. After a successfully trigger, the fixed chance for the next trigger is reduced to #4[i]% of the current chance. If the target is defeated before it triggers, it will instead trigger on a newly entering enemy target.",
+        "simple_desc": "Transforms and advances action by 100%.\nDeploys a Zone during Transformation. While holding \"Certified Banger,\" for every 1 Skill Point consumed by allies, there is a high chance to trigger 1 \"Top Loot Box\": Deals massive Imaginary Elation DMG that is distributed evenly among all enemies, and randomly triggers 1 of the following effects:\nDeals True DMG to the target with the highest HP based on total DMG dealt.\nRecovers Skill Points.\nGains Punchline.\nThe trigger chance decreases proportionally after each trigger.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 0, 0],
         "levels": {
           "1": {"params": [60, 0, 0.45, 0.2, 0.2, 3, 2]},
           "2": {"params": [60, 0, 0.495, 0.2, 0.2, 3, 2]},
@@ -29146,9 +29152,11 @@
         "name": "I Carry, We Win",
         "type_name": "Talent",
         "desc": "After \"Hidden MMR\" reaches #1[i], can activate Ultimate. And after reaching its maximum limit, it can overflow by an additional #2[i] point(s).\nWhen gaining Punchline, Silver Wolf LV.999 gains an equal amount of \"Hidden MMR.\" Each point of \"Hidden MMR\" increases CRIT Rate by #4[f2]%. Once CRIT Rate reaches 100%, each additional point of \"Hidden MMR\" instead increases CRIT DMG by #6[f2]%.\nWhile in the \"Godmode Player\" state, Silver Wolf LV.999 becomes immune to Crowd Control debuffs, cannot use Ultimate, and gains Enhanced Basic ATK and Enhanced Elation Skill. After fully using Enhanced Basic ATK #5[i] time(s), she exits the \"Godmode Player\" state. When exiting the \"Godmode Player\" state, clears \"Hidden MMR\".\nWhile holding \"Certified Banger,\" using Basic ATK or Skill deals #3[i]% Imaginary Elation DMG to the attacked enemy targets. And the Enhanced Basic ATK's ability DMG changes to Elation DMG at the same multiplier.",
+        "simple_desc": "After \"Hidden MMR\" reaches #1[i], the Ultimate can be activated. When gaining Punchline, gains an equal amount of \"Hidden MMR\". The higher the \"Hidden MMR\", the higher the CRIT Rate. Once CRIT Rate reaches 100%, increases CRIT DMG instead.\nDuring Transformation, Silver Wolf LV.999 becomes immune to Crowd Control debuffs, and her Basic ATK and Elation Skill get enhanced. She exits the Transformation after using Enhanced Basic ATK #5[i] time(s).\nWhile holding \"Certified Banger,\" using Basic ATK or Skill additionally deals Imaginary Elation DMG. And the Enhanced Basic ATK's ability DMG changes to Elation DMG.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 0, 0],
         "levels": {
           "1": {"params": [60, 240, 0.2, 0.002, 3, 0.004]},
           "2": {"params": [60, 240, 0.22, 0.0022, 3, 0.0044]},
@@ -29197,6 +29205,7 @@
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [30, 0, 0],
         "levels": {"1": {"params": []}}
       },
       "150607": {
@@ -29204,9 +29213,11 @@
         "name": "This? Absolute Meta!",
         "type_name": "Technique",
         "desc": "Summons \"Funky Munch Bean.\" Use again to dismiss. Using Technique does not consume Technique Points. When Technique Points reach 0, the summon is dismissed and Technique cannot be used.\n\"Funky Munch Bean\" causes Normal Enemies within a certain range to enter a Terrified state. It will also automatically search for and attack Normal Enemies, consuming 1 Technique Point to instantly defeat them without entering combat.\nWhile \"Funky Munch Bean\" is present, after entering combat, 1 instance of \"Top Loot Box\" from \"Funky Munch Bean\" is triggered at the start of each wave. A fixed amount of #1[i] \"Certified Banger\" is taken into account for the Elation DMG dealt in this instance.",
+        "simple_desc": "Summons \"Funky Munch Bean.\" Use again to dismiss. Using Technique does not consume Technique Points.\n\"Funky Munch Bean\" will automatically seek out and attack Normal Enemies, consuming 1 Technique Point to instantly defeat them without entering combat.\nAfter entering combat, triggers the Top Loot Box corresponding to \"Funky Munch Bean\" at the start of each wave.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 0, 0],
         "levels": {"1": {"params": [99]}},
         "tags": [
           {
@@ -29231,9 +29242,11 @@
         "name": "Bonus Stage: αWolf Instant",
         "type_name": "Basic ATK",
         "desc": "Deals Imaginary DMG equal to a total of #1[i]% of Silver Wolf LV.999's ATK, split evenly into #3[i] hits that bounce onto random enemies. After every set number of bounces, the bouncing pauses and the Top Loot Box triggers 1 time. Can trigger up to #5[i] time(s) in total.\nWhen dealing fatal damage to all enemies on the field, this ability ends. After attackable enemy targets appear, gains 1 extra turn and uses this ability again based on the remaining number of bounces and Top Loot Box triggers. The first time this effect triggers in each turn, extends the duration of all buffs on this unit by 1 turn.\nAfter all of the above DMG is dealt, launches a Final Hit that deals Imaginary DMG equal to #4[i]% of Silver Wolf LV.999's ATK, split evenly among all enemies.\nEnhanced Basic ATK cannot recover Skill Points. For every #6[i] points of \"Hidden MMR\" held, increases DMG dealt during Enhanced Basic ATK by #8[i]% of the original DMG, stacking up to #7[i] time(s).",
+        "simple_desc": "Deals Imaginary DMG, bouncing a large number of times, during which \"Top Loot Box\" can trigger #5[i] time(s). If fatal damage is dealt to all enemies, the remaining effect is reserved and can continue to be used on newly entering enemy targets. Finally, deals Imaginary DMG, split evenly among all enemies.\nEach time \"Hidden MMR\" reaches a set number, can additionally increase the DMG of Enhanced Basic ATK.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [30, 30, 0],
         "levels": {
           "1": {"params": [1.2, 0, 100, 0.5, 3, 60, 2, 0.15]},
           "2": {"params": [1.44, 0, 100, 0.6, 3, 60, 2, 0.15]},
@@ -29269,10 +29282,12 @@
         "id": 150610,
         "name": "Big Flipping Sword",
         "type_name": "Basic ATK",
-        "desc": null,
+        "desc": "Deals massive Imaginary Elation DMG to all enemies, split evenly among them. And deals True DMG to the target with the highest HP based on the total DMG dealt.",
+        "simple_desc": "Deals massive Imaginary Elation DMG to all enemies, split evenly among them. And deals True DMG to the target with the highest HP based on the total DMG dealt.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 30, 0],
         "levels": {
           "1": {"params": []},
           "2": {"params": []},
@@ -29290,10 +29305,12 @@
         "id": 150612,
         "name": "Kaboom Eggsplosion",
         "type_name": "Basic ATK",
-        "desc": null,
+        "desc": "Deals massive Imaginary Elation DMG to all enemies, split evenly among them. And recovers Skill Points.",
+        "simple_desc": "Deals massive Imaginary Elation DMG to all enemies, split evenly among them. And recovers Skill Points.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 30, 0],
         "levels": {
           "1": {"params": []},
           "2": {"params": []},
@@ -29311,10 +29328,12 @@
         "id": 150618,
         "name": "Funky Munch Bean",
         "type_name": "Basic ATK",
-        "desc": null,
+        "desc": "Deals massive Imaginary Elation DMG to all enemies, split evenly among them. And gains Punchline.",
+        "simple_desc": "Deals massive Imaginary Elation DMG to all enemies, split evenly among them. And gains Punchline.",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 30, 0],
         "levels": {
           "1": {"params": []},
           "2": {"params": []},
@@ -29333,9 +29352,11 @@
         "name": "Pro-Gamer Move",
         "type_name": "Elation Skill",
         "desc": "Gains #1[i] \"Hidden MMR\" point(s).",
+        "simple_desc": "Gains \"Hidden MMR.\"",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 0, 0],
         "levels": {
           "1": {"params": [15]},
           "2": {"params": [15]},
@@ -29359,9 +29380,11 @@
         "name": "Honkai-DMG Demo",
         "type_name": "Elation Skill",
         "desc": "Deals #2[i] instances of DMG, with each instance dealing #1[i]% Imaginary Elation DMG to one random enemy. Then, resets the fixed chance to trigger \"Top Loot Box\" to its initial value.",
+        "simple_desc": "Deals massive Imaginary Elation DMG to one enemy, bouncing a total of #2[i] times. Resets the trigger chance of \"Top Loot Box\".",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [30, 0, 0],
         "levels": {
           "1": {"params": [0.45, 6]},
           "2": {"params": [0.495, 6]},
@@ -29402,9 +29425,11 @@
         "name": "Faces of Elation ★ Holographic Mirage",
         "type_name": "Innate Trace",
         "desc": "When the Path of Elation ascends, \"Hidden MMR\" can overflow up to #1[i] after reaching its upper limit. Increases CRIT DMG by #3[i]%. For every 1 point of \"Party Trick\" gained, simultaneously grants \"Hidden MMR\" equal to #2[i]% of that amount.",
+        "simple_desc": "When the Path of Elation ascends, \"Hidden MMR\" can overflow after reaching its upper limit. CRIT DMG increases. For every 1 point of \"Party Trick\" gained, simultaneously grants a portion of \"Hidden MMR.\"",
         "sp_base": null,
         "bp_need": -1,
         "bp_add": null,
+        "show_stance_list": [0, 0, 0],
         "levels": {
           "1": {"params": [360, 0.2, 0.4]},
           "2": {"params": [999, 0.4, 0.4]}
@@ -29620,6 +29645,22 @@
           [],
           ["{NICKNAME}", "Tribbie", "Cyrene", "Sunday", "Sparkle", "Cipher", "Jiaoqiu", "Tingyun", "Pela"],
           ["Hyacine", "Dan Heng • Permansor Terrae", "Lingsha", "Aventurine", "Huohuo", "Fu Xuan", "Luocha", "Gallagher"]
+        ]
+      }
+    ],
+    "exclusive_effects": [
+      {
+        "id": 150604,
+        "name": "McAwolfee 999",
+        "tag": "Assist",
+        "desc": "After obtaining \"Silver Wolf LV.999\" or when \"Silver Wolf LV.999\" is present in the current team, gains the following effect: During combat, if an enemy target inflicts a Crowd Control debuff on an ally, all allies gain \"Firewall\" for 1 turn. While in the \"Firewall\" state, ally targets are immune to Crowd Control debuffs inflicted by enemy targets. This effect can trigger at most 1 time per wave.",
+        "exclusive": true,
+        "tags": [
+          {
+            "id": 10000011,
+            "name": "Crowd Control debuff",
+            "desc": "Freeze, Entanglement, Imprisonment, Dominance, Outrage, Strong Reverberation, Alien Dream, Snarelock, Terrified, Action Lock, Happiness Puppet, Grudge Ablaze, Paralysis."
+          }
         ]
       }
     ]

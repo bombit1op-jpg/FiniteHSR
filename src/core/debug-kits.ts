@@ -8731,7 +8731,7 @@ for (const [owner, summon, kid] of SUMMON_OWNERS) {
     e6.buffLog.some(x => x.id === 'sw_e6' && x.mods?.some(m => m.stat === 'merrymake' && m.value > 0.49)))
   chk(e6, 'sw-e6-weak', 'E6: enemies implanted with Absolute Weakness (All-Type Weakness + RES->0)',
     /implanted with Absolute Weakness/.test(logOf(e6)) &&
-    e6.buffLog.some(x => x.id === 'sw_absweak' && x.mods?.some(m => m.stat === 'vulnAll')))
+    e6.buffLog.some(x => x.id === 'sw_absweak' && !x.mods?.some(m => m.stat === 'vulnAll')))
   chk(e6, 'sw-e6-allweak', 'E6: all 7 elements applied as weakness',
     ['Physical', 'Fire', 'Ice', 'Lightning', 'Wind', 'Quantum', 'Imaginary']
       .every(el => e6.roster.some(u => u.side === 'enemy' && u.weaknesses.includes(el as never))))

@@ -794,6 +794,8 @@ export interface KitDef {
   onDebuffResisted?(sim: SimApi, u: Unit, buff: Buff, ctx: KitRuntime): void
   /** Before an enemy applies a debuff to an ally; return true to resist it. */
   onDebuffIncoming?(sim: SimApi, u: Unit, source: Unit, target: Unit, kind: DebuffCategory | undefined, ctx: KitRuntime): boolean
+  /** An enemy just inflicted a Crowd Control debuff on an ally (SW LV.999 "McAwolfee 999" Firewall). */
+  onEnemyCrowdControl?(sim: SimApi, u: Unit, source: Unit, target: Unit, ctx: KitRuntime): void
   /** Aha Instant battle event: this character uses their Elation Skill 1 time (Sparxie Great Encore).
    *  Fired by Aha's turn for every Elation-Skill-capable unit, in roster (participant-ID) order. */
   onAhaInstant?(sim: SimApi, u: Unit, ctx: KitRuntime): void

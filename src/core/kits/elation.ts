@@ -1707,10 +1707,11 @@ function extendOwnBuffs(u: Unit, label: string, sim: SimApi): void {
   sim.log(`${u.name} extends own buff durations +1 (${label})`)
 }
 
-/** E1 "enemy targets in the Zone take 20% increased DMG" -> vulnAll on the field. */
-function zoneBuff(sim: SimApi, u: Unit, on: boolean): void {
+/** E1 "enemy targets in the Zone take 20% increased DMG" -> vulnAll on the field.
+ *  The Zone itself exists at E0; only the +20% vulnerability is E1. */
+function zoneBuff(sim: SimApi, u: Unit, on: boolean, e1 = false): void {
   for (const e of sim.livingEnemiesOf(u)) {
-    if (on) {
+    if (on && e1) {
       const b: Buff = { id: 'sw_zone', name: 'Godmode Player (Zone)', mods: [{ stat: 'vulnAll', value: 0.2 }], debuff: true }
       sim.addBuff(e, b)
     } else {
@@ -1736,7 +1737,9 @@ function enterGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   addMmr(sim, u, ctx, 20)
   // E2 "extends the duration of all buffs on this unit by 1 turn"
   if (((ctx.eidolon as number) ?? 0) >= 2) extendOwnBuffs(u, 'Godmode: ON!', sim)
-  zoneBuff(sim, u, true)
+  // Godmode CC immunity (talent): controlRes 1 blocks enemy CC debuffs/control DoTs.
+  sim.addBuff(u, { id: 'sw_god_immune', name: 'Godmode Player (CC Immune)', mods: [{ stat: 'controlRes', value: 1 }], turns: Infinity, sourceId: u.id })
+  zoneBuff(sim, u, true, ((ctx.eidolon as number) ?? 0) >= 1)
   sim.announceState(u, 'Godmode Player', true)
   sim.log(`${u.name} enters Godmode Player (${r.swEb} Enhanced Basic uses)`)
 }
@@ -1745,6 +1748,7 @@ function exitGodmode(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const r = rt_silver_wolf_lv999(sim, u)
   const lv = levelsOf(ctx)
   r.swGod = false
+  sim.removeBuff(u, 'sw_god_immune')
   zoneBuff(sim, u, false)
   r.swPaused = false
   r.swResumeBounce = 0
@@ -1776,16 +1780,18 @@ function topLootBoxChance(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean,
   return true
 }
 
-function topLootBoxApply(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean): number {
+function topLootBoxApply(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, cbOverride?: number): number {
   const r = rt_silver_wolf_lv999(sim, u)
   const lv = levelsOf(ctx)
   const enemies = sim.livingEnemiesOf(u)
   const base = mult(PID_silver_wolf_lv999, 'ult_a3', lv.ult)
+  // "Deals ... Imaginary Elation DMG that is distributed evenly among all enemies."
+  const share = enemies.length ? base / enemies.length : base
   let dealt = 0
   for (const e of enemies) {
     dealt += gated
-      ? bonusCbElationHit(sim, u, e, base, 'Top Loot Box', 'Imaginary')
-      : bonusElationHit(sim, u, e, base, 'Top Loot Box', 'Imaginary')
+      ? bonusCbElationHit(sim, u, e, share, 'Top Loot Box', 'Imaginary', undefined, cbOverride)
+      : bonusElationHit(sim, u, e, share, 'Top Loot Box', 'Imaginary')
   }
   sim.log(`${u.name} Top Loot Box (Imaginary Elation ${dealt.toFixed(0)} total, chance -> ${(r.swLoot as number).toFixed(2)})`)
 
@@ -1813,9 +1819,9 @@ function topLootBoxApply(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean):
  *  Rolls the fixed chance first and cuts it by ult_a4 on a success.
  *  `gated` = the Ult's own "while holding Certified Banger" version; the Enhanced
  *  Basic triggers the box from its own sentence and is never CB-gated. */
-function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, force = false): boolean {
+function topLootBox(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, force = false, cbOverride?: number): boolean {
   if (!topLootBoxChance(sim, u, ctx, gated, force)) return false
-  topLootBoxApply(sim, u, ctx, gated)
+  topLootBoxApply(sim, u, ctx, gated, cbOverride)
   return true
 }
 
@@ -1843,25 +1849,39 @@ export function swOnSpSpend(sim: SimApi, n: number): void {
   }
 }
 
-/** E6: enemies entering combat are implanted with "Absolute Weakness". */
+/** E6: enemies entering combat are implanted with "Absolute Weakness".
+ *  "Has All-Type Weakness, and reduces their All-Type Base RES to 0. (If Base RES is already at
+ *  0, then the corresponding Type RES decreases by 20% instead)." */
+function implantWeaknessOn(sim: SimApi, u: Unit, ctx: KitRuntime, e: Unit): void {
+  if (((ctx.eidolon as number) ?? 0) < 6 || e.dead) return
+  if (e.buffs.some(b => b.id === 'sw_absweak')) return
+  for (const el of ALL_ELEMS) sim.applyWeakness(u, e, el)
+  const mods: Buff['mods'] = []
+  for (const el of ALL_ELEMS) {
+    const baseRes = e.res[el] ?? 0
+    // Base RES -> 0 is a flat reduction equal to the current base value (do not mutate the
+    // shared catalog res object); when Base RES is already 0 the Type RES drops by 20%.
+    mods.push({ stat: `resRed:${el}`, value: baseRes > 0 ? baseRes : 0.2 })
+  }
+  sim.addBuff(e, {
+    id: 'sw_absweak',
+    name: 'Absolute Weakness',
+    mods,
+    debuff: true,
+    turns: Infinity,
+    sourceId: u.id,
+  })
+  sim.log(`${e.name} implanted with Absolute Weakness`)
+}
+
 function implantWeakness(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (((ctx.eidolon as number) ?? 0) < 6) return
-  for (const e of sim.livingEnemiesOf(u)) {
-    for (const el of ALL_ELEMS) sim.applyWeakness(u, e, el)
-    sim.addBuff(e, {
-      id: 'sw_absweak',
-      name: 'Absolute Weakness',
-      mods: [{ stat: 'vulnAll', value: 0.2 }],
-      debuff: true,
-      turns: Infinity,
-    })
-    sim.log(`${e.name} implanted with Absolute Weakness`)
-  }
+  for (const e of sim.livingEnemiesOf(u)) implantWeaknessOn(sim, u, ctx, e)
 }
 
 function refreshFalseEnding(sim: SimApi, u: Unit): void {
   const spd = eff(u).spd
-  if (spd <= 160) {
+  if (spd < 160) {
     sim.removeBuff(u, 'sw_a1')
     return
   }
@@ -1938,13 +1958,13 @@ export const silverWolfLv999Kit: KitDef = {
 
   /** E6 Absolute Weakness applies to enemies that enter combat (wave start). */
   onWaveStart(sim, u, ctx) {
-    // Technique: Funky Munch Bean triggers a guaranteed Top Loot Box worth 99 CB at each wave start.
+    // Technique: Funky Munch Bean triggers a guaranteed Top Loot Box worth a fixed 99 CB at
+    // each wave start. The 99 is taken into account for THIS instance only (not a real CB stack).
     if (ctx.swTechBox) {
-      sim.addCb(u, 99)
-      topLootBox(sim, u, ctx, true, true)
+      topLootBox(sim, u, ctx, true, true, 99)
     }
     implantWeakness(sim, u, ctx)
-    if (sim.wave > 1 && rt_silver_wolf_lv999(sim, u).swGod) zoneBuff(sim, u, true)
+    if (sim.wave > 1 && rt_silver_wolf_lv999(sim, u).swGod) zoneBuff(sim, u, true, ((ctx.eidolon as number) ?? 0) >= 1)
     // E6 / 150608: a paused "Bonus Stage" resumes on the new wave with an extra turn.
     if (rt_silver_wolf_lv999(sim, u).swPaused === true && rt_silver_wolf_lv999(sim, u).swGod) {
       sim.log(`${u.name} resumes Bonus Stage: aWolf Instant on wave ${sim.wave}`)
@@ -2005,7 +2025,8 @@ export const silverWolfLv999Kit: KitDef = {
       const maxStacks = mult(PID_silver_wolf_lv999, 'basic_en_a7', lv.basic)
       const perStack = mult(PID_silver_wolf_lv999, 'basic_en_a8', lv.basic)
       const stacks = Math.min(maxStacks, Math.floor(mmrOf(r) / step))
-      const total = mult(PID_silver_wolf_lv999, 'basic_en', lv.basic) * (1 + stacks * perStack)
+      const mmrMult = 1 + stacks * perStack
+      const total = mult(PID_silver_wolf_lv999, 'basic_en', lv.basic) * mmrMult
       // 150608: the 336% ATK total is split evenly into 100 bounces (34 + 34 + 32 per
       // set), each bounce picking its own random enemy. Top Loot Box fires after each set,
       // up to basic_en_a5 = 3 times. The sequence is resumable across a wave clear.
@@ -2034,8 +2055,9 @@ export const silverWolfLv999Kit: KitDef = {
         if (finalPending) {
           const pool = sim.livingEnemiesOf(u)
           if (!pool.length) { pause('final hit held'); return }
-          // Final Hit: #4 = 140% ATK split evenly among all enemies.
-          const perFinal = mult(PID_silver_wolf_lv999, 'basic_en_a4', lv.basic) / pool.length
+          // Final Hit: #4 = 140% ATK split evenly among all enemies and part of Enhanced Basic,
+          // so the every-60-MMR +15% bonus applies to it as well.
+          const perFinal = mult(PID_silver_wolf_lv999, 'basic_en_a4', lv.basic) * mmrMult / pool.length
           for (const e of pool) {
             elationHit(sim, u, e, perFinal, 'aWolf Instant: Final Hit', 'Imaginary', true, undefined, true)
           }
@@ -2044,7 +2066,9 @@ export const silverWolfLv999Kit: KitDef = {
         }
         if (boxPending) {
           if (!sim.livingEnemiesOf(u).length) { pause('Top Loot Box held'); return }
-          topLootBox(sim, u, ctx, false)
+          // Bonus Stage: after each set of bounces Top Loot Box triggers deterministically
+          // (not the Zone's decaying fixed chance, which belongs to the Ultimate method only).
+          topLootBoxApply(sim, u, ctx, false)
           boxesDone++
           boxPending = false
           continue
@@ -2113,9 +2137,31 @@ export const silverWolfLv999Kit: KitDef = {
     refreshFalseEnding(sim, u)
   },
 
+  /** E6: enemies entering combat later (summons) also receive Absolute Weakness. */
+  onEnemyTurnStart(sim, u, enemy, ctx) {
+    implantWeaknessOn(sim, u, ctx, enemy)
+  },
+
+  /** Exclusive Effect "McAwolfee 999": when an enemy inflicts Crowd Control on an ally,
+   *  all allies gain Firewall for 1 turn (immune to enemy CC); at most once per wave. */
+  onEnemyCrowdControl(sim, u, _source, _target, ctx) {
+    const wave = sim.wave ?? 1
+    if (((ctx.swFirewallWave as number) ?? 0) === wave) return
+    ctx.swFirewallWave = wave
+    for (const a of sim.allies('ally')) {
+      if (a.kind !== 'char' || a.dead) continue
+      sim.addBuff(a, {
+        id: 'sw_firewall', name: 'Firewall',
+        mods: [{ stat: 'controlRes', value: 1 }], turns: 1, sourceId: u.id,
+      })
+    }
+    sim.log(`${u.name} McAwolfee 999: Firewall granted to all allies (wave ${wave})`)
+  },
+
   onUnitDeath(sim, u) {
     const r = rt_silver_wolf_lv999(sim, u)
     r.swGod = false
+    sim.removeBuff(u, 'sw_god_immune')
     for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, 'sw_zone')
   },
 }

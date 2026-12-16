@@ -25,6 +25,7 @@ import { gainGlory } from './combat/Glory'
 import { ResourceSystem } from './combat/ResourceSystem'
 import { applyHpChange, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
 import { enemyControlImmune, enemyDelayImmune } from './enemy/defense'
+import { isCrowdControlled } from './combat/Control'
 import { enemyBehavior } from './enemy/behaviors'
 import { DEFAULT_AVAILABILITY, type AvailabilityState } from './combat/Availability'
 import { makeCountdown, type CountdownSpec } from './combat/Scheduled'
@@ -877,7 +878,15 @@ immediateTurn(t: Unit): void {
     this.log(`${target.name}: Weakness Broken dispelled — Toughness restored`)
   }
 
-applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void {
+  /** Notify ally kits that an enemy just inflicted Crowd Control on an ally. */
+  notifyEnemyCrowdControl(source: Unit, target: Unit): void {
+    if (source.side !== 'enemy' || target.side !== 'ally' || target.kind !== 'char') return
+    for (const u of this.roster) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      this.kits.get(u.kitId)?.onEnemyCrowdControl?.(this, u, source, target, this.rt(u))
+    }
+  }
+  applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void {
     if (target.dead) return
     if (source.side === 'enemy' && target.side === 'ally') {
       for (const u of this.roster) {
@@ -910,6 +919,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       return
     }
     const hadDef = target.buffs.some(b => b.mods.some(m => m.stat === 'defRed'))
+    const ccBefore = isCrowdControlled(target)
     const result = applyFn(roll, chance)
     const gate = typeof result === 'object' && result !== null ? result : undefined
     if (result === false || gate?.landed === false) {
@@ -918,6 +928,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
       return
     }
     this.log(`в—€ ${name} lands on ${target.name}`)
+    if (!ccBefore && isCrowdControlled(target)) this.notifyEnemyCrowdControl(source, target)
     // wearer inflicted a NEW DEF-reduction -> smith Comburent re-trigger
     if (!hadDef && target.buffs.some(b => b.mods.some(m => m.stat === 'defRed')))
       this.gearMap.get(source.id)?.relicSets4?.forEach(s => s.onDefRedInflict?.(this, source))

@@ -371,7 +371,8 @@ export default () => {
     raw('TB (Remembrance) Technique: AoE Ice across 2 enemies', tbrIce >= 2, `hits=${tbrIce}`),
     raw('TB (Elation) Technique: allies gain Elation (3 turns)', tbeEl.length >= 2 && tbeEl.every(b => b.turns === 3), `n=${tbeEl.length}`),
 
-    raw('Silver Wolf LV.999 Technique: +99 Certified Banger at wave start', sw9Cb >= 99, `cb=${sw9Cb}`),
+    raw('Silver Wolf LV.999 Technique: wave-start Top Loot Box with fixed 99 CB (not a real CB stack)',
+      sw9Cb < 99 && sw9.logLines.some(l => l.includes('Top Loot Box (Imaginary Elation')), `cb=${sw9Cb}`),
     raw('Dan Heng (Permansor Terrae) Technique: auto-Skill summons Souldragon', dhpSummon >= 1, `summons=${dhpSummon}`),
     raw('Dan Heng (Permansor Terrae) Technique: auto-Skill (no SP) fires', dhpSkill, dhp.logLines.filter(l => /auto-Skill/.test(l)).join(' | ')),
     raw('Cerydra Technique: auto-Skill grants Merit', ceMerit, `merit=${ceMerit}`),
