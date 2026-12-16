@@ -61,15 +61,21 @@ function openMainStatPicker(slot: RelicSlot, current: string): Promise<string | 
 
 export const RELIC_GEN_KEY = 'FiniteHSR.relicGen'
 
-interface SavedGenConfig {
-  kitId?: string
+interface KitGenConfig {
   relicSet?: string
   planarSet?: string
   mains?: Partial<Record<RelicSlot, string>>
   useful?: string[]
   usefulRolls?: number
+}
+
+interface SavedGenConfig extends KitGenConfig {
+  version?: number
+  kitId?: string
   slot?: string
   uid?: string
+  /** last generator config per character kit id */
+  byKit?: Record<string, KitGenConfig>
 }
 
 function loadSavedGen(): SavedGenConfig | null {
@@ -98,6 +104,21 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     return prev
   }
   const savedGen = loadSavedGen()
+  const savedByKit: Record<string, KitGenConfig> = {}
+  if (savedGen?.byKit && typeof savedGen.byKit === 'object' && !Array.isArray(savedGen.byKit)) {
+    for (const [kitId, cfg] of Object.entries(savedGen.byKit)) {
+      if (cfg && typeof cfg === 'object') savedByKit[kitId] = cfg
+    }
+  } else if (savedGen?.kitId) {
+    // legacy single-config format: migrate it as the remembered config for that kit
+    savedByKit[savedGen.kitId] = {
+      relicSet: savedGen.relicSet,
+      planarSet: savedGen.planarSet,
+      mains: savedGen.mains,
+      useful: savedGen.useful,
+      usefulRolls: savedGen.usefulRolls,
+    }
+  }
   host.innerHTML = ''
   const root = el('div', 'relicsPanel')
   host.append(root)
@@ -136,7 +157,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     mains: {} as Record<RelicSlot, string>,
     useful: new Set<string>(),
     usefulRolls: 2,
-    slot: 'head' as RelicSlot,
+    slot: (savedGen?.slot && RELIC_SLOTS.includes(savedGen.slot as RelicSlot) ? savedGen.slot : 'head') as RelicSlot,
   }
 
   const mkField = (label: string, control: HTMLElement): HTMLElement => {
@@ -263,15 +284,20 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
 
   function saveGen(): void {
     try {
-      const config: SavedGenConfig = {
-        kitId: genState.kitId,
+      const current: KitGenConfig = {
         relicSet: genState.relicSet,
         planarSet: genState.planarSet,
         mains: { ...genState.mains },
         useful: [...genState.useful],
         usefulRolls: genState.usefulRolls,
+      }
+      savedByKit[genState.kitId] = current
+      const config: SavedGenConfig = {
+        version: 2,
+        kitId: genState.kitId,
         slot: genState.slot,
         uid: uidInput.value,
+        byKit: savedByKit,
       }
       globalThis.localStorage?.setItem(RELIC_GEN_KEY, JSON.stringify(config))
     } catch { /* storage unavailable */ }
@@ -291,38 +317,32 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
 
   const fillKitConfig = (kitId: string): void => {
     const sets = recommendedSets(kitId)
+    const remembered = savedByKit[kitId]
     genState.kitId = kitId
-    genState.relicSet = sets.relic
-    genState.planarSet = sets.planar
+    genState.relicSet = remembered?.relicSet && RELIC_SETS.some(s => s.id === remembered.relicSet)
+      ? remembered.relicSet : sets.relic
+    genState.planarSet = remembered?.planarSet && PLANAR_SETS.some(s => s.id === remembered.planarSet)
+      ? remembered.planarSet : sets.planar
     genState.mains = recommendedMains(kitId)
-    genState.useful = new Set(usefulSubstats(kitId))
+    if (remembered?.mains && typeof remembered.mains === 'object') {
+      for (const slot of RELIC_SLOTS) {
+        const m = remembered.mains[slot]
+        if (m && SLOT_MAINS[slot].includes(m)) genState.mains[slot] = m
+      }
+    }
+    const savedUseful = remembered && Array.isArray(remembered.useful)
+      ? remembered.useful.filter(s => typeof s === 'string' && !!SUBSTAT_TIERS[s])
+      : null
+    genState.useful = new Set(savedUseful ?? usefulSubstats(kitId))
+    const rolls = Number(remembered?.usefulRolls)
+    genState.usefulRolls = remembered && typeof remembered.usefulRolls === 'number' && Number.isFinite(rolls)
+      ? Math.max(0, Math.min(54, Math.floor(rolls))) : 2
     fillSetPickers(kitId)
     paintGenConfig()
   }
 
   const applySavedGenConfig = (): void => {
-    genState.kitId = defaultKit
-    fillSetPickers(defaultKit)
-    const rec = recommendedSets(defaultKit)
-    const recMains = recommendedMains(defaultKit)
-    if (!savedGen) { fillKitConfig(defaultKit); return }
-    genState.relicSet = savedGen.relicSet && RELIC_SETS.some(s => s.id === savedGen.relicSet)
-      ? savedGen.relicSet : rec.relic
-    genState.planarSet = savedGen.planarSet && PLANAR_SETS.some(s => s.id === savedGen.planarSet)
-      ? savedGen.planarSet : rec.planar
-    genState.mains = { ...recMains }
-    for (const slot of RELIC_SLOTS) {
-      const m = savedGen.mains?.[slot]
-      if (m && SLOT_MAINS[slot].includes(m)) genState.mains[slot] = m
-    }
-    const savedUseful = Array.isArray(savedGen.useful)
-      ? savedGen.useful.filter(s => typeof s === 'string' && !!SUBSTAT_TIERS[s])
-      : null
-    genState.useful = new Set(savedUseful ?? usefulSubstats(defaultKit))
-    genState.usefulRolls = Math.max(0, Math.min(54, Math.floor(Number(savedGen.usefulRolls ?? 2) || 0)))
-    genState.slot = savedGen.slot && RELIC_SLOTS.includes(savedGen.slot as RelicSlot)
-      ? savedGen.slot as RelicSlot : 'head'
-    paintGenConfig()
+    fillKitConfig(defaultKit)
   }
 
   const genBottom = el('div', 'relicGenBottom')
@@ -411,7 +431,14 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
 
   charBtn.onclick = async () => {
     const chosen = await openCharacterPicker({ current: genState.kitId })
-    if (chosen === null) return
+    if (chosen === null || chosen === genState.kitId) return
+    savedByKit[genState.kitId] = {
+      relicSet: genState.relicSet,
+      planarSet: genState.planarSet,
+      mains: { ...genState.mains },
+      useful: [...genState.useful],
+      usefulRolls: genState.usefulRolls,
+    }
     fillKitConfig(chosen)
     saveGen()
   }

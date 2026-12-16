@@ -345,6 +345,22 @@ export default async () => {
     cases.push(raw('full-set total useful rolls match the single total input', newFull.reduce((n, i) => n + countUsefulRolls(i, usefulAfterEdit), 0) === 4,
       newFull.map(i => countUsefulRolls(i, usefulAfterEdit)).join(',')))
 
+    // per-character generator settings are remembered independently
+    await chooseGenChar('bronya')
+    const bronyaDefaultsOk = charBtn.dataset.kitId === 'bronya'
+      && genPlanarHost.dataset.value === recommendedSets('bronya').planar
+      && bodyMainBtn.dataset.main === recommendedMains('bronya').body
+      && genRolls.value === '2'
+    await chooseGenChar('seele')
+    const seeleToggles = [...host2.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '').sort()
+    const seeleRemembers = charBtn.dataset.kitId === 'seele'
+      && genPlanarHost.dataset.value === 'vonwacq'
+      && bodyMainBtn.dataset.main === 'critDmg'
+      && genRolls.value === '4'
+      && JSON.stringify(seeleToggles) === JSON.stringify([...usefulAfterEdit].sort())
+    cases.push(raw('generator remembers last settings separately for each character', bronyaDefaultsOk && seeleRemembers,
+      `bronyaDefaults=${bronyaDefaultsOk} seele=${genPlanarHost.dataset.value}/${bodyMainBtn.dataset.main}/${genRolls.value}/${seeleToggles.join(',')}`))
+
     // second generation for a character already bound in that slot must not rebind/replace
     await chooseGenChar('bronya')
     await chooseSet(genPlanarHost, 'vonwacq')
@@ -387,6 +403,21 @@ export default async () => {
       && bodyMain3.dataset.main === 'critDmg'
       && !useful3.includes('atkPct') && useful3.length > 0,
     `char=${genChar3.dataset.kitId} planar=${genPlanar3.dataset.value} rolls=${rolls3.value} slot=${slot3.value}`))
+    {
+      const p = genChar3.onclick?.call(genChar3, new Event('click') as never) as Promise<void> | undefined
+      const ov = doc.querySelector<HTMLElement>('.pickerOverlay')!
+      ;[...ov.querySelectorAll<HTMLElement>('.pickerCharIcon')].find(b => b.dataset.kitId === 'seele')?.click()
+      await p
+      cases.push(raw('persisted per-character settings restore after reopening the panel', genChar3.dataset.kitId === 'seele'
+        && genPlanar3.dataset.value === 'vonwacq' && rolls3.value === '4'
+        && bodyMain3.dataset.main === 'critDmg',
+      `char=${genChar3.dataset.kitId} planar=${genPlanar3.dataset.value} rolls=${rolls3.value} body=${bodyMain3.dataset.main}`))
+      // restore bronya as active saved kit for subsequent checks
+      const p2 = genChar3.onclick?.call(genChar3, new Event('click') as never) as Promise<void> | undefined
+      const ov2 = doc.querySelector<HTMLElement>('.pickerOverlay')!
+      ;[...ov2.querySelectorAll<HTMLElement>('.pickerCharIcon')].find(b => b.dataset.kitId === 'bronya')?.click()
+      await p2
+    }
 
     // team tab splits elemental DMG into only present element rows
     const host4 = doc.createElement('div')
