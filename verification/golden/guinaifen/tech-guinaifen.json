@@ -10,6 +10,7 @@
   "BUFF_APPLIED|-|Guinaifen|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
   "ACTION_ADVANCE|Guinaifen|Guinaifen|-|- [0.25,70.7547]",
+  "BUFF_APPLIED|-|Guinaifen|-|- [1,999]",
   "TECHNIQUE_APPLIED|Guinaifen|-|-|-",
   "HIT_START|Guinaifen|Ice Edge|Skill Showcase|basic [1,10,30,5000000,582]",
   "DAMAGE_CALCULATED|Guinaifen|Ice Edge|-|basic [0,0,0,0,0,0,0.05,0.224,0.5,1,160,582]",

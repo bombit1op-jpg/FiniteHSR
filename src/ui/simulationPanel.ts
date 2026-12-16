@@ -23,6 +23,7 @@ import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endga
 import { getEnemyStatRow, getVariant, type EnemyVariant, type EnemyDefinition } from '../core/enemy'
 import { openEndgameVersionPicker, nodesPreview, versionPeriod } from './endgamePicker'
 import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs, type LastLog } from './simulationStore'
+import { dotDisplayName, type DoT } from '../core/effects/Buff'
 
 /** pale pink accent for MoC "Memory Turbulence" actions/dividers */
 const SEASON_ACCENT = '#e8a9c3'
@@ -351,19 +352,24 @@ export function damageRows(sim: Simulator): DamageRow[] {
   return [...rows.values()].filter(row => row.damage > 0)
 }
 
-export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string }> {
-  const byKey = new Map<string, { element: string; amount: number; color: string }>()
+export function damageElementParts(action: CombatActionRecord, fallbackElement?: string): Array<{ element: string; amount: number; color: string; dot?: boolean }> {
+  const byKey = new Map<string, { element: string; amount: number; color: string; dot?: boolean }>()
   for (const attack of action.attacks) {
     for (const hit of attack.hits) {
       const amount = Math.max(0, Number(hit.damage) || 0)
       if (amount <= 0) continue
-      const element = hit.attackType === 'true' ? 'True DMG' : (hit.element || fallbackElement || '')
-      const existing = byKey.get(element)
+      const dotKey = hit.attackType === 'dot' && hit.dotKind ? `dot:${hit.dotKind}` : undefined
+      const element = dotKey
+        ? (dotDisplayName(hit.dotKind as DoT['kind']) || hit.dotKind!)
+        : hit.attackType === 'true' ? 'True DMG' : (hit.element || fallbackElement || '')
+      const key = dotKey ?? element
+      const existing = byKey.get(key)
       if (existing) { existing.amount += amount; continue }
-      byKey.set(element, {
+      byKey.set(key, {
         element,
         amount,
-        color: element === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[element] ?? '#f2c94c'),
+        color: dotKey ? '#84cc16' : (element === 'True DMG' ? TRUE_DAMAGE_COLOR : (DAMAGE_ELEMENT_COLORS[element] ?? '#f2c94c')),
+        ...(dotKey ? { dot: true } : {}),
       })
     }
   }
@@ -2470,7 +2476,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           value.textContent = part.amount.toLocaleString()
           const icon = el('span', 'simActionDamageElement')
           icon.dataset.element = part.element
-          icon.append(iconNode(elemIconUrl(part.element), part.element || '?', {
+          const iconUrl = part.dot ? (effectIconUrl(part.element) ?? elemIconUrl(part.element)) : elemIconUrl(part.element)
+          icon.append(iconNode(iconUrl, part.element || '?', {
             cls: 'simActionDamageElementIcon', size: 14, fit: 'contain',
             fallbackText: safeInitial(part.element), tint: part.color, title: part.element || 'Урон',
           }))

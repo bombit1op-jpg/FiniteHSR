@@ -206,6 +206,9 @@ export const guinaifenKit: KitDef = {
   onStart(sim, u) {
     // A4 Bladed Hoop: +25% action advance at battle start
     sim.advance(u, 0.25)
+    // A6 Walking on Knives: +20% DMG vs Burned enemies. Her own Burn DoT only exists on a
+    // Burned target, so the bonus also rides on Burn ticks/detonations (additive with DMG boosts).
+    sim.addBuff(u, { id: 'gui_a6_dot', name: 'Walking on Knives (Burn DoT)', mods: [{ stat: 'boost:dot', value: 0.20 }], turns: 999 })
   },
   decide(sim, u, ctx) {
     if ((ctx.skillPriority as number) > 0 && sim.sp() >= 1) return { kind: 'skill' }
@@ -221,7 +224,7 @@ export const guinaifenKit: KitDef = {
       sim.log('Watch This Showstopper (energy +5)') // +5 from castUlt
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.hit(u, e, igniteBonus(sim, u, { type: 'ult', mult: mult('guinaifen', 'ult', lv.ult), toughDmg: 20, label: 'Watch This Showstopper' }))
-        detonateBurn(sim, u, e, mult('guinaifen', 'ult_a2', lv.ult), lv)
+        detonateBurn(sim, u, e, mult('guinaifen', 'ult_a2', lv.ult))
       }
       return
     }
@@ -282,14 +285,10 @@ function applyBurn(sim: SimApi, gui: Unit, target: Unit, lv: AbilityLevels, eid:
 }
 
 /** Ultimate: a Burned target instantly takes % of its pending Burn damage */
-function detonateBurn(sim: SimApi, gui: Unit, target: Unit, procFrac: number, lv: AbilityLevels): void {
+function detonateBurn(sim: SimApi, gui: Unit, target: Unit, procFrac: number): void {
   const burn = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
   if (!burn || target.dead) return
-  const source = sim.dotSource(burn, gui)
-  sim.triggerDot(target, burn, {
-    frac: procFrac, label: 'Burn Detonation', activator: gui,
-    decorate: source.id === gui.id ? o => igniteBonus(sim, gui, o) : undefined,
-  })
+  sim.triggerDot(target, burn, { frac: procFrac, label: 'Burn Detonation', activator: gui })
 }
 
 function firekissTick(sim: SimApi, gui: Unit, target: Unit, ownBurn: boolean, lv?: AbilityLevels): void {
@@ -467,7 +466,7 @@ export const weltKit: KitDef = {
 }
 
 // ===== kafka  (was kafka.ts) =====
-const DETONABLE: DoT['kind'][] = ['Bleed', 'Burn', 'Shock', 'WindShear']
+const DETONABLE: DoT['kind'][] = ['Bleed', 'Burn', 'Shock', 'WindShear', 'Arcana']
 
 // E6 Leggiero: Shock DMG +156% (×2.56), lasts 1 extra turn (2→3) — canon param_list [0.48,...,1.56,1]
 function shockDots(sim: SimApi, kafka: Unit, target: Unit, dotMult: number): void {
@@ -574,8 +573,7 @@ export const kafkaKit: KitDef = {
         detonateDots(sim, u, e, mult('kafka', 'ult_a2', lv.ult))
         sim.applyDebuff(u, e, 1.0, () => shockDots(sim, u, e, mult('kafka', 'ult_a3', lv.ult)), 'Shock (Twilight Trill)', 'Shock')
       }
-      // A6 Thorns: after Ult, restore 1 triggerable Follow-Up count AND FUA detonates DoTs at 80%
-      ctx.thorns = true
+      // A6 Thorns: after Ult, restore 1 triggerable Follow-Up count (FUA detonation is always-on)
       ctx.fuUses = Math.max(0, ((ctx.fuUses as number) ?? 0) - 1)
       return
     }
@@ -607,29 +605,34 @@ export const kafkaKit: KitDef = {
 
   // Talent Gentle but Cruel: ally attacks → Kafka Follow-Up + Shock (≤2 total, 1 regained at Kafka's turn end)
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
-    if (attacker.side !== 'ally' || attacker.kind !== 'char' || target.dead) return
+    if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.dead || target.dead) return
     if (attacker.kitId === 'kafka' || attacker.id === target.id) return
     if (target.side !== 'enemy') return
-    if (dmgType === 'add') return
-    // "After Kafka's teammate uses an attack": one trigger per attack, not per hit.
-    if (!sim.oncePerActivation('kafka:talent')) return
+    // "After Kafka's teammate uses an attack": Basic/Skill/Ult/FUA qualify; DoT, Break, Additional
+    // and Elation-typed damage instances are not attacks and must not feed the Talent.
+    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break') return
     const kafka = unitOfKit(sim, 'kafka')
-    if (!kafka) return
+    if (!kafka || kafka.dead) return
     if (((ctx.fuUses as number) ?? 0) >= 2) return
+    // One trigger per ally attack activation, not per hit or target.
+    if (!sim.oncePerActivation('kafka:talent')) return
     ctx.fuUses = ((ctx.fuUses as number) ?? 0) + 1
+    const lv = levelsOf(ctx)
     sim.runFollowUp({ source: kafka.name, sourceId: kafka.id, abilityName: 'Gentle but Cruel' }, () => {
-      sim.hit(kafka, target, { type: 'fua', mult: mult('kafka', 'talent', levelsOf(ctx).talent), toughDmg: 10, label: 'Gentle but Cruel', split: [0.15, 0.15, 0.15, 0.15, 0.15, 0.25] })
-      if (target.dead) return
-      // talent sp_base 10: FUA regenerates 10 Energy
+      sim.hit(kafka, target, { type: 'fua', mult: mult('kafka', 'talent', lv.talent), toughDmg: 10, label: 'Gentle but Cruel', split: [0.15, 0.15, 0.15, 0.15, 0.15, 0.25] })
+      // talent sp_base 10: the Follow-Up regenerates 10 Energy even if its hit kills the target
       sim.gainEnergy(kafka, 10)
       sim.log('Kafka Talent: Gentle but Cruel (energy +10)')
+      if (target.dead) return
       kafkaE1(sim, kafka, target, (ctx.eidolon as number) ?? 0)
-      // A6 Thorns: FUA detonates all DoTs at 80%
-      if (ctx.thorns) {
+      // A6 Thorns (always-on Trace): the Talent's Follow-Up makes all current DoTs on the target
+      // immediately deal 80% of their original DMG.
+      if (target.dots.some(d => DETONABLE.includes(d.kind))) {
         detonateDots(sim, kafka, target, 0.8)
         sim.log('Kafka A6: Thorns DoT detonation')
       }
-      sim.applyDebuff(kafka, target, 1.0, () => shockDots(sim, kafka, target, mult('kafka', 'ult_a3', levelsOf(ctx).ult)), 'Shock (Gentle but Cruel)', 'Shock')
+      if (target.dead) return
+      sim.applyDebuff(kafka, target, mult('kafka', 'talent_a2', lv.talent), () => shockDots(sim, kafka, target, mult('kafka', 'ult_a3', lv.ult)), 'Shock (Gentle but Cruel)', 'Shock')
     })
   },
 
@@ -1120,6 +1123,7 @@ function blackSwanDotDamage(sim: SimApi, _attacker: Unit, target: Unit, dot: DoT
   const bs = unitOfKit(sim, 'blackswan')
   if (!bs) return
   const lv = levelsOf(ctx)
+  refreshE1(sim, target, ctx)
   if (dot.kind === 'Arcana' && via === 'tick') {
     // splash: only adjacent targets take 1 Wind DoT instance (#5)
     const list = sim.livingEnemiesOf(bs)
@@ -1287,16 +1291,20 @@ export const blackswanKit: KitDef = {
     }
   },
   // E1 (RES↓ per DoT) + E6 (teammates attacking → Arcana proc)
-  onAfterAttack(sim, attacker, target, _dmgType, ctx) {
+  onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (target.side !== 'enemy' || target.dead) return
+    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break') return
     refreshE1(sim, target, ctx)
     if (eid(ctx) < 6) return
     if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.kitId === 'blackswan') return
     const bs = unitOfKit(sim, 'blackswan')
     if (!bs) return
-    // E6: "when an enemy target gets attacked by Black Swan's teammates" — one roll per attack.
-    if (!sim.oncePerAttack('black_swan:e6')) return
+    // E6: "when an enemy target gets attacked by Black Swan's teammates" — one roll per target per attack.
+    if (!sim.oncePerAttackTarget('black_swan:e6', target.id)) return
     sim.applyDebuff(bs, target, 0.65, () => addStacks(sim, bs, target, ctx, 1, 'Pantheon Merciful, Masses Pitiful Arcana'), 'Pantheon Merciful, Masses Pitiful Arcana')
+  },
+  onDebuffInflict(sim, _source, target, ctx) {
+    refreshE1(sim, target, ctx)
   },
 }
 
@@ -2654,10 +2662,11 @@ export const hysilensKit: KitDef = {
   // Talent Sirenic Serenade: any ally attack → 100% base chance to inflict ONE of 4 DoTs on the hit enemy
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (attacker.side !== 'ally' || target.side !== 'enemy' || target.dead) return
-    if (dmgType === 'add' || dmgType === 'dot') return
+    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break') return
     const hys = unitOfKit(sim, 'hysilens')
     if (!hys) return
-    if (!sim.oncePerAttack('hysilens:talent')) return
+    // Each enemy hit by an ally attack is rolled once (not once for the whole AoE).
+    if (!sim.oncePerAttackTarget('hysilens:talent', target.id)) return
     const lv = levelsOf(ctx)
     sim.applyDebuff(hys, target, mult('hysilens', 'talent', lv.talent), (roll, chance) => {
       const choice = pickHysDot(sim, target)

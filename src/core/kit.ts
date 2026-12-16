@@ -566,6 +566,9 @@ export interface HitOpts {  type: DmgType
    *  through the normal pipeline while its own HP is already 0. Every other hit on a dead attacker
    *  is still dropped. */
   fromDeadAttacker?: boolean
+  /** canonical DoT kind for a triggered DoT-damage hit (Burn/Shock/Arcana/...): lets the UI show
+   *  the DoT's own icon instead of collapsing it into a generic element. */
+  dotKind?: string
 }
 
 /** Options for `sim.triggerDot`: damage caused by an existing DoT (detonation/burst). The hit is

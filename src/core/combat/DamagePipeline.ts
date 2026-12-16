@@ -253,6 +253,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
           label: o.label, amount: applied, crit: r.crit, mult: frac * (o.mult ?? 1),
           statValue, scaleStat, hpAfter: target.hp, maxHp: target.maxHp, first, last,
           abilityType: ctx.ability,
+          ...(o.dotKind ? { dotKind: o.dotKind } : {}),
           ...(ownerId ? { ownerId } : {}),
           ...(o.also ? { tags: [o.type ?? 'skill', ...o.also] } : {}),
           breakdown: L.lastDamage,

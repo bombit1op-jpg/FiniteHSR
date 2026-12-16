@@ -370,7 +370,7 @@ export const himekoKit: KitDef = {
   // Fully Charged → Follow-Up ATK after any ally attack
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
     if (attacker.side !== 'ally' || attacker.kind !== 'char') return
-    if (dmgType === 'add') return
+    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break') return
     if (attacker.kitId === 'himeko' && dmgType === 'fua') return
     if (((ctx.charge as number) ?? 0) < MAX_CHARGE) return
     const himeko = unitOfKit(sim, 'himeko')
@@ -618,7 +618,7 @@ export const servalKit: KitDef = {
   },
 
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
-    if (dmgType === 'add') return
+    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break') return
     if (attacker.kitId !== 'serval') return
     // "After Serval attacks" resolves even when the hit defeated the target; other Shocked
     // enemies still take the Additional DMG.

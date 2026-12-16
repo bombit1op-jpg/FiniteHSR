@@ -30,6 +30,8 @@ export interface CombatHitRecord {
   crit: boolean
   element: string
   attackType: string
+  /** canonical DoT kind for `attackType==='dot'` hits (Arcana/Burn/...) for its own UI icon. */
+  dotKind?: string
   traceId?: string
   label?: string
   breakdown?: {
@@ -518,7 +520,7 @@ export function aggregateCombatActions(
           attackType: 'dot',
           attackId: `${dotKey}:attack`,
           combatActionId: dotKey,
-          payload: { ...tick.payload, amount, label: `DoT ${kind}`, abilityName: 'DoT' },
+          payload: { ...tick.payload, amount, label: `DoT ${kind}`, abilityName: 'DoT', dotKind: String(tick.payload.kind ?? tick.payload.name ?? '') },
         })
       }
       for (const tick of group) bucket.push({ ...tick, combatActionId: dotKey })
@@ -1119,6 +1121,11 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
     const targetUnit = targetId ? sim.roster.find(u => u.id === targetId) : undefined
     const payload = e.payload as Record<string, unknown>
     const breakdown = payload.breakdown as any
+    const attackType = e.attackType ?? 'unknown'
+    const dotKind = attackType === 'dot'
+      ? (typeof payload.dotKind === 'string' && payload.dotKind ? payload.dotKind
+        : typeof payload.kind === 'string' && payload.kind ? payload.kind : undefined)
+      : undefined
 
     hits.push({
       hitIndex: hits.length,
@@ -1128,7 +1135,8 @@ function buildHits(attackEvents: BattleEvent[], sim: Simulator): CombatHitRecord
       shieldDamage: Math.round(pendingShield.get(targetId) ?? 0),
       crit: payload.crit === true,
       element: e.element ?? 'Physical',
-      attackType: e.attackType ?? 'unknown',
+      attackType,
+      dotKind,
       traceId: e.traceId,
       label: typeof payload.label === 'string' ? payload.label : undefined,
       breakdown: breakdown ? {

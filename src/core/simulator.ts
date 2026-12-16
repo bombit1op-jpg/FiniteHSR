@@ -640,6 +640,7 @@ cfg: SimConfig
       label: opts.label,
       noSeq: true,
       fromDeadAttacker: true,
+      dotKind: dot.kind,
       ...(opts.noDmgBoost ? { noDmgBoost: true } : {}),
     }
     const dealt = this.hit(source, target, opts.decorate ? opts.decorate(base) : base)

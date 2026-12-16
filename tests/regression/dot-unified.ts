@@ -7,7 +7,7 @@
 import { prepareBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
 
-type Ev = { type: string; source?: string; sourceId?: string; payload?: Record<string, unknown> }
+type Ev = { type: string; source?: string; sourceId?: string; targetId?: string; attackType?: string; payload?: Record<string, unknown> }
 const evs = (sim: ReturnType<typeof prepareBattle>): Ev[] => sim.logger.events as unknown as Ev[]
 const detonation = (sim: ReturnType<typeof prepareBattle>, label: string): Ev | undefined =>
   evs(sim).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === label)
@@ -226,6 +226,143 @@ export default (): Case[] => {
     const after = Number(((sim.rt(bs).arcana as Record<string, number>)[foe.id]) ?? 0)
     out.push(t.ok('DOT.UNI.013 Black Swan Arcana talent rolls on triggered DoT damage',
       after > before, `arcana ${before}->${after}`))
+  }
+
+  // Kafka A6 Thorns: the Talent FUA detonates target DoTs at 80% even before any Ultimate.
+  {
+    const sim = setup([
+      { kitId: 'kafka', stats: { ...BASE, atk: 2200 } },
+      { kitId: 'danheng', stats: { ...BASE, atk: 1500 } },
+    ])
+    const ally = sim.roster.find(u => u.kitId === 'danheng')!
+    const foe = sim.livingEnemiesOf(ally)[0]!
+    sim.applyDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 100, sourceUnit: ally })
+    const mark = evs(sim).length
+    sim.kits.get('danheng')!.perform(sim, ally, { kind: 'basic' }, sim.rt(ally))
+    const det = evs(sim).slice(mark).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'DoT Detonation')
+    out.push(t.ok('DOT.UNI.014 Kafka Talent FUA detonates target DoTs without Ultimate',
+      !!det && det.sourceId === ally.id && Number(det.payload?.amount ?? 0) > 0,
+      `source=${det?.sourceId}/${det?.source} amount=${String(det?.payload?.amount)}`))
+    out.push(t.ok('DOT.UNI.015 triggered DoT damage carries its dotKind for UI icons',
+      det?.attackType === 'dot' && det.payload?.dotKind === 'Burn',
+      `type=${det?.attackType} dotKind=${String(det?.payload?.dotKind)}`))
+  }
+
+  // Kafka Talent does not trigger from non-attack damage (DoT, Break, Additional) and still
+  // triggers from a real ally attack afterwards.
+  {
+    const sim = setup([
+      { kitId: 'kafka', stats: { ...BASE, atk: 2200 } },
+      { kitId: 'danheng', stats: { ...BASE, atk: 1500 } },
+    ])
+    const kafka = sim.roster.find(u => u.kitId === 'kafka')!
+    const ally = sim.roster.find(u => u.kitId === 'danheng')!
+    const foe = sim.livingEnemiesOf(kafka)[0]!
+    const kctx = sim.rt(kafka)
+    const mark = evs(sim).length
+    sim.applyDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 100, sourceUnit: ally })
+    sim.triggerDot(foe, foe.dots.find(d => d.kind === 'Burn')!, { frac: 0.05, label: 'Probe DoT', activator: ally })
+    sim.hit(ally, foe, { type: 'break', mult: 0.01, elem: 'Physical', statValue: 10, noSeq: true })
+    sim.hit(ally, foe, { type: 'add', mult: 0.01, elem: 'Fire', statValue: 10, noSeq: true })
+    const fuaBefore = evs(sim).slice(mark).filter(e => e.type === 'HIT_START' && e.payload?.label === 'Gentle but Cruel').length
+    const usesBefore = Number(kctx.fuUses ?? 0)
+    sim.kits.get('danheng')!.perform(sim, ally, { kind: 'basic' }, sim.rt(ally))
+    const fuaAfter = evs(sim).slice(mark).filter(e => e.type === 'HIT_START' && e.payload?.label === 'Gentle but Cruel').length
+    out.push(t.ok('DOT.UNI.016 non-attack damage does not trigger Kafka FUA; a real ally attack does',
+      fuaBefore === 0 && usesBefore === 0 && fuaAfter > 0 && Number(kctx.fuUses ?? 0) === 1,
+      `fua=${fuaBefore}->${fuaAfter} uses=${usesBefore}->${String(kctx.fuUses)}`))
+  }
+
+  // Talent FUA regenerates its 10 Energy even when the Follow-Up hit kills the target.
+  {
+    const sim = setup([
+      { kitId: 'kafka', stats: { ...BASE, atk: 2200 } },
+      { kitId: 'danheng', stats: { ...BASE, atk: 1500 } },
+    ])
+    const kafka = sim.roster.find(u => u.kitId === 'kafka')!
+    const ally = sim.roster.find(u => u.kitId === 'danheng')!
+    const foe = sim.livingEnemiesOf(kafka)[0]!
+    kafka.energy = 0
+    foe.hp = 1
+    const mark = evs(sim).length
+    sim.kits.get('kafka')!.onAfterAttack!(sim, ally, foe, 'basic', sim.rt(kafka))
+    const talentGain = evs(sim).slice(mark).some(e => e.type === 'ENERGY_GAIN' && e.targetId === kafka.id
+      && Number(e.payload?.n ?? 0) === 10 && e.payload?.reason === undefined)
+    // 10 from the Talent FUA + 10 from the generic on-kill Energy.
+    out.push(t.ok('DOT.UNI.017 Kafka FUA grants 10 Energy even when it kills the target',
+      foe.dead === true && kafka.energy === 20 && talentGain,
+      `dead=${String(foe.dead)} energy=${kafka.energy} talentGain=${String(talentGain)}`))
+  }
+
+  // Black Swan Arcana triggered damage also reports dotKind Arcana (UI icon key).
+  {
+    const sim = setup([{ kitId: 'blackswan', stats: { ...BASE, atk: 1800 } }])
+    const bs = sim.roster.find(u => u.kitId === 'blackswan')!
+    const foe = sim.livingEnemiesOf(bs)[0]!
+    sim.applyDot(foe, { kind: 'Arcana', elem: 'Wind', turns: 5, baseDmg: 500, sourceUnit: bs, stackCount: 7, maxStacks: 50 })
+    const mark = evs(sim).length
+    sim.triggerDot(foe, foe.dots.find(d => d.kind === 'Arcana')!, { frac: 0.1, label: 'Arcana Probe', activator: bs })
+    const hit = evs(sim).slice(mark).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Arcana Probe')
+    out.push(t.ok('DOT.UNI.018 Arcana triggered damage carries its own dotKind',
+      !!hit && hit.attackType === 'dot' && hit.payload?.dotKind === 'Arcana',
+      `type=${hit?.attackType} dotKind=${String(hit?.payload?.dotKind)}`))
+  }
+
+  // Hysilens Talent applies to every enemy hit by one AoE ally attack, once per target.
+  {
+    const sim = setup([
+      { kitId: 'hysilens', stats: { ...BASE, atk: 2000, ehr: 5 } },
+      { kitId: 'danheng', stats: { ...BASE, atk: 1500 } },
+    ], {
+      enemy: { name: 'DoT Foe', count: 2, hp: 5_000_000, spd: 60, level: 80, toughness: 300, weaknesses: ['Fire', 'Lightning', 'Physical', 'Wind', 'Quantum'], atk: 10, effectRes: 0 },
+    })
+    const hys = sim.roster.find(u => u.kitId === 'hysilens')!
+    const ally = sim.roster.find(u => u.kitId === 'danheng')!
+    const foes = sim.livingEnemiesOf(hys)
+    sim.hitAoe(ally, { type: 'skill', mult: 0.0001, elem: 'Wind', statValue: 1, toughDmg: 0 })
+    const withDot = foes.filter(e => e.dots.some(d => ['WindShear', 'Bleed', 'Burn', 'Shock'].includes(d.kind) && d.sourceUnit?.id === hys.id))
+    out.push(t.ok('DOT.UNI.019 Hysilens Talent applies its DoT to every enemy hit by an AoE attack',
+      foes.length === 2 && withDot.length === 2,
+      foes.map(e => e.dots.map(d => `${d.kind}:${d.sourceUnit?.name ?? '?'}`).join(',') || '-').join(' | ')))
+  }
+
+  // Black Swan E6 marks every enemy target hit by one teammate AoE attack.
+  {
+    const sim = setup([
+      { kitId: 'blackswan', eidolon: 6, stats: { ...BASE, atk: 1800, ehr: 5 } },
+      { kitId: 'danheng', stats: { ...BASE, atk: 1500 } },
+    ], {
+      enemy: { name: 'DoT Foe', count: 2, hp: 5_000_000, spd: 60, level: 80, toughness: 300, weaknesses: ['Fire', 'Lightning', 'Physical', 'Wind', 'Quantum'], atk: 10, effectRes: 0 },
+    })
+    const bs = sim.roster.find(u => u.kitId === 'blackswan')!
+    const ally = sim.roster.find(u => u.kitId === 'danheng')!
+    const foes = sim.livingEnemiesOf(bs)
+    const before = foes.map(e => Number(((sim.rt(bs).arcana as Record<string, number>) ?? {})[e.id] ?? 0))
+    sim.hitAoe(ally, { type: 'skill', mult: 0.0001, elem: 'Wind', statValue: 1, toughDmg: 0 })
+    const after = foes.map(e => Number(((sim.rt(bs).arcana as Record<string, number>) ?? {})[e.id] ?? 0))
+    out.push(t.ok('DOT.UNI.020 Black Swan E6 rolls Arcana on every enemy target of an AoE ally attack',
+      foes.length === 2 && after.every((v, i) => v > before[i]),
+      `arcana ${before.join(',')} -> ${after.join(',')}`))
+  }
+
+  // Guinaifen A6 applies to her Burn DoT damage (ticks and detonations) as well as hits.
+  {
+    const probeBurn = (keepA6: boolean): number => {
+      const sim = setup([{ kitId: 'guinaifen', stats: { ...BASE, atk: 2000 } }])
+      const gui = sim.roster.find(u => u.kitId === 'guinaifen')!
+      const foe = sim.livingEnemiesOf(gui)[0]!
+      if (!keepA6) sim.removeBuff(gui, 'gui_a6_dot')
+      sim.applyDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 1000, sourceUnit: gui })
+      const mark = evs(sim).length
+      sim.triggerDot(foe, foe.dots.find(d => d.kind === 'Burn')!, { frac: 1, label: 'A6 Probe', activator: gui })
+      const hit = evs(sim).slice(mark).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'A6 Probe')
+      return Number(hit?.payload?.amount ?? 0)
+    }
+    const withA6 = probeBurn(true)
+    const without = probeBurn(false)
+    out.push(t.ok('DOT.UNI.021 Guinaifen A6 +20% applies to her Burn DoT damage',
+      without > 0 && withA6 === Math.round(without * 1.2),
+      `with=${withA6} without=${without} ratio=${without ? (withA6 / without).toFixed(3) : 'n/a'}`))
   }
 
   return out

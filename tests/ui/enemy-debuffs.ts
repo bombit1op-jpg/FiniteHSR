@@ -23,7 +23,8 @@ export default async () => {
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0) as unknown as number
   doc.body.innerHTML = '<div id="simulationRoot"></div><div id="statusBar"></div>'
 
-  const { initSimulationPanel, renderEffectSummary } = await import('../../src/ui/simulationPanel')
+  const { initSimulationPanel, renderEffectSummary, damageElementParts } = await import('../../src/ui/simulationPanel')
+  const { effectIconUrl } = await import('../../src/ui/icons')
   const { PartyStore } = await import('../../src/ui/partyStore')
   const { prepareBattle } = await import('../../src/core/battle')
   const store = new PartyStore()
@@ -65,6 +66,15 @@ export default async () => {
   const rowText = (name: string): string => rows.find(r => r.dataset.name === name)?.textContent ?? ''
   const arcanaRow = rows.find(r => r.dataset.name === 'Arcana')
   const text = host.textContent ?? ''
+  const dotParts = damageElementParts({
+    attacks: [{ hits: [
+      { element: 'Wind', attackType: 'dot', dotKind: 'Arcana', damage: 1200 },
+      { element: 'Wind', attackType: 'dot', dotKind: 'WindShear', damage: 300 },
+      { element: 'Wind', attackType: 'basic', damage: 50 },
+    ] }],
+  } as never)
+  const arcPart = dotParts.find(p => p.element === 'Arcana')
+  const arcIcon = effectIconUrl('Arcana') ?? ''
   return [
     raw('enemy debuff display renders a unified negative-status list', !!host.querySelector('.simUnitDebuffs') && rows.length >= 2, `rows=${rows.length}`),
     raw('Arcana row shows live stacks, cap, name and applier', !!arcanaRow && arcanaRow.dataset.kind === 'dot'
@@ -73,5 +83,10 @@ export default async () => {
     raw('normal enemy debuffs appear in the same unified list with source', rowText('Probe DEF Down').includes('Probe DEF Down')
       && rowText('Probe DEF Down').includes('Black Swan') && rows.some(r => r.dataset.name === 'Probe DEF Down' && r.dataset.kind === 'debuff'),
       rowText('Probe DEF Down')),
+    raw('Arcana DoT damage gets its own icon bucket instead of merging into Wind',
+      !!arcPart && arcPart.dot === true && arcPart.amount === 1200
+      && dotParts.map(p => `${p.element}:${p.amount}`).join('|') === 'Arcana:1200|Wind Shear:300|Wind:50'
+      && arcIcon.replace(/\\/g, '/').endsWith('/icons/debuffs/Arcana.png'),
+      `parts=${dotParts.map(p => `${p.element}:${p.amount}:${String(!!p.dot)}`).join('|')} icon=${arcIcon}`),
   ]
 }
