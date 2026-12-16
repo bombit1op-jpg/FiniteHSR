@@ -1065,9 +1065,9 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .pcDetailsGrid > .pcLeftColumn {
   grid-area: left;
   display: grid;
-  grid-template-rows: auto auto;
-  align-content: start;
-  align-self: start;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  align-self: stretch;
   gap: 12px;
   min-width: 0;
   min-height: 0;
@@ -1092,6 +1092,11 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 }
 .pcDetailsGrid > .pcLeftColumn > .pcSection {
   min-height: 0;
+}
+.pcDetailsGrid > .pcLeftColumn > .pcSection:last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 .pcDetailsGrid .pcStats {
   flex: 0 0 auto;
@@ -1174,7 +1179,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
       "left stats"
       "left stats";
   }
-  .pcDetailsGrid > .pcLeftColumn { grid-template-rows: auto auto; }
+  .pcDetailsGrid > .pcLeftColumn { grid-template-rows: auto minmax(0, 1fr); }
   .pcDetailsGrid > .pcRightColumn > .pcSection { flex: 0 0 auto; min-height: 0; }
   .pcDetailsGrid .pcStats { height: auto; }
 }
