@@ -179,6 +179,21 @@ export default (): Case[] => {
   // 10 distributed across 100 bounces + 3 Top Loot Boxes x 10 = 40 total.
   const ebTough = ebToughBefore - tEbFoe.toughness
 
+  // --- Top Loot Box fixed-chance decay: 100% -> 20% -> 4% -> 0.8% -> 0.16% --------------
+  const decay = setup({ count: 1 })
+  decay.sim.rt(decay.sw).swGod = true
+  decay.sim.addCb(decay.sw, 20)
+  decay.sim.rt(decay.sw).swLoot = 1
+  decay.sim.rng = () => 0 // every roll succeeds
+  decay.sim.gainSp(2) // 3 -> 5 SP
+  const chances: number[] = []
+  for (let i = 0; i < 5; i++) {
+    decay.sim.spendSp(1)
+    chances.push(Number(decay.sim.rt(decay.sw).swLoot ?? 0))
+  }
+  const decayOk = chances.length === 5 && [0.2, 0.04, 0.008, 0.0016, 0.00032]
+    .every((want, i) => Math.abs(chances[i]! - want) < 1e-9)
+
   // --- Data completeness in characters.json ----------------------------------------------
   const rawChar = (CHARS as any[]).find(c => typeof c.name === 'string' && c.name.includes('Silver Wolf LV.'))
   const rawOk = !!rawChar
@@ -206,6 +221,7 @@ export default (): Case[] => {
     raw('Enhanced Basic resumes across a wave from the exact breakpoint', resumeOk, `first=${resFirst} hits=${resHits} boxes=${resBoxes} final=${resFinal}`),
     raw('Trigger Happy deals 10 Toughness', Math.abs(skillTough - 10) < 1e-6, `tough=${skillTough}`),
     raw('Enhanced Basic total Toughness is 40 (10 bounces + 3 Top Loot Boxes x10)', Math.abs(ebTough - 40) < 1e-6, `tough=${ebTough}`),
+    raw('Top Loot Box fixed chance decays x0.2 on every success: 100→20→4→0.8→0.16%', decayOk, `chances=${chances.map(c => (c * 100).toPrecision(4)).join(',')}`),
     raw('characters.json has complete SW999 sub-skill text, stance and exclusive effect', rawOk, `raw=${rawOk}`),
   ]
 }
