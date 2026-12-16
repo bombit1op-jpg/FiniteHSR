@@ -261,6 +261,15 @@ export default async () => {
       card?.click()
       await p
     }
+    const choosePieceSet = async (kind: 'relic' | 'planar', setId: string): Promise<void> => {
+      const btn = host2.querySelector<HTMLButtonElement>('.relicPieceSetPickBtn')!
+      const p = btn.onclick?.call(btn, new Event('click') as never) as Promise<void> | undefined
+      const overlay = doc.querySelector<HTMLElement>('.setPickerOverlay')!
+      overlay.querySelector<HTMLButtonElement>(`.setPickerTab[data-kind="${kind}"]`)?.click()
+      const card = [...overlay.querySelectorAll<HTMLElement>('.pickSetCard')].find(c => c.dataset.setId === setId)
+      card?.click()
+      await p
+    }
     const chooseMain = async (slot: string, main: string): Promise<void> => {
       const btn = host2.querySelector<HTMLButtonElement>(`.relicMainBtn[data-slot="${slot}"]`)!
       const p = btn.onclick?.call(btn, new Event('click') as never) as Promise<void> | undefined
@@ -287,8 +296,43 @@ export default async () => {
       && !!host2.querySelector('.relicGenSetPane .relgenSetBtn')
       && !!host2.querySelector('.relicGenPiecePane .relgenPieceBtn')
       && !!host2.querySelector('.relicGenPiecePane .relicGenPieceTop')
-      && !!host2.querySelector('.relicGenPiecePane .relicGenBottomRow .relicRollsInput'),
+      && !!host2.querySelector('.relicGenPiecePane .relicGenActionRow .relicRollsInput'),
       `panes=${!!host2.querySelector('.relicGenSetPane')}/${!!host2.querySelector('.relicGenPiecePane')}`))
+    {
+      const pieceTop = host2.querySelector<HTMLElement>('.relicGenPiecePane .relicGenPieceTop')!
+      const pieceBtn = pieceTop.querySelector<HTMLElement>('.relicPieceMainBtn')!
+      const pieceRollsRow = host2.querySelector<HTMLElement>('.relicGenPiecePane .relicGenActionRow')!
+      cases.push(raw('item pane has no part label, main stat chip matches set-pane mains, and generate button sits next to rolls input',
+        pieceTop.querySelector('.relicFieldLabel') === null
+        && !pieceTop.textContent?.includes('Часть')
+        && pieceTop.firstElementChild?.classList.contains('relicGenSlot') === true
+        && pieceBtn.classList.contains('relicMainBtn')
+        && pieceRollsRow.children.length === 2
+        && pieceRollsRow.firstElementChild?.classList.contains('relicRollsInput') === true
+        && pieceRollsRow.children[1]?.classList.contains('relgenPieceBtn') === true,
+        `top=${[...pieceTop.children].map(c => c.className).join('|')} row=${[...pieceRollsRow.children].map(c => c.className).join('|')}`))
+    }
+    {
+      const pieceSetHost = host2.querySelector<HTMLElement>('.relicPieceSetPicker')!
+      const pieceTop = host2.querySelector<HTMLElement>('.relicGenPiecePane .relicGenPieceTop')!
+      const slotSelEarly = host2.querySelector<HTMLSelectElement>('.relicGenSlot')!
+      const slotValues = (): string[] => [...slotSelEarly.querySelectorAll('option')].map(o => (o as HTMLOptionElement).value)
+      cases.push(raw('item set picker sits below the part selector', pieceTop.nextElementSibling === pieceSetHost
+        && pieceSetHost.querySelector('.relicPieceSetPickBtn') !== null,
+      `next=${pieceTop.nextElementSibling?.className ?? ''}`))
+      await choosePieceSet('planar', 'vonwacq')
+      const planarSlots = slotValues()
+      const planarAuto = slotSelEarly.value === 'sphere'
+        && host2.querySelector<HTMLElement>('.relicPieceMainBtn')?.dataset.slot === 'sphere'
+      await choosePieceSet('relic', 'passerby')
+      const relicSlots = slotValues()
+      const relicAuto = slotSelEarly.value === 'head'
+        && host2.querySelector<HTMLElement>('.relicPieceMainBtn')?.dataset.slot === 'head'
+      cases.push(raw('item set kind restricts part options: planars sphere/rope, relics head/hands/body/feet',
+        JSON.stringify(planarSlots) === JSON.stringify(['sphere', 'rope']) && planarAuto
+        && JSON.stringify(relicSlots) === JSON.stringify(['head', 'hands', 'body', 'feet']) && relicAuto,
+      `planar=${planarSlots.join(',')} relic=${relicSlots.join(',')}`))
+    }
     cases.push(raw('both generator panes have useful substat toggles and the item pane has its own main stat button',
       !!host2.querySelector('.relicGenSetPane .relicSetUsefulStats')
       && !!host2.querySelector('.relicGenPiecePane .relicPieceUsefulStats')
@@ -404,7 +448,7 @@ export default async () => {
     const seeleRow = pStore.findRowForKit(genKit)!
     const usefulAfterEdit = usefulPref.filter(s => s !== 'atkPct')
     cases.push(raw('single-piece generation stores and equips an empty slot with user edits', !!generatedBody
-      && generatedBody.main === 'critDmg' && generatedBody.ownerKitId === genKit
+      && generatedBody.main === 'critDmg' && generatedBody.setId === 'passerby' && generatedBody.ownerKitId === genKit
       && countUsefulRolls(generatedBody, usefulAfterEdit) === 4
       && generatedBody.subs.length === 4 && generatedBody.subs.every(s => s.rolls > 0)
       && generatedBody.subs.reduce((n, s) => n + s.rolls, 0) === RELIC_TOTAL_ROLLS
@@ -434,12 +478,13 @@ export default async () => {
       && newFull.every(i => countUsefulRolls(i, usefulAfterEdit) <= 5),
       newFull.map(i => countUsefulRolls(i, usefulAfterEdit)).join(',')))
 
-    // per-character generator settings are remembered independently
+    // set-generator settings are remembered per character; piece rolls keep the last global value
     await chooseGenChar('bronya')
     const bronyaDefaultsOk = charBtn.dataset.kitId === 'bronya'
       && genSetHost.dataset.planarSet === recommendedSets('bronya').planar
+      && host2.querySelector<HTMLElement>('.relicPieceSetPicker')?.dataset.value === 'passerby'
       && bodyMainBtn.dataset.main === recommendedMains('bronya').body
-      && genRolls.value === '2' && genSetRolls.value === '2'
+      && genRolls.value === '4' && genSetRolls.value === '2'
     await chooseGenChar('seele')
     const seeleToggles = [...host2.querySelectorAll<HTMLElement>('.relicSetUsefulStats .relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '').sort()
     const seeleRemembers = charBtn.dataset.kitId === 'seele'
@@ -447,7 +492,7 @@ export default async () => {
       && bodyMainBtn.dataset.main === 'critDmg'
       && genRolls.value === '4' && genSetRolls.value === '7'
       && JSON.stringify(seeleToggles) === JSON.stringify([...usefulAfterEdit].sort())
-    cases.push(raw('generator remembers last settings separately for each character', bronyaDefaultsOk && seeleRemembers,
+    cases.push(raw('set generator remembers settings per character while piece rolls keep last global value', bronyaDefaultsOk && seeleRemembers,
       `bronyaDefaults=${bronyaDefaultsOk} seele=${genSetHost.dataset.planarSet}/${bodyMainBtn.dataset.main}/${genRolls.value}/${genSetRolls.value}/${seeleToggles.join(',')}`))
 
     // second generation for a character already bound in that slot must not rebind/replace
@@ -485,13 +530,15 @@ export default async () => {
     initRelicsPanel(host3, pStore)
     const genChar3 = host3.querySelector<HTMLButtonElement>('.relicGenCharBtn')!
     const genSet3 = host3.querySelector<HTMLElement>('.relicGenSetPicker')!
+    const pieceSet3 = host3.querySelector<HTMLElement>('.relicPieceSetPicker')!
     const rolls3 = host3.querySelector<HTMLInputElement>('.relicRollsInput')!
     const setRolls3 = host3.querySelector<HTMLInputElement>('.relicSetRollsInput')!
     const slot3 = host3.querySelector<HTMLSelectElement>('.relicGenSlot')!
     const useful3 = [...host3.querySelectorAll<HTMLElement>('.relicSetUsefulStats .relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
     const bodyMain3 = host3.querySelector<HTMLButtonElement>('.relicMainBtn[data-slot="body"]')!
     cases.push(raw('generator settings persist across tab switch/re-entry', genChar3.dataset.kitId === 'bronya'
-      && genSet3.dataset.planarSet === 'vonwacq' && rolls3.value === '5' && setRolls3.value === '11' && slot3.value === 'head'
+      && genSet3.dataset.planarSet === 'vonwacq' && pieceSet3.dataset.value === 'passerby'
+      && rolls3.value === '5' && setRolls3.value === '11' && slot3.value === 'head'
       && bodyMain3.dataset.main === 'critDmg'
       && !useful3.includes('atkPct') && useful3.length > 0,
     `char=${genChar3.dataset.kitId} planar=${genSet3.dataset.planarSet} rolls=${rolls3.value}/${setRolls3.value} slot=${slot3.value}`))
@@ -500,8 +547,9 @@ export default async () => {
       const ov = doc.querySelector<HTMLElement>('.pickerOverlay')!
       ;[...ov.querySelectorAll<HTMLElement>('.pickerCharIcon')].find(b => b.dataset.kitId === 'seele')?.click()
       await p
-      cases.push(raw('persisted per-character settings restore after reopening the panel', genChar3.dataset.kitId === 'seele'
-        && genSet3.dataset.planarSet === 'vonwacq' && rolls3.value === '4' && setRolls3.value === '7'
+      cases.push(raw('persisted settings restore per character with global piece roll count after reopening the panel', genChar3.dataset.kitId === 'seele'
+        && genSet3.dataset.planarSet === 'vonwacq' && pieceSet3.dataset.value === 'passerby'
+        && rolls3.value === '5' && setRolls3.value === '7'
         && bodyMain3.dataset.main === 'critDmg',
       `char=${genChar3.dataset.kitId} planar=${genSet3.dataset.planarSet} rolls=${rolls3.value}/${setRolls3.value} body=${bodyMain3.dataset.main}`))
       // restore bronya as active saved kit for subsequent checks

@@ -22,7 +22,7 @@ import { buildPieceEditor, pieceOf } from './team'
 import {
   relicOptions, planarOptions,
 } from '../core/gearOrder'
-import { openCharacterPicker, openOverlay, openSetPicker } from './pickers'
+import { openCharacterPicker, openOverlay, openSetPicker, openSetPickerTabs } from './pickers'
 import { charBadge, ratingTierClass, statIconUrlForKey, gearIconUrl } from './icons'
 import { scoreRelic } from '../core/relicScore'
 
@@ -84,9 +84,12 @@ interface SavedGenConfig extends KitGenConfig {
   version?: number
   kitId?: string
   slot?: string
+  /** last piece-generation set, slot and roll count, shared across characters */
+  pieceSet?: string
+  pieceRolls?: number
   uid?: string
   setKind?: 'relic' | 'planar'
-  /** last generator config per character kit id */
+  /** last set-generator config per character kit id */
   byKit?: Record<string, KitGenConfig>
 }
 
@@ -162,23 +165,39 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     ? savedGen.kitId
     : (activeKit || KITS[0]?.id || '')
 
+  const savedSlot = (savedGen?.slot && RELIC_SLOTS.includes(savedGen.slot as RelicSlot) ? savedGen.slot : 'head') as RelicSlot
+  const savedPieceSet = typeof savedGen?.pieceSet === 'string'
+    && (RELIC_SETS.some(s => s.id === savedGen.pieceSet) || PLANAR_SETS.some(s => s.id === savedGen.pieceSet))
+    ? savedGen.pieceSet
+    : ''
+  const initialRecSets = recommendedSets(defaultKit)
+  const initialPieceSet = savedPieceSet || (isPlanarSlot(savedSlot) ? initialRecSets.planar : initialRecSets.relic)
   const genState = {
     kitId: defaultKit,
     relicSet: '',
     planarSet: '',
+    pieceSet: initialPieceSet,
     setKind: (savedGen?.setKind === 'planar' ? 'planar' : 'relic') as 'relic' | 'planar',
     mains: {} as Record<RelicSlot, string>,
     useful: new Set<string>(),
-    pieceRolls: 2,
+    pieceRolls: clampRolls(
+      savedGen?.pieceRolls
+        ?? savedGen?.byKit?.[defaultKit]?.pieceRolls
+        ?? savedGen?.byKit?.[defaultKit]?.usefulRolls
+        ?? 2,
+      MAX_PIECE_USEFUL_ROLLS,
+    ),
     setRolls: 2,
-    slot: (savedGen?.slot && RELIC_SLOTS.includes(savedGen.slot as RelicSlot) ? savedGen.slot : 'head') as RelicSlot,
+    slot: savedSlot,
   }
 
-  const mkField = (label: string, control: HTMLElement): HTMLElement => {
-    const l = el('div', 'relicField')
-    const s = el('span', 'relicFieldLabel'); s.textContent = label
-    l.append(s, control)
-    return l
+  const mkActionField = (label: string, input: HTMLElement, btn: HTMLElement): HTMLElement => {
+    const wrap = el('div', 'relicGenActionField')
+    const l = el('div', 'relicFieldLabel'); l.textContent = label
+    const row = el('div', 'relicGenActionRow')
+    row.append(input, btn)
+    wrap.append(l, row)
+    return wrap
   }
 
   const charBtn = el('button', 'relicGenCharBtn') as HTMLButtonElement
@@ -266,8 +285,6 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     paintSetPickers()
     saveGen()
   }
-  fillSetPickers(defaultKit)
-
   genTop.append(charBtn, genSetPicker)
 
   const mainsWrap = el('div', 'relicMainsGrid')
@@ -357,8 +374,40 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   rollsInp.title = `Число полезных роллов на одну часть (до ${MAX_PIECE_USEFUL_ROLLS})`
 
   const slotSel = el('select', 'relicGenSlot') as HTMLSelectElement
-  fillSelect(slotSel, RELIC_SLOTS.map(s => [s, SLOT_TITLES[s]] as [string, string]))
-  slotSel.value = 'head'
+  const pieceSetPicker = el('div', 'dd setPicker relicPieceSetPicker')
+  const piecePickBtn = el('button', 'ddBtn setPickerBtn relicPieceSetPickBtn') as HTMLButtonElement
+  piecePickBtn.type = 'button'
+  pieceSetPicker.append(piecePickBtn)
+
+  const pieceSetKind = (): 'relic' | 'planar' =>
+    PLANAR_SETS.some(s => s.id === genState.pieceSet) ? 'planar' : 'relic'
+
+  const refreshPieceSlots = (): void => {
+    const planar = pieceSetKind() === 'planar'
+    const allowed = RELIC_SLOTS.filter(s => isPlanarSlot(s) === planar)
+    fillSelect(slotSel, allowed.map(s => [s, SLOT_TITLES[s]] as [string, string]))
+    if (!allowed.includes(genState.slot)) genState.slot = allowed[0] ?? 'head'
+    slotSel.value = genState.slot
+  }
+  const paintPieceSetPicker = (): void => {
+    const kind = pieceSetKind()
+    pieceSetPicker.dataset.kind = kind
+    pieceSetPicker.dataset.value = genState.pieceSet
+    paintPickerButton(piecePickBtn, kind, genState.pieceSet)
+  }
+  piecePickBtn.onclick = async () => {
+    const kind = pieceSetKind()
+    const res = await openSetPickerTabs([
+      { kind: 'relic', title: 'ВЫБОР СЕТА РЕЛИКВИЙ', label: 'Реликвии', current: kind === 'relic' ? genState.pieceSet : '', entries: setEntries.relic },
+      { kind: 'planar', title: 'ВЫБОР ПЛАНАРНОГО СЕТА', label: 'Планары', current: kind === 'planar' ? genState.pieceSet : '', entries: setEntries.planar },
+    ], kind)
+    if (!res) return
+    genState.pieceSet = res.id
+    refreshPieceSlots()
+    paintPieceSetPicker()
+    paintPieceMain()
+    saveGen()
+  }
 
   const pieceMainBtn = el('button', 'relicMainBtn relicPieceMainBtn') as HTMLButtonElement
   pieceMainBtn.type = 'button'
@@ -388,7 +437,6 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     planarSet: genState.planarSet,
     mains: { ...genState.mains },
     useful: [...genState.useful],
-    pieceRolls: genState.pieceRolls,
     setRolls: genState.setRolls,
   })
 
@@ -397,9 +445,11 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       const current = currentKitConfig()
       savedByKit[genState.kitId] = current
       const config: SavedGenConfig = {
-        version: 3,
+        version: 5,
         kitId: genState.kitId,
         slot: genState.slot,
+        pieceSet: genState.pieceSet,
+        pieceRolls: genState.pieceRolls,
         setKind: genState.setKind,
         uid: uidInput.value,
         byKit: savedByKit,
@@ -411,11 +461,12 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   const paintGenConfig = (): void => {
     paintCharBtn()
     paintSetPickers()
+    refreshPieceSlots()
+    paintPieceSetPicker()
     for (const slot of RELIC_SLOTS) paintMainBtn(slot)
     syncUsefulToggles()
     rollsInp.value = String(genState.pieceRolls)
     setRollsInp.value = String(genState.setRolls)
-    slotSel.value = genState.slot
     paintPieceMain()
   }
 
@@ -440,16 +491,13 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     genState.useful = new Set(savedUseful ?? usefulSubstats(kitId))
     const legacyRolls = remembered && typeof remembered.usefulRolls === 'number'
       ? remembered.usefulRolls : undefined
-    genState.pieceRolls = clampRolls(
-      remembered?.pieceRolls ?? legacyRolls ?? 2,
-      MAX_PIECE_USEFUL_ROLLS,
-    )
     genState.setRolls = clampRolls(
       remembered?.setRolls ?? legacyRolls ?? 2,
       MAX_SET_USEFUL_ROLLS,
     )
     fillSetPickers(kitId)
     paintGenConfig()
+
   }
 
   const applySavedGenConfig = (): void => {
@@ -461,15 +509,14 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   const genPiecePane = el('div', 'relicGenPane relicGenPiecePane')
   const genSetTop = el('div', 'relicGenSetTop')
   genSetTop.append(genTop, mainsWrap)
-  const setActions = el('div', 'relicGenActions')
-  setActions.append(mkField('Полезные роллы для сета', setRollsInp), genSetBtn)
+  const setActions = mkActionField('Полезные роллы для сета', setRollsInp, genSetBtn)
   genSetPane.append(genSetTop, usefulWrap, setActions)
   const pieceActions = el('div', 'relicGenPieceControls')
   const pieceTop = el('div', 'relicGenPieceTop')
-  pieceTop.append(mkField('Часть', slotSel), pieceMainBtn)
-  const pieceBottom = el('div', 'relicGenBottomRow')
-  pieceBottom.append(mkField('Полезные роллы для части', rollsInp), genPieceBtn)
-  pieceActions.append(pieceTop, pieceUsefulWrap, pieceBottom)
+  slotSel.setAttribute('aria-label', 'Часть')
+  pieceTop.append(slotSel, pieceMainBtn)
+  const pieceBottom = mkActionField('Полезные роллы для части', rollsInp, genPieceBtn)
+  pieceActions.append(pieceTop, pieceSetPicker, pieceUsefulWrap, pieceBottom)
   genPiecePane.append(pieceActions)
   genColumns.append(genSetPane, genPiecePane)
   genCard.append(genTitle, genColumns, genStatus)
@@ -519,12 +566,14 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   }
 
   const runGenerate = (single: boolean): void => {
-    const slots = single ? [slotSel.value as RelicSlot] : RELIC_SLOTS
+    const slots = single ? [genState.slot] : RELIC_SLOTS
     const usefulStats = [...genState.useful]
     const configs = slots.map(slot => ({
       kitId: genState.kitId,
       slot,
-      setId: isPlanarSlot(slot) ? genState.planarSet : genState.relicSet,
+      setId: single
+        ? genState.pieceSet
+        : (isPlanarSlot(slot) ? genState.planarSet : genState.relicSet),
       main: genState.mains[slot],
       usefulStats,
     }))
