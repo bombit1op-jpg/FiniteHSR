@@ -202,6 +202,11 @@ function renderVersionBar(): void {
   }
   wrap.append(btn)
   bar.append(chip, wrap)
+  const chipWidth = chip.getBoundingClientRect().width
+  if (chipWidth > 0) {
+    wrap.style.width = `${chipWidth}px`
+    btn.style.width = `${chipWidth}px`
+  }
   setUpdateButtonTitle(BUILD_COMMIT, undefined)
 }
 
