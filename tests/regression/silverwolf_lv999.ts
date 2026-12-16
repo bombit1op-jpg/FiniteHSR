@@ -5,6 +5,8 @@
  */
 import { prepareBattle } from '../../src/core/battle'
 import type { BattleEvent } from '../../src/core/battlelog'
+import { eff } from '../../src/core/combat/StatResolver'
+import { mult } from '../../src/core/progression'
 import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
 import { mob } from '../_helpers/battle'
 import { t, type Case } from '../suites'
@@ -107,6 +109,30 @@ export default (): Case[] => {
   traceKit.onAhaInstant!(traceSim, traceSw, traceSim.rt(traceSw))
   const mmr40 = Number(traceSim.rt(traceSw).swMmr ?? 0)
 
+  // Hidden MMR -> CRIT Rate (0.4%/pt) until total CRIT Rate reaches 100%, then CRIT DMG (0.8%/pt).
+  const conv = prepareBattle({
+    team: [{ kitId: 'silver_wolf_lv999', traces: false, stats: { ...stats, critRate: 0.2 } }],
+    enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Imaginary'] }),
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  conv.initBattle()
+  const convSw = conv.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+  conv.rt(convSw).swMmr = 0
+  conv.gainPunchline(200)
+  const crAtCap = eff(convSw).critRate
+  const cdAtCap = eff(convSw).critDmg
+  conv.gainPunchline(1)
+  const crOver = eff(convSw).critRate
+  const cdOver1 = eff(convSw).critDmg
+  conv.gainPunchline(99)
+  const cdOver100 = eff(convSw).critDmg
+  const perCd = mult('silver_wolf_lv999', 'talent_a6', 10)
+  const convCase = t.ok('Hidden MMR fills total CRIT Rate to 100%, then overflow converts to CRIT DMG',
+    Math.abs(crAtCap - 1) < 1e-6 && Math.abs(cdAtCap - 0.5) < 1e-6
+    && Math.abs(crOver - 1) < 1e-6 && Math.abs(cdOver1 - (0.5 + perCd)) < 1e-6
+    && Math.abs(cdOver100 - (0.5 + 100 * perCd)) < 1e-6,
+    `cr200=${crAtCap} cd200=${cdAtCap} cr201=${crOver} cd201=${cdOver1} cd300=${cdOver100}`)
+
   // E2 queue order: an extra turn earned during another ally's extra-turn setup must wait for
   // that action's follow-up (Aeon Aha's Skill FUA) instead of interrupting it mid-action.
   const order = prepareBattle({
@@ -156,6 +182,7 @@ export default (): Case[] => {
     t.eq('Enhanced Basic deals 100 individual bounces, not 3 collapsed sets', bounceHits.length, 100),
     t.eq('Final Hit hits every enemy', finalHits.length, 3),
     t.eq('Final Hit is split evenly across enemies', finalMults.size, 1),
+    convCase,
     orderCase,
   ]
 }

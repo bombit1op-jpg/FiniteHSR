@@ -1611,12 +1611,12 @@ const PID_silver_wolf_lv999 = 'silver_wolf_lv999'
  *  survives until the 3 Enhanced Basics are spent (E2 adds more), and it is what
  *  makes the Enhanced Basic an Elation hit and unlocks the Enhanced Elation Skill.
  *
- *  Known deviations (collapsed 100-bounce hits, dead CR-DMG-past-100 branch, E6 no re-entry,
+ *  Known deviations (collapsed 100-bounce hits, E6 no re-entry,
  *  All-Type RES modelled as vulnAll, Godmode CC-immunity no-op, standard 10/30 toughness; TODO §11):
  *  - 100 bounce hits of "Bonus Stage: aWolf Instant" collapse into one logged hit
  *    (same convention as every other collapsed multi-hit kit here).
- *  - Hidden MMR can never push CRIT Rate to 100% (300 point cap = 60% CR), so the
- *    "each further point gives CRIT DMG instead" branch is implemented but dead.
+ *  - Hidden MMR CRIT Rate conversion caps total CRIT Rate at 100%; overflow points convert to
+ *    CRIT DMG at talent_a6 (0.8% per point at Lv.10).
  *  - All-Type Weakness (E6) is applied to every living enemy on wave start; there
  *    is no re-entry trigger, so a later enemy is not implanted until the next wave.
  *  - All-Type Base RES -> 0 is modelled as vulnAll +20% (the project's standing
@@ -1650,14 +1650,21 @@ function mmrCap(sim: SimApi, lv: ReturnType<typeof levelsOf>): number {
   return mult(PID_silver_wolf_lv999, 'talent', lv.talent) + overflow
 }
 
-/** Hidden MMR -> CRIT Rate (talent_a4), spilling into CRIT DMG (talent_a6) past 100%. */
+/** Hidden MMR -> CRIT Rate (talent_a4). Once total CRIT Rate reaches 100% (including base,
+ *  traces and other buffs), remaining Hidden MMR points convert to CRIT DMG (talent_a6). */
 function applyMmr(sim: SimApi, u: Unit, r: KitRuntime, lv: ReturnType<typeof levelsOf>): void {
   const per = mult(PID_silver_wolf_lv999, 'talent_a4', lv.talent)
   const perCd = mult(PID_silver_wolf_lv999, 'talent_a6', lv.talent)
-  const pts = mmrOf(r)
-  const raw = pts * per
-  const mods: { stat: 'critRate' | 'critDmg'; value: number }[] = [{ stat: 'critRate', value: Math.min(raw, 1) }]
-  if (raw > 1) mods.push({ stat: 'critDmg', value: ((raw - 1) / per) * perCd })
+  const pts = Math.max(0, mmrOf(r))
+  const prevCr = (u.buffs.find(b => b.id === 'sw_mmr')?.mods ?? [])
+    .reduce((sum, m) => sum + (m.stat === 'critRate' ? m.value : 0), 0)
+  const baseCr = eff(u).critRate - prevCr
+  const crPts = per > 0
+    ? Math.min(pts, Math.max(0, Math.ceil(Math.max(0, 1 - baseCr) / per - 1e-4)))
+    : 0
+  const cdPts = Math.max(0, pts - crPts)
+  const mods: Array<{ stat: 'critRate' | 'critDmg'; value: number }> = [{ stat: 'critRate', value: crPts * per }]
+  if (cdPts > 0) mods.push({ stat: 'critDmg', value: cdPts * perCd })
   sim.addBuff(u, { id: 'sw_mmr', name: 'I Carry, We Win (Hidden MMR)', mods, turns: Infinity })
 }
 
