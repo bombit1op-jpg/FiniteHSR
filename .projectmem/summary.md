@@ -32,7 +32,6 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Refactor: refactor(core): unify remaining cross-character mechanics [src/core/aiProfiles.ts]
 
 ## Notes
-- New feature: feat(kits): add Aeon ★ Aha [hsr-data/fetch.py]
 - New feature: feat: rebuild MoC enemy archive and extend encounter UI [index.html]
 - New feature: feat(gear): add the four new relic/planar sets and their gear prefs [src/core/battle/EventBus.ts]
 - New feature: feat(kits): finish the Ellen, Astra Yao and Aeon ★ Aha eidolons [src/core/battle/TriggerQueue.ts]
@@ -42,26 +41,27 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - New feature: feat(engine): unified ability action context and post-ability hook [src/core/battle/EventBus.ts]
 - Merge: fix: restore green suite after unification
 - DoT audit decisions: triggered DoT hits carry payload dotKind for UI icons; Kafka A6 FUA detonation is always-on; Hysilens Talent and Black Swan E6 roll per enemy target via oncePerAttackTarget.
+- DoT audit: Black Swan Arcana turn-start splash is immediate Wind DoT damage (label 'Arcana Splash', 180% ATK, 20% def ignore), not a Wind Shear dot; Himeko E2 +15% vs <=50% HP is applied to DoT ticks/triggers via KitDef.dotDamageMult.
 
 ## Key files
 - `src/ui/simulationPanel.ts`
 - `src/core/simulator.ts`
 - `src/core/battle/TurnManager.ts`
-- `src/core/kit.ts`
 - `src/core/kits/destruction.ts`
+- `src/core/kit.ts`
 - `src/ui/combatActionView.ts`
 - `src/core/kits/remembrance.ts`
 - `hsr-data/fetch.py`
-- `src/core/kits/nihility.ts`
 - `src/core/kits/elation.ts`
+- `src/core/kits/nihility.ts`
 - `src/style.css`
 - `src/core/enemy/profiles.ts`
 - `tests/regression/castorice.ts`
 - `characters.json`
-- `verification/golden/castorice/e3.json`
-- `verification/golden/castorice/e2.json`
 - `verification/golden/castorice/e0.json`
+- `verification/golden/castorice/e2.json`
 - `verification/golden/castorice/e1.json`
+- `verification/golden/castorice/e3.json`
 - `src/core/progression.ts`
 - `src/core/combat/DamagePipeline.ts`
 
