@@ -1683,7 +1683,8 @@ function e2Payout(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const total = Math.floor(mmrOf(r) / step)
   for (let i = seen; i < total; i++) {
     r.swEb = ((r.swEb as number) ?? 0) + 1
-    sim.grantExtraTurn(u)
+    // Queue like other HSR extra turns: the current action (and its FUAs) finishes first.
+    sim.grantExtraTurn(u, false, true)
     sim.log(`${u.name} E2: Hidden MMR threshold ${(i + 1) * step} -> +1 Enhanced Basic use, extra turn`)
   }
   if (total > seen) r.swE2Marks = total

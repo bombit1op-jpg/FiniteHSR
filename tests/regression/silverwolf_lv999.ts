@@ -107,6 +107,39 @@ export default (): Case[] => {
   traceKit.onAhaInstant!(traceSim, traceSw, traceSim.rt(traceSw))
   const mmr40 = Number(traceSim.rt(traceSw).swMmr ?? 0)
 
+  // E2 queue order: an extra turn earned during another ally's extra-turn setup must wait for
+  // that action's follow-up (Aeon Aha's Skill FUA) instead of interrupting it mid-action.
+  const order = prepareBattle({
+    team: [
+      { kitId: 'aeon_aha', stats: { ...stats, atk: 3000, spd: 95 }, skillPriority: 1 },
+      { kitId: 'silver_wolf_lv999', eidolon: 2, stats: { ...stats, atk: 1000, spd: 100 } },
+      { kitId: 'pearl', energyStartFrac: 1, stats: { ...stats, atk: 500, spd: 105 } },
+      { kitId: 'sparxie', stats: { ...stats, atk: 800, spd: 110 }, skillPriority: -1 },
+    ],
+    enemy: mob({ hp: 1e9, count: 1, toughness: 300, weaknesses: ['Imaginary', 'Quantum'] }),
+    cycles: 1, seed: 7, log: { debug: 6 },
+  })
+  order.initBattle()
+  const orderPearl = order.roster.find(u => u.kitId === 'pearl')!
+  const orderSw = order.roster.find(u => u.kitId === 'silver_wolf_lv999')!
+  const orderSwRt = order.rt(orderSw)
+  orderSwRt.swGod = true
+  orderSwRt.swMmr = 69
+  orderSwRt.swE2Marks = 0
+  orderPearl.energy = orderPearl.maxEnergy
+  const orderMark = order.logger.events.length
+  order.kits.get('pearl')!.perform!(order, orderPearl, { kind: 'ult' }, order.rt(orderPearl))
+  order.drainExtraTurns()
+  const orderEvents = order.logger.events.slice(orderMark) as BattleEvent[]
+  const fuaIndices = orderEvents
+    .map((e, i) => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'This Emanator Was Certified by Aha™' ? i : -1)
+    .filter(i => i >= 0)
+  const swExtraIndex = orderEvents.findIndex(e => e.type === 'EXTRA_TURN' && e.targetId === orderSw.id)
+  const lastFuaIndex = fuaIndices.length ? Math.max(...fuaIndices) : -1
+  const orderCase = t.ok('E2 extra turn queues after Aeon Aha Skill FUA',
+    fuaIndices.length > 0 && swExtraIndex >= 0 && lastFuaIndex < swExtraIndex,
+    `fua=${fuaIndices.join(',')} swExtra=${swExtraIndex}`)
+
   return [
     t.ok('Technique adds the fixed 99 Certified Banger (on top of the 20 starting CB)', sim.cbOf(sw) >= 99, `cb=${sim.cbOf(sw)}`),
     t.ok('Technique triggers a Top Loot Box at wave start', boxes.length >= 2, `boxes=${boxes.length}`),
@@ -123,5 +156,6 @@ export default (): Case[] => {
     t.eq('Enhanced Basic deals 100 individual bounces, not 3 collapsed sets', bounceHits.length, 100),
     t.eq('Final Hit hits every enemy', finalHits.length, 3),
     t.eq('Final Hit is split evenly across enemies', finalMults.size, 1),
+    orderCase,
   ]
 }
