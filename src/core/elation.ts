@@ -88,24 +88,24 @@ export interface CBStack { pts: number; turns: number }
  *  not break once-per-attack gates on the interrupted attack.
  *  Returns the damage dealt — Silver Wolf LV.999 scales "Big Flipping Sword"
  *  True DMG off the Top Loot Box hit that preceded it. */
-export function elationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false, elSkill = false, bonus = false, also?: DmgType[], afterAttackType?: DmgType): number {
+export function elationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false, elSkill = false, bonus = false, also?: DmgType[], afterAttackType?: DmgType, toughDmg?: number): number {
   const elation = eff(u).elation
   const merrymake = eff(u).merrymake
   const elSkillDmg = elSkill ? eff(u).elSkillDmg : 0
   const m = elationLevelMultiplier(u.base.level) * base * (1 + elation) * punchlineMult(p ?? sim.punchlinePool()) * (1 + merrymake) * (1 + elSkillDmg)
-  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit, label, noSeq: noSeq || bonus, noAfterAttack: bonus, also, afterAttackType, elationSkillAttack: elSkill })
+  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit, label, noSeq: noSeq || bonus, noAfterAttack: bonus, also, afterAttackType, elationSkillAttack: elSkill, toughDmg })
 }
 
-export function elationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false, bonus = false, also?: DmgType[], afterAttackType?: DmgType): number {
-  return elationHit(sim, u, t, base, label, elem, canCrit, p, noSeq, true, bonus, also, afterAttackType)
+export function elationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', canCrit = true, p?: number, noSeq = false, bonus = false, also?: DmgType[], afterAttackType?: DmgType, toughDmg?: number): number {
+  return elationHit(sim, u, t, base, label, elem, canCrit, p, noSeq, true, bonus, also, afterAttackType, toughDmg)
 }
 
-export function bonusElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire'): number {
-  return elationHit(sim, u, t, base, label, elem, true, undefined, true, false, true)
+export function bonusElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', toughDmg?: number): number {
+  return elationHit(sim, u, t, base, label, elem, true, undefined, true, false, true, undefined, undefined, toughDmg)
 }
 
-export function bonusElationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', also?: DmgType[], afterAttackType?: DmgType): number {
-  return elationSkillHit(sim, u, t, base, label, elem, true, undefined, true, true, also, afterAttackType)
+export function bonusElationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', also?: DmgType[], afterAttackType?: DmgType, toughDmg?: number): number {
+  return elationSkillHit(sim, u, t, base, label, elem, true, undefined, true, true, also, afterAttackType, toughDmg)
 }
 
 /** Elation DMG produced by the **Certified Banger** state (Sparxie Sleight etc.).
@@ -117,18 +117,18 @@ export function bonusElationSkillHit(sim: SimApi, u: Unit, t: Unit, base: number
  *  when the attacker's own is lower).
  *  Returns the damage dealt (0 while CB-gated out) — Silver Wolf LV.999 scales
  *  "Big Flipping Sword" True DMG off the Top Loot Box hit that preceded it. */
-export function cbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, noSeq = false, bonus = false, cbOverride?: number): number {
+export function cbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, noSeq = false, bonus = false, cbOverride?: number, toughDmg?: number): number {
   const src = statsFrom ?? u
   const cb = cbOverride ?? sim.cbOf(src)
   if (cb <= 0) return 0
   const elation = eff(src).elation
   const merrymake = eff(src).merrymake
   const m = elationLevelMultiplier(u.base.level) * base * (1 + elation) * punchlineMult(cb) * (1 + merrymake)
-  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit: true, label, noSeq: noSeq || bonus, noAfterAttack: bonus })
+  return sim.hit(u, t, { type: 'elation', elem, statValue: 1, mult: m, canCrit: true, label, noSeq: noSeq || bonus, noAfterAttack: bonus, toughDmg })
 }
 
-export function bonusCbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, cbOverride?: number): number {
-  return cbElationHit(sim, u, t, base, label, elem, statsFrom, true, true, cbOverride)
+export function bonusCbElationHit(sim: SimApi, u: Unit, t: Unit, base: number, label: string, elem: Elem = 'Fire', statsFrom?: Unit, cbOverride?: number, toughDmg?: number): number {
+  return cbElationHit(sim, u, t, base, label, elem, statsFrom, true, true, cbOverride, toughDmg)
 }
 
 /** Gain shared team Punchline (Ult bonus, E4, Engagement Farming gift, ...). */

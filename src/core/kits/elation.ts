@@ -1790,8 +1790,8 @@ function topLootBoxApply(sim: SimApi, u: Unit, ctx: KitRuntime, gated: boolean, 
   let dealt = 0
   for (const e of enemies) {
     dealt += gated
-      ? bonusCbElationHit(sim, u, e, share, 'Top Loot Box', 'Imaginary', undefined, cbOverride)
-      : bonusElationHit(sim, u, e, share, 'Top Loot Box', 'Imaginary')
+      ? bonusCbElationHit(sim, u, e, share, 'Top Loot Box', 'Imaginary', undefined, cbOverride, 10)
+      : bonusElationHit(sim, u, e, share, 'Top Loot Box', 'Imaginary', 10)
   }
   sim.log(`${u.name} Top Loot Box (Imaginary Elation ${dealt.toFixed(0)} total, chance -> ${(r.swLoot as number).toFixed(2)})`)
 
@@ -2010,7 +2010,7 @@ export const silverWolfLv999Kit: KitDef = {
       if (!sim.spendSp(1)) return
       const p = mult(PID_silver_wolf_lv999, 'skill_a2', lv.skill)
       sim.gainPunchline(p, u)
-      sim.hitAoe(u, { type: 'skill', elem: 'Imaginary', mult: mult(PID_silver_wolf_lv999, 'skill', lv.skill), toughDmg: 30, label: 'Trigger Happy' })
+      sim.hitAoe(u, { type: 'skill', elem: 'Imaginary', mult: mult(PID_silver_wolf_lv999, 'skill', lv.skill), toughDmg: 10, label: 'Trigger Happy' })
       cbBonus(sim, u, lv, enemies, 'Trigger Happy')
       return
     }
@@ -2077,7 +2077,8 @@ export const silverWolfLv999Kit: KitDef = {
         const pool = sim.livingEnemiesOf(u)
         if (!pool.length) { pause('bounces held'); return }
         const label = bi === 0 ? 'Bonus Stage: aWolf Instant' : 'Bonus Stage: aWolf Instant (bounce)'
-        elationHit(sim, u, sim.rngPick(pool), perBounce, label, 'Imaginary', true, undefined, true)
+        // Toughness 10 is split across the 100 bounces (0.1 each, total 10).
+        elationHit(sim, u, sim.rngPick(pool), perBounce, label, 'Imaginary', true, undefined, true, false, false, undefined, undefined, 10 / bounces)
         bi++
         if (setEnds.includes(bi) && boxesDone < maxBoxes) boxPending = true
       }
@@ -2120,7 +2121,7 @@ export const silverWolfLv999Kit: KitDef = {
       for (let i = 0; i < instances; i++) {
         const pool2 = sim.livingEnemiesOf(u)
         if (!pool2.length) break
-        elationSkillHit(sim, u, sim.rngPick(pool2), base, 'Honkai-DMG Demo', 'Imaginary', true, e4P)
+        elationSkillHit(sim, u, sim.rngPick(pool2), base, 'Honkai-DMG Demo', 'Imaginary', true, e4P, false, false, undefined, undefined, 10 / instances)
       }
       r.swLoot = 1
       sim.log(`${u.name} Honkai-DMG Demo (${instances} instances, Top Loot Box chance reset)`)

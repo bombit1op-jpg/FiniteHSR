@@ -122,6 +122,63 @@ export default (): Case[] => {
   const godCCImmune = imm.sw.buffs.some(b => b.id === 'sw_god_immune')
     && !imm.sw.buffs.some(b => b.id === 'probe_cc')
 
+  // --- Enhanced Basic order: 34 hits → box → 34 → box → 32 → box → Final Hit -------
+  const ord = setup({ count: 1 })
+  ord.sim.rt(ord.sw).swGod = true
+  ord.sim.rt(ord.sw).swEb = 1
+  ord.sim.rt(ord.sw).swLoot = 0
+  ord.sim.kits.get('silver_wolf_lv999')!.perform!(ord.sim, ord.sw, { kind: 'basic' }, ord.sim.rt(ord.sw))
+  const seq: string[] = []
+  for (const l of ord.sim.logLines) {
+    if (l.includes('Top Loot Box (Imaginary Elation')) seq.push('B')
+    else if (l.includes(': Final Hit')) seq.push('F')
+  }
+  const bounceMatches = ord.sim.logger.events.filter((e: any) => e.type === 'HIT_START' && String(e.payload?.label ?? '').startsWith('Bonus Stage: aWolf Instant'))
+  // Check ordering directly from event stream instead of log split:
+  const evSeq: string[] = []
+  for (const e of ord.sim.logger.events as any[]) {
+    if (e.type === 'DAMAGE_DEALT' && e.payload?.label === 'aWolf Instant: Final Hit') evSeq.push('F')
+    else if (e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Top Loot Box') evSeq.push('B')
+    else if (e.type === 'HIT_START' && String(e.payload?.label ?? '').startsWith('Bonus Stage: aWolf Instant')) evSeq.push('H')
+  }
+  // Collapse consecutive identical symbols; Top Loot Box hits every enemy but count=1 here.
+  const collapsed: string[] = []
+  for (const c of evSeq) if (collapsed[collapsed.length - 1] !== c) collapsed.push(c)
+  const orderOk = collapsed.join('') === 'HBHBHBF' && bounceMatches.length === 100 && seq.filter(x => x === 'B').length === 3
+
+  // --- Resume across wave from exact breakpoint ------------------------------------------
+  const res = setup({ count: 1 })
+  res.sim.rt(res.sw).swGod = true
+  res.sim.rt(res.sw).swEb = 1
+  res.sim.rt(res.sw).swLoot = 0
+  res.sim.rt(res.sw).swResumeBounce = 34
+  res.sim.rt(res.sw).swResumeBoxPending = true
+  res.sim.rt(res.sw).swResumeBoxes = 0
+  res.sim.rt(res.sw).swPaused = true
+  res.sim.kits.get('silver_wolf_lv999')!.perform!(res.sim, res.sw, { kind: 'basic' }, res.sim.rt(res.sw))
+  const resEvents = res.sim.logger.events as any[]
+  const resFirst = resEvents.findIndex((e: any) => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Top Loot Box')
+  const resHits = resEvents.filter((e: any) => e.type === 'HIT_START' && String(e.payload?.label ?? '').startsWith('Bonus Stage: aWolf Instant')).length
+  const resBoxes = res.sim.logLines.filter(l => l.includes('Top Loot Box (Imaginary Elation')).length
+  const resFinal = resEvents.some((e: any) => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'aWolf Instant: Final Hit')
+  const resumeOk = resFirst >= 0 && resHits === 66 && resBoxes === 3 && resFinal && res.sim.rt(res.sw).swPaused === false
+
+  // --- Toughness matches nanoka show_stance_list / 3 (10 per attack) ---------------------
+  const tSkill = setup({ count: 1 })
+  const tFoe = tSkill.sim.allies('enemy')[0]!
+  const toughBefore = tFoe.toughness
+  tSkill.sim.kits.get('silver_wolf_lv999')!.perform!(tSkill.sim, tSkill.sw, { kind: 'skill' }, tSkill.sim.rt(tSkill.sw))
+  const skillTough = toughBefore - tFoe.toughness
+  const tEb = setup({ count: 1 })
+  const tEbFoe = tEb.sim.allies('enemy')[0]!
+  const ebToughBefore = tEbFoe.toughness
+  tEb.sim.rt(tEb.sw).swGod = true
+  tEb.sim.rt(tEb.sw).swEb = 1
+  tEb.sim.rt(tEb.sw).swLoot = 0
+  tEb.sim.kits.get('silver_wolf_lv999')!.perform!(tEb.sim, tEb.sw, { kind: 'basic' }, tEb.sim.rt(tEb.sw))
+  // 10 distributed across 100 bounces + 3 Top Loot Boxes x 10 = 40 total.
+  const ebTough = ebToughBefore - tEbFoe.toughness
+
   // --- Data completeness in characters.json ----------------------------------------------
   const rawChar = (CHARS as any[]).find(c => typeof c.name === 'string' && c.name.includes('Silver Wolf LV.'))
   const rawOk = !!rawChar
@@ -145,6 +202,10 @@ export default (): Case[] => {
     raw('McAwolfee 999 grants Firewall to all allies on enemy CC', firewall, `allies=${fw.sim.allies('ally').length}`),
     raw('Firewall blocks subsequent enemy CC', blockedAfter, `blocked=${blockedAfter}`),
     raw('Godmode Player is immune to Crowd Control', godCCImmune, `immune=${godCCImmune}`),
+    raw('Enhanced Basic order is set1 -> box -> set2 -> box -> set3 -> box -> Final Hit', orderOk, `seq=${collapsed.join('')} bounces=${bounceMatches.length}`),
+    raw('Enhanced Basic resumes across a wave from the exact breakpoint', resumeOk, `first=${resFirst} hits=${resHits} boxes=${resBoxes} final=${resFinal}`),
+    raw('Trigger Happy deals 10 Toughness', Math.abs(skillTough - 10) < 1e-6, `tough=${skillTough}`),
+    raw('Enhanced Basic total Toughness is 40 (10 bounces + 3 Top Loot Boxes x10)', Math.abs(ebTough - 40) < 1e-6, `tough=${ebTough}`),
     raw('characters.json has complete SW999 sub-skill text, stance and exclusive effect', rawOk, `raw=${rawOk}`),
   ]
 }
