@@ -1,4 +1,4 @@
-import { initShell, setRouteEnter } from './ui/shell'
+import { initShell, startUpdateChecker, setRouteEnter } from './ui/shell'
 import { PartyStore } from './ui/partyStore'
 
 /**
@@ -33,3 +33,4 @@ setRouteEnter('encounter', () => {
 })
 
 initShell()
+startUpdateChecker()

@@ -453,6 +453,10 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .verChip { display: inline-flex; gap: 4px; align-items: baseline; font-size: 0.6875rem; padding: 2px 8px; border-radius: 999px; background: #1b2230; border: 1px solid #2a3342; }
 .verChip i { color: #55606f; font-style: normal; text-transform: uppercase; letter-spacing: .04em; }
 .verChip b { color: #aab6c5; font-weight: 600; }
+.updateBtn { font-size: 0.6875rem; padding: 2px 10px; border-radius: 999px; background: rgba(127,209,138,0.14); border: 1px solid #7fd18a66; color: #7fd18a; cursor: pointer; white-space: nowrap; }
+.updateBtn[hidden] { display: none; }
+.updateBtn:disabled { opacity: 0.6; cursor: default; }
+@media (hover: hover) { .updateBtn:hover:not(:disabled) { background: rgba(127,209,138,0.24); color: #a7e8b0; } }
 
 .nav-group {
   display: flex; align-items: center; justify-content: space-between;

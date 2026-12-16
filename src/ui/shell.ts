@@ -7,7 +7,7 @@
  * stub (rule 84.1), sourced from `capabilities.ts`.
  */
 import { capability, unavailableReason } from './capabilities'
-import { ENGINE_VERSION, RULES_VERSION, DATASET_VERSION } from '../verification/meta/rules'
+import { PROJECT_VERSION, UPDATE_CHECK_INTERVAL_MS, checkForUpdate, pullLatestVersion } from './updater'
 
 export interface Route {
   id: string
@@ -162,18 +162,70 @@ function expandGroup(group: string): void {
 
 // ---------------------------------------------------------------- init
 
-/** §84.15/§84.8 — engine/rules/dataset versions visible at all times (reproducibility, rule 84.1.5) */
+/** Project version + GitHub update button (visible only when a newer version exists). */
 function renderVersionBar(): void {
   const bar = document.getElementById('versionBar')
   if (!bar) return
-  bar.title = 'Версии движка, правил и датасета — входят в RulesSnapshot каждого прогона'
+  bar.title = 'Версия проекта'
   bar.innerHTML = ''
-  for (const [k, v] of [['engine', ENGINE_VERSION], ['rules', RULES_VERSION], ['data', DATASET_VERSION]] as const) {
-    const s = document.createElement('span')
-    s.className = 'verChip'
-    s.innerHTML = `<i>${k}</i><b>${v}</b>`
-    bar.append(s)
+  const chip = document.createElement('span')
+  chip.className = 'verChip'
+  chip.title = 'Текущая версия проекта'
+  const label = document.createElement('i')
+  label.textContent = 'версия'
+  const value = document.createElement('b')
+  value.textContent = PROJECT_VERSION
+  chip.append(label, value)
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.id = 'appUpdateBtn'
+  btn.className = 'updateBtn'
+  btn.textContent = 'Обновить'
+  btn.hidden = true
+  btn.onclick = async () => {
+    if (btn.disabled) return
+    const previous = btn.textContent
+    btn.disabled = true
+    btn.textContent = 'Обновляю…'
+    const result = await pullLatestVersion()
+    if (result.ok) {
+      if (result.reload) location.reload()
+      return
+    }
+    showStatus(result.detail ?? 'Не удалось обновить репозиторий', 'error')
+    btn.disabled = false
+    btn.textContent = previous || 'Обновить'
   }
+  bar.append(chip, btn)
+}
+
+/** Show/hide the Update button from the latest GitHub version check. */
+export function setUpdateAvailable(latest?: string): void {
+  const btn = document.getElementById('appUpdateBtn') as HTMLButtonElement | null
+  if (!btn) return
+  btn.hidden = !latest
+  if (latest) {
+    btn.disabled = false
+    btn.dataset.latest = latest
+    btn.textContent = 'Обновить'
+    btn.title = `Доступна версия ${latest}`
+  } else {
+    delete btn.dataset.latest
+    btn.title = ''
+  }
+}
+
+let updateTimer: ReturnType<typeof setInterval> | undefined
+
+/** Check GitHub for a newer project version on startup and every 30 minutes. */
+export function startUpdateChecker(): void {
+  if (updateTimer !== undefined) return
+  const check = async (): Promise<void> => {
+    const latest = await checkForUpdate()
+    if (latest) setUpdateAvailable(latest)
+  }
+  void check()
+  updateTimer = setInterval(() => { void check() }, UPDATE_CHECK_INTERVAL_MS)
 }
 
 export function initShell(): void {
