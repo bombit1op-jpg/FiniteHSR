@@ -48,8 +48,8 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `src/core/simulator.ts`
 - `src/core/battle/TurnManager.ts`
 - `src/ui/combatActionView.ts`
-- `src/style.css`
 - `src/core/kit.ts`
+- `src/style.css`
 - `src/core/kits/destruction.ts`
 - `src/core/kits/remembrance.ts`
 - `hsr-data/fetch.py`
@@ -57,13 +57,13 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `src/core/kits/elation.ts`
 - `src/core/enemy/profiles.ts`
 - `tests/regression/castorice.ts`
-- `tests/ui/simulation-panel.ts`
 - `src/ui/partyPanel.ts`
+- `tests/ui/simulation-panel.ts`
 - `characters.json`
-- `verification/golden/castorice/e0.json`
-- `verification/golden/castorice/e3.json`
-- `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e2.json`
+- `verification/golden/castorice/e1.json`
+- `verification/golden/castorice/e3.json`
+- `verification/golden/castorice/e0.json`
 
 ## Open questions
 - None logged yet.
