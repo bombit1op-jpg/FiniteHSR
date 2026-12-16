@@ -2514,8 +2514,33 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           abilityEl.textContent = part.abilityName
           info.append(nameEl, abilityEl)
           const dmgEl = el('span', 'simAhaParticipantDamage')
-          dmgEl.textContent = part.damage.toLocaleString()
-          dmgEl.title = `${part.hits} попад.`
+          // The participant's own damage parts live on its row (no duplicate bottom source lines).
+          const ownHits = action.attacks.flatMap(a => a.hits.filter(h => (h.sourceId ?? a.sourceId) === part.id))
+          const ownParts = damagePartsFromHits(ownHits, sourceUnit?.elem)
+          if (ownParts.length) {
+            ownParts.forEach((p, i) => {
+              if (i > 0) {
+                const slash = el('span', 'simActionDamageSlash')
+                slash.textContent = '/'
+                dmgEl.append(slash)
+              }
+              const value = el('span', 'simAhaParticipantDamageValue')
+              value.style.color = p.color
+              value.textContent = p.amount.toLocaleString()
+              const icon = el('span', 'simAhaParticipantDamageElement')
+              icon.dataset.element = p.element
+              const iconUrl = p.dot ? (effectIconUrl(p.element) ?? elemIconUrl(p.element)) : elemIconUrl(p.element)
+              icon.append(iconNode(iconUrl, p.element || '?', {
+                cls: 'simActionDamageElementIcon', size: 14, fit: 'contain',
+                fallbackText: safeInitial(p.element), tint: p.color, title: p.element || 'Урон',
+              }))
+              dmgEl.append(value, icon)
+            })
+            dmgEl.title = `${part.damage.toLocaleString()} урона · ${part.hits} попад.`
+          } else {
+            dmgEl.textContent = part.damage.toLocaleString()
+            dmgEl.title = `${part.hits} попад.`
+          }
           row.append(order, info, dmgEl)
           list.append(row)
         })
@@ -2564,14 +2589,16 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         })
         return dmgSpan
       }
-      if (sourceParts.length === 0) {
-        const dmgSpan = el('span', 'simActionDamage')
-        if (display.elation) dmgSpan.classList.add('elation')
-        dmgSpan.style.color = display.color
-        dmgSpan.textContent = `Урон: ${totalDamage > 0 ? totalDamage.toLocaleString() : '—'}`
-        damageGroup.append(dmgSpan)
-      } else {
-        for (const group of sourceParts) damageGroup.append(renderDamageLine(group))
+      if (!isAha) {
+        if (sourceParts.length === 0) {
+          const dmgSpan = el('span', 'simActionDamage')
+          if (display.elation) dmgSpan.classList.add('elation')
+          dmgSpan.style.color = display.color
+          dmgSpan.textContent = `Урон: ${totalDamage > 0 ? totalDamage.toLocaleString() : '—'}`
+          damageGroup.append(dmgSpan)
+        } else {
+          for (const group of sourceParts) damageGroup.append(renderDamageLine(group))
+        }
       }
       if (action.toughnessDamage > 0) {
         const tghSpan = el('span', 'simActionToughnessDamage')
@@ -2688,7 +2715,9 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       } else if (allHits.length > 0) {
         const details = el('details', 'simActionHits')
         const hitSummary = el('summary')
-        hitSummary.textContent = `${totalDamage.toLocaleString()} урона${totalShieldDamage > 0 ? ` · ${totalShieldDamage.toLocaleString()} по щиту` : ''}`
+        hitSummary.textContent = isAha
+          ? `Список попаданий · ${allHits.length} попад.`
+          : `${totalDamage.toLocaleString()} урона${totalShieldDamage > 0 ? ` · ${totalShieldDamage.toLocaleString()} по щиту` : ''}`
         details.append(hitSummary)
         details.onclick = e => e.stopPropagation()
         // Hits are the bulk of the log DOM (up to dozens per action); build them only on first open.

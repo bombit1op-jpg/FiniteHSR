@@ -1393,6 +1393,8 @@ immediateTurn(t: Unit): void {
 
   // ---------- battle flow ----------
   initBattle(): void { this.triggers.clear(); this.engine.initBattle() }
+  /** Aha Instant wave carry-over: enter the next wave mid-action without an auto-Ult window. */
+  advanceWaveDuringAha(): void { this.engine.advanceWave(false) }
 
   start(): void { this.engine.start() }
 

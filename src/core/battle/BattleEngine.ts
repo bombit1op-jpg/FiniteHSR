@@ -94,7 +94,7 @@ export class BattleEngine {
   }
 
   /** transition to the next wave: end-of-wave hooks, MoC AV reset to initial, awaken the new wave's enemies, cycle reset */
-  private advanceWave(): void {
+  advanceWave(autoUlt = true): void {
     this.s.logger.emit({ type: 'WAVE_END', payload: { wave: this.s.wave } })
     this.s.fireWaveEnd()
     // §61: the wave that just ended is despawned before the next spawns (explicit transition event)
@@ -131,7 +131,7 @@ export class BattleEngine {
     this.s.fireSeasonWave()
     this.s.logger.emit({ type: 'WAVE_START', payload: { wave: this.s.wave, waveCount: this.s.waveCount, enemies: this.s.currentWaveEnemies().map(e => e.name), enemyIds: this.s.currentWaveEnemies().map(e => e.id) } })
     // A new wave opens at its 0-AV mark with an Ultimate window, exactly like battle start.
-    this.s.turns.autoOutOfTurnUlts(this.s.roster.filter(u => !u.dead), true)
+    if (autoUlt) this.s.turns.autoOutOfTurnUlts(this.s.roster.filter(u => !u.dead), true)
   }
 
   start(): void {

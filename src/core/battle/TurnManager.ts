@@ -932,7 +932,19 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       for (const u of users) this.ahaDispel(a, u)
       this.s.fireAhaInstant()
       if (users.length) {
-        for (const u of users) this.s.kits.get(u.kitId!)!.onAhaInstant!(this.s, u, this.s.rt(u))
+        for (let i = 0; i < users.length; i++) {
+          const u = users[i]!
+          if (u.dead) continue
+          this.s.kits.get(u.kitId!)!.onAhaInstant!(this.s, u, this.s.rt(u))
+          // A wave cleared mid-Aha Instant: the remaining participants continue in the next
+          // wave inside the same Aha Instant action (no auto-Ult window mid-action).
+          const remaining = users.slice(i + 1).some(v => !v.dead)
+          if (remaining && this.s.currentWaveEnemies().length === 0 && this.s.wave < this.s.waveCount) {
+            this.s.log(`>> Aha Instant continues in wave ${this.s.wave + 1}`)
+            this.s.logger.emit({ type: 'NOTE', source: a.name, sourceId: a.id, payload: { reason: 'aha_instant_wave_transfer', fromWave: this.s.wave, toWave: this.s.wave + 1, remainingUsers: users.slice(i + 1).filter(v => !v.dead).map(v => v.name) } })
+            this.s.advanceWaveDuringAha()
+          }
+        }
         for (const u of users) this.s.addCb(u, pool)
       } else {
         this.letThereBeLaughter(a)
