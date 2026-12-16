@@ -135,9 +135,12 @@ function setEffectLines(name: string): string[] {
     if (!bonus?.desc) continue
     const params = bonus.param_list ?? []
     const text = bonus.desc
-      .replace(/<\/?unbreak>/g, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\\n|\r?\n/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
+      .replace(/\s+([.,;:!?])/g, '$1')
       .replace(/#(\d+)\[i\]%/g, (_, i: string) => `${Math.round((params[Number(i) - 1] ?? 0) * 100)}%`)
       .replace(/#(\d+)\[f1\]%/g, (_, i: string) => `${((params[Number(i) - 1] ?? 0) * 100).toFixed(1)}%`)
       .replace(/#(\d+)\[i\]/g, (_, i: string) => `${Math.round(params[Number(i) - 1] ?? 0)}`)
@@ -159,40 +162,83 @@ function appendEffectText(parent: HTMLElement, text: string): void {
   }
 }
 
+export interface SetPickerTab {
+  kind: 'relic' | 'planar'
+  title?: string
+  label?: string
+  current?: string
+  entries: Array<[string, string]>
+}
+
+export function openSetPickerTabs(
+  tabs: SetPickerTab[],
+  initialKind?: 'relic' | 'planar',
+): Promise<{ kind: 'relic' | 'planar'; id: string } | null> {
+  let resolve!: (v: { kind: 'relic' | 'planar'; id: string } | null) => void
+  const promise = new Promise<{ kind: 'relic' | 'planar'; id: string } | null>(r => { resolve = r })
+  const first = tabs.find(t => t.kind === initialKind) ?? tabs[0]
+  if (!first) { resolve(null); return promise }
+  const defaultTitle = (kind: 'relic' | 'planar'): string =>
+    kind === 'planar' ? 'ВЫБОР ПЛАНАРНОГО СЕТА' : 'ВЫБОР СЕТА РЕЛИКВИЙ'
+  const ov = openOverlay(first.title ?? defaultTitle(first.kind), () => resolve(null))
+  ov.root.classList.add('setPickerOverlay')
+  const tabsRow = tabs.length > 1 ? el('div', 'setPickerTabs') : null
+  const grid = el('div', 'pickerGrid sets')
+  const titleEl = ov.root.querySelector<HTMLElement>('.pickerTitle')
+  let active = first
+
+  const render = (): void => {
+    if (titleEl) titleEl.textContent = active.title ?? defaultTitle(active.kind)
+    if (tabsRow) {
+      tabsRow.innerHTML = ''
+      for (const tab of tabs) {
+        const tabBtn = el('button', 'setPickerTab' + (tab.kind === active.kind ? ' active' : '')) as HTMLButtonElement
+        tabBtn.type = 'button'
+        tabBtn.dataset.kind = tab.kind
+        tabBtn.textContent = tab.label ?? (tab.kind === 'planar' ? 'Планары' : 'Реликвии')
+        tabBtn.onclick = () => { active = tab; render() }
+        tabsRow.append(tabBtn)
+      }
+    }
+    grid.innerHTML = ''
+    for (const [id, name] of active.entries) {
+      const btn = el('button', 'pickSetCard' + (id === active.current ? ' current' : '')) as HTMLButtonElement
+      btn.type = 'button'
+      btn.dataset.setId = id
+      if (id) {
+        btn.append(iconNode(gearIconUrl(active.kind, id), name, {
+          cls: 'gearIcon', size: 64, fit: 'contain',
+          fallbackText: safeInitial(name), tint: '#7fb3ff', title: name,
+        }))
+      }
+      const title = el('div', 'pickSetName')
+      title.textContent = name
+      btn.append(title)
+      const effects = el('div', 'pickSetEffects')
+      for (const line of setEffectLines(name)) {
+        const effect = el('div', 'pickSetEffect')
+        appendEffectText(effect, line)
+        effects.append(effect)
+      }
+      btn.append(effects)
+      btn.onclick = () => { ov.close(); resolve({ kind: active.kind, id }) }
+      grid.append(btn)
+    }
+  }
+
+  if (tabsRow) ov.body.append(tabsRow)
+  ov.body.append(grid)
+  render()
+  return promise
+}
+
 export function openSetPicker(opts: {
   kind: 'relic' | 'planar'
   current?: string
   entries: Array<[string, string]>
 }): Promise<string | null> {
-  let resolve!: (v: string | null) => void
-  const promise = new Promise<string | null>(r => { resolve = r })
-  const ov = openOverlay(opts.kind === 'planar' ? 'ВЫБОР ПЛАНАРНОГО СЕТА' : 'ВЫБОР СЕТА РЕЛИКВИЙ', () => resolve(null))
-  ov.root.classList.add('setPickerOverlay')
-  const grid = el('div', 'pickerGrid sets')
-  ov.body.append(grid)
-
-  for (const [id, name] of opts.entries) {
-    const btn = el('button', 'pickSetCard' + (id === opts.current ? ' current' : '')) as HTMLButtonElement
-    btn.type = 'button'
-    btn.dataset.setId = id
-    if (id) {
-      btn.append(iconNode(gearIconUrl(opts.kind, id), name, {
-        cls: 'gearIcon', size: 64, fit: 'contain',
-        fallbackText: safeInitial(name), tint: '#7fb3ff', title: name,
-      }))
-    }
-    const title = el('div', 'pickSetName')
-    title.textContent = name
-    btn.append(title)
-    for (const line of setEffectLines(name)) {
-      const effect = el('div', 'pickSetEffect')
-      appendEffectText(effect, line)
-      btn.append(effect)
-    }
-    btn.onclick = () => { ov.close(); resolve(id) }
-    grid.append(btn)
-  }
-  return promise
+  return openSetPickerTabs([{ kind: opts.kind, current: opts.current, entries: opts.entries }], opts.kind)
+    .then(res => res ? res.id : null)
 }
 
 export class SetPicker {

@@ -285,9 +285,12 @@ export default async () => {
       && !!host2.querySelector('.relicGenSetPane .relgenSetBtn')
       && !!host2.querySelector('.relicGenPiecePane .relgenPieceBtn'),
       `panes=${!!host2.querySelector('.relicGenSetPane')}/${!!host2.querySelector('.relicGenPiecePane')}`))
-    cases.push(raw('useful substats row spans the generator width',
-      (host2.querySelector('.relicUsefulStats')?.parentElement as HTMLElement | null)?.classList.contains('relicGenSection') === true,
-      host2.querySelector('.relicUsefulStats')?.parentElement?.className ?? ''))
+    cases.push(raw('both generator panes have useful substat toggles and the item pane has its own main stat button',
+      !!host2.querySelector('.relicGenSetPane .relicSetUsefulStats')
+      && !!host2.querySelector('.relicGenPiecePane .relicPieceUsefulStats')
+      && !!host2.querySelector('.relicGenPiecePane .relicPieceMainBtn')
+      && host2.querySelector<HTMLElement>('.relicPieceMainBtn')?.dataset.slot === 'head',
+      `setUseful=${!!host2.querySelector('.relicSetUsefulStats')} pieceUseful=${!!host2.querySelector('.relicPieceUsefulStats')} pieceMain=${!!host2.querySelector('.relicPieceMainBtn')}`))
     const sphereMainBtn = host2.querySelector<HTMLButtonElement>('.relicMainBtn[data-slot="sphere"]')!
     const iceMainIconSrc = await (async () => {
       const p = sphereMainBtn.onclick?.call(sphereMainBtn, new Event('click') as never) as Promise<void> | undefined
@@ -300,7 +303,7 @@ export default async () => {
     })()
     cases.push(raw('elemental main stat option uses its element DMG Boost icon', iceMainIconSrc.startsWith('/icons/buffs/')
       && iceMainIconSrc.includes('Ice') && iceMainIconSrc.includes('DMG'), iceMainIconSrc))
-    const activeToggles = [...host2.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
+    const activeToggles = [...host2.querySelectorAll<HTMLElement>('.relicSetUsefulStats .relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
     const usefulPref = usefulSubstats(genKit)
     const genRolls = host2.querySelector<HTMLInputElement>('.relicRollsInput')!
     const genSetRolls = host2.querySelector<HTMLInputElement>('.relicSetRollsInput')!
@@ -323,6 +326,14 @@ export default async () => {
       const planarTab = ov.querySelector<HTMLButtonElement>('.setPickerTab[data-kind="planar"]')!
       planarTab.click()
       const switchedGrid = ov.querySelector<HTMLElement>('.pickSetCard') !== null
+      const setCardsRelic = [...ov.querySelectorAll<HTMLElement>('.pickSetCard')]
+      const noNone = setCardsRelic.every(c => c.dataset.setId !== '') && !ov.textContent?.includes('None')
+      const effects = setCardsRelic.flatMap(c => [...c.querySelectorAll<HTMLElement>('.pickSetEffect')])
+      const cleanText = effects.length > 0 && effects.every(e => {
+        const t = e.textContent ?? ''
+        return t.length > 0 && t === t.trim() && !/\s{2,}/.test(t) && !/[\r\n]/.test(t)
+      })
+      const effectsGrouped = setCardsRelic.every(c => c.querySelector('.pickSetEffects') !== null)
       const close = ov.querySelector<HTMLButtonElement>('.pickerClose')!
       if (close?.onclick) close.onclick.call(close, new Event('click') as never)
       await p
@@ -331,6 +342,9 @@ export default async () => {
         && genSetHost.querySelectorAll('.setKindBtn').length === 0
         && tabs.includes('relic') && tabs.includes('planar') && switchedGrid,
       `tabs=${tabs.join(',')} cards=${switchedGrid}`))
+      cases.push(raw('relic set picker has no None option and clean single-line effect descriptions',
+        noNone && cleanText && effectsGrouped,
+        `noNone=${noNone} effects=${effects.length} clean=${cleanText} grouped=${effectsGrouped}`))
     }
     cases.push(raw('generator splits set/piece roll inputs with per-piece cap 5',
       genSetRolls.max === '30' && genRolls.max === '5' && genSetRolls.value === '2' && genRolls.value === '2',
@@ -352,6 +366,29 @@ export default async () => {
     // single piece generation equips an empty slot
     const slotSel = host2.querySelector<HTMLSelectElement>('.relicGenSlot')!
     slotSel.value = 'body'
+    slotSel.onchange?.call(slotSel, new Event('change') as never)
+    const pieceMainBtn = host2.querySelector<HTMLButtonElement>('.relicPieceMainBtn')!
+    const pieceMainShowsBody = pieceMainBtn.dataset.slot === 'body' && pieceMainBtn.dataset.main === 'critDmg'
+    const setToggleAtkState = host2.querySelector<HTMLElement>('.relicSetUsefulStats .relicStatToggle[data-stat="atkPct"]')?.classList.contains('active')
+    const pieceToggleAtkState = host2.querySelector<HTMLElement>('.relicPieceUsefulStats .relicStatToggle[data-stat="atkPct"]')?.classList.contains('active')
+    cases.push(raw('item pane main stat follows selected slot and its substat toggles mirror the set pane',
+      pieceMainShowsBody && setToggleAtkState === pieceToggleAtkState,
+      `slot=${pieceMainBtn.dataset.slot} main=${pieceMainBtn.dataset.main} atk=${setToggleAtkState}/${pieceToggleAtkState}`))
+    // pick the item main stat through the right-pane button itself
+    const pieceMainPromise = pieceMainBtn.onclick?.call(pieceMainBtn, new Event('click') as never) as Promise<void> | undefined
+    const pieceOverlay = doc.querySelector<HTMLElement>('.relicStatPickerOverlay')!
+    pieceOverlay.querySelector<HTMLButtonElement>('.relicMainOpt[data-main="atkPct"]')?.click()
+    await pieceMainPromise
+    const bodyMainNow = host2.querySelector<HTMLButtonElement>('.relicMainsGrid .relicMainBtn[data-slot="body"]')?.dataset.main
+    cases.push(raw('choosing a main stat in the item pane updates the shared set-pane main stat',
+      bodyMainNow === 'atkPct' && pieceMainBtn.dataset.main === 'atkPct', `left=${bodyMainNow} right=${pieceMainBtn.dataset.main}`))
+    // keep the intended body main stat for the generation checks below
+    const bodyMainBack = host2.querySelector<HTMLButtonElement>('.relicMainsGrid .relicMainBtn[data-slot="body"]')!
+    await (async () => {
+      const p = bodyMainBack.onclick?.call(bodyMainBack, new Event('click') as never) as Promise<void> | undefined
+      doc.querySelector<HTMLElement>('.relicStatPickerOverlay')?.querySelector<HTMLButtonElement>('.relicMainOpt[data-main="critDmg"]')?.click()
+      await p
+    })()
     const genPieceBtn = host2.querySelector<HTMLButtonElement>('.relgenPieceBtn')!
     genPieceBtn.click()
     const generatedBody = relicStore.all.find(i => i.slot === 'body' && i.source === 'generated')!
@@ -395,7 +432,7 @@ export default async () => {
       && bodyMainBtn.dataset.main === recommendedMains('bronya').body
       && genRolls.value === '2' && genSetRolls.value === '2'
     await chooseGenChar('seele')
-    const seeleToggles = [...host2.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '').sort()
+    const seeleToggles = [...host2.querySelectorAll<HTMLElement>('.relicSetUsefulStats .relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '').sort()
     const seeleRemembers = charBtn.dataset.kitId === 'seele'
       && genSetHost.dataset.planarSet === 'vonwacq'
       && bodyMainBtn.dataset.main === 'critDmg'
@@ -442,7 +479,7 @@ export default async () => {
     const rolls3 = host3.querySelector<HTMLInputElement>('.relicRollsInput')!
     const setRolls3 = host3.querySelector<HTMLInputElement>('.relicSetRollsInput')!
     const slot3 = host3.querySelector<HTMLSelectElement>('.relicGenSlot')!
-    const useful3 = [...host3.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
+    const useful3 = [...host3.querySelectorAll<HTMLElement>('.relicSetUsefulStats .relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
     const bodyMain3 = host3.querySelector<HTMLButtonElement>('.relicMainBtn[data-slot="body"]')!
     cases.push(raw('generator settings persist across tab switch/re-entry', genChar3.dataset.kitId === 'bronya'
       && genSet3.dataset.planarSet === 'vonwacq' && rolls3.value === '5' && setRolls3.value === '11' && slot3.value === 'head'

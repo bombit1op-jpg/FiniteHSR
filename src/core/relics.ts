@@ -271,6 +271,8 @@ export function recommendedMains(kitId: string): Record<RelicSlot, string> {
 
 /** a fully upgraded 5★ relic with 4 substat lines has 9 rolls (4 initial + 5 upgrades) */
 export const RELIC_TOTAL_ROLLS = 9
+/** a single generated piece can receive at most 5 useful rolls */
+export const RELIC_MAX_USEFUL_ROLLS_PER_PIECE = 5
 
 export interface GenerateRelicOptions {
   kitId: string
@@ -311,7 +313,10 @@ export function maxUsefulRolls(usefulStats: readonly string[], main: string, tot
   const useful = [...new Set(usefulStats)].filter(s => s !== main && !!SUBSTAT_TIERS[s])
   if (!useful.length) return 0
   const minNonUsefulLines = Math.max(0, 4 - Math.min(4, useful.length))
-  return Math.max(0, Math.min(total, total - minNonUsefulLines))
+  return Math.min(
+    RELIC_MAX_USEFUL_ROLLS_PER_PIECE,
+    Math.max(0, Math.min(total, total - minNonUsefulLines)),
+  )
 }
 
 /** split a total useful-roll budget across pieces (set generation) or all onto one piece */
