@@ -583,7 +583,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       ? [clampRolls(genState.pieceRolls, MAX_PIECE_USEFUL_ROLLS)]
       : distributeUsefulRolls(
         clampRolls(genState.setRolls, MAX_SET_USEFUL_ROLLS),
-        configs.map(c => ({ usefulStats, main: c.main ?? '' })),
+        configs.map(c => ({ usefulStats, main: c.main ?? '', maxUseful: RELIC_TOTAL_ROLLS })),
         RELIC_TOTAL_ROLLS,
       )
     // one bound relic per character/slot: occupied slots get an unbound inventory relic
@@ -594,6 +594,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       return generateRelic({
         ...cfg,
         usefulRolls: allocation[i] ?? 0,
+        maxUsefulPerPiece: single ? MAX_PIECE_USEFUL_ROLLS : RELIC_TOTAL_ROLLS,
         ownerKitId: free ? genState.kitId : null,
       })
     })

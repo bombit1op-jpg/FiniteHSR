@@ -282,6 +282,8 @@ export interface GenerateRelicOptions {
   usefulStats: string[]
   /** useful rolls for this piece (clamped to physical capacity) */
   usefulRolls: number
+  /** optional per-piece useful-roll cap (defaults to 5; set generation may allow physical capacity) */
+  maxUsefulPerPiece?: number
   /** total rolls on the piece (defaults to 9 for a +15 5★ relic) */
   totalRolls?: number
   /** pin to this character; `null` leaves the generated relic unbound in inventory */
@@ -305,16 +307,21 @@ function shuffled<T>(arr: readonly T[], rng: () => number): T[] {
   return out
 }
 
-export interface UsefulAllocPart { usefulStats: string[]; main: string }
+export interface UsefulAllocPart { usefulStats: string[]; main: string; maxUseful?: number }
 
 /** physical maximum useful rolls on one 4-line piece (rolls total minus minimum rolls on non-useful lines) */
-export function maxUsefulRolls(usefulStats: readonly string[], main: string, totalRolls = RELIC_TOTAL_ROLLS): number {
+export function maxUsefulRolls(
+  usefulStats: readonly string[],
+  main: string,
+  totalRolls = RELIC_TOTAL_ROLLS,
+  maxPerPiece = RELIC_MAX_USEFUL_ROLLS_PER_PIECE,
+): number {
   const total = Math.max(4, Math.floor(Number(totalRolls) || RELIC_TOTAL_ROLLS))
   const useful = [...new Set(usefulStats)].filter(s => s !== main && !!SUBSTAT_TIERS[s])
   if (!useful.length) return 0
   const minNonUsefulLines = Math.max(0, 4 - Math.min(4, useful.length))
   return Math.min(
-    RELIC_MAX_USEFUL_ROLLS_PER_PIECE,
+    maxPerPiece,
     Math.max(0, Math.min(total, total - minNonUsefulLines)),
   )
 }
@@ -326,7 +333,7 @@ export function distributeUsefulRolls(
   totalRolls = RELIC_TOTAL_ROLLS,
   rng: () => number = Math.random,
 ): number[] {
-  const caps = parts.map(p => maxUsefulRolls(p.usefulStats, p.main, totalRolls))
+  const caps = parts.map(p => maxUsefulRolls(p.usefulStats, p.main, totalRolls, p.maxUseful))
   const capSum = caps.reduce((a, b) => a + b, 0)
   let remaining = Math.max(0, Math.min(Math.floor(Number(total) || 0), capSum))
   const out = parts.map(() => 0)
@@ -358,7 +365,7 @@ export function generateRelic(cfg: GenerateRelicOptions): RelicItem {
   const useful = [...new Set(cfg.usefulStats)].filter(s => s !== main && !!SUBSTAT_TIERS[s])
   const usefulSet = new Set(useful)
   const filler = allStats.filter(s => !usefulSet.has(s))
-  const maxUseful = maxUsefulRolls(useful, main, totalRolls)
+  const maxUseful = maxUsefulRolls(useful, main, totalRolls, cfg.maxUsefulPerPiece)
   const wantUseful = Math.max(0, Math.min(maxUseful, Math.floor(Number(cfg.usefulRolls) || 0)))
   const wantFiller = totalRolls - wantUseful
 

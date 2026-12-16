@@ -425,7 +425,7 @@ export default async () => {
     if (toggleAtk.classList.contains('active')) toggleAtk.click()
     genRolls.value = '4'
     genRolls.oninput?.(new Event('input') as never)
-    genSetRolls.value = '7'
+    genSetRolls.value = '35'
     genSetRolls.oninput?.(new Event('input') as never)
 
     // single piece generation equips an empty slot
@@ -486,8 +486,9 @@ export default async () => {
       && afterItems.filter(i => i.slot === 'body' && i.source === 'generated').every(i => i.main === 'critDmg'),
     `count=${beforeCount}->${afterItems.length} body=${bodyBefore}`))
     cases.push(raw('generated pieces use the edited planar set', sphereNew?.setId === 'vonwacq'))
-    cases.push(raw('full-set useful rolls match the set budget with per-piece cap', newFull.reduce((n, i) => n + countUsefulRolls(i, usefulAfterEdit), 0) === 7
-      && newFull.every(i => countUsefulRolls(i, usefulAfterEdit) <= 5),
+    cases.push(raw('full-set useful rolls match the set budget above 30 with physical per-piece cap', newFull.reduce((n, i) => n + countUsefulRolls(i, usefulAfterEdit), 0) === 35
+      && newFull.some(i => countUsefulRolls(i, usefulAfterEdit) > 5)
+      && newFull.every(i => countUsefulRolls(i, usefulAfterEdit) <= RELIC_TOTAL_ROLLS),
       newFull.map(i => countUsefulRolls(i, usefulAfterEdit)).join(',')))
 
     // set-generator settings are remembered per character; piece rolls keep the last global value
@@ -502,7 +503,7 @@ export default async () => {
     const seeleRemembers = charBtn.dataset.kitId === 'seele'
       && genSetHost.dataset.planarSet === 'vonwacq'
       && bodyMainBtn.dataset.main === 'critDmg'
-      && genRolls.value === '4' && genSetRolls.value === '7'
+      && genRolls.value === '4' && genSetRolls.value === '35'
       && JSON.stringify(seeleToggles) === JSON.stringify([...usefulAfterEdit].sort())
     cases.push(raw('set generator remembers settings per character while piece rolls keep last global value', bronyaDefaultsOk && seeleRemembers,
       `bronyaDefaults=${bronyaDefaultsOk} seele=${genSetHost.dataset.planarSet}/${bodyMainBtn.dataset.main}/${genRolls.value}/${genSetRolls.value}/${seeleToggles.join(',')}`))
@@ -561,7 +562,7 @@ export default async () => {
       await p
       cases.push(raw('persisted settings restore per character with global piece roll count after reopening the panel', genChar3.dataset.kitId === 'seele'
         && genSet3.dataset.planarSet === 'vonwacq' && pieceSet3.dataset.value === 'passerby'
-        && rolls3.value === '5' && setRolls3.value === '7'
+        && rolls3.value === '5' && setRolls3.value === '35'
         && bodyMain3.dataset.main === 'critDmg',
       `char=${genChar3.dataset.kitId} planar=${genSet3.dataset.planarSet} rolls=${rolls3.value}/${setRolls3.value} body=${bodyMain3.dataset.main}`))
       // restore bronya as active saved kit for subsequent checks
