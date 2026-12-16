@@ -72,7 +72,7 @@ export default () => {
     raw('#/relics resolves to the relics route', relicsOk, currentRoute()),
     raw('an unknown route id falls back to team', fallbackOk, currentRoute()),
     raw('header shows the project version instead of engine/rules/data chips',
-      !!versionChip && versionText.includes(PROJECT_VERSION) && PROJECT_VERSION === '0.4.2'
+      !!versionChip && versionText.includes(PROJECT_VERSION) && PROJECT_VERSION === '0.4.5'
       && !/engine|rules|data|0\.42\.1|2026-10-08/i.test(versionText),
       `version=${versionText} chip=${!!versionChip}`),
     raw('header has an always-visible Обновить button disabled until a new commit is available',

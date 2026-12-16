@@ -282,9 +282,9 @@ export default async () => {
   kafkaBtn.click()
   await pickPromise
   const picked = pStore.active!.slots.find(s => s.id === 'r1')!
-  cases.push(raw('character pick installs signature S1 and set-only starter gear', picked.kitId === 'kafka'
+  cases.push(raw('character pick installs signature S1 and no starter relic gear', picked.kitId === 'kafka'
     && picked.coneId === 'patience' && picked.si === 1
-    && picked.relic1 === 'prisoner' && picked.relic2 === 'prisoner' && picked.planar === 'revelry'
+    && picked.relic1 === '' && picked.relic2 === '' && picked.planar === ''
     && picked.pieces.length === 0 && picked.techniqueUses === 1 && picked.eidolon === 0,
   `${picked.kitId} ${picked.coneId} S${picked.si} ${picked.relic1}/${picked.relic2}/${picked.planar} pieces=${picked.pieces.length} tech=${picked.techniqueUses} E${picked.eidolon}`))
   cases.push(raw('4★ and Trailblazer default to E6', defaultEidolonFor('asta') === 6

@@ -3,12 +3,11 @@ import { raw } from '../_helpers/battle'
 import type { Case } from '../suites'
 import {
   convertEnkaPayload, fetchEnkaRelics, generateRelic, usefulSubstats, recommendedSets,
-  recommendedMains, countUsefulRolls, relicToPiece, RELIC_SLOTS,
+  recommendedMains, countUsefulRolls, relicToPiece, RELIC_SLOTS, RELIC_TOTAL_ROLLS, distributeUsefulRolls,
 } from '../../src/core/relics'
 import { RELIC_WEIGHTS } from '../../src/core/relicWeights'
 import { RelicStore, loadRelics, RELICS_KEY, relicStore } from '../../src/ui/relicStore'
 import { PartyStore, validateCollection } from '../../src/ui/partyStore'
-import { PARTIES_KEY } from '../../src/ui/partyStore'
 import { initPartyPanel } from '../../src/ui/partyPanel'
 import { initRelicsPanel } from '../../src/ui/relicPanel'
 import { store } from '../../src/ui/store'
@@ -101,17 +100,29 @@ export default async () => {
     && recommendedMains('kafka').body === 'atkPct' && recommendedMains('kafka').hands === 'atkFlat'))
   const gen3 = generateRelic({ kitId: 'kafka', slot: 'hands', setId: 'passerby', main: 'atkFlat', usefulStats: ['critRate', 'critDmg'], usefulRolls: 3, rng: () => 0.4 })
   const genSubs = gen3.subs.map(s => (`${s.stat}:${s.rolls}:${(s.spread ?? []).join('.')}`)).join('|')
-  cases.push(raw('generated relic has exactly the requested useful rolls and legal lines', gen3.slot === 'hands'
+  cases.push(raw('generated relic has exactly 4 substats, 9 rolls and the requested useful rolls', gen3.slot === 'hands'
     && gen3.setId === 'passerby' && gen3.source === 'generated' && gen3.ownerKitId === 'kafka'
-    && countUsefulRolls(gen3, ['critRate', 'critDmg']) === 3 && gen3.subs.length <= 4
+    && countUsefulRolls(gen3, ['critRate', 'critDmg']) === 3 && gen3.subs.length === 4
     && gen3.subs.every(s => s.stat !== gen3.main && s.rolls === (s.spread?.length ?? s.rolls) && s.rolls > 0)
-    && gen3.subs.reduce((n, s) => n + s.rolls, 0) === 6,
+    && gen3.subs.reduce((n, s) => n + s.rolls, 0) === RELIC_TOTAL_ROLLS,
   `subs=${genSubs}`))
   const genBody = generateRelic({ kitId: 'seele', slot: 'body', setId: 'musketeer', main: 'critRate', usefulStats: ['critRate', 'critDmg', 'atkPct'], usefulRolls: 2, rng: () => 0.2 })
-  cases.push(raw('generator never rolls the main stat as a substat', genBody.main === 'critRate' && genBody.subs.every(s => s.stat !== 'critRate')
+  cases.push(raw('generator never rolls the main stat as a substat', genBody.main === 'critRate' && genBody.subs.length === 4
+    && genBody.subs.every(s => s.stat !== 'critRate')
     && countUsefulRolls(genBody, ['critRate', 'critDmg', 'atkPct']) === 2, genBody.subs.map(s => s.stat).join(',')))
   const gen0 = generateRelic({ kitId: 'seele', slot: 'head', setId: 'musketeer', main: 'hpFlat', usefulStats: ['critRate', 'critDmg'], usefulRolls: 0 })
-  cases.push(raw('zero useful rolls places no useful stats', countUsefulRolls(gen0, ['critRate', 'critDmg']) === 0 && gen0.subs.length > 0))
+  cases.push(raw('zero useful rolls still makes 4 fully rolled substats', countUsefulRolls(gen0, ['critRate', 'critDmg']) === 0
+    && gen0.subs.length === 4 && gen0.subs.every(s => s.rolls > 0)
+    && gen0.subs.reduce((n, s) => n + s.rolls, 0) === RELIC_TOTAL_ROLLS,
+  gen0.subs.map(s => `${s.stat}:${s.rolls}`).join(',')))
+  const alloc = distributeUsefulRolls(5, RELIC_SLOTS.map(() => ({ usefulStats: ['critRate', 'critDmg', 'atkPct'], main: 'hpFlat' })), RELIC_TOTAL_ROLLS, () => 0.3)
+  cases.push(raw('total useful rolls distribute across the generated set', alloc.length === 6
+    && alloc.reduce((a, b) => a + b, 0) === 5 && alloc.every(n => n >= 0),
+  alloc.join(',')))
+  const distItem = generateRelic({ kitId: 'seele', slot: 'sphere', setId: 'sss', main: 'dmg:Quantum', usefulStats: ['critRate', 'critDmg'], usefulRolls: 5, rng: () => 0.1 })
+  cases.push(raw('high useful roll count still yields 4 substats (1 filler line minimum)', distItem.subs.length === 4
+    && countUsefulRolls(distItem, ['critRate', 'critDmg']) === 5
+    && distItem.subs.some(s => s.stat !== 'critRate' && s.stat !== 'critDmg'), distItem.subs.map(s => s.stat).join(',')))
 
   // ---------------------------------------------------------------- mounted party + relic panel
   relicStore.replaceAll([])
@@ -140,7 +151,7 @@ export default async () => {
     const headItem = relicStore.all.find(i => i.slot === 'head')!
     cases.push(raw('adding a character auto-equips imported relics for that character',
       picked.kitId === 'kafka' && headPiece?.relicId === headItem.id && picked.pieces.some(p => p.slot === 'body' && !!p.relicId)
-      && picked.relic1 === 'passerby' && picked.planar === 'revelry',
+      && picked.relic1 === 'passerby' && picked.planar === '' && picked.pieces.length === 2,
     `pieces=${picked.pieces.map(p => `${p.slot}:${p.relicId ? 'imported' : 'other'}`).join(',')}`))
     const pieceCard = [...host.querySelectorAll<HTMLElement>('.partyCard')[0]!.querySelectorAll<HTMLElement>('.pieceCard')][0]!
     const lockedInputs = [...pieceCard.querySelectorAll<HTMLInputElement>('input')].every(i => i.disabled)
@@ -188,11 +199,20 @@ export default async () => {
       && itemCards.some(c => !c.classList.contains('locked') && c.querySelector('.subEditInp') !== null),
     `cards=${itemCards.length}`))
     const bodyItem = relicStore.all.find(i => i.slot === 'body')!
-    const bodyCard = itemCards.find(c => c.querySelector('h4')?.textContent === 'Тело')!
+    const bodyCard = itemCards.find(c => c.querySelector<HTMLElement>('.pieceBadge')?.title?.includes('— body'))!
     const bodySelects = [...bodyCard.querySelectorAll<HTMLSelectElement>('select')]
     const mainSel = bodySelects[0]!
     cases.push(raw('relic editor is unlocked for editing in the Relics menu', !bodyCard.classList.contains('locked')
       && !!mainSel && !mainSel.disabled))
+    cases.push(raw('relic card header shows level instead of slot name and hides redundant text',
+      bodyCard.querySelector('.pieceHead h4')?.textContent === 'Ур. 15'
+      && bodyCard.querySelector('.relicItemMeta') === null
+      && bodyCard.querySelector('.relicEquipStatus') === null
+      && bodyCard.querySelector('.pieceHead')?.lastElementChild?.classList.contains('relicDelBtn') === true,
+      bodyCard.querySelector('.pieceHead h4')?.textContent ?? ''))
+    cases.push(raw('relic card piece icon carries rarity background class and owner icon',
+      bodyCard.querySelector('.pieceBadge')?.classList.contains('rarity-5') === true
+      && bodyCard.querySelector('.relicOwnerBadge') !== null))
     mainSel.value = 'critDmg'
     mainSel.onchange?.(new Event('change') as never)
     const edited = relicStore.get(bodyItem.id)!
@@ -242,9 +262,12 @@ export default async () => {
     genPieceBtn.click()
     const generatedBody = relicStore.all.find(i => i.slot === 'body' && i.source === 'generated')!
     const seeleRow = pStore.findRowForKit(genKit)!
+    const usefulAfterEdit = usefulPref.filter(s => s !== 'atkPct')
     cases.push(raw('single-piece generation stores and equips an empty slot with user edits', !!generatedBody
       && generatedBody.main === 'critDmg' && generatedBody.ownerKitId === genKit
-      && countUsefulRolls(generatedBody, usefulPref.filter(s => s !== 'atkPct')) === 4
+      && countUsefulRolls(generatedBody, usefulAfterEdit) === 4
+      && generatedBody.subs.length === 4 && generatedBody.subs.every(s => s.rolls > 0)
+      && generatedBody.subs.reduce((n, s) => n + s.rolls, 0) === RELIC_TOTAL_ROLLS
       && seeleRow.pieces.some(p => p.slot === 'body' && p.relicId === generatedBody.id),
     `main=${generatedBody?.main} rowPiece=${seeleRow.pieces.find(p => p.slot === 'body')?.relicId}`))
 
@@ -256,13 +279,65 @@ export default async () => {
     const afterItems = relicStore.all
     const seeleAfter = pStore.findRowForKit(genKit)!
     const sphereNew = afterItems.find(i => i.slot === 'sphere' && i.source === 'generated' && i.setId === 'vonwacq')
-    cases.push(raw('full-set generation keeps an occupied slot and equips empty ones', afterItems.length === beforeCount + 6
+    const newFull = afterItems.slice(beforeCount)
+    const newBody = newFull.find(i => i.slot === 'body')
+    const oldBody = afterItems.find(i => i.id === bodyBefore)
+    cases.push(raw('full-set generation keeps an occupied slot/old binding and equips empty ones', afterItems.length === beforeCount + 6
       && seeleAfter.pieces.find(p => p.slot === 'body')?.relicId === bodyBefore
-      && afterItems.some(i => i.slot === 'body' && i.source === 'generated' && i.id !== bodyBefore)
+      && !!newBody && newBody.ownerKitId === undefined
+      && oldBody?.ownerKitId === genKit
       && !!sphereNew && seeleAfter.pieces.some(p => p.slot === 'sphere' && p.relicId === sphereNew.id)
       && afterItems.filter(i => i.slot === 'body' && i.source === 'generated').every(i => i.main === 'critDmg'),
     `count=${beforeCount}->${afterItems.length} body=${bodyBefore}`))
     cases.push(raw('generated pieces use the edited planar set', sphereNew?.setId === 'vonwacq'))
+    cases.push(raw('full-set total useful rolls match the single total input', newFull.reduce((n, i) => n + countUsefulRolls(i, usefulAfterEdit), 0) === 4,
+      newFull.map(i => countUsefulRolls(i, usefulAfterEdit)).join(',')))
+
+    // second generation for a character already bound in that slot must not rebind/replace
+    charSel.value = 'bronya'
+    charSel.onchange?.(new Event('change') as never)
+    genPlanarSel.value = 'vonwacq'
+    genPlanarSel.onchange?.(new Event('change') as never)
+    bodyMainSel.value = 'critDmg'
+    bodyMainSel.onchange?.(new Event('change') as never)
+    const toggleAtk2 = host2.querySelector<HTMLButtonElement>('.relicStatToggle[data-stat="atkPct"]')!
+    if (toggleAtk2.classList.contains('active')) toggleAtk2.click()
+    slotSel.value = 'head'
+    slotSel.onchange?.(new Event('change') as never)
+    genRolls.value = '9'
+    genRolls.oninput?.(new Event('input') as never)
+    const bronyaBefore = relicStore.all.filter(i => i.ownerKitId === 'bronya').length
+    genPieceBtn.click()
+    const firstBronya = relicStore.all.filter(i => i.ownerKitId === 'bronya' && i.slot === 'head')
+    const countAfterFirst = relicStore.all.length
+    genPieceBtn.click()
+    const secondBronya = relicStore.all.slice(countAfterFirst).find(i => i.slot === 'head' && i.source === 'generated')
+    const firstStillBound = firstBronya.length === 1 && relicStore.get(firstBronya[0].id)?.ownerKitId === 'bronya'
+    cases.push(raw('regenerating a bound slot leaves the old relic bound and new one unbound', bronyaBefore === 0
+      && firstBronya.length === 1 && firstBronya[0].ownerKitId === 'bronya'
+      && !!secondBronya && secondBronya.ownerKitId === undefined && firstStillBound,
+    `first=${firstBronya[0]?.id ?? 'none'} secondOwner=${secondBronya?.ownerKitId ?? 'none'}`))
+    pStore.patchSlot('r2', { kitId: 'bronya', pieces: [], relic1: '', relic2: '', planar: '' })
+    pStore.autoEquipBound('r2', 'bronya', relicStore.all)
+    const bronyaRow = pStore.active!.slots.find(s => s.id === 'r2')!
+    cases.push(raw('character added to party equips relic pinned to them in Relics', bronyaRow.pieces.some(p => p.slot === 'head' && p.relicId === firstBronya[0].id),
+      bronyaRow.pieces.map(p => `${p.slot}:${p.relicId ?? '-'}`).join(',')))
+
+    // settings survive leaving/re-entering the Relics tab (new panel instance reads saved config)
+    const host3 = doc.createElement('div')
+    doc.body.append(host3)
+    initRelicsPanel(host3, pStore)
+    const genChar3 = host3.querySelector<HTMLSelectElement>('.relicGenChar')!
+    const genPlanar3 = host3.querySelector<HTMLSelectElement>('.relicGenPlanarSet')!
+    const rolls3 = host3.querySelector<HTMLInputElement>('.relicRollsInput')!
+    const slot3 = host3.querySelector<HTMLSelectElement>('.relicGenSlot')!
+    const useful3 = [...host3.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
+    const bodyMain3 = [...host3.querySelectorAll<HTMLSelectElement>('.relicMainSelect')].find(s => s.dataset.slot === 'body')!
+    cases.push(raw('generator settings persist across tab switch/re-entry', genChar3.value === 'bronya'
+      && genPlanar3.value === 'vonwacq' && rolls3.value === '9' && slot3.value === 'head'
+      && bodyMain3.value === 'critDmg'
+      && !useful3.includes('atkPct') && useful3.length > 0,
+    `char=${genChar3.value} planar=${genPlanar3.value} rolls=${rolls3.value} slot=${slot3.value}`))
 
     // persistence: saved relics reload through loadRelics
     const saved = loadRelics()
@@ -282,7 +357,7 @@ export default async () => {
 
   // cleanup
   relicStore.replaceAll([])
-  ls.removeItem(PARTIES_KEY)
+  ls.clear()
   for (const r of [...store.getState().team]) store.dispatch({ type: 'team/remove', id: r.id })
   void RELIC_SLOTS
   void relicToPiece

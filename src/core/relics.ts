@@ -25,6 +25,8 @@ export interface RelicItem {
   main: string
   subs: SubState[]
   level: number
+  /** 5★ / 4★ / 3★ rarity (drives icon rarity color) */
+  rarity?: number
   source: RelicSource
   /** character this relic was imported/scanned or generated for (pin icon when in inventory) */
   ownerKitId?: string
@@ -50,7 +52,7 @@ export function slotSetKind(slot: RelicSlot): 'relic' | 'planar' {
 }
 
 /** canonical content key used to deduplicate Enka imports */
-export function relicSignature(r: Pick<RelicItem, 'setId' | 'slot' | 'main' | 'subs' | 'level'>): string {
+export function relicSignature(r: Pick<RelicItem, 'setId' | 'slot' | 'main' | 'subs' | 'level' | 'rarity'>): string {
   const subs = (r.subs ?? [])
     .map(s => {
       const spread = s.spread?.length ? s.spread : Array.from({ length: Math.max(1, s.rolls) }, () => s.tier)
@@ -58,7 +60,7 @@ export function relicSignature(r: Pick<RelicItem, 'setId' | 'slot' | 'main' | 's
     })
     .sort()
     .join(',')
-  return `${r.setId}|${r.slot}|${r.main}|${r.level ?? 15}|${subs}`
+  return `${r.setId}|${r.slot}|${r.main}|${r.level ?? 15}|${r.rarity ?? 5}|${subs}`
 }
 
 function hashHex(s: string): string {
@@ -92,13 +94,12 @@ type EnkaPayload = { avatarDetailList?: RawAvatar[]; detailInfo?: { avatarDetail
 function subSpreadFromEnka(count: number, step: number): number[] {
   const rolls = Math.max(1, Math.min(6, Math.floor(count) || 1))
   const spread = Array.from({ length: rolls }, () => 0)
-  let left = Math.max(0, Math.floor(step) || 0)
-  // each upgrade raises one roll by one tier (low -> mid -> high)
-  for (let i = 0; i < spread.length && left > 0; i++) {
-    const add = Math.min(2, left)
-    spread[i] += add
-    left -= add
-  }
+  const upgrade = Math.max(0, Math.floor(step) || 0)
+  // matches Fribbels rollCounter: first `count` upgrades make rolls mid, further upgrades high
+  const mids = Math.min(upgrade, rolls)
+  const highs = Math.min(rolls, Math.max(0, upgrade - rolls))
+  for (let i = 0; i < mids; i++) spread[i] = 1
+  for (let i = 0; i < highs; i++) spread[i] = 2
   return spread
 }
 
@@ -137,7 +138,7 @@ function convertEnkaRelic(raw: RawRelic, ownerKitId: string | undefined, uid: st
 
   const level = Math.max(0, Math.min(15, Number(raw.level ?? 15) || 0))
   const unsigned = {
-    setId, slot, main: mainDef.stat, subs, level, source: 'enka' as const,
+    setId, slot, main: mainDef.stat, subs, level, rarity: grade, source: 'enka' as const,
     ...(ownerKitId ? { ownerKitId } : {}), enkaUid: uid,
   }
   const signature = relicSignature(unsigned)
@@ -238,14 +239,21 @@ export function recommendedMains(kitId: string): Record<RelicSlot, string> {
 
 // ---------------------------------------------------------------- random relic generator
 
+/** a fully upgraded 5★ relic with 4 substat lines has 9 rolls (4 initial + 5 upgrades) */
+export const RELIC_TOTAL_ROLLS = 9
+
 export interface GenerateRelicOptions {
   kitId: string
   slot: RelicSlot
   setId: string
   main?: string
   usefulStats: string[]
-  /** total useful rolls per piece (0..6) */
+  /** useful rolls for this piece (clamped to physical capacity) */
   usefulRolls: number
+  /** total rolls on the piece (defaults to 9 for a +15 5★ relic) */
+  totalRolls?: number
+  /** pin to this character; `null` leaves the generated relic unbound in inventory */
+  ownerKitId?: string | null
   rng?: () => number
 }
 
@@ -256,11 +264,51 @@ function randomOf(rng: () => number): number {
   return Number.isFinite(v) ? Math.min(0.9999999, Math.max(0, v)) : Math.random()
 }
 
-function pickOne<T>(arr: T[], rng: () => number): T {
-  return arr[Math.floor(randomOf(rng) * arr.length) % arr.length]
+function shuffled<T>(arr: readonly T[], rng: () => number): T[] {
+  const out = [...arr]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(randomOf(rng) * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
 }
 
-/** generate one random 5★ +15 relic with exactly `usefulRolls` useful rolls (6 rolls total) */
+export interface UsefulAllocPart { usefulStats: string[]; main: string }
+
+/** physical maximum useful rolls on one 4-line piece (rolls total minus minimum rolls on non-useful lines) */
+export function maxUsefulRolls(usefulStats: readonly string[], main: string, totalRolls = RELIC_TOTAL_ROLLS): number {
+  const total = Math.max(4, Math.floor(Number(totalRolls) || RELIC_TOTAL_ROLLS))
+  const useful = [...new Set(usefulStats)].filter(s => s !== main && !!SUBSTAT_TIERS[s])
+  if (!useful.length) return 0
+  const minNonUsefulLines = Math.max(0, 4 - Math.min(4, useful.length))
+  return Math.max(0, Math.min(total, total - minNonUsefulLines))
+}
+
+/** split a total useful-roll budget across pieces (set generation) or all onto one piece */
+export function distributeUsefulRolls(
+  total: number,
+  parts: readonly UsefulAllocPart[],
+  totalRolls = RELIC_TOTAL_ROLLS,
+  rng: () => number = Math.random,
+): number[] {
+  const caps = parts.map(p => maxUsefulRolls(p.usefulStats, p.main, totalRolls))
+  const capSum = caps.reduce((a, b) => a + b, 0)
+  let remaining = Math.max(0, Math.min(Math.floor(Number(total) || 0), capSum))
+  const out = parts.map(() => 0)
+  const order = parts.map((_, i) => i)
+  while (remaining > 0) {
+    const sh = shuffled(order, rng)
+    let progressed = false
+    for (const i of sh) {
+      if (remaining <= 0) break
+      if (out[i] < caps[i]) { out[i]++; remaining--; progressed = true }
+    }
+    if (!progressed) break
+  }
+  return out
+}
+
+/** generate one random 5★ +15 relic with 4 substat lines and exactly the requested useful rolls */
 export function generateRelic(cfg: GenerateRelicOptions): RelicItem {
   const rng = cfg.rng ?? Math.random
   const kind = slotSetKind(cfg.slot)
@@ -270,42 +318,63 @@ export function generateRelic(cfg: GenerateRelicOptions): RelicItem {
     ? cfg.main
     : (recommendedMains(cfg.kitId)[cfg.slot] || SLOT_MAINS[cfg.slot][0] || '')
 
-  const allStats = Object.keys(SUBSTAT_TIERS)
+  const totalRolls = Math.max(4, Math.floor(Number(cfg.totalRolls) || RELIC_TOTAL_ROLLS))
+  const allStats = Object.keys(SUBSTAT_TIERS).filter(s => s !== main)
   const useful = [...new Set(cfg.usefulStats)].filter(s => s !== main && !!SUBSTAT_TIERS[s])
   const usefulSet = new Set(useful)
-  const filler = allStats.filter(s => s !== main && !usefulSet.has(s))
-  const lines = new Map<string, number[]>()
-  const canPick = (stat: string): boolean => lines.has(stat) || lines.size < 4
+  const filler = allStats.filter(s => !usefulSet.has(s))
+  const maxUseful = maxUsefulRolls(useful, main, totalRolls)
+  const wantUseful = Math.max(0, Math.min(maxUseful, Math.floor(Number(cfg.usefulRolls) || 0)))
+  const wantFiller = totalRolls - wantUseful
 
-  const addRoll = (candidates: string[]): boolean => {
-    let avail = candidates.filter(canPick)
-    if (!avail.length && lines.size) avail = [...lines.keys()].filter(candidates.includes)
-    if (!avail.length) return false
-    const stat = pickOne(avail, rng)
-    const tier = Math.floor(randomOf(rng) * 3)
-    const arr = lines.get(stat) ?? []
-    arr.push(tier)
-    if (arr.length > 6) arr.length = 6
-    lines.set(stat, arr)
-    return true
+  // always exactly 4 distinct substat lines; reserve one non-useful line for filler rolls
+  let uLines = Math.min(4, useful.length, wantUseful)
+  if (wantFiller > 0) uLines = Math.min(uLines, 3)
+  let fLines = 4 - uLines
+
+  const usefulChosen = shuffled(useful, rng).slice(0, uLines)
+  const fillerPool = filler.filter(s => !usefulChosen.includes(s))
+  let fillerChosen = shuffled(fillerPool, rng).slice(0, fLines)
+  if (fillerChosen.length < fLines) {
+    // edge case: almost every stat is marked useful — fill remaining lines from leftover stats
+    const rest = allStats.filter(s => !usefulChosen.includes(s) && !fillerChosen.includes(s))
+    fillerChosen = [...fillerChosen, ...shuffled(rest, rng).slice(0, fLines - fillerChosen.length)]
+  }
+  const chosenUseful = usefulChosen.slice(0, uLines)
+  const chosenFiller = fillerChosen.slice(0, fLines)
+
+  const alloc = (count: number, lines: number): number[] => {
+    if (lines <= 0) return []
+    const out = Array.from({ length: lines }, () => (count >= lines ? 1 : 0))
+    let left = Math.max(0, count - lines)
+    if (count < lines) left = 0
+    for (let i = 0; i < left; i++) {
+      const idx = Math.floor(randomOf(rng) * lines) % lines
+      out[idx]++
+    }
+    return out
+  }
+  const usefulCounts = alloc(wantUseful, chosenUseful.length)
+  const fillerCounts = alloc(wantFiller, chosenFiller.length)
+
+  const lines: Array<[string, number[]]> = []
+  const makeSpread = (n: number): number[] => Array.from({ length: n }, () => Math.floor(randomOf(rng) * 3))
+  chosenUseful.forEach((stat, i) => { if (usefulCounts[i] > 0) lines.push([stat, makeSpread(usefulCounts[i])]) })
+  chosenFiller.forEach((stat, i) => { if (fillerCounts[i] > 0) lines.push([stat, makeSpread(fillerCounts[i])]) })
+  // if an edge allocation left a line empty, make sure we still expose 4 substats with >=1 roll
+  for (const stat of allStats) {
+    if (lines.length >= 4) break
+    if (!lines.some(([s]) => s === stat)) lines.push([stat, [Math.floor(randomOf(rng) * 3)]])
   }
 
-  const totalRolls = 6
-  const usefulRolls = Math.max(0, Math.min(totalRolls, Math.floor(Number(cfg.usefulRolls) || 0)))
-  for (let i = 0; i < usefulRolls; i++) {
-    if (!addRoll(useful)) break
-  }
-  for (let i = usefulRolls; i < totalRolls; i++) {
-    if (!addRoll(filler)) break
-  }
-
-  const subs: SubState[] = [...lines.entries()].map(([stat, spread]) => ({
+  const subs: SubState[] = lines.map(([stat, spread]) => ({
     stat,
     tier: spread[0] as 0 | 1 | 2,
     rolls: spread.length,
     spread,
   }))
   const id = `gen-${Date.now().toString(36)}-${(genSeq++).toString(36)}-${Math.floor(randomOf(rng) * 1e6).toString(36)}`
+  const ownerKitId = cfg.ownerKitId === undefined ? cfg.kitId : (cfg.ownerKitId ?? undefined)
   return {
     id,
     setId,
@@ -313,8 +382,9 @@ export function generateRelic(cfg: GenerateRelicOptions): RelicItem {
     main,
     subs,
     level: 15,
+    rarity: 5,
     source: 'generated',
-    ...(cfg.kitId ? { ownerKitId: cfg.kitId } : {}),
+    ...(ownerKitId ? { ownerKitId } : {}),
   }
 }
 

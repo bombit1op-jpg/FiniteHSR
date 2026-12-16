@@ -98,17 +98,24 @@ export function loadCollection(): PartyCollection {
     const parsed = JSON.parse(raw) as Persisted | TeamRowState[]
     // legacy shape: a bare array of team rows -> one party (safe migration, nothing dropped)
     if (Array.isArray(parsed)) {
-      const slots = parsed.filter(isRow).map(rekey).slice(0, MAX_SLOTS)
+      const slots = parsed.filter(isRow).map(rekey).map(stripLegacyPlan).slice(0, MAX_SLOTS)
       if (!slots.length) return emptyCollection()
       const created = createParty(emptyCollection(), slots)
       return { ...created, parties: created.parties.map(p => ({ ...p, name: 'Отряд 1' })) }
     }
     if (!parsed || typeof parsed !== 'object') return emptyCollection()
     const col = validate(parsed.collection)
-    return { parties: col.parties.map(p => ({ ...p, slots: p.slots.map(rekey) })), activeId: col.activeId }
+    return { parties: col.parties.map(p => ({ ...p, slots: p.slots.map(rekey).map(stripLegacyPlan) })), activeId: col.activeId }
   } catch {
     return emptyCollection()
   }
+}
+
+/** drop old starter set-plan shorthand so a row with no piece rows means "no equipment" */
+function stripLegacyPlan(s: TeamRowState): TeamRowState {
+  if ((s.pieces?.length ?? 0) > 0) return s
+  if (!s.relic1 && !s.relic2 && !s.planar) return s
+  return { ...s, relic1: '', relic2: '', planar: '' }
 }
 
 export function saveCollection(c: PartyCollection): void {
@@ -336,10 +343,10 @@ export class PartyStore {
     if (changed) { this.col = { ...this.col, parties }; this.commit() }
   }
 
-  /** auto-equip imported Enka relics pinned to this character into empty slots */
-  autoEquipImported(rowId: string, kitId: string, items: readonly RelicItem[]): number {
+  /** auto-equip relics bound (ownerKitId) to this character into its empty slots */
+  autoEquipBound(rowId: string, kitId: string, items: readonly RelicItem[]): number {
     if (!kitId) return 0
-    const candidates = items.filter(r => r.source === 'enka' && r.ownerKitId === kitId)
+    const candidates = items.filter(r => r.ownerKitId === kitId)
     if (!candidates.length) return 0
     const bySlot = new Map<RelicSlot, RelicItem>()
     for (const r of candidates) {

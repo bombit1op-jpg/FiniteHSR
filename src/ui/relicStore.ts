@@ -45,6 +45,7 @@ export function validateRelics(v: unknown): RelicItem[] {
       main: raw.main,
       subs: raw.subs.map(s => ({ ...s, ...(s.spread ? { spread: [...s.spread] } : {}) })),
       level: typeof raw.level === 'number' ? raw.level : 15,
+      rarity: typeof raw.rarity === 'number' && raw.rarity >= 2 && raw.rarity <= 5 ? raw.rarity : 5,
       source: raw.source === 'enka' || raw.source === 'generated' ? raw.source : 'manual',
       ...(typeof raw.ownerKitId === 'string' && raw.ownerKitId ? { ownerKitId: raw.ownerKitId } : {}),
       ...(typeof raw.enkaUid === 'string' && raw.enkaUid ? { enkaUid: raw.enkaUid } : {}),
@@ -134,6 +135,26 @@ export class RelicStore {
     const next = [...this.items]
     next[idx] = { ...item, subs: item.subs.map(s => ({ ...s, ...(s.spread ? { spread: [...s.spread] } : {}) })) }
     this.set(next)
+  }
+
+  /** one bound relic per character/slot: bind this item and clear any previous bound item in that slot */
+  bindToCharacter(relicId: string, kitId: string, slot: RelicSlot): void {
+    let changed = false
+    const next = this.items.map(r => {
+      if (r.id === relicId) {
+        if (r.ownerKitId === kitId) return r
+        changed = true
+        return { ...r, ownerKitId: kitId }
+      }
+      if (kitId && r.ownerKitId === kitId && r.slot === slot) {
+        changed = true
+        const { ownerKitId: _drop, ...rest } = r
+        void _drop
+        return rest
+      }
+      return r
+    })
+    if (changed) this.set(next)
   }
 
   remove(id: string): void {

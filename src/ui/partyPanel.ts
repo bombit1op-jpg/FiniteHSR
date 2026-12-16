@@ -223,6 +223,10 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   host.innerHTML = ''
   const root = el('div', 'partyRoot')
   host.append(root)
+  // characters already in the party should display relics bound to them in the Relics menu
+  for (const slot of store.active?.slots ?? []) {
+    if (slot.kitId) store.autoEquipBound(slot.id, slot.kitId, relicStore.all)
+  }
   // warm the shared round drag preview before any card can be dragged
   dragGhostNode()
 
@@ -269,7 +273,13 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   partyNameBtn.onclick = async () => {
     const col = store.collection
     const id = await openPartyListPicker({ parties: col.parties, activeId: col.activeId, anchor: partyNameBtn })
-    if (id) { store.select(id); render() }
+    if (id) {
+      store.select(id)
+      for (const slot of store.active?.slots ?? []) {
+        if (slot.kitId) store.autoEquipBound(slot.id, slot.kitId, relicStore.all)
+      }
+      render()
+    }
   }
   editNameBtn.onclick = () => {
     const active = store.active
@@ -284,6 +294,9 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     if (addPartyBtn.disabled) return
     addPartyBtn.disabled = true
     store.create()
+    for (const slot of store.active?.slots ?? []) {
+      if (slot.kitId) store.autoEquipBound(slot.id, slot.kitId, relicStore.all)
+    }
     render()
     addPartyBtn.disabled = false
   }
@@ -350,17 +363,23 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       if (chosen === null) return
       if (chosen === '') { clearSlot(row.id); render(); return }
       const pickedKit = KITS.find(k => k.id === chosen)
+      const sg = starterGear(chosen)
       patch({
         kitId: chosen,
         // 4★ / Trailblazer start at E6; 5★ stay at the stored value.
         eidolon: defaultEidolonFor(chosen),
         ex: false,
-        ...starterGear(chosen),
+        // equip only relics bound to the character in the Relics menu (no starter relic plan)
+        coneId: sg.coneId,
+        si: sg.si,
+        relic1: '',
+        relic2: '',
+        planar: '',
         pieces: [],
         // Every kit Technique starts enabled; resolvePreCombat drops mutually exclusive ones.
         techniqueUses: pickedKit?.technique ? (pickedKit.technique.maxUses ?? 1) : 0,
       })
-      store.autoEquipImported(row.id, chosen, relicStore.all)
+      store.autoEquipBound(row.id, chosen, relicStore.all)
       pruneTechniques()
       render()
     }
@@ -722,25 +741,23 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       patch({ pieces: pieceRows, relic1: primary, relic2: secondary, planar })
       view.refresh()
     }
-    const pieceForRow = (r: TeamRowState, slot: PieceState['slot']): PieceState | undefined => {
-      const saved = r.pieces?.find(s => s.slot === slot)
-      if (saved) return saved
-      // legacy plan-only rows materialize missing slots from the row-level set plan
-      if ((r.pieces?.length ?? 0) > 0 || !r.kitId) return undefined
-      const planar = slot === 'sphere' || slot === 'rope'
-      const setId = planar ? r.planar : (slot === 'head' || slot === 'hands' ? r.relic1 : r.relic2)
-      return setId ? { slot, setId, main: '', subs: [] } : undefined
-    }
+    const pieceForRow = (r: TeamRowState, slot: PieceState['slot']): PieceState | undefined =>
+      r.pieces?.find(s => s.slot === slot)
     const pieces = buildPieceEditors(persistPieces, () => liveRow().kitId)
+    const applyPieceRarity = (p: PieceEditor): void => {
+      p.pieceBadgeEl.classList.remove('rarity-5', 'rarity-4', 'rarity-3')
+      const rel = p.relicId ? relicStore.get(p.relicId) : undefined
+      if (rel?.rarity) p.pieceBadgeEl.classList.add(`rarity-${rel.rarity}`)
+    }
     view.pieces = pieces
     for (const p of pieces) {
       const saved = pieceForRow(row, p.slot)
-      if (saved) p.restore(saved)
+      if (saved) { p.restore(saved); applyPieceRarity(p) }
     }
     const syncPiecesFromRow = (r: TeamRowState = liveRow()): void => {
       for (const p of view.pieces) {
         const saved = pieceForRow(r, p.slot)
-        if (saved) p.restore(saved)
+        if (saved) { p.restore(saved); applyPieceRarity(p) }
         else p.reset()
       }
     }
@@ -760,7 +777,9 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         } else {
           const relic = relicStore.get(chosen)
           if (!relic) return
+          const kitId = liveRow().kitId
           store.equipRelic(liveRow().id, relic)
+          if (kitId) relicStore.bindToCharacter(relic.id, kitId, relic.slot)
         }
         syncPiecesFromRow()
         refreshPlanFields()
@@ -1168,11 +1187,12 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
       p.reset()
       if (!row) continue
       const saved = row.pieces?.find(s => s.slot === p.slot)
-      if (saved) { p.restore(saved); continue }
-      if ((row.pieces?.length ?? 0) > 0 || !row.kitId) continue
-      const planar = p.slot === 'sphere' || p.slot === 'rope'
-      const setId = planar ? row.planar : (p.slot === 'head' || p.slot === 'hands' ? row.relic1 : row.relic2)
-      if (setId) p.restore({ slot: p.slot, setId, main: '', subs: [] })
+      if (saved) {
+        p.restore(saved)
+        p.pieceBadgeEl.classList.remove('rarity-5', 'rarity-4', 'rarity-3')
+        const rel = p.relicId ? relicStore.get(p.relicId) : undefined
+        if (rel?.rarity) p.pieceBadgeEl.classList.add(`rarity-${rel.rarity}`)
+      }
     }
   }
 

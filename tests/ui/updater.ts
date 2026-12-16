@@ -43,8 +43,8 @@ export default async () => {
   const pullThrow = await pullLatestVersion(pullThrowFetch)
 
   return [
-    raw('project version is 0.4.2 and update checks run every 30 minutes',
-      PROJECT_VERSION === '0.4.2' && UPDATE_CHECK_INTERVAL_MS === 30 * 60 * 1000,
+    raw('project version is 0.4.5 and update checks run every 30 minutes',
+      PROJECT_VERSION === '0.4.5' && UPDATE_CHECK_INTERVAL_MS === 30 * 60 * 1000,
       `${PROJECT_VERSION} / ${UPDATE_CHECK_INTERVAL_MS}`),
     raw('current commit resolves from the local endpoint or the build-time fallback',
       currentFromEndpoint === localSha && currentFromBuild === localSha,

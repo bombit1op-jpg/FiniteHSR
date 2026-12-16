@@ -11,7 +11,8 @@ import {
 } from '../core/gear'
 import {
   RELIC_SLOTS, SLOT_TITLES, isPlanarSlot, usefulSubstats, recommendedSets, recommendedMains,
-  generateRelic, fetchEnkaRelics, relicToPiece, type RelicItem, type RelicSlot,
+  generateRelic, fetchEnkaRelics, relicToPiece, RELIC_TOTAL_ROLLS, distributeUsefulRolls,
+  type RelicItem, type RelicSlot,
 } from '../core/relics'
 import { relicStore } from './relicStore'
 import { partyStore } from './partyPanel'
@@ -19,6 +20,30 @@ import type { PartyStore } from './partyStore'
 import { buildPieceEditor, pieceOf } from './team'
 import { charBadge, ratingTierClass } from './icons'
 import { scoreRelic } from '../core/relicScore'
+
+export const RELIC_GEN_KEY = 'FiniteHSR.relicGen'
+
+interface SavedGenConfig {
+  kitId?: string
+  relicSet?: string
+  planarSet?: string
+  mains?: Partial<Record<RelicSlot, string>>
+  useful?: string[]
+  usefulRolls?: number
+  slot?: string
+  uid?: string
+}
+
+function loadSavedGen(): SavedGenConfig | null {
+  try {
+    const raw = globalThis.localStorage?.getItem(RELIC_GEN_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as SavedGenConfig
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
 
 export interface RelicsPanelHandle {
   root: HTMLElement
@@ -34,6 +59,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     prev.render()
     return prev
   }
+  const savedGen = loadSavedGen()
   host.innerHTML = ''
   const root = el('div', 'relicsPanel')
   host.append(root)
@@ -47,6 +73,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   uidInput.inputMode = 'numeric'
   uidInput.placeholder = 'UID (9 цифр)'
   uidInput.setAttribute('aria-label', 'UID игрока')
+  uidInput.value = typeof savedGen?.uid === 'string' ? savedGen.uid : ''
   const importBtn = el('button', 'relicBtn relicImportBtn') as HTMLButtonElement
   importBtn.type = 'button'
   importBtn.textContent = 'Импортировать'
@@ -62,7 +89,10 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
 
   const charSel = el('select', 'relicGenChar') as HTMLSelectElement
   fillSelect(charSel, KITS.map(k => [k.id, k.name] as [string, string]))
-  const defaultKit = store.active?.slots.find(s => s.kitId)?.kitId || KITS[0]?.id || ''
+  const activeKit = store.active?.slots.find(s => s.kitId)?.kitId
+  const defaultKit = savedGen?.kitId && KITS.some(k => k.id === savedGen.kitId)
+    ? savedGen.kitId
+    : (activeKit || KITS[0]?.id || '')
   charSel.value = defaultKit
 
   const relicSetSel = el('select', 'relicGenSet') as HTMLSelectElement
@@ -104,6 +134,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       if (genState.useful.has(stat)) genState.useful.delete(stat)
       else genState.useful.add(stat)
       b.classList.toggle('active', genState.useful.has(stat))
+      saveGen()
     }
     statToggles.set(stat, b)
     usefulWrap.append(b)
@@ -112,9 +143,9 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   const rollsInp = el('input', 'relicRollsInput') as HTMLInputElement
   rollsInp.type = 'number'
   rollsInp.min = '0'
-  rollsInp.max = '6'
+  rollsInp.max = '54'
   rollsInp.value = '2'
-  rollsInp.title = 'Число полезных роллов на одну реликвию (0–6)'
+  rollsInp.title = 'Общее число полезных роллов на генерацию (не более 9 на часть)'
 
   const slotSel = el('select', 'relicGenSlot') as HTMLSelectElement
   fillSelect(slotSel, RELIC_SLOTS.map(s => [s, SLOT_TITLES[s]] as [string, string]))
@@ -135,6 +166,23 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     mains: {} as Record<RelicSlot, string>,
     useful: new Set<string>(),
     usefulRolls: 2,
+    slot: 'head' as RelicSlot,
+  }
+
+  function saveGen(): void {
+    try {
+      const config: SavedGenConfig = {
+        kitId: genState.kitId,
+        relicSet: genState.relicSet,
+        planarSet: genState.planarSet,
+        mains: { ...genState.mains },
+        useful: [...genState.useful],
+        usefulRolls: genState.usefulRolls,
+        slot: genState.slot,
+        uid: uidInput.value,
+      }
+      globalThis.localStorage?.setItem(RELIC_GEN_KEY, JSON.stringify(config))
+    } catch { /* storage unavailable */ }
   }
 
   const paintGenConfig = (): void => {
@@ -147,6 +195,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     }
     for (const [stat, b] of statToggles) b.classList.toggle('active', genState.useful.has(stat))
     rollsInp.value = String(genState.usefulRolls)
+    slotSel.value = genState.slot
   }
 
   const fillKitConfig = (kitId: string): void => {
@@ -159,9 +208,33 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     paintGenConfig()
   }
 
+  const applySavedGenConfig = (): void => {
+    genState.kitId = defaultKit
+    const rec = recommendedSets(defaultKit)
+    const recMains = recommendedMains(defaultKit)
+    if (!savedGen) { fillKitConfig(defaultKit); return }
+    genState.relicSet = savedGen.relicSet && RELIC_SETS.some(s => s.id === savedGen.relicSet)
+      ? savedGen.relicSet : rec.relic
+    genState.planarSet = savedGen.planarSet && PLANAR_SETS.some(s => s.id === savedGen.planarSet)
+      ? savedGen.planarSet : rec.planar
+    genState.mains = { ...recMains }
+    for (const slot of RELIC_SLOTS) {
+      const m = savedGen.mains?.[slot]
+      if (m && SLOT_MAINS[slot].includes(m)) genState.mains[slot] = m
+    }
+    const savedUseful = Array.isArray(savedGen.useful)
+      ? savedGen.useful.filter(s => typeof s === 'string' && !!SUBSTAT_TIERS[s])
+      : null
+    genState.useful = new Set(savedUseful ?? usefulSubstats(defaultKit))
+    genState.usefulRolls = Math.max(0, Math.min(54, Math.floor(Number(savedGen.usefulRolls ?? 2) || 0)))
+    genState.slot = savedGen.slot && RELIC_SLOTS.includes(savedGen.slot as RelicSlot)
+      ? savedGen.slot as RelicSlot : 'head'
+    paintGenConfig()
+  }
+
   const genBottom = el('div', 'relicGenBottom')
   genBottom.append(
-    mkField('Полезные роллы', rollsInp),
+    mkField('Полезные роллы (всего)', rollsInp),
     mkField('Часть', slotSel),
     genSetBtn,
     genPieceBtn,
@@ -185,48 +258,76 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   const equipGenerated = (kitId: string, items: RelicItem[]): number => {
     let equipped = 0
     for (const item of items) {
+      // unbound inventory items (slot already occupied for this character) are never auto-equipped
+      if (item.ownerKitId !== kitId) continue
       const row = store.findRowForKit(kitId)
       if (!row) break
-      const pieces = row.pieces ?? []
-      const occupied = (pieces.length > 0 && pieces.some(p => p.slot === item.slot && !!p.setId))
-        || (pieces.length === 0 && (() => {
-          const planar = isPlanarSlot(item.slot)
-          const setId = planar ? row.planar : (item.slot === 'head' || item.slot === 'hands' ? row.relic1 : row.relic2)
-          return !!setId
-        })())
-      if (occupied) continue
+      if ((row.pieces ?? []).some(p => p.slot === item.slot && !!p.setId)) continue
       store.equipRelic(row.id, item)
       equipped++
     }
     return equipped
   }
 
+  const boundSlotsFor = (kitId: string): Set<RelicSlot> => {
+    const out = new Set<RelicSlot>()
+    for (const item of relicStore.all) {
+      if (item.ownerKitId === kitId) out.add(item.slot)
+    }
+    const equipped = store.equippedByRelic()
+    for (const item of relicStore.all) {
+      if (equipped.get(item.id)?.kitId === kitId) out.add(item.slot)
+    }
+    const row = store.findRowForKit(kitId)
+    for (const p of row?.pieces ?? []) if (p.setId) out.add(p.slot)
+    return out
+  }
+
   const runGenerate = (single: boolean): void => {
     const slots = single ? [slotSel.value as RelicSlot] : RELIC_SLOTS
-    const usefulRolls = Math.max(0, Math.min(6, Math.floor(Number(rollsInp.value) || 0)))
-    const items = slots.map(slot => generateRelic({
+    const usefulStats = [...genState.useful]
+    const totalUseful = Math.max(0, Math.floor(Number(rollsInp.value) || 0))
+    const configs = slots.map(slot => ({
       kitId: genState.kitId,
       slot,
       setId: isPlanarSlot(slot) ? genState.planarSet : genState.relicSet,
       main: genState.mains[slot],
-      usefulStats: [...genState.useful],
-      usefulRolls,
+      usefulStats,
     }))
+    const allocation = distributeUsefulRolls(
+      totalUseful,
+      configs.map(c => ({ usefulStats, main: c.main ?? '' })),
+      RELIC_TOTAL_ROLLS,
+    )
+    // one bound relic per character/slot: occupied slots get an unbound inventory relic
+    const occupied = boundSlotsFor(genState.kitId)
+    const items = configs.map((cfg, i) => {
+      const free = !occupied.has(cfg.slot)
+      if (free) occupied.add(cfg.slot)
+      return generateRelic({
+        ...cfg,
+        usefulRolls: allocation[i] ?? 0,
+        ownerKitId: free ? genState.kitId : null,
+      })
+    })
     const added = relicStore.addMany(items)
     const equipped = equipGenerated(genState.kitId, added)
     setStatus(genStatus, `Создано: ${added.length}, экипировано: ${equipped}, в инвентаре: ${added.length - equipped}`)
     renderList()
   }
 
-  charSel.onchange = () => { fillKitConfig(charSel.value) }
-  relicSetSel.onchange = () => { genState.relicSet = relicSetSel.value }
-  planarSetSel.onchange = () => { genState.planarSet = planarSetSel.value }
+  charSel.onchange = () => { fillKitConfig(charSel.value); saveGen() }
+  relicSetSel.onchange = () => { genState.relicSet = relicSetSel.value; saveGen() }
+  planarSetSel.onchange = () => { genState.planarSet = planarSetSel.value; saveGen() }
   for (const slot of RELIC_SLOTS) {
-    mainSels[slot].onchange = () => { genState.mains[slot] = mainSels[slot].value }
+    mainSels[slot].onchange = () => { genState.mains[slot] = mainSels[slot].value; saveGen() }
   }
   rollsInp.oninput = () => {
-    genState.usefulRolls = Math.max(0, Math.min(6, Math.floor(Number(rollsInp.value) || 0)))
+    genState.usefulRolls = Math.max(0, Math.floor(Number(rollsInp.value) || 0))
+    saveGen()
   }
+  slotSel.onchange = () => { genState.slot = slotSel.value as RelicSlot; saveGen() }
+  uidInput.oninput = () => { saveGen() }
   genSetBtn.onclick = () => runGenerate(false)
   genPieceBtn.onclick = () => runGenerate(true)
 
@@ -237,7 +338,29 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     setStatus(importStatus, 'Загрузка данных из Enka…')
     try {
       const { items, characters } = await fetchEnkaRelics(uid)
-      const added = relicStore.addImported(items)
+      // keep one bound relic per character/slot: later relics for an occupied slot stay unbound
+      const occupied = new Map<string, Set<RelicSlot>>()
+      const reserve = (kitId: string): Set<RelicSlot> => {
+        let set = occupied.get(kitId)
+        if (!set) { set = boundSlotsFor(kitId); occupied.set(kitId, set) }
+        return set
+      }
+      const incoming: RelicItem[] = items.map(item => {
+        if (!item.ownerKitId) return item
+        const set = reserve(item.ownerKitId)
+        if (set.has(item.slot)) {
+          const { ownerKitId: _drop, ...rest } = item
+          void _drop
+          return rest
+        }
+        set.add(item.slot)
+        return item
+      })
+      const added = relicStore.addImported(incoming)
+      // reflect newly bound relics on characters already in the active party
+      for (const slot of store.active?.slots ?? []) {
+        if (slot.kitId) store.autoEquipBound(slot.id, slot.kitId, relicStore.all)
+      }
       const withRelics = characters.filter(c => c.relicCount > 0).length
       setStatus(importStatus, items.length
         ? `Найдено реликвий: ${items.length} (персонажей: ${withRelics}). Добавлено: ${added.length}, уже были в инвентаре: ${items.length - added.length}.`
@@ -275,8 +398,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
         ed.ratingEl.className = 'pieceRating ' + ratingTierClass(rating)
       }
 
-      const meta = el('div', 'relicItemMeta')
-      const ed = buildPieceEditor(item.slot, SLOT_TITLES[item.slot], () => {
+      const ed = buildPieceEditor(item.slot, `Ур. ${item.level}`, () => {
         const piece = pieceOf(ed)
         const updated: RelicItem = {
           ...current,
@@ -289,13 +411,14 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
         relicStore.update(updated)
         store.syncRelicItem(updated)
         updateRating(ed)
-        meta.textContent = `${RELIC_SETS.find(s => s.id === updated.setId)?.name ?? PLANAR_SETS.find(s => s.id === updated.setId)?.name ?? updated.setId} · ур. ${updated.level}`
       }, () => effectiveKit)
 
       const tile = ed.card
       tile.classList.add('relicItemCard')
       ed.restore(relicToPiece(item))
       ed.setLocked(false)
+      ed.pieceBadgeEl.classList.remove('rarity-5', 'rarity-4', 'rarity-3')
+      ed.pieceBadgeEl.classList.add(`rarity-${item.rarity ?? 5}`)
       updateRating(ed)
 
       const head = tile.querySelector('.pieceHead') as HTMLElement | null
@@ -317,27 +440,12 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
         relicStore.remove(item.id)
         renderList()
       }
-      head?.prepend(delBtn)
-
-      const metaText = `${RELIC_SETS.find(s => s.id === item.setId)?.name ?? PLANAR_SETS.find(s => s.id === item.setId)?.name ?? item.setId} · ур. ${item.level}`
-      meta.textContent = metaText
-      const status = el('div', 'relicEquipStatus')
-      if (owner) {
-        const kitName = KITS.find(k => k.id === owner.kitId)?.name ?? owner.kitId
-        status.textContent = `Экипировано: ${kitName}`
-        status.dataset.equipped = 'true'
-      } else if (item.ownerKitId) {
-        const kitName = KITS.find(k => k.id === item.ownerKitId)?.name ?? item.ownerKitId
-        status.textContent = `Закреплено за: ${kitName}`
-      } else {
-        status.textContent = 'В инвентаре'
-      }
-      tile.append(meta, status)
+      head?.append(delBtn)
       listWrap.append(tile)
     }
   }
 
-  fillKitConfig(defaultKit)
+  applySavedGenConfig()
   renderList()
   const handle: RelicsPanelHandle = { root, render: () => { renderList() } }
   mounted.set(host, handle)

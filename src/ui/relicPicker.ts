@@ -50,7 +50,9 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
     const btn = el('button', 'relicPickRow' + (item.id === opts.currentId ? ' current' : '')) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.relicId = item.id
-    btn.append(pieceBadge(item.setId, item.slot))
+    const badge = pieceBadge(item.setId, item.slot)
+    badge.classList.add(`rarity-${item.rarity ?? 5}`)
+    btn.append(badge)
 
     const info = el('div', 'relicPickInfo')
     const name = el('div', 'relicPickName')
