@@ -5,7 +5,7 @@
     "source": "reference/hsr-data/characters.json",
     "ref": "Black Swan skill IDs 1130701-1130704",
     "confidence": "high",
-    "note": "Basic 1130701 Percipience: 140% ATK at L10, single hit. Skill 1130702 Decadence: 90% primary, adjacent same; Goblet's Dredges DEF -20.8% 3 turns (skill_a2). Ult 1130703 Bliss: 120% all enemies, applies Epiphany (DMG taken +25%, 2 turns) before the hit, +5 Arcana stacks. Talent 1130704: Arcana DoT (per-stack scaling, halved if target has Epiphany at tick), Splash WindShear on skill hits. A6 Candleflame: EHR-scaled DMG bonus, permanent. sp_need 120."
+    "note": "Basic 1130701 Percipience: 140% ATK at L10, single hit. Skill 1130702 Decadence: 90% primary, adjacent same; Goblet's Dredges DEF -20.8% 3 turns (skill_a2). Ult 1130703 Bliss: 120% all enemies, applies Epiphany (DMG taken +25%, 2 turns) before the hit, +5 Arcana stacks. Talent 1130704: Arcana DoT (per-stack scaling, halved if target has Epiphany at tick); turn-start Arcana tick splashes an immediate 180% ATK Wind DoT instance to adjacent enemies. A6 Candleflame: EHR-scaled DMG bonus, permanent. sp_need 120."
   },
   "fixtures": [
     {
@@ -296,16 +296,17 @@
     },
     {
       "id": "bs_splash_apply",
-      "ability": "skill",
+      "ability": "talent",
       "layer": "interactions",
-      "claim": "Skill splashes WindShear onto adjacent enemies (canon 1130704: Splash WindShear on skill hits)",
+      "claim": "Arcana turn-start tick splashes an immediate 180% ATK Wind DoT instance onto adjacent enemies (canon 1130704)",
       "assertion": {
         "assert": "present",
         "of": {
-          "type": "DOT_APPLIED",
-          "payload": {
-            "kind": "WindShear"
-          }
+          "type": "DAMAGE_DEALT",
+          "source": "Black Swan",
+          "label": "Arcana Splash",
+          "element": "Wind",
+          "attackType": "dot"
         }
       },
       "fixtures": [
@@ -315,11 +316,12 @@
     {
       "id": "bs_splash_tick",
       "layer": "interactions",
-      "claim": "Splashed WindShear ticks on the enemy turn",
+      "claim": "Arcana splash is immediate damage, not a persistent Wind Shear debuff",
       "assertion": {
-        "assert": "present",
+        "assert": "absent",
         "of": {
-          "type": "DOT_TICK",
+          "type": "DOT_APPLIED",
+          "source": "Black Swan",
           "payload": {
             "kind": "WindShear"
           }

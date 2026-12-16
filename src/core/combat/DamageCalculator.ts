@@ -236,7 +236,7 @@ export function dealElationDamage(ctx: DmgContext, rng: () => number): DmgResult
 }
 
 /** DoT tick on afflicted unit's turn start. Cannot crit. */
-export function computeDotDamage(attacker: Unit, target: Unit, dot: DoT): number {
+export function computeDotDamage(attacker: Unit, target: Unit, dot: DoT, extraMult = 1): number {
   const baseDmg = dot.baseDmg * (dot.stacks ?? 1)
   const boostM = dot.noDmgBoost ? 1 : dmgBoostMult(attacker.buffs, dot.elem, 'dot')
   const weakenM = Math.max(0, 1 - sumMods(attacker.buffs, 'weaken'))
@@ -247,7 +247,7 @@ export function computeDotDamage(attacker: Unit, target: Unit, dot: DoT): number
   const dotResM = Math.max(0, 1 - buffSum(target.buffs, 'dotRes'))
   const brokenM = target.maxToughness > 0 ? (target.broken ? 1.0 : 0.9) : 1.0
   const finalM = finalMult(attacker.buffs)
-  return Math.floor(baseDmg * boostM * weakenM * defM * resM * vulnM * mitM * dotResM * brokenM * finalM)
+  return Math.floor(baseDmg * boostM * weakenM * defM * resM * vulnM * mitM * dotResM * brokenM * finalM * extraMult)
 }
 
 /** Deterministic LCG rng. */

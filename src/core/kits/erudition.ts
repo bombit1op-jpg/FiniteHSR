@@ -379,6 +379,11 @@ export const himekoKit: KitDef = {
     victoryRush(sim, himeko, ctx)
     void target
   },
+  // E2 Convergence also rides on Himeko's Burn DoT ticks/triggers (outside hit windows).
+  dotDamageMult(_sim, _attacker, target, _dot, ctx) {
+    if (((ctx.eidolon as number) ?? 0) < 2) return 1
+    return target.hp / target.maxHp <= 0.5 ? 1.15 : 1
+  },
 }
 
 // ===== herta  (was herta.ts) =====

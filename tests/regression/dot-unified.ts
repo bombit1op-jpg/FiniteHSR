@@ -7,7 +7,7 @@
 import { prepareBattle } from '../../src/core/battle'
 import { t, type Case } from '../suites'
 
-type Ev = { type: string; source?: string; sourceId?: string; targetId?: string; attackType?: string; payload?: Record<string, unknown> }
+type Ev = { type: string; source?: string; sourceId?: string; targetId?: string; attackType?: string; element?: string; payload?: Record<string, unknown> }
 const evs = (sim: ReturnType<typeof prepareBattle>): Ev[] => sim.logger.events as unknown as Ev[]
 const detonation = (sim: ReturnType<typeof prepareBattle>, label: string): Ev | undefined =>
   evs(sim).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === label)
@@ -363,6 +363,62 @@ export default (): Case[] => {
     out.push(t.ok('DOT.UNI.021 Guinaifen A6 +20% applies to her Burn DoT damage',
       without > 0 && withA6 === Math.round(without * 1.2),
       `with=${withA6} without=${without} ratio=${without ? (withA6 / without).toFixed(3) : 'n/a'}`))
+  }
+
+  // Himeko E2 Convergence (+15% DMG vs enemies ≤50% HP) rides on Burn DoT ticks and triggers.
+  {
+    const probeHimekoBurn = (hpFrac: number, viaTrigger: boolean): number => {
+      const sim = setup([{ kitId: 'himeko', eidolon: 2, stats: { ...BASE, atk: 2000 } }])
+      const hm = sim.roster.find(u => u.kitId === 'himeko')!
+      const foe = sim.livingEnemiesOf(hm)[0]!
+      foe.hp = Math.floor(foe.maxHp * hpFrac)
+      sim.applyDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 1000, sourceUnit: hm })
+      const mark = evs(sim).length
+      if (viaTrigger) sim.triggerDot(foe, foe.dots.find(d => d.kind === 'Burn')!, { frac: 1, label: 'Himeko E2 Probe', activator: hm })
+      else sim.takeTurn(foe)
+      const ev = evs(sim).slice(mark).find(e => viaTrigger
+        ? e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Himeko E2 Probe'
+        : e.type === 'DOT_TICK' && e.payload?.kind === 'Burn')
+      return Number(ev?.payload?.amount ?? 0)
+    }
+    const tickHigh = probeHimekoBurn(0.8, false)
+    const tickLow = probeHimekoBurn(0.4, false)
+    out.push(t.ok('DOT.UNI.022 Himeko E2 +15% applies to Burn DoT turn-start ticks at ≤50% HP',
+      tickHigh > 0 && tickLow > tickHigh && Math.abs(tickLow - tickHigh * 1.15) <= 2,
+      `high=${tickHigh} low=${tickLow}`))
+    const trigHigh = probeHimekoBurn(0.8, true)
+    const trigLow = probeHimekoBurn(0.4, true)
+    out.push(t.ok('DOT.UNI.023 Himeko E2 +15% applies to triggered Burn DoT damage at ≤50% HP',
+      trigHigh > 0 && trigLow > trigHigh && Math.abs(trigLow - trigHigh * 1.15) <= 2,
+      `high=${trigHigh} low=${trigLow}`))
+  }
+
+  // Black Swan Arcana turn-start tick splashes 180% ATK Wind DoT onto adjacent enemies
+  // immediately (not a persistent Wind Shear debuff).
+  {
+    const sim = setup([{ kitId: 'blackswan', stats: { ...BASE, atk: 1800 } }], {
+      enemy: { name: 'DoT Foe', count: 3, hp: 5_000_000, spd: 60, level: 80, toughness: 300, weaknesses: ['Fire', 'Lightning', 'Physical', 'Wind', 'Quantum'], atk: 0 },
+    })
+    const bs = sim.roster.find(u => u.kitId === 'blackswan')!
+    const foes = sim.livingEnemiesOf(bs)
+    for (const e of foes) sim.removeDots(e, () => true)
+    const middle = foes[1]!
+    for (const n of [foes[0]!, foes[2]!]) {
+      sim.applyDot(n, { kind: 'Arcana', elem: 'Wind', turns: 5, baseDmg: 400, sourceUnit: bs, stackCount: 5, maxStacks: 50 })
+    }
+    // clear the generator Arcana on adjacent targets? keep them as unrelated DoT for adjacency check
+    sim.applyDot(middle, { kind: 'Arcana', elem: 'Wind', turns: 5, baseDmg: 500, sourceUnit: bs, stackCount: 7, maxStacks: 50 })
+    const mark = evs(sim).length
+    sim.takeTurn(middle)
+    const splashes = evs(sim).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Arcana Splash')
+    const adjIds = new Set([foes[0]!.id, foes[2]!.id])
+    out.push(t.ok('DOT.UNI.024 Arcana turn-start tick splashes Wind DoT damage onto adjacent enemies',
+      splashes.length === 2 && splashes.every(e => adjIds.has(String(e.targetId)) && e.sourceId === bs.id
+        && e.attackType === 'dot' && e.element === 'Wind' && Number(e.payload?.amount ?? 0) > 0),
+      splashes.map(e => `${e.targetId}:${e.payload?.amount}`).join(',')))
+    out.push(t.ok('DOT.UNI.025 Arcana splash is immediate damage, not a Wind Shear debuff',
+      foes.every(e => !e.dots.some(d => d.kind === 'WindShear' && d.sourceUnit?.id === bs.id)),
+      foes.map(e => e.dots.map(d => d.kind).join('+') || '-').join(' | ')))
   }
 
   return out

@@ -341,7 +341,8 @@ const p = this.turnPrologue(u)
         case 'WindShear': base = lvlM; break
         default: base = d.baseDmg || lvlM
       }
-	const dmg = computeDotDamage(attacker, u, { ...d, baseDmg: base * (d.sourceBe !== undefined ? 1 + d.sourceBe : 1) })
+	const dotMult = (attacker.kitId ? this.s.kits.get(attacker.kitId)?.dotDamageMult?.(this.s, attacker, u, dot, this.s.rt(attacker)) : undefined) ?? 1
+	const dmg = computeDotDamage(attacker, u, { ...d, baseDmg: base * (d.sourceBe !== undefined ? 1 + d.sourceBe : 1) }, dotMult)
       const applied = resolveIncoming(this.s, u, {
         kind: 'dot', source: attacker, elem: d.elem, base: dmg, label: `DoT ${d.kind}`,
         // DoT ticks keep DOT_TICK as their only damage event

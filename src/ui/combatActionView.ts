@@ -483,6 +483,24 @@ export function aggregateCombatActions(
     group.push(e)
     orphanDots.set(key, group)
   }
+  // Turn-start DoT ticks fire in the target's turn prologue before its ACTION_START, so they
+  // belong to that unit's turn card, not a separate action attributed to the DoT applier.
+  const groupedIndex = new Map<BattleEvent, number>()
+  groupedEvents.forEach((e, i) => groupedIndex.set(e, i))
+  const orphanDotTarget = new Map<string, string>()
+  for (const [key, group] of orphanDots) {
+    const first = group[0]
+    const idx = groupedIndex.get(group[group.length - 1])
+    if (!first || idx === undefined) continue
+    for (let i = idx + 1; i < groupedEvents.length; i++) {
+      const next = groupedEvents[i]
+      if (next.type !== 'ACTION_START' && next.type !== 'EXTRA_TURN') continue
+      const sameTarget = (!!first.targetId && next.sourceId === first.targetId)
+        || (!next.sourceId && !!first.target && next.source === first.target)
+      if (next.combatActionId && sameTarget) orphanDotTarget.set(key, String(next.combatActionId))
+      break
+    }
+  }
   let techniqueKey: string | undefined
   const techniqueBySource = new Map<string, string>()
   for (const e of groupedEvents) {
@@ -503,14 +521,16 @@ export function aggregateCombatActions(
     const dotKey = !e.combatActionId && !techniqueKey && e.type === 'DOT_TICK'
       ? `dot:${e.targetId ?? e.target ?? 'unknown'}:${e.turn ?? e.time}`
       : undefined
+    const dotBucketKey = dotKey ? orphanDotTarget.get(dotKey) ?? dotKey : undefined
     const attackKey = e.attackId && SHIELD_ATTACK_EVENTS.has(e.type) ? attackOwner.get(String(e.attackId)) : undefined
-    const rawKey = attackKey ?? e.combatActionId ?? orphanHealAction.get(e.eventId) ?? eventTechnique ?? dotKey
+    const rawKey = attackKey ?? e.combatActionId ?? orphanHealAction.get(e.eventId) ?? eventTechnique ?? dotBucketKey
     const key = rawKey === undefined ? undefined : String(rawKey)
     if (!key) continue
-    const bucket = eventsByCombatAction.get(key) ?? []
     if (dotKey) {
       const group = orphanDots.get(dotKey)
       if (!group) continue
+      const bucket = eventsByCombatAction.get(key) ?? []
+      const attached = key !== dotKey
       for (const tick of group) {
         const kind = String(tick.payload.name ?? tick.payload.kind ?? 'DoT')
         const amount = Math.max(0, Number(tick.payload.amount ?? 0) || 0)
@@ -519,13 +539,18 @@ export function aggregateCombatActions(
           type: 'DAMAGE_DEALT',
           attackType: 'dot',
           attackId: `${dotKey}:attack`,
-          combatActionId: dotKey,
+          combatActionId: attached ? key : dotKey,
           payload: { ...tick.payload, amount, label: `DoT ${kind}`, abilityName: 'DoT', dotKind: String(tick.payload.kind ?? tick.payload.name ?? '') },
         })
+        // Keep the original tick object so eventPositions/cycle lookup still resolves it.
+        bucket.push(tick)
       }
-      for (const tick of group) bucket.push({ ...tick, combatActionId: dotKey })
+      eventsByCombatAction.set(key, bucket)
       orphanDots.delete(dotKey)
-    } else if (eventTechnique) {
+      continue
+    }
+    const bucket = eventsByCombatAction.get(key) ?? []
+    if (eventTechnique) {
       const event = SHIELD_ATTACK_EVENTS.has(e.type) && !e.attackId
         ? { ...e, attackId: `${eventTechnique}:attack` }
         : e

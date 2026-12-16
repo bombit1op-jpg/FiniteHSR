@@ -1125,12 +1125,17 @@ function blackSwanDotDamage(sim: SimApi, _attacker: Unit, target: Unit, dot: DoT
   const lv = levelsOf(ctx)
   refreshE1(sim, target, ctx)
   if (dot.kind === 'Arcana' && via === 'tick') {
-    // splash: only adjacent targets take 1 Wind DoT instance (#5)
+    // Arcana turn-start tick splashes one Wind DoT instance (180% ATK, talent_a4) onto each
+    // adjacent enemy. It is immediate DoT damage, not a persistent Wind Shear debuff.
     const list = sim.livingEnemiesOf(bs)
     const ti = list.findIndex(e => e.id === target.id)
+    const splash = {
+      kind: 'WindShear' as const, elem: 'Wind' as const, turns: 1,
+      baseDmg: Math.floor(sim.effAtk(bs) * mult('blackswan', 'talent_a4', lv.talent)),
+      sourceUnit: bs, sourceId: bs.id, defIgnore: 0.2,
+    }
     for (const e of [list[ti - 1], list[ti + 1]].filter((e): e is Unit => !!e && !e.dead)) {
-      if (e.dots.some(d => d.kind === 'WindShear' && (d as DoT).sourceUnit?.kitId === 'blackswan')) continue
-      sim.applyDot(e, { kind: 'WindShear', elem: 'Wind', turns: 1, baseDmg: Math.floor(sim.effAtk(bs) * mult('blackswan', 'talent_a4', lv.talent)), sourceUnit: bs })
+      sim.triggerDot(e, splash, { frac: 1, label: 'Arcana Splash', activator: bs })
     }
     // stacks halve after dealing DMG at the start of the turn — unless Epiphany is up
     const cur = stacksOf(ctx, target)

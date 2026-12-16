@@ -743,6 +743,9 @@ export interface KitDef {
    * 4/5/6-parameter implementations stay valid (extra params are ignored).
    */
   onDoTTick?(sim: SimApi, attacker: Unit, target: Unit, dot: DoT, ctx: KitRuntime, owner: Unit, dmg?: number): void
+  /** Multiplier on DoT damage sourced by this kit's unit (turn-start ticks and triggered DoT
+   *  hits) for target-state-conditional DMG bonuses that must also apply outside hit windows. */
+  dotDamageMult?(sim: SimApi, attacker: Unit, target: Unit, dot: DoT, ctx: KitRuntime): number
   /** Any DoT damage instance on an enemy target: turn-start tick (`via='tick'`) or triggered
    *  detonation/burst (`via='trigger'`). Kits reacting to all DoT damage (Firekiss, Hysilens Zone,
    *  Arcana stacks, Kafka E4) implement this; tick-only hooks fall back when it is absent. */

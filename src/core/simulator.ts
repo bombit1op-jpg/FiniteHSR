@@ -632,7 +632,7 @@ cfg: SimConfig
     const source = this.dotSource(dot, opts.activator ?? this.currentActor ?? target)
     const base: HitOpts = {
       type: 'dot',
-      statValue: dot.baseDmg * (dot.stacks ?? 1),
+      statValue: dot.baseDmg * (dot.stacks ?? 1) * ((source.kitId ? this.kits.get(source.kitId)?.dotDamageMult?.(this, source, target, dot, this.rt(source)) : undefined) ?? 1),
       mult: opts.frac,
       canCrit: false,
       defIgnore: dot.defIgnore,
