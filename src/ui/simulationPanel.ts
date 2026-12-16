@@ -2627,7 +2627,65 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (effectChanges) bodyParts.push(effectChanges)
       card.append(...bodyParts)
 
-      if (allHits.length > 0) {
+      if (action.stages?.length) {
+        const stagesWrap = el('details', 'simActionStages')
+        const stagesSummary = el('summary')
+        stagesSummary.textContent = `Этапы действия: ${action.stages.length}`
+        stagesWrap.append(stagesSummary)
+        stagesWrap.onclick = e => e.stopPropagation()
+        let stagesBuilt = false
+        stagesWrap.addEventListener('toggle', () => {
+          if (!stagesWrap.open || stagesBuilt) return
+          stagesBuilt = true
+          action.stages!.forEach((stage, idx) => {
+            const stageDetails = el('details', 'simActionStage')
+            const stageSummary = el('summary')
+            const stageHits = stage.attacks.flatMap(a => a.hits)
+            const stageDamage = stageHits.reduce((sum, h) => sum + h.damage, 0)
+            const stageSource = stage.sourceName && stage.sourceName !== action.sourceName ? ` · ${stage.sourceName}` : ''
+            stageSummary.textContent = `${idx + 1}. ${stage.label}${stageSource} · ${stageHits.length} попад. · ${stageDamage.toLocaleString()} урона`
+            stageDetails.append(stageSummary)
+            stageDetails.onclick = e => e.stopPropagation()
+            let stageBuilt = false
+            stageDetails.addEventListener('toggle', () => {
+              if (!stageDetails.open || stageBuilt) return
+              stageBuilt = true
+              const stageBody = el('div', 'simActionStageBody')
+              for (const attack of stage.attacks) {
+                if (attack.hits.length === 0) continue
+                const attackBlock = el('div', 'simActionAttack')
+                const attackTitle = el('div', 'simActionAttackTitle')
+                const attackSource = attack.sourceName && attack.sourceName !== action.sourceName ? ` (${attack.sourceName})` : ''
+                attackTitle.textContent = `${attack.abilityName}${attackSource} · ${attack.hits.length} попад. · ${attack.totalDamage.toLocaleString()}${attack.shieldDamage > 0 ? ` · ${floorDisplay(attack.shieldDamage).toLocaleString()} по щиту` : ''}`
+                attackBlock.append(attackTitle)
+                for (const hit of attack.hits) attackBlock.append(createHitEl(hit, sim))
+                stageBody.append(attackBlock)
+              }
+              const stageAsAction: CombatActionRecord = {
+                ...action,
+                attacks: stage.attacks,
+                effects: stage.effects,
+                events: stage.events,
+                totalDamage: stage.totalDamage,
+                shieldDamage: stage.shieldDamage,
+                toughnessDamage: stage.toughnessDamage,
+                spDelta: stage.spDelta,
+              }
+              const stageEffects = createActionEffectChanges(stageAsAction, sim)
+              if (stageEffects) stageBody.append(stageEffects)
+              const stageSupport = renderSupportLog(stageAsAction)
+              if (stageSupport) stageBody.append(stageSupport)
+              const stageEnergy = renderEnergyLog(stageAsAction)
+              if (stageEnergy) stageBody.append(stageEnergy)
+              const stageEvents = renderEventLog(stageAsAction)
+              if (stageEvents) stageBody.append(stageEvents)
+              stageDetails.append(stageBody)
+            })
+            stagesWrap.append(stageDetails)
+          })
+        })
+        card.append(stagesWrap)
+      } else if (allHits.length > 0) {
         const details = el('details', 'simActionHits')
         const hitSummary = el('summary')
         hitSummary.textContent = `${totalDamage.toLocaleString()} урона${totalShieldDamage > 0 ? ` · ${totalShieldDamage.toLocaleString()} по щиту` : ''}`

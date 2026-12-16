@@ -304,6 +304,27 @@ export interface CombatActionRecord {
     triggeredByUnitName?: string
   }
   isOutOfTurn?: boolean
+  /** Internal stages of one composite action (SW999 Enhanced Basic, Netherwing turn,
+   *  Cyrene Ultimate, Aeon Aha Skill, Hyacine + Little Ica, ...). Rendered as expandable
+   *  rows inside the single action card. */
+  stages?: CombatActionStage[]
+}
+
+/** One expandable interval inside a composite action. */
+export interface CombatActionStage {
+  id: string
+  label: string
+  abilityName?: string
+  category?: CombatActionCategory
+  sourceId?: string
+  sourceName?: string
+  attacks: CombatAttackRecord[]
+  totalDamage: number
+  shieldDamage: number
+  toughnessDamage: number
+  spDelta: number
+  effects: CombatEffectSummary
+  events: BattleEvent[]
 }
 
 
@@ -392,6 +413,105 @@ function buildToughnessDamageByTarget(events: BattleEvent[], sim: Simulator, tar
   const ordered = targetOrder.map(id => byTarget.get(id)).filter((t): t is CombatToughnessRecord => !!t)
   const orderedIds = new Set(ordered.map(t => t.targetId))
   return [...ordered, ...[...byTarget.values()].filter(t => !orderedIds.has(t.targetId))]
+}
+
+/** Build one stage record from an already-aggregated child action. */
+function stageFromAction(child: CombatActionRecord): CombatActionStage {
+  return {
+    id: child.combatActionId,
+    label: child.abilityName,
+    abilityName: child.abilityName,
+    category: child.category,
+    sourceId: child.sourceId,
+    sourceName: child.sourceName,
+    attacks: child.attacks,
+    totalDamage: child.totalDamage,
+    shieldDamage: child.shieldDamage,
+    toughnessDamage: child.toughnessDamage,
+    spDelta: child.spDelta,
+    effects: child.effects,
+    events: child.events,
+  }
+}
+
+function stageFromEvents(
+  id: string,
+  label: string,
+  stageEvents: BattleEvent[],
+  sim: Simulator,
+  category: CombatActionCategory,
+  ability: { abilityId?: string; abilityName: string; abilitySlot?: string },
+): CombatActionStage {
+  const attacks = [...groupEventsByAttack(stageEvents)]
+    .map(([attackId, evs]) => buildAttackRecord(evs, attackId, sim, category, { ...ability, abilityName: label }))
+    .filter((a): a is CombatAttackRecord => a !== null && (a.hits.length > 0 || a.totalDamage > 0 || a.shieldDamage > 0))
+  const effects = buildEffectsSummary(stageEvents, sim)
+  const targetIds = [...new Set(attacks.flatMap(a => a.targetIds))]
+  const tByTarget = buildToughnessDamageByTarget(stageEvents, sim, targetIds)
+  return {
+    id,
+    label,
+    abilityName: label,
+    category,
+    sourceId: stageEvents.find(e => e.sourceId)?.sourceId,
+    sourceName: stageEvents.find(e => e.source)?.source ?? undefined,
+    attacks,
+    totalDamage: attacks.reduce((sum, a) => sum + a.totalDamage, 0),
+    shieldDamage: stageEvents.reduce((sum, e) => sum + (e.type === 'SHIELD_ABSORBED' ? Number(e.payload.amount ?? 0) : 0), 0),
+    toughnessDamage: tByTarget.reduce((sum, t) => sum + t.damage, 0),
+    spDelta: effects.spChanges.reduce((sum, change) => sum + change.delta, 0),
+    effects,
+    events: stageEvents,
+  }
+}
+
+/** Silver Wolf LV.999 "Bonus Stage: aWolf Instant": one Enhanced Basic contains
+ *  3 bounce sets interleaved with 3 Top Loot Boxes and a Final Hit. Split the single
+ *  action's events into those 7 contiguous stages. */
+function sw999EnhancedStages(
+  action: CombatActionRecord,
+  actionEvents: BattleEvent[],
+  sim: Simulator,
+  baseCategory: CombatActionCategory,
+  ability: { abilityId?: string; abilityName: string; abilitySlot?: string },
+): CombatActionStage[] | undefined {
+  const phaseOf = (e: BattleEvent): { key: string; label: string } | undefined => {
+    if (e.type !== 'HIT_START' && e.type !== 'DAMAGE_DEALT') return undefined
+    const label = typeof e.payload.label === 'string' ? e.payload.label : ''
+    if (label.startsWith('Bonus Stage: aWolf Instant')) return { key: 'bounce', label: 'Bonus Stage: aWolf Instant' }
+    if (label === 'Top Loot Box') return { key: 'box', label: 'Top Loot Box' }
+    if (label === 'aWolf Instant: Final Hit') return { key: 'final', label: 'aWolf Instant: Final Hit' }
+    return undefined
+  }
+  type Bucket = { key: string; label: string; events: BattleEvent[] }
+  const buckets: Bucket[] = []
+  let pending: BattleEvent[] = []
+  for (const e of actionEvents) {
+    const phase = phaseOf(e)
+    if (!phase) {
+      if (buckets.length) buckets[buckets.length - 1]!.events.push(e)
+      else pending.push(e)
+      continue
+    }
+    let cur = buckets[buckets.length - 1]
+    if (!cur || cur.key !== phase.key) {
+      cur = { key: phase.key, label: phase.label, events: pending }
+      pending = []
+      buckets.push(cur)
+    }
+    cur.events.push(e)
+  }
+  if (buckets.length < 2) return undefined
+  // Prelude events (if any) followed no phase — attach to the first stage so nothing is lost.
+  if (pending.length && buckets.length) buckets[0]!.events.unshift(...pending)
+  return buckets.map((b, i) => stageFromEvents(
+    `${action.combatActionId}:stage:${i + 1}`,
+    b.label,
+    b.events,
+    sim,
+    baseCategory,
+    ability,
+  ))
 }
 
 /**
@@ -828,18 +948,18 @@ export function aggregateCombatActions(
     })
   }
 
-  // A memosprite's immediate extra action belongs to the owner's Ultimate turn (Cyrene ->
-  // Demiurge "Lo, Hope Takes Flight!"). Keep the hits/sources but show one card, not two
-  // actions at the same AV.
-  const byActionId = new Map(actions.map(a => [a.combatActionId, a]))
+  // Composite actions: fold sub-actions into ONE parent card as expandable stages. Only the
+  // named composites are folded (Netherwing chain, Cyrene Ultimate's inner ultimates/Demiurge,
+  // Aeon Aha's effect+follow-up Skill, Hyacine + immediate Little Ica action); unrelated
+  // parent-linked cards (e.g. Elation Skill) stay separate.
   const absorbed = new Set<string>()
-  for (const child of actions) {
-    if (child.category !== 'extraTurn' || !child.parentActionId) continue
-    const parent = byActionId.get(child.parentActionId)
-    if (!parent || parent.category !== 'ultimate') continue
-    const source = child.sourceId ? sim.roster.find(u => u.id === child.sourceId) : undefined
-    if (!source || source.kind !== 'summon') continue
-    if (Math.abs(parent.av - child.av) > 0.01) continue
+  const eventRange = (a: CombatActionRecord): [number, number] => {
+    const ps = a.events.map(e => eventPositions.get(e)).filter((p): p is number => p !== undefined)
+    return ps.length ? [Math.min(...ps), Math.max(...ps)] : [-1, -1]
+  }
+  const mergeChildIntoParent = (parent: CombatActionRecord, child: CombatActionRecord, stage: CombatActionStage): void => {
+    parent.stages ??= []
+    parent.stages.push(stage)
     parent.attacks.push(...child.attacks)
     parent.targetIds = [...new Set([...parent.targetIds, ...child.targetIds])]
     parent.targetNames = [...new Set([...parent.targetNames, ...child.targetNames])]
@@ -854,8 +974,99 @@ export function aggregateCombatActions(
       if (Array.isArray(dst) && Array.isArray(src)) dst.push(...src)
     }
     parent.events.push(...child.events)
+    if (child.sourceIds?.length) parent.sourceIds = [...new Set([...(parent.sourceIds ?? []), ...child.sourceIds])]
+    if (child.sourceNames?.length) parent.sourceNames = [...new Set([...(parent.sourceNames ?? []), ...child.sourceNames])]
     parent.tags = [...new Set([...parent.tags, ...child.tags])].filter(tag => tag !== 'extraTurn')
     absorbed.add(child.combatActionId)
+  }
+  const sourceKindOf = (a: CombatActionRecord): string | undefined => {
+    if (!a.sourceId) return undefined
+    return sim.roster.find(u => u.id === a.sourceId)?.kind
+  }
+  for (const parent of actions) {
+    if (absorbed.has(parent.combatActionId)) continue
+    if (parent.category === 'death' || parent.category === 'state' || parent.season) continue
+    const parentUnit = parent.sourceId ? sim.roster.find(u => u.id === parent.sourceId) : undefined
+    const isCyreneUlt = parent.category === 'ultimate' && parentUnit?.kitId === 'cyrene'
+    // Netherwing disappears from the roster by the time its Wings card is aggregated,
+    // so identify its chain by the action source identity, not the live unit kind.
+    const isNetherwingParent = parent.sourceName.startsWith('Netherwing') ||
+      String(parent.sourceId ?? '').startsWith('nw_')
+    const [pMin, pMax] = eventRange(parent)
+    const candidates = actions
+      .filter(child => {
+        if (child === parent || absorbed.has(child.combatActionId)) return false
+        if (child.category === 'state' || child.category === 'death' || child.season) return false
+        if (isNetherwingParent && (child.parentActionId === parent.combatActionId || child.sourceId === parent.sourceId)) return true
+        if (child.parentActionId === parent.combatActionId) {
+          if (isCyreneUlt) return true
+          // Memosprite / summon child (Little Ica after Hyacine, Netherwing presses & Wings).
+          if (sourceKindOf(child) === 'summon') return true
+          // Aeon Aha Skill: the effect card and its Follow-Up ATK share actor + ability name.
+          if (parent.category === 'effect' && child.category === 'bonusAttack' &&
+              child.sourceId && child.sourceId === parent.sourceId && child.abilityName === parent.abilityName) return true
+          // Existing rule: a summon's immediate extra action inside an Ultimate at the same AV.
+          if (child.category === 'extraTurn' && sourceKindOf(child) === 'summon' && parent.category === 'ultimate' && Math.abs(parent.av - child.av) <= 0.01) return true
+          return false
+        }
+        if (isCyreneUlt) {
+          // Nested actions inside the Ultimate window (Demiurge extra action, ally Ultimates).
+          const [cMin, cMax] = eventRange(child)
+          return pMin >= 0 && cMin > pMin && cMax < pMax &&
+            ['ultimate', 'extraTurn', 'attack', 'bonusAttack', 'effect', 'coupDeMain'].includes(child.category)
+        }
+        return false
+      })
+      .sort((a, b) => eventRange(a)[0] - eventRange(b)[0])
+    // The parent's own events (first Breath press, Skill buff, Hyacine cast, ...) form stage 1;
+    // captured before child aggregates are merged into `parent`.
+    let ownStage: CombatActionStage | undefined
+    if (candidates.length) {
+      const ownEvents = [...parent.events]
+      const ownAttackSource = parent.attacks[0]?.sourceName
+      const ownDamageLabel = ownEvents.find(e =>
+        (e.type === 'DAMAGE_DEALT' || e.type === 'HIT_START') &&
+        typeof e.payload.label === 'string' && !!e.payload.label)?.payload.label
+      const ownLabel = ownAttackSource && ownAttackSource !== parent.sourceName && typeof ownDamageLabel === 'string'
+        ? ownDamageLabel
+        : parent.abilityName
+      const meaningful = parent.attacks.length > 0 || hasMeaningfulContent(ownEvents) ||
+        ownEvents.some(e => e.type === 'NOTE' || e.type === 'SUMMON_CREATED' || e.type === 'EXTRA_TURN')
+      if (meaningful) {
+        const built = stageFromEvents(
+          `${parent.combatActionId}:own`,
+          ownLabel,
+          ownEvents,
+          sim,
+          parent.category,
+          { abilityId: parent.abilityId, abilityName: ownLabel, abilitySlot: parent.abilitySlot },
+        )
+        ownStage = { ...built, sourceId: parent.sourceId, sourceName: parent.sourceName }
+      }
+    }
+    for (const child of candidates) {
+      if (absorbed.has(child.combatActionId)) continue
+      mergeChildIntoParent(parent, child, stageFromAction(child))
+    }
+    if (parent.stages?.length) {
+      if (ownStage) parent.stages.unshift(ownStage)
+      // Prefer the most informative ability name over a generic slot name.
+      if (isCyreneUlt) parent.abilityName = parent.abilityName || 'Verse ◦ Vow ∞'
+    }
+  }
+  for (const action of actions) {
+    if (absorbed.has(action.combatActionId)) continue
+    const actionUnit = action.sourceId ? sim.roster.find(u => u.id === action.sourceId) : undefined
+    if (actionUnit?.kitId !== 'silver_wolf_lv999') continue
+    const hasEnhanced = action.events.some(e =>
+      (e.type === 'HIT_START' || e.type === 'DAMAGE_DEALT') &&
+      typeof e.payload.label === 'string' && e.payload.label.startsWith('Bonus Stage: aWolf Instant'))
+    if (!hasEnhanced) continue
+    const stages = sw999EnhancedStages(action, action.events, sim, action.category,
+      { abilityId: action.abilityId, abilityName: action.abilityName, abilitySlot: action.abilitySlot })
+    if (!stages?.length) continue
+    action.stages = stages
+    action.abilityName = stages[0]!.label
   }
   const visibleActions = actions.filter(a => !absorbed.has(a.combatActionId))
 

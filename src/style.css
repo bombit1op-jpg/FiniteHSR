@@ -1740,6 +1740,35 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 }
 .simActionAttack .simInspectorHit { padding: 8px; }
 
+.simActionStages {
+  margin-top: 8px;
+  border-top: 1px solid #2a4a35;
+  padding-top: 6px;
+}
+.simActionStages > summary {
+  cursor: pointer;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #7fb3ff;
+  list-style-position: inside;
+}
+.simActionStage {
+  margin: 6px 0 0 8px;
+  padding: 4px 8px;
+  border-left: 2px solid #2a4a35;
+  background: rgba(12, 20, 16, 0.45);
+  border-radius: 4px;
+}
+.simActionStage > summary {
+  cursor: pointer;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #d7e3f4;
+  list-style-position: inside;
+}
+.simActionStageBody { padding-top: 4px; }
+.simActionStageBody .simActionAttack { margin-top: 6px; }
+
 /* Inspector */
 .simLogInspector {
   background: #0c1410;
