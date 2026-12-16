@@ -62,6 +62,24 @@ export default (): Case[] => {
     (nwAct?.stages ?? []).map(s => s.attacks.reduce((n, a) => n + a.hits.length, 0)).join(',') === '20,20,20,20,6' &&
     !nwActs.some(a => a.parentActionId && a.sourceName.startsWith('Netherwing: Pollux'))
 
+  // E2 Castorice: 2 extra Ardent Will presses -> 6 Breath stages + Wings = 7 stages.
+  const cas2 = prepareBattle({
+    team: [{ kitId: 'castorice', stats: { hp: 60000, atk: 1500, def: 1200, spd: 130, critRate: 0 }, traces: false, skillPriority: 0, eidolon: 2 }],
+    enemy: mob({ hp: 20_000_000, count: 2, toughness: 1000, weaknesses: ['Quantum', 'Ice'] }),
+    cycles: 2, seed: 7, log: { debug: 7, captureUiHistory: true, snapshotOn: ['ACTION_START', 'ACTION_END'] },
+  })
+  cas2.initBattle()
+  const cast2 = cas2.roster.find(u => u.kitId === 'castorice')!
+  ;(cas2.rt(cast2) as { newbud?: number }).newbud = 34000
+  cas2.kits.get('castorice')!.perform!(cas2, cast2, { kind: 'ult' } as never, cas2.rt(cast2))
+  cas2.takeTurn(cas2.find(`nw_${cast2.id}`)!)
+  const nw2 = aggregateCombatActions(cas2.logger.events, cas2, collectSnapshots(cas2.logger))
+    .find(a => a.sourceName.startsWith('Netherwing') && a.stages?.length)
+  const nw2Stages = nw2?.stages ?? []
+  const nw2Ok = nw2Stages.length === 7 &&
+    nw2Stages.filter(s => s.label === 'Breath Scorches').length === 6 &&
+    nw2Stages[nw2Stages.length - 1]?.label === 'Wings Sweep the Ruins'
+
   // --- Cyrene Ultimate --------------------------------------------------------------------
   const cy = runBattle({
     team: ['cyrene', 'anaxa', 'cerydra', 'danhengperman'].map(kitId => ({ kitId, energyStartFrac: 1 })),
@@ -69,17 +87,17 @@ export default (): Case[] => {
     cycles: 1, seed: 7, log: { debug: 5, captureUiHistory: true, snapshotOn: ['ACTION_START', 'ACTION_END'] },
   })
   const cyActs = aggregateCombatActions(cy.logger.events, cy, collectSnapshots(cy.logger))
-  const cyUlt = cyActs.find(a => a.sourceName === 'Cyrene' && a.abilityName.includes('Verse') && a.stages?.length && (a.stages ?? []).some(s => s.sourceName === 'Anaxa'))
+  const cyUlt = cyActs.find(a => a.sourceName === 'Cyrene' && a.abilityName.includes('Verse') && a.stages?.length && (a.stages ?? []).some(s => s.sourceName === 'Demiurge'))
   const cyStageNames = (cyUlt?.stages ?? []).map(s => `${s.sourceName}:${s.label}`)
+  const cyAllyUlts = cyActs.filter(a => a.category === 'ultimate' && a.parentActionId === cyUlt?.combatActionId &&
+    (a.sourceName === 'Anaxa' || a.sourceName === 'Cerydra' || a.sourceName === 'Dan Heng • Permansor Terrae'))
   const cyOk = !!cyUlt &&
     cyStageNames.join('|') === [
       'Cyrene:Verse ◦ Vow ∞',
       'Demiurge:This Ode: Ode to Law',
-      'Anaxa:Sprouting Life Sculpts Earth',
-      'Cerydra:Scholar\'s Mate',
-      'Dan Heng • Permansor Terrae:A Dragon\'s Zenith Knows No Rue',
     ].join('|') &&
-    !cyActs.some(a => a.parentActionId === cyUlt.combatActionId)
+    cyAllyUlts.length === 3 &&
+    !(cyUlt?.stages ?? []).some(s => s.sourceName === 'Anaxa' || s.sourceName === 'Cerydra')
 
   // --- Aeon ★ Aha Skill -------------------------------------------------------------------
   const aha = runBattle({
@@ -105,11 +123,40 @@ export default (): Case[] => {
   const hyOk = !!hyUlt && !!hyIcaStage && hyIcaStage.label === 'Rainclouds, Time to Go!' &&
     !hyActs.some(a => a.sourceName === 'Little Ica' && a.parentActionId)
 
+  // Hyacine uses a Basic ATK and Little Ica follows with Rainclouds: still TWO attacks,
+  // shown as two stages inside the Hyacine action card.
+  const hyBasicSim = prepareBattle({
+    team: [
+      { kitId: 'hyacine', stats: { hp: 60000, atk: 1500, def: 1200, spd: 130, critRate: 0 }, traces: false, skillPriority: 0, energyStartFrac: 1 },
+      { kitId: 'gepard', stats: { hp: 60000, atk: 1500, def: 1200, spd: 100 }, traces: false },
+    ],
+    enemy: mob({ hp: 20_000_000, count: 2, toughness: 300, weaknesses: ['Wind', 'Ice'] }),
+    cycles: 2, seed: 7, log: { debug: 7, captureUiHistory: true, snapshotOn: ['ACTION_START', 'ACTION_END'] },
+  })
+  hyBasicSim.initBattle()
+  const hyUnit = hyBasicSim.roster.find(u => u.kitId === 'hyacine')!
+  hyBasicSim.takeTurn(hyUnit) // Ult: After Rain + Little Ica + heal tally
+  hyBasicSim.takeTurn(hyUnit) // Basic + immediate Little Ica Rainclouds
+  const hyBasicActs = aggregateCombatActions(hyBasicSim.logger.events, hyBasicSim, collectSnapshots(hyBasicSim.logger))
+  const hyBasicCard = hyBasicActs.find(a => a.sourceName === 'Hyacine' && a.category === 'attack' && a.stages?.length)
+  const hyBasicStages = hyBasicCard?.stages ?? []
+  const hyBasicOk = !!hyBasicCard &&
+    hyBasicCard.attacks.length === 2 &&
+    hyBasicStages.length === 2 &&
+    hyBasicStages[0]?.sourceName === 'Hyacine' &&
+    hyBasicStages[1]?.sourceName === 'Little Ica' &&
+    (hyBasicStages[0]?.attacks.reduce((n, a) => n + a.hits.length, 0) ?? 0) > 0 &&
+    (hyBasicStages[1]?.attacks.reduce((n, a) => n + a.hits.length, 0) ?? 0) > 0 &&
+    hyBasicStages[1]?.label === 'Rainclouds, Time to Go!'
+
   return [
     raw('SW999 Enhanced Basic is one action with 7 stages (bounces/box/final)', swOk, stageSummary(swAct)),
     raw('Netherwing turn folds 4 Breath presses + Wings Sweep into 5 stages', nwOk, nwParents.map(stageSummary).join(' || ')),
-    raw('Cyrene Ultimate folds Demiurge + ally Ultimates into ordered stages', cyOk, cyStageNames.join(' | ')),
+    raw('Netherwing E2 (2 extra Ardent Will presses) yields 6 Breath stages + Wings', nw2Ok, nw2Stages.map(s => s.label).join(' | ')),
+    raw('Cyrene Ultimate folds only own cast + Demiurge Ode; ally Ultimates stay separate', cyOk, `${cyStageNames.join(' | ')} || allyUlts=${cyAllyUlts.length}`),
     raw('Aeon Aha Skill combines effect + Follow-Up ATK into 2 stages', ahaOk, em.map(stageSummary).join(' || ')),
     raw('Hyacine folds immediate Little Ica action into her card', hyOk, hyUlt ? stageSummary(hyUlt) : 'missing'),
+    raw('Hyacine Basic + Little Ica remain 2 separate attacks inside 2 stages', hyBasicOk,
+      hyBasicCard ? `attacks=${hyBasicCard.attacks.length} stages=${stageSummary(hyBasicCard)}` : 'missing'),
   ]
 }

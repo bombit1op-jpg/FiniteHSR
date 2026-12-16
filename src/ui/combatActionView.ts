@@ -992,14 +992,25 @@ export function aggregateCombatActions(
     // so identify its chain by the action source identity, not the live unit kind.
     const isNetherwingParent = parent.sourceName.startsWith('Netherwing') ||
       String(parent.sourceId ?? '').startsWith('nw_')
+    // Cyrene Ultimate: only Cyrene's own cast and the subsequent Demiurge Ode applications
+    // (any Ode — Law / Reason / ... — and Demiurge's own Ode attack). Ally Ultimates are not
+    // folded into the Cyrene card; they remain separate actions.
+    const isDemiurgeOde = (child: CombatActionRecord): boolean =>
+      child.sourceName === 'Demiurge' || child.abilityName.startsWith('This Ode') ||
+      child.abilityName === 'Lo, Hope Takes Flight!'
     const [pMin, pMax] = eventRange(parent)
     const candidates = actions
       .filter(child => {
         if (child === parent || absorbed.has(child.combatActionId)) return false
         if (child.category === 'state' || child.category === 'death' || child.season) return false
         if (isNetherwingParent && (child.parentActionId === parent.combatActionId || child.sourceId === parent.sourceId)) return true
+        if (isCyreneUlt) {
+          if (!isDemiurgeOde(child)) return false
+          if (child.parentActionId === parent.combatActionId) return true
+          const [cMin, cMax] = eventRange(child)
+          return pMin >= 0 && cMin > pMin && cMax < pMax
+        }
         if (child.parentActionId === parent.combatActionId) {
-          if (isCyreneUlt) return true
           // Memosprite / summon child (Little Ica after Hyacine, Netherwing presses & Wings).
           if (sourceKindOf(child) === 'summon') return true
           // Aeon Aha Skill: the effect card and its Follow-Up ATK share actor + ability name.
@@ -1008,12 +1019,6 @@ export function aggregateCombatActions(
           // Existing rule: a summon's immediate extra action inside an Ultimate at the same AV.
           if (child.category === 'extraTurn' && sourceKindOf(child) === 'summon' && parent.category === 'ultimate' && Math.abs(parent.av - child.av) <= 0.01) return true
           return false
-        }
-        if (isCyreneUlt) {
-          // Nested actions inside the Ultimate window (Demiurge extra action, ally Ultimates).
-          const [cMin, cMax] = eventRange(child)
-          return pMin >= 0 && cMin > pMin && cMax < pMax &&
-            ['ultimate', 'extraTurn', 'attack', 'bonusAttack', 'effect', 'coupDeMain'].includes(child.category)
         }
         return false
       })

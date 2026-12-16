@@ -17,12 +17,14 @@ export default () => {
   })
   const actions = aggregateCombatActions(sim.logger.events, sim, collectSnapshots(sim.logger))
   const ults = actions.filter(a => a.sourceName === 'Cyrene' && a.abilityName.includes('Verse'))
-  const ult = ults.find(a => a.totalDamage > 0 || a.attacks.length > 0) ?? ults[0]
+  const ult = ults.find(a => a.stages?.length) ?? ults[0]
   const separate = actions.find(a => a.sourceName === 'Demiurge' && !!a.parentActionId)
-  const demiHitCount = ult?.attacks.filter(a => a.sourceName === 'Demiurge' || /Lo, Hope/i.test(a.abilityName)).flatMap(a => a.hits).length ?? 0
+  const demiStages = (ult?.stages ?? []).filter(s => s.sourceName === 'Demiurge' || /This Ode|Lo, Hope Takes Flight/.test(s.label))
+  const allyUltsSeparate = actions.filter(a => a.category === 'ultimate' && a.parentActionId === ult?.combatActionId && a.sourceName !== 'Cyrene' && a.sourceName !== 'Demiurge')
   return [
-    raw('Cyrene ult absorbs the Demiurge extra action', !!ult && !separate, `ult=${!!ult} separate=${!!separate}`),
-    raw('Cyrene ult keeps Demiurge damage/hits', demiHitCount > 0 || (ult?.totalDamage ?? 0) > 0, `hits=${demiHitCount} dmg=${ult?.totalDamage ?? 0}`),
+    raw('Cyrene ult absorbs every Demiurge Ode application as stages', !!ult && !separate && demiStages.length > 0, `ult=${!!ult} separate=${!!separate} stages=${demiStages.length}`),
+    raw('Cyrene ult keeps its own cast stage', (ult?.stages ?? []).some(s => s.sourceName === 'Cyrene'), (ult?.stages ?? []).map(s => s.sourceName).join(',')),
+    raw('Ally Ultimates stay separate (not folded into the Cyrene card)', allyUltsSeparate.length > 0 && !(ult?.stages ?? []).some(s => s.sourceName === 'Anaxa' || s.sourceName === 'Cerydra'), `separate=${allyUltsSeparate.length}`),
     raw('Cyrene ult is not tagged as an extra turn', !!ult && !ult.tags.includes('extraTurn'), ult?.tags.join(',') ?? 'missing'),
   ]
 }
