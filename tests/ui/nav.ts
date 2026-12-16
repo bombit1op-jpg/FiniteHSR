@@ -29,8 +29,9 @@ export default () => {
   }
 
   const rail = boot()
-  const railIds = [...rail.querySelectorAll('.nav-btn')].map(b => (b as HTMLElement).dataset.route)
+  const railIds = [...rail.querySelectorAll('.nav-btn[data-route]')].map(b => (b as HTMLElement).dataset.route)
   const headers = [...rail.querySelectorAll<HTMLButtonElement>('.nav-group')]
+  const relicsBtn = rail.querySelector<HTMLButtonElement>('.nav-btn[data-placeholder="relics"]')
 
   const expectedRoutes = ['team', 'simulation', 'encounter']
   const onlyTeam = JSON.stringify(railIds.sort()) === JSON.stringify(expectedRoutes.sort())
@@ -74,5 +75,10 @@ export default () => {
     raw('header has an always-visible Обновить button disabled until a new commit is available',
       updateVisibleDisabled && updateDisabledWithTooltip && updateEnabled,
       `initial=${updateVisibleDisabled} tooltip=${updateDisabledWithTooltip} enabled=${updateEnabled} title=${updateBtn?.title ?? ''}`),
+    raw('party section has a non-functional Реликвии button',
+      !!relicsBtn && relicsBtn.textContent === 'Реликвии'
+      && relicsBtn.closest('#nav-group-party') !== null
+      && relicsBtn.dataset.route === undefined,
+      `found=${!!relicsBtn} text=${relicsBtn?.textContent ?? ''} route=${relicsBtn?.dataset.route ?? 'none'}`),
   ]
 }

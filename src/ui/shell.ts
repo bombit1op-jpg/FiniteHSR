@@ -280,6 +280,16 @@ export function initShell(): void {
     b.onclick = () => navigate(r.id)
     ;(body ?? rail).append(b)
   }
+  const partyBody = document.getElementById('nav-group-party')
+  if (partyBody) {
+    const placeholder = document.createElement('button')
+    placeholder.type = 'button'
+    placeholder.className = 'nav-btn'
+    placeholder.dataset.placeholder = 'relics'
+    placeholder.textContent = 'Реликвии'
+    placeholder.title = 'В разработке'
+    partyBody.append(placeholder)
+  }
   syncGroupStates()
   renderVersionBar()
   document.querySelectorAll<HTMLElement>('[data-go]').forEach(b => { b.onclick = () => navigate(b.dataset.go as string) })
