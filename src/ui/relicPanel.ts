@@ -31,7 +31,7 @@ const SLOT_BTN_LABELS: Record<RelicSlot, string> = {
 }
 const MAIN_BTN_ORDER: RelicSlot[] = ['head', 'hands', 'body', 'feet', 'sphere', 'rope']
 const MAX_PIECE_USEFUL_ROLLS = RELIC_MAX_USEFUL_ROLLS_PER_PIECE
-const MAX_SET_USEFUL_ROLLS = RELIC_SLOTS.length * RELIC_MAX_USEFUL_ROLLS_PER_PIECE
+const MAX_SET_USEFUL_ROLLS = 50
 
 const clampRolls = (value: unknown, max: number): number => {
   const n = Math.floor(Number(value))

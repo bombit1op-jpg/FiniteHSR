@@ -412,7 +412,7 @@ export default async () => {
         `relic=${relic.count}/${relic.noNone}/${relic.clean} planar=${planar.count}/${planar.noNone}/${planar.clean}`))
     }
     cases.push(raw('generator splits set/piece roll inputs with per-piece cap 5',
-      genSetRolls.max === '30' && genRolls.max === '5' && genSetRolls.value === '2' && genRolls.value === '2',
+      genSetRolls.max === '50' && genRolls.max === '5' && genSetRolls.value === '2' && genRolls.value === '2',
       `setMax=${genSetRolls.max} pieceMax=${genRolls.max}`))
     genRolls.value = '9'
     genRolls.onchange?.(new Event('change') as never)
