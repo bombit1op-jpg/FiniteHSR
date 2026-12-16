@@ -151,9 +151,11 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   const importBtn = el('button', 'relicBtn relicImportBtn') as HTMLButtonElement
   importBtn.type = 'button'
   importBtn.textContent = 'Импортировать'
-  const importStatus = el('div', 'relicStatus')
+  const importControls = el('div', 'relicImportControls')
+  importControls.append(uidInput, importBtn)
+  const importStatus = el('div', 'relicStatus relicImportStatus')
   importStatus.setAttribute('role', 'status')
-  importRow.append(uidInput, importBtn, importStatus)
+  importRow.append(importControls, importStatus)
   importCard.append(importTitle, importRow)
 
   // ---------------------------------------------------------------- generator section

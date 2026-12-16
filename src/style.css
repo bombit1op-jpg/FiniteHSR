@@ -2286,7 +2286,12 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   align-items: center; text-align: center; gap: 14px; padding: 10px 0 14px;
 }
 .relicImportSection .relicSectionTitle { font-size: 1.05rem; }
-.relicImportRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; width: 100%; }
+.relicImportRow { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.relicImportControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; }
+.relicImportSection .relicImportStatus {
+  width: 100%; max-width: 560px; min-height: 1.25em; line-height: 1.25; text-align: left;
+  font-weight: 700; white-space: normal;
+}
 .relicUidInput { width: 190px; padding: 6px 8px; background: #0d1117; color: #cdd6e2; border: 1px solid #2a3342; border-radius: 6px; }
 .relicImportSection .relicUidInput { width: 280px; padding: 10px 14px; font-size: 0.95rem; border-radius: 8px; }
 .relicBtn { padding: 6px 12px; background: #1a2230; color: #e6ebf2; border: 1px solid #3a4a63; border-radius: 6px; cursor: pointer; }

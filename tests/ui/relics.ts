@@ -205,6 +205,18 @@ export default async () => {
     const host2 = doc.createElement('div')
     doc.body.append(host2)
     const rHandle = initRelicsPanel(host2, pStore)
+    {
+      const importRow = host2.querySelector<HTMLElement>('.relicImportRow')!
+      const controls = importRow.querySelector<HTMLElement>('.relicImportControls')!
+      const status = importRow.querySelector<HTMLElement>('.relicImportStatus')!
+      cases.push(raw('import status sits below the UID input row with reserved space',
+        controls.querySelector('.relicUidInput') !== null
+        && controls.querySelector('.relicImportBtn') !== null
+        && status !== null && status.parentElement === importRow
+        && controls.nextElementSibling === status
+        && status.textContent === '',
+        `controls=${!!controls} status=${!!status}`))
+    }
     const itemCards = [...host2.querySelectorAll<HTMLElement>('.relicItemCard')]
     cases.push(raw('relics panel lists inventory relic cards with editable editors', itemCards.length >= 2
       && itemCards.some(c => !c.classList.contains('locked') && c.querySelector('.subEditInp') !== null),
