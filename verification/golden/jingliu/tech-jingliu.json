@@ -11,8 +11,8 @@
   "BATTLE_START|-|-|-|- [1,1,7]",
   "TECHNIQUE_APPLIED|Jingliu|-|-|-",
   "ENERGY_GAIN|Jingliu|Jingliu|-|- [0,140,15,85]",
-  "DOT_APPLIED|-|Ice Edge|-|- [1,1,1263]",
-  "CONTROL_APPLIED|-|Ice Edge|-|- [1,1]",
+  "DOT_APPLIED|Jingliu|Ice Edge|-|- [1,1,1263]",
+  "CONTROL_APPLIED|Jingliu|Ice Edge|-|- [1,1]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,0]"
  ]

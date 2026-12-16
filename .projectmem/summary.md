@@ -1,6 +1,6 @@
 # projectmem - FiniteHSR
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_
 
 ## Project purpose
 A deterministic, inspectable and verifiable combat simulator for **Honkai: Star Rail**.
@@ -32,7 +32,6 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Refactor: refactor(core): unify remaining cross-character mechanics [src/core/aiProfiles.ts]
 
 ## Notes
-- New feature: feat(robin-summeretto): Fever trigger action, CC immunity, off-order state, Back to the Black [src/core/battle/TurnManager.ts]
 - New feature: feat(kits): add Ellen and Astra Yao [hsr-data/fetch.py]
 - New feature: feat(kits): add Aeon ★ Aha [hsr-data/fetch.py]
 - New feature: feat: rebuild MoC enemy archive and extend encounter UI [index.html]
@@ -42,13 +41,14 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - New feature: feat(ui): remember the encounter and the last log; fix card header wrapping [src/style.css]
 - New feature: feat(moc): run the Memory Turbulence season, separate waves/cycles in the journal [src/core/battle.ts]
 - New feature: feat(engine): unified ability action context and post-ability hook [src/core/battle/EventBus.ts]
+- Merge: fix: restore green suite after unification
 
 ## Key files
 - `src/ui/simulationPanel.ts`
 - `src/core/simulator.ts`
+- `src/core/battle/TurnManager.ts`
 - `src/core/kits/remembrance.ts`
 - `src/core/kits/destruction.ts`
-- `src/core/battle/TurnManager.ts`
 - `src/ui/combatActionView.ts`
 - `hsr-data/fetch.py`
 - `src/core/kit.ts`
@@ -58,10 +58,10 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `tests/regression/castorice.ts`
 - `src/core/kits/nihility.ts`
 - `characters.json`
-- `verification/golden/castorice/e2.json`
-- `verification/golden/castorice/e1.json`
-- `verification/golden/castorice/e0.json`
 - `verification/golden/castorice/e3.json`
+- `verification/golden/castorice/e0.json`
+- `verification/golden/castorice/e1.json`
+- `verification/golden/castorice/e2.json`
 - `src/core/progression.ts`
 - `public/icons/_manifest.json`
 

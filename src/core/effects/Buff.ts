@@ -63,29 +63,65 @@ export interface DotApplySpec {
   turns: number
   baseDmg: number
   sourceUnit?: Unit
+  sourceId?: string
   stacks?: number
+  /** display/status stack count when it is not the damage multiplier (Arcana). */
+  stackCount?: number
+  /** display cap for stackCount (Arcana 50 / E6 80). */
+  maxStacks?: number
   sourceBe?: number
   noDmgBoost?: boolean
   defIgnore?: number
+  /** optional internal marker for a special application (e.g. Jingliu technique Freeze). */
+  tag?: string
   baseMode?: 'max' | 'replace' | 'keep'
   turnsMode?: 'max' | 'replace' | 'keep'
   stackAdd?: number
   stackCap?: number
+  /** keep the current applier/source metadata on refresh (break reapplications). */
+  preserveSource?: boolean
+  provenance?: BuffProvenance
 }
 
 export interface DoT {
   kind: 'Bleed' | 'Burn' | 'Freeze' | 'Shock' | 'WindShear' | 'Entanglement' | 'Imprisonment' | 'Arcana'
   elem: Elem
-  /** pre-multiplier "Base DMG" per wiki formula */
+  /** pre-multiplier "Base DMG" per stack */
   baseDmg: number
   turns: number
   stacks?: number
+  /** actual status stack count for UI/events when `stacks` is not the damage multiplier (Arcana) */
+  stackCount?: number
+  maxStacks?: number
   sourceBe?: number
   sourceId?: string
   /** the unit that applied this DoT (kits read it back to own their own ticks) */
   sourceUnit?: Unit
   /** the DoT's own defense ignore (Black Swan Arcana 20%) — applies only to this DoT */
   defIgnore?: number
+  /** optional internal marker for a special application (e.g. Jingliu technique Freeze) */
+  tag?: string
   noDmgBoost?: boolean
   provenance?: BuffProvenance
+}
+
+/** Game-facing names for DoT statuses (UI/icons/events). Canonical `kind` stays the engine key. */
+export const DOT_DISPLAY_NAMES: Record<DoT['kind'], string> = {
+  Bleed: 'Bleed',
+  Burn: 'Burn',
+  Freeze: 'Freeze',
+  Shock: 'Shock',
+  WindShear: 'Wind Shear',
+  Entanglement: 'Entanglement',
+  Imprisonment: 'Imprisonment',
+  Arcana: 'Arcana',
+}
+
+export function dotDisplayName(kind: DoT['kind']): string {
+  return DOT_DISPLAY_NAMES[kind] ?? kind
+}
+
+/** visible stack count on a DoT status (Arcana keeps stackCount separate from baseDmg scaling). */
+export function dotStacks(dot: Pick<DoT, 'stacks' | 'stackCount'>): number {
+  return Math.max(1, dot.stackCount ?? dot.stacks ?? 1)
 }

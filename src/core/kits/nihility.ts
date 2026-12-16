@@ -280,8 +280,12 @@ function applyBurn(sim: SimApi, gui: Unit, target: Unit, lv: AbilityLevels, eid:
 function detonateBurn(sim: SimApi, gui: Unit, target: Unit, procFrac: number, lv: AbilityLevels): void {
   const burn = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
   if (!burn || target.dead) return
-  const dmg = sim.hit(gui, target, igniteBonus(sim, gui, { type: 'dot', statValue: burn.baseDmg * (burn.stacks ?? 1), mult: procFrac, canCrit: false, defIgnore: burn.defIgnore, label: 'Burn Detonation', noSeq: true }))
-  if (dmg > 0) firekissTick(sim, gui, target, burn.sourceUnit === gui, lv)
+  const source = sim.dotSource(burn, gui)
+  const dmg = sim.triggerDot(target, burn, {
+    frac: procFrac, label: 'Burn Detonation', activator: gui,
+    decorate: source.id === gui.id ? o => igniteBonus(sim, gui, o) : undefined,
+  })
+  if (dmg > 0) firekissTick(sim, gui, target, source.id === gui.id, lv)
 }
 
 function firekissTick(sim: SimApi, gui: Unit, target: Unit, ownBurn: boolean, lv?: AbilityLevels): void {
@@ -478,7 +482,7 @@ function detonateDots(sim: SimApi, kafka: Unit, target: Unit, frac: number): voi
   if (target.dead) return
   for (const d of [...target.dots]) {
     if (!DETONABLE.includes(d.kind)) continue
-    sim.hit(kafka, target, { type: 'dot', statValue: d.baseDmg * (d.stacks ?? 1), mult: frac, canCrit: false, defIgnore: d.defIgnore, elem: d.elem, label: 'DoT Detonation', noSeq: true })
+    sim.triggerDot(target, d as DoT, { frac, label: 'DoT Detonation', activator: kafka })
     if (target.dead) break
   }
 }
@@ -1013,11 +1017,11 @@ export const lukaKit: KitDef = {
       if (!t.dead) {
         sim.hit(u, t, { type: 'basic', mult: mult('luka', 'basic_en_a2', lv.basic), toughDmg: 10, label: 'Rising Uppercut' })
         // Talent: Rising Uppercut on a Bleeding target → Bleed immediately deals #2% of original DMG; E6 adds 8% per Direct Punch hit
-        const bleed = t.dots.find(d => d.kind === 'Bleed')
+        const bleed = t.dots.find(d => d.kind === 'Bleed') as DoT | undefined
         if (bleed) {
           let ratio = mult('luka', 'talent', lv.talent)
           if (eid >= 6) ratio += 0.08 * punches
-          sim.hit(u, t, { type: 'dot', statValue: bleed.baseDmg * (bleed.stacks ?? 1), mult: ratio, canCrit: false, defIgnore: bleed.defIgnore, label: 'Bleed Burst', noSeq: true })
+          sim.triggerDot(t, bleed, { frac: ratio, label: 'Bleed Burst', activator: u })
         }
       }
       return
@@ -1057,6 +1061,7 @@ function setStacks(sim: SimApi, bs: Unit, t: Unit, ctx: KitRuntime, s: number): 
   const base = Math.floor(sim.effAtk(bs) * multTotal)
   sim.applyOrRefreshDot(t, {
     kind: 'Arcana', elem: 'Wind', turns: 900, baseDmg: base, sourceUnit: bs, defIgnore: 0.2,
+    stackCount: s, maxStacks: 50 + (eid(ctx) >= 6 ? 30 : 0),
     baseMode: 'replace', turnsMode: 'keep',
   })
 }
@@ -1729,9 +1734,9 @@ function applyWindShear(sim: SimApi, sampo: Unit, target: Unit, lv: { talent: nu
 /** E4: Skill hit on a 5-stack target immediately deals 8% of current Wind Shear DMG. */
 function deeperTheLove(sim: SimApi, sampo: Unit, target: Unit, eid: number): void {
   if (eid < 4) return
-  const ws = target.dots.find(d => d.kind === 'WindShear')
+  const ws = target.dots.find(d => d.kind === 'WindShear') as DoT | undefined
   if (!ws?.baseDmg || (ws.stacks ?? 1) < 5) return
-  sim.hit(sampo, target, { type: 'dot', statValue: ws.baseDmg, mult: 0.08 * (ws.stacks ?? 1), canCrit: false, noDmgBoost: true, label: 'Deeper the Love' })
+  sim.triggerDot(target, ws, { frac: 0.08, label: 'Deeper the Love', activator: sampo, noDmgBoost: true })
 }
 
 /** E2: defeat of a Wind Shear enemy → 100% base chance 1 Wind Shear stack on all enemies. */
@@ -2515,8 +2520,7 @@ function detonateDots_hysilens(sim: SimApi, hys: Unit, target: Unit): void {
   if (target.dead) return
   for (const d of [...target.dots]) {
     if (d.kind === 'Freeze' || d.kind === 'Imprisonment' || d.kind === 'Entanglement') continue
-    const src = (d as DoT).sourceUnit ?? hys
-    sim.hit(src, target, { type: 'dot', statValue: d.baseDmg * (d.stacks ?? 1), mult: 1.5, canCrit: false, defIgnore: d.defIgnore, label: 'The Bubble of Banquets', noSeq: true })
+    sim.triggerDot(target, d as DoT, { frac: 1.5, label: 'The Bubble of Banquets', activator: hys })
     if (target.dead) break
   }
 }

@@ -2253,6 +2253,25 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       for (const effect of action.effects.controls ?? []) add(effect, 'control')
       for (const effect of action.effects.shields) add(effect, 'shield')
       for (const effect of action.effects.removals) add(effect, effect.kind, true)
+      // Stack changes on existing DoTs/debuffs (e.g. Arcana stacks) do not emit an apply event;
+      // surface them on the action card from the before/after snapshots.
+      if (action.beforeSnapshot && action.afterSnapshot) {
+        for (const [id, afterUnit] of Object.entries(action.afterSnapshot.units)) {
+          const beforeUnit = action.beforeSnapshot.units[id]
+          if (!beforeUnit) continue
+          const pairs: Array<[any[], any[], 'dot' | 'debuff']> = [
+            [beforeUnit.dots, afterUnit.dots, 'dot'],
+            [beforeUnit.debuffs, afterUnit.debuffs, 'debuff'],
+          ]
+          for (const [beforeList, afterList, kind] of pairs) {
+            for (const after of afterList) {
+              const before = beforeList.find(item => item.id === after.id && item.sourceId === after.sourceId)
+              if (!before) continue
+              if (Number(after.stacks ?? 1) > Number(before.stacks ?? 1)) add({ ...after, targetName: afterUnit.name }, kind)
+            }
+          }
+        }
+      }
       const chips: HTMLElement[] = []
       const pluralTargets = (n: number): string => {
         const mod10 = n % 10, mod100 = n % 100
@@ -2776,19 +2795,32 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           unitEl.append(statesEl)
         }
 
-        if (options.debuffs && !options.effects) {
-          const debuffRows: Array<{ name: string; stacks: number; turns: number }> = []
+        if (options.debuffs) {
+          // Unified negative-status list: debuffs, DoTs and control DoTs use one row shape and
+          // source/stack/turn display instead of three inconsistent lists.
+          const debuffRows: Array<{
+            id: string; name: string; kind: 'debuff' | 'dot' | 'control'; stacks: number; maxStacks?: number
+            turns: number; sourceId?: string; sourceName?: string; damage?: number; element?: string
+          }> = []
           const seen = new Set<string>()
-          for (const debuff of unit.debuffs) {
-            if (seen.has(debuff.name)) continue
-            seen.add(debuff.name)
-            debuffRows.push({ name: debuff.name, stacks: debuff.stacks, turns: debuff.turns })
+          const addRow = (row: (typeof debuffRows)[number]): void => {
+            const key = `${row.name}|${row.sourceId ?? ''}`
+            if (seen.has(key)) return
+            seen.add(key)
+            debuffRows.push(row)
           }
-          for (const dot of unit.dots) {
-            if (seen.has(dot.name)) continue
-            seen.add(dot.name)
-            debuffRows.push({ name: dot.name, stacks: 1, turns: dot.turns })
-          }
+          for (const debuff of unit.debuffs) addRow({
+            id: debuff.id, name: debuff.name, kind: 'debuff', stacks: debuff.stacks ?? 1,
+            maxStacks: debuff.maxStacks, turns: debuff.turns, sourceId: debuff.sourceId,
+          })
+          for (const dot of unit.dots) addRow({
+            id: dot.id, name: dot.name, kind: 'dot', stacks: dot.stacks ?? 1, maxStacks: dot.maxStacks,
+            turns: dot.turns, sourceId: dot.sourceId, sourceName: dot.sourceName,
+            damage: dot.damage, element: dot.element,
+          })
+          for (const control of unit.controls) addRow({
+            id: control.id, name: control.name, kind: 'control', stacks: 1, turns: control.turns, sourceId: control.sourceId,
+          })
           if (debuffRows.length > 0) {
             const details = el('details', 'simUnitDebuffs')
             details.open = true
@@ -2797,12 +2829,23 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
             details.append(summary)
             for (const debuff of debuffRows) {
               const row = el('div', 'simUnitDebuffRow')
+              row.dataset.kind = debuff.kind
+              row.dataset.name = debuff.name
+              if (debuff.sourceId) row.dataset.sourceId = debuff.sourceId
               row.append(iconNode(effectIconUrl(debuff.name), debuff.name, {
                 cls: 'simUnitDebuffIcon', size: 16, fit: 'contain',
                 fallbackText: safeInitial(debuff.name), tint: '#ff9d9d', title: debuff.name,
               }))
               const text = el('span')
-              text.textContent = `${debuff.name} x${debuff.stacks} · ${debuff.turns === Infinity ? '∞' : `${debuff.turns} ход.`}`
+              const stacks = Math.max(1, Number(debuff.stacks) || 1)
+              const turns = debuff.turns === Infinity || debuff.turns >= 900 ? '∞' : `${debuff.turns} ход.`
+              const stackText = debuff.maxStacks ? `x${stacks}/${debuff.maxStacks}` : `x${stacks}`
+              const sourceName = debuff.sourceName ?? (debuff.sourceId ? sim.roster.find(u => u.id === debuff.sourceId)?.name : undefined)
+              const parts = [`${debuff.name} ${stackText}`, turns]
+              if (debuff.kind === 'dot' && debuff.damage !== undefined) parts.push(`${debuff.damage.toLocaleString()} урона`)
+              if (sourceName) parts.push(`источник: ${sourceName}`)
+              text.textContent = parts.join(' · ')
+              text.title = parts.join(' · ')
               row.append(text)
               details.append(row)
             }

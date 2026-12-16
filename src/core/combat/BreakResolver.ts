@@ -151,16 +151,20 @@ if (target.toughness <= 0) {
         case 'Ice': this.s.applyDot(target, mk('Freeze', { turns: 1 })); break
         case 'Lightning': this.s.applyDot(target, mk('Shock')); break
         case 'Wind': {
-          const ex = target.dots.find(d => d.kind === 'WindShear')
-          if (ex) { ex.stacks = Math.min(5, (ex.stacks ?? 1) + 3); ex.turns = 2 }
-          else this.s.applyDot(target, mk('WindShear', { stacks: 3 }))
+          this.s.applyOrRefreshDot(target, {
+            kind: 'WindShear', elem: 'Wind', turns: 2, baseDmg: 0, stacks: 3,
+            sourceUnit: source, sourceBe: be, noDmgBoost: true,
+            baseMode: 'keep', turnsMode: 'replace', stackAdd: 3, stackCap: 5, preserveSource: true,
+          })
           break
         }
         case 'Quantum': {
           this.s.delay(target, 0.20 * (1 + be))
-          const existing = target.dots.find(d => d.kind === 'Entanglement')
-          if (existing) { existing.stacks = Math.min(5, (existing.stacks ?? 1) + 1); existing.turns = 1 }
-          else this.s.applyDot(target, mk('Entanglement', { turns: 1, stacks: 1 }))
+          this.s.applyOrRefreshDot(target, {
+            kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: 0, stacks: 1,
+            sourceUnit: source, sourceBe: be, noDmgBoost: true,
+            baseMode: 'keep', turnsMode: 'replace', stackAdd: 1, stackCap: 5, preserveSource: true,
+          })
           break
         }
         case 'Imaginary':

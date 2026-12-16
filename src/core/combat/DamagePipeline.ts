@@ -282,7 +282,12 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     const { attacker, target, o, multi } = ctx
     if (target.side === 'enemy') consumeEnemyBarrier(this.s, target)
     const ent = target.dots.find(d => d.kind === 'Entanglement')
-    if (ent && !target.dead) ent.stacks = Math.min(5, (ent.stacks ?? 1) + 1)
+    if (ent && !target.dead) {
+      this.s.applyOrRefreshDot(target, {
+        kind: 'Entanglement', elem: ent.elem, turns: ent.turns, baseDmg: ent.baseDmg,
+        baseMode: 'keep', turnsMode: 'keep', stackAdd: 1, stackCap: 5, preserveSource: true,
+      })
+    }
 
     const attackLike = o.type !== 'add' && !o.noAfterAttack
     if (attackLike && target.hp > 0) dispelAlienDreamOnHit(this.s, attacker, target)

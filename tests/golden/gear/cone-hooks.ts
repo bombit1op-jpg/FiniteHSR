@@ -45,7 +45,7 @@ function recSim(over: Record<string, unknown> = {}) {
   const sim: Record<string, unknown> = {
     addBuff: rec('addBuff'), removeBuff: rec('removeBuff'), gainSp: rec('gainSp'),
     gainEnergyFlat: rec('gainEnergyFlat'), log: rec('log'), heal: rec('heal'),
-    applyDebuff: rec('applyDebuff'), applyDot: rec('applyDot'), advance: rec('advance'), hit: rec('hit'), gainPunchline: rec('gainPunchline'), rt,
+    applyDebuff: rec('applyDebuff'), applyDot: rec('applyDot'), applyOrRefreshDot: rec('applyOrRefreshDot'), advance: rec('advance'), hit: rec('hit'), gainPunchline: rec('gainPunchline'), rt,
     allies: () => [], units: () => [], livingEnemiesOf: () => [], enemies: () => [], hasBuff: () => false, effAtk: () => 0, ...over,
   }
   return { sim: sim as never, rt, argsOf: (n: string) => calls.filter(c => c.name === n).map(c => c.args) }
@@ -840,7 +840,7 @@ export default (): Case[] => {
     atk(pt, ptS2, mkUnit({ side: 'enemy', dots: [{ kind: 'Shock' }] }), 'basic', 1)
     cases.push(t.ok('patience: onAfterAttack stacks self SPD% (cap 3) + Erode Shock DoT vs non-Shocked enemy',
       buffOf(ptS, 'patience_spd')?.mods[0]?.value === 0.048 && buffOf(ptS, 'patience_spd')?.maxStacks === 3 &&
-      ptS.argsOf('applyDebuff').length === 1 && (ptS.argsOf('applyDot')[0]?.[1] as { baseDmg: number })?.baseDmg === 300 &&
+      ptS.argsOf('applyDebuff').length === 1 && (ptS.argsOf('applyOrRefreshDot')[0]?.[1] as { baseDmg: number })?.baseDmg === 300 &&
       ptS2.argsOf('applyDebuff').length === 0))
 
     // post_op: ult → OutHeal buff
@@ -1417,7 +1417,7 @@ export default (): Case[] => {
     const tumNo = recSim()
     tum.onHitTaken!(tumNo.sim, tumU, 1, mkUnit({ side: 'ally' }))
     cases.push(t.ok('trend_universal_market: onHitTaken from an enemy applies a DEF-scaled Burn DoT',
-      tumS.argsOf('applyDebuff').length === 1 && tumS.argsOf('applyDot').length === 1 && (tumS.argsOf('applyDot')[0]?.[1] as { baseDmg: number }).baseDmg === 400 && tumNo.argsOf('applyDebuff').length === 0))
+      tumS.argsOf('applyDebuff').length === 1 && tumS.argsOf('applyOrRefreshDot').length === 1 && (tumS.argsOf('applyOrRefreshDot')[0]?.[1] as { baseDmg: number }).baseDmg === 400 && tumNo.argsOf('applyDebuff').length === 0))
 
     // fly_pink_tomorrow: only TB(Remembrance) gets party DMG + Basic boost
     const fpt = LT('fly_pink_tomorrow')

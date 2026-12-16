@@ -89,7 +89,7 @@ export function tickBlackTideFever(sim: SimApi, u: Unit): void {
   const base = levelMultiplier(src?.base.level ?? u.base.level)
   sim.log(`${u.name}: Black Tide Fever — Wind Shear, Burn, Shock and Bleed`)
   for (const { kind, elem } of FEVER_KINDS) {
-    sim.applyDot(u, { kind, elem, turns: 1, baseDmg: base, stacks: 1, sourceId: fever.sourceId, sourceUnit: src })
+    sim.applyOrRefreshDot(u, { kind, elem, turns: 1, baseDmg: base, stacks: 1, sourceId: fever.sourceId, sourceUnit: src })
   }
 }
 

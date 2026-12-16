@@ -172,6 +172,10 @@ export interface SimApi {
   applyDot(target: Unit, dot: DoT & { sourceUnit?: Unit }): DoT & { sourceUnit?: Unit }
   /** Apply-or-refresh a DoT of one kind (merge max base/turns/source) instead of duplicate statuses. */
   applyOrRefreshDot(target: Unit, spec: DotApplySpec): DoT
+  /** Resolve the unit credited for a DoT's damage: its applier, not the coreactor/target. */
+  dotSource(dot: DoT, fallback?: Unit): Unit
+  /** Trigger/detonate existing DoT damage credited to the DoT's applier (not the activator). */
+  triggerDot(target: Unit, dot: DoT, opts: DotTriggerOpts): number
   /** Remove matching DoTs through the owned roster field (returns removed count). Kits must not
    *  mutate `unit.dots` directly. */
   removeDots(u: Unit, predicate: (dot: DoT) => boolean): number
@@ -562,6 +566,18 @@ export interface HitOpts {  type: DmgType
    *  through the normal pipeline while its own HP is already 0. Every other hit on a dead attacker
    *  is still dropped. */
   fromDeadAttacker?: boolean
+}
+
+/** Options for `sim.triggerDot`: damage caused by an existing DoT (detonation/burst). The hit is
+ *  always credited to the DoT's applier; the activator is only a fallback when no source is stored. */
+export interface DotTriggerOpts {
+  /** fraction of the DoT's current base damage */
+  frac: number
+  label: string
+  activator?: Unit
+  noDmgBoost?: boolean
+  /** optional wrapper for kit-specific hit modifiers (e.g. Guinaifen A6) */
+  decorate?: (opts: HitOpts) => HitOpts
 }
 
 /** Pre-fight "Technique" (Maze): applied once at battle start, before any turn.

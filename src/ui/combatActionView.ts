@@ -510,7 +510,7 @@ export function aggregateCombatActions(
       const group = orphanDots.get(dotKey)
       if (!group) continue
       for (const tick of group) {
-        const kind = String(tick.payload.kind ?? tick.payload.name ?? 'DoT')
+        const kind = String(tick.payload.name ?? tick.payload.kind ?? 'DoT')
         const amount = Math.max(0, Number(tick.payload.amount ?? 0) || 0)
         bucket.push({
           ...tick,

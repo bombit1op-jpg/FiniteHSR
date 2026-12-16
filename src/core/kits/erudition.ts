@@ -2,6 +2,7 @@
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem } from '../entities/Unit'
+import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
@@ -560,8 +561,12 @@ export const servalKit: KitDef = {
       }
       for (const e of sim.livingEnemiesOf(u)) hitS(sim, u, e, ctx, { type: 'ult', mult: mult('serval', 'ult', lv.ult), elem: 'Lightning', toughDmg: 20, label: 'Voltage' })
       for (const e of sim.livingEnemiesOf(u)) {
-        const shock = e.dots.find(d => d.kind === 'Shock')
-        if (shock && preShocked.has(e.id)) shock.turns = Math.min(shock.turns + mult('serval', 'ult_a2', lv.ult), 999)
+        const shock = e.dots.find(d => d.kind === 'Shock') as DoT | undefined
+        if (!shock || !preShocked.has(e.id)) continue
+        sim.applyOrRefreshDot(e, {
+          kind: 'Shock', elem: 'Lightning', turns: Math.min(shock.turns + mult('serval', 'ult_a2', lv.ult), 999),
+          baseDmg: shock.baseDmg, turnsMode: 'replace', baseMode: 'keep', preserveSource: true,
+        })
       }
       return
     }

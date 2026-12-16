@@ -1,6 +1,5 @@
 import type { AbilityType, BaseStats, DmgType, GearConfig, RelicPiece, StatKey, Unit } from './entities/Unit'
 import type { Buff, DoT, Mod } from './effects/Buff'
-import { adoptDotSource } from './effects/DotSystem'
 import { isTrailblazeCompanion, type SimApi } from './kit'
 import { buffSum, eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
 import { coneLevelFactor } from './levelStats'
@@ -548,7 +547,10 @@ export const LIGHT_CONES: LightCone[] = [
       sim.addBuff(u, gearBuff('patience_spd', 'Patience SPD', [{ stat: 'spdPct', value: 0.048 + 0.008 * (si - 1) }], Infinity, 3))
       if (!target || target.dead || target.side !== 'enemy' || target.dots.some(d => d.kind === 'Shock')) return
       sim.applyDebuff(u, target, 1.0, () => {
-        sim.applyDot(target, { kind: 'Shock', elem: 'Lightning', turns: 1, baseDmg: sim.effAtk(u) * (0.60 + 0.10 * (si - 1)), sourceUnit: u } as DoT & { sourceUnit?: Unit })
+        sim.applyOrRefreshDot(target, {
+          kind: 'Shock', elem: 'Lightning', turns: 1,
+          baseDmg: sim.effAtk(u) * (0.60 + 0.10 * (si - 1)), sourceUnit: u,
+        })
       }, 'Erode', 'Shock')
     },
   },
@@ -1591,9 +1593,10 @@ id: 'blue_sky', name: 'Under the Blue Sky', rarity: 4, path: 'Destruction',
       if (!attacker || attacker.side === 'ally' || attacker.dead) return
       const dmg = Math.floor(eff(u).def * (0.4 + 0.1 * (si - 1)))
       sim.applyDebuff(u, attacker, 1.0, () => {
-        const ex = attacker.dots.find(d => d.kind === 'Burn')
-        if (ex) { ex.baseDmg = Math.max(ex.baseDmg ?? 0, dmg); adoptDotSource(ex, u) }
-        else sim.applyDot(attacker, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg, sourceId: u.id, sourceUnit: u } as DoT & { sourceUnit?: Unit })
+        sim.applyOrRefreshDot(attacker, {
+          kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: dmg,
+          sourceId: u.id, sourceUnit: u, baseMode: 'max', turnsMode: 'keep',
+        })
       }, 'Trend Burn', 'Burn')
     },
   },

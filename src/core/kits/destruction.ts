@@ -966,8 +966,10 @@ export const jingliuKit: KitDef = {
       gainSyzygy(sim, u, ctx as unknown as Record<string, unknown>, levelsOf(ctx), 1)
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.applyDebuff(unitOfKit(sim, 'jingliu') ?? u, e, 1, () => {
-          const d = { kind: 'Freeze' as const, elem: 'Ice' as const, turns: 1, baseDmg: u.maxHp * 0.8, jlFrozen: true }
-          sim.applyDot(e, d as never)
+          sim.applyOrRefreshDot(e, {
+            kind: 'Freeze', elem: 'Ice', turns: 1,
+            baseDmg: u.maxHp * 0.8, sourceUnit: u, tag: 'jingliu_technique',
+          })
           sim.log(`${u.name} Technique: ${e.name} Frozen`)
         }, 'Freeze', 'Freeze')
       }
@@ -1072,7 +1074,7 @@ export const jingliuKit: KitDef = {
   },
   // Technique Freeze: Ice Additional DMG = 80% of Jingliu's Max HP at the frozen enemy's turn start.
   onFrozenTurn(sim, u) {
-    const d = u.dots.find(x => (x as unknown as { jlFrozen?: boolean }).jlFrozen) as unknown as { jlFrozen?: boolean } | undefined
+    const d = u.dots.find(x => x.kind === 'Freeze' && x.tag === 'jingliu_technique')
     if (!d) return
     const jl = unitOfKit(sim, 'jingliu')
     if (!jl) return

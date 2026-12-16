@@ -1,5 +1,5 @@
 import { isFieldUnit, type Unit } from '../entities/Unit'
-import type { DoT, Mod } from '../effects/Buff'
+import { dotDisplayName, type DoT, type Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
 import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
 import { levelMultiplier } from '../combat/LevelMultiplier'
@@ -324,7 +324,8 @@ const p = this.turnPrologue(u)
       ...all.filter(d => d.kind === 'Arcana'), // Arcana last (canon)
     ]
     for (const d of ticks) {
-      const attacker = (d as DoT).sourceUnit ?? this.s.find(d.sourceId ?? '') ?? u
+      const dot = d as DoT
+      const attacker = this.s.dotSource(dot, u)
       const lvlM = levelMultiplier(attacker.base.level)
       const maxToughM = 0.5 + u.maxToughness / 40
       let base: number
@@ -346,7 +347,7 @@ const p = this.turnPrologue(u)
       const real = applied.applied
       this.s.account(attacker, `DoT ${d.kind}`, real, 'dot', d.elem)
       this.s.log(`${u.name} takes ${real} [DoT ${d.kind}]`)
-      this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: applied.hpAfter, intercepted: applied.intercepted }, provenance: d.provenance })
+      this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, name: dotDisplayName(d.kind), amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: applied.hpAfter, intercepted: applied.intercepted }, provenance: d.provenance })
       this.s.fireAllyHpLoss(u, Math.min(real, applied.hpBefore))
       if (u.side === 'enemy')
         for (const a of this.s.roster) {
@@ -367,9 +368,9 @@ const p = this.turnPrologue(u)
   }
 
   private tickEntanglement(u: Unit): void {
-    const ent = u.dots.find(d => d.kind === 'Entanglement')
+    const ent = u.dots.find(d => d.kind === 'Entanglement') as DoT | undefined
     if (!ent) return
-    const attacker = (ent as DoT).sourceUnit ?? u
+    const attacker = this.s.dotSource(ent, u)
     const stacks = ent.stacks ?? 1
     const lvlM = levelMultiplier(attacker.base.level)
     const maxToughM = 0.5 + u.maxToughness / 40

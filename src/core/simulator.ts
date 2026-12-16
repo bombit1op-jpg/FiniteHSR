@@ -4,7 +4,7 @@ import type { Buff, DoT } from './effects/Buff'
 import { eff, effCritDmgSource, effectHitRateOf, effectResOf, isDebuff, debuffResMult, type DebuffCategory } from './combat/StatResolver'
 import { isElation, type CBStack } from './elation'
 import { applyOverride, type TargetOverride } from './combat/TargetOverride'
-import { type Action, type ActiveTerritory, type HitOpts, type KitDef, type KitRuntime, type LossInterceptor, type LossKind, type SimApi, type TerritorySpec } from './kit'
+import { type Action, type ActiveTerritory, type DotTriggerOpts, type HitOpts, type KitDef, type KitRuntime, type LossInterceptor, type LossKind, type SimApi, type TerritorySpec } from './kit'
 import { baseAv as timelineBaseAv, advance as timelineAdvance, delay as timelineDelay, rescaleAv as timelineRescaleAv } from './timeline/Timeline'
 import { abilityName as abilityDisplayName } from './abilityNames'
 import { ActionQueue } from './timeline/ActionQueue'
@@ -622,6 +622,27 @@ cfg: SimConfig
       if (src && src.side === 'ally') this.fireDebuffInflict(src, target)
     }
     return dot
+  }
+  dotSource(dot: DoT, fallback?: Unit): Unit {
+    return this.dots.sourceOf(dot, fallback)
+  }
+  /** Deal triggered/detonated DoT damage. Attribution follows the DoT's applier
+   *  (sourceUnit/sourceId), never the unit whose ability activated it. */
+  triggerDot(target: Unit, dot: DoT, opts: DotTriggerOpts): number {
+    const source = this.dotSource(dot, opts.activator ?? this.currentActor ?? target)
+    const base: HitOpts = {
+      type: 'dot',
+      statValue: dot.baseDmg * (dot.stacks ?? 1),
+      mult: opts.frac,
+      canCrit: false,
+      defIgnore: dot.defIgnore,
+      elem: dot.elem,
+      label: opts.label,
+      noSeq: true,
+      fromDeadAttacker: true,
+      ...(opts.noDmgBoost ? { noDmgBoost: true } : {}),
+    }
+    return this.hit(source, target, opts.decorate ? opts.decorate(base) : base)
   }
   removeDots(u: Unit, predicate: (dot: DoT) => boolean): number {
     const before = u.dots.length

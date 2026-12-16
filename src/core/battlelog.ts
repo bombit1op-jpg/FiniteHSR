@@ -18,7 +18,7 @@ import { traceDamage, type DmgTrace } from './combat/DamageCalculator'
 import { auditSummary, verifyInvariants, InvariantWatcher } from './battle/Invariants'
 import type { Simulator } from './simulator'
 import { eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
-import type { BuffProvenance } from './effects/Buff'
+import { dotDisplayName, dotStacks, type BuffProvenance, type DoT } from './effects/Buff'
 
 /** DEBUG levels (§32). 0 = OFF, 1 = SUMMARY, 2 = ACTIONS, 3 = EFFECTS, 4 = DAMAGE,
  *  5 = FULL EVENT TRACE, 6 = STATE SNAPSHOT + DIFF, 7 = RNG + EVERYTHING. */
@@ -230,7 +230,7 @@ export interface StateSnapshot {
     dead: boolean
     buffs: Array<{ id: string; name: string; stacks: number; maxStacks?: number; turns: number; mods: any[]; sourceId?: string; appliedById?: string; provenance?: BuffProvenance; shield?: number }>
     debuffs: Array<{ id: string; name: string; stacks: number; maxStacks?: number; turns: number; mods: any[]; sourceId?: string; appliedById?: string; provenance?: BuffProvenance }>
-    dots: Array<{ id: string; name: string; element: string; damage: number; turns: number; stacks?: number; sourceId?: string; sourceBe?: number; defIgnore?: number; provenance?: BuffProvenance }>
+    dots: Array<{ id: string; name: string; element: string; damage: number; turns: number; stacks?: number; maxStacks?: number; sourceId?: string; sourceName?: string; sourceBe?: number; defIgnore?: number; provenance?: BuffProvenance }>
     controls: Array<{ id: string; name: string; turns: number; sourceId?: string; appliedById?: string; provenance?: BuffProvenance }>
     atk: number
     def: number
@@ -767,12 +767,14 @@ snapshot(): StateSnapshot {
       }))
       const dots = u.dots.map(d => ({
         id: d.kind,
-        name: d.kind,
+        name: dotDisplayName(d.kind),
         element: d.elem,
         damage: d.baseDmg,
         turns: d.turns,
-        stacks: d.stacks,
+        stacks: dotStacks(d as DoT),
+        maxStacks: d.maxStacks,
         sourceId: d.sourceId,
+        sourceName: (d.sourceUnit ?? (d.sourceId ? this.sim.roster.find(x => x.id === d.sourceId) : undefined))?.name,
         sourceBe: d.sourceBe,
         defIgnore: d.defIgnore,
         provenance: d.provenance,
@@ -825,7 +827,9 @@ units[u.id] = {
           damage: Number(d.damage),
           turns: Number(d.turns),
           stacks: d.stacks,
+          maxStacks: d.maxStacks,
           sourceId: d.sourceId,
+          sourceName: d.sourceName,
           sourceBe: d.sourceBe,
           defIgnore: d.defIgnore,
           provenance: d.provenance,
