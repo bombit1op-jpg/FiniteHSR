@@ -202,10 +202,16 @@ export async function fetchEnkaRelics(uid: string, fetchImpl: typeof fetch = glo
     // proxy unavailable — fall through to the direct request below
   }
 
-  const res = await fetchImpl(`https://enka.network/api/hsr/uid/${clean}`, {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-  })
+  const url = `https://enka.network/api/hsr/uid/${clean}`
+  let res: Response
+  try {
+    res = await fetchImpl(url, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    })
+  } catch {
+    throw new Error('Не удалось получить данные Enka. Перезапустите dev-сервер (npm run dev), чтобы поднялся прокси /__enka-hsr.')
+  }
   if (!res.ok) {
     let detail = ''
     try {

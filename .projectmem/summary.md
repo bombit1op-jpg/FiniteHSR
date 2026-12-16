@@ -32,7 +32,6 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Refactor: refactor(core): unify remaining cross-character mechanics [src/core/aiProfiles.ts]
 
 ## Notes
-- New feature: feat(engine): unified ability action context and post-ability hook [src/core/battle/EventBus.ts]
 - Merge: fix: restore green suite after unification
 - DoT audit decisions: triggered DoT hits carry payload dotKind for UI icons; Kafka A6 FUA detonation is always-on; Hysilens Talent and Black Swan E6 roll per enemy target via oncePerAttackTarget.
 - DoT audit: Black Swan Arcana turn-start splash is immediate Wind DoT damage (label 'Arcana Splash', 180% ATK, 20% def ignore), not a Wind Shear dot; Himeko E2 +15% vs <=50% HP is applied to DoT ticks/triggers via KitDef.dotDamageMult.
@@ -42,14 +41,15 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Update button is always visible but disabled until GitHub main commit differs from local/build HEAD; hover title shows current and new short commit hex; check runs on load and every 30 min via GitHub commits API + local GET /__app-update currentCommit; POST /__app-update pulls git.
 - New feature: feat(ui): add placeholder Relics button to party nav [src/ui/shell.ts]
 - New feature: feat(relics): add Enka import, relic inventory, party picker and generator [index.html]
+- New feature: feat(relics): use icon pickers, main stat buttons and Enka proxy [src/core/relics.ts]
 
 ## Key files
 - `src/ui/simulationPanel.ts`
 - `src/core/simulator.ts`
 - `src/core/battle/TurnManager.ts`
 - `src/ui/combatActionView.ts`
-- `src/core/kit.ts`
 - `src/style.css`
+- `src/core/kit.ts`
 - `src/core/kits/destruction.ts`
 - `src/core/kits/remembrance.ts`
 - `hsr-data/fetch.py`
@@ -61,8 +61,8 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `src/ui/partyPanel.ts`
 - `characters.json`
 - `verification/golden/castorice/e0.json`
-- `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e3.json`
+- `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e2.json`
 
 ## Open questions
