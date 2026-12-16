@@ -30,6 +30,12 @@ export interface PieceEditor {
   /** the current split — read-only rows painted under the input */
   subs: SplitSub[]
   subRows: HTMLElement
+  /** linked inventory relic id (empty for a manual piece) */
+  relicId: string
+  /** true while the piece is locked (scanned/generated relic edited only in the Relics menu) */
+  locked: boolean
+  /** toggle read-only state for linked relics */
+  setLocked: (locked: boolean) => void
   /** set the piece's set (programmatic — no change event) */
   setSet: (id: string) => void
   /** clear the piece (set + value + split) */
@@ -135,6 +141,7 @@ export const pieceOf = (p: PieceEditor): PieceState => ({
   setId: p.setDrop.value,
   main: p.mainSel.value,
   subs: p.subs.map(s => ({ stat: s.stat, tier: s.tier, rolls: s.rolls, spread: s.spread })),
+  ...(p.relicId ? { relicId: p.relicId } : {}),
 })
 
 // ---------------------------------------------------------------- team cards
@@ -466,9 +473,13 @@ const round5 = (n: number): number => Math.round(n * 1e5) / 1e5; void round5
  * 6 piece editors: set picker (name + set icon), main stat, and 4 substat rows
  * each with stat icon, stat select, value input, and quality cubes.
  */
-export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string): PieceEditor[] {
-  const out: PieceEditor[] = []
-  for (const [slot, title] of SLOT_TITLES) {
+export function buildPieceEditor(
+  slot: RelicPiece['slot'],
+  title: string,
+  onChange?: () => void,
+  kitIdOf?: () => string,
+): PieceEditor {
+  {
     const card = el('div', 'pieceCard')
     const h = el('h4'); h.textContent = title
     const pieceBadgeEl = pieceBadge('', slot)
@@ -540,6 +551,7 @@ export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string)
     }
 
     const commitSubs = (): void => {
+      if (ed.locked) return
       const next: SplitSub[] = []
       for (const c of controls) {
         const s = splitOf(c)
@@ -576,11 +588,27 @@ export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string)
       syncOptions()
     }
 
+    const applyLocked = (locked: boolean): void => {
+      ed.locked = locked
+      card.classList.toggle('locked', locked)
+      const setBtn = setDrop.root.querySelector<HTMLButtonElement>('.ddBtn')
+      if (setBtn) setBtn.disabled = locked
+      mainSel.disabled = locked || slot === 'head' || slot === 'hands'
+      for (const c of controls) {
+        const b = c.drop.root.querySelector<HTMLButtonElement>('.ddBtn')
+        if (b) b.disabled = locked
+        c.inp.disabled = locked
+      }
+    }
+
     const ed: PieceEditor = {
       slot, card, setDrop, pieceBadgeEl, ratingEl, mainSel, mainVal,
       valueInp: undefined as unknown as HTMLInputElement,
       subs: [], subRows,
+      relicId: '', locked: false,
+      setLocked: applyLocked,
       setSet: (id: string) => {
+        if (ed.locked) return
         setDrop.value = id
         updatePieceBadge(pieceBadgeEl, id, slot)
         const currentKit = kitIdOf?.() ?? ''
@@ -598,6 +626,8 @@ export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string)
         }
       },
       reset: () => {
+        ed.relicId = ''
+        applyLocked(false)
         setDrop.value = ''
         mainSel.selectedIndex = 0
         updateMainVal()
@@ -607,6 +637,7 @@ export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string)
         updatePieceBadge(pieceBadgeEl, '', slot)
       },
       restore: (p: PieceState) => {
+        ed.relicId = p.relicId ?? ''
         setDrop.value = p.setId ?? ''
         updatePieceBadge(pieceBadgeEl, p.setId ?? '', slot)
         const currentKit = kitIdOf?.() ?? ''
@@ -618,6 +649,7 @@ export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string)
         updateMainVal()
         ed.subs = (p.subs ?? []).map(s => ({ stat: s.stat, tier: s.tier, rolls: s.rolls, spread: s.spread ?? [] }))
         paintSaved(ed.subs)
+        applyLocked(!!ed.relicId)
       },
     }
 
@@ -671,9 +703,12 @@ export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string)
     syncOptions()
 
     card.append(head, setDrop.root, mainSel, mainVal, subRows)
-    out.push(ed)
+    return ed
   }
-  return out
+}
+
+export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string): PieceEditor[] {
+  return SLOT_TITLES.map(([slot, title]) => buildPieceEditor(slot, title, onChange, kitIdOf))
 }
 
 export function rowLevels(r: CharRow) {

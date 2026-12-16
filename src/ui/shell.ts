@@ -24,6 +24,7 @@ export function panelOf(r: Route): string { return `panel-${r.id}` }
 
 export const ROUTES: Route[] = [
   { id: 'team', label: 'Отряд', group: 'PARTY' },
+  { id: 'relics', label: 'Реликвии', group: 'PARTY' },
   { id: 'simulation', label: 'Симуляция', group: 'BATTLE', capability: 'battle.run' },
   { id: 'encounter', label: 'Энкаунтер', group: 'BATTLE', capability: 'battle.run' },
 ]
@@ -279,16 +280,6 @@ export function initShell(): void {
     }
     b.onclick = () => navigate(r.id)
     ;(body ?? rail).append(b)
-  }
-  const partyBody = document.getElementById('nav-group-party')
-  if (partyBody) {
-    const placeholder = document.createElement('button')
-    placeholder.type = 'button'
-    placeholder.className = 'nav-btn'
-    placeholder.dataset.placeholder = 'relics'
-    placeholder.textContent = 'Реликвии'
-    placeholder.title = 'В разработке'
-    partyBody.append(placeholder)
   }
   syncGroupStates()
   renderVersionBar()

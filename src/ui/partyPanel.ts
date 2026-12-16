@@ -18,7 +18,9 @@ import { EIDOLON_ICONS, EX_EIDOLON_ICONS } from './iconManifest'
 import { el, fillSelect, STAT_LABELS } from './dom'
 import { relicOptions, planarOptions, signatureCone, starterGear } from '../core/gearOrder'
 import { LIGHT_CONES } from '../core/gear'
-import type { TeamRowState } from './store'
+import type { PieceState, TeamRowState } from './store'
+import { relicStore } from './relicStore'
+import { openRelicPicker } from './relicPicker'
 import {
   metaBadge, updateMetaBadges, gearBadge, updateGearBadge, statBadge, ratingTierClass,
   charPortrait, updateCharPortrait, abilityBadge, gearIconUrl, charIconUrl,
@@ -159,6 +161,7 @@ interface CardView {
   skillsBox: HTMLElement
   tracesBox: HTMLElement
   refresh: () => void
+  syncPieces: () => void
 }
 
 
@@ -357,6 +360,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         // Every kit Technique starts enabled; resolvePreCombat drops mutually exclusive ones.
         techniqueUses: pickedKit?.technique ? (pickedKit.technique.maxUses ?? 1) : 0,
       })
+      store.autoEquipImported(row.id, chosen, relicStore.all)
       pruneTechniques()
       render()
     }
@@ -698,11 +702,12 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       coneBadge, coneNameEl, siSel, coneLevelInp, eidButtons,
       eidolonDisplay,
       lvBtns,
-      tracesWrap, traceChecks, energySel, techniqueSel, techniqueWrap, techniqueChk, pieces: [] as PieceEditor[], statsBox, skillsBox, tracesBox: tracesWrap, refresh: () => {},
+      tracesWrap, traceChecks, energySel, techniqueSel, techniqueWrap, techniqueChk, pieces: [] as PieceEditor[], statsBox, skillsBox, tracesBox: tracesWrap, refresh: () => {}, syncPieces: () => {},
     }
 
   // --- 6 relic/planar piece editors (SAME widget as the battle page).
     // `persistPieces` fires on every mutation (incl. the split) → store + live restat.
+    let refreshPlanFields: () => void = () => {}
     const persistPieces = () => {
       const pieceRows = view.pieces.map(pieceOf)
       const relicRows = pieceRows.filter(p => p.slot !== 'sphere' && p.slot !== 'rope' && !!p.setId)
@@ -717,16 +722,49 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       patch({ pieces: pieceRows, relic1: primary, relic2: secondary, planar })
       view.refresh()
     }
+    const pieceForRow = (r: TeamRowState, slot: PieceState['slot']): PieceState | undefined => {
+      const saved = r.pieces?.find(s => s.slot === slot)
+      if (saved) return saved
+      // legacy plan-only rows materialize missing slots from the row-level set plan
+      if ((r.pieces?.length ?? 0) > 0 || !r.kitId) return undefined
+      const planar = slot === 'sphere' || slot === 'rope'
+      const setId = planar ? r.planar : (slot === 'head' || slot === 'hands' ? r.relic1 : r.relic2)
+      return setId ? { slot, setId, main: '', subs: [] } : undefined
+    }
     const pieces = buildPieceEditors(persistPieces, () => liveRow().kitId)
     view.pieces = pieces
     for (const p of pieces) {
-      const saved = row.pieces?.find(s => s.slot === p.slot)
-      if (saved) {
-        p.restore(saved)
-      } else if (row.kitId) {
-        const planar = p.slot === 'sphere' || p.slot === 'rope'
-        const setId = planar ? row.planar : (p.slot === 'head' || p.slot === 'hands' ? row.relic1 : row.relic2)
-        if (setId) p.restore({ slot: p.slot, setId, main: '', subs: [] })
+      const saved = pieceForRow(row, p.slot)
+      if (saved) p.restore(saved)
+    }
+    const syncPiecesFromRow = (r: TeamRowState = liveRow()): void => {
+      for (const p of view.pieces) {
+        const saved = pieceForRow(r, p.slot)
+        if (saved) p.restore(saved)
+        else p.reset()
+      }
+    }
+    view.syncPieces = () => {
+      syncPiecesFromRow()
+      refreshPlanFields()
+    }
+    for (const p of pieces) {
+      p.pieceBadgeEl.style.cursor = 'pointer'
+      p.pieceBadgeEl.onclick = async (e) => {
+        e.stopPropagation()
+        const currentId = liveRow().pieces?.find(s => s.slot === p.slot)?.relicId
+        const chosen = await openRelicPicker({ slot: p.slot, currentId, store })
+        if (chosen === null) return
+        if (chosen === '') {
+          store.clearSlotPiece(liveRow().id, p.slot)
+        } else {
+          const relic = relicStore.get(chosen)
+          if (!relic) return
+          store.equipRelic(liveRow().id, relic)
+        }
+        syncPiecesFromRow()
+        refreshPlanFields()
+        view.refresh()
       }
     }
     const relicSection = section('РЕЛИКВИИ', '6 слотов')
@@ -756,7 +794,11 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     fillPlan(row.kitId)
     const applyPlan = (): void => {
       const mode = planSel.value
+      let changed = false
       for (const p of view.pieces) {
+        // scanned/generated relics are edited only in the Relics menu — keep them locked here
+        if (p.locked) continue
+        changed = true
         const planar = p.slot === 'sphere' || p.slot === 'rope'
         if (planar) {
           p.setSet(planarSet.value)
@@ -766,7 +808,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
           p.setSet(setA.value)
         }
       }
-      persistPieces()
+      if (changed) persistPieces()
     }
     const syncPlanMode = (): void => {
       const two = planSel.value === '2+2'
@@ -797,12 +839,13 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     planarBlock.append(planarLab)
     planRow.append(row1, row2, planarBlock)
     syncPlanMode()
-    {
-      if (row.relic1 || row.relic2 || row.planar) {
-        setA.value = row.relic1
-        setB.value = row.relic2
-        planarSet.value = row.planar
-        planSel.value = row.relic1 && row.relic1 === row.relic2 ? '4' : '2+2'
+    refreshPlanFields = () => {
+      const r = liveRow()
+      if (r.relic1 || r.relic2 || r.planar) {
+        setA.value = r.relic1
+        setB.value = r.relic2
+        planarSet.value = r.planar
+        planSel.value = r.relic1 && r.relic1 === r.relic2 ? '4' : '2+2'
       } else {
         const rel = pieces.filter(p => p.slot !== 'sphere' && p.slot !== 'rope')
         const ids = [...new Set(rel.map(p => p.setDrop.value).filter(Boolean))]
@@ -821,6 +864,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       }
       syncPlanMode()
     }
+    refreshPlanFields()
 
     const relicRoot = el('div', 'relicGrid')
     for (const p of pieces) relicRoot.append(p.card)
@@ -892,12 +936,8 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         fillPlan(kitId)
         techniqueSel.value = '0'
         const next = liveRow()
-        setA.value = next.relic1
-        setB.value = next.relic2
-        planarSet.value = next.planar
-        planSel.value = next.relic1 && next.relic1 === next.relic2 ? '4' : '2+2'
-        syncPlanMode()
         resetPieces(view, next)
+        refreshPlanFields()
       }
       const kit = KITS.find(k => k.id === kitId)
       updateCharPortrait(portrait, kitId)
@@ -1127,6 +1167,9 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
     for (const p of view.pieces) {
       p.reset()
       if (!row) continue
+      const saved = row.pieces?.find(s => s.slot === p.slot)
+      if (saved) { p.restore(saved); continue }
+      if ((row.pieces?.length ?? 0) > 0 || !row.kitId) continue
       const planar = p.slot === 'sphere' || p.slot === 'rope'
       const setId = planar ? row.planar : (p.slot === 'head' || p.slot === 'hands' ? row.relic1 : row.relic2)
       if (setId) p.restore({ slot: p.slot, setId, main: '', subs: [] })
@@ -1233,6 +1276,7 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
         v.charLevelInp.value = String(row.level ?? 80)
         v.coneLevelInp.value = String(row.coneLevel ?? 80)
         v.energySel.value = String(Math.round((row.energyStartFrac ?? 0.5) * 100))
+        v.syncPieces()
         v.refresh()
       }
     }

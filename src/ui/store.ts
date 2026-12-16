@@ -41,7 +41,7 @@ export function createStore<S>(reducer: (prev: S, a: RootAction) => S, init: S):
 // ---------------------------------------------------------------- state shape
 
 export interface SubState { stat: string; tier: 0 | 1 | 2; rolls: number; spread?: number[] }
-export interface PieceState { slot: RelicPiece['slot']; setId: string; main: string; subs: SubState[] }
+export interface PieceState { slot: RelicPiece['slot']; setId: string; main: string; subs: SubState[]; relicId?: string }
 
 export interface TeamRowState {
   id: string

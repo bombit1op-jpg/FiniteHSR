@@ -10,7 +10,10 @@
  * an unparsable or older payload degrades to a valid empty collection instead of throwing, and the
  * legacy single-team array (if a future/older build ever wrote one) is migrated into one party.
  */
-import { store, type TeamRowState } from './store'
+import { store, type PieceState, type TeamRowState } from './store'
+import { RELIC_SLOTS, relicToPiece, type RelicItem, type RelicSlot } from '../core/relics'
+import { getRecommendedMainStat } from '../core/relicScore'
+import { SLOT_MAINS } from '../core/gear'
 import { kitById } from '../core/kits'
 import { DEFAULT_LEVELS } from '../core/kit'
 import {
@@ -134,6 +137,42 @@ export function syncActiveToStore(c: PartyCollection): void {
  * Controls the live collection backed by the store. Every mutator persists immediately and mirrors
  * the active party into `store.team`, so the setup tab and a run never diverge.
  */
+/** keep the row-level set plan (`relic1`/`relic2`/`planar`) in sync with its pieces */
+export function syncRowPlan(pieces: PieceState[]): Pick<TeamRowState, 'relic1' | 'relic2' | 'planar'> {
+  const relicRows = pieces.filter(p => p.slot !== 'sphere' && p.slot !== 'rope' && !!p.setId)
+  const relicIds = [...new Set(relicRows.map(p => p.setId))]
+  const primary = relicRows.find(p => p.slot === 'head')?.setId ?? relicIds[0] ?? ''
+  const secondary = relicIds.find(id => id !== primary) ?? primary
+  const planar = pieces.find(p => p.slot === 'sphere')?.setId
+    ?? pieces.find(p => p.slot === 'rope')?.setId
+    ?? ''
+  return { relic1: primary, relic2: secondary, planar }
+}
+
+const samePieces = (a: PieceState[], b: PieceState[]): boolean =>
+  a.length === b.length && a.every((p, i) =>
+    p.slot === b[i].slot && p.setId === b[i].setId && p.main === b[i].main
+    && p.relicId === b[i].relicId && JSON.stringify(p.subs) === JSON.stringify(b[i].subs))
+
+const sortPieces = (pieces: PieceState[]): PieceState[] =>
+  [...pieces].sort((a, b) => RELIC_SLOTS.indexOf(a.slot) - RELIC_SLOTS.indexOf(b.slot))
+
+/** legacy set-plan rows (pieces: []) expanded into set-only pieces so one slot can be edited safely */
+function legacyPieces(row: TeamRowState): PieceState[] {
+  if ((row.pieces?.length ?? 0) > 0 || !row.kitId) return row.pieces ?? []
+  const out: PieceState[] = []
+  for (const slot of RELIC_SLOTS) {
+    const planar = slot === 'sphere' || slot === 'rope'
+    const setId = planar ? row.planar : (slot === 'head' || slot === 'hands' ? row.relic1 : row.relic2)
+    if (!setId) continue
+    const main = getRecommendedMainStat(row.kitId, slot) ?? SLOT_MAINS[slot][0] ?? ''
+    out.push({ slot, setId, main, subs: [] })
+  }
+  return out
+}
+
+export interface RelicOwner { partyId: string; rowId: string; kitId: string; slot: RelicSlot }
+
 export class PartyStore {
   private col: PartyCollection
 
@@ -212,6 +251,187 @@ export class PartyStore {
 
   /** merge a whole row (already-mutated) back into the active party by id */
   putSlot(row: TeamRowState): void { this.patchSlot(row.id, row) }
+
+  // -------------------------------------------------------------- relic inventory links
+
+  /** equip one inventory relic into a row/slot; removes the same relic id from every other slot */
+  equipRelic(rowId: string, relic: RelicItem): void {
+    const piece = relicToPiece(relic)
+    let changed = false
+    const parties = this.col.parties.map(p => {
+      let pChanged = false
+      const slots = p.slots.map(r => {
+        const isTarget = r.id === rowId
+        const prev = r.pieces ?? []
+        const base = isTarget ? legacyPieces(r) : prev
+        let next = base.filter(x => !(x.relicId === relic.id && !(isTarget && x.slot === relic.slot)))
+        if (isTarget) {
+          next = sortPieces([...next.filter(x => x.slot !== relic.slot), piece])
+        }
+        if (samePieces(prev, next)) return r
+        pChanged = true
+        changed = true
+        const pieces = sortPieces(next)
+        return { ...r, pieces, ...syncRowPlan(pieces) }
+      })
+      return pChanged ? { ...p, slots } : p
+    })
+    if (changed) { this.col = { ...this.col, parties }; this.commit() }
+  }
+
+  /** clear the piece in one row/slot (manual or linked) */
+  clearSlotPiece(rowId: string, slot: RelicSlot): void {
+    let changed = false
+    const parties = this.col.parties.map(p => {
+      let pChanged = false
+      const slots = p.slots.map(r => {
+        if (r.id !== rowId) return r
+        const prev = r.pieces ?? []
+        const pieces = legacyPieces(r).filter(x => x.slot !== slot)
+        if (samePieces(prev, pieces)) return r
+        pChanged = true
+        changed = true
+        return { ...r, pieces, ...syncRowPlan(pieces) }
+      })
+      return pChanged ? { ...p, slots } : p
+    })
+    if (changed) { this.col = { ...this.col, parties }; this.commit() }
+  }
+
+  /** update every equipped copy of an edited relic across all parties */
+  syncRelicItem(relic: RelicItem): void {
+    const piece = relicToPiece(relic)
+    let changed = false
+    const parties = this.col.parties.map(p => {
+      let pChanged = false
+      const slots = p.slots.map(r => {
+        const prev = r.pieces ?? []
+        if (!prev.some(x => x.relicId === relic.id)) return r
+        const next = sortPieces(prev.map(x => x.relicId === relic.id ? { ...piece, slot: x.slot } : x))
+        if (samePieces(prev, next)) return r
+        pChanged = true
+        changed = true
+        return { ...r, pieces: next, ...syncRowPlan(next) }
+      })
+      return pChanged ? { ...p, slots } : p
+    })
+    if (changed) { this.col = { ...this.col, parties }; this.commit() }
+  }
+
+  /** remove every reference to a deleted relic from party rows */
+  dropRelic(relicId: string): void {
+    let changed = false
+    const parties = this.col.parties.map(p => {
+      let pChanged = false
+      const slots = p.slots.map(r => {
+        const prev = r.pieces ?? []
+        if (!prev.some(x => x.relicId === relicId)) return r
+        const pieces = prev.filter(x => x.relicId !== relicId)
+        pChanged = true
+        changed = true
+        return { ...r, pieces, ...syncRowPlan(pieces) }
+      })
+      return pChanged ? { ...p, slots } : p
+    })
+    if (changed) { this.col = { ...this.col, parties }; this.commit() }
+  }
+
+  /** auto-equip imported Enka relics pinned to this character into empty slots */
+  autoEquipImported(rowId: string, kitId: string, items: readonly RelicItem[]): number {
+    if (!kitId) return 0
+    const candidates = items.filter(r => r.source === 'enka' && r.ownerKitId === kitId)
+    if (!candidates.length) return 0
+    const bySlot = new Map<RelicSlot, RelicItem>()
+    for (const r of candidates) {
+      if (!bySlot.has(r.slot)) bySlot.set(r.slot, r)
+    }
+    const chosen = new Map<RelicSlot, RelicItem>()
+    let changed = false
+    const parties = this.col.parties.map(p => {
+      let pChanged = false
+      const slots = p.slots.map(r => {
+        if (r.id !== rowId) return r
+        const prev = r.pieces ?? []
+        const base = legacyPieces(r)
+        const map = new Map<RelicSlot, PieceState>()
+        for (const pc of base) map.set(pc.slot, pc)
+        for (const slot of RELIC_SLOTS) {
+          const item = bySlot.get(slot)
+          if (!item) continue
+          chosen.set(slot, item)
+          map.set(slot, relicToPiece(item))
+        }
+        const next = sortPieces([...map.values()])
+        if (samePieces(prev, next)) return r
+        pChanged = true
+        changed = true
+        return { ...r, pieces: next, ...syncRowPlan(next) }
+      })
+      return pChanged ? { ...p, slots } : p
+    })
+    if (!changed) return 0
+    // uniqueness: remove chosen relic ids from any other row/slot
+    const chosenIds = new Set([...chosen.values()].map(r => r.id))
+    const cleaned = parties.map(p => {
+      let pChanged = false
+      const slots = p.slots.map(r => {
+        if (r.id === rowId) return r
+        const prev = r.pieces ?? []
+        const pieces = prev.filter(x => !(x.relicId && chosenIds.has(x.relicId)))
+        if (samePieces(prev, pieces)) return r
+        pChanged = true
+        return { ...r, pieces, ...syncRowPlan(pieces) }
+      })
+      return pChanged ? { ...p, slots } : p
+    })
+    this.col = { ...this.col, parties: cleaned }
+    this.commit()
+    return chosen.size
+  }
+
+  /** first row across parties currently holding a relic (active party preferred) */
+  ownerOfRelic(relicId: string): RelicOwner | undefined {
+    const ordered = this.col.activeId
+      ? [...this.col.parties].sort((a, b) => Number(b.id === this.col.activeId) - Number(a.id === this.col.activeId))
+      : this.col.parties
+    for (const p of ordered) {
+      for (const r of p.slots) {
+        const piece = (r.pieces ?? []).find(x => x.relicId === relicId)
+        if (piece) return { partyId: p.id, rowId: r.id, kitId: r.kitId, slot: piece.slot }
+      }
+    }
+    return undefined
+  }
+
+  /** map relic id -> current owner row */
+  equippedByRelic(): Map<string, RelicOwner> {
+    const out = new Map<string, RelicOwner>()
+    const ordered = this.col.activeId
+      ? [...this.col.parties].sort((a, b) => Number(b.id === this.col.activeId) - Number(a.id === this.col.activeId))
+      : this.col.parties
+    for (const p of ordered) {
+      for (const r of p.slots) {
+        for (const piece of r.pieces ?? []) {
+          if (piece.relicId && !out.has(piece.relicId)) {
+            out.set(piece.relicId, { partyId: p.id, rowId: r.id, kitId: r.kitId, slot: piece.slot })
+          }
+        }
+      }
+    }
+    return out
+  }
+
+  /** find a party row holding this character (active party preferred) */
+  findRowForKit(kitId: string): TeamRowState | undefined {
+    if (!kitId) return undefined
+    const active = this.active?.slots.find(s => s.kitId === kitId)
+    if (active) return active
+    for (const p of this.col.parties) {
+      const hit = p.slots.find(s => s.kitId === kitId)
+      if (hit) return hit
+    }
+    return undefined
+  }
 
   byId(id: string): Party | undefined { return partyById(this.col, id) }
 

@@ -17,6 +17,13 @@ setRouteEnter('team', () => {
   })
 })
 
+setRouteEnter('relics', () => {
+  void import('./ui/relicPanel').then(({ initRelicsPanel }) => {
+    const root = document.getElementById('relicsRoot')
+    if (root) initRelicsPanel(root, sharedStore)
+  })
+})
+
 setRouteEnter('simulation', () => {
   void import('./ui/simulationPanel').then(({ initSimulationPanel }) => {
     const root = document.getElementById('simulationRoot')

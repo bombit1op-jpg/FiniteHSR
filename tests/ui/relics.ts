@@ -1,0 +1,290 @@
+import { Window } from 'happy-dom'
+import { raw } from '../_helpers/battle'
+import type { Case } from '../suites'
+import {
+  convertEnkaPayload, fetchEnkaRelics, generateRelic, usefulSubstats, recommendedSets,
+  recommendedMains, countUsefulRolls, relicToPiece, RELIC_SLOTS,
+} from '../../src/core/relics'
+import { RELIC_WEIGHTS } from '../../src/core/relicWeights'
+import { RelicStore, loadRelics, RELICS_KEY, relicStore } from '../../src/ui/relicStore'
+import { PartyStore, validateCollection } from '../../src/ui/partyStore'
+import { PARTIES_KEY } from '../../src/ui/partyStore'
+import { initPartyPanel } from '../../src/ui/partyPanel'
+import { initRelicsPanel } from '../../src/ui/relicPanel'
+import { store } from '../../src/ui/store'
+import type { TeamRowState } from '../../src/ui/store'
+
+const row = (id: string, kitId = ''): TeamRowState =>
+  ({ id, kitId, stats: {}, coneId: '', si: 1, relic1: '', relic2: '', planar: '', eidolon: 0, levels: { basic: 6, skill: 10, ult: 10, talent: 10 }, traces: true, techniqueUses: 0, skillPriority: 0, skillPattern: 'auto', skillRotation: '', strategy: {}, pieces: [] })
+
+const payload = {
+  detailInfo: {
+    avatarDetailList: [
+      {
+        avatarId: 1005,
+        relicList: [
+          { tid: 61011, level: 15, mainAffixId: 1, subAffixList: [
+            { affixId: 8, cnt: 2, step: 1 },
+            { affixId: 5, cnt: 1, step: 0 },
+          ] },
+          { tid: 61013, level: 15, mainAffixId: 4, subAffixList: [
+            { affixId: 5, cnt: 3, step: 2 },
+            { affixId: 7, cnt: 1, step: 0 },
+          ] },
+        ],
+      },
+    ],
+  },
+}
+
+export default async () => {
+  const cases: Case[] = []
+
+  // ---------------------------------------------------------------- Enka conversion + dedupe
+  const converted = convertEnkaPayload(payload, '100000001')
+  cases.push(raw('Enka payload maps avatar 1005 to kafka and imports both relics', converted.items.length === 2
+    && converted.characters.some(c => c.avatarId === '1005' && c.kitId === 'kafka'), `items=${converted.items.length}`))
+  const head = converted.items.find(i => i.slot === 'head')!
+  const body = converted.items.find(i => i.slot === 'body')!
+  cases.push(raw('Enka relic maps set/part/main stats', head.setId === 'passerby' && head.main === 'hpFlat' && head.ownerKitId === 'kafka'
+    && body.setId === 'passerby' && body.slot === 'body' && body.main === 'critRate'))
+  const crit = head.subs.find(s => s.stat === 'critRate')
+  const atkPct = head.subs.find(s => s.stat === 'atkPct')
+  cases.push(raw('Enka sub affixes map to engine stats and roll spreads', !!crit && crit.rolls === 2 && crit.tier === 1
+    && crit.spread?.join(',') === '1,0' && !!atkPct && atkPct.rolls === 1 && atkPct.tier === 0,
+  `crit=${crit?.stat}/${crit?.rolls}/${crit?.spread?.join('.')} atk=${atkPct?.stat}`))
+
+  const win = new Window({ url: 'http://localhost/' })
+  const g = globalThis as Record<string, unknown>
+  g.window = win
+  g.localStorage = (win as unknown as { localStorage: unknown }).localStorage
+  g.document = win.document
+  g.HTMLElement = (win as unknown as { HTMLElement: unknown }).HTMLElement
+  g.Event = (win as unknown as { Event: unknown }).Event
+  g.innerWidth = 1280
+  g.innerHeight = 900
+  const doc = win.document as unknown as Document
+  const ls = win.localStorage
+  ls.clear()
+
+  // fetch wrapper + error path
+  const fetched = await fetchEnkaRelics('100000001', (async () => ({
+    ok: true, status: 200, json: async () => payload,
+  })) as unknown as typeof fetch)
+  cases.push(raw('fetchEnkaRelics parses a mocked Enka response', fetched.items.length === 2))
+  let fetchError = ''
+  try {
+    await fetchEnkaRelics('100000001', (async () => ({
+      ok: false, status: 404, json: async () => ({ detail: 'Player not found' }),
+    })) as unknown as typeof fetch)
+  } catch (e) { fetchError = e instanceof Error ? e.message : String(e) }
+  cases.push(raw('fetchEnkaRelics reports Enka HTTP errors', fetchError.includes('404') && fetchError.includes('Player not found'), fetchError))
+
+  // store dedupe + persistence
+  const rs = new RelicStore([])
+  const added1 = rs.addImported(converted.items)
+  const added2 = rs.addImported(convertEnkaPayload(payload, '100000001').items)
+  cases.push(raw('repeated import of matching relics adds nothing', added1.length === 2 && added2.length === 0 && rs.all.length === 2,
+    `${added1.length}/${rs.all.length}`))
+  rs.replaceAll([])
+  ls.removeItem(RELICS_KEY)
+  cases.push(raw('relic persistence degrades to empty on missing/garbage payload', loadRelics().length === 0
+    && (() => { ls.setItem(RELICS_KEY, '{bad json'); const x = loadRelics().length; ls.removeItem(RELICS_KEY); return x === 0 })()))
+
+  // ---------------------------------------------------------------- generator
+  const kafkaUseful = usefulSubstats('kafka')
+  const rawPositive = Object.entries(RELIC_WEIGHTS.kafka.stats).filter(([, v]) => v > 0).length
+  cases.push(raw('useful substats come from positive RELIC_WEIGHTS entries', kafkaUseful.includes('atkPct') && kafkaUseful.includes('spd')
+    && kafkaUseful.includes('atkFlat') && !kafkaUseful.includes('critRate') && kafkaUseful.length >= rawPositive - 1,
+  kafkaUseful.join(',')))
+  cases.push(raw('recommended sets/mains prefill from kit metadata', !!recommendedSets('kafka').relic && !!recommendedSets('kafka').planar
+    && recommendedMains('kafka').body === 'atkPct' && recommendedMains('kafka').hands === 'atkFlat'))
+  const gen3 = generateRelic({ kitId: 'kafka', slot: 'hands', setId: 'passerby', main: 'atkFlat', usefulStats: ['critRate', 'critDmg'], usefulRolls: 3, rng: () => 0.4 })
+  const genSubs = gen3.subs.map(s => (`${s.stat}:${s.rolls}:${(s.spread ?? []).join('.')}`)).join('|')
+  cases.push(raw('generated relic has exactly the requested useful rolls and legal lines', gen3.slot === 'hands'
+    && gen3.setId === 'passerby' && gen3.source === 'generated' && gen3.ownerKitId === 'kafka'
+    && countUsefulRolls(gen3, ['critRate', 'critDmg']) === 3 && gen3.subs.length <= 4
+    && gen3.subs.every(s => s.stat !== gen3.main && s.rolls === (s.spread?.length ?? s.rolls) && s.rolls > 0)
+    && gen3.subs.reduce((n, s) => n + s.rolls, 0) === 6,
+  `subs=${genSubs}`))
+  const genBody = generateRelic({ kitId: 'seele', slot: 'body', setId: 'musketeer', main: 'critRate', usefulStats: ['critRate', 'critDmg', 'atkPct'], usefulRolls: 2, rng: () => 0.2 })
+  cases.push(raw('generator never rolls the main stat as a substat', genBody.main === 'critRate' && genBody.subs.every(s => s.stat !== 'critRate')
+    && countUsefulRolls(genBody, ['critRate', 'critDmg', 'atkPct']) === 2, genBody.subs.map(s => s.stat).join(',')))
+  const gen0 = generateRelic({ kitId: 'seele', slot: 'head', setId: 'musketeer', main: 'hpFlat', usefulStats: ['critRate', 'critDmg'], usefulRolls: 0 })
+  cases.push(raw('zero useful rolls places no useful stats', countUsefulRolls(gen0, ['critRate', 'critDmg']) === 0 && gen0.subs.length > 0))
+
+  // ---------------------------------------------------------------- mounted party + relic panel
+  relicStore.replaceAll([])
+  for (const r of [...store.getState().team]) store.dispatch({ type: 'team/remove', id: r.id })
+  const host = doc.createElement('div')
+  doc.body.append(host)
+  const pStore = new PartyStore(validateCollection({
+    parties: [{ id: 'p1', name: 'Тест', slots: [row('r1'), row('r2')] }],
+    activeId: 'p1',
+  }))
+  const pHandle = initPartyPanel(host, pStore)
+
+  // auto-equip imported relics when a character is added
+  relicStore.addImported(convertEnkaPayload(payload, '100000001').items)
+  pHandle.render()
+  {
+    const card = host.querySelectorAll<HTMLElement>('.partyCard')[0]!
+    const portrait = card.querySelector<HTMLElement>('.charPortrait')!
+    const pick = portrait.onclick?.call(portrait, new Event('click') as never) as Promise<void> | undefined
+    const overlay = doc.querySelector<HTMLElement>('.pickerOverlay')!
+    const kafkaBtn = [...overlay.querySelectorAll<HTMLElement>('.pickerCharIcon')].find(b => (b as HTMLElement).dataset.kitId === 'kafka')!
+    kafkaBtn.click()
+    await pick
+    const picked = pStore.active!.slots.find(s => s.id === 'r1')!
+    const headPiece = picked.pieces.find(p => p.slot === 'head')
+    const headItem = relicStore.all.find(i => i.slot === 'head')!
+    cases.push(raw('adding a character auto-equips imported relics for that character',
+      picked.kitId === 'kafka' && headPiece?.relicId === headItem.id && picked.pieces.some(p => p.slot === 'body' && !!p.relicId)
+      && picked.relic1 === 'passerby' && picked.planar === 'revelry',
+    `pieces=${picked.pieces.map(p => `${p.slot}:${p.relicId ? 'imported' : 'other'}`).join(',')}`))
+    const pieceCard = [...host.querySelectorAll<HTMLElement>('.partyCard')[0]!.querySelectorAll<HTMLElement>('.pieceCard')][0]!
+    const lockedInputs = [...pieceCard.querySelectorAll<HTMLInputElement>('input')].every(i => i.disabled)
+    const lockedMain = [...pieceCard.querySelectorAll<HTMLSelectElement>('select')].every(s => s.disabled)
+    const lockedSet = [...pieceCard.querySelectorAll<HTMLButtonElement>('.setPickerBtn')].every(b => b.disabled)
+    cases.push(raw('imported relic piece is locked/read-only in the party card', pieceCard.classList.contains('locked')
+      && lockedInputs && lockedMain && lockedSet, `locked=${pieceCard.classList.contains('locked')} inputs=${lockedInputs}`))
+  }
+
+  // picker from party card badge: lists slot relics and equips another one; uniqueness moves relic
+  {
+    const otherHead = relicStore.add({ ...relicStore.all.find(i => i.slot === 'head')!, id: 'manual-head-2', source: 'manual', subs: [] })
+    const card = host.querySelectorAll<HTMLElement>('.partyCard')[0]!
+    const headBadge = card.querySelectorAll<HTMLElement>('.pieceCard')[0]!.querySelector<HTMLElement>('.pieceBadge')!
+    const click = headBadge.onclick?.call(headBadge, new Event('click') as never) as Promise<void> | undefined
+    const overlay = doc.querySelector<HTMLElement>('.relicPickerOverlay')!
+    const rows = [...overlay.querySelectorAll<HTMLElement>('.relicPickRow')]
+    cases.push(raw('piece icon opens a picker with relics for that slot', !!overlay && rows.length >= 2
+      && rows.every(r => r.dataset.relicId), `rows=${rows.length}`))
+    const targetBtn = rows.find(r => r.dataset.relicId === otherHead.id)!
+    targetBtn.click()
+    await click
+    const picked = pStore.active!.slots.find(s => s.id === 'r1')!
+    cases.push(raw('picker selection equips the chosen relic on the party row', picked.pieces.some(p => p.slot === 'head' && p.relicId === otherHead.id),
+      picked.pieces.find(p => p.slot === 'head')?.relicId ?? 'none'))
+
+    // same relic cannot be equipped to two rows: equipping to r2 removes it from r1
+    pStore.patchSlot('r2', { kitId: 'seele' })
+    pStore.equipRelic('r2', otherHead)
+    const r1Head = pStore.active!.slots.find(s => s.id === 'r1')!.pieces.find(p => p.slot === 'head')
+    const r2Head = pStore.active!.slots.find(s => s.id === 'r2')!.pieces.find(p => p.slot === 'head')
+    cases.push(raw('one relic item can be equipped to only one character', r1Head?.relicId !== otherHead.id && r2Head?.relicId === otherHead.id,
+      `r1=${r1Head?.relicId} r2=${r2Head?.relicId}`))
+    // clean r2 back
+    pStore.clearSlotPiece('r2', 'head')
+  }
+
+  // Relics panel edits equipped relic and syncs party row
+  {
+    const host2 = doc.createElement('div')
+    doc.body.append(host2)
+    const rHandle = initRelicsPanel(host2, pStore)
+    const itemCards = [...host2.querySelectorAll<HTMLElement>('.relicItemCard')]
+    cases.push(raw('relics panel lists inventory relic cards with editable editors', itemCards.length >= 2
+      && itemCards.some(c => !c.classList.contains('locked') && c.querySelector('.subEditInp') !== null),
+    `cards=${itemCards.length}`))
+    const bodyItem = relicStore.all.find(i => i.slot === 'body')!
+    const bodyCard = itemCards.find(c => c.querySelector('h4')?.textContent === 'Тело')!
+    const bodySelects = [...bodyCard.querySelectorAll<HTMLSelectElement>('select')]
+    const mainSel = bodySelects[0]!
+    cases.push(raw('relic editor is unlocked for editing in the Relics menu', !bodyCard.classList.contains('locked')
+      && !!mainSel && !mainSel.disabled))
+    mainSel.value = 'critDmg'
+    mainSel.onchange?.(new Event('change') as never)
+    const edited = relicStore.get(bodyItem.id)!
+    const rowPiece = pStore.active!.slots.find(s => s.id === 'r1')!.pieces.find(p => p.slot === 'body')
+    cases.push(raw('editing an equipped relic updates the inventory and the equipped party piece', edited.main === 'critDmg'
+      && rowPiece?.main === 'critDmg', `item=${edited.main} row=${rowPiece?.main}`))
+
+    // character icon shown beside equipped/pinned relic
+    const ownerBadges = host2.querySelectorAll<HTMLElement>('.relicOwnerBadge')
+    cases.push(raw('relic cards show the character icon when equipped or pinned', ownerBadges.length >= 1,
+      `badges=${ownerBadges.length}`))
+
+    // generator UI prefill + custom main + full/single generation rules
+    relicStore.replaceAll([])
+    rHandle.render()
+    const charSel = host2.querySelector<HTMLSelectElement>('.relicGenChar')!
+    const genKit = 'seele'
+    charSel.value = genKit
+    charSel.onchange?.(new Event('change') as never)
+    const activeToggles = [...host2.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
+    const usefulPref = usefulSubstats(genKit)
+    const genSetSel = host2.querySelector<HTMLSelectElement>('.relicGenSet')!
+    const genPlanarSel = host2.querySelector<HTMLSelectElement>('.relicGenPlanarSet')!
+    const genRolls = host2.querySelector<HTMLInputElement>('.relicRollsInput')!
+    const mainSelects = [...host2.querySelectorAll<HTMLSelectElement>('.relicMainSelect')]
+    const bodyMainSel = mainSelects.find(s => s.dataset.slot === 'body')!
+    const prefSets = recommendedSets(genKit)
+    cases.push(raw('generator prefills recommended sets, mains and useful stats', genSetSel.value === prefSets.relic
+      && genPlanarSel.value === prefSets.planar && bodyMainSel.value === recommendedMains(genKit).body
+      && usefulPref.every(s => activeToggles.includes(s)),
+    `set=${genSetSel.value} body=${bodyMainSel.value} active=${activeToggles.length}`))
+
+    // user edits set/main/useful list before generating
+    genPlanarSel.value = 'vonwacq'
+    genPlanarSel.onchange?.(new Event('change') as never)
+    bodyMainSel.value = 'critDmg'
+    bodyMainSel.onchange?.(new Event('change') as never)
+    const toggleAtk = host2.querySelector<HTMLButtonElement>('.relicStatToggle[data-stat="atkPct"]')!
+    if (toggleAtk.classList.contains('active')) toggleAtk.click()
+    genRolls.value = '4'
+    genRolls.oninput?.(new Event('input') as never)
+
+    // single piece generation equips an empty slot
+    const slotSel = host2.querySelector<HTMLSelectElement>('.relicGenSlot')!
+    slotSel.value = 'body'
+    const genPieceBtn = host2.querySelector<HTMLButtonElement>('.relgenPieceBtn')!
+    genPieceBtn.click()
+    const generatedBody = relicStore.all.find(i => i.slot === 'body' && i.source === 'generated')!
+    const seeleRow = pStore.findRowForKit(genKit)!
+    cases.push(raw('single-piece generation stores and equips an empty slot with user edits', !!generatedBody
+      && generatedBody.main === 'critDmg' && generatedBody.ownerKitId === genKit
+      && countUsefulRolls(generatedBody, usefulPref.filter(s => s !== 'atkPct')) === 4
+      && seeleRow.pieces.some(p => p.slot === 'body' && p.relicId === generatedBody.id),
+    `main=${generatedBody?.main} rowPiece=${seeleRow.pieces.find(p => p.slot === 'body')?.relicId}`))
+
+    // full set generation must not replace the occupied body slot
+    const beforeCount = relicStore.all.length
+    const bodyBefore = seeleRow.pieces.find(p => p.slot === 'body')?.relicId
+    const genSetBtn = host2.querySelector<HTMLButtonElement>('.relgenSetBtn')!
+    genSetBtn.click()
+    const afterItems = relicStore.all
+    const seeleAfter = pStore.findRowForKit(genKit)!
+    const sphereNew = afterItems.find(i => i.slot === 'sphere' && i.source === 'generated' && i.setId === 'vonwacq')
+    cases.push(raw('full-set generation keeps an occupied slot and equips empty ones', afterItems.length === beforeCount + 6
+      && seeleAfter.pieces.find(p => p.slot === 'body')?.relicId === bodyBefore
+      && afterItems.some(i => i.slot === 'body' && i.source === 'generated' && i.id !== bodyBefore)
+      && !!sphereNew && seeleAfter.pieces.some(p => p.slot === 'sphere' && p.relicId === sphereNew.id)
+      && afterItems.filter(i => i.slot === 'body' && i.source === 'generated').every(i => i.main === 'critDmg'),
+    `count=${beforeCount}->${afterItems.length} body=${bodyBefore}`))
+    cases.push(raw('generated pieces use the edited planar set', sphereNew?.setId === 'vonwacq'))
+
+    // persistence: saved relics reload through loadRelics
+    const saved = loadRelics()
+    cases.push(raw('relic inventory persists to localStorage', saved.length === relicStore.all.length && saved.length >= 7,
+      `${saved.length}`))
+    // repeated import on the mounted panel is idempotent at store level
+    const firstAfter = relicStore.addImported(convertEnkaPayload(payload, '100000001').items)
+    const beforeImport = relicStore.all.length
+    const again = relicStore.addImported(convertEnkaPayload(payload, '100000001').items)
+    cases.push(raw('repeat import after other relics adds once and then skips existing matches',
+      firstAfter.length === 2 && again.length === 0 && relicStore.all.length === beforeImport,
+      `first=${firstAfter.length} again=${again.length}`))
+    void rHandle
+    void doc
+    void pHandle
+  }
+
+  // cleanup
+  relicStore.replaceAll([])
+  ls.removeItem(PARTIES_KEY)
+  for (const r of [...store.getState().team]) store.dispatch({ type: 'team/remove', id: r.id })
+  void RELIC_SLOTS
+  void relicToPiece
+  return cases
+}
