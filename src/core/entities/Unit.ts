@@ -78,6 +78,8 @@ export interface Unit {
   base: BaseStats
   hp: number
   maxHp: number
+  /** Elation Debt claimed bottom portion of Max HP (absolute HP); persists across boss phases. */
+  elationDebt?: number
   /** "HP Count" (Greatsword Guardian "Military Might Unstoppable"): attacks do not change HP;
    *  each attack removes one count and the unit is knocked down at 0. Shields/healing do not
    *  prevent the loss. `undefined` = normal HP unit. */

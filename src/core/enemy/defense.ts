@@ -173,6 +173,7 @@ function applyRouted(sim: Simulator, r: Unit, amount: number, guard: Set<Unit>):
   const applied = routeEnemyDamage(sim, r, amount, guard)
   consumeEnemyBarrier(sim, r)
   r.hp = Math.max(0, r.hp - applied)
+  if (r.side === 'enemy' && (r.elationDebt ?? 0) > 0 && r.hp > 0) sim.claimElationDebt(r)
   return applied
 }
 

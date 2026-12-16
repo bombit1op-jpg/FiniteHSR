@@ -71,5 +71,25 @@ export default (): Case[] => {
     wbeEvents.length > 0 && wbeEvents.every(e => Number(e.payload.wbe ?? 0) === 2),
     `wbe=${JSON.stringify(wbeEvents.map(e => e.payload.wbe))}`))
 
+  // Auto-Ult cascade: an ally Ultimate that feeds the last Flying Aureus (via Feixiao's FUA)
+  // must fire Feixiao's Ultimate in the SAME out-of-turn window, not at her own turn.
+  const cascade = mk([
+    { kitId: 'feixiao', stats },
+    { kitId: 'seele', stats },
+  ], mob({ hp: 1e9 }))
+  const casFx = cascade.roster.find(u => u.kitId === 'feixiao')!
+  const casSeele = cascade.roster.find(u => u.kitId === 'seele')!
+  cascade.rt(casFx).aureus = 5
+  cascade.rt(casFx).allyAttackCount = 1
+  casSeele.energy = casSeele.maxEnergy
+  const casAt = cascade.logger.events.length
+  cascade.turns.autoOutOfTurnUlts(cascade.roster.filter(u => !u.dead))
+  const casUlts = cascade.logger.events.slice(casAt)
+    .filter(e => e.type === 'ABILITY_USED' && e.payload.actionKind === 'ultimate')
+    .map(e => e.source as string)
+  cases.push(t.ok('Auto-Ult cascade fires Feixiao in the same window after an ally Ultimate grants Flying Aureus',
+    casUlts.includes('Seele') && casUlts.includes('Feixiao') && casUlts.indexOf('Seele') < casUlts.indexOf('Feixiao'),
+    casUlts.join(',')))
+
   return cases
 }

@@ -23,7 +23,7 @@ interface ARt {
 
 const art = (sim: SimApi, u: Unit): ARt => sim.rt(u) as ARt
 const wishThreshold = (ctx: KitRuntime): number => mult(PID, 'talent_a8', levelsOf(ctx).talent)
-const wishCap = (ctx: KitRuntime): number => wishThreshold(ctx) + mult(PID, 'talent_a11', levelsOf(ctx).talent)
+const wishCap = (ctx: KitRuntime): number => Math.max(wishThreshold(ctx), mult(PID, 'talent_a11', levelsOf(ctx).talent))
 
 function gainWish(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   if (n <= 0) return
@@ -110,19 +110,23 @@ function applyDebt(sim: SimApi, u: Unit, target: Unit, hpLoss: number, eid: numb
   const lv = levelsOf(sim.rt(u))
   const cap = target.maxHp * (mult(PID, 'authority_a3', lv.talent) || 0.1)
   const amount = Math.min(cap, hpLoss * mult(PID, 'authority', lv.talent))
-  const ex = target.buffs.find(b => b.id === DEBT)
   const floor = eid >= 6 ? target.maxHp * mult(PID, 'e6_debt', 1) : 0
-  const total = Math.min(Math.max(cap, floor), Math.max((ex?.stacks as number) ?? 0, 0) + amount)
-  sim.removeBuff(target, DEBT)
-  sim.addBuff(target, { id: DEBT, name: 'Elation Debt', sourceId: u.id, debuff: true, turns: Infinity, mods: [], stacks: Math.max(total, floor), maxStacks: Math.max(cap, floor) } as never)
-  // "Any current HP within the claimed portion is lost immediately."
-  if (target.hp <= Math.max(total, floor)) {
-    const lost = target.hp
-    sim.hpChange(target, -lost, 'atrophy')
-    sim.logger.emit({ type: 'DAMAGE_DEALT', source: u.name, target: target.name, sourceId: u.id, targetId: target.id, attackType: 'true', payload: { label: 'Elation Debt', amount: Math.round(lost), hpAfter: target.hp, maxHp: target.maxHp, first: true, last: true } })
-    sim.log(`Elation Debt claims the remaining ${Math.round(lost)} HP of ${target.name}`)
-    if (target.hp <= 0) sim.kill(u, target)
+  const current = Math.max(0, target.elationDebt ?? 0)
+  const total = Math.min(Math.max(cap, floor), current + amount)
+  const debt = Math.max(total, floor)
+  target.elationDebt = debt
+  // Marker debuff for the effect list; the numeric claim lives on Unit.elationDebt (absolute HP).
+  if (!target.buffs.some(b => b.id === DEBT)) {
+    sim.addBuff(target, { id: DEBT, name: 'Elation Debt', sourceId: u.id, debuff: true, unremovable: true, turns: Infinity, mods: [] })
   }
+  if (debt !== current) {
+    sim.logger.emit({
+      type: 'RESOURCE_CHANGED', source: u.name, target: target.name, sourceId: u.id, targetId: target.id,
+      payload: { resource: 'Elation Debt', action: 'set', amount: Math.round(debt), total: Math.round(debt), max: Math.round(Math.max(cap, floor)), maxHp: target.maxHp, percent: debt / Math.max(1, target.maxHp) },
+    })
+  }
+  // The claimed bottom of the HP bar is unavailable: any current HP inside it is lost immediately.
+  sim.claimElationDebt(target, u)
 }
 
 export const aeonAhaKit: KitDef = {

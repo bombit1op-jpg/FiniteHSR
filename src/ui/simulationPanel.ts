@@ -576,7 +576,8 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
       }
       for (const row of groupedEffects.values()) {
         const duration = row.turns === undefined ? '' : row.turns === Infinity ? ' · ∞' : ` · ${row.turns} ход.`
-        lines.push(`  ${row.kind}: ${row.name}${row.stacks > 1 ? ` x${row.stacks}` : ''}${duration} → ${row.targets.join(', ')}`)
+        const stackSuffix = row.name === 'Elation Debt' ? '' : row.stacks > 1 ? ` x${row.stacks}` : ''
+        lines.push(`  ${row.kind}: ${row.name}${stackSuffix}${duration} → ${row.targets.join(', ')}`)
       }
     }
     const otherEvents = loggableOtherEvents(action)
@@ -2104,7 +2105,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       return hitEl
     }
 
-    function vitalBar(label: string, value: number, max: number, color: string, shieldText?: string, deltaText?: string, deltaClass?: string, suffix?: HTMLElement, segments?: number): HTMLElement {
+    function vitalBar(label: string, value: number, max: number, color: string, shieldText?: string, deltaText?: string, deltaClass?: string, suffix?: HTMLElement, segments?: number, debt?: { amount: number; max: number }): HTMLElement {
       const row = el('div', 'simVitalBar')
       const labelEl = el('span', 'simVitalLabel')
       labelEl.textContent = label
@@ -2121,6 +2122,13 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         fill.style.width = `${pct}%`
         fill.style.background = color
         track.append(fill)
+        if (debt && debt.amount > 0 && debt.max > 0) {
+          const debtPct = Math.max(0, Math.min(100, debt.amount / debt.max * 100))
+          const debtEl = el('div', 'simVitalDebt')
+          debtEl.style.width = `${debtPct}%`
+          debtEl.title = `Elation Debt: ${Math.round(debt.amount).toLocaleString()} (${(debtPct).toFixed(1)}% Max HP)`
+          track.append(debtEl)
+        }
       }
       const valueEl = el('span', 'simVitalValue')
       valueEl.textContent = `${value.toLocaleString()}/${value === 0 && max === 0 ? '0' : max.toLocaleString()}`
@@ -2159,7 +2167,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         .filter(change => change.targetId === action.sourceId)
         .reduce((sum, change) => sum + change.delta, 0)
       const vitals = el('div', 'simActionVitals')
-      if (labels.has('HP')) vitals.append(vitalBar('HP', snap.hp, snap.maxHp, '#4ade80', shield > 0 ? floorDisplay(shield).toLocaleString() : undefined))
+      if (labels.has('HP')) {
+        const debt = snap.side === 'enemy' && (snap.elationDebt ?? 0) > 0
+          ? { amount: snap.elationDebt ?? 0, max: snap.maxHp } : undefined
+        vitals.append(vitalBar('HP', snap.hp, snap.maxHp, '#4ade80', shield > 0 ? floorDisplay(shield).toLocaleString() : undefined, undefined, undefined, undefined, undefined, debt))
+      }
       if (snap.ultResource) {
         // Non-Energy Ultimates (Newbud, Recollection, Coreflame, ...) get the same +/- per action.
         const resBefore = before?.units[action.sourceId ?? '']?.ultResource
@@ -2258,6 +2270,10 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       return out
     }
 
+    function isElationDebtEffect(effect: any): boolean {
+      return effect?.id === 'aha_debt' || effect?.name === 'Elation Debt'
+    }
+
     function snapshotEffectChip(effect: any, kind: 'buff' | 'debuff' | 'dot' | 'control' | 'shield', sim: Simulator): HTMLElement {
       void sim
       const name = effect.name || effect.kind || '?'
@@ -2274,7 +2290,8 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         tint: kind === 'debuff' || kind === 'dot' || kind === 'control' ? '#ff9d9d' : kind === 'shield' ? '#5f83ff' : '#7fb3ff',
         title: name,
       }))
-      const stacks = Number(effect.stacks ?? 1)
+      const hideValue = isElationDebtEffect(effect)
+      const stacks = hideValue ? 1 : Number(effect.stacks ?? 1)
       const turns = effect.turns
       if (stacks > 1) {
         const badge = el('span', 'simActionStateBadge')
@@ -2817,6 +2834,12 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         unitEl.append(toughBar)
       }
 
+      if (options.stats && unit.side === 'enemy') {
+        const hpBar = vitalBar('HP', unit.hp, unit.maxHp, '#4ade80', undefined, undefined, undefined, undefined, undefined,
+          (unit.elationDebt ?? 0) > 0 ? { amount: unit.elationDebt ?? 0, max: unit.maxHp } : undefined)
+        hpBar.classList.add('simSnapshotHpBar')
+        unitEl.append(hpBar)
+      }
       if (options.stats) {
         const labels = new Set(vitalLabelsForSnapshot(unit))
         const stats: Array<[string, string, string]> = [
@@ -2918,9 +2941,10 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
               const text = el('span')
               const stacks = Math.max(1, Number(debuff.stacks) || 1)
               const turns = debuff.turns === Infinity || debuff.turns >= 900 ? '∞' : `${debuff.turns} ход.`
-              const stackText = debuff.maxStacks ? `x${stacks}/${debuff.maxStacks}` : `x${stacks}`
+              const isDebt = isElationDebtEffect(debuff)
+              const stackText = isDebt ? '' : (debuff.maxStacks ? `x${stacks}/${debuff.maxStacks}` : `x${stacks}`)
               const sourceName = debuff.sourceName ?? (debuff.sourceId ? sim.roster.find(u => u.id === debuff.sourceId)?.name : undefined)
-              const parts = [`${debuff.name} ${stackText}`, turns]
+              const parts = [isDebt ? debuff.name : `${debuff.name} ${stackText}`, turns]
               if (debuff.kind === 'dot' && debuff.damage !== undefined) parts.push(`${debuff.damage.toLocaleString()} урона`)
               if (sourceName) parts.push(`источник: ${sourceName}`)
               text.textContent = parts.join(' · ')
@@ -2964,9 +2988,10 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
             sourceEl.textContent = `Источник: ${source.name}`
             tile.append(sourceEl)
             const stacks = Number((effect as any).stacks ?? 1)
+            const isDebt = isElationDebtEffect(effect)
             const turns = (effect as any).turns
             const meta: string[] = []
-            if (stacks > 1) meta.push(`x${stacks}`)
+            if (stacks > 1 && !isDebt) meta.push(`x${stacks}`)
             if (turns !== undefined) meta.push(turns === Infinity ? '∞' : `${turns} ход.`)
             if (meta.length > 0) {
               const turnsEl = el('span', 'simInspectorEffectTileTurns')
@@ -2974,7 +2999,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
               tile.append(turnsEl)
             }
             const modText = ((effect as any).mods ?? []).map((m: any) => formatEffectModTotal(m, stacks)).join(', ')
-            tile.title = `${name}${stacks > 1 ? ` x${stacks}` : ''}${turns !== undefined ? ` · ${turns === Infinity ? '∞' : `${turns} ход.`}` : ''}${modText ? ` · ${modText}` : ''}`
+            tile.title = `${name}${stacks > 1 && !isDebt ? ` x${stacks}` : ''}${turns !== undefined ? ` · ${turns === Infinity ? '∞' : `${turns} ход.`}` : ''}${modText ? ` · ${modText}` : ''}`
             tiles.push(tile)
           }
         }
@@ -3194,7 +3219,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           }
           const metaEl = el('div', 'simInspectorEffectMeta')
           const meta: Array<[string, string]> = []
-          if ('stacks' in effect) meta.push(['Стаки', effect.maxStacks ? `${effect.stacks}/${effect.maxStacks}` : String(effect.stacks)])
+          if ('stacks' in effect && !isElationDebtEffect(effect)) meta.push(['Стаки', effect.maxStacks ? `${effect.stacks}/${effect.maxStacks}` : String(effect.stacks)])
           if ('turns' in effect) meta.push(['Ходы', effect.turns === Infinity ? '∞' : String(effect.turns)])
           if ('amount' in effect) meta.push(['Значение', (kind === 'shield' ? floorDisplay(effect.amount) : effect.amount).toLocaleString()])
           if ('damage' in effect) meta.push(['Урон', (kind === 'shield' ? floorDisplay(effect.damage) : effect.damage).toLocaleString()])
@@ -3341,6 +3366,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           ]
           for (const [beforeList, afterList] of pairs) {
             for (const after of afterList) {
+              if (isElationDebtEffect(after)) continue
               const before = beforeList.find(item => item.id === after.id && item.sourceId === after.sourceId)
               const beforeStacks = Number(before?.stacks ?? 1)
               const afterStacks = Number(after.stacks ?? 1)

@@ -215,9 +215,33 @@ function ultResourceContract(): Case[] {
   ]
 }
 
+/** A ready Ultimate that makes another ally ready must cascade inside the SAME out-of-turn window. */
+function autoUltCascade(): Case[] {
+  const sim = prepareBattle({
+    team: [{ kitId: 'tingyun', name: 'Tingyun' }, { kitId: 'seele', name: 'Seele' }],
+    enemy: { name: 'Dummy', count: 1, hp: 2_000_000, spd: 60, level: 80, toughness: 300, weaknesses: ['Quantum'], res: {}, atk: 10 },
+    cycles: 1, seed: 7, log: { debug: 7 },
+  } as never)
+  sim.initBattle()
+  const ting = sim.roster.find(u => u.id === 'a1')!
+  const seele = sim.roster.find(u => u.id === 'a2')!
+  ting.energy = ting.maxEnergy
+  seele.energy = Math.max(0, seele.maxEnergy - 20)
+  const from = sim.logger.events.length
+  sim.turns.autoOutOfTurnUlts(sim.roster.filter(u => !u.dead))
+  const ults = sim.logger.events.slice(from)
+    .filter((e: any) => e.type === 'ABILITY_USED' && e.payload?.actionKind === 'ultimate' && e.payload?.extra === true)
+    .map((e: any) => e.source as string)
+  return [
+    t.ok('ready Ult cascade: an Ultimate granting another ally energy fires that ally in the same window',
+      ults.includes('Tingyun') && ults.includes('Seele') && ults.indexOf('Tingyun') < ults.indexOf('Seele'),
+      ults.join(',')),
+  ]
+}
+
 export default function (): Case[] {
   return [
     ...activationIdentity(), ...riderDoesNotSplitAttack(), ...addRidersCarryNoSeq(),
-    ...ultReplacesAction(), ...ultResolver(), ...ultResourceContract(),
+    ...ultReplacesAction(), ...ultResolver(), ...ultResourceContract(), ...autoUltCascade(),
   ]
 }

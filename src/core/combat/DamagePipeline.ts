@@ -307,7 +307,8 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       this.s.log(`${attacker.name} → ${target.name}: ${dmg}${critTag} [${o.label ?? o.type}]${this.actTag(attacker, o.type)}`)
     }
 
-if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 10)
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.s.claimElationDebt(target, attacker, o.type)
+    if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 10)
     if (target.hp <= 0 || target.hpCount === 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
       if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg, appliedDmg)
@@ -383,6 +384,7 @@ if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 
         this.s.account(attacker, (o.label ?? o.type) + ' (adj)', sub, dmgBucket(attacker, o.type), o.elem ?? attacker.elem)
         this.s.log(`${attacker.name} → ${e.name}: ${sub} [adjacent]`)
         this.s.logger.emit({ type: 'DAMAGE_DEALT', source: attacker.name, target: e.name, sourceId: attacker.id, targetId: e.id, attackType: o.type ?? 'skill', element: o.elem ?? attacker.elem, payload: { label: o.label, amount: sub, adjacent: true, adjacentRatio, mainTarget: primary.name, mainTargetId: primary.id, hpAfter: e.hp } })
+        if (e.side === 'enemy' && (e.elationDebt ?? 0) > 0 && e.hp > 0) this.s.claimElationDebt(e, attacker, o.type)
         if (e.hp <= 0) this.s.kill(attacker, e, o.type)
       }
     }

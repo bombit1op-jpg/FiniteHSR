@@ -380,6 +380,7 @@ cfg: SimConfig
       u.hp = Math.max(0, u.hp - amount)
       this.logger.emit({ type: 'DAMAGE_DEALT', source: killer?.name, target: u.name, sourceId: killer?.id, targetId: u.id, payload: { amount: before - u.hp, sharedHp: target.sharedHp, hpAfter: u.hp, mirroredFrom: target.name } })
       this.log(`${u.name} shares ${before - u.hp} DMG with ${target.name} (Shared HP)`)
+      if (u.side === 'enemy' && (u.elationDebt ?? 0) > 0 && u.hp > 0) this.claimElationDebt(u, killer)
       if (u.hp <= 0 && killer) this.kill(killer, u)
     }
   }
@@ -790,7 +791,24 @@ cfg: SimConfig
 
   /** §8 typed HP mutation for kit/gear cost/drain/redirect/set/restore semantics (pure: no hook/kill) */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number {
-    return applyHpChange(target, delta, kind, opts)
+    const applied = applyHpChange(target, delta, kind, opts)
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.claimElationDebt(target)
+    return applied
+  }
+  /** Elation Debt claims current HP inside the bottom debt portion; emits the true-DMG claim and kills at 0. */
+  claimElationDebt(target: Unit, source?: Unit, blow?: DmgType): number {
+    const debt = Math.max(0, Number(target.elationDebt ?? 0))
+    if (debt <= 0 || target.dead || target.hp <= 0 || target.hp > debt) return 0
+    const owner = source ?? this.roster.find(u => u.kind === 'char' && u.kitId === 'aeon_aha') ?? target
+    const lost = target.hp
+    applyHpChange(target, -lost, 'atrophy')
+    this.logger.emit({
+      type: 'DAMAGE_DEALT', source: owner.name, target: target.name, sourceId: owner.id, targetId: target.id, attackType: 'true',
+      payload: { label: 'Elation Debt', amount: Math.round(lost), hpAfter: target.hp, maxHp: target.maxHp, first: true, last: true, debt: Math.round(debt) },
+    })
+    this.log(`Elation Debt claims the remaining ${Math.round(lost)} HP of ${target.name}`)
+    if (target.hp <= 0) this.kill(owner, target, blow)
+    return lost
   }
   loseHp(target: Unit, amount: number, kind: HpChangeKind = 'cost', opts?: HpChangeOpts): number {
     const lost = -this.hpChange(target, -Math.abs(amount), kind, opts)
@@ -1426,6 +1444,7 @@ applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: numb
     })
     this.account(attacker, 'True DMG', amount, 'true', attacker.elem)
     this.log(`${attacker.name} → ${target.name}: ${Math.round(amount)} [True DMG]`)
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.claimElationDebt(target, attacker)
     if (target.hp <= 0) this.kill(attacker, target)
   }
 

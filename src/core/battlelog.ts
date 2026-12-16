@@ -220,6 +220,8 @@ export interface StateSnapshot {
     level: number
     hp: number
     maxHp: number
+    /** Elation Debt claimed absolute HP (bottom of MaxHP bar), present when > 0 */
+    elationDebt?: number
     shield: number
     energy: number
     maxEnergy: number
@@ -810,6 +812,7 @@ units[u.id] = {
         level: u.base.level,
         hp: Math.round(u.hp * 100) / 100,
         maxHp: u.maxHp,
+        ...(u.elationDebt && u.elationDebt > 0 ? { elationDebt: Math.round(u.elationDebt * 100) / 100 } : {}),
         shield: Math.max(0, ...u.buffs.map(b => b.shield ?? 0)),
         energy: Math.round(u.energy * 100) / 100,
         maxEnergy: u.maxEnergy,

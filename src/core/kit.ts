@@ -208,6 +208,8 @@ export interface SimApi {
   /** §8 typed HP mutation for cost/drain/redirect/set/restore semantics: signed delta (negative =
    *  loss) with explicit bounds, returns the applied delta. Replaces raw `unit.hp -= x` in kits/gear. */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number
+  /** Elation Debt: current HP inside the claimed bottom portion is lost immediately. */
+  claimElationDebt(target: Unit, source?: Unit, blow?: DmgType): number
   /** Deduct positive HP loss through hpChange and broadcast onAllyHpLoss; returns actual lost HP. */
   loseHp(target: Unit, amount: number, kind?: HpChangeKind, opts?: HpChangeOpts): number
 

@@ -115,6 +115,7 @@ export class BattleEngine {
       u.hp = u.maxHp
       u.buffs = []
       u.dots = []
+      u.elationDebt = 0
       u.broken = false
       this.s.refillToughness(u) // full multi-layer stack + exo bars back (wave respawn = fresh enemy)
       resetEnemyDefense(u) // §58 defense is per-spawn: shield accrual must not survive a respawn

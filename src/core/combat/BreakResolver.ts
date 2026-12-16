@@ -129,6 +129,7 @@ if (target.toughness <= 0) {
     }
     if (attacker.side === 'ally' && attacker.kind === 'char') this.s.fireBreak(attacker, target, bdmg)
     if (target.side === 'ally') this.s.gainEnergy(target, 10)
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0) this.s.claimElationDebt(target)
     if (target.hp <= 0) this.s.kill(attacker, target)
     return bdmg
   }
@@ -202,6 +203,7 @@ if (target.toughness <= 0) {
     this.s.account(attacker, 'Super Break', sb, 'superbreak', attacker.elem)
     this.s.log(`${attacker.name} SUPER BREAK → ${target.name}: ${sb}`)
     this.s.logger.emit({ type: 'SUPERBREAK', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: attacker.elem, payload: { amount: sb, toughnessReduced, abilityMult, hpAfter: target.hp } })
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0) this.s.claimElationDebt(target)
     if (target.hp <= 0) this.s.kill(attacker, target)
   }
 
@@ -211,6 +213,7 @@ if (target.toughness <= 0) {
     this.s.account(attacker, label, amount, bucket, attacker.elem)
     this.s.log(`${attacker.name} ${label} → ${target.name}: ${amount}`)
     this.s.logger.emit({ type: 'BREAK_DAMAGE', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: attacker.elem, payload: { amount, label, bucket, hpAfter: target.hp } })
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0) this.s.claimElationDebt(target)
     if (target.hp <= 0) this.s.kill(attacker, target)
     return amount
   }

@@ -162,8 +162,7 @@ export default (): Case[] => {
     const sim = mk([{ kitId: 'aeon_aha', eidolon: 6 }, { kitId: 'ellen' }])
     const aha = sim.roster.find(u => u.kitId === 'aeon_aha')!
     const foe = sim.livingEnemiesOf(aha)[0]!
-    const debt = foe.buffs.find(b => b.id === 'aha_debt')
-    const floor = (debt?.stacks as number) ?? 0
+    const floor = foe.elationDebt ?? 0
     foe.hp = foe.maxHp * 0.1
     sim.kits.get('aeon_aha')!.onAfterAttack!(sim, aha, foe, 'basic', sim.rt(aha), 1)
     out.push(case_('AHA.E6 enemies always carry 20% Elation Debt and HP inside the claim is lost',

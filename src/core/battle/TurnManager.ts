@@ -29,28 +29,49 @@ export class TurnManager {
   constructor(private s: Simulator) {}
 
   async outOfTurnUlts(alive: Unit[], next: Unit): Promise<void> {
-    const ready = alive.filter(u => u.kind === 'char' && !u.dead && u.kitId && this.canUltimate(this.s.kits.get(u.kitId)!, u))
-    if (!ready.length) return
-    const picked = await this.s.io!.pickUlts(ready, this.s.view(next.id))
-    for (const p of picked) {
-      if (p.dead || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) { this.s.logger.emit({ type: 'ACTION_CANCELLED', source: p.name, sourceId: p.id, payload: { reason: p.dead ? 'died' : 'not_ready', action: 'ult_out_of_turn' } }); continue }
-      this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)
+    const attempted = new Set<string>()
+    for (let round = 0; round < 16; round++) {
+      const ready = alive.filter(u => u.kind === 'char' && !u.dead && u.kitId && !attempted.has(u.id) && this.canUltimate(this.s.kits.get(u.kitId)!, u))
+      if (!ready.length) return
+      const picked = await this.s.io!.pickUlts(ready, this.s.view(next.id))
+      if (!picked.length) return
+      let firedAny = false
+      for (const p of picked) {
+        if (p.dead || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) {
+          attempted.add(p.id)
+          this.s.logger.emit({ type: 'ACTION_CANCELLED', source: p.name, sourceId: p.id, payload: { reason: p.dead ? 'died' : 'not_ready', action: 'ult_out_of_turn' } })
+          continue
+        }
+        attempted.add(p.id)
+        if (this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)) firedAny = true
+      }
+      if (!firedAny) return
     }
   }
 
-  /** Auto-mode ult window: same point as the manual window, no IO.
-   *  `ignoreHold` is used for the battle-start window: entering at full Energy casts immediately. */
+  /** Auto-mode ult window: same point as the manual window, no IO. Reloads after every cast so a
+   *  newly-ready ally (Ultimate/FUA feeding them the resource) fires in the SAME window. */
   autoOutOfTurnUlts(alive: Unit[], ignoreHold = false): void {
     if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) return
-    const ready = alive.filter(u => {
-      if (u.kind !== 'char' || u.dead || !u.kitId) return false
-      const kit = this.s.kits.get(u.kitId)!
-      return this.canUltimate(kit, u) && (ignoreHold || !kit.holdUlt?.(this.s, u, this.s.rt(u)))
-    })
-    for (const p of autoPickUlts(this.s, ready)) {
-      if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) break
-      if (p.dead || this.departed(p) || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) continue
-      this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)
+    const attempted = new Set<string>()
+    for (let round = 0; round < 16; round++) {
+      const ready = alive.filter(u => {
+        if (u.kind !== 'char' || u.dead || !u.kitId || attempted.has(u.id)) return false
+        const kit = this.s.kits.get(u.kitId)!
+        return this.canUltimate(kit, u) && (ignoreHold || !kit.holdUlt?.(this.s, u, this.s.rt(u)))
+      })
+      if (!ready.length) return
+      let firedAny = false
+      for (const p of autoPickUlts(this.s, ready)) {
+        if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) return
+        if (p.dead || this.departed(p) || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) {
+          attempted.add(p.id)
+          continue
+        }
+        attempted.add(p.id)
+        if (this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)) firedAny = true
+      }
+      if (!firedAny) return
     }
   }
 
@@ -354,6 +375,7 @@ const p = this.turnPrologue(u)
       this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, name: dotDisplayName(d.kind), amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: applied.hpAfter, intercepted: applied.intercepted }, provenance: d.provenance })
       this.s.fireAllyHpLoss(u, Math.min(real, applied.hpBefore))
       this.s.notifyDoTDamage(attacker, u, d, real, 'tick')
+      if (u.side === 'enemy' && (u.elationDebt ?? 0) > 0) this.s.claimElationDebt(u, attacker, 'dot')
       if (u.hp <= 0) { this.s.kill(attacker, u, 'dot'); break }
     }
     u.dots = u.dots.filter(d => {
@@ -399,6 +421,7 @@ const p = this.turnPrologue(u)
     this.s.fireAllyHpLoss(u, Math.min(applied.applied, applied.hpBefore))
     u.dots = u.dots.filter(d => d.kind !== 'Entanglement')
     this.s.logger.emit({ type: 'DOT_EXPIRED', source: ent.sourceId ? this.s.find(ent.sourceId)?.name : undefined, target: u.name, sourceId: ent.sourceId, targetId: u.id, payload: { id: ent.kind, name: ent.kind, kind: ent.kind, stacks, sourceId: ent.sourceId, reason: 'tick_resolved' }, provenance: ent.provenance })
+    if (u.side === 'enemy' && (u.elationDebt ?? 0) > 0) this.s.claimElationDebt(u, attacker)
     if (applied.hpAfter <= 0) this.s.kill(attacker, u)
   }
 
@@ -545,7 +568,7 @@ const p = this.turnPrologue(u)
   }
 
   /** resolve one Ultimate; fires gear hooks with the out-of-turn marker (gates advance-forward effects) */
-  private castUlt(kit: KitDef, u: Unit, ctx: KitRuntime, outOfTurn: boolean): void {
+  private castUlt(kit: KitDef, u: Unit, ctx: KitRuntime, outOfTurn: boolean): boolean {
     const before = u.energy
     const overflowBefore = this.s.energyOverflow(u)
     const seqBefore = (ctx.ultCastSeq as number) ?? 0
@@ -601,7 +624,7 @@ const p = this.turnPrologue(u)
         // reactions (HuoHuo Talent on an ally Ultimate) land on the ult card, not the parent action.
         const paid = u.energy < before || this.s.energyOverflow(u) < overflowBefore
         const fired = paid || ((ctx.ultCastSeq as number) ?? 0) > seqBefore
-        if (!fired && this.canUltimate(kit, u)) return
+        if (!fired && this.canUltimate(kit, u)) return false
         const paidAmount = kit.energyOverflowCap !== undefined && paid ? before : before - u.energy
         if (paid && kit.ultConsumption !== 'none') this.s.logger.emit({ type: 'ENERGY_LOSS', source: u.name, sourceId: u.id, payload: { amount: Number(paidAmount.toFixed(2)), energy: Number(u.energy.toFixed(2)), reason: 'ult_cost' } })
         if (paid && kit.ultConsumption !== 'none') this.s.gainEnergy(u, 5)
@@ -610,6 +633,7 @@ const p = this.turnPrologue(u)
           this.s.fireAllyUlt(u)
           kit.onSelfUlt?.(this.s, u, ctx)
         }
+        return true
       } finally {
         this.s.lastUltOutOfTurn = false
         if (outOfTurn) {

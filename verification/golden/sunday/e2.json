@@ -59,9 +59,8 @@
   "ENERGY_LOSS|Sunday|-|-|- [0,130]",
   "ENERGY_GAIN|Sunday|Sunday|-|- [0,130,5,5]",
   "ACTION_END|Sunday|-|-|-",
-  "ACTION_SCHEDULED|-|Sushang|-|- [0,0,108.1081]",
   "ACTION_START|Sushang|-|-|- [10620,10620,120,120]",
-  "ABILITY_USED|Sushang|-|-|-",
+  "ABILITY_USED|Sushang|-|-|- [10620,10620,120,120]",
   "HIT_START|Sushang|Elite #1|Dawn Herald|ult [1,240,2560,30,3996322]",
   "DAMAGE_CALCULATED|Sushang|Elite #1|-|ult [0,0,0,0,0,0.16,0.25,0.6,2560,3,3.2,6000]",
   "DAMAGE_DEALT|Sushang|Elite #1|Dawn Herald|ult [2560,3.2,3990322,4000000,6000]",
@@ -72,6 +71,7 @@
   "ENERGY_LOSS|Sushang|-|-|- [0,120]",
   "ENERGY_GAIN|Sushang|Sushang|-|- [0,120,5,5]",
   "ACTION_END|Sushang|-|-|-",
+  "ACTION_SCHEDULED|-|Sushang|-|- [0,0,108.1081]",
   "ACTION_START|Sushang|-|-|- [10620,10620,120,2,5]",
   "ABILITY_USED|Sushang|-|-|-",
   "SP_LOSS|Sushang|-|-|- [1,1]",
@@ -324,8 +324,6 @@
   "ENERGY_LOSS|Sunday|-|-|- [0,130]",
   "ENERGY_GAIN|Sunday|Sunday|-|- [0,130,5,5]",
   "ACTION_END|Sunday|-|-|-",
-  "CYCLE_END|-|-|-|- [2,361.1111]",
-  "CYCLE_START|-|-|-|- [3,361.1111]",
   "ACTION_START|Sushang|-|-|- [10620,120,120,9703]",
   "ABILITY_USED|Sushang|-|-|- [10620,120,120,9703]",
   "HIT_START|Sushang|Elite #1|Dawn Herald|ult [1,240,2560,30,3922248]",
@@ -337,6 +335,8 @@
   "ENERGY_LOSS|Sushang|-|-|- [0,120]",
   "ENERGY_GAIN|Sushang|Sushang|-|- [0,120,5,5]",
   "ACTION_END|Sushang|-|-|-",
+  "CYCLE_END|-|-|-|- [2,361.1111]",
+  "CYCLE_START|-|-|-|- [3,361.1111]",
   "ACTION_SCHEDULED|-|Elite #1|-|- [0,27.778,361.1111]",
   "DOT_TICK|Sushang|Elite #1|-|- [0,1,36448,36448,3880847]",
   "ACTION_START|Elite #1|-|-|- [240,240,3,3880847,4000000]",
@@ -347,6 +347,6 @@
   "DAMAGE_DEALT|Elite #1|Sushang|Enemy Attack|basic [10620,139,9564]",
   "ENERGY_GAIN|Elite #1|Sushang|-|- [0,10,120,15]",
   "ACTION_END|Elite #1|-|-|-",
-  "BATTLE_END|-|-|-|- [0,1,1,119153,24,3,361.1111,43]"
+  "BATTLE_END|-|-|-|- [0,1,1,119153,23,3,361.1111,43]"
  ]
 }

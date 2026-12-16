@@ -3,6 +3,7 @@
  * Aha Instant Elation Skill and the Faces of Elation state.
  */
 import { prepareBattle } from '../../src/core/battle'
+import { evaluateEnemyPhase } from '../../src/core/enemy'
 import { case_, type Case } from '../suites'
 
 export default (): Case[] => {
@@ -51,10 +52,10 @@ export default (): Case[] => {
   out.push(case_('AHA.ULT at 8 Wishpower: AoE + 5 instances, Faces of Elation state, consumes 8 Wishpower',
     ultHits.length === 7 && !!faces && rt.faces === 3 && (rt.wish ?? 0) === 0,
     `hits=${ultHits.length} faces=${rt.faces} cr=${!!faces} wish=${rt.wish}`))
-  rt.wish = 18
+  rt.wish = 10
   sim.newAttack()
   kit.perform!(sim, aha, { kind: 'ult' }, sim.rt(aha))
-  out.push(case_('AHA.ULT overflow up to 10 carries over after paying the 8 Wishpower cost', rt.wish === 10,
+  out.push(case_('AHA.ULT Wishpower cap is 10 total (8 cost + 2 overcap carry over)', rt.wish === 2 && (sim.rt(aha) as { wish?: number }).wish === 2,
     `wish=${rt.wish}`))
 
   const emanBefore = rt.wish ?? 0
@@ -87,6 +88,35 @@ export default (): Case[] => {
     autoDecision.kind === 'skill' && ally.buffs.some(b => b.id === 'aha_emanator')
     && sim.livingEnemiesOf(aha).every(e => !e.buffs.some(b => b.id === 'aha_emanator')),
     `decision=${autoDecision.kind} allyEmanator=${ally.buffs.some(b => b.id === 'aha_emanator')}`))
+
+  // Elation Debt: absolute HP held on the target from MaxHP, persists through boss phase changes,
+  // and immediately claims any current HP inside the claimed bottom portion.
+  {
+    const s2 = prepareBattle({
+      team: [{ kitId: 'aeon_aha', traces: false }, { kitId: 'sparxie', traces: false }],
+      enemy: { name: 'Phase Foe', count: 1, hp: 100_000, spd: 60, level: 80, toughness: 300, weaknesses: ['Quantum'], res: {}, atk: 100 },
+      cycles: 1, seed: 7,
+    } as never)
+    s2.initBattle()
+    const aha2 = s2.roster.find(u => u.kitId === 'aeon_aha')!
+    const foe = s2.livingEnemiesOf(aha2)[0]!
+    const kit2 = s2.kits.get('aeon_aha')!
+    foe.hp = foe.maxHp
+    kit2.onAfterAttack!(s2, aha2, foe, 'basic', s2.rt(aha2), foe.maxHp * 0.8)
+    const capped = foe.elationDebt ?? 0
+    const marker = foe.buffs.find(b => b.id === 'aha_debt')
+    // transition to phase 2 while HP is above debt: debt must stay on the unit
+    foe.hp = foe.maxHp * 0.5
+    const phases = [{ id: 'p1' }, { id: 'p2', start: { hpBelow: 0.75 } }]
+    const phaseRt = evaluateEnemyPhase(s2, s2.logger, foe, phases)
+    const persisted = phaseRt.index === 1 && (foe.elationDebt ?? 0) === capped && foe.hp === foe.maxHp * 0.5
+    // hpChange into the claimed portion loses all remaining HP immediately
+    s2.hpChange(foe, -(foe.maxHp * 0.45), 'damage')
+    out.push(case_('AHA.DEBT debt caps at 10% MaxHP, has a marker without giant stacks, persists and claims inside HP',
+      Math.abs(capped - foe.maxHp * 0.1) < 1e-6 && !!marker && marker.stacks === undefined && persisted
+      && foe.dead === true && foe.hp === 0,
+      `debt=${Math.round(capped)}/${Math.round(foe.maxHp * 0.1)} marker=${!!marker} stacks=${marker?.stacks} persisted=${persisted} dead=${foe.dead}`))
+  }
 
   return out
 }

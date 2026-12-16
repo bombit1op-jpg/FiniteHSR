@@ -116,6 +116,7 @@ export class Lifecycle {
     victim.dead = true
     victim.hp = 0
     victim.buffs = []
+    if (victim.side === 'enemy') victim.elationDebt = 0
     // §54 record how the killing blow landed (the damage source passes the attack type; DoT ticks
     // pass 'dot'). Read post-kill by death-rattle passives that reward a specific kill type
     // (Fortune Seller "Dreamjolt Prizepool"). A direct test `sim.kill` with no type leaves it unset.
