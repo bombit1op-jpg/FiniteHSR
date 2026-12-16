@@ -32,7 +32,6 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Refactor: refactor(core): unify remaining cross-character mechanics [src/core/aiProfiles.ts]
 
 ## Notes
-- New feature: feat(ui): remember the encounter and the last log; fix card header wrapping [src/style.css]
 - New feature: feat(moc): run the Memory Turbulence season, separate waves/cycles in the journal [src/core/battle.ts]
 - New feature: feat(engine): unified ability action context and post-ability hook [src/core/battle/EventBus.ts]
 - Merge: fix: restore green suite after unification
@@ -42,6 +41,7 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - App header shows package.json project version 0.4.2; updater polls GitHub raw package.json every 30 min (src/ui/updater.ts), shows 'Обновить' when remote version is newer, POST /__app-update (Vite dev/preview plugin) runs git pull --ff-only origin main then reloads; static hosts fall back to...
 - New feature: feat(ui): show project version and add GitHub update button [src/main.ts]
 - Update button is always visible but disabled until GitHub main commit differs from local/build HEAD; hover title shows current and new short commit hex; check runs on load and every 30 min via GitHub commits API + local GET /__app-update currentCommit; POST /__app-update pulls git.
+- New feature: feat(ui): add placeholder Relics button to party nav [src/ui/shell.ts]
 
 ## Key files
 - `src/ui/simulationPanel.ts`
@@ -59,10 +59,10 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `tests/regression/castorice.ts`
 - `tests/ui/simulation-panel.ts`
 - `characters.json`
-- `verification/golden/castorice/e0.json`
 - `verification/golden/castorice/e3.json`
-- `verification/golden/castorice/e2.json`
 - `verification/golden/castorice/e1.json`
+- `verification/golden/castorice/e2.json`
+- `verification/golden/castorice/e0.json`
 - `src/core/progression.ts`
 
 ## Open questions
