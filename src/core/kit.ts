@@ -733,13 +733,17 @@ export interface KitDef {
   /** Before a broken enemy recovers at turn start; return true to keep it Broken. */
   onEnemyBreakRecover?(sim: SimApi, u: Unit, enemy: Unit, ctx: KitRuntime): boolean
   /**
-   * When a DoT on an enemy deals its tick damage. Fires for EVERY living ally char kit, not just the
-   * DoT source's: `attacker` is the DoT's own source (may be another kit or a breaker), `owner` is the
-   * unit whose kit this is — resolve buffs/energy/ATK scaling from `owner`, gate source-specific
-   * effects on `attacker`. `dmg` = damage the tick actually applied (post-interception).
-   * 4/5/6-parameter implementations stay valid (extra param is ignored).
+   * When a DoT on an enemy deals its turn-start tick damage. Fires for EVERY living ally char kit,
+   * not just the DoT source's: `attacker` is the DoT's own source (may be another kit or a breaker),
+   * `owner` is the unit whose kit this is — resolve buffs/energy/ATK scaling from `owner`, gate
+   * source-specific effects on `attacker`. `dmg` = damage actually applied (post-interception).
+   * 4/5/6-parameter implementations stay valid (extra params are ignored).
    */
   onDoTTick?(sim: SimApi, attacker: Unit, target: Unit, dot: DoT, ctx: KitRuntime, owner: Unit, dmg?: number): void
+  /** Any DoT damage instance on an enemy target: turn-start tick (`via='tick'`) or triggered
+   *  detonation/burst (`via='trigger'`). Kits reacting to all DoT damage (Firekiss, Hysilens Zone,
+   *  Arcana stacks, Kafka E4) implement this; tick-only hooks fall back when it is absent. */
+  onDoTDamage?(sim: SimApi, attacker: Unit, target: Unit, dot: DoT, ctx: KitRuntime, owner: Unit, dmg: number, via: 'tick' | 'trigger'): void
   /** The wearer lands a non-CRIT hit on a crit-eligible attack (Sleep Like the Dead crit-rate window) */
   onNonCrit?(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void
   /** An enemy begins its turn (the missing enemy-turn hook — Erode-style per-enemy-turn effects) */

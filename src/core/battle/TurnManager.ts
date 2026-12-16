@@ -148,6 +148,9 @@ const p = this.turnPrologue(u)
 
     if (u.side === 'ally' && u.kind === 'char') tickBlackTideFever(this.s, u)
     if (u.dots.length) this.tickDots(u)
+    // A turn-start DoT can kill the unit in the prologue: it must not tick Entanglement, Freeze,
+    // or take its action (it already has no HP to act with).
+    if (u.dead) return 'done'
     this.tickEntanglement(u)
     if (u.dead) return 'done'
 
@@ -349,13 +352,7 @@ const p = this.turnPrologue(u)
       this.s.log(`${u.name} takes ${real} [DoT ${d.kind}]`)
       this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, name: dotDisplayName(d.kind), amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: applied.hpAfter, intercepted: applied.intercepted }, provenance: d.provenance })
       this.s.fireAllyHpLoss(u, Math.min(real, applied.hpBefore))
-      if (u.side === 'enemy')
-        for (const a of this.s.roster) {
-          if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
-          this.s.kits.get(a.kitId)?.onDoTTick?.(this.s, attacker, u, d, this.s.rt(a), a, real)
-        }
-      const cg = this.s.gearMap.get(attacker.id)
-      cg?.cone?.onDoTTick?.(this.s, attacker, u, d, cg.coneSi)
+      this.s.notifyDoTDamage(attacker, u, d, real, 'tick')
       if (u.hp <= 0) { this.s.kill(attacker, u, 'dot'); break }
     }
     u.dots = u.dots.filter(d => {

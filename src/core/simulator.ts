@@ -642,7 +642,22 @@ cfg: SimConfig
       fromDeadAttacker: true,
       ...(opts.noDmgBoost ? { noDmgBoost: true } : {}),
     }
-    return this.hit(source, target, opts.decorate ? opts.decorate(base) : base)
+    const dealt = this.hit(source, target, opts.decorate ? opts.decorate(base) : base)
+    if (dealt > 0) this.notifyDoTDamage(source, target, dot, dealt, 'trigger')
+    return dealt
+  }
+  /** Broadcast one DoT damage instance to every living ally character kit. `via` distinguishes a
+   *  turn-start tick from a triggered detonation/burst; legacy tick-only kits keep `onDoTTick`. */
+  notifyDoTDamage(attacker: Unit, target: Unit, dot: DoT, dmg: number, via: 'tick' | 'trigger'): void {
+    if (target.side !== 'enemy') return
+    for (const a of this.roster) {
+      if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
+      const kit = this.kits.get(a.kitId)
+      if (kit?.onDoTDamage) kit.onDoTDamage(this, attacker, target, dot, this.rt(a), a, dmg, via)
+      else if (via === 'tick') kit?.onDoTTick?.(this, attacker, target, dot, this.rt(a), a, dmg)
+    }
+    const cg = this.gearMap.get(attacker.id)
+    cg?.cone?.onDoTTick?.(this, attacker, target, dot, cg.coneSi)
   }
   removeDots(u: Unit, predicate: (dot: DoT) => boolean): number {
     const before = u.dots.length

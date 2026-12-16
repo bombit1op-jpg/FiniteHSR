@@ -134,5 +134,99 @@ export default (): Case[] => {
       JSON.stringify(applied?.payload)))
   }
 
+  // A lethal turn-start DoT kills the enemy in the prologue: it never acts or damages allies.
+  {
+    const sim = prepareBattle({
+      team: [{ kitId: 'hook', traces: false, stats: { ...BASE, atk: 1000 } }],
+      enemy: { name: 'Low HP DoT Foe', count: 1, hp: 400, spd: 100, level: 80, toughness: 30, weaknesses: ['Fire'], atk: 900 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    } as never)
+    sim.initBattle()
+    const hook = sim.roster.find(u => u.kitId === 'hook')!
+    const foe = sim.livingEnemiesOf(hook)[0]!
+    sim.applyDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 1000, sourceUnit: hook })
+    const hpBefore = hook.hp
+    const mark = evs(sim).length
+    sim.takeTurn(foe)
+    const after = evs(sim).slice(mark)
+    const enemyActed = after.some(e => e.type === 'ACTION_START' && e.sourceId === foe.id)
+    const enemyHit = after.some(e => (e.type === 'DAMAGE_DEALT' || e.type === 'HIT_START') && e.sourceId === foe.id)
+    const death = after.find(e => e.type === 'DEATH')
+    const cancelled = after.find(e => e.type === 'ACTION_CANCELLED')
+    out.push(t.ok('DOT.UNI.008 lethal turn-start DoT kills before the enemy action (no enemy damage)',
+      foe.dead === true && hook.hp === hpBefore && !enemyActed && !enemyHit
+      && death?.sourceId === hook.id && cancelled?.payload?.reason === 'died_in_prologue',
+      `dead=${String(foe.dead)} hp=${hpBefore}->${hook.hp} acted=${enemyActed} hit=${enemyHit} death=${death?.sourceId} cancel=${String(cancelled?.payload?.reason)}`))
+  }
+
+  // Guinaifen: Burn damage applies Firekiss even when the damage is a triggered detonation,
+  // and only her own Burn feeds E4 energy.
+  {
+    const sim = setup([
+      { kitId: 'guinaifen', eidolon: 4, stats: { ...BASE, atk: 2000 } },
+      { kitId: 'danheng', stats: { ...BASE, atk: 1500 } },
+    ])
+    const gui = sim.roster.find(u => u.kitId === 'guinaifen')!
+    const other = sim.roster.find(u => u.kitId === 'danheng')!
+    const foe = sim.livingEnemiesOf(gui)[0]!
+    sim.applyDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 100, sourceUnit: other })
+    const e0 = gui.energy
+    sim.triggerDot(foe, foe.dots.find(d => d.kind === 'Burn')!, { frac: 1, label: 'DoT Detonation', activator: other })
+    out.push(t.ok('DOT.UNI.009 Guinaifen Firekiss applies on triggered foreign Burn damage',
+      sim.hasBuff(foe, 'firekiss') && gui.energy === e0,
+      `firekiss=${sim.hasBuff(foe, 'firekiss')} energy=${e0}->${gui.energy}`))
+    // own Burn detonation: Firekiss + E4 +2 energy through the same DoT-damage hook
+    sim.applyOrRefreshDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 100, sourceUnit: gui, turnsMode: 'replace' })
+    const own = foe.dots.find(d => d.kind === 'Burn')!
+    const e1 = gui.energy
+    sim.triggerDot(foe, own, { frac: 1, label: 'DoT Detonation', activator: gui })
+    out.push(t.ok('DOT.UNI.010 own Burn triggered damage feeds Guinaifen E4 energy',
+      gui.energy === e1 + 2, `${e1}->${gui.energy}`))
+  }
+
+  // Hysilens Zone reacts to triggered DoT damage, not only turn-start ticks.
+  {
+    const sim = setup([
+      { kitId: 'hysilens', stats: { ...BASE, atk: 2000 } },
+      { kitId: 'danheng', stats: { ...BASE, atk: 1500 } },
+    ])
+    const hys = sim.roster.find(u => u.kitId === 'hysilens')!
+    const other = sim.roster.find(u => u.kitId === 'danheng')!
+    const foe = sim.livingEnemiesOf(hys)[0]!
+    sim.applyDot(foe, { kind: 'Shock', elem: 'Lightning', turns: 2, baseDmg: 100, sourceUnit: other })
+    const shock = foe.dots.find(d => d.kind === 'Shock')!
+    sim.triggerDot(foe, shock, { frac: 1, label: 'DoT Detonation', activator: other })
+    out.push(t.ok('DOT.UNI.011 Hysilens Zone applies its Physical DoT on triggered DoT damage',
+      foe.dots.some(d => d.kind === 'Bleed' && d.sourceUnit?.id === hys.id),
+      foe.dots.map(d => `${d.kind}:${d.sourceUnit?.name ?? '?'}`).join(',')))
+  }
+
+  // Kafka E4 gains energy from Shock damage triggered by a detonation, not only ticks.
+  {
+    const sim = setup([{ kitId: 'kafka', eidolon: 4, stats: { ...BASE, atk: 2000 } }])
+    const kafka = sim.roster.find(u => u.kitId === 'kafka')!
+    const foe = sim.livingEnemiesOf(kafka)[0]!
+    sim.applyDot(foe, { kind: 'Shock', elem: 'Lightning', turns: 2, baseDmg: 100, sourceUnit: kafka })
+    const shock = foe.dots.find(d => d.kind === 'Shock')!
+    const e0 = kafka.energy
+    sim.triggerDot(foe, shock, { frac: 1, label: 'DoT Detonation', activator: kafka })
+    out.push(t.ok('DOT.UNI.012 Kafka E4 triggers on triggered Shock damage', kafka.energy === e0 + 2, `${e0}->${kafka.energy}`))
+  }
+
+  // Black Swan Talent reacts to triggered DoT damage by rolling Arcana stacks.
+  {
+    const sim = setup([{ kitId: 'blackswan', stats: { ...BASE, atk: 1800, ehr: 5 } }])
+    const bs = sim.roster.find(u => u.kitId === 'blackswan')!
+    const foe = sim.livingEnemiesOf(bs)[0]!
+    const other = sim.roster.find(u => u.id !== bs.id && u.side === 'ally')
+    void other
+    sim.applyDot(foe, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 100, sourceUnit: bs })
+    const before = Number(((sim.rt(bs).arcana as Record<string, number>)[foe.id]) ?? 0)
+    sim.triggerDot(foe, foe.dots.find(d => d.kind === 'Burn')!, { frac: 1, label: 'DoT Detonation', activator: bs })
+    const after = Number(((sim.rt(bs).arcana as Record<string, number>)[foe.id]) ?? 0)
+    out.push(t.ok('DOT.UNI.013 Black Swan Arcana talent rolls on triggered DoT damage',
+      after > before, `arcana ${before}->${after}`))
+  }
+
   return out
 }

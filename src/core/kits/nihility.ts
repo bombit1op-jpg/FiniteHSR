@@ -254,12 +254,17 @@ export const guinaifenKit: KitDef = {
     applyBurn(sim, u, t, lv, eid, 0.80)
   },
   // Talent 121004 "PatrAeon Benefits": Firekiss after "their Burn status causes DMG" — canon puts NO
-  // "inflicted by Guinaifen" restriction on it, so ANY Burn tick feeds it (break-Burn, ally Burn...).
+  // "inflicted by Guinaifen" restriction on it, so ANY Burn damage feeds it (break-Burn, ally Burn...).
   // E4 is the source-restricted half ("Every time the Burn status inflicted by Guinaifen causes DMG"),
-  // so energy is gated on the tick's own source. `owner` is the unit this kit belongs to.
+  // so energy is gated on the damage's source. `owner` is the unit this kit belongs to.
+  onDoTDamage(sim, attacker, target, dot, ctx, owner) {
+    if (dot.kind !== 'Burn') return
+    firekissTick(sim, owner, target, attacker.id === owner.id, levelsOf(ctx))
+  },
+  // legacy tick-only hook (kept for direct probes/tests)
   onDoTTick(sim, attacker, target, dot, ctx, owner) {
     if (dot.kind !== 'Burn') return
-    firekissTick(sim, owner, target, attacker.kitId === 'guinaifen', levelsOf(ctx))
+    firekissTick(sim, owner, target, attacker.id === owner.id, levelsOf(ctx))
   },
 }
 
@@ -281,11 +286,10 @@ function detonateBurn(sim: SimApi, gui: Unit, target: Unit, procFrac: number, lv
   const burn = target.dots.find(d => d.kind === 'Burn') as DoT | undefined
   if (!burn || target.dead) return
   const source = sim.dotSource(burn, gui)
-  const dmg = sim.triggerDot(target, burn, {
+  sim.triggerDot(target, burn, {
     frac: procFrac, label: 'Burn Detonation', activator: gui,
     decorate: source.id === gui.id ? o => igniteBonus(sim, gui, o) : undefined,
   })
-  if (dmg > 0) firekissTick(sim, gui, target, source.id === gui.id, lv)
 }
 
 function firekissTick(sim: SimApi, gui: Unit, target: Unit, ownBurn: boolean, lv?: AbilityLevels): void {
@@ -493,6 +497,16 @@ function kafkaE1(sim: SimApi, kafka: Unit, t: Unit, eid: number): void {
   sim.applyDebuff(kafka, t, 1.0, () => sim.addBuff(t, { id: 'kafka_e1', name: 'Da Capo DoT Taken+', mods: [{ stat: 'dotVuln', value: 0.30 }], turns: 2, debuff: true }), 'Da Capo')
 }
 
+/** E4 Recitativo: Kafka's Shock deals damage (tick or detonation) → +2 Energy. */
+function kafkaDotReaction(sim: SimApi, attacker: Unit, target: Unit, dot: DoT, ctx: KitRuntime): void {
+  if (dot.kind !== 'Shock' || attacker.kitId !== 'kafka') return
+  if (((ctx.eidolon as number) ?? 0) >= 4) {
+    sim.gainEnergy(attacker, 2)
+    sim.log('Kafka E4: +2 Energy (Shock DMG)')
+  }
+  if (target.dead) return
+}
+
 export const kafkaKit: KitDef = {
   id: 'kafka',
   name: 'Kafka',
@@ -636,14 +650,12 @@ export const kafkaKit: KitDef = {
     }
   },
 
-  // E4 Recitativo: enemy taking Kafka's Shock DoT → +2 Energy
+  // E4 Recitativo: enemy taking Kafka's Shock DoT damage (tick or detonation) → +2 Energy
+  onDoTDamage(sim, attacker, target, dot, ctx) {
+    kafkaDotReaction(sim, attacker, target, dot, ctx)
+  },
   onDoTTick(sim, attacker, target, dot, ctx) {
-    if (dot.kind !== 'Shock' || (dot as unknown as { sourceUnit?: Unit }).sourceUnit?.kitId !== 'kafka') return
-    if (((ctx.eidolon as number) ?? 0) >= 4) {
-      sim.gainEnergy(attacker, 2)
-      sim.log('Kafka E4: +2 Energy (Shock tick)')
-    }
-    if (target.dead) return
+    kafkaDotReaction(sim, attacker, target, dot, ctx)
   },
 }
 
@@ -1101,6 +1113,30 @@ function refreshE1(sim: SimApi, t: Unit, ctx: KitRuntime): void {
   }
 }
 
+/** Loom of Fate's Caprice reactions to any DoT damage instance on an enemy. Tick-only Arcana
+ *  splash/halving stays on turn-start ticks; the Arcana-stack talent roll runs on both. */
+function blackSwanDotDamage(sim: SimApi, _attacker: Unit, target: Unit, dot: DoT, ctx: KitRuntime, via: 'tick' | 'trigger'): void {
+  if (target.dead) return
+  const bs = unitOfKit(sim, 'blackswan')
+  if (!bs) return
+  const lv = levelsOf(ctx)
+  if (dot.kind === 'Arcana' && via === 'tick') {
+    // splash: only adjacent targets take 1 Wind DoT instance (#5)
+    const list = sim.livingEnemiesOf(bs)
+    const ti = list.findIndex(e => e.id === target.id)
+    for (const e of [list[ti - 1], list[ti + 1]].filter((e): e is Unit => !!e && !e.dead)) {
+      if (e.dots.some(d => d.kind === 'WindShear' && (d as DoT).sourceUnit?.kitId === 'blackswan')) continue
+      sim.applyDot(e, { kind: 'WindShear', elem: 'Wind', turns: 1, baseDmg: Math.floor(sim.effAtk(bs) * mult('blackswan', 'talent_a4', lv.talent)), sourceUnit: bs })
+    }
+    // stacks halve after dealing DMG at the start of the turn — unless Epiphany is up
+    const cur = stacksOf(ctx, target)
+    if (cur > 0 && !sim.hasBuff(target, 'bs_epiphany')) setStacks(sim, bs, target, ctx, Math.floor(cur / 2))
+  }
+  // Talent: every DoT instance the enemy receives → 65% base chance +1 Arcana
+  if (!target.dead)
+    sim.applyDebuff(bs, target, mult('blackswan', 'talent_a2', lv.talent), () => addStacks(sim, bs, target, ctx, 1, "Loom of Fate's Caprice Arcana"), "Loom of Fate's Caprice Arcana")
+}
+
 export const blackswanKit: KitDef = {
   id: 'blackswan',
   name: 'Black Swan',
@@ -1211,29 +1247,14 @@ export const blackswanKit: KitDef = {
     refreshE1(sim, t, ctx)
   },
   // Talent Loom of Fate's Caprice hands the Arcana DoT itself; E4/E6 glue lives here.
-  // Simulator fires kit onDoTTick for ANY enemy DoT tick (Shock/Burn/etc), so the
-  // Talent 65% +1 Arcana roll must resolve the real Black Swan (attacker is the
-  // tick's source — Kafka's Shock ticks with Kafka as attacker) and fire on every kind.
+  // Simulator fires kit onDoTDamage for ANY enemy DoT damage (tick or triggered), so the
+  // Talent 65% +1 Arcana roll resolves the real Black Swan and runs on every kind.
+  onDoTDamage(sim, attacker, target, dot, ctx, _owner, _dmg, via) {
+    blackSwanDotDamage(sim, attacker, target, dot, ctx, via)
+  },
+  // legacy tick-only hook (kept for direct probes/tests)
   onDoTTick(sim, attacker, target, dot, ctx) {
-    if (target.dead) return
-    const bs = unitOfKit(sim, 'blackswan')
-    if (!bs) return
-    const lv = levelsOf(ctx)
-    if (dot.kind === 'Arcana') {
-      // splash: only adjacent targets take 1 Wind DoT instance (#5)
-      const list = sim.livingEnemiesOf(bs)
-      const ti = list.findIndex(e => e.id === target.id)
-      for (const e of [list[ti - 1], list[ti + 1]].filter((e): e is Unit => !!e && !e.dead)) {
-        if (e.dots.some(d => d.kind === 'WindShear' && (d as DoT).sourceUnit?.kitId === 'blackswan')) continue
-        sim.applyDot(e, { kind: 'WindShear', elem: 'Wind', turns: 1, baseDmg: Math.floor(sim.effAtk(bs) * mult('blackswan', 'talent_a4', lv.talent)), sourceUnit: bs } as DoT)
-      }
-      // stacks halve after dealing DMG — unless Epiphany is up
-      const cur = stacksOf(ctx, target)
-      if (cur > 0 && !sim.hasBuff(target, 'bs_epiphany')) setStacks(sim, bs, target, ctx, Math.floor(cur / 2))
-    }
-    // Talent: every DoT instance the enemy receives → 65% base chance +1 Arcana
-    if (!target.dead)
-      sim.applyDebuff(bs, target, mult('blackswan', 'talent_a2', lv.talent), () => addStacks(sim, bs, target, ctx, 1, "Loom of Fate's Caprice Arcana"), "Loom of Fate's Caprice Arcana")
+    blackSwanDotDamage(sim, attacker, target, dot, ctx, 'tick')
   },
   // E4: enemies defeated while Epiphany → +8 Energy (buff is wiped before kill hooks,
   // so the runtime ephIds set carries the state)
@@ -2649,9 +2670,15 @@ export const hysilensKit: KitDef = {
     }, 'Sirenic Serenade')
   },
 
-  // Zone trigger: every DoT tick on a zoned enemy → Hysilens zone Phys DoT (capped per turn per enemy).
-  // sim.tickDots fires onDoTTick for ALL living ally kits on any enemy DoT tick, so scale off `owner`
-  // (this kit's unit) — the tick's own source is a different unit and may be a breaker or an ally.
+  // Zone trigger: every enemy DoT damage instance (turn-start tick or triggered detonation) →
+  // Hysilens zone Phys DoT (capped per turn per enemy). The hook fires for ALL ally kits;
+  // scale from `owner` (Hysilens), not the tick's own source.
+  onDoTDamage(sim, attacker, target, dot, ctx, owner) {
+    if (target.side !== 'enemy' || target.dead) return
+    if (!ctx.zoneActive || !sim.hasBuff(target, 'hys_zone')) return
+    zoneDot(sim, owner, target, ctx, { ult: levelsOf(ctx).ult })
+  },
+  // legacy tick-only hook (kept for direct probes/tests)
   onDoTTick(sim, attacker, target, dot, ctx, owner) {
     if (target.side !== 'enemy' || target.dead) return
     if (!ctx.zoneActive || !sim.hasBuff(target, 'hys_zone')) return
