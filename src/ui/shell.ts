@@ -7,7 +7,7 @@
  * stub (rule 84.1), sourced from `capabilities.ts`.
  */
 import { capability, unavailableReason } from './capabilities'
-import { PROJECT_VERSION, UPDATE_CHECK_INTERVAL_MS, checkForUpdate, pullLatestVersion } from './updater'
+import { BUILD_COMMIT, PROJECT_VERSION, UPDATE_CHECK_INTERVAL_MS, checkForUpdate, pullLatestVersion, type UpdateStatus } from './updater'
 
 export interface Route {
   id: string
@@ -162,7 +162,7 @@ function expandGroup(group: string): void {
 
 // ---------------------------------------------------------------- init
 
-/** Project version + GitHub update button (visible only when a newer version exists). */
+/** Project version + GitHub update button (disabled until a newer commit is available). */
 function renderVersionBar(): void {
   const bar = document.getElementById('versionBar')
   if (!bar) return
@@ -176,12 +176,15 @@ function renderVersionBar(): void {
   const value = document.createElement('b')
   value.textContent = PROJECT_VERSION
   chip.append(label, value)
+  const wrap = document.createElement('span')
+  wrap.className = 'updateBtnWrap'
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.id = 'appUpdateBtn'
   btn.className = 'updateBtn'
   btn.textContent = 'Обновить'
-  btn.hidden = true
+  btn.disabled = true
+  btn.dataset.currentCommit = BUILD_COMMIT
   btn.onclick = async () => {
     if (btn.disabled) return
     const previous = btn.textContent
@@ -196,33 +199,42 @@ function renderVersionBar(): void {
     btn.disabled = false
     btn.textContent = previous || 'Обновить'
   }
-  bar.append(chip, btn)
+  wrap.append(btn)
+  bar.append(chip, wrap)
+  setUpdateButtonTitle(BUILD_COMMIT, undefined)
 }
 
-/** Show/hide the Update button from the latest GitHub version check. */
-export function setUpdateAvailable(latest?: string): void {
+const shortCommit = (sha?: string): string => (sha ? sha.slice(0, 7) : '—')
+
+function setUpdateButtonTitle(currentCommit: string, latestCommit?: string): void {
+  const btn = document.getElementById('appUpdateBtn') as HTMLButtonElement | null
+  const title = `Текущий коммит: ${shortCommit(currentCommit)}\nНовый коммит: ${latestCommit ? shortCommit(latestCommit) : '—'}`
+  if (btn) btn.title = title
+  if (btn?.parentElement) btn.parentElement.title = title
+}
+
+/** Update the always-visible Обновить button from the latest GitHub commit check. */
+export function setUpdateStatus(status: UpdateStatus): void {
   const btn = document.getElementById('appUpdateBtn') as HTMLButtonElement | null
   if (!btn) return
-  btn.hidden = !latest
-  if (latest) {
-    btn.disabled = false
-    btn.dataset.latest = latest
-    btn.textContent = 'Обновить'
-    btn.title = `Доступна версия ${latest}`
-  } else {
-    delete btn.dataset.latest
-    btn.title = ''
-  }
+  btn.disabled = !status.available
+  btn.dataset.currentCommit = status.currentCommit
+  if (status.latestCommit) btn.dataset.latestCommit = status.latestCommit
+  else delete btn.dataset.latestCommit
+  setUpdateButtonTitle(status.currentCommit, status.latestCommit)
 }
 
 let updateTimer: ReturnType<typeof setInterval> | undefined
 
-/** Check GitHub for a newer project version on startup and every 30 minutes. */
+/** Check GitHub for a newer commit on startup and every 30 minutes. */
 export function startUpdateChecker(): void {
   if (updateTimer !== undefined) return
+  let last: UpdateStatus | undefined
   const check = async (): Promise<void> => {
-    const latest = await checkForUpdate()
-    if (latest) setUpdateAvailable(latest)
+    const status = await checkForUpdate()
+    if (!status.latestCommit && last?.latestCommit) return
+    last = status
+    setUpdateStatus(status)
   }
   void check()
   updateTimer = setInterval(() => { void check() }, UPDATE_CHECK_INTERVAL_MS)

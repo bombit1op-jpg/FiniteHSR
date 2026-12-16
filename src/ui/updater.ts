@@ -1,53 +1,68 @@
 import PACKAGE from '../../package.json'
 
+declare const __APP_COMMIT__: string | undefined
+
 export const PROJECT_VERSION = String(PACKAGE.version)
+export const BUILD_COMMIT = typeof __APP_COMMIT__ === 'string' ? __APP_COMMIT__ : ''
 export const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000
-const REMOTE_PACKAGE_URL = 'https://raw.githubusercontent.com/bombit1op-jpg/FiniteHSR/main/package.json'
+const REMOTE_COMMIT_URL = 'https://api.github.com/repos/bombit1op-jpg/FiniteHSR/commits/main'
 
-function versionParts(v: string): number[] {
-  return v.trim().replace(/^v/i, '').split('-')[0].split('.').map(part => {
-    const n = Number.parseInt(part, 10)
-    return Number.isFinite(n) ? n : 0
-  })
+export interface UpdateStatus {
+  currentCommit: string
+  latestCommit?: string
+  available: boolean
 }
 
-export function compareVersions(a: string, b: string): number {
-  const pa = versionParts(a)
-  const pb = versionParts(b)
-  const len = Math.max(pa.length, pb.length)
-  for (let i = 0; i < len; i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
-    if (d !== 0) return d > 0 ? 1 : -1
-  }
-  return 0
-}
-
-export function isNewerVersion(latest: string, current: string): boolean {
-  return compareVersions(latest, current) > 0
-}
-
-export async function checkForUpdate(
-  fetchImpl: typeof fetch | undefined = globalThis.fetch,
-  current = PROJECT_VERSION,
-): Promise<string | undefined> {
-  if (typeof fetchImpl !== 'function') return undefined
+async function fetchText(fetchImpl: typeof fetch, url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; text: string } | undefined> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined
   const timer = controller ? setTimeout(() => controller.abort(), 10_000) : undefined
   try {
-    const res = await fetchImpl(`${REMOTE_PACKAGE_URL}?t=${Date.now()}`, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-      ...(controller ? { signal: controller.signal } : {}),
-    })
-    if (!res.ok) return undefined
-    const data = await res.json() as { version?: unknown }
-    const latest = typeof data?.version === 'string' ? data.version.trim() : ''
-    return latest && isNewerVersion(latest, current) ? latest : undefined
+    const res = await fetchImpl(url, { ...init, ...(controller ? { signal: controller.signal } : {}) })
+    const text = await res.text()
+    return { ok: res.ok, status: res.status, text }
   } catch {
     return undefined
   } finally {
     if (timer !== undefined) clearTimeout(timer)
   }
+}
+
+function parseJson(text: string | undefined): Record<string, unknown> | undefined {
+  if (!text) return undefined
+  try {
+    const data = JSON.parse(text) as unknown
+    return data && typeof data === 'object' ? data as Record<string, unknown> : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Current commit: live from the local Vite update endpoint, falling back to the build-time commit. */
+export async function getCurrentCommit(
+  fetchImpl: typeof fetch | undefined = globalThis.fetch,
+  fallback = BUILD_COMMIT,
+): Promise<string> {
+  if (typeof fetchImpl !== 'function') return fallback
+  const res = await fetchText(fetchImpl, '/__app-update', { cache: 'no-store' })
+  const data = parseJson(res?.text)
+  const current = typeof data?.currentCommit === 'string' ? data.currentCommit.trim() : ''
+  return current || fallback
+}
+
+export async function checkForUpdate(
+  fetchImpl: typeof fetch | undefined = globalThis.fetch,
+  fallbackCommit = BUILD_COMMIT,
+): Promise<UpdateStatus> {
+  const currentCommit = await getCurrentCommit(fetchImpl, fallbackCommit)
+  if (typeof fetchImpl !== 'function') return { currentCommit, available: false }
+  const res = await fetchText(fetchImpl, `${REMOTE_COMMIT_URL}?t=${Date.now()}`, {
+    cache: 'no-store',
+    headers: { Accept: 'application/vnd.github+json' },
+  })
+  const data = parseJson(res?.ok ? res.text : undefined)
+  const latestCommit = typeof data?.sha === 'string' ? data.sha.trim() : ''
+  const available = !!latestCommit && !!currentCommit && latestCommit !== currentCommit
+  return { currentCommit, latestCommit: latestCommit || undefined, available }
 }
 
 export interface PullResult {

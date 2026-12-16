@@ -1,6 +1,6 @@
 import { Window } from 'happy-dom'
 import { raw } from '../_helpers/battle'
-import { initShell, navigate, currentRoute, ROUTES, GROUP_LABELS, setUpdateAvailable } from '../../src/ui/shell'
+import { initShell, navigate, currentRoute, ROUTES, GROUP_LABELS, setUpdateStatus } from '../../src/ui/shell'
 import { PROJECT_VERSION } from '../../src/ui/updater'
 
 /**
@@ -52,12 +52,13 @@ export default () => {
   const versionText = versionBar.textContent ?? ''
   const versionChip = versionBar.querySelector<HTMLElement>('.verChip')
   const updateBtn = doc.getElementById('appUpdateBtn') as HTMLButtonElement | null
-  const updateHiddenInitially = !!updateBtn && updateBtn.hidden && updateBtn.textContent === 'Обновить'
-  setUpdateAvailable('0.9.9')
-  const updateShown = !!updateBtn && !updateBtn.hidden && updateBtn.textContent === 'Обновить'
-    && updateBtn.dataset.latest === '0.9.9' && (updateBtn.title ?? '').includes('0.9.9')
-  setUpdateAvailable(undefined)
-  const updateHiddenAgain = !!updateBtn && updateBtn.hidden && updateBtn.dataset.latest === undefined
+  const updateVisibleDisabled = !!updateBtn && !updateBtn.hidden && updateBtn.disabled && updateBtn.textContent === 'Обновить'
+  setUpdateStatus({ currentCommit: 'aaaaaaa1111', latestCommit: 'bbbbbbb2222', available: false })
+  const updateDisabledWithTooltip = !!updateBtn && updateBtn.disabled
+    && (updateBtn.title ?? '').includes('aaaaaaa') && (updateBtn.title ?? '').includes('bbbbbbb')
+  setUpdateStatus({ currentCommit: 'aaaaaaa1111', latestCommit: 'bbbbbbb2222', available: true })
+  const updateEnabled = !!updateBtn && !updateBtn.disabled && updateBtn.textContent === 'Обновить'
+    && updateBtn.dataset.currentCommit === 'aaaaaaa1111' && updateBtn.dataset.latestCommit === 'bbbbbbb2222'
 
   return [
     raw('nav renders the team, simulation and encounter routes', onlyTeam, railIds.join(',')),
@@ -70,8 +71,8 @@ export default () => {
       !!versionChip && versionText.includes(PROJECT_VERSION) && PROJECT_VERSION === '0.4.2'
       && !/engine|rules|data|0\.42\.1|2026-10-08/i.test(versionText),
       `version=${versionText} chip=${!!versionChip}`),
-    raw('header has an Обновить button hidden until a newer version is found',
-      updateHiddenInitially && updateShown && updateHiddenAgain,
-      `initial=${updateHiddenInitially} shown=${updateShown} hiddenAgain=${updateHiddenAgain}`),
+    raw('header has an always-visible Обновить button disabled until a new commit is available',
+      updateVisibleDisabled && updateDisabledWithTooltip && updateEnabled,
+      `initial=${updateVisibleDisabled} tooltip=${updateDisabledWithTooltip} enabled=${updateEnabled} title=${updateBtn?.title ?? ''}`),
   ]
 }
