@@ -38,8 +38,29 @@ function gainWish(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
   if (rt.wish !== before) sim.log(`Work Wonders with THEM: ${u.name} gains ${rt.wish - before} Wishpower (${rt.wish}/${wishThreshold(ctx)})`)
 }
 
+/** Ultimate consumes the 8-point threshold; excess Wishpower (overflow up to 10) carries over. */
+function consumeWishForUlt(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const rt = art(sim, u)
+  const before = rt.wish ?? 0
+  const cost = wishThreshold(ctx)
+  rt.wish = Math.max(0, before - cost)
+  const spent = before - rt.wish
+  sim.logger.emit({
+    type: 'RESOURCE_CHANGED', source: u.name, sourceId: u.id, target: u.name, targetId: u.id,
+    payload: { resource: 'Wishpower', action: 'consume', amount: spent, total: rt.wish, max: wishThreshold(ctx), overflow: wishCap(ctx) - wishThreshold(ctx), reason: 'Aha! Let There Be Laughter' },
+  })
+  sim.log(`${u.name} consumes ${spent} Wishpower (${before} → ${rt.wish})`)
+}
+
 function emanatorTarget(sim: SimApi, u: Unit): Unit | undefined {
   return sim.allies(u.side).find(a => a.kind === 'char' && a.id !== u.id && a.buffs.some(b => b.id === EMANATOR))
+}
+
+/** Resolve an ally-only Skill target; an enemy auto-target id must never receive Emanator. */
+function allyTargetOf(sim: SimApi, action: { targetId?: string }, allies: Unit[]): Unit | undefined {
+  if (!action.targetId) return undefined
+  const t = sim.find(action.targetId)
+  return t && !t.dead ? allies.find(a => a.id === t.id) : undefined
 }
 
 /** Talent "Work Wonders with THEM": after Basic/Skill/Elation Skill Aha gains #7 Wishpower. */
@@ -164,6 +185,8 @@ export const aeonAhaKit: KitDef = {
   },
   decide(sim, u, ctx) {
     if ((art(sim, u).wish ?? 0) >= wishThreshold(ctx) && sim.livingEnemiesOf(u).length) return { kind: 'ult' }
+    const hasAlly = sim.allies(u.side).some(a => a.kind === 'char' && a.id !== u.id && !a.dead)
+    if (hasAlly && sim.sp() >= 1) return { kind: 'skill' }
     return { kind: 'basic' }
   },
   perform(sim, u, action, ctx) {
@@ -175,6 +198,7 @@ export const aeonAhaKit: KitDef = {
 
     if (action.kind === 'ult') {
       if ((rt.wish ?? 0) < wishThreshold(ctx)) return
+      consumeWishForUlt(sim, u, ctx)
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       sim.advance(u, mult(PID, 'ult_a5', lv.ult))
       rt.faces = mult(PID, 'ult_a6', lv.ult)
@@ -199,16 +223,19 @@ export const aeonAhaKit: KitDef = {
     }
 
     if (action.kind === 'skill') {
+      if (!sim.spendSp(1)) return
       // Enable the Emanator on the strongest other ally, then the Skill's Follow-Up ATK.
       const allies = sim.allies(u.side).filter(a => a.kind === 'char' && a.id !== u.id && !a.dead)
       if (allies.length) {
-        const target = manualTarget(sim, action, allies.reduce((m, a) => (eff(a).atk > eff(m).atk ? a : m), allies[0]))!
+        const requested = allyTargetOf(sim, action, allies)
+        const target = requested ?? allies.reduce((m, a) => (eff(a).atk > eff(m).atk ? a : m), allies[0])!
         for (const a of allies) sim.removeBuff(a, EMANATOR)
         sim.addBuff(target, { id: EMANATOR, name: 'Emanator of Elation', sourceId: u.id, turns: Infinity, mods: [{ stat: 'elation', value: mult(PID, 'skill', lv.skill) }] })
         sim.log(`This Emanator Was Certified by Aha™: ${target.name} is the Emanator of Elation (+${(mult(PID, 'skill', lv.skill) * 100).toFixed(0)}% Elation)`)
       }
       sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'This Emanator Was Certified by Aha™' }, () => {
-        for (const e of sim.livingEnemiesOf(u)) elationSkillHit(sim, u, e, mult(PID, 'skill_a2', lv.skill), 'This Emanator Was Certified by Aha™', 'Quantum', true, elationPool(sim, u, eid))
+        // Skill's Follow-Up ATK: Elation DMG tagged as a Follow-Up ATK (not an Elation Skill).
+        for (const e of sim.livingEnemiesOf(u)) elationHit(sim, u, e, mult(PID, 'skill_a2', lv.skill), 'This Emanator Was Certified by Aha™', 'Quantum', true, elationPool(sim, u, eid), false, false, false, ['fua'], 'fua')
         // Bonus "A Prank on Aeons": additionally 20% Elation DMG of the Emanator's Type and +1 SP.
         const eman = emanatorTarget(sim, u)
         if (eman) {
@@ -253,6 +280,7 @@ export const aeonAhaKit: KitDef = {
     const rt = art(sim, u)
     const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
+    sim.fireElationSkill(u, 'yes_aha_at_full_moon')
     elationSkillHit(sim, u, enemies[0], mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true, elationPool(sim, u, eid))
     for (const e of enemies.slice(1)) elationSkillHit(sim, u, e, mult(PID, 'el_skill', lv.el_skill), 'Yes Aha At Full Moon', 'Quantum', true, elationPool(sim, u, eid))
     const tally = rt.instantTally ?? 0
@@ -262,6 +290,15 @@ export const aeonAhaKit: KitDef = {
       sim.log(`Yes Aha At Full Moon: ${Math.round(share)} True DMG per enemy from ${Math.round(tally)} ally DMG this instant`)
     }
     rt.instantTally = 0
+    // Talent: after using Basic ATK, Skill, or Elation Skill, Aha gains Wishpower.
+    onOwnAbility(sim, u, ctx)
+  },
+
+  /** Skill: the Emanator of Elation gains Wishpower for Aha at the start of their turn (#6). */
+  onAllyTurnStart(sim, ally, ctx) {
+    const u = unitOfKit(sim, PID)
+    if (!u || !ally.buffs.some(b => b.id === EMANATOR)) return
+    gainWish(sim, u, ctx, mult(PID, 'skill_a6', levelsOf(ctx).skill))
   },
 
   /** Bonus "A Carnival in Whimsy": healing/shield from a teammate grants 1 Wishpower once per Ult cycle. */

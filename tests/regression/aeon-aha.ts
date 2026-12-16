@@ -30,11 +30,17 @@ export default (): Case[] => {
 
   const atSkill = sim.logger.events.length
   sim.newAttack()
+  const spBeforeSkill = sim.sp()
   kit.perform!(sim, aha, { kind: 'skill' }, sim.rt(aha))
   const emanator = ally.buffs.find(b => b.id === 'aha_emanator')
   const fua = events(atSkill).filter((e: any) => e.type === 'HIT_START' && /This Emanator Was Certified/.test(String(e.payload?.label)))
+  const fuaDmg = events(atSkill).filter((e: any) => e.type === 'DAMAGE_DEALT' && /This Emanator Was Certified/.test(String(e.payload?.label)))
   out.push(case_('AHA.SKILL marks the ally as Emanator of Elation and fires its Follow-Up ATK',
     !!emanator && fua.length >= 1 && rt.wish === 2, `emanator=${!!emanator} fua=${fua.length} wish=${rt.wish}`))
+  out.push(case_('AHA.SKILL skill costs 1 SP and A Prank on Aeons refunds it, FUA is tagged FUA',
+    sim.sp() === spBeforeSkill && fuaDmg.length >= 2 && fuaDmg.every((e: any) => e.attackType === 'elation'
+      && Array.isArray(e.payload?.tags) && e.payload.tags.includes('fua')),
+    `sp=${sim.sp()} tags=${fuaDmg.map((e: any) => JSON.stringify(e.payload?.tags)).join('|')}`))
 
   rt.wish = 8
   const atUlt = sim.logger.events.length
@@ -42,10 +48,16 @@ export default (): Case[] => {
   kit.perform!(sim, aha, { kind: 'ult' }, sim.rt(aha))
   const ultHits = events(atUlt).filter((e: any) => e.type === 'HIT_START' && /Aha! Let There Be Laughter/.test(String(e.payload?.label)))
   const faces = aha.buffs.find(b => b.id === 'aha_faces_cr')
-  out.push(case_('AHA.ULT at 8 Wishpower: AoE + 5 instances, Faces of Elation state',
-    ultHits.length === 7 && !!faces && rt.faces === 3,
-    `hits=${ultHits.length} faces=${rt.faces} cr=${!!faces}`))
+  out.push(case_('AHA.ULT at 8 Wishpower: AoE + 5 instances, Faces of Elation state, consumes 8 Wishpower',
+    ultHits.length === 7 && !!faces && rt.faces === 3 && (rt.wish ?? 0) === 0,
+    `hits=${ultHits.length} faces=${rt.faces} cr=${!!faces} wish=${rt.wish}`))
+  rt.wish = 18
+  sim.newAttack()
+  kit.perform!(sim, aha, { kind: 'ult' }, sim.rt(aha))
+  out.push(case_('AHA.ULT overflow up to 10 carries over after paying the 8 Wishpower cost', rt.wish === 10,
+    `wish=${rt.wish}`))
 
+  const emanBefore = rt.wish ?? 0
   rt.instantTally = 1000
   const atInstant = sim.logger.events.length
   kit.onAhaInstant!(sim, aha, sim.rt(aha))
@@ -54,6 +66,27 @@ export default (): Case[] => {
   out.push(case_('AHA.AHAINSTANT Elation Skill hits every enemy and pays the True DMG share',
     elSkill.length >= 2 && trueDmg.length >= 1,
     `elSkill=${elSkill.length} true=${trueDmg.length}`))
+  out.push(case_('AHA.AHAINSTANT Elation Skill grants 1 Wishpower', (rt.wish ?? 0) - emanBefore === 1,
+    `wish=${emanBefore}->${rt.wish}`))
+  const turnBefore = rt.wish ?? 0
+  kit.onAllyTurnStart!(sim, ally, sim.rt(aha))
+  const afterEmanTurn = rt.wish ?? 0
+  kit.onAllyTurnStart!(sim, aha, sim.rt(aha))
+  out.push(case_('AHA.SKILL Emanator start of turn grants Aha 1 Wishpower, non-Emanator does not',
+    afterEmanTurn - turnBefore === 1 && (rt.wish ?? 0) === afterEmanTurn,
+    `wish=${turnBefore}->${afterEmanTurn}->${rt.wish}`))
+
+  // Auto Skill decision + enemy target id must still enable an ally Emanator (not the enemy).
+  rt.wish = 0
+  const autoDecision = kit.decide!(sim, aha, sim.rt(aha))
+  for (const a of sim.allies('ally')) sim.removeBuff(a, 'aha_emanator')
+  sim.newAttack()
+  const enemyId = sim.livingEnemiesOf(aha)[0]!.id
+  kit.perform!(sim, aha, { kind: 'skill', targetId: enemyId } as never, sim.rt(aha))
+  out.push(case_('AHA.SKILL auto decides Skill at positive SP and enemy target id never gets Emanator',
+    autoDecision.kind === 'skill' && ally.buffs.some(b => b.id === 'aha_emanator')
+    && sim.livingEnemiesOf(aha).every(e => !e.buffs.some(b => b.id === 'aha_emanator')),
+    `decision=${autoDecision.kind} allyEmanator=${ally.buffs.some(b => b.id === 'aha_emanator')}`))
 
   return out
 }

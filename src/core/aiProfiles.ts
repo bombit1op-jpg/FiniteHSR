@@ -74,6 +74,7 @@ profiles.argenti = {
 
 // Ally-targeting action kinds.
 const allyKinds: Record<string, Action['kind'][]> = {
+  aeon_aha: ['skill'],
   bronya: ['skill'],
   tingyun: ['skill', 'ult'],
   hanya: ['ult'],

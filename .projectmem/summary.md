@@ -32,7 +32,6 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Refactor: refactor(core): unify remaining cross-character mechanics [src/core/aiProfiles.ts]
 
 ## Notes
-- Merge: fix: restore green suite after unification
 - DoT audit decisions: triggered DoT hits carry payload dotKind for UI icons; Kafka A6 FUA detonation is always-on; Hysilens Talent and Black Swan E6 roll per enemy target via oncePerAttackTarget.
 - DoT audit: Black Swan Arcana turn-start splash is immediate Wind DoT damage (label 'Arcana Splash', 180% ATK, 20% def ignore), not a Wind Shear dot; Himeko E2 +15% vs <=50% HP is applied to DoT ticks/triggers via KitDef.dotDamageMult.
 - UI combat cards: CombatHitRecord carries sourceId/sourceName; damageSourceParts splits damage by source + dot/direct, summary shows 'Урон: <source>' vs 'DoT <source>', hit rows show '<label> · <source> → <target>'; mixed turn cards keep enemy/ally direct damage separate from DoT ticks.
@@ -42,6 +41,7 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - New feature: feat(ui): add placeholder Relics button to party nav [src/ui/shell.ts]
 - New feature: feat(relics): add Enka import, relic inventory, party picker and generator [index.html]
 - New feature: feat(relics): use icon pickers, main stat buttons and Enka proxy [src/core/relics.ts]
+- New feature: feat(relics): remember generator settings per character [src/ui/relicPanel.ts]
 
 ## Key files
 - `src/ui/simulationPanel.ts`
@@ -60,10 +60,10 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `tests/regression/castorice.ts`
 - `tests/ui/simulation-panel.ts`
 - `characters.json`
-- `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e0.json`
 - `verification/golden/castorice/e2.json`
 - `verification/golden/castorice/e3.json`
+- `verification/golden/castorice/e1.json`
 
 ## Open questions
 - None logged yet.
