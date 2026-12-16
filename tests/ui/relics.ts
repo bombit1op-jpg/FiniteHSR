@@ -252,10 +252,11 @@ export default async () => {
       return overlay
     }
     const chooseSet = async (kind: 'relic' | 'planar', setId: string): Promise<void> => {
-      const btn = genSetHost.querySelector<HTMLButtonElement>('.setPickerBtn')!
+      const btn = genSetHost.querySelector<HTMLButtonElement>(
+        kind === 'planar' ? '.relicPlanarSetPickBtn' : '.relicSetPickBtn',
+      )!
       const p = btn.onclick?.call(btn, new Event('click') as never) as Promise<void> | undefined
       const overlay = doc.querySelector<HTMLElement>('.setPickerOverlay')!
-      overlay.querySelector<HTMLButtonElement>(`.setPickerTab[data-kind="${kind}"]`)?.click()
       const card = [...overlay.querySelectorAll<HTMLElement>('.pickSetCard')].find(c => c.dataset.setId === setId)
       card?.click()
       await p
@@ -282,8 +283,11 @@ export default async () => {
       && host2.querySelector('.relicGenSetPicker')?.closest('.relicField') === null
       && !host2.querySelector('.relicGenSection')?.textContent?.includes('Полезные субстаты')
       && !!host2.querySelector('.relicGenSetPane .relicMainsGrid')
+      && !!host2.querySelector('.relicGenSetTop > .relicGenTop + .relicMainsGrid')
       && !!host2.querySelector('.relicGenSetPane .relgenSetBtn')
-      && !!host2.querySelector('.relicGenPiecePane .relgenPieceBtn'),
+      && !!host2.querySelector('.relicGenPiecePane .relgenPieceBtn')
+      && !!host2.querySelector('.relicGenPiecePane .relicGenPieceTop')
+      && !!host2.querySelector('.relicGenPiecePane .relicGenBottomRow .relicRollsInput'),
       `panes=${!!host2.querySelector('.relicGenSetPane')}/${!!host2.querySelector('.relicGenPiecePane')}`))
     cases.push(raw('both generator panes have useful substat toggles and the item pane has its own main stat button',
       !!host2.querySelector('.relicGenSetPane .relicSetUsefulStats')
@@ -317,34 +321,39 @@ export default async () => {
       && usefulPref.every(s => activeToggles.includes(s)),
     `relicSet=${genSetHost.dataset.relicSet} planar=${genSetHost.dataset.planarSet} body=${bodyMainBtn.dataset.main} active=${activeToggles.length}`))
 
-    // one unified set picker with relic/planar tabs inside the overlay (no visible generator toggle)
+    // separate relic and planar set pickers (no visible set-kind toggle)
     {
-      const setBtn = genSetHost.querySelector<HTMLButtonElement>('.setPickerBtn')!
-      const p = setBtn.onclick?.call(setBtn, new Event('click') as never) as Promise<void> | undefined
-      const ov = doc.querySelector<HTMLElement>('.setPickerOverlay')!
-      const tabs = [...ov.querySelectorAll<HTMLElement>('.setPickerTab')].map(t => t.dataset.kind ?? '')
-      const planarTab = ov.querySelector<HTMLButtonElement>('.setPickerTab[data-kind="planar"]')!
-      planarTab.click()
-      const switchedGrid = ov.querySelector<HTMLElement>('.pickSetCard') !== null
-      const setCardsRelic = [...ov.querySelectorAll<HTMLElement>('.pickSetCard')]
-      const noNone = setCardsRelic.every(c => c.dataset.setId !== '') && !ov.textContent?.includes('None')
-      const effects = setCardsRelic.flatMap(c => [...c.querySelectorAll<HTMLElement>('.pickSetEffect')])
-      const cleanText = effects.length > 0 && effects.every(e => {
-        const t = e.textContent ?? ''
-        return t.length > 0 && t === t.trim() && !/\s{2,}/.test(t) && !/[\r\n]/.test(t)
-      })
-      const effectsGrouped = setCardsRelic.every(c => c.querySelector('.pickSetEffects') !== null)
-      const close = ov.querySelector<HTMLButtonElement>('.pickerClose')!
-      if (close?.onclick) close.onclick.call(close, new Event('click') as never)
-      await p
-      cases.push(raw('generator has no visible relic/planar toggle; tabs live inside the set picker menu',
-        host2.querySelector('.relicGenPlanarSetPicker') === null
+      const relicBtn = genSetHost.querySelector<HTMLButtonElement>('.relicSetPickBtn')!
+      const planarBtn = genSetHost.querySelector<HTMLButtonElement>('.relicPlanarSetPickBtn')!
+      const inspectPicker = async (btn: HTMLButtonElement): Promise<{ count: number; noNone: boolean; clean: boolean; grouped: boolean }> => {
+        const p = btn.onclick?.call(btn, new Event('click') as never) as Promise<void> | undefined
+        const ov = doc.querySelector<HTMLElement>('.setPickerOverlay')!
+        const cards = [...ov.querySelectorAll<HTMLElement>('.pickSetCard')]
+        const noNone = cards.length > 0 && cards.every(c => c.dataset.setId !== '') && !ov.textContent?.includes('None')
+        const effects = cards.flatMap(c => [...c.querySelectorAll<HTMLElement>('.pickSetEffect')])
+        const clean = effects.length > 0 && effects.every(e => {
+          const t = e.textContent ?? ''
+          return t.length > 0 && t === t.trim() && !/\s{2,}/.test(t) && !/[\r\n]/.test(t)
+        })
+        const grouped = cards.every(c => c.querySelector('.pickSetEffects') !== null)
+        const close = ov.querySelector<HTMLButtonElement>('.pickerClose')!
+        if (close?.onclick) close.onclick.call(close, new Event('click') as never)
+        await p
+        return { count: cards.length, noNone, clean, grouped }
+      }
+      const relic = await inspectPicker(relicBtn)
+      const planar = await inspectPicker(planarBtn)
+      cases.push(raw('generator has two separate relic and planar set pickers with no visible toggle',
+        !!relicBtn && !!planarBtn
         && genSetHost.querySelectorAll('.setKindBtn').length === 0
-        && tabs.includes('relic') && tabs.includes('planar') && switchedGrid,
-      `tabs=${tabs.join(',')} cards=${switchedGrid}`))
-      cases.push(raw('relic set picker has no None option and clean single-line effect descriptions',
-        noNone && cleanText && effectsGrouped,
-        `noNone=${noNone} effects=${effects.length} clean=${cleanText} grouped=${effectsGrouped}`))
+        && host2.querySelector('.relicGenSetPicker .relicGenRelicPicker') !== null
+        && host2.querySelector('.relicGenSetPicker .relicGenPlanarPicker') !== null
+        && relicBtn.dataset.kind === 'relic' && planarBtn.dataset.kind === 'planar',
+      `relic=${!!relicBtn} planar=${!!planarBtn} kindToggles=${genSetHost.querySelectorAll('.setKindBtn').length}`))
+      cases.push(raw('both set pickers have no None option and clean single-line effect descriptions',
+        relic.noNone && planar.noNone && relic.clean && planar.clean && relic.grouped && planar.grouped
+        && relic.count > 1 && planar.count > 1,
+        `relic=${relic.count}/${relic.noNone}/${relic.clean} planar=${planar.count}/${planar.noNone}/${planar.clean}`))
     }
     cases.push(raw('generator splits set/piece roll inputs with per-piece cap 5',
       genSetRolls.max === '30' && genRolls.max === '5' && genSetRolls.value === '2' && genRolls.value === '2',
