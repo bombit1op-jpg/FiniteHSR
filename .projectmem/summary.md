@@ -32,7 +32,6 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - Refactor: refactor(core): unify remaining cross-character mechanics [src/core/aiProfiles.ts]
 
 ## Notes
-- New feature: feat(kits): finish the Ellen, Astra Yao and Aeon ★ Aha eidolons [src/core/battle/TriggerQueue.ts]
 - probe
 - New feature: feat(ui): remember the encounter and the last log; fix card header wrapping [src/style.css]
 - New feature: feat(moc): run the Memory Turbulence season, separate waves/cycles in the journal [src/core/battle.ts]
@@ -42,6 +41,7 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - DoT audit: Black Swan Arcana turn-start splash is immediate Wind DoT damage (label 'Arcana Splash', 180% ATK, 20% def ignore), not a Wind Shear dot; Himeko E2 +15% vs <=50% HP is applied to DoT ticks/triggers via KitDef.dotDamageMult.
 - UI combat cards: CombatHitRecord carries sourceId/sourceName; damageSourceParts splits damage by source + dot/direct, summary shows 'Урон: <source>' vs 'DoT <source>', hit rows show '<label> · <source> → <target>'; mixed turn cards keep enemy/ally direct damage separate from DoT ticks.
 - App header shows package.json project version 0.4.2; updater polls GitHub raw package.json every 30 min (src/ui/updater.ts), shows 'Обновить' when remote version is newer, POST /__app-update (Vite dev/preview plugin) runs git pull --ff-only origin main then reloads; static hosts fall back to...
+- New feature: feat(ui): show project version and add GitHub update button [src/main.ts]
 
 ## Key files
 - `src/ui/simulationPanel.ts`
@@ -53,16 +53,16 @@ A deterministic, inspectable and verifiable combat simulator for **Honkai: Star 
 - `src/core/kits/remembrance.ts`
 - `hsr-data/fetch.py`
 - `src/core/kits/nihility.ts`
-- `src/core/kits/elation.ts`
 - `src/style.css`
+- `src/core/kits/elation.ts`
 - `src/core/enemy/profiles.ts`
 - `tests/regression/castorice.ts`
 - `tests/ui/simulation-panel.ts`
 - `characters.json`
-- `verification/golden/castorice/e0.json`
 - `verification/golden/castorice/e2.json`
-- `verification/golden/castorice/e1.json`
 - `verification/golden/castorice/e3.json`
+- `verification/golden/castorice/e0.json`
+- `verification/golden/castorice/e1.json`
 - `src/core/progression.ts`
 
 ## Open questions
