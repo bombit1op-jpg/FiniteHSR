@@ -181,7 +181,31 @@ export function convertEnkaPayload(payload: unknown, uid: string): { items: Reli
 export async function fetchEnkaRelics(uid: string, fetchImpl: typeof fetch = globalThis.fetch): Promise<{ items: RelicItem[]; characters: Array<{ avatarId: string; kitId?: string; relicCount: number }> }> {
   const clean = String(uid).trim()
   if (!/^\d+$/.test(clean)) throw new Error('UID должен содержать только цифры')
-  const res = await fetchImpl(`https://enka.network/api/hsr/uid/${clean}`, { headers: { Accept: 'application/json' } })
+
+  // Prefer the local Vite dev/preview proxy: Enka's API has no CORS headers for browsers.
+  try {
+    const proxyRes = await fetchImpl(`/__enka-hsr?uid=${encodeURIComponent(clean)}`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+    })
+    if (proxyRes.ok) {
+      let body: unknown
+      try { body = await proxyRes.json() } catch { body = undefined }
+      if (body && typeof body === 'object' && (body as { proxy?: unknown }).proxy === true) {
+        const p = body as { ok?: boolean; status?: number; detail?: string; data?: unknown }
+        if (p.ok) return convertEnkaPayload(p.data, clean)
+        throw new Error(`Enka API вернул ${p.status ?? 500}${p.detail ? `: ${p.detail}` : ''}`)
+      }
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('Enka API вернул')) throw e
+    // proxy unavailable — fall through to the direct request below
+  }
+
+  const res = await fetchImpl(`https://enka.network/api/hsr/uid/${clean}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  })
   if (!res.ok) {
     let detail = ''
     try {

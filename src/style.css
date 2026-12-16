@@ -2297,3 +2297,43 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicPickSub { display: inline-flex; align-items: center; gap: 3px; font-size: 0.6875rem; color: #b9c5bf; }
 .relicPickSubIcon { width: 14px; height: 14px; object-fit: contain; }
 .relicPickEmpty { font-size: 0.75rem; color: #9aa7ba; padding: 8px 0; }
+
+/* ---------------- relics generator pickers / stat buttons ---------------- */
+.relicGenTop { align-items: flex-end; }
+.relicGenCharBtn {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 170px; max-width: 260px;
+  padding: 5px 10px 5px 6px; background: #0d1117; color: #e6ebf2;
+  border: 1px solid #2a3342; border-radius: 8px; cursor: pointer;
+}
+.relicGenCharBtn:hover { border-color: #f2c94c; }
+.relicGenCharBadge { width: 36px !important; height: 36px !important; overflow: hidden; border-radius: 50%; flex: none; }
+.relicGenCharBadge img { width: 36px !important; height: 36px !important; object-fit: cover; }
+.relicGenCharName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 0.75rem; }
+.relicGenCaret { margin-left: auto; color: #7b8595; font-size: 0.625rem; }
+.relicGenSetPicker, .relicGenPlanarSetPicker { min-width: 0; }
+.relicGenSetPicker .ddBtn, .relicGenPlanarSetPicker .ddBtn {
+  width: 240px; max-width: 100%; min-width: 0; background: #0d1117; border-radius: 8px; padding: 6px 24px 6px 8px;
+}
+.relicGenSetPicker .setPickerBtn, .relicGenPlanarSetPicker .setPickerBtn { width: 240px; max-width: 100%; min-width: 0; }
+.relicGenSetPicker .ddOptLabel, .relicGenPlanarSetPicker .ddOptLabel { min-width: 0; }
+.relicMainsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.relicMainBtn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0;
+  padding: 8px 10px; background: #131820; color: #e6ebf2; border: 1px solid #2a3342;
+  border-radius: 8px; cursor: pointer; text-align: left;
+}
+.relicMainBtn:hover { border-color: #f2c94c; }
+.relicMainBtnSlot { font-size: 0.625rem; color: #9aa7ba; text-transform: uppercase; letter-spacing: .04em; }
+.relicMainBtnValue { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 0.75rem; }
+.relicMainBtnIcon { width: 18px; height: 18px; object-fit: contain; flex: none; }
+.relicMainBtnText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.relicStatPickerOverlay .pickerPanel { width: min(460px, calc(100% - 24px)); height: auto !important; min-height: 0; max-height: 80vh; }
+.relicMainList { gap: 4px; }
+.relicMainOpt {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px;
+  background: #111a14; border: 1px solid #26352b; border-radius: 8px; color: #e6ebf2;
+  cursor: pointer; text-align: left; font-size: 0.8125rem;
+}
+.relicMainOpt:hover { border-color: #f2c94c; background: #1a2219; }
+.relicMainOpt.current { border-color: #f2c94c; background: rgba(242, 201, 76, .10); }
+.relicMainOptIcon { width: 24px; height: 24px; object-fit: contain; flex: none; }

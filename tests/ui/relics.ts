@@ -71,6 +71,16 @@ export default async () => {
     ok: true, status: 200, json: async () => payload,
   })) as unknown as typeof fetch)
   cases.push(raw('fetchEnkaRelics parses a mocked Enka response', fetched.items.length === 2))
+  let proxyCalls = 0
+  const proxied = await fetchEnkaRelics('100000001', (async (url: string) => {
+    proxyCalls++
+    if (String(url).startsWith('/__enka-hsr')) {
+      return { ok: true, status: 200, json: async () => ({ proxy: true, ok: true, status: 200, data: payload }) }
+    }
+    throw new Error('direct Enka request should not run when proxy works')
+  }) as unknown as typeof fetch)
+  cases.push(raw('fetchEnkaRelics uses the local Vite Enka proxy when available', proxied.items.length === 2 && proxyCalls === 1,
+    `items=${proxied.items.length} calls=${proxyCalls}`))
   let fetchError = ''
   try {
     await fetchEnkaRelics('100000001', (async () => ({
@@ -228,28 +238,58 @@ export default async () => {
     // generator UI prefill + custom main + full/single generation rules
     relicStore.replaceAll([])
     rHandle.render()
-    const charSel = host2.querySelector<HTMLSelectElement>('.relicGenChar')!
+    const charBtn = host2.querySelector<HTMLButtonElement>('.relicGenCharBtn')!
+    const genSetHost = host2.querySelector<HTMLElement>('.relicGenSetPicker')!
+    const genPlanarHost = host2.querySelector<HTMLElement>('.relicGenPlanarSetPicker')!
     const genKit = 'seele'
-    charSel.value = genKit
-    charSel.onchange?.(new Event('change') as never)
+    const chooseGenChar = async (kitId: string): Promise<HTMLElement | null> => {
+      const p = charBtn.onclick?.call(charBtn, new Event('click') as never) as Promise<void> | undefined
+      const overlay = doc.querySelector<HTMLElement>('.pickerOverlay')
+      if (!overlay) { await p; return null }
+      const btn = [...overlay.querySelectorAll<HTMLElement>('.pickerCharIcon')].find(b => b.dataset.kitId === kitId)
+      if (btn) btn.click()
+      await p
+      return overlay
+    }
+    const chooseSet = async (root: HTMLElement, setId: string): Promise<void> => {
+      const btn = root.querySelector<HTMLButtonElement>('.setPickerBtn')!
+      const p = btn.onclick?.call(btn, new Event('click') as never) as Promise<void> | undefined
+      const overlay = doc.querySelector<HTMLElement>('.setPickerOverlay')!
+      const card = [...overlay.querySelectorAll<HTMLElement>('.pickSetCard')].find(c => c.dataset.setId === setId)
+      card?.click()
+      await p
+    }
+    const chooseMain = async (slot: string, main: string): Promise<void> => {
+      const btn = host2.querySelector<HTMLButtonElement>(`.relicMainBtn[data-slot="${slot}"]`)!
+      const p = btn.onclick?.call(btn, new Event('click') as never) as Promise<void> | undefined
+      const overlay = doc.querySelector<HTMLElement>('.relicStatPickerOverlay')!
+      const opt = overlay.querySelector<HTMLButtonElement>(`.relicMainOpt[data-main="${main}"]`)
+      opt?.click()
+      await p
+    }
+    const charOverlay = await chooseGenChar(genKit)
+    cases.push(raw('generator character picker opens with character icons', !!charOverlay
+      && charOverlay.querySelector('.pickerCharIcon .pickIcon') !== null
+      && charOverlay.querySelector('.pickerCharIcon[data-kit-id="seele"]') !== null))
+    const mainBtnOrder = [...host2.querySelectorAll<HTMLElement>('.relicMainsGrid .relicMainBtn')].map(b => b.dataset.slot)
+    cases.push(raw('main stats are 2 rows of buttons in requested order', JSON.stringify(mainBtnOrder) === JSON.stringify(['head', 'body', 'sphere', 'hands', 'feet', 'rope']),
+      mainBtnOrder.join(',')))
     const activeToggles = [...host2.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
     const usefulPref = usefulSubstats(genKit)
-    const genSetSel = host2.querySelector<HTMLSelectElement>('.relicGenSet')!
-    const genPlanarSel = host2.querySelector<HTMLSelectElement>('.relicGenPlanarSet')!
     const genRolls = host2.querySelector<HTMLInputElement>('.relicRollsInput')!
-    const mainSelects = [...host2.querySelectorAll<HTMLSelectElement>('.relicMainSelect')]
-    const bodyMainSel = mainSelects.find(s => s.dataset.slot === 'body')!
+    const bodyMainBtn = host2.querySelector<HTMLButtonElement>('.relicMainBtn[data-slot="body"]')!
     const prefSets = recommendedSets(genKit)
-    cases.push(raw('generator prefills recommended sets, mains and useful stats', genSetSel.value === prefSets.relic
-      && genPlanarSel.value === prefSets.planar && bodyMainSel.value === recommendedMains(genKit).body
+    cases.push(raw('generator prefills recommended sets, mains and useful stats with icon pickers', charBtn.dataset.kitId === genKit
+      && genSetHost.dataset.value === prefSets.relic
+      && genPlanarHost.dataset.value === prefSets.planar
+      && bodyMainBtn.dataset.main === recommendedMains(genKit).body
+      && bodyMainBtn.querySelector('.relicMainBtnIcon') !== null
       && usefulPref.every(s => activeToggles.includes(s)),
-    `set=${genSetSel.value} body=${bodyMainSel.value} active=${activeToggles.length}`))
+    `set=${genSetHost.dataset.value} body=${bodyMainBtn.dataset.main} active=${activeToggles.length}`))
 
-    // user edits set/main/useful list before generating
-    genPlanarSel.value = 'vonwacq'
-    genPlanarSel.onchange?.(new Event('change') as never)
-    bodyMainSel.value = 'critDmg'
-    bodyMainSel.onchange?.(new Event('change') as never)
+    // user edits set/main/useful list before generating through menus
+    await chooseSet(genPlanarHost, 'vonwacq')
+    await chooseMain('body', 'critDmg')
     const toggleAtk = host2.querySelector<HTMLButtonElement>('.relicStatToggle[data-stat="atkPct"]')!
     if (toggleAtk.classList.contains('active')) toggleAtk.click()
     genRolls.value = '4'
@@ -294,12 +334,9 @@ export default async () => {
       newFull.map(i => countUsefulRolls(i, usefulAfterEdit)).join(',')))
 
     // second generation for a character already bound in that slot must not rebind/replace
-    charSel.value = 'bronya'
-    charSel.onchange?.(new Event('change') as never)
-    genPlanarSel.value = 'vonwacq'
-    genPlanarSel.onchange?.(new Event('change') as never)
-    bodyMainSel.value = 'critDmg'
-    bodyMainSel.onchange?.(new Event('change') as never)
+    await chooseGenChar('bronya')
+    await chooseSet(genPlanarHost, 'vonwacq')
+    await chooseMain('body', 'critDmg')
     const toggleAtk2 = host2.querySelector<HTMLButtonElement>('.relicStatToggle[data-stat="atkPct"]')!
     if (toggleAtk2.classList.contains('active')) toggleAtk2.click()
     slotSel.value = 'head'
@@ -327,17 +364,17 @@ export default async () => {
     const host3 = doc.createElement('div')
     doc.body.append(host3)
     initRelicsPanel(host3, pStore)
-    const genChar3 = host3.querySelector<HTMLSelectElement>('.relicGenChar')!
-    const genPlanar3 = host3.querySelector<HTMLSelectElement>('.relicGenPlanarSet')!
+    const genChar3 = host3.querySelector<HTMLButtonElement>('.relicGenCharBtn')!
+    const genPlanar3 = host3.querySelector<HTMLElement>('.relicGenPlanarSetPicker')!
     const rolls3 = host3.querySelector<HTMLInputElement>('.relicRollsInput')!
     const slot3 = host3.querySelector<HTMLSelectElement>('.relicGenSlot')!
     const useful3 = [...host3.querySelectorAll<HTMLElement>('.relicStatToggle.active')].map(b => (b as HTMLElement).dataset.stat ?? '')
-    const bodyMain3 = [...host3.querySelectorAll<HTMLSelectElement>('.relicMainSelect')].find(s => s.dataset.slot === 'body')!
-    cases.push(raw('generator settings persist across tab switch/re-entry', genChar3.value === 'bronya'
-      && genPlanar3.value === 'vonwacq' && rolls3.value === '9' && slot3.value === 'head'
-      && bodyMain3.value === 'critDmg'
+    const bodyMain3 = host3.querySelector<HTMLButtonElement>('.relicMainBtn[data-slot="body"]')!
+    cases.push(raw('generator settings persist across tab switch/re-entry', genChar3.dataset.kitId === 'bronya'
+      && genPlanar3.dataset.value === 'vonwacq' && rolls3.value === '9' && slot3.value === 'head'
+      && bodyMain3.dataset.main === 'critDmg'
       && !useful3.includes('atkPct') && useful3.length > 0,
-    `char=${genChar3.value} planar=${genPlanar3.value} rolls=${rolls3.value} slot=${slot3.value}`))
+    `char=${genChar3.dataset.kitId} planar=${genPlanar3.dataset.value} rolls=${rolls3.value} slot=${slot3.value}`))
 
     // persistence: saved relics reload through loadRelics
     const saved = loadRelics()

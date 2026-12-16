@@ -18,8 +18,46 @@ import { relicStore } from './relicStore'
 import { partyStore } from './partyPanel'
 import type { PartyStore } from './partyStore'
 import { buildPieceEditor, pieceOf } from './team'
-import { charBadge, ratingTierClass } from './icons'
+import {
+  relicOptions, planarOptions,
+} from '../core/gearOrder'
+import { openCharacterPicker, openOverlay, SetPicker } from './pickers'
+import { charBadge, ratingTierClass, statIconUrlForKey, gearIconUrl } from './icons'
 import { scoreRelic } from '../core/relicScore'
+
+const SLOT_BTN_LABELS: Record<RelicSlot, string> = {
+  head: 'Голова', hands: 'Руки', body: 'Тело', feet: 'Ноги', sphere: 'Сфера', rope: 'Верёвка',
+}
+const MAIN_BTN_ORDER: RelicSlot[] = ['head', 'body', 'sphere', 'hands', 'feet', 'rope']
+
+function openMainStatPicker(slot: RelicSlot, current: string): Promise<string | null> {
+  let resolve!: (v: string | null) => void
+  const promise = new Promise<string | null>(r => { resolve = r })
+  const ov = openOverlay(`ВЫБОР СТАТА — ${SLOT_BTN_LABELS[slot].toUpperCase()}`, () => resolve(null))
+  ov.root.classList.add('relicStatPickerOverlay')
+  const list = el('div', 'pickerList relicMainList')
+  ov.body.append(list)
+  for (const main of SLOT_MAINS[slot]) {
+    const btn = el('button', 'relicMainOpt' + (main === current ? ' current' : '')) as HTMLButtonElement
+    btn.type = 'button'
+    btn.dataset.main = main
+    const ic = statIconUrlForKey(main)
+    if (ic) {
+      const img = el('img', 'relicMainOptIcon') as HTMLImageElement
+      img.src = ic
+      img.alt = ''
+      img.width = 24
+      img.height = 24
+      btn.append(img)
+    }
+    const name = el('span', 'relicMainOptName')
+    name.textContent = STAT_LABELS[main] ?? main
+    btn.append(name)
+    btn.onclick = () => { ov.close(); resolve(main) }
+    list.append(btn)
+  }
+  return promise
+}
 
 export const RELIC_GEN_KEY = 'FiniteHSR.relicGen'
 
@@ -86,19 +124,20 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   const genCard = el('section', 'relicSection relicGenSection')
   const genTitle = el('h3', 'relicSectionTitle'); genTitle.textContent = 'Генератор реликвий'
   const genTop = el('div', 'relicGenTop')
-
-  const charSel = el('select', 'relicGenChar') as HTMLSelectElement
-  fillSelect(charSel, KITS.map(k => [k.id, k.name] as [string, string]))
   const activeKit = store.active?.slots.find(s => s.kitId)?.kitId
   const defaultKit = savedGen?.kitId && KITS.some(k => k.id === savedGen.kitId)
     ? savedGen.kitId
     : (activeKit || KITS[0]?.id || '')
-  charSel.value = defaultKit
 
-  const relicSetSel = el('select', 'relicGenSet') as HTMLSelectElement
-  fillSelect(relicSetSel, RELIC_SETS.map(s => [s.id, s.name] as [string, string]))
-  const planarSetSel = el('select', 'relicGenPlanarSet') as HTMLSelectElement
-  fillSelect(planarSetSel, PLANAR_SETS.map(s => [s.id, s.name] as [string, string]))
+  const genState = {
+    kitId: defaultKit,
+    relicSet: '',
+    planarSet: '',
+    mains: {} as Record<RelicSlot, string>,
+    useful: new Set<string>(),
+    usefulRolls: 2,
+    slot: 'head' as RelicSlot,
+  }
 
   const mkField = (label: string, control: HTMLElement): HTMLElement => {
     const l = el('label', 'relicField')
@@ -106,21 +145,84 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     l.append(s, control)
     return l
   }
+
+  const charBtn = el('button', 'relicGenCharBtn') as HTMLButtonElement
+  charBtn.type = 'button'
+  function paintCharBtn(): void {
+    charBtn.innerHTML = ''
+    charBtn.dataset.kitId = genState.kitId
+    const badge = charBadge(genState.kitId)
+    badge.classList.add('relicGenCharBadge')
+    const name = el('span', 'relicGenCharName')
+    name.textContent = KITS.find(k => k.id === genState.kitId)?.name ?? genState.kitId
+    const caret = el('span', 'relicGenCaret')
+    caret.textContent = '▾'
+    charBtn.append(badge, name, caret)
+    charBtn.title = 'Выбрать персонажа'
+  }
+
+  const relicSetPicker = new SetPicker('relic', 'relicGenSetPicker')
+  const planarSetPicker = new SetPicker('planar', 'relicGenPlanarSetPicker')
+  const fillSetPickers = (kitId: string): void => {
+    const relicEntries = relicOptions(kitId)
+    const planarEntries = planarOptions(kitId)
+    const relicIcons: Record<string, string> = {}
+    for (const [id] of relicEntries) { const u = gearIconUrl('relic', id); if (u) relicIcons[id] = u }
+    const planarIcons: Record<string, string> = {}
+    for (const [id] of planarEntries) { const u = gearIconUrl('planar', id); if (u) planarIcons[id] = u }
+    relicSetPicker.setEntries(relicEntries, { icons: relicIcons })
+    planarSetPicker.setEntries(planarEntries, { icons: planarIcons })
+  }
+  fillSetPickers(defaultKit)
+  relicSetPicker.onchange = () => { genState.relicSet = relicSetPicker.value; saveGen() }
+  planarSetPicker.onchange = () => { genState.planarSet = planarSetPicker.value; saveGen() }
+
   genTop.append(
-    mkField('Персонаж', charSel),
-    mkField('Сет реликвий', relicSetSel),
-    mkField('Планарный сет', planarSetSel),
+    mkField('Персонаж', charBtn),
+    mkField('Сет реликвий', relicSetPicker.root),
+    mkField('Планарный сет', planarSetPicker.root),
   )
 
   const mainsWrap = el('div', 'relicMainsGrid')
-  const mainSels = {} as Record<RelicSlot, HTMLSelectElement>
-  for (const slot of RELIC_SLOTS) {
-    const sel = el('select', 'relicMainSelect') as HTMLSelectElement
-    sel.dataset.slot = slot
-    fillSelect(sel, SLOT_MAINS[slot].map(m => [m, STAT_LABELS[m] ?? m] as [string, string]))
-    if (slot === 'head' || slot === 'hands') sel.disabled = true
-    mainSels[slot] = sel
-    mainsWrap.append(mkField(SLOT_TITLES[slot], sel))
+  const mainBtns = {} as Record<RelicSlot, HTMLButtonElement>
+  function paintMainBtn(slot: RelicSlot): void {
+    const btn = mainBtns[slot]
+    if (!btn) return
+    const chosen = genState.mains[slot]
+    const main = chosen && SLOT_MAINS[slot].includes(chosen) ? chosen : (SLOT_MAINS[slot][0] ?? '')
+    btn.dataset.main = main
+    btn.innerHTML = ''
+    const slotLab = el('span', 'relicMainBtnSlot')
+    slotLab.textContent = SLOT_BTN_LABELS[slot]
+    const value = el('span', 'relicMainBtnValue')
+    const ic = statIconUrlForKey(main)
+    if (ic) {
+      const img = el('img', 'relicMainBtnIcon') as HTMLImageElement
+      img.src = ic
+      img.alt = ''
+      img.width = 18
+      img.height = 18
+      value.append(img)
+    }
+    const txt = el('span', 'relicMainBtnText')
+    txt.textContent = STAT_LABELS[main] ?? main
+    value.append(txt)
+    btn.append(slotLab, value)
+    btn.title = `${SLOT_BTN_LABELS[slot]}: ${STAT_LABELS[main] ?? main}`
+  }
+  for (const slot of MAIN_BTN_ORDER) {
+    const btn = el('button', 'relicMainBtn') as HTMLButtonElement
+    btn.type = 'button'
+    btn.dataset.slot = slot
+    btn.onclick = async () => {
+      const chosen = await openMainStatPicker(slot, genState.mains[slot] ?? '')
+      if (chosen === null) return
+      genState.mains[slot] = chosen
+      paintMainBtn(slot)
+      saveGen()
+    }
+    mainBtns[slot] = btn
+    mainsWrap.append(btn)
   }
 
   const usefulWrap = el('div', 'relicUsefulStats')
@@ -159,16 +261,6 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   genPieceBtn.textContent = 'Сгенерировать часть'
   const genStatus = el('div', 'relicStatus')
 
-  const genState = {
-    kitId: defaultKit,
-    relicSet: '',
-    planarSet: '',
-    mains: {} as Record<RelicSlot, string>,
-    useful: new Set<string>(),
-    usefulRolls: 2,
-    slot: 'head' as RelicSlot,
-  }
-
   function saveGen(): void {
     try {
       const config: SavedGenConfig = {
@@ -186,13 +278,12 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   }
 
   const paintGenConfig = (): void => {
-    relicSetSel.value = genState.relicSet
-    planarSetSel.value = genState.planarSet
-    for (const slot of RELIC_SLOTS) {
-      const sel = mainSels[slot]
-      const main = genState.mains[slot] ?? ''
-      if (SLOT_MAINS[slot].includes(main)) sel.value = main
-    }
+    paintCharBtn()
+    relicSetPicker.value = genState.relicSet
+    planarSetPicker.value = genState.planarSet
+    relicSetPicker.root.dataset.value = genState.relicSet
+    planarSetPicker.root.dataset.value = genState.planarSet
+    for (const slot of RELIC_SLOTS) paintMainBtn(slot)
     for (const [stat, b] of statToggles) b.classList.toggle('active', genState.useful.has(stat))
     rollsInp.value = String(genState.usefulRolls)
     slotSel.value = genState.slot
@@ -205,11 +296,13 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     genState.planarSet = sets.planar
     genState.mains = recommendedMains(kitId)
     genState.useful = new Set(usefulSubstats(kitId))
+    fillSetPickers(kitId)
     paintGenConfig()
   }
 
   const applySavedGenConfig = (): void => {
     genState.kitId = defaultKit
+    fillSetPickers(defaultKit)
     const rec = recommendedSets(defaultKit)
     const recMains = recommendedMains(defaultKit)
     if (!savedGen) { fillKitConfig(defaultKit); return }
@@ -316,13 +409,17 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     renderList()
   }
 
-  charSel.onchange = () => { fillKitConfig(charSel.value); saveGen() }
-  relicSetSel.onchange = () => { genState.relicSet = relicSetSel.value; saveGen() }
-  planarSetSel.onchange = () => { genState.planarSet = planarSetSel.value; saveGen() }
-  for (const slot of RELIC_SLOTS) {
-    mainSels[slot].onchange = () => { genState.mains[slot] = mainSels[slot].value; saveGen() }
+  charBtn.onclick = async () => {
+    const chosen = await openCharacterPicker({ current: genState.kitId })
+    if (chosen === null) return
+    fillKitConfig(chosen)
+    saveGen()
   }
   rollsInp.oninput = () => {
+    genState.usefulRolls = Math.max(0, Math.floor(Number(rollsInp.value) || 0))
+    saveGen()
+  }
+  rollsInp.onchange = () => {
     genState.usefulRolls = Math.max(0, Math.floor(Number(rollsInp.value) || 0))
     saveGen()
   }

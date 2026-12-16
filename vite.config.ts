@@ -15,6 +15,56 @@ function gitHead(): string {
 }
 
 /** Local dev/preview update endpoint: current commit + pull the latest main revision from GitHub. */
+/** Local dev/preview proxy for Enka HSR API (Enka responses omit CORS headers for browsers). */
+function enkaProxyPlugin(): Plugin {
+  const middleware = async (req: any, res: any, next: () => void): Promise<void> => {
+    if (!req.url) { next(); return }
+    const parsed = new URL(req.url, 'http://127.0.0.1')
+    if (parsed.pathname !== '/__enka-hsr') { next(); return }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-store')
+    const uid = (parsed.searchParams.get('uid') ?? '').trim()
+    if (!/^\d+$/.test(uid)) {
+      res.statusCode = 200
+      res.end(JSON.stringify({ proxy: true, ok: false, status: 400, detail: 'UID должен содержать только цифры' }))
+      return
+    }
+    try {
+      const upstream = await fetch(`https://enka.network/api/hsr/uid/${encodeURIComponent(uid)}`, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Accept: 'application/json',
+        },
+        signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(20_000) : undefined,
+      })
+      const text = await upstream.text()
+      if (upstream.ok) {
+        let data: unknown = null
+        try { data = JSON.parse(text) } catch { /* forward raw detail below */ }
+        res.statusCode = 200
+        if (data !== null) res.end(JSON.stringify({ proxy: true, ok: true, status: upstream.status, data }))
+        else res.end(JSON.stringify({ proxy: true, ok: false, status: upstream.status, detail: 'Enka вернул некорректный JSON' }))
+        return
+      }
+      let detail = ''
+      try {
+        const body = JSON.parse(text) as { detail?: unknown; message?: unknown }
+        detail = typeof body.detail === 'string' ? body.detail : typeof body.message === 'string' ? body.message : ''
+      } catch { detail = text.slice(0, 300) }
+      res.statusCode = 200
+      res.end(JSON.stringify({ proxy: true, ok: false, status: upstream.status, detail }))
+    } catch (e) {
+      res.statusCode = 200
+      res.end(JSON.stringify({ proxy: true, ok: false, status: 502, detail: e instanceof Error ? e.message : String(e) }))
+    }
+  }
+  return {
+    name: 'finitehsr-enka-proxy',
+    configureServer(server) { server.middlewares.use((req, res, next) => { void middleware(req, res, next) }) },
+    configurePreviewServer(server) { server.middlewares.use((req, res, next) => { void middleware(req, res, next) }) },
+  }
+}
+
 function appUpdatePlugin(): Plugin {
   const middleware = (req: { url?: string; method?: string }, res: any, next: () => void): void => {
     if (!req.url || !req.url.split('?')[0].endsWith('/__app-update')) { next(); return }
@@ -54,7 +104,7 @@ export default defineConfig({
   define: {
     __APP_COMMIT__: JSON.stringify(BUILD_COMMIT),
   },
-  plugins: [appUpdatePlugin()],
+  plugins: [appUpdatePlugin(), enkaProxyPlugin()],
   server: {
     host: '127.0.0.1',
   },
