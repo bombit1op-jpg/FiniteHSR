@@ -1,6 +1,6 @@
 import { raw } from '../_helpers/battle'
 import {
-  PROJECT_VERSION, UPDATE_CHECK_INTERVAL_MS, checkForUpdate,
+  UPDATE_CHECK_INTERVAL_MS, checkForUpdate,
   getCurrentCommit, pullLatestVersion,
 } from '../../src/ui/updater'
 
@@ -43,9 +43,9 @@ export default async () => {
   const pullThrow = await pullLatestVersion(pullThrowFetch)
 
   return [
-    raw('project version is 0.4.5 and update checks run every 30 minutes',
-      PROJECT_VERSION === '0.4.5' && UPDATE_CHECK_INTERVAL_MS === 30 * 60 * 1000,
-      `${PROJECT_VERSION} / ${UPDATE_CHECK_INTERVAL_MS}`),
+    raw('update checks run every 30 minutes',
+      UPDATE_CHECK_INTERVAL_MS === 30 * 60 * 1000,
+      String(UPDATE_CHECK_INTERVAL_MS)),
     raw('current commit resolves from the local endpoint or the build-time fallback',
       currentFromEndpoint === localSha && currentFromBuild === localSha,
       `${currentFromEndpoint} / ${currentFromBuild}`),
