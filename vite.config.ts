@@ -80,7 +80,8 @@ function appUpdatePlugin(): Plugin {
       res.end(JSON.stringify({ ok: false, detail: 'Method Not Allowed' }))
       return
     }
-    void execFileAsync('git', ['pull', '--ff-only', 'origin', 'main'], { cwd: ROOT, windowsHide: true })
+    void execFileAsync('git', ['fetch', 'origin', 'main'], { cwd: ROOT, windowsHide: true })
+      .then(() => execFileAsync('git', ['reset', '--hard', 'FETCH_HEAD'], { cwd: ROOT, windowsHide: true }))
       .then(({ stdout, stderr }) => {
         res.statusCode = 200
         res.end(JSON.stringify({ ok: true, detail: String(stdout || stderr || '').trim(), currentCommit: gitHead() }))
