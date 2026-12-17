@@ -3,7 +3,7 @@
  * degrade to "nothing saved", and an oversized trace is truncated instead of blowing the quota.
  */
 import { case_, type Case } from '../suites'
-import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs } from '../../src/ui/simulationStore'
+import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs } from '@/entities/simulation'
 
 const memory = (): Storage => {
   const m = new Map<string, string>()

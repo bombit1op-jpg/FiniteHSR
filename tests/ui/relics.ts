@@ -6,13 +6,13 @@ import {
   recommendedMains, countUsefulRolls, relicToPiece, RELIC_SLOTS, RELIC_TOTAL_ROLLS, distributeUsefulRolls,
 } from '../../src/core/relics'
 import { RELIC_WEIGHTS } from '../../src/core/relicWeights'
-import { RelicStore, loadRelics, RELICS_KEY, relicStore } from '../../src/ui/relicStore'
-import { PartyStore, validateCollection } from '../../src/ui/partyStore'
-import { initPartyPanel } from '../../src/ui/partyPanel'
-import { initRelicsPanel } from '../../src/ui/relicPanel'
+import { RelicStore, loadRelics, RELICS_KEY, relicStore } from '@/entities/relic'
+import { PartyStore, validateCollection } from '@/entities/party'
+import { initPartyPanel } from '@/widgets/party'
+import { initRelicsPanel } from '@/widgets/relics'
 import { KITS } from '../../src/core/kits'
-import { store } from '../../src/ui/store'
-import type { TeamRowState } from '../../src/ui/store'
+import { store } from '@/entities/party'
+import type { TeamRowState } from '@/entities/party'
 
 const row = (id: string, kitId = ''): TeamRowState =>
   ({ id, kitId, stats: {}, coneId: '', si: 1, relic1: '', relic2: '', planar: '', eidolon: 0, levels: { basic: 6, skill: 10, ult: 10, talent: 10 }, traces: true, techniqueUses: 0, skillPriority: 0, skillPattern: 'auto', skillRotation: '', strategy: {}, pieces: [] })

@@ -4,7 +4,7 @@
  * second card at the same AV, and must not turn the Ultimate into an extraTurn tag.
  */
 import { runBattle } from '../../src/core/battle'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { mob } from '../_helpers/battle'
 import { raw } from '../_helpers/battle'
 

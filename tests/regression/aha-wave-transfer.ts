@@ -4,7 +4,7 @@
  */
 import '../../src/core/battle'
 import { prepareBattle } from '../../src/core/battle'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { raw } from '../_helpers/battle'
 import type { Case } from '../suites'
 

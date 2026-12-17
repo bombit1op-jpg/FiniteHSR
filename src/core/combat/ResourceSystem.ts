@@ -1,6 +1,6 @@
 import type { Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
-import { buffVal } from '../simulator'
+import { buffVal } from './StatResolver'
 import { archerOnSpChange } from '../kits/archer'
 import { rinOnSpChange } from '../kits/rin'
 import { redHerringOnSpSpend } from '../kits/sparkle'

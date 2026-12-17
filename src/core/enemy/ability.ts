@@ -7,7 +7,7 @@ import { debuffResMult, effectHitRateOf, effectResOf, eff, isDebuff, type Debuff
 import { applyAlienDream } from '../effects/AlienDream'
 import { enemyAtLevel } from './level'
 import { makeCountdown } from '../combat/Scheduled'
-import { enemyBehavior } from './behaviors'
+import { enemyBehavior } from './behaviorRegistry'
 
 /** §53 — an enemy ability is a declared list of effects, not a bespoke action method.
  *

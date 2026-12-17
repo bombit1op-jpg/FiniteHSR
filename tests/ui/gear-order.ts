@@ -4,8 +4,8 @@ import { coneOptions, relicOptions, planarOptions, signatureCone, starterGear } 
 import { GEAR_PREFS } from '../../src/core/gearPrefs'
 import { LIGHT_CONES } from '../../src/core/gear'
 import { KITS, KIT_PATH } from '../../src/core/kits'
-import { Dropdown } from '../../src/ui/dropdown'
-import { openCharacterPicker, SetPicker } from '../../src/ui/pickers'
+import { Dropdown } from '@/shared/ui'
+import { openCharacterPicker, SetPicker } from '@/features/party-editor'
 
 /**
  * Gear select ordering + the signature-cone highlight contract:

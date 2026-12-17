@@ -1,5 +1,5 @@
 /**
- * Generates `src/ui/iconManifest.ts` from `public/icons/_manifest.json`.
+ * Generates `src/entities/icon/model/iconManifest.ts` from `public/icons/_manifest.json`.
  *
  * The committed PNG assets live under `public/icons/` (served at `/icons/...`); the raw manifest
  * is the source of truth for which files exist. This script turns it into a small typed module so
@@ -15,7 +15,7 @@ const SRC = join(ROOT, 'public', 'icons', '_manifest.json')
 const RELIC_DATA = join(ROOT, 'hsr-data', 'data', 'relicsets.json')
 const PORTRAIT_DIR = join(ROOT, 'public', 'portraits')
 const CHARACTERS_DATA = join(ROOT, 'hsr-data', 'characters.json')
-const OUT = join(ROOT, 'src', 'ui', 'iconManifest.ts')
+const OUT = join(ROOT, 'src', 'entities', 'icon', 'model', 'iconManifest.ts')
 
 interface IconEntry { file: string; name: string; character?: string }
 interface Category { icons: IconEntry[] }

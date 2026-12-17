@@ -4,7 +4,7 @@
  */
 import { runBattle } from '../../src/core/battle'
 import { cycleIndexOf } from '../../src/core/timeline/Timeline'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { case_, type Case } from '../suites'
 
 export default (): Case[] => {

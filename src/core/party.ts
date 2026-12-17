@@ -10,7 +10,7 @@
  * persistence layer can serialize the exact same objects. Identity is the stable `id`; the
  * user-facing `name` is editable and never used as an identifier.
  */
-import type { TeamRowState } from '../ui/store'
+import type { TeamRowState } from './partyTypes'
 
 export const MAX_SLOTS = 4
 

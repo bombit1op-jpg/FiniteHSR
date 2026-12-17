@@ -2,7 +2,7 @@ import { Window } from 'happy-dom'
 import { case_ as ok } from '../suites'
 import { scoreRelic, pctToRating, buildMeta, computeOptimalScore } from '../../src/core/relicScore'
 import { RELIC_WEIGHTS } from '../../src/core/relicWeights'
-import { subCubes, updateSubCubes, ratingTierClass } from '../../src/ui/icons'
+import { subCubes, updateSubCubes, ratingTierClass } from '@/entities/icon'
 import { KITS } from '../../src/core/kits'
 
 /**

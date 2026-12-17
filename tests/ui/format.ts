@@ -1,6 +1,6 @@
 import { raw } from '../_helpers/battle'
-import { fmt, fmtStatVal, escapeHtml } from '../../src/ui/dom'
-import { n, dmg } from '../../src/ui/render'
+import { fmt, fmtStatVal, escapeHtml } from '@/shared/lib'
+import { n, dmg } from '@/shared/ui'
 
 /**
  * §84 G6 — presentation honesty helpers (§84.2). `n()`/`dmg()` must never turn missing data into

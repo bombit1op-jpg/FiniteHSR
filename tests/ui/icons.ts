@@ -1,8 +1,8 @@
 import { Window } from 'happy-dom'
 import { raw } from '../_helpers/battle'
-import { charBadge, updateCharBadge, gearBadge, updateGearBadge, gearIconUrl, pieceBadge, updatePieceBadge, relicPieceIconUrl, effectIconUrl } from '../../src/ui/icons'
+import { charBadge, updateCharBadge, gearBadge, updateGearBadge, gearIconUrl, pieceBadge, updatePieceBadge, relicPieceIconUrl, effectIconUrl } from '@/entities/icon'
 import { KITS } from '../../src/core/kits'
-import { CHARACTERS_ICONS, LIGHTCONES_ICONS, RELICSETS_ICONS, RELICPIECES_ICONS } from '../../src/ui/iconManifest'
+import { CHARACTERS_ICONS, LIGHTCONES_ICONS, RELICSETS_ICONS, RELICPIECES_ICONS } from '@/entities/icon'
 
 /**
  * PLAYER_FLOW_AND_ASSETS — local game-art icons: the badge resolves a real `<img>` through the

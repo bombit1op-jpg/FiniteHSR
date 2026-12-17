@@ -5,17 +5,17 @@ import {
   emptyCollection, createParty, selectParty, renameParty, deleteParty,
   addSlot, removeSlot, patchSlot, MAX_SLOTS, type Party,
 } from '../../src/core/party'
-import { validateCollection, loadCollection, PARTIES_KEY, PartyStore } from '../../src/ui/partyStore'
-import { initPartyPanel } from '../../src/ui/partyPanel'
-import { collect } from '../../src/ui/team'
+import { validateCollection, loadCollection, PARTIES_KEY, PartyStore } from '@/entities/party'
+import { initPartyPanel } from '@/widgets/party'
+import { collect } from '@/features/party-editor'
 import { KITS, defaultEidolonFor } from '../../src/core/kits'
-import { store } from '../../src/ui/store'
-import type { TeamRowState } from '../../src/ui/store'
+import { store } from '@/entities/party'
+import type { TeamRowState } from '@/entities/party'
 
 /**
  * §Party Setup — named-party model + persistence + store bridge + the mounted panel.
  *
- * The model is pure (`src/core/party.ts`); the persistence layer (`src/ui/partyStore.ts`) is
+ * The model is pure (`src/core/party.ts`); the persistence layer (`@/entities/party.ts`) is
  * exercised against happy-dom's localStorage for round-trip, safe-read and legacy migration, and
  * for the single-writer bridge into `store.team`.
  *

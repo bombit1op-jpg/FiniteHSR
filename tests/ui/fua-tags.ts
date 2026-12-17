@@ -4,7 +4,7 @@
  * label it a Follow-Up ATK, so it gets only the counter tag.
  */
 import { prepareBattle } from '../../src/core/battle'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { raw } from '../_helpers/battle'
 
 const stats = { hp: 20000, atk: 1500, def: 1500, spd: 90 }

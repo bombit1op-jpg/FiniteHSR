@@ -1,7 +1,7 @@
 import { raw } from '../_helpers/battle'
 import { charFinalStats } from '../../src/core/charStats'
-import { store, type TeamRowState } from '../../src/ui/store'
-import { collect, toTeamSpec } from '../../src/ui/team'
+import { store, type TeamRowState } from '@/entities/party'
+import { collect, toTeamSpec } from '@/features/party-editor'
 
 /**
  * §84.6.1 Phase D — per-node battle-entry knobs. `traces` (minor traces → permanent buff) and

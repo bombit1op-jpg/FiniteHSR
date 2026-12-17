@@ -23,9 +23,9 @@ export default async () => {
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0) as unknown as number
   doc.body.innerHTML = '<div id="simulationRoot"></div><div id="statusBar"></div>'
 
-  const { initSimulationPanel, renderEffectSummary, damageElementParts } = await import('../../src/ui/simulationPanel')
-  const { effectIconUrl } = await import('../../src/ui/icons')
-  const { PartyStore } = await import('../../src/ui/partyStore')
+  const { initSimulationPanel, renderEffectSummary, damageElementParts } = await import('@/widgets/simulation')
+  const { effectIconUrl } = await import('@/entities/icon')
+  const { PartyStore } = await import('@/entities/party')
   const { prepareBattle } = await import('../../src/core/battle')
   const store = new PartyStore()
   const firstSlot = store.active!.slots[0]

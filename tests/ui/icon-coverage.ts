@@ -6,11 +6,11 @@
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import '../../src/core/battle'
-import * as M from '../../src/ui/iconManifest'
+import * as M from '@/entities/icon'
 import { KITS } from '../../src/core/kits'
 import { LIGHT_CONES, RELIC_SETS, PLANAR_SETS } from '../../src/core/gear'
 import { DEFINITIONS } from '../../src/core/enemy'
-import { charIconUrl, charPortraitUrl, gearIconUrl, enemyIconUrl, summonIconUrl } from '../../src/ui/icons'
+import { charIconUrl, charPortraitUrl, gearIconUrl, enemyIconUrl, summonIconUrl } from '@/entities/icon'
 import { REPO_ROOT, case_, type Case } from '../suites'
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47])

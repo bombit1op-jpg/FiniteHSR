@@ -21,14 +21,23 @@
     "lab:guard": "tsx debug/lab/guard.ts",
     "probe-eidolon": "tsx src/core/probe-eidolon-ladder.ts",
     "test": "node --max-old-space-size=12288 --import tsx tests/index.ts",
-    "ci": "tsc --noEmit && npm test && npm run lab",
+    "ci": "tsc --noEmit && npm run lint && npm test && npm run lab",
     "verify": "node --max-old-space-size=12288 --import tsx src/verification/index.ts",
-    "verify:deviations": "tsx src/verification/deviations.ts"
+    "verify:deviations": "tsx src/verification/deviations.ts",
+    "lint:fsd": "steiger ./src --config ./steiger.config.ts",
+    "lint:cycles": "node scripts/check-cycles.mjs",
+    "lint": "npm run lint:fsd && npm run lint:cycles"
   },
   "devDependencies": {
+    "@feature-sliced/steiger-plugin": "^0.8.2",
     "@types/node": "^26.2.0",
+    "autoprefixer": "^10.7.1",
+    "cssnano": "^10.1.1",
     "happy-dom": "^21.0.3",
+    "postcss": "^8.5.35",
+    "postcss-preset-env": "^11.6.3",
     "sharp": "^0.35.5",
+    "steiger": "^0.10.0",
     "tsx": "^4.16.0",
     "typescript": "^5.5.0",
     "vite": "^5.4.0"

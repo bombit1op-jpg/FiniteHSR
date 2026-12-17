@@ -6,7 +6,7 @@
  * `PieceState` in a party row.
  */
 import type { RelicPiece } from './entities/Unit'
-import type { PieceState, SubState } from '../ui/store'
+import type { PieceState, SubState } from './partyTypes'
 import { SUBSTAT_TIERS, SLOT_MAINS, RELIC_SETS, PLANAR_SETS, validMain } from './gear'
 import { buildMeta, getRecommendedMainStat } from './relicScore'
 import { RELIC_WEIGHTS } from './relicWeights'

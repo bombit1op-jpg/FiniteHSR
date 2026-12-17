@@ -18,12 +18,12 @@ export default async () => {
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0) as unknown as number
   doc.body.innerHTML = '<div id="simulationRoot"></div><div id="uiSimulationRoot"></div><div id="statusBar"></div>'
 
-  const { store } = await import('../../src/ui/store')
-  const { PartyStore } = await import('../../src/ui/partyStore')
+  const { store } = await import('@/entities/party')
+  const { PartyStore } = await import('@/entities/party')
   const { KITS, KIT_PATH } = await import('../../src/core/kits')
-  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, damageSourceParts, supportSummaryParts, damageRows, formatCombatLogText } = await import('../../src/ui/simulationPanel')
+  const { renderEffectSummary, snapshotEffectModTotals, initSimulationPanel, renderSupportLog, renderEventLog, renderEnergyLog, actionTargetGroups, renderActionTargets, vitalLabelsForSnapshot, damageDisplay, damageElementParts, damageSourceParts, supportSummaryParts, damageRows, formatCombatLogText } = await import('@/widgets/simulation')
   const { runBattle, ENEMY_PRESETS, presetTeam } = await import('../../src/core/battle')
-  const { aggregateCombatActions, collectSnapshots } = await import('../../src/ui/combatActionView')
+  const { aggregateCombatActions, collectSnapshots } = await import('@/entities/combat-log')
   const { isDebuff } = await import('../../src/core/combat/StatResolver')
   const { enemyBehavior } = await import('../../src/core/enemy/behaviors')
   const { resolveTargets } = await import('../../src/core/combat/TargetResolver')
@@ -287,7 +287,7 @@ export default async () => {
   const shieldHitLabels = [...uiHost.querySelectorAll<HTMLElement>('.simInspectorHitShieldDamage')]
     .map(label => label.textContent ?? '')
 
-  const { effectIconUrl, enemyIconUrl, gearIconUrl, statIconUrlForKey, summonIconUrl } = await import('../../src/ui/icons')
+  const { effectIconUrl, enemyIconUrl, gearIconUrl, statIconUrlForKey, summonIconUrl } = await import('@/entities/icon')
 
   const summonNames = [
     'Demiurge', 'Evey', 'Fuyuan', 'Garmentmaker', 'Lightning-Lord',

@@ -5,7 +5,7 @@
  */
 import { runBattle } from '../../src/core/battle'
 import { ELATION_PARTICIPANTS } from '../../src/core/elation'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { t, type Case } from '../suites'
 
 export default (): Case[] => {

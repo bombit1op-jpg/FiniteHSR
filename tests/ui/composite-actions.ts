@@ -7,7 +7,7 @@
  *  - Hyacine + immediate Little Ica action.
  */
 import { prepareBattle, runBattle } from '../../src/core/battle'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { mob, raw } from '../_helpers/battle'
 import type { Case } from '../suites'
 

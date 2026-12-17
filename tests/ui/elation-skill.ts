@@ -3,8 +3,8 @@
  * the Ultimate card and a separate `elationSkill` card linked by parentActionId.
  */
 import { runBattle } from '../../src/core/battle'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
-import { formatCombatLogText, vitalLabelsForSnapshot } from '../../src/ui/simulationPanel'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
+import { formatCombatLogText, vitalLabelsForSnapshot } from '@/widgets/simulation'
 import { mob } from '../_helpers/battle'
 import { raw } from '../_helpers/battle'
 

@@ -1,4 +1,4 @@
-import { getVariant } from './index'
+import { getVariant } from './registry'
 import type { Elem } from '../entities/Unit'
 import type { EnemySpec } from '../battle'
 

@@ -1,7 +1,7 @@
 import { Window } from 'happy-dom'
 import { raw } from '../_helpers/battle'
-import { initShell, navigate, currentRoute, ROUTES, GROUP_LABELS, setUpdateStatus } from '../../src/ui/shell'
-import { PROJECT_VERSION } from '../../src/ui/updater'
+import { initShell, navigate, currentRoute, ROUTES, GROUP_LABELS, setUpdateStatus } from '@/app'
+import { PROJECT_VERSION } from '@/shared/api'
 
 /**
  * Single-tab shell: the shipped nav exposes exactly the Party Setup route. The route id stays

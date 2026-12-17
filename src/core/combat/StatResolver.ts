@@ -181,3 +181,14 @@ export function runtimeString(rt: Record<string, unknown>): string {
     .map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
     .join(' ')
 }
+
+export function buffVal(u: Unit, key: string): number {
+  return u.buffs.flatMap(b => b.mods)
+    .filter(m => (m.stat as string) === key)
+    .reduce((a, m) => a + m.value, 0)
+}
+
+export function aggroWeight(u: Unit): number {
+  const base = u.aggro ?? 100
+  return Math.max(0, base * (1 + buffVal(u, 'aggro')))
+}

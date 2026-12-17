@@ -7,7 +7,7 @@ import { prepareBattle } from '../../src/core/battle'
 import type { BattleEvent } from '../../src/core/battlelog'
 import { eff } from '../../src/core/combat/StatResolver'
 import { mult } from '../../src/core/progression'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { mob } from '../_helpers/battle'
 import { t, type Case } from '../suites'
 

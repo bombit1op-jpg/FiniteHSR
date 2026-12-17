@@ -1,7 +1,7 @@
 import { raw } from '../_helpers/battle'
 import { runBattle } from '../../src/core/battle'
-import { store, type TeamRowState } from '../../src/ui/store'
-import { collect } from '../../src/ui/team'
+import { store, type TeamRowState } from '@/entities/party'
+import { collect } from '@/features/party-editor'
 
 /**
  * §84.6.1 Phase C — the team editor's per-character Technique selection (`techniqueUses`) must

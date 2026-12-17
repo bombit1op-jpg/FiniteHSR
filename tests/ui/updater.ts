@@ -2,7 +2,7 @@ import { raw } from '../_helpers/battle'
 import {
   UPDATE_CHECK_INTERVAL_MS, checkForUpdate,
   getCurrentCommit, pullLatestVersion,
-} from '../../src/ui/updater'
+} from '@/shared/api'
 
 const response = (status: number, body: string): Response => ({
   ok: status >= 200 && status < 300,

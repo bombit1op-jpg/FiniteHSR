@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { execFile, execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
 const execFileAsync = promisify(execFile)
 const ROOT = fileURLToPath(new URL('.', import.meta.url))
@@ -106,6 +107,17 @@ export default defineConfig({
     __APP_COMMIT__: JSON.stringify(BUILD_COMMIT),
   },
   plugins: [appUpdatePlugin(), enkaProxyPlugin()],
+  resolve: {
+    alias: {
+      '@': resolve(ROOT, 'src'),
+      '@root': resolve(ROOT),
+    },
+  },
+  css: {
+    modules: {
+      generateScopedName: '[name]__[local]__[hash:base64:5]',
+    },
+  },
   server: {
     host: '127.0.0.1',
   },

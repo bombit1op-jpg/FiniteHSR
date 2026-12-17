@@ -1,6 +1,5 @@
-import type { DmgType, Unit } from '../entities/Unit'
+import { isMemosprite, type DmgType, type Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
-import { isMemosprite } from '../simulator'
 import type { LossInterceptor, LossKind } from '../kit'
 import { enemyBehavior } from '../enemy/behaviors'
 

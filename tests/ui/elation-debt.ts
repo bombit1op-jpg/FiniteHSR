@@ -22,8 +22,8 @@ export default async () => {
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0) as unknown as number
   doc.body.innerHTML = '<div id="simulationRoot"></div><div id="statusBar"></div>'
 
-  const { initSimulationPanel, renderEffectSummary } = await import('../../src/ui/simulationPanel')
-  const { PartyStore } = await import('../../src/ui/partyStore')
+  const { initSimulationPanel, renderEffectSummary } = await import('@/widgets/simulation')
+  const { PartyStore } = await import('@/entities/party')
   const { prepareBattle } = await import('../../src/core/battle')
 
   // 1) Panel run with E6 Aha: action-strip chip hides the numeric debt.

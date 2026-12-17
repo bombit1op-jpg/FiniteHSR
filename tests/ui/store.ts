@@ -1,5 +1,5 @@
 import { raw } from '../_helpers/battle'
-import { createStore, subscribeSlice, store, rootReducer, initialState, techniquesForRows, survivingTechniqueUses, type TeamRowState } from '../../src/ui/store'
+import { createStore, subscribeSlice, store, rootReducer, initialState, techniquesForRows, survivingTechniqueUses, type TeamRowState } from '@/entities/party'
 
 /**
  * §84 G6 — store slice-reducer semantics. The store is the GUI's only state owner

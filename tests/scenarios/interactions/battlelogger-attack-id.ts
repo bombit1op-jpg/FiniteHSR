@@ -2,7 +2,7 @@ import { runBattle, ENEMY_PRESETS } from '../../../src/core/battle'
 import { BattleLogger, type BattleEvent } from '../../../src/core/battlelog'
 import { Simulator } from '../../../src/core/simulator'
 import { InvariantWatcher, verifyInvariants } from '../../../src/core/battle/Invariants'
-import { aggregateCombatActions } from '../../../src/ui/combatActionView'
+import { aggregateCombatActions } from '@/entities/combat-log'
 import { case_, type Case } from '../../suites'
 
 const stubSim = () => ({ avElapsed: 0, units: () => [], sp: () => 5, maxSp: 5, cfg: { seed: 42 }, roster: [] })

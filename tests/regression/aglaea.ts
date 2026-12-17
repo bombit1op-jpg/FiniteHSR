@@ -9,7 +9,7 @@
 import { prepareBattle } from '../../src/core/battle'
 import { eff } from '../../src/core/combat/StatResolver'
 import { enemyDefenseOf } from '../../src/core/enemy/defense'
-import { aggregateCombatActions, collectSnapshots } from '../../src/ui/combatActionView'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { t, type Case } from '../suites'
 
 const setup = (eidolon = 0) => {

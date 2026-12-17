@@ -1553,23 +1553,8 @@ export interface EnemyExt { atkPower?: number }
 
 /** Sum of one raw stat across ALL the unit's buffs, ignoring stacks (a 2-stack buff counts once,
  *  not twice). Distinct from `buffSum`, which multiplies by stacks. */
-export function buffVal(u: Unit, key: string): number {
-  return u.buffs.flatMap(b => b.mods)
-    .filter(m => (m.stat as string) === key)
-    .reduce((a, m) => a + m.value, 0)
-}
-
-export function aggroWeight(u: Unit): number {
-  const base = u.aggro ?? 100
-  return Math.max(0, base * (1 + buffVal(u, 'aggro')))
-}
-
 export { isMemosprite }
+export { aggroWeight, buffVal } from './combat/StatResolver'
+export { dmgBucket } from './combat/DamageBucket'
 
-/** damage axis of a normal hit: Aha's Elation Skill (Let There Be Laughter) and memosprite
- *  skills are their own types, everything else uses its DmgType (basic/skill/ult/fua/add/elation). */
-export function dmgBucket(attacker: Unit, type?: string): string {
-  if (attacker.kind === 'aha') return 'aha'
-  if (isMemosprite(attacker)) return 'mem_skill'
-  return type ?? 'unknown'
-}
+

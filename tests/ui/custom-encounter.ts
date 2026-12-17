@@ -20,8 +20,8 @@ export default async () => {
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0) as unknown as number
   doc.body.innerHTML = '<div id="simulationRoot"></div><div id="encounterRoot"></div><div id="statusBar"></div>'
 
-  const { PartyStore } = await import('../../src/ui/partyStore')
-  const { initSimulationPanel } = await import('../../src/ui/simulationPanel')
+  const { PartyStore } = await import('@/entities/party')
+  const { initSimulationPanel } = await import('@/widgets/simulation')
   const store = new PartyStore()
   store.patchSlot(store.active!.slots[0].id, { kitId: 'serval', skillPriority: 2 })
   const host = doc.getElementById('simulationRoot') as HTMLElement
