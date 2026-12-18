@@ -1,6 +1,6 @@
 // Kits of the Erudition path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, cyreneMemoSkillLevel, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -1853,18 +1853,19 @@ function pickBounceTarget(sim: SimApi, u: Unit, hitSet: Set<string>): Unit | und
 /** Cyrene's Ode to Reason: "the next time Anaxa uses Basic ATK or Skill, he gains True Knowledge" —
  *  all Erudition characters gain ATK and Skill DMG until the start of Anaxa's next turn. */
 function trueKnowledge(sim: SimApi, u: Unit, ctx: KitRuntime): void {
-  const cy = unitOfKit(sim, 'cyrene')
-  const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
-  const atk = mult('cyrene', 'mem_skill_en7_a3', clv.skill)
-  const skillDmg = mult('cyrene', 'mem_skill_en7_a2', clv.skill)
+  const clv = cyreneMemoSkillLevel(sim, ctx)
+  const atk = mult('cyrene', 'mem_skill_en7_a3', clv)
+  const skillDmg = mult('cyrene', 'mem_skill_en7_a2', clv)
+  sim.rt(u).axaTKActive = true
   for (const a of sim.allies('ally')) {
-    if (a.kind !== 'char' || a.dead || a.base.path !== 'Erudition') continue
+    if (a.kind !== 'char' || a.base.path !== 'Erudition') continue
+    sim.removeBuff(a, 'axa_true_knowledge')
     sim.addBuff(a, {
-      id: 'axa_true_knowledge', name: 'True Knowledge', turns: 1,
+      id: 'axa_true_knowledge', name: 'True Knowledge', turns: Infinity,
       mods: [{ stat: 'atkPct', value: atk }, { stat: 'boost:skill', value: skillDmg }],
     } as never)
   }
-  sim.log(`Anaxa: True Knowledge — Erudition ATK +${(atk * 100).toFixed(0)}%, Skill DMG +${(skillDmg * 100).toFixed(0)}%`)
+  sim.log(`Anaxa: True Knowledge — Erudition ATK +${(atk * 100).toFixed(0)}%, Skill DMG +${(skillDmg * 100).toFixed(0)}% (until Anaxa's next turn)`)
 }
 
 export const anaxaKit: KitDef = {
@@ -1916,6 +1917,11 @@ export const anaxaKit: KitDef = {
 
   /** A2: at start of own turn, if no enemy in Qualitative Disclosure → +30 Energy */
   onTurnStart(sim, u, _ctx) {
+    // Ode to Reason True Knowledge lasts until the start of Anaxa's next turn.
+    if (sim.rt(u).axaTKActive === true) {
+      sim.rt(u).axaTKActive = false
+      for (const a of sim.allies('ally')) sim.removeBuff(a, 'axa_true_knowledge')
+    }
     if (!sim.livingEnemiesOf(u).some(e => e.buffs.some(b => b.id === 'axa_disclosure'))) {
       sim.gainEnergy(u, 30)
       sim.log('Anaxa A2: no Disclosure enemies → +30 Energy')
@@ -1928,10 +1934,9 @@ export const anaxaKit: KitDef = {
     if (odeName !== 'Ode to Reason') return
     const u = unitOfKit(sim, 'anaxa')
     if (!u) return
-    const cy = unitOfKit(sim, 'cyrene')
-    const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
-    const extra = mult('cyrene', 'mem_skill_en7', clv.skill)
-    const sp = mult('cyrene', 'mem_skill_en7_a4', clv.skill)
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const extra = mult('cyrene', 'mem_skill_en7', clv)
+    const sp = mult('cyrene', 'mem_skill_en7_a4', clv)
     if (sp > 0) sim.gainSp(sp)
     sim.addBuff(u, { id: 'axa_ode_reason', name: 'Ode to Reason', mods: [], turns: 1, payload: extra } as never)
     sim.rt(u).axaTrueKnowledge = true

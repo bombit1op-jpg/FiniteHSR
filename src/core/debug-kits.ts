@@ -6198,7 +6198,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   chk(hb.s, 'cyrene-p0', 'Story fills to 3 on the first Reunion → extra turn + auto Minuet',
     sBefore === 2 && hb.s.logLines.some(l => /Demiurge Story full → extra turn \+ auto Minuet/.test(l)))
 
-  // 1141501: Minuet removes #2 (12) Toughness — the kit hardcoded 15.
+  // 1141501: show_stance_list [5,30,0] renders as 1.67 single / 10 AoE — the AoE hit removes 10 Toughness.
   const tough = (() => {
     const s = prepareBattle({
       team: [
@@ -6220,7 +6220,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
     kit.perform(s, demi, { kind: 'basic' }, s.rt(demi))
     return { s, drop: t0 - e.toughness }
   })()
-  chk(tough.s, 'cyrene-p0', `Minuet removes 12 Toughness per 1141501 (got ${tough.drop})`, tough.drop === 12)
+  chk(tough.s, 'cyrene-p0', `Minuet removes 10 Toughness per 1141501 show_stance_list (got ${tough.drop})`, tough.drop === 10)
 
   // E3 By Thy Being, As I've Written = Ult+2/Talent+2; E5 Gaze, Steeped in Yesterbloom = Skill+2/Basic+1
   const cyLv = (eidolon: number) => resolveLevels({ kitId: 'cyrene', eidolon } as never)
@@ -6345,8 +6345,7 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   chk(d, 'cyrene-p0', 'Cyrene downed → Future / Hearts Gather as One / Causality removed from allies',
     !['cy_heart', 'cy_future', 'cy_a3_team'].some(id => d.allies('ally').some(a => a.kind === 'char' && d.hasBuff(a, id))))
 
-  // NO_ODE: партнёрского This Ode у Tribbie/Cipher нет → Cyrene их не баффает (решение юзера).
-  // «Златиусы» (evernight) Future получают, общие аурные DMG-баффы — все.
+  // Raw This Ode grants Future to every other ally (including Tribbie/Cipher) and their memosprites.
   const ode = prepareBattle({
     team: [
       { kitId: 'cyrene', stats: { ...DPS, hp: 6000 }, eidolon: 0, skillPriority: 0 },
@@ -6359,11 +6358,11 @@ function coneMods(sim: ReturnType<typeof runBattle>, name: string): Record<strin
   })
   ode.initBattle()
   const of = (id: string) => ode.roster.find(x => x.kitId === id)!
-  chk(ode, 'cyrene-p0', 'Future выдаётся «златиусу»-союзнику (evernight)',
+  chk(ode, 'cyrene-p0', 'Future is granted to every other ally (evernight)',
     ode.hasBuff(of('evernight'), 'cy_future'))
-  chk(ode, 'cyrene-p0', 'Future НЕ выдаётся tribbie/cipher (партнёрского Ode нет)',
-    !ode.hasBuff(of('tribbie'), 'cy_future') && !ode.hasBuff(of('cipher'), 'cy_future'))
-  chk(ode, 'cyrene-p0', 'Общие аурные баффы (Hearts Gather as One) tribbie/cipher остаются',
+  chk(ode, 'cyrene-p0', 'Future is also granted to Tribbie/Cipher per raw This Ode',
+    ode.hasBuff(of('tribbie'), 'cy_future') && ode.hasBuff(of('cipher'), 'cy_future'))
+  chk(ode, 'cyrene-p0', 'Hearts Gather as One aura reaches Tribbie/Cipher too',
     ode.hasBuff(of('tribbie'), 'cy_heart') && ode.hasBuff(of('cipher'), 'cy_heart'))
 
   // 141503 "...and activates all teammates' Ultimate" — REAL (было log-only flatten): READY-союзник

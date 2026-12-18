@@ -1,7 +1,7 @@
 // Kits of the Preservation path, merged from the former per-character modules (6 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
 import type { DoT, Mod } from '../effects/Buff'
-import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
+import { levelsOf, eid, manualTarget, decideByPattern, unitOfKit, payUlt, cyreneMemoSkillLevel, type KitDef, type SimApi, type KitRuntime, type DmgType, type LossKind } from '../kit'
 import { isFieldUnit, type Unit, type StatKey } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
@@ -541,6 +541,17 @@ function lowestShieldAlly(sim: SimApi, u: Unit): Unit | undefined {
   return allies.reduce((m, a) => (shield(a) < shield(m) ? a : m), allies[0])
 }
 
+/** Ode to Earth: while Dan Heng holds the Ode, the current Bondmate deals +X% DMG. */
+function applyBondOdeEarth(sim: SimApi, u: Unit, bond: Unit | undefined, rt: KitRuntime): void {
+  if (!bond) return
+  if (rt.dhOdeEarthActive === true && sim.hasBuff(u, 'dh_ode_earth')) {
+    const pct = (rt.dhOdeBondPct as number) ?? 0
+    if (pct > 0) sim.addBuff(bond, { id: 'dh_ode_earth_bond', name: 'Ode to Earth', mods: [{ stat: 'dmgAll', value: pct }], turns: Infinity })
+  } else {
+    sim.removeBuff(bond, 'dh_ode_earth_bond')
+  }
+}
+
 // Stacking shield with a cap — canon (Skill/Talent): DH's Shield can stack when received
 // repeatedly, but not exceed 300% of the current Shield provided by Skill.
 function grantShield(sim: SimApi, u: Unit, t: Unit, amount: number, turns: number, lv: ReturnType<typeof levelsOf>): void {
@@ -565,6 +576,7 @@ function designateBondmate(sim: SimApi, u: Unit, ctx: KitRuntime, bond: Unit): v
     sim.removeBuff(prev, 'dh_a0')
     sim.removeBuff(prev, 'dh_e4')
     sim.removeBuff(prev, 'dh_e6_def')
+    sim.removeBuff(prev, 'dh_ode_earth_bond')
   }
   rt.dhBondmate = bond.id
   // "An ability that targets one ally" feeds Phainon's Pyric Corpus (single-target only).
@@ -582,6 +594,7 @@ function designateBondmate(sim: SimApi, u: Unit, ctx: KitRuntime, bond: Unit): v
       sim.addBuff(e, { id: 'dh_e6_vuln', name: 'Enfold All Wilds', mods: [{ stat: 'vulnAll', value: 0.20 }], turns: Infinity } as never)
     }
   }
+  applyBondOdeEarth(sim, u, bond, rt)
 }
 
 function summonDragon(sim: SimApi, u: Unit): Unit | undefined {
@@ -656,7 +669,10 @@ function dragonAct(sim: SimApi, d: Unit, u: Unit, ctx: KitRuntime): void {
       sim.hit(bond, top, { type: 'add', noSeq: true, flat: Math.round(eff(bond).atk * 0.40), label: 'Sublimity DMG' })
     }
     sim.log(`${d.name} enhanced FUA + Bondmate DMG`)
-    if (enhanced) rt.dhEnh = (rt.dhEnh as number) - 1
+    // Ode to Earth's enhanced next action does not consume DHPT's Ult enhancement count; if it
+    // was the sole enabler it is consumed after this action.
+    if (odeEnhanced) rt.dhOdeShield = 0
+    else if (enhanced) rt.dhEnh = (rt.dhEnh as number) - 1
   }
   // Ode to Earth: the next #3 Souldragon attacks deal Additional DMG of the Bondmate's Type,
   // equal to #4% of the Bondmate's Shield Effect.
@@ -666,7 +682,7 @@ function dragonAct(sim: SimApi, d: Unit, u: Unit, ctx: KitRuntime): void {
     const shieldEffect = bond.buffs.reduce((sum, b) => sum + (b.shield ?? 0), 0)
     const amount = Math.round(shieldEffect * ((rt.dhOdeAdd as number) ?? 0))
     if (amount > 0) {
-      for (const e of sim.livingEnemiesOf(u)) sim.hit(bond, e, { type: 'add', noSeq: true, flat: amount, label: 'Ode to Earth DMG' })
+      for (const e of sim.livingEnemiesOf(u)) sim.hit(bond, e, { type: 'add', noSeq: true, elem: bond.elem, flat: amount, label: 'Ode to Earth DMG' })
       sim.log(`${d.name}: Ode to Earth Additional DMG ${amount} (${odeActs - 1} attack(s) left)`)
     }
   }
@@ -765,23 +781,46 @@ export const danhengpermanKit: KitDef = {
     if (odeName !== 'Ode to Earth') return
     const u = unitOfKit(sim, 'danhengperman')
     if (!u) return
-    const cy = unitOfKit(sim, 'cyrene')
-    const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
+    const clv = cyreneMemoSkillLevel(sim, ctx)
     const rt = sim.rt(u)
-    const bondPct = mult('cyrene', 'mem_skill_en14', clv.skill)
-    rt.dhOdeActs = mult('cyrene', 'mem_skill_en14_a3', clv.skill)
-    rt.dhOdeAdd = mult('cyrene', 'mem_skill_en14_a4', clv.skill)
-    rt.dhOdeShield = mult('cyrene', 'mem_skill_en14_a5', clv.skill)
+    rt.dhOdeEarthActive = true
+    rt.dhOdeBondPct = mult('cyrene', 'mem_skill_en14', clv)
+    rt.dhOdeActs = Math.max(0, Math.round(mult('cyrene', 'mem_skill_en14_a3', clv)))
+    rt.dhOdeAdd = mult('cyrene', 'mem_skill_en14_a4', clv)
+    rt.dhOdeShield = mult('cyrene', 'mem_skill_en14_a5', clv)
+    sim.addBuff(u, { id: 'dh_ode_earth', name: 'Ode to Earth', mods: [], turns: Infinity })
     const bond = sim.find((rt.dhBondmate as string) ?? '')
-    if (bond) sim.addBuff(bond, {
-      id: 'dh_ode_earth', name: 'Ode to Earth', turns: mult('cyrene', 'mem_skill_en_a3', clv.skill),
-      mods: [{ stat: 'dmgAll', value: bondPct }],
-    } as never)
+    applyBondOdeEarth(sim, u, bond, rt)
     const d = dragon(sim, u)
     if (d) {
       sim.immediateAction(d)
-      sim.log(`${u.name}: Ode to Earth → Bondmate +${(bondPct * 100).toFixed(0)}% DMG, Souldragon advances 100%`)
+      sim.log(`${u.name}: Ode to Earth → Bondmate +${((rt.dhOdeBondPct as number) * 100).toFixed(0)}% DMG, Souldragon advances 100%`)
     }
+  },
+  /** "When Demiurge uses Memosprite Skill, grants Ode to Earth to DHPT, and enables the next 3
+   *  attacks of Souldragon" — refresh the Ode/bond effect and the 3-attack rider on every
+   *  Demiurge Memosprite Skill while DHPT already holds the Ode. */
+  onDemiurgeSkill(sim, u, ctx) {
+    if (u.kind !== 'char' || u.kitId !== 'danhengperman') return
+    const rt = sim.rt(u)
+    if (rt.dhOdeEarthActive !== true) return
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    rt.dhOdeBondPct = mult('cyrene', 'mem_skill_en14', clv)
+    rt.dhOdeActs = Math.round(mult('cyrene', 'mem_skill_en14_a3', clv))
+    rt.dhOdeAdd = mult('cyrene', 'mem_skill_en14_a4', clv)
+    sim.addBuff(u, { id: 'dh_ode_earth', name: 'Ode to Earth', mods: [], turns: Infinity })
+    const bond = sim.find((rt.dhBondmate as string) ?? '')
+    applyBondOdeEarth(sim, u, bond, rt)
+  },
+  /** If the Ode is removed/dispelled from DHPT, its Bondmate bonus and Souldragon rider end. */
+  onAnyBuffRemoved(sim, target, b, ctx) {
+    if (b.id !== 'dh_ode_earth' || target.kind !== 'char' || target.kitId !== 'danhengperman') return
+    const rt = sim.rt(target)
+    rt.dhOdeEarthActive = false
+    rt.dhOdeActs = 0
+    const bond = sim.find((rt.dhBondmate as string) ?? '')
+    if (bond) sim.removeBuff(bond, 'dh_ode_earth_bond')
+    void ctx
   },
   // Souldragon disappears when Dan Heng is knocked down
   onUnitDeath(sim, u) {

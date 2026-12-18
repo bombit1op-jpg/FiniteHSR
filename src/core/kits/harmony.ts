@@ -1,6 +1,6 @@
 // Kits of the Harmony path, merged from the former per-character modules (12 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi } from '../kit'
+import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, cyreneMemoSkillLevel, type KitDef, type KitRuntime, type SimApi } from '../kit'
 import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
@@ -1003,6 +1003,22 @@ export const tribbieKit: KitDef = {
       { type: 'basic', elem: 'Quantum', mult: mult('tribbie', 'basic_en', lv.basic), scaleStat: 'hp', toughDmg: 5, label: 'Hundred Rockets (adj)' })
   },
 
+  /** Cyrene's Ode to Passage (1141515): Tribbie's DMG ignores #2% DEF; when Tribbie's FUA
+   *  triggers Zone Additional DMG, one further Additional DMG instance is dealt. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Passage') return
+    const u = unitOfKit(sim, 'tribbie')
+    if (!u) return
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const defIgnore = mult('cyrene', 'mem_skill_en4_a2', clv)
+    const extra = Math.max(0, Math.round(mult('cyrene', 'mem_skill_en4', clv)))
+    const rt = sim.rt(u)
+    rt.triOdePassage = true
+    rt.triOdePassageExtra = extra
+    sim.addBuff(u, { id: 'tri_ode_passage_def', name: 'Ode to Passage', mods: [{ stat: 'defIgnore', value: defIgnore }], turns: Infinity } as never)
+    sim.log(`Tribbie: Ode to Passage → DEF ignore ${(defIgnore * 100).toFixed(1)}%, FUA Zone Additional DMG +${extra} instance(s)`)
+  },
+
   // Talent: after OTHER ally ultimates → FUA, up to 1 time per character (reset by Tribbie's own Ult).
   onAllyUlt(sim, ally, ctx) {
     const u = unitOfKit(sim, 'tribbie')
@@ -1052,7 +1068,12 @@ export const tribbieKit: KitDef = {
       if (attacker !== u) sim.gainEnergy(u, 1.5) // 1.5 Energy per target hit, once per attack
       if (inZone) {
         const lv = levelsOf(ctx)
-        const instances = eid >= 2 ? 2 : 1 // E2: "further deals 1 instance"
+        // E2: "further deals 1 instance" and increases Additional DMG to 120%.
+        // Ode to Passage: when Tribbie's own Follow-Up ATK triggers Zone Additional DMG, +1 extra instance.
+        const odeExtra = dmgType === 'fua' && attacker === u && rt.triOdePassage === true
+          ? Math.max(0, Math.round((rt.triOdePassageExtra as number) ?? 1))
+          : 0
+        const instances = (eid >= 2 ? 2 : 1) + odeExtra
         const multE2 = eid >= 2 ? 1.2 : 1 // E2: "increases to 120% of the original DMG"
         const living = sim.livingEnemiesOf(u)
         const best = hitIds.reduce((m, id) => {
@@ -1064,7 +1085,7 @@ export const tribbieKit: KitDef = {
           // noSeq: the Zone additional is part of the ALLY's attack (canon "after an ally target
           // attacks"), not a new activation — it must not mint a new attackNo() for the outer one.
           sim.hit(u, best, { type: 'add', elem: 'Quantum', mult: mult('tribbie', 'ult_a3', lv.ult) * multE2, scaleStat: 'hp', noSeq: true, label: 'Zone Additional DMG' })
-        sim.log(`${u.name} Zone: +${instances}× Additional DMG vs ${best.name} (${eid >= 2 ? 'E2×1.2' : '1'}) — ${attacker.name} hit ${hitIds.length} target${hitIds.length > 1 ? 's' : ''}`)
+        sim.log(`${u.name} Zone: +${instances}× Additional DMG vs ${best.name} (${eid >= 2 ? 'E2×1.2' : '1'}${odeExtra ? `, Ode to Passage +${odeExtra}` : ''}) — ${attacker.name} hit ${hitIds.length} target${hitIds.length > 1 ? 's' : ''}`)
       }
     }
     // E1 (while Zone lasts): True DMG = 24% of the hit, only to targets the Zone hit.
@@ -1662,11 +1683,10 @@ export const cerydraKit: KitDef = {
     if (odeName !== 'Ode to Law') return
     const u = unitOfKit(sim, 'cerydra')
     if (!u) return
-    const cy = unitOfKit(sim, 'cyrene')
-    const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
+    const clv = cyreneMemoSkillLevel(sim, ctx)
     const rt = sim.rt(u) as CerydraRt
-    rt.cyOdeLawCharge = mult('cyrene', 'mem_skill_en12_a2', clv.skill)
-    rt.cyOdeLawCrit = mult('cyrene', 'mem_skill_en12', clv.skill)
+    rt.cyOdeLawCharge = mult('cyrene', 'mem_skill_en12_a2', clv)
+    rt.cyOdeLawCrit = mult('cyrene', 'mem_skill_en12', clv)
     const carrier = carrierOf(sim, rt)
     if (carrier) refreshOdeLawBuff(sim, u, carrier, rt)
   },

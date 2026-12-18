@@ -1,6 +1,6 @@
 // Kits of the Remembrance path, merged from the former per-character modules (7 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { levelsOf, lowestHpEnemy, manualTarget, decideByPattern, mirrorOwnerCrit, unitOfKit, payUlt, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
+import { levelsOf, lowestHpEnemy, manualTarget, decideByPattern, mirrorOwnerCrit, unitOfKit, payUlt, cyreneMemoSkillLevel, type KitDef, type KitRuntime, type SimApi, type Action } from '../kit'
 import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -68,6 +68,17 @@ function setGmSpdStacks(sim: SimApi, gm: Unit, owner: Unit, ctx: KitRuntime, sta
   refreshSupSpd(sim, owner, ctx)
   // Myopic's Doom scales off GM SPD, which grows with stacks — keep it in sync
   if (sim.rt(owner).supreme === true) refreshMyopic(sim, owner, ctx)
+}
+
+/** Ode to Romance passive on Aglaea and Garmentmaker: +DMG and DEF ignore until Aglaea
+ *  exits Supreme Stance. */
+function applyAglaeaOdeBuffsTo(sim: SimApi, u: Unit, t: Unit): void {
+  const rt = sim.rt(u)
+  if (rt.aglaeaOdeBuff !== true) return
+  const dmg = (rt.aglaeaOdeDmg as number) ?? 0
+  const defIgnore = (rt.aglaeaOdeDef as number) ?? 0
+  if (dmg > 0) sim.addBuff(t, { id: 'aglaea_ode_dmg', name: 'Ode to Romance', mods: [{ stat: 'dmgAll', value: dmg }], turns: Infinity })
+  if (defIgnore > 0) sim.addBuff(t, { id: 'aglaea_ode_def', name: 'Ode to Romance', mods: [{ stat: 'defIgnore', value: defIgnore }], turns: Infinity })
 }
 
 function refreshSupSpd(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -144,7 +155,8 @@ function summonGm(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   refreshGm(sim, u, gmU, ctx)
   // Memosprite Talent "The Speeding Summer": summoned → GM action advances 100%
   sim.registerUnit(gmU)
-  sim.fireMemospriteSummon(u)
+  sim.fireMemospriteSummon(u, gmU)
+  applyAglaeaOdeBuffsTo(sim, u, gmU)
   // Trace "Last Thread of Fate": SPD stacks retained on disappear reapply on re-summon
   const retained = (sim.rt(u).supStacks as number) ?? 0
   if (retained > 0) {
@@ -219,6 +231,10 @@ function endSupreme(sim: SimApi, u: Unit, ctx: KitRuntime, unregisterCountdown =
   sim.removeBuff(u, 'aglaea_sup_spd')
   sim.removeBuff(u, 'aglaea_myopic')
   sim.removeBuff(u, 'aglaea_e6')
+  // Ode to Romance's +DMG / DEF ignore lasts until Aglaea exits Supreme Stance.
+  sim.removeBuff(u, 'aglaea_ode_dmg')
+  sim.removeBuff(u, 'aglaea_ode_def')
+  rt.aglaeaOdeBuff = false
   // Memosprite Talent "Bloom of Drying Grass": GM disappears → +20 Energy
   sim.gainEnergy(u, 20)
   sim.log(`${u.name} Supreme Stance ends; Garmentmaker vanished (SPD was ${gmSpd.toFixed(0)})`)
@@ -321,6 +337,32 @@ export const aglaeaKit: KitDef = {
     if (eid >= 2) e2DefIgnore(sim, t)
   },
 
+  /** Cyrene's Ode to Romance (1141514): grants Romance, immediately caps Garmentmaker's SPD
+   *  Boost stacks, and gives Aglaea + Garmentmaker DMG%/DEF ignore until Supreme Stance ends. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Romance') return
+    const u = unitOfKit(sim, 'aglaea')
+    if (!u) return
+    const rt = sim.rt(u)
+    if (rt.aglaeaOdeUsed === true) return
+    rt.aglaeaOdeUsed = true
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const eid = (ctx.eidolon as number) ?? 0
+    rt.aglaeaRomance = true
+    rt.aglaeaRomanceEnergy = mult('cyrene', 'mem_skill_en3', clv)
+    rt.aglaeaOdeDmg = mult('cyrene', 'mem_skill_en3_a2', clv)
+    rt.aglaeaOdeDef = mult('cyrene', 'mem_skill_en3_a3', clv)
+    rt.aglaeaOdeBuff = true
+    sim.addBuff(u, { id: 'aglaea_romance', name: 'Romance', mods: [], turns: Infinity })
+    const cap = gmSpdMax(eid)
+    const gm = garmentmakerOf(sim, u)
+    if (gm) setGmSpdStacks(sim, gm, u, ctx, cap)
+    else { rt.supStacks = cap; refreshSupSpd(sim, u, ctx) }
+    applyAglaeaOdeBuffsTo(sim, u, u)
+    if (gm) applyAglaeaOdeBuffsTo(sim, u, gm)
+    sim.log(`Aglaea: Ode to Romance → Romance, GM SPD stacks ${cap}/${cap}, +${((rt.aglaeaOdeDmg as number) * 100).toFixed(1)}% DMG / ${((rt.aglaeaOdeDef as number) * 100).toFixed(1)}% DEF ignore until Supreme ends`)
+  },
+
   // Garmentmaker's own turn → auto "Thorned Snare" (Blast), prioritizes Seam Stitch.
   onSummonTurn(sim, gm, owner, ctx) {
     const lv = levelsOf(ctx)
@@ -374,6 +416,15 @@ export const aglaeaKit: KitDef = {
     const isU = attacker === u
     const isGm = attacker === gm
     if (!isU && !isGm) return
+    // Ode to Romance: after Aglaea OR Garmentmaker uses an attack, consume Romance and +70 Energy
+    // (even when that attack lands the killing blow).
+    if (target.side === 'enemy' && rt.aglaeaRomance === true && sim.oncePerAttack('aglaea:romance')) {
+      rt.aglaeaRomance = false
+      sim.removeBuff(u, 'aglaea_romance')
+      const en = (rt.aglaeaRomanceEnergy as number) ?? 70
+      sim.gainEnergy(u, en)
+      sim.log(`Aglaea: Romance consumed → +${Math.round(en)} Energy`)
+    }
     if (target.side !== 'enemy' || target.dead) return
 
     // Talent: attacking the Seam-Stitched enemy → ONE Additional DMG per attack.
@@ -476,7 +527,31 @@ function addIcaStack(sim: SimApi, u: Unit, ica: Unit | undefined, ctx: KitRuntim
 
 function tallyHeal(sim: SimApi, u: Unit, amount: number): void {
   const rt = sim.rt(u)
-  rt.hyTally = ((rt.hyTally as number) ?? 0) + Math.round(amount)
+  let included = Math.round(amount)
+  // Ode to Sky: while Hyacine holds >=1 stack, the amount added to Little Ica's Rainclouds
+  // tally is increased by the raw % of the current healing amount.
+  if (rt.hyOdeSky === true && (((rt.hyOdeSkyStacks as number) ?? 0) > 0)) {
+    const pct = mult('cyrene', 'mem_skill_en8', cyreneMemoSkillLevel(sim, rt))
+    included += Math.round(amount * pct)
+  }
+  rt.hyTally = ((rt.hyTally as number) ?? 0) + included
+}
+
+function hyOdeSkyGain(sim: SimApi, u: Unit, n: number): void {
+  const rt = sim.rt(u)
+  if (rt.hyOdeSky !== true || n <= 0) return
+  const before = (rt.hyOdeSkyStacks as number) ?? 0
+  rt.hyOdeSkyStacks = before + n
+  sim.log(`Hyacine: Ode to Sky +${n} stack(s) (${before} → ${rt.hyOdeSkyStacks})`)
+}
+
+function hyOdeSkyConsume(sim: SimApi, u: Unit): void {
+  const rt = sim.rt(u)
+  if (rt.hyOdeSky !== true) return
+  const cur = (rt.hyOdeSkyStacks as number) ?? 0
+  if (cur <= 0) return
+  rt.hyOdeSkyStacks = cur - 1
+  sim.log(`Hyacine: Ode to Sky stack consumed (${cur} → ${cur - 1})`)
 }
 
 /** A1 Gloomy Grin: <When providing healing to an ally target whose current HP is equal to or less
@@ -599,7 +674,7 @@ function summonIca(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   enemyDefenseOf(icaU).defense.controlImmune = true
   refreshIca(sim, u, icaU, ctx)
   sim.registerUnit(icaU)
-  sim.fireMemospriteSummon(u)
+  sim.fireMemospriteSummon(u, icaU)
   // Soar, Unto the Sunlight: +energy, first summon +extra.
   if (!(sim.rt(u).hyFirstSummon as boolean)) { sim.rt(u).hyFirstSummon = true; sim.gainEnergy(u, mult('hyacine', 'mem_skill2_a2', lv.talent)) }
   sim.gainEnergy(u, mult('hyacine', 'mem_skill2', lv.talent))
@@ -794,9 +869,28 @@ export const hyacineKit: KitDef = {
 
   /** Little Ica's After Rain extra action: fires once after Hyacine uses ANY ability (Basic,
    *  Skill, Ultimate) through the engine's single post-ability hook. */
-  onAfterAbility(sim, actor, _action, ctx) {
+  onAfterAbility(sim, actor, action, ctx) {
     if (actor.kind !== 'char' || actor.kitId !== 'hyacine') return
     icaAfterHyacineAbility(sim, actor, ctx)
+    // Ode to Sky: consume 1 stack after Hyacine uses Skill/Ultimate (after that action's healing).
+    if (action.kind === 'skill' || action.kind === 'ult') hyOdeSkyConsume(sim, actor)
+  },
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Sky') return
+    const u = unitOfKit(sim, 'hyacine')
+    if (!u) return
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const energy = mult('cyrene', 'mem_skill_en8_a2', clv)
+    const rt = sim.rt(u)
+    rt.hyOdeSky = true
+    if (typeof rt.hyOdeSkyStacks !== 'number') rt.hyOdeSkyStacks = 0
+    sim.addBuff(u, { id: 'hy_ode_sky', name: 'Ode to Sky', mods: [], turns: Infinity })
+    if (energy > 0) sim.gainEnergyFlat(u, energy) // note: not affected by Energy Regeneration Rate
+    sim.log(`Hyacine: Ode to Sky grants ${Math.round(energy)} Energy (flat); healing tally bonus active`)
+  },
+  onDemiurgeSkill(sim, u) {
+    if (u.kind !== 'char' || u.kitId !== 'hyacine') return
+    if (sim.rt(u).hyOdeSky === true) hyOdeSkyGain(sim, u, 2)
   },
 }
 
@@ -1097,7 +1191,7 @@ function summonNetherwing(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefin
   // 140703: an existing Talent DMG boost spreads to the new wing immediately.
   spreadTalentDmg(sim, u, nwU)
   armMooncocoon(sim, u, nwU, ctx)
-  sim.fireMemospriteSummon(u)
+  sim.fireMemospriteSummon(u, nwU)
   sim.advance(nwU, 1.0)
   // E6: "When Castorice or Netherwing deals DMG, increases Quantum RES PEN by 20%" - the wing's Quantum hits
   // carry it too (it has no gear of its own).
@@ -1135,6 +1229,7 @@ function despawnWing(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime): void 
     clearMooncocoon(sim, owner)
     sim.fireMemospriteDisappear(owner)
     wingsSweep(sim, owner, ctx, nw)
+    refreshRt(owner, sim).wingsBoost = 0
     removeTerritory(sim, owner)
   })
 }
@@ -1288,7 +1383,7 @@ export const castoriceKit: KitDef = {
     if (odeName !== 'Ode to Life and Death') return
     const cy = unitOfKit(sim, 'cyrene')
     if (!cy) return
-    const lv = levelsOf(sim.rt(cy)).skill
+    const lv = cyreneMemoSkillLevel(sim, ctx)
     const rt = ctx as CastRt
     // Raw #3 = 2 at every level: the cap is 200% of max Newbud, i.e. 100% overflow on top of 100%.
     rt.newbudOverflowPct = Math.max(0, mult('cyrene', 'ode_life_overflow', lv) - 1)
@@ -1535,7 +1630,7 @@ function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, p
   enemyDefenseOf(evU).defense.controlImmune = true
   refreshEvey(sim, u, evU, ctx)
   sim.registerUnit(evU)
-  sim.fireMemospriteSummon(u)
+  sim.fireMemospriteSummon(u, evU)
   applyA0Cr(sim, u)
   // E1/E2/E4 re-apply to a mid-battle summon (E5 ranks the fresh memosprite too)
   refreshE1(sim, u)
@@ -1709,7 +1804,8 @@ function doSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   // consume current HP (#6) to summon Evey if absent (mid-battle → Evey acts immediately)
   const costPct = mult('evernight', 'skill_a6', lv.skill)
   const cost = Math.max(0, Math.round(eff(u).hp * costPct))
-  const cdMul = mult('evernight', 'skill', lv.skill) * eff(u).critDmg
+  const cdCoeff = mult('evernight', 'skill', lv.skill) + (rt.everOdeTime === true ? mult('cyrene', 'mem_skill_en13_a3', cyreneMemoSkillLevel(sim, ctx)) : 0)
+  const cdMul = cdCoeff * eff(u).critDmg
   const turns = mult('evernight', 'skill_a2', lv.skill)
   // memosprite buffs the Skill grants (#1 CD by Evernight CD, A2 Kindle by Remembrance count) —
   // applied BEFORE a freshly-summoned Evey's immediate action so her Dream/Whirling benefits
@@ -1759,11 +1855,14 @@ function eveyDream(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): voi
   })() ?? undefined
   if (!t) t = lowestHpEnemy(sim, owner)
   const enemies = sim.livingEnemiesOf(owner)
+  const odeMul = rt.everOdeTime === true
+    ? 1 + mult('cyrene', 'mem_skill_en13', cyreneMemoSkillLevel(sim, sim.rt(owner)))
+    : 1
   sim.log(`-- Evey uses Dream, Dissolving, as Dew (×${n} Memoria)`)
-  if (t) sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en', lv.skill) * n, scaleStat: 'hp', toughDmg: 30, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
+  if (t) sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en', lv.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 30, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
   for (const e of enemies) {
     if (e === t) continue
-    sim.hit(summon, e, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en_a2', lv.skill) * n, scaleStat: 'hp', toughDmg: 15, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
+    sim.hit(summon, e, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en_a2', lv.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 15, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
   }
   // Evey disappears
   sim.fireMemospriteDisappear(owner)
@@ -1831,7 +1930,9 @@ export const evernightKit: KitDef = {
     kind: 'buff',
     apply(sim, u, ctx) {
       const lv = levelsOf(ctx)
-      const cdMul = mult('evernight', 'skill', lv.skill) * eff(u).critDmg
+      const rt = sim.rt(u)
+      const coeff = mult('evernight', 'skill', lv.skill) + (rt.everOdeTime === true ? mult('cyrene', 'mem_skill_en13_a3', cyreneMemoSkillLevel(sim, ctx)) : 0)
+      const cdMul = coeff * eff(u).critDmg
       const turns = mult('evernight', 'skill_a2', lv.skill)
       for (const s of allySummons(sim)) {
         sim.removeBuff(s, 'ev_skill_cd')
@@ -1941,10 +2042,34 @@ export const evernightKit: KitDef = {
 
   // A0 "Dark the Night, Still the Moon" + A1 "Rouse the Flame, Lull the Light": after EVERY
   // Evernight ability, resolved once by the engine post-ability hook instead of per perform branch.
-  onAfterAbility(sim, actor, _action, ctx) {
+  onAfterAbility(sim, actor, action, ctx) {
     if (actor.kind !== 'char' || actor.kitId !== 'evernight') return
     a0Ability(sim, actor, ctx)
     a1Ability(sim, actor, ctx)
+    // Ode to Time: after Evernight uses Skill/Ultimate, gains 1 additional Memoria.
+    if (sim.rt(actor).everOdeTime === true && (action.kind === 'skill' || action.kind === 'ult')) {
+      const amt = mult('cyrene', 'mem_skill_en13_a2', cyreneMemoSkillLevel(sim, ctx))
+      gainMemoria(sim, actor, ctx, amt)
+      sim.log(`Evernight: Ode to Time → +${amt} additional Memoria`)
+    }
+  },
+
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Time') return
+    const u = unitOfKit(sim, 'evernight')
+    if (!u) return
+    const rt = sim.rt(u)
+    rt.everOdeTime = true
+    sim.addBuff(u, { id: 'ev_ode_time', name: 'Ode to Time', mods: [], turns: Infinity })
+    // "The CRIT DMG boost effect provided by the Skill is further increased by #3% of Evernight's CRIT DMG."
+    const lv = levelsOf(ctx)
+    const coeff = mult('evernight', 'skill', lv.skill) + mult('cyrene', 'mem_skill_en13_a3', cyreneMemoSkillLevel(sim, ctx))
+    const cdMul = coeff * eff(u).critDmg
+    for (const s of allySummons(sim)) {
+      const b = s.buffs.find(x => x.id === 'ev_skill_cd')
+      if (b) b.mods = [{ stat: 'critDmg', value: cdMul }]
+    }
+    sim.log(`Evernight: Ode to Time → Dream DMG +${(mult('cyrene', 'mem_skill_en13', cyreneMemoSkillLevel(sim, ctx)) * 100).toFixed(1)}%, Skill CRIT DMG coefficient +${(mult('cyrene', 'mem_skill_en13_a3', cyreneMemoSkillLevel(sim, ctx)) * 100).toFixed(1)}%`)
   },
 
   // Evey's own turn on the timeline → auto attack (Whirling Rain or Dream Dissolving).
@@ -2019,6 +2144,24 @@ function demiAct(sim: SimApi, demi: Unit): void {
   if (!demi.dead) demi.av = sim.baseAv(demi)
 }
 
+/** Ode to Genesis trigger: Demiurge immediately gains an extra turn that auto-casts Minuet only.
+ *  If every current enemy is already gone, defer the Minuet to the next wave. */
+function triggerCyreneDemiMinuet(sim: SimApi): boolean {
+  const cy = unitOfKit(sim, 'cyrene')
+  if (!cy) return false
+  const demi = demiurgeOf(sim, cy)
+  if (!demi || demi.dead) return false
+  const rt = sim.rt(cy)
+  if (!sim.livingEnemiesOf(demi).length) {
+    rt.cyPendingMinuet = true
+    sim.log('Ode to Genesis: no enemy target — Demiurge Minuet waits for the next wave')
+    return false
+  }
+  rt.cyDemiMinuet = true
+  demiAct(sim, demi)
+  return true
+}
+
 /** A3 gate (re-evaluated each Cyrene turn + on Demiurge summon): SPD≥180 → all allies DMG+20%;
  *  Cyrene + Demiurge Ice RES PEN by excess SPD. */
 function a3Gate(sim: SimApi, cy: Unit): void {
@@ -2036,6 +2179,14 @@ function a3Gate(sim: SimApi, cy: Unit): void {
   }
 }
 
+/** Re-run a3Gate from a buff hook without recursing through the buffs it adds/removes. */
+function refreshA3(sim: SimApi, cy: Unit): void {
+  const rt = sim.rt(cy)
+  if (rt.cyA3Busy === true) return
+  rt.cyA3Busy = true
+  try { a3Gate(sim, cy) } finally { rt.cyA3Busy = false }
+}
+
 /** Talent "Hearts Gather as One" passive: while Cyrene on field, all ally targets DMG +talent_a2%. */
 function applyAura(sim: SimApi, cy: Unit): void {
   const pct = mult('cyrene', 'talent_a2', levelsOf(sim.rt(cy)).talent)
@@ -2045,17 +2196,14 @@ function applyAura(sim: SimApi, cy: Unit): void {
   }
 }
 
-/** Партнёрского This Ode у Tribbie/Cipher нет — Cyrene их не баффает (решение юзера): раздача
- *  Future и гейт автобоя их игнорируют. `cy_heart`/`cy_a3_team` — общие аурные DMG-баффы, они
- *  остаются (снижать урон команды из-за формальности Ode бессмысленно). */
-const NO_ODE = new Set(['tribbie', 'cipher'])
-
-/** Talent "Hearts Gather as One": other ally chars + memosprites (not Cyrene) get "Future". */
+/** Talent "Hearts Gather as One": other ally characters under any state and their memosprites
+ *  gain "Future" (A1 Child of Remembrance: teammate memosprites gain it on summon too; true
+ *  summons are not memosprites). */
 function applyFuture(sim: SimApi, cy: Unit): void {
   for (const a of sim.allies('ally')) {
     if (a === cy || a.dead) continue
-    if (a.kind !== 'char' && a.kind !== 'summon') continue
-    if (NO_ODE.has(a.kitId ?? '')) continue
+    if (a.kind !== 'char' && a.kind !== 'transformed' && a.kind !== 'summon') continue
+    if (a.kind === 'summon' && a.sharesOwnerBuffs) continue
     if (!sim.hasBuff(a, 'cy_future'))
       sim.addBuff(a, { id: 'cy_future', name: 'Bloom, Elysium of Beyond', mods: [], turns: Infinity })
   }
@@ -2064,15 +2212,18 @@ function applyFuture(sim: SimApi, cy: Unit): void {
 /** Future is consumed by a CHARACTER's action (A1 Child of Remembrance: memosprite Future stays).
  *  Distinct consumers feed Ode to Ego bounce count. */
 function consumeFuture(sim: SimApi, actor: Unit, cy: Unit): void {
-  if (actor === cy || actor.kind !== 'char' || actor.dead) return
+  if (actor === cy || actor.dead) return
+  if (actor.kind !== 'char' && actor.kind !== 'transformed') return
   if (!sim.hasBuff(actor, 'cy_future')) return
   sim.removeBuff(actor, 'cy_future')
   gainRec(sim, cy, 1)
   const rt = sim.rt(cy)
   const set = (rt.cyDistinct as Set<string>) ?? new Set<string>()
   rt.cyDistinct = set
-  if (!set.has(actor.id)) {
-    set.add(actor.id)
+  // Khaslana is Phainon's transformed state: credit the same teammate identity.
+  const distinctId = actor.kind === 'transformed' ? String(sim.rt(actor).ownerId ?? actor.id) : actor.id
+  if (!set.has(distinctId)) {
+    set.add(distinctId)
     sim.log(`${actor.name} consumed Future → Cyrene +1 Recollection (Ode source ${set.size})`)
   } else sim.log(`${actor.name} consumed Future → Cyrene +1 Recollection`)
 }
@@ -2094,17 +2245,54 @@ function gainStory(sim: SimApi, owner: Unit): void {
   }
 }
 
+/** Waiting, In Every Past: when Cyrene's HP percentage changes, Demiurge's HP percentage changes
+ *  accordingly. Pure hpChange (no ally-loss hooks) so the mirrored summon never feeds Newbud etc. */
+function syncDemiHp(sim: SimApi, cy: Unit): void {
+  const demi = demiurgeOf(sim, cy)
+  if (!demi || demi.dead) return
+  const c = eff(cy)
+  const d = eff(demi)
+  const ratio = c.hp > 0 ? Math.max(0, Math.min(1, cy.hp / c.hp)) : 0
+  const targetHp = Math.max(0, Math.min(d.hp, Math.round(d.hp * ratio)))
+  const delta = targetHp - demi.hp
+  if (delta !== 0) sim.hpChange(demi, delta, 'set', { floor: 0, ceil: d.hp })
+}
+
+/** Waiting, In Every Past: after Demiurge uses an ability, decrease all Continuous Effects on
+ *  Demiurge by 1 turn through the shared expiry path. */
+function decayDemiurgeEffects(sim: SimApi, demi: Unit): void {
+  const n = sim.expireBuffs(demi)
+  if (n > 0) sim.log(`Demiurge: Continuous Effects duration -1 (${n} effect(s))`)
+}
+
+/** E6 1st Ode to Ego: while Demiurge is on the field, all enemy targets have DEF -20%.
+ *  Re-applied per wave so newly spawned enemies carry the aura too. */
+function syncCyE6Def(sim: SimApi, cy: Unit, rt: KitRuntime): void {
+  if (rt.cyE6Def !== true) return
+  const demi = demiurgeOf(sim, cy)
+  const active = !!demi && !demi.dead
+  if (!active) {
+    for (const e of sim.units()) if (e.side === 'enemy') sim.removeBuff(e, 'cy_e6_def')
+    return
+  }
+  for (const e of sim.livingEnemiesOf(cy)) {
+    if (!sim.hasBuff(e, 'cy_e6_def'))
+      sim.addBuff(e, { id: 'cy_e6_def', name: 'Remembrance, Sung in Ripples ♪', mods: [{ stat: 'defRed', value: 0.2 }], turns: Infinity, debuff: true })
+  }
+}
+
 /** Summon Demiurge (kind 'summon', SPD 0 — off-timeline, acts only via forced turns).
  *  141503: "Demiurge's initial Max HP equals to #1[i]% of Cyrene's Max HP", #1 = 1 at every level.
  *  The stored value is a FRACTION like every other `%` param in hsr-data (see AGENTS.md): 1 = 100%,
  *  not 1%. Proof from the same skill — #3 = 0.25…0.625 is the CRIT Rate bonus, and 0.25 as a raw
  *  percent would make the Ultimate's crit buff dead. So Demiurge starts on Cyrene's FULL bar, and
  *  because Minuet/Ode to Ego hit with `scaleStat:'hp'` on the SUMMON, they scale with it.
- *  Waiting, In Every Past then raises Cyrene's AND Demiurge's MaxHP by mem_talent. */
+ *  Waiting, In Every Past then raises Cyrene's AND Demiurge's MaxHP by mem_talent%. */
 function summonDemi(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   const demi = demiurgeOf(sim, u)
   if (demi) return demi
   const lv = levelsOf(ctx)
+  const mlv = cyreneMemLevels(sim, ctx)
   const eu = eff(u)
   const dhp = Math.max(1, Math.round(eu.hp * mult('cyrene', 'ult', lv.ult)))
   const dU: Unit = {
@@ -2117,17 +2305,40 @@ function summonDemi(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   const crt = sim.rt(dU)
   crt.ownerId = u.id
   sim.registerUnit(dU)
-  sim.fireMemospriteSummon(u)
+  sim.fireMemospriteSummon(u, dU)
   // Memosprite Talent "Waiting, In Every Past": Cyrene + Demiurge MaxHP +mem_talent% while on field.
-  const hpPct = mult('cyrene', 'mem_talent', lv.talent)
+  const hpPct = mult('cyrene', 'mem_talent', mlv.talent)
   sim.addBuff(u, { id: 'cy_demi_hp', name: 'Waiting, In Every Past', mods: [{ stat: 'hpPct', value: hpPct }], turns: Infinity })
   sim.addBuff(dU, { id: 'cy_demi_hp', name: 'Waiting, In Every Past', mods: [{ stat: 'hpPct', value: hpPct }], turns: Infinity })
+  // "Hello, World ♪": when Demiurge is summoned, dispels Crowd Control debuffs from all allies.
+  let ccCleansed = 0
+  for (const a of sim.allies('ally')) if (!a.dead) ccCleansed += sim.dispelCrowdControl(a, u)
+  // Mirror HP percentage after the MaxHP buffs are live (both units then have matching ratio).
+  syncDemiHp(sim, u)
   sim.log(`${u.name} summons Demiurge (MaxHP ${dhp}, SPD 0 off-timeline, +${(hpPct * 100).toFixed(1)}% MaxHP)`)
+  if (ccCleansed > 0) sim.log(`"Hello, World ♪": dispelled ${ccCleansed} Crowd Control debuff(s) from allies`)
   a3Gate(sim, u)
   // 1141526 "Ode to Ego": +1 Story "after Cyrene uses Ultimate OR when Demiurge is summoned" —
   // Verse does both in one cast, so it is worth 2, not 1.
   gainStory(sim, u)
   return dU
+}
+
+/** Cyrene's Memosprite Skill/Talent levels (E3 memosprite skill +1, E5 memosprite talent +1,
+ *  each capped by the raw 10-level ladder). */
+function cyreneMemLevels(sim: SimApi, fallback?: KitRuntime): { skill: number; talent: number } {
+  const cy = sim.units().find(a => a.side === 'ally' && a.kind === 'char' && a.kitId === 'cyrene')
+  const ctx = cy ? sim.rt(cy) : fallback
+  const lv = ctx ? levelsOf(ctx) : { basic: 6, skill: 10, ult: 10, talent: 10 }
+  const eid = ctx ? ((ctx.eidolon as number) ?? 0) : 0
+  // E3: normal Talent +2 / Memosprite Skill +1. E5: normal Skill +2 / Memosprite Talent +1.
+  // Strip the normal-track eidolon bump before applying the memosprite-track bump.
+  const baseSkill = lv.skill - (eid >= 5 ? 2 : 0)
+  const baseTalent = lv.talent - (eid >= 3 ? 2 : 0)
+  return {
+    skill: Math.max(1, Math.min(10, baseSkill + (eid >= 3 ? 1 : 0))),
+    talent: Math.max(1, Math.min(10, baseTalent + (eid >= 5 ? 1 : 0))),
+  }
 }
 
 // Cyrene "This Ode, to All Lives" — one Ode per Chrysos Heir. `long` = "Effective for the
@@ -2164,9 +2375,8 @@ function odeTargetScore(sim: SimApi, a: Unit, applied: Set<string>): number {
 /** "This Ode, to All Lives": applies the next ally's Ode as Demiurge's own action card.
  *  Returns true when an Ode was applied (the caller stops there: one Ode per Demiurge turn). */
 function applyNextOde(sim: SimApi, demi: Unit, owner: Unit): boolean {
-  const ctx = sim.rt(owner)
-  const lv = levelsOf(ctx)
   const rt = sim.rt(owner)
+  const mlv = cyreneMemLevels(sim, rt)
   // While Khaslana owns the field the other chars are hidden (including Phainon, whose
   // own `departedFlag` is false): do not waste an Ode on an off-field target.
   const anyTransformed = sim.units().some(v => v.side === 'ally' && v.kind === 'transformed' && !v.dead)
@@ -2179,22 +2389,36 @@ function applyNextOde(sim: SimApi, demi: Unit, owner: Unit): boolean {
     return false
   }
   const target = pending.reduce((m, a) => (odeTargetScore(sim, a, odeSet) > odeTargetScore(sim, m, odeSet) ? a : m), pending[0])
-  const mods: Array<{ stat: 'dmgAll'; value: number }> = [{ stat: 'dmgAll', value: mult('cyrene', 'mem_skill_en_a2', lv.skill) }]
-  const long = target.kitId ? ODE_BY_KIT[target.kitId]?.long === true : false
-  const turns = long ? Infinity : mult('cyrene', 'mem_skill_en_a3', lv.skill)
-  const odeName = (target.kitId && ODE_BY_KIT[target.kitId]?.name) ?? 'This Ode, to All Lives'
+  const ode = target.kitId ? ODE_BY_KIT[target.kitId] : undefined
+  const isHeir = !!ode && CHRYSOS.has(target.kitId ?? '')
+  const odeName = (isHeir ? ode!.name : undefined) ?? 'This Ode, to All Lives'
+  // Raw 1141502: a non-Chrysos Heir target gets +DMG for 2 turns; a Chrysos Heir gets only its
+  // named special effect (never the generic +DMG buff). The effect also applies to memosprites.
+  const genericPct = mult('cyrene', 'mem_skill_en_a2', mlv.skill)
+  const genericTurns = mult('cyrene', 'mem_skill_en_a3', mlv.skill)
+  const mods: Array<{ stat: 'dmgAll'; value: number }> = isHeir ? [] : [{ stat: 'dmgAll', value: genericPct }]
+  const turns = isHeir ? Infinity : genericTurns
   // Separate action card: Ultimate → state → buff application (the Ode is its own cast).
   sim.logger.turnStart(demi.name, 'ability', { extra: true, abilityName: `This Ode: ${odeName}`, owner: owner.name, ownerId: owner.id }, demi.id)
   try {
     sim.addBuff(target, { id: 'cy_ode', name: odeName, mods, turns })
-    // canon: buff also applies to the target's memosprite
-    for (const s of sim.allies('ally')) if (s.kind === 'summon' && sim.rt(s).ownerId === target.id) sim.addBuff(s, { id: 'cy_ode', name: odeName, mods, turns })
+    // "This effect also applies on memosprites": copy the generic +DMG buff for non-heirs;
+    // for heirs the named special effect is applied by the owning kit to the relevant summons.
+    for (const s of sim.allies('ally')) {
+      if (s.kind !== 'summon' || s.sharesOwnerBuffs || !sim.rt(s).ownerId || String(sim.rt(s).ownerId) !== target.id) continue
+      sim.addBuff(s, {
+        id: 'cy_ode', name: odeName,
+        mods: isHeir ? [] : mods.map(m => ({ ...m })), turns,
+      })
+    }
     odeSet.add(target.id)
     sim.notifyOdeApplied(target, odeName)
-    sim.log(`-- Demiurge casts ${odeName} (Support) on ${target.name} (+${(mods[0].value * 100).toFixed(0)}% DMG, ${turns === Infinity ? 'entire battle' : `${turns} turns`})`)
+    sim.fireDemiurgeSkill()
+    sim.log(`-- Demiurge casts ${odeName} (Support) on ${target.name} (${isHeir ? 'special effect, entire battle' : `+${(genericPct * 100).toFixed(0)}% DMG, ${genericTurns} turns`})`)
   } finally {
     sim.logger.turnEnd(demi.name, 'ability', demi.id)
   }
+  decayDemiurgeEffects(sim, demi)
   return true
 }
 
@@ -2202,59 +2426,66 @@ function applyNextOde(sim: SimApi, demi: Unit, owner: Unit): boolean {
 function demiurgeTurn(sim: SimApi, demi: Unit): void {
   const owner = sim.find(sim.rt(demi).ownerId as string) ?? demi
   const ctx = sim.rt(owner)
-  const lv = levelsOf(ctx)
+  const mlv = cyreneMemLevels(sim, ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const rt = sim.rt(owner)
 
   sim.fireMemospriteTurnStart(owner)
-  const enemies = sim.livingEnemiesOf(owner)
-  if (!enemies.length) return
-
   // "This Ode, to All Lives": buff first, damage later. Every Demiurge turn applies the
   // next ally's Ode until all living allies carry theirs, then Minuet/Ode to Ego starts.
   // The Story-triggered extra turn is the exception: it auto-casts Minuet.
   const minuetOnly = rt.cyDemiMinuet === true
   rt.cyDemiMinuet = false
+  const enemies = sim.livingEnemiesOf(owner)
+  if (!enemies.length) {
+    if (minuetOnly) rt.cyPendingMinuet = true
+    return
+  }
   if (!minuetOnly) {
     if (applyNextOde(sim, demi, owner)) return
   }
   rt.cyFirstOde = true
+  // "When Demiurge uses Memosprite Skill" hooks (Ode to Sky stacks / Ode to Earth refresh).
+  sim.fireDemiurgeSkill()
 
   // Minuet of Blooms and Plumes + Ode to Ego. 1141526: "For every 1 different teammate (excluding
   // Demiurge) from whom Cyrene has gained 'Recollection', additionally deals 1 instance" — Recollection
   // reaches Cyrene per-teammate only through consumed Future, so the distinct-consumer set is the count.
   let bounces = ((rt.cyDistinct as Set<string>) ?? new Set<string>()).size
-  let bm = mult('cyrene', 'mem_skill_en15', lv.skill)
+  let bm = mult('cyrene', 'mem_skill_en15', mlv.skill)
   if (eid >= 4) bm += Math.min(E4_CAP, ((rt.cyOdeStacks as number) ?? 0)) * E4_STEP
   if (eid >= 1) { bounces += 12; gainRec(sim, owner, 6); sim.log(`Cyrene E1: Ode to Ego +6 Recollection`) }
 
+  // Raw 1141501 show_stance_list [5,30,0] renders as 1.67 single / 10 AoE (stance / 3).
   sim.hitAoe(demi, {
-    type: 'fua', elem: 'Ice', mult: mult('cyrene', 'mem_skill', lv.skill),
-    scaleStat: 'hp', toughDmg: mult('cyrene', 'mem_skill_a2', lv.skill), memoSkill: true, label: 'Minuet of Blooms and Plumes',
+    type: 'fua', elem: 'Ice', mult: mult('cyrene', 'mem_skill', mlv.skill),
+    scaleStat: 'hp', toughDmg: 10, memoSkill: true, label: 'Minuet of Blooms and Plumes',
   })
   if (bounces > 0 && bm > 0)
-    // 1141526 lists no Toughness for the bounce hits (only the 0.84% scale + Story threshold 3),
-    // so 5 is a modelling choice, not a data read.
+    // Raw 1141526 show_stance_list is [0,0,0]: the Ode to Ego bounce instances carry no
+    // Toughness reduction.
     sim.hitRandom(demi, bounces, {
-      type: 'fua', elem: 'Ice', mult: bm, scaleStat: 'hp', toughDmg: 5, label: 'Ode to Ego',
+      type: 'fua', elem: 'Ice', mult: bm, scaleStat: 'hp', label: 'Ode to Ego',
     })
   if (eid >= 4) {
     rt.cyOdeStacks = Math.min(E4_CAP, ((rt.cyOdeStacks as number) ?? 0) + 1)
     sim.log(`Cyrene E4: Ode to Ego mult stack ${rt.cyOdeStacks}/${E4_CAP}`)
   }
-  // E6: 1st Ode during Minuet → all enemies DEF -20% (while Demiurge on field); later → allies advance 24%.
+  // E6: 1st Ode during Minuet → all enemies DEF -20% while Demiurge stays on field;
+  // later Ode triggers → all allies (including Cyrene) advance 24%.
   if (eid >= 6) {
     rt.cyE6Ode = ((rt.cyE6Ode as number) ?? 0) + 1
     if ((rt.cyE6Ode as number) === 1) {
-      for (const e of enemies) if (!sim.hasBuff(e, 'cy_e6_def'))
-        sim.addBuff(e, { id: 'cy_e6_def', name: 'Remembrance, Sung in Ripples ♪', mods: [{ stat: 'defRed', value: 0.2 }], turns: Infinity, debuff: true })
-      sim.log('Cyrene E6: 1st Ode to Ego → all enemies DEF -20%')
+      rt.cyE6Def = true
+      syncCyE6Def(sim, owner, rt)
+      sim.log('Cyrene E6: 1st Ode to Ego → all enemies DEF -20% (while Demiurge on field)')
     } else {
-      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead && a.id !== owner.id) sim.advance(a, 0.24)
+      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.advance(a, 0.24)
       sim.log('Cyrene E6: Ode to Ego → all allies advance 24%')
     }
   }
   sim.log(`-- Demiurge acts: Minuet (Ice AoE) + Ode to Ego (${bounces} bounces)`)
+  decayDemiurgeEffects(sim, demi)
 }
 
 /** Zone True DMG for ONE ally damage instance. True DMG % = Skill (0.12..0.30); E2 adds +6% per
@@ -2292,8 +2523,9 @@ export const cyreneKit: KitDef = {
   // canon (Energy.md): Cyrene does not use the Energy system — Recollection gate mirrors decide
   // (Ripples state halves the cost to 12), no sp_base +5 after the cast
   ultActivation: { kind: 'ready', check: (sim, u) => {
-    const rt = sim.rt(u) as { cyRipples?: boolean; cyRec?: number }
+    const rt = sim.rt(u) as { cyRipples?: boolean; cyRec?: number; cyVerseUsed?: boolean }
     const rec = (rt.cyRec as number) ?? 0
+    if (rt.cyVerseUsed === true && rt.cyRipples !== true) return false
     return rec >= (rt.cyRipples === true ? ULT_COST : ULT_REQ)
   } },
   ultConsumption: 'none',
@@ -2347,10 +2579,13 @@ export const cyreneKit: KitDef = {
     const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
-      const rec = ((rt.cyRec as number) ?? 0)
+      // Talent 141504: activating Ultimate dispels all debuffs on Cyrene.
       if (rt.cyRipples === true) {
+        const rec = ((rt.cyRec as number) ?? 0)
         // Reunion at First Sight — Ripples-state ult, drains 12, Demiurge extra turn + Story.
         if (rec < ULT_COST) return
+        sim.dispelAll(u, u)
+        sim.dispelCrowdControl(u, u)
         rt.cyRec = rec - ULT_COST
         rt.cyReunionReady = false
         ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
@@ -2360,8 +2595,12 @@ export const cyreneKit: KitDef = {
         sim.log(`${u.name} Ultimate: Reunion at First Sight`)
         return
       }
+      const rec = ((rt.cyRec as number) ?? 0)
       // Verse ◦ Vow ∞ — once per battle: summon Demiurge, Ripples state, permanent Zone.
+      if (rt.cyVerseUsed === true) return
       if (rec < ULT_REQ) return
+      sim.dispelAll(u, u)
+      sim.dispelCrowdControl(u, u)
       rt.cyRec = rec - ULT_COST
       ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
       rt.cyVerseUsed = true
@@ -2413,8 +2652,9 @@ export const cyreneKit: KitDef = {
       gainStory(sim, u)
       if (eid >= 6 && !rt.cyE6) {
         rt.cyE6 = true
+        // "all allies advance action by 100%" includes Cyrene herself (an off-turn cast advances her).
         for (const a of sim.allies('ally')) {
-          if (a.side === 'ally' && a.kind === 'char' && !a.dead && a !== u) sim.advance(a, 1.0)
+          if (a.side === 'ally' && a.kind === 'char' && !a.dead) sim.advance(a, 1.0)
         }
         sim.log(`Cyrene E6: all allies advance 100%`)
       }
@@ -2424,7 +2664,7 @@ export const cyreneKit: KitDef = {
     if (rt.cyRipples === true) {
       // Enhanced Basic "To Love and Tomorrow ♪" — only ability usable in Ripples, cannot recover SP.
       gainRec(sim, u, mult('cyrene', 'basic_en_a2', lv.basic))
-      const t = lowestHpEnemy(sim, u)!
+      const t = manualTarget(sim, action, lowestHpEnemy(sim, u)!)
       sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic_en_a3', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'To Love and Tomorrow (single)' })
       sim.hitAoe(u, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic_en', lv.basic), scaleStat: 'hp', toughDmg: 5, label: 'To Love and Tomorrow (AoE)' })
       return
@@ -2440,7 +2680,7 @@ export const cyreneKit: KitDef = {
     // Basic "Lo, Hope Takes Flight!"
     sim.gainSp(1)
     gainRec(sim, u, mult('cyrene', 'basic_a2', lv.basic))
-    const t = lowestHpEnemy(sim, u)!
+    const t = manualTarget(sim, action, lowestHpEnemy(sim, u)!)
     sim.hit(u, t, { type: 'basic', elem: 'Ice', mult: mult('cyrene', 'basic', lv.basic), scaleStat: 'hp', toughDmg: 10, label: 'Lo, Hope Takes Flight!' })
   },
 
@@ -2454,35 +2694,109 @@ export const cyreneKit: KitDef = {
       if ((rt.cyZone as number) <= 0) sim.log(`${u.name} Elysium Zone ends`)
     }
     a3Gate(sim, u)
+    syncDemiHp(sim, u)
   },
 
   // Talent "Hearts Gather as One": after Cyrene takes action, re-apply Future + on-field aura.
-  onTurnEnd(sim, u, _ctx) {
+  onTurnEnd(sim, u, ctx) {
     if (u.kind !== 'char') return
     applyAura(sim, u)
     applyFuture(sim, u)
+    syncDemiHp(sim, u)
+    void ctx
   },
 
-  // Talent "Future": an ally CHAR with Future taking a turn consumes it → Cyrene +1 Recollection.
+  /** A1 Child of Remembrance: a teammate's memosprite gains Future when summoned (never consumed);
+   *  all new ally memosprites also receive Cyrene's on-field aura and A3 team DMG buff. */
+  onAllyMemospriteSummon(sim, u, summon, ctx) {
+    if (summon.side !== 'ally' || summon.dead) return
+    const pct = mult('cyrene', 'talent_a2', levelsOf(ctx).talent)
+    if (!sim.hasBuff(summon, 'cy_heart'))
+      sim.addBuff(summon, { id: 'cy_heart', name: 'Hearts Gather as One', mods: [{ stat: 'dmgAll', value: pct }], turns: Infinity })
+    if (eff(u).spd >= 180 && !sim.hasBuff(summon, 'cy_a3_team'))
+      sim.addBuff(summon, { id: 'cy_a3_team', name: 'Causality in Trichotomy', mods: [{ stat: 'dmgAll', value: 0.2 }], turns: Infinity })
+    const ownerId = String(sim.rt(summon).ownerId ?? '')
+    if (ownerId !== u.id && !sim.hasBuff(summon, 'cy_future'))
+      sim.addBuff(summon, { id: 'cy_future', name: 'Bloom, Elysium of Beyond', mods: [], turns: Infinity })
+  },
+
+  /** New wave: E6 DEF shred covers newly spawned enemies; a deferred Ode-to-Genesis Minuet fires
+   *  as soon as the newly appeared enemies exist. */
+  onWaveStart(sim, u, ctx) {
+    if (ctx.cyE6Def === true) syncCyE6Def(sim, u, ctx)
+    if (ctx.cyPendingMinuet === true) {
+      ctx.cyPendingMinuet = false
+      const demi = demiurgeOf(sim, u)
+      if (demi && !demi.dead && sim.livingEnemiesOf(demi).length) {
+        ctx.cyDemiMinuet = true
+        demiAct(sim, demi)
+      }
+    }
+  },
+
+  /** Talent "Future": an ally CHAR with Future taking a turn consumes it → Cyrene +1 Recollection.
+   *  (Special case inside a turn: `onAfterAbility` consumes Future for non-attack/injected actions.) */
   onAllyTurnStart(sim, ally, _ctx) {
     const u = unitOfKit(sim, 'cyrene')
     if (!u) return
     consumeFuture(sim, ally, u)
   },
 
-  // Zone True DMG per ally DMG instance + Future consumed on injected/FUA actions (chars only).
+  onAfterAbility(sim, actor, _action, _ctx) {
+    if (actor.side !== 'ally') return
+    const u = unitOfKit(sim, 'cyrene')
+    if (!u || actor === u) return
+    consumeFuture(sim, actor, u)
+  },
+
+  /** Waiting, In Every Past: mirror Cyrene's HP percentage to Demiurge on any HP/max-HP change. */
+  onAllyHpLoss(sim, _u, target, _amt, _ctx) {
+    const cy = unitOfKit(sim, 'cyrene')
+    if (!cy || target !== cy) return
+    syncDemiHp(sim, cy)
+  },
+  onAllyHeal(sim, target, _amount, _ctx) {
+    const cy = unitOfKit(sim, 'cyrene')
+    if (!cy || target !== cy) return
+    syncDemiHp(sim, cy)
+  },
+  onBuffApplied(sim, target, b, _ctx) {
+    const cy = unitOfKit(sim, 'cyrene')
+    if (!cy || target !== cy) return
+    syncDemiHp(sim, cy)
+    if (b.mods.some(m => m.stat === 'spdPct' || m.stat === 'spdFlat' || m.stat === 'spdDown')) refreshA3(sim, cy)
+  },
+  onBuffExpire(sim, target, b, _ctx) {
+    const cy = unitOfKit(sim, 'cyrene')
+    if (!cy || target !== cy) return
+    syncDemiHp(sim, cy)
+    if (b.mods.some(m => m.stat === 'spdPct' || m.stat === 'spdFlat' || m.stat === 'spdDown')) refreshA3(sim, cy)
+  },
+
+  // Zone True DMG per ally DMG instance + Future consumed on injected/FUA actions (chars/transformed).
   onAfterAttack(sim, attacker, target, dmgType, ctx, dmg) {
-    // `dot`/`break` pay through onDoTTick / onBreak below (both resolve outside fireAfterAttack) —
-    // leaving them here would double count. Additional DMG is part of the hit that spawned it.
-    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'elation' || dmgType === 'break') return
+    // `dot`/`break` pay through onDoTDamage / onBreak below (both resolve outside fireAfterAttack) —
+    // leaving them here would double count. Additional DMG has its own hook (`onAdditionalDamage`).
+    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break') return
     const u = unitOfKit(sim, 'cyrene')
     if (!u || !attacker || attacker.side !== 'ally') return
     consumeFuture(sim, attacker, u)
     zoneTrue(sim, attacker, target, dmg ?? 0, u, ctx)
   },
 
-  // 141502 counts every DMG *instance* an ally deals while the Zone lasts, DoT ticks and Weakness
-  // Break included; neither goes through fireAfterAttack, so each needs its own hook path.
+  onAdditionalDamage(sim, attacker, target, ctx, dmg, appliedDmg) {
+    const u = unitOfKit(sim, 'cyrene')
+    if (!u) return
+    zoneTrue(sim, attacker, target, appliedDmg ?? dmg ?? 0, u, ctx)
+  },
+
+  // 141502 counts every DMG *instance* an ally deals while the Zone lasts, DoT ticks and triggered
+  // detonations included; neither goes through fireAfterAttack, so each needs its own hook path.
+  onDoTDamage(sim, attacker, target, _dot, ctx, _owner, dmg, _via) {
+    const u = unitOfKit(sim, 'cyrene')
+    if (!u) return
+    zoneTrue(sim, attacker, target, dmg ?? 0, u, ctx)
+  },
   onDoTTick(sim, attacker, target, _dot, ctx, _owner, dmg) {
     const u = unitOfKit(sim, 'cyrene')
     if (!u) return
@@ -2581,7 +2895,7 @@ function summonMem(sim: SimApi, u: Unit, ctx: KitRuntime): Unit {
   mirrorOwnerCrit(u, mem)
   refreshMem(sim, u, mem, ctx)
   sim.registerUnit(mem)
-  sim.fireMemospriteSummon(u)
+  sim.fireMemospriteSummon(u, mem)
   const rt = sim.rt(u)
   addMemCharge(sim, u, mult('trailblazer_remembrance', 'mem_talent_en', mlv.talent) * 100, mem)
   if (!(rt.tbRemFirstSummon as boolean)) {
@@ -2679,6 +2993,30 @@ export const trailblazerRemembranceKit: KitDef = {
 
   onStart(sim, u, _ctx) { sim.advance(u, 0.30) },
 
+  /** Cyrene's Ode to Genesis (1141513): TB (and Mem) gain ATK = #1% of Demiurge MaxHP and
+   *  CRIT Rate = #2% of Demiurge CRIT Rate; subsequent Enhanced Basics trigger Demiurge Minuet. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Genesis') return
+    const u = unitOfKit(sim, 'trailblazer_remembrance')
+    const cy = unitOfKit(sim, 'cyrene')
+    if (!u || !cy) return
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const demi = demiurgeOf(sim, cy)
+    const atkPct = mult('cyrene', 'mem_skill_en2', clv)
+    const crPct = mult('cyrene', 'mem_skill_en2_a2', clv)
+    const atkFlat = Math.round((demi ? eff(demi).hp : 0) * atkPct)
+    const critRate = (demi ? eff(demi).critRate : 0) * crPct
+    sim.addBuff(u, {
+      id: 'tb_ode_genesis', name: 'Ode to Genesis',
+      mods: [{ stat: 'atkFlat', value: atkFlat }, { stat: 'critRate', value: critRate }], turns: Infinity,
+    })
+    sim.rt(u).tbRemOdeGenesis = true
+    // Effect also applies to Mem: refreshMem copies TB's buffed ATK and Mem mirrors TB CRIT live.
+    const mem = memOf(sim, u)
+    if (mem) refreshMem(sim, u, mem, ctx)
+    sim.log(`Trailblazer (Remembrance): Ode to Genesis → ATK +${atkFlat} (${(atkPct * 100).toFixed(1)}% of Demiurge MaxHP), CRIT Rate +${(critRate * 100).toFixed(1)}% (also Mem)`)
+  },
+
   decide(sim, u, _ctx) {
     if (u.kind === 'summon') return { kind: 'skill' }
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -2728,6 +3066,9 @@ export const trailblazerRemembranceKit: KitDef = {
         sim.hit(mem, e, { type: 'basic', elem: 'Ice', mult: mult('trailblazer_remembrance', 'basic_en_a2', lv.basic), toughDmg: 5, label: 'Script Tomorrow (Mem)' })
       }
       addMemCharge(sim, u, mult('trailblazer_remembrance', 'basic_en_a3', lv.basic) * 100, mem)
+      // Ode to Genesis: after TB uses Enhanced Basic this battle, Demiurge immediately gains an
+      // extra turn and auto-casts Minuet of Blooms and Plumes.
+      if (rt.tbRemOdeGenesis === true) triggerCyreneDemiMinuet(sim)
       return
     }
 
@@ -3146,7 +3487,7 @@ function summonBirds(sim: SimApi, u: Unit, ctx: KitRuntime): Unit {
   ;(sim.rt(b)).ownerId = u.id
   refreshBirds(sim, u, b, ctx)
   sim.registerUnit(b)
-  sim.fireMemospriteSummon(u)
+  sim.fireMemospriteSummon(u, b)
   critBuff(sim, u, b)
   // Memosprite Talent "Near the Sea's Heartbeat": on summon → #1 (20) Energy
   sim.gainEnergy(u, mult(PID, 'mem_talent_en', ml.talent))

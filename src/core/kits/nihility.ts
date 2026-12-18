@@ -1,6 +1,6 @@
 // Kits of the Nihility path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { blastTargetsOf, decideByPattern, eid, isSlowed, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
+import { blastTargetsOf, decideByPattern, eid, isSlowed, levelsOf, lowestHpEnemy, manualTarget, unitOfKit, payUlt, cyreneMemoSkillLevel, type KitDef, type SimApi, type KitRuntime, type HitOpts } from '../kit'
 import type { Unit, AbilityLevels, Elem, StatKey } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -1322,13 +1322,36 @@ function highestMaxHpEnemy(sim: SimApi, u: Unit): Unit | undefined {
   return sim.livingEnemiesOf(u).reduce((m, e) => (e.maxHp > m.maxHp ? e : m), sim.livingEnemiesOf(u)[0])
 }
 
+/** Ode to Trickery: Patron DEF -#2, every other enemy DEF -#3. Re-synced when Patron or wave changes. */
+function syncCipherOde(sim: SimApi, u: Unit, rt: KitRuntime): void {
+  if (rt.cipherOdeActive !== true) return
+  const patronId = rt.cipherPatron as string | undefined
+  const patronDef = (rt.cipherOdePatronDef as number) ?? 0
+  const otherDef = (rt.cipherOdeOtherDef as number) ?? 0
+  for (const e of sim.livingEnemiesOf(u)) {
+    const isPatron = e.id === patronId
+    const wantId = isPatron ? 'cipher_ode_patron_def' : 'cipher_ode_other_def'
+    const wantVal = isPatron ? patronDef : otherDef
+    const cur = e.buffs.find(b => b.id === 'cipher_ode_patron_def' || b.id === 'cipher_ode_other_def')
+    if (cur && cur.id === wantId && cur.mods.some(m => m.stat === 'defRed' && Math.abs(m.value - wantVal) < 1e-9)) continue
+    if (cur) sim.removeBuff(e, cur.id)
+    if (wantVal > 0)
+      sim.addBuff(e, { id: wantId, name: 'Ode to Trickery DEF↓', mods: [{ stat: 'defRed', value: wantVal }], turns: Infinity, debuff: true, unremovable: true, sourceId: u.id } as never)
+  }
+}
+
 function ensurePatron(sim: SimApi, u: Unit, rt: KitRuntime, forced?: string): string | undefined {
-  if (forced) { rt.cipherPatron = forced; return forced }
-  const cur = rt.cipherPatron as string | undefined
-  if (cur && sim.find(cur)) return cur
-  const e = highestMaxHpEnemy(sim, u)
-  rt.cipherPatron = e?.id
-  return e?.id
+  let id: string | undefined
+  if (forced) id = forced
+  else {
+    const cur = rt.cipherPatron as string | undefined
+    id = cur && sim.find(cur) ? cur : highestMaxHpEnemy(sim, u)?.id
+  }
+  if (rt.cipherPatron !== id) {
+    rt.cipherPatron = id
+    syncCipherOde(sim, u, rt)
+  }
+  return id
 }
 
 function syncCipherA0(sim: SimApi, u: Unit, rt: KitRuntime): void {
@@ -1401,6 +1424,23 @@ export const cipherKit: KitDef = {
     applyCipherA3(sim, u)
     syncCipherA0(sim, u, rt)
     ensurePatron(sim, u, rt)
+    syncCipherOde(sim, u, rt)
+  },
+  /** Cyrene's Ode to Trickery (1141520): Cipher DMG +X%, Patron DEF -Y%, other enemies DEF -Z%. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Trickery') return
+    const u = cipherOf(sim)
+    if (!u) return
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const rt = sim.rt(u)
+    rt.cipherOdeActive = true
+    rt.cipherOdeDmg = mult('cyrene', 'mem_skill_en9', clv)
+    rt.cipherOdePatronDef = mult('cyrene', 'mem_skill_en9_a2', clv)
+    rt.cipherOdeOtherDef = mult('cyrene', 'mem_skill_en9_a3', clv)
+    sim.addBuff(u, { id: 'cipher_ode_trickery', name: 'Ode to Trickery', mods: [{ stat: 'dmgAll', value: rt.cipherOdeDmg as number }], turns: Infinity } as never)
+    ensurePatron(sim, u, rt)
+    syncCipherOde(sim, u, rt)
+    sim.log(`Cipher: Ode to Trickery → DMG +${((rt.cipherOdeDmg as number) * 100).toFixed(1)}%, Patron DEF -${((rt.cipherOdePatronDef as number) * 100).toFixed(1)}%, others -${((rt.cipherOdeOtherDef as number) * 100).toFixed(1)}%`)
   },
   onUnitDeath(sim, u) {
     for (const e of sim.units().filter(x => x.side === 'enemy')) sim.removeBuff(e, 'cipher_a6')
@@ -1414,6 +1454,7 @@ export const cipherKit: KitDef = {
     const rt = sim.rt(u)
     syncCipherA0(sim, u, rt)
     ensurePatron(sim, u, rt)
+    syncCipherOde(sim, u, rt)
     rt.cipherFuaCount = 0
   },
   perform(sim, u, action, ctx) {
@@ -2559,6 +2600,20 @@ function detonateDots_hysilens(sim: SimApi, hys: Unit, target: Unit): void {
   }
 }
 
+/** Ode to Ocean: after Hysilens attacks with Basic ATK/Skill, every DoT currently on each
+ *  attacked enemy immediately produces DMG equal to frac of its original damage. */
+function odeOceanDetonate(sim: SimApi, hys: Unit, targets: Unit[], frac: number): void {
+  if (!(frac > 0)) return
+  for (const e of targets) {
+    if (e.dead || e.side !== 'enemy') continue
+    for (const d of [...e.dots]) {
+      if (d.kind === 'Freeze' || d.kind === 'Imprisonment' || d.kind === 'Entanglement') continue
+      sim.triggerDot(e, d as DoT, { frac, label: 'Ode to Ocean', activator: hys })
+      if (e.dead) break
+    }
+  }
+}
+
 export const hysilensKit: KitDef = {
   id: 'hysilens',
   name: 'Hysilens',
@@ -2592,6 +2647,7 @@ export const hysilensKit: KitDef = {
     ctx.hysTrig = new Map<string, number>()
     ctx.zoneActive = false
     ctx.zoneTurns = 0
+    ctx.hysOdeOcean = false
     const eid = (ctx.eidolon as number) ?? 0
     // E1: DoT dealt by all allies ×1.16
     if (eid >= 1) {
@@ -2620,6 +2676,23 @@ export const hysilensKit: KitDef = {
   onWaveStart(sim, u, ctx) {
     if (sim.wave > 1 && ctx.zoneActive) applyZoneMarks(sim, u, ctx, { ult: levelsOf(ctx).ult })
   },
+  /** Cyrene's Ode to Ocean (1141522): Flowing Warmth (consume on attack → +60 Energy), battle-long
+   *  DMG +X%, and Basic/Skill attacks immediately detonate all DoTs on attacked enemies. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Ocean') return
+    const u = unitOfKit(sim, 'hysilens')
+    if (!u) return
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const rt = sim.rt(u)
+    rt.hysOdeOcean = true
+    rt.hysOdeDmg = mult('cyrene', 'mem_skill_en11', clv)
+    rt.hysOdeBasicFrac = mult('cyrene', 'mem_skill_en11_a2', clv)
+    rt.hysOdeSkillFrac = mult('cyrene', 'mem_skill_en11_a3', clv)
+    rt.hysOdeEnergy = mult('cyrene', 'mem_skill_en11_a4', clv)
+    sim.addBuff(u, { id: 'hys_ode_ocean', name: 'Ode to Ocean', mods: [{ stat: 'dmgAll', value: rt.hysOdeDmg as number }], turns: Infinity } as never)
+    sim.addBuff(u, { id: 'hys_flowing_warmth', name: 'Flowing Warmth', mods: [], turns: Infinity } as never)
+    sim.log(`Hysilens: Ode to Ocean → Flowing Warmth, DMG +${((rt.hysOdeDmg as number) * 100).toFixed(1)}%, DoT detonate Basic ${((rt.hysOdeBasicFrac as number) * 100).toFixed(0)}% / Skill ${((rt.hysOdeSkillFrac as number) * 100).toFixed(0)}%`)
+  },
   onUnitDeath(sim, _u, ctx) {
     if (ctx.zoneActive) removeZone(sim, ctx)
   },
@@ -2647,12 +2720,14 @@ export const hysilensKit: KitDef = {
       sim.gainEnergy(u, 30)
       sim.log(`${u.name} Skill: Overtone Hum`)
       sim.hitAoe(u, { type: 'skill', mult: mult('hysilens', 'skill', lv.skill), toughDmg: 15, label: 'Overtone Hum' })
+      const attacked = [...sim.livingEnemiesOf(u)]
       for (const e of [...sim.livingEnemiesOf(u)]) {
         sim.applyDebuff(u, e, mult('hysilens', 'skill_a2', lv.skill), () => {
           sim.addBuff(e, { id: 'hys_vuln', name: 'Overtone Hum: Chorus After Dark Tides DMG Taken+', mods: [{ stat: 'vulnAll', value: mult('hysilens', 'skill_a3', lv.skill) }], turns: Math.round(mult('hysilens', 'skill_a4', lv.skill)), debuff: true })
           sim.log('Hysilens Skill: Increased DMG taken on ' + e.name)
         }, 'Overtone Hum (DMG taken)')
       }
+      if (sim.rt(u).hysOdeOcean === true) odeOceanDetonate(sim, u, attacked, (sim.rt(u).hysOdeSkillFrac as number) ?? 0)
       return
     }
 
@@ -2662,13 +2737,23 @@ export const hysilensKit: KitDef = {
     const total = mult('hysilens', 'basic', lv.basic)
     sim.hit(u, t, { type: 'basic', mult: total * 0.5, toughDmg: 5, label: 'Aeolian Mode (1/2)' })
     sim.hit(u, t, { type: 'basic', mult: total * 0.5, toughDmg: 5, label: 'Aeolian Mode (2/2)' })
+    if (sim.rt(u).hysOdeOcean === true) odeOceanDetonate(sim, u, [t], (sim.rt(u).hysOdeBasicFrac as number) ?? 0)
   },
 
-  // Talent Sirenic Serenade: any ally attack → 100% base chance to inflict ONE of 4 DoTs on the hit enemy
+  // Talent Sirenic Serenade + Ode to Ocean Flowing Warmth consumption.
   onAfterAttack(sim, attacker, target, dmgType, ctx) {
+    const hys = unitOfKit(sim, 'hysilens')
+    // Flowing Warmth: after Hysilens uses an attack, consume it and regenerate 60 Energy (even
+    // when that attack lands the killing blow). Additional DMG / DoT / Break are not "uses an attack".
+    if (hys && attacker === hys && target.side === 'enemy' && dmgType !== 'add' && dmgType !== 'dot' && dmgType !== 'break') {
+      if (sim.hasBuff(hys, 'hys_flowing_warmth')) {
+        sim.removeBuff(hys, 'hys_flowing_warmth')
+        sim.gainEnergy(hys, (sim.rt(hys).hysOdeEnergy as number) ?? 60)
+        sim.log(`Hysilens: Flowing Warmth consumed → +${(sim.rt(hys).hysOdeEnergy as number) ?? 60} Energy`)
+      }
+    }
     if (attacker.side !== 'ally' || target.side !== 'enemy' || target.dead) return
     if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break') return
-    const hys = unitOfKit(sim, 'hysilens')
     if (!hys) return
     // Each enemy hit by an ally attack is rolled once (not once for the whole AoE).
     if (!sim.oncePerAttackTarget('hysilens:talent', target.id)) return

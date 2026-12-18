@@ -1,6 +1,6 @@
 // Kits of the Destruction path, merged from the former per-character modules (15 kits).
 // Bodies are verbatim; only module-local names that collided across kits are suffixed with their kit id.
-import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, type Action, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
+import { decideByPattern, eid, levelsOf, lowestHpEnemy, manualTarget, mirrorOwnerCrit, unitOfKit, payUlt, cyreneMemoSkillLevel, type Action, type KitDef, type KitRuntime, type SimApi, type HitOpts } from '../kit'
 import type { AbilityLevels, DmgType, Unit } from '../entities/Unit'
 import type { Mod } from '../effects/Buff'
 import { mult, PROG } from '../progression'
@@ -1120,6 +1120,13 @@ interface PhainonRt extends KitRuntime {
   khFinal?: boolean
   /** Cyrene's Ode to Worldbearing: transformation never ends, extra turns refresh */
   eternalIgnition?: boolean
+  /** Ode to Worldbearing values snapshot at application (Cyrene Memosprite Skill ladder). */
+  odeCritRate?: number
+  odeCdPer?: number
+  odeCdCap?: number
+  odeAddCount?: number
+  odeAddPct?: number
+  odeScourge?: number
   /** Eternal Ignition Additional DMG: once per attack identity */
   eiSeq?: number
 }
@@ -1182,8 +1189,9 @@ function khaslanaFinal(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): voi
   const rt = gains(sim, owner)
   if (rt.eternalIgnition === true) {
     rt.extraLeft = EXTRA_TURNS
-    rt.scourge = Math.min(7, (rt.scourge ?? 0) + 4)
-    sim.log('Eternal Ignition: extra turns refreshed, +4 Scourge')
+    const grant = Math.round(rt.odeScourge ?? 4)
+    rt.scourge = Math.min(7, (rt.scourge ?? 0) + grant)
+    sim.log(`Eternal Ignition: extra turns refreshed, +${grant} Scourge`)
     return
   }
   clearTerritory(sim, owner, ctx)
@@ -1500,11 +1508,19 @@ export const phainonKit: KitDef = {
     const u = unitOfKit(sim, 'phainon')
     if (!u) return
     const rt = gains(sim, u)
+    const clv = cyreneMemoSkillLevel(sim, ctx)
     const before = rt.coreflame ?? 0
-    // +6 Coreflame; the Ode is allowed to overflow to 18 (6 excess = the +72% CD cap).
+    const grant = Math.round(mult('cyrene', 'mem_skill_en10_a8', clv))
+    // +6 Coreflame; the Ode is allowed to overflow to 18 (6 excess = the #7 CD cap at L10).
     const cap = ((ctx.eidolon as number) ?? 0) >= 6 ? Infinity : COREFLAME_CAP + 6
-    rt.coreflame = Math.max(before, Math.min(cap, before + 6))
+    rt.coreflame = Math.max(before, Math.min(cap, before + grant))
     rt.eternalIgnition = true
+    rt.odeCritRate = mult('cyrene', 'mem_skill_en10', clv)
+    rt.odeCdPer = mult('cyrene', 'mem_skill_en10_a6', clv)
+    rt.odeCdCap = mult('cyrene', 'mem_skill_en10_a7', clv)
+    rt.odeAddCount = Math.round(mult('cyrene', 'mem_skill_en10_a3', clv))
+    rt.odeAddPct = mult('cyrene', 'mem_skill_en10_a4', clv)
+    rt.odeScourge = Math.round(mult('cyrene', 'mem_skill_en10_a9', clv))
     sim.log(`Phainon: Ode to Worldbearing → Coreflame ${before} → ${rt.coreflame}, Eternal Ignition`)
   },
   // A2 "Bide in Flames": receiving healing or a Shield from a teammate → +45% DMG for 4 turns,
@@ -1547,11 +1563,13 @@ export const phainonKit: KitDef = {
     const rt = gains(sim, owner)
     if (rt.eternalIgnition !== true) return
     if (!sim.oncePerAttack('khaslana:eternal-ignition')) return
-    for (let i = 0; i < 5; i++) {
+    const count = Math.max(0, Math.round(rt.odeAddCount ?? 5))
+    const pct = rt.odeAddPct ?? 0.14
+    for (let i = 0; i < count; i++) {
       const pool = sim.livingEnemiesOf(owner)
       if (!pool.length) break
       sim.hit(attacker, sim.rngPick(pool), {
-        type: 'add', elem: 'Fire', mult: 0.10, noSeq: true, noAfterAttack: true, label: 'Eternal Ignition',
+        type: 'add', elem: 'Fire', mult: pct, noSeq: true, noAfterAttack: true, label: 'Eternal Ignition',
       })
     }
   },
@@ -1737,9 +1755,11 @@ export const phainonKit: KitDef = {
       // Ode to Worldbearing: excess Coreflame → CRIT DMG (+12% each, cap 72%) and
       // Eternal Ignition → CRIT Rate +16% for the rest of the battle.
       if (rt.eternalIgnition === true) {
-        const cd = Math.min(0.72, Math.max(0, rt.overflow ?? 0) * 0.12)
+        const cap = rt.odeCdCap ?? 1.008
+        const per = rt.odeCdPer ?? 0.168
+        const cd = Math.min(cap, Math.max(0, rt.overflow ?? 0) * per)
         if (cd > 0) sim.addBuff(kh, { id: 'ph_ei_cd', name: 'Eternal Ignition (Ode to Worldbearing)', mods: [{ stat: 'critDmg', value: cd }], turns: Infinity })
-        sim.addBuff(kh, { id: 'ph_ei_cr', name: 'Eternal Ignition', mods: [{ stat: 'critRate', value: 0.16 }], turns: Infinity })
+        sim.addBuff(kh, { id: 'ph_ei_cr', name: 'Eternal Ignition', mods: [{ stat: 'critRate', value: rt.odeCritRate ?? 0.224 }], turns: Infinity })
       }
       sim.log('Ruinous Irontomb: all allies depart; only Khaslana acts')
       // 140803: the 60%-SPD countdown is ONE window (baseAv(kh) = 157.23 AV at base 106);
@@ -2627,16 +2647,20 @@ function doKingslayer(sim: SimApi, u: Unit, ctx: KitRuntime, action: { targetId?
 }
 
 /** Godslayer Be God — automatic extra-turn ability: consume 150 (E6: 100) Charge, 2×50% hits.
- *  E1: main mult ×1.3 and the ability deals to ALL enemies the primary-target mult. */
-function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+ *  E1: main mult ×1.3 and the ability deals to ALL enemies the primary-target mult.
+ *  `opts` is used by Cyrene's Ode to Strife: no Charge consumption and a temporary CRIT DMG bonus
+ *  for the duration of this one attack. */
+function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime, opts?: { skipChargeCost?: boolean; critDmgBonus?: number }): void {
   const rt = sim.rt(u)
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   rt.godslaying = false
   rt.godChargeLock = true
   const consume = eid >= 6 ? 100 : mult('mydei', 'skill_en2_a3', lv.skill)
-  rt.mydeiCharge = Math.max(0, (rt.mydeiCharge as number) - consume)
+  if (!opts?.skipChargeCost) rt.mydeiCharge = Math.max(0, (rt.mydeiCharge as number) - consume)
   sim.gainEnergy(u, 10) // canon sp_base 10
+  const critBonus = opts?.critDmgBonus ?? 0
+  if (critBonus > 0) sim.addBuff(u, { id: 'mydei_ode_strife_cd', name: 'Ode to Strife', mods: [{ stat: 'critDmg', value: critBonus }], turns: 1 })
   const mainMult = mult('mydei', 'skill_en2', lv.skill) * (eid >= 1 ? 1.3 : 1)
   const adjMult = mult('mydei', 'skill_en2_a2', lv.skill)
   const enemies = sim.livingEnemiesOf(u)
@@ -2646,22 +2670,26 @@ function doGodslayer(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     ? designated
     : (lowestHpEnemy(sim, u) ?? enemies[0])
   rt.mydeiGodTarget = undefined
-  if (eid >= 1) {
-    // E1: deals the primary-target multiplier to ALL enemies, in 2×50% hits
-    for (const e of enemies) {
-      sim.hit(u, e, { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (1/2)' })
-      sim.hit(u, e, { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (2/2)' })
+  if (enemies.length) {
+    if (eid >= 1) {
+      // E1: deals the primary-target multiplier to ALL enemies, in 2×50% hits
+      for (const e of enemies) {
+        sim.hit(u, e, { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (1/2)' })
+        sim.hit(u, e, { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (2/2)' })
+      }
+    } else if (primary) {
+      sim.hitBlast(u, primary,
+        { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (1/2)' },
+        { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: adjMult / 2, toughDmg: 7.5, label: 'Godslayer Be God (1/2 adj)' })
+      const primary2 = primary.dead ? (lowestHpEnemy(sim, u) ?? primary) : primary
+      sim.hitBlast(u, primary2,
+        { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (2/2)' },
+        { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: adjMult / 2, toughDmg: 7.5, label: 'Godslayer Be God (2/2 adj)' })
     }
-  } else {
-    sim.hitBlast(u, primary,
-      { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (1/2)' },
-      { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: adjMult / 2, toughDmg: 7.5, label: 'Godslayer Be God (1/2 adj)' })
-    sim.hitBlast(u, primary,
-      { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: mainMult / 2, toughDmg: 15, label: 'Godslayer Be God (2/2)' },
-      { type: 'skill', elem: 'Imaginary', scaleStat: 'hp', mult: adjMult / 2, toughDmg: 7.5, label: 'Godslayer Be God (2/2 adj)' })
   }
+  if (critBonus > 0) sim.removeBuff(u, 'mydei_ode_strife_cd')
   rt.godChargeLock = false
-  sim.log(`Mydei: GODSLAYER BE GOD (consume ${consume} Charge; Charge → ${rt.mydeiCharge})`)
+  sim.log(`Mydei: GODSLAYER BE GOD (${opts?.skipChargeCost ? 'no Charge consumed' : `consume ${consume} Charge`}; Charge → ${rt.mydeiCharge})`)
 }
 
 /** Ultimate: Throne of Bones — heal self, +20 Charge, Blast, Taunts the target and adjacent for #4 turns. */
@@ -2757,6 +2785,27 @@ export const mydeiKit: KitDef = {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
     // Skills are free (no SP) — Mydei almost always uses one.
     return { kind: 'skill' }
+  },
+  /** Cyrene's Ode to Strife (1141516): remove all CC on Mydei; in Vendetta auto-cast one
+   *  Godslayer Be God without consuming Charge (+#1 CRIT DMG during it), otherwise advance 100%. */
+  onOdeApplied(sim, odeName, ctx) {
+    if (odeName !== 'Ode to Strife') return
+    const u = unitOfKit(sim, 'mydei')
+    if (!u) return
+    const cy = unitOfKit(sim, 'cyrene')
+    const clv = cyreneMemoSkillLevel(sim, ctx)
+    const critDmg = mult('cyrene', 'mem_skill_en5', clv)
+    const advancePct = mult('cyrene', 'mem_skill_en5_a2', clv)
+    const rt = sim.rt(u)
+    const cleansed = sim.dispelCrowdControl(u, cy ?? u)
+    if (cleansed > 0) sim.log(`Mydei: Ode to Strife dispelled ${cleansed} Crowd Control debuff(s)`)
+    if (rt.mydeiVendetta === true) {
+      sim.log(`Mydei: Ode to Strife → Godslayer Be God without consuming Charge (+${(critDmg * 100).toFixed(1)}% CRIT DMG during attack)`)
+      doGodslayer(sim, u, ctx, { skipChargeCost: true, critDmgBonus: critDmg })
+    } else {
+      sim.advance(u, advancePct)
+      sim.log(`Mydei: Ode to Strife → action advance ${(advancePct * 100).toFixed(0)}%`)
+    }
   },
   onAllyHit(sim, attacker, target, dmg, ctx) {
     if (attacker.side !== 'enemy') return

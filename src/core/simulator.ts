@@ -25,7 +25,7 @@ import { gainGlory } from './combat/Glory'
 import { ResourceSystem } from './combat/ResourceSystem'
 import { applyHpChange, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
 import { enemyControlImmune, enemyDelayImmune } from './enemy/defense'
-import { isCrowdControlled } from './combat/Control'
+import { isCrowdControlled, isCrowdControlBuff, isControlDot } from './combat/Control'
 import { enemyBehavior } from './enemy/behaviors'
 import { DEFAULT_AVAILABILITY, type AvailabilityState } from './combat/Availability'
 import { makeCountdown, type CountdownSpec } from './combat/Scheduled'
@@ -766,6 +766,50 @@ cfg: SimConfig
     return n
   }
 
+  /** remove every Crowd Control debuff on u (CC buffs + Freeze/Imprisonment/Entanglement DoTs)
+   *  through the shared DISPELLED path. Leaves non-CC debuffs untouched. */
+  dispelCrowdControl(u: Unit, by?: Unit): number {
+    let n = 0
+    const ccBuffs = u.buffs.filter(b => isDebuff(b) && !b.unremovable && isCrowdControlBuff(b))
+    for (const b of ccBuffs) {
+      const i = u.buffs.indexOf(b)
+      if (i < 0) continue
+      u.buffs.splice(i, 1)
+      this.logger.emit({
+        type: 'DISPELLED',
+        source: by?.name ?? (b.sourceId ? this.find(b.sourceId)?.name : undefined),
+        target: u.name,
+        sourceId: by?.id ?? b.sourceId,
+        targetId: u.id,
+        payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id },
+        provenance: b.provenance,
+      })
+      this.log(`${u.name} dispelled ${b.name}`)
+      this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
+      this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
+      this.fireAnyBuffRemoved(u, b)
+      n++
+    }
+    const ccDots = u.dots.filter(isControlDot)
+    if (ccDots.length) {
+      this.removeDots(u, isControlDot)
+      for (const d of ccDots) {
+        this.logger.emit({
+          type: 'DISPELLED',
+          source: by?.name ?? (d.sourceId ? this.find(d.sourceId)?.name : undefined),
+          target: u.name,
+          sourceId: by?.id ?? d.sourceId,
+          targetId: u.id,
+          payload: { id: d.kind.toLowerCase(), name: d.kind, kind: d.kind, turns: d.turns, stacks: d.stacks ?? 1, targetId: u.id },
+          provenance: d.provenance,
+        })
+        this.log(`${u.name} dispelled ${d.kind}`)
+        n++
+      }
+    }
+    return n
+  }
+
   advance(u: Unit, pct: number): void {
     // 140803 Khaslana's Extra Turn: action advance on Phainon/Khaslana advances the
     // transformed countdown unit instead (the first countdown tick / its extra turn).
@@ -1078,7 +1122,13 @@ immediateTurn(t: Unit): void {
   fireBreak(breaker: Unit, victim: Unit, dmg?: number): void { this.events.fireBreak(breaker, victim, dmg) }
   fireAllyHit(src: Unit, target: Unit, dmg: number): void { this.events.fireAllyHit(src, target, dmg) }
   fireAllyHpLoss(target: Unit, amt: number): void { this.events.fireAllyHpLoss(target, amt) }
-  fireMemospriteSummon(u: Unit): void { this.events.fireMemospriteSummon(u) }
+  fireMemospriteSummon(u: Unit, summon?: Unit): void { this.events.fireMemospriteSummon(u, summon) }
+  fireDemiurgeSkill(): void {
+    for (const u of this.roster) {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      this.kits.get(u.kitId)?.onDemiurgeSkill?.(this, u, this.rt(u))
+    }
+  }
   fireMemospriteTurnStart(u: Unit): void { this.events.fireMemospriteTurnStart(u) }
   fireMemospriteDisappear(u: Unit): void { this.events.fireMemospriteDisappear(u) }
   fireWaveStart(): void { this.events.fireWaveStart() }

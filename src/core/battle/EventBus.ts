@@ -208,8 +208,16 @@ const g = this.s.gearMap.get(u.id)
     }
   }
 
-  /** fire the wearer's cone memosprite-event hooks (Shadowburn SP/energy, Reminiscence, Evernight) */
-  fireMemospriteSummon(u: Unit): void { this.fireMemospriteEvent(u, 'summon') }
+  /** fire the wearer's cone memosprite-event hooks (Shadowburn SP/energy, Reminiscence, Evernight)
+   *  and, on summon, broadcast the newly summoned ally memosprite to every ally character kit. */
+  fireMemospriteSummon(u: Unit, summon?: Unit): void {
+    this.fireMemospriteEvent(u, 'summon')
+    if (!summon) return
+    for (const a of this.listeners()) {
+      if (!a.kitId) continue
+      this.s.kits.get(a.kitId)?.onAllyMemospriteSummon?.(this.s, a, summon, this.s.rt(a))
+    }
+  }
   fireMemospriteTurnStart(u: Unit): void { this.fireMemospriteEvent(u, 'turnstart') }
   fireMemospriteDisappear(u: Unit): void { this.fireMemospriteEvent(u, 'disappear') }
   private fireMemospriteEvent(u: Unit, kind: 'summon' | 'turnstart' | 'disappear'): void {

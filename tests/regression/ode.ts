@@ -7,6 +7,8 @@
  * each attack adds 5×10% ATK Fire Additional DMG.
  */
 import { prepareBattle } from '../../src/core/battle'
+import { eff } from '../../src/core/combat/StatResolver'
+import { mult } from '../../src/core/progression'
 import { t, type Case } from '../suites'
 
 const setup = () => {
@@ -47,8 +49,8 @@ export default (): Case[] => {
   sim.rt(ph).coreflame = 18 // 6 excess over the 12 activation cap
   sim.kits.get('phainon')!.perform(sim, ph, { kind: 'ult' }, sim.rt(ph))
   const kh = sim.find(`kh_${ph.id}`)!
-  cases.push(t.eq('Excess Coreflame gives +72% Khaslana CRIT DMG', buffMod(kh, 'ph_ei_cd', 'critDmg'), 0.72))
-  cases.push(t.eq('Eternal Ignition gives +16% Khaslana CRIT Rate', buffMod(kh, 'ph_ei_cr', 'critRate'), 0.16))
+  cases.push(t.eq('Excess Coreflame gives +100.8% Khaslana CRIT DMG', buffMod(kh, 'ph_ei_cd', 'critDmg'), 1.008))
+  cases.push(t.eq('Eternal Ignition gives +22.4% Khaslana CRIT Rate', buffMod(kh, 'ph_ei_cr', 'critRate'), 0.224))
 
   // ---- 15% current HP cost + depleted extra turns refresh instead of ending ----
   kh.hp = 1000
@@ -122,6 +124,16 @@ export default (): Case[] => {
     cases.push(t.eq('Ode to Earth is not consumed from the Ultimate enhancement count', b.rt(bd).dhEnh, 0))
     cases.push(t.ok('Ode to Earth adds Bondmate-type Additional DMG',
       dEvs.some(e => e.type === 'HIT_START' && e.payload?.label === 'Ode to Earth DMG')))
+
+    // Demiurge Memosprite Skill refreshes the 3-attack rider; an Ode-enhanced Souldragon
+    // action does not consume DHPT's own Ultimate enhancement count.
+    b.rt(bd).dhOdeActs = 0
+    b.fireDemiurgeSkill()
+    cases.push(t.eq('Ode to Earth refreshes next 3 Souldragon attacks on Demiurge Skill', b.rt(bd).dhOdeActs, 3))
+    b.rt(bd).dhEnh = 2
+    b.rt(bd).dhOdeShield = 1.5
+    b.takeTurn(sd)
+    cases.push(t.eq('Ode-enhanced Souldragon action preserves dhEnh count', b.rt(bd).dhEnh, 2))
   }
 
   // ---- Story-filled Demiurge turn auto-casts Minuet instead of another Ode ----
@@ -150,6 +162,250 @@ export default (): Case[] => {
       afterStory.some(l => l.includes('[Minuet of Blooms and Plumes]'))))
     cases.push(t.ok('Demiurge Story extra turn does not cast another Ode',
       storyIdx >= 0 && !afterStory.some(l => /Demiurge casts Ode/.test(l))))
+  }
+
+  // ---- Ode to Romance (Aglaea): Romance, GM SPD cap, +DMG/DEF ignore until Supreme ends ----
+  {
+    const b = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 101 } },
+        { kitId: 'aglaea', stats: { hp: 6000, atk: 1800, def: 800, spd: 140 } },
+      ],
+      enemy: { name: 'Ode Romance', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Lightning'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    b.initBattle()
+    const ag = b.roster.find(u => u.kitId === 'aglaea')!
+    const ak = b.kits.get('aglaea')!
+    b.kits.get('aglaea')!.perform(b, ag, { kind: 'skill' }, b.rt(ag))
+    const gm = b.roster.find(u => u.name === 'Garmentmaker')!
+    ak.onOdeApplied!(b, 'Ode to Romance', b.rt(ag))
+    b.addBuff(ag, { id: 'cy_ode', name: 'Ode to Romance', mods: [], turns: Infinity })
+    const ode = ag.buffs.find(x => x.id === 'cy_ode')
+    const dmgBuff = ag.buffs.find(x => x.id === 'aglaea_ode_dmg')?.mods.find(m => m.stat === 'dmgAll')?.value
+    const defBuff = ag.buffs.find(x => x.id === 'aglaea_ode_def')?.mods.find(m => m.stat === 'defIgnore')?.value
+    cases.push(t.ok('Ode to Romance has no generic dmgAll; applies Romance + buffs to A/GM',
+      ode?.mods.length === 0 && b.hasBuff(ag, 'aglaea_romance') &&
+      dmgBuff === mult('cyrene', 'mem_skill_en3_a2', 10) && defBuff === mult('cyrene', 'mem_skill_en3_a3', 10) &&
+      !!gm.buffs.find(x => x.id === 'aglaea_ode_dmg') && !!gm.buffs.find(x => x.id === 'aglaea_ode_def'),
+      `heap=${dmgBuff} def=${defBuff}`))
+    cases.push(t.eq('Ode to Romance immediately caps Garmentmaker SPD Boost stacks', b.rt(ag).supStacks, 6))
+    ag.energy = 0
+    b.rt(ag).supreme = true
+    ak.perform(b, ag, { kind: 'basic' }, b.rt(ag))
+    cases.push(t.ok('Aglaea attack consumes Romance and regenerates 70 Energy',
+      !b.hasBuff(ag, 'aglaea_romance') && ag.energy >= 70, `energy=${ag.energy}`))
+    ak.onCcEnd!(b, ag, b.rt(ag))
+    cases.push(t.ok('Exiting Supreme Stance removes Ode to Romance DMG/DEF buffs',
+      !b.hasBuff(ag, 'aglaea_ode_dmg') && !b.hasBuff(ag, 'aglaea_ode_def')))
+  }
+
+  // ---- Ode to Passage (Tribbie): DEF ignore + one extra Zone Additional DMG on FUA ----
+  {
+    const b = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 101 } },
+        { kitId: 'tribbie', stats: { hp: 7000, atk: 1200, def: 800, spd: 120 } },
+      ],
+      enemy: { name: 'Ode Passage', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Quantum'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    b.initBattle()
+    const cy = b.roster.find(u => u.kitId === 'cyrene')!
+    const tb = b.roster.find(u => u.kitId === 'tribbie')!
+    const tk = b.kits.get('tribbie')!
+    // Zone active for the FUA trigger (avoid reusing the Ult's same-attack target cache).
+    b.rt(tb).zone = 2
+    tk.onOdeApplied!(b, 'Ode to Passage', b.rt(tb))
+    const def = tb.buffs.find(x => x.id === 'tri_ode_passage_def')?.mods.find(m => m.stat === 'defIgnore')?.value
+    cases.push(t.eq('Ode to Passage grants raw DEF ignore', def, mult('cyrene', 'mem_skill_en4_a2', 10)))
+    const mark = b.logger.events.length
+    tk.onAllyUlt!(b, cy, b.rt(tb))
+    const zoneHits = (b.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>)
+      .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Zone Additional DMG').length
+    cases.push(t.eq('Ode to Passage adds +1 Zone Additional DMG instance on Tribbie FUA', zoneHits, 2))
+  }
+
+  // ---- Ode to Strife (Mydei): CC strip + advance outside Vendetta, free Godslayer inside ----
+  {
+    const b = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 101 } },
+        { kitId: 'mydei', stats: { hp: 9000, atk: 1500, def: 800, spd: 110 } },
+      ],
+      enemy: { name: 'Ode Strife', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Imaginary'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    b.initBattle()
+    const my = b.roster.find(u => u.kitId === 'mydei')!
+    const mk = b.kits.get('mydei')!
+    my.av = 88
+    b.addBuff(my, { id: 'dominance', name: 'Dominance', mods: [], turns: 2, debuff: true })
+    b.addBuff(my, { id: 'slow_test', name: 'Slow Test', mods: [], turns: 2, debuff: true })
+    mk.onOdeApplied!(b, 'Ode to Strife', b.rt(my))
+    cases.push(t.ok('Ode to Strife outside Vendetta removes CC, keeps non-CC, advances 100%',
+      my.av === 0 && !b.hasBuff(my, 'dominance') && b.hasBuff(my, 'slow_test'),
+      `av=${my.av} dom=${b.hasBuff(my, 'dominance')} slow=${b.hasBuff(my, 'slow_test')}`))
+    b.rt(my).mydeiVendetta = true
+    b.rt(my).mydeiCharge = 200
+    my.av = 60
+    b.addBuff(my, { id: 'dominance', name: 'Dominance', mods: [], turns: 2, debuff: true })
+    const mark = b.logger.events.length
+    mk.onOdeApplied!(b, 'Ode to Strife', b.rt(my))
+    const hits = (b.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>)
+      .filter(e => e.type === 'HIT_START' && /Godslayer Be God/.test(String(e.payload?.label ?? ''))).length
+    const cdBuff = b.buffLog.some(e => e.id === 'mydei_ode_strife_cd' &&
+      e.mods?.some(m => m.stat === 'critDmg' && m.value === mult('cyrene', 'mem_skill_en5', 10)))
+    cases.push(t.ok('Ode to Strife in Vendetta auto-casts Godslayer without Charge cost or advance',
+      hits >= 2 && b.rt(my).mydeiCharge === 200 && my.av === 60 && cdBuff && !b.hasBuff(my, 'dominance'),
+      `hits=${hits} charge=${b.rt(my).mydeiCharge} av=${my.av} cd=${cdBuff}`))
+  }
+
+  // ---- Ode to Sky (Hyacine): flat Energy, Demiurge stacks, healing tally bonus + stack consume ----
+  {
+    const b = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 101 } },
+        { kitId: 'hyacine', stats: { hp: 7000, atk: 1200, def: 800, spd: 140 } },
+      ],
+      enemy: { name: 'Ode Sky', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Wind'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    b.initBattle()
+    const cy = b.roster.find(u => u.kitId === 'cyrene')!
+    const hy = b.roster.find(u => u.kitId === 'hyacine')!
+    const hk = b.kits.get('hyacine')!
+    hy.energy = 0
+    hk.onOdeApplied!(b, 'Ode to Sky', b.rt(hy))
+    const flatEnergy = mult('cyrene', 'mem_skill_en8_a2', 10)
+    cases.push(t.ok('Ode to Sky grants flat Energy (raw #2) and marker',
+      Math.abs(hy.energy - flatEnergy) < 1e-6 && b.hasBuff(hy, 'hy_ode_sky'), `energy=${hy.energy} want=${flatEnergy}`))
+    b.fireDemiurgeSkill()
+    cases.push(t.eq('Ode to Sky gains 2 stacks when Demiurge uses a Memosprite Skill', b.rt(hy).hyOdeSkyStacks, 2))
+    b.loseHp(cy, Math.round(cy.maxHp * 0.5), 'damage')
+    const beforeHeal = cy.hp
+    b.performAbility(hk, hy, { kind: 'skill' }, b.rt(hy))
+    const healed = cy.hp - beforeHeal
+    const tally = (b.rt(hy).hyTally as number) ?? 0
+    const expectedTally = healed + Math.round(healed * mult('cyrene', 'mem_skill_en8', 10))
+    cases.push(t.ok('Ode to Sky adds 100.8% of healing to Ica tally and consumes 1 stack after Skill',
+      healed > 0 && Math.abs(tally - expectedTally) <= 1 && b.rt(hy).hyOdeSkyStacks === 1,
+      `healed=${healed} tally=${tally} want=${expectedTally} stacks=${b.rt(hy).hyOdeSkyStacks}`))
+  }
+
+  // ---- Ode to Trickery (Cipher): DMG buff, Patron vs other enemy DEF shred follows Patron ----
+  {
+    const b = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 101 } },
+        { kitId: 'cipher', stats: { hp: 5000, atk: 1800, def: 700, spd: 150 } },
+      ],
+      enemy: { name: 'Ode Trickery', count: 2, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Quantum'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    b.initBattle()
+    const ci = b.roster.find(u => u.kitId === 'cipher')!
+    const ck = b.kits.get('cipher')!
+    const [e0, e1] = b.livingEnemiesOf(ci)
+    ck.onOdeApplied!(b, 'Ode to Trickery', b.rt(ci))
+    const selfDmg = ci.buffs.find(x => x.id === 'cipher_ode_trickery')?.mods.find(m => m.stat === 'dmgAll')?.value
+    const p0 = e0.buffs.find(x => x.id === 'cipher_ode_patron_def')?.mods.find(m => m.stat === 'defRed')?.value
+    const o1 = e1.buffs.find(x => x.id === 'cipher_ode_other_def')?.mods.find(m => m.stat === 'defRed')?.value
+    cases.push(t.ok('Ode to Trickery grants Cipher DMG+ and Patron/other DEF shred',
+      selfDmg === mult('cyrene', 'mem_skill_en9', 10) &&
+      p0 === mult('cyrene', 'mem_skill_en9_a2', 10) &&
+      o1 === mult('cyrene', 'mem_skill_en9_a3', 10),
+      `dmg=${selfDmg} p=${p0} o=${o1}`))
+    ci.energy = ci.maxEnergy
+    ck.perform(b, ci, { kind: 'ult', targetId: e1.id }, b.rt(ci))
+    const p1 = e1.buffs.find(x => x.id === 'cipher_ode_patron_def')?.mods.find(m => m.stat === 'defRed')?.value
+    const o0 = e0.buffs.find(x => x.id === 'cipher_ode_other_def')?.mods.find(m => m.stat === 'defRed')?.value
+    cases.push(t.ok('Ode to Trickery DEF shred moves with the new Patron',
+      p1 === mult('cyrene', 'mem_skill_en9_a2', 10) && o0 === mult('cyrene', 'mem_skill_en9_a3', 10),
+      `e1=${p1} e0=${o0}`))
+  }
+
+  // ---- Ode to Ocean (Hysilens): Flowing Warmth +60 Energy, Basic detonates all DoTs at 84% ----
+  {
+    const b = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 101 } },
+        { kitId: 'hysilens', stats: { hp: 6000, atk: 1800, def: 800, spd: 130 } },
+      ],
+      enemy: { name: 'Ode Ocean', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Physical'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    b.initBattle()
+    const hy = b.roster.find(u => u.kitId === 'hysilens')!
+    const hk = b.kits.get('hysilens')!
+    const e = b.livingEnemiesOf(hy)[0]
+    hk.onOdeApplied!(b, 'Ode to Ocean', b.rt(hy))
+    const dmgBuff = hy.buffs.find(x => x.id === 'hys_ode_ocean')?.mods.find(m => m.stat === 'dmgAll')?.value
+    cases.push(t.ok('Ode to Ocean grants Flowing Warmth and battle-long DMG+',
+      dmgBuff === mult('cyrene', 'mem_skill_en11', 10) && b.hasBuff(hy, 'hys_flowing_warmth'),
+      `dmg=${dmgBuff}`))
+    b.applyDot(e, { kind: 'Burn', elem: 'Fire', turns: 3, baseDmg: 1000, sourceUnit: hy })
+    hy.energy = 0
+    const mark = b.logger.events.length
+    hk.perform(b, hy, { kind: 'basic', targetId: e.id }, b.rt(hy))
+    const evs = b.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>
+    const odeDmg = evs.filter(x => x.type === 'DAMAGE_DEALT' && x.payload?.label === 'Ode to Ocean')
+    cases.push(t.ok('Ode to Ocean Flowing Warmth consumed on attack and regenerates 60 Energy',
+      !b.hasBuff(hy, 'hys_flowing_warmth') && hy.energy >= 60, `energy=${hy.energy}`))
+    cases.push(t.ok('Ode to Ocean Basic immediately detonates DoTs for 84% original DMG',
+      odeDmg.length >= 1, `odeDmg=${odeDmg.length}`))
+  }
+
+  // ---- Ode to Time (Evernight): Dream DMG+, extra Memoria, Skill CRIT DMG coefficient ----
+  {
+    const make = (withOde: boolean) => {
+      const b = prepareBattle({
+        team: [
+          { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 101 } },
+          { kitId: 'evernight', stats: { hp: 7000, atk: 1200, def: 800, spd: 120 } },
+        ],
+        enemy: { name: 'Ode Time', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice'], atk: 10 },
+        cycles: 1, seed: 7, log: { debug: 5 },
+      })
+      b.initBattle()
+      if (withOde) b.kits.get('evernight')!.onOdeApplied!(b, 'Ode to Time', b.rt(b.roster.find(u => u.kitId === 'evernight')!))
+      return b
+    }
+    const base = make(false)
+    const ode = make(true)
+    const dreamDmg = (b: any) => {
+      const ev = b.roster.find((u: any) => u.kitId === 'evernight')
+      const eve = b.roster.find((u: any) => u.name === 'Evey')
+      b.rt(ev).everMemoria = 16
+      const mark = b.logger.events.length
+      b.kits.get('evernight').perform(b, eve, { kind: 'basic' }, b.rt(eve))
+      return (b.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>)
+        .filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Dream, Dissolving, as Dew')
+        .reduce((s, e) => s + Number(e.payload?.amount ?? 0), 0)
+    }
+    const baseDmg = dreamDmg(base)
+    const odeDmg = dreamDmg(ode)
+    const wantRatio = 1 + mult('cyrene', 'mem_skill_en13', 10)
+    cases.push(t.ok('Ode to Time increases Dream, Dissolving, as Dew DMG by 25.2%',
+      baseDmg > 0 && Math.abs((odeDmg / baseDmg) - wantRatio) < 0.02,
+      `base=${baseDmg} ode=${odeDmg} ratio=${(odeDmg / baseDmg).toFixed(3)}`))
+    // Skill extra Memoria + CRIT DMG boost coefficient (fresh sims so Dream doesn't consume Memoria).
+    const sBase = make(false)
+    const sOde = make(true)
+    const evBase = sBase.roster.find(u => u.kitId === 'evernight')!
+    const evOde = sOde.roster.find(u => u.kitId === 'evernight')!
+    sBase.rt(evBase).everMemoria = 0
+    sOde.rt(evOde).everMemoria = 0
+    const cdBefore = eff(evOde).critDmg
+    sBase.performAbility(sBase.kits.get('evernight')!, evBase, { kind: 'skill' }, sBase.rt(evBase))
+    sOde.performAbility(sOde.kits.get('evernight')!, evOde, { kind: 'skill' }, sOde.rt(evOde))
+    cases.push(t.eq('Ode to Time adds 1 extra Memoria after Skill',
+      (sOde.rt(evOde).everMemoria as number) - (sBase.rt(evBase).everMemoria as number), mult('cyrene', 'mem_skill_en13_a2', 10)))
+    const eveOde = sOde.roster.find(u => u.name === 'Evey')!
+    const cdMul = eveOde.buffs.find(x => x.id === 'ev_skill_cd')?.mods.find(m => m.stat === 'critDmg')?.value ?? 0
+    const wantCd = (mult('evernight', 'skill', 10) + mult('cyrene', 'mem_skill_en13_a3', 10)) * cdBefore
+    cases.push(t.ok('Ode to Time raises Skill CRIT DMG boost by 16.8% of Evernight CRIT DMG',
+      Math.abs(cdMul - wantCd) < 1e-6, `got=${cdMul} want=${wantCd}`))
   }
 
   return cases

@@ -346,6 +346,8 @@ export interface SimApi {
   dispel(u: Unit, by?: Unit): boolean
   /** remove up to `max` removable debuffs on u (default: all) through the dispel path. */
   dispelAll(u: Unit, by?: Unit, max?: number): number
+  /** remove all Crowd Control debuffs (CC buffs and control DoTs) on u through the dispel path. */
+  dispelCrowdControl(u: Unit, by?: Unit): number
   /** remove up to `max` debuffs from every living ally character (common Skill/Ult cleanse). */
   dispelAllies(by?: Unit, max?: number): number
 
@@ -395,9 +397,11 @@ export interface SimApi {
   /** Fire onWaveEnd hooks across all kits + cone gear */
   fireWaveEnd(): void
   /** Fire the owner's cone memosprite-event hooks (Shadowburn SP/energy, Reminiscence, Evernight) */
-  fireMemospriteSummon(owner: Unit): void
+  fireMemospriteSummon(owner: Unit, summon?: Unit): void
   fireMemospriteTurnStart(owner: Unit): void
   fireMemospriteDisappear(owner: Unit): void
+  /** Notify every living ally character kit that Demiurge used a Memosprite Skill (Cyrene's Odes). */
+  fireDemiurgeSkill(): void
   /** An ally casts its Ultimate out of turn (Cyrene 141503 "activates all teammates' Ultimate").
    *  Only a READY char fires: the energy gate is the sim's own auto-ult condition, so a partially
    *  charged ally is never pushed into a kit whose own energy check is looser than its cap. */
@@ -421,6 +425,19 @@ export function manualTarget(sim: SimApi, action: { kind?: string; targetId?: st
 /** resolve effective ability levels given eidolon rank */
 export function levelsOf(ctx: KitRuntime): AbilityLevels {
   return (ctx.levels as AbilityLevels) ?? DEFAULT_LEVELS
+}
+
+/** Cyrene's Memosprite Skill level (E3 grants +1, capped by the raw 10-level ladder).
+ *  Used by every Ode that scales from Cyrene's Memosprite Skill parameters. */
+export function cyreneMemoSkillLevel(sim: SimApi, fallback?: KitRuntime): number {
+  const cy = sim.units().find(u => u.side === 'ally' && u.kind === 'char' && u.kitId === 'cyrene')
+  const ctx = cy ? sim.rt(cy) : fallback
+  const lv = ctx ? levelsOf(ctx) : DEFAULT_LEVELS
+  const eid = ctx ? ((ctx.eidolon as number) ?? 0) : 0
+  // E5 raises the normal Skill (+2) but not the Memosprite Skill; E3's +1 applies to the
+  // Memosprite Skill (both capped by the raw 10-level memosprite ladder).
+  const baseSkill = lv.skill - (eid >= 5 ? 2 : 0)
+  return Math.max(1, Math.min(10, baseSkill + (eid >= 3 ? 1 : 0)))
 }
 
 /** eidolon rank carried by the kit runtime bag (0 when unset) */
@@ -721,12 +738,16 @@ export interface KitDef {
   onAllyTargeted?(sim: SimApi, target: Unit, caster: Unit, ctx: KitRuntime, single?: boolean): void
   /** Cyrene's Demiurge applied one of the named "This Ode" buffs to this unit. */
   onOdeApplied?(sim: SimApi, odeName: string, ctx: KitRuntime): void
+  /** Demiurge used a Memosprite Skill; kits holding a Cyrene Ode react (Ode to Earth/Sky). */
+  onDemiurgeSkill?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   /** display name for a summon/transformed turn before its action starts (Khaslana). */
   summonActionName?(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): string | undefined
   /** fired on EVERY unit's action end (ally or enemy) — canon <after any target takes action> (Hyacine Take Sky) */
   onAllyActionEnd?(sim: SimApi, actor: Unit, ctx: KitRuntime): void
   /** When an ally memosprite starts its AV-timeline turn (before the owner's onSummonTurn). */
   onAllyMemospriteTurnStart?(sim: SimApi, u: Unit, summon: Unit, ctx: KitRuntime): void
+  /** An ally's memosprite was just summoned (owner = summoning character; u = listener kit's unit). */
+  onAllyMemospriteSummon?(sim: SimApi, u: Unit, summon: Unit, ctx: KitRuntime): void
   /** An ALLY MEMOSPRITE finished an action — both paths: its AV-timeline turn and an inline Extra
    *  Turn. Broadcast to EVERY living ally char kit; `u` is the listening char, `summon` the acting
    *  memosprite (Evernight A1 "when Evernight or an ally memosprite uses an ability", TB Remembrance
