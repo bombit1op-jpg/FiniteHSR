@@ -1073,6 +1073,7 @@ immediateTurn(t: Unit): void {
   }
   fireAhaInstant(): void { this.events.fireAhaInstant() }
   fireAllyTurnStart(ally: Unit): void { this.events.fireAllyTurnStart(ally) }
+  fireAfterAbility(actor: Unit, action: Action): void { if (!actor.dead) this.events.fireAfterAbility(actor, action) }
   fireAllyUlt(ally: Unit): void { this.events.fireAllyUlt(ally) }
   fireBreak(breaker: Unit, victim: Unit, dmg?: number): void { this.events.fireBreak(breaker, victim, dmg) }
   fireAllyHit(src: Unit, target: Unit, dmg: number): void { this.events.fireAllyHit(src, target, dmg) }

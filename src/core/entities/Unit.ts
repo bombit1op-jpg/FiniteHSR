@@ -42,6 +42,7 @@ export type StatKey =
 | 'critRateVsBroken' // CRIT Rate bonus only vs Weakness-Broken targets (Trailblazer Destruction E4)
   | 'resPenAll' | `resPen:${Elem}`
   | 'defIgnore'
+  | 'defIgnoreSkill' // DEF ignore applied only to Skill DMG (Cerydra E1 Peerage)
   | 'defIgnoreElation' // DEF ignore applied only to Elation DMG (Yao Guang E1)
   | 'weaken'
   // target-side debuffs

@@ -154,7 +154,8 @@ export function mitigationMult(target: Unit): number {
 
 /** combined DEF × RES × vulnerability × mitigation multiplier (Simulator.stdMultipliers). */
 export function stdMultipliers(attacker: Unit, target: Unit, elem: Elem, type: DmgType, also?: DmgType[]): number {
-  return defMultiplier(attacker.base.level, target.base.level, target, 0, attacker.buffs)
+  const skillDefIgnore = type === 'skill' ? buffSum(attacker.buffs, 'defIgnoreSkill') : 0
+  return defMultiplier(attacker.base.level, target.base.level, target, skillDefIgnore, attacker.buffs)
     * resFactor(target, attacker.buffs, elem)
     * vulnMult(target, elem, type, also)
     * mitigationMult(target)

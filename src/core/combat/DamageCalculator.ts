@@ -121,7 +121,9 @@ export function dealDamage(ctx: DmgContext, rng: () => number): DmgResult {
 
   const boostM = ctx.noDmgBoost ? 1 : dmgBoostMult(attacker.buffs, ctx.elem, ctx.type, ctx.also)
   const weakenM = Math.max(0, 1 - sumMods(attacker.buffs, 'weaken'))
-  const defM = defMultiplier(attacker.base.level, target.base.level, target, ctx.defIgnore ?? 0, attacker.buffs)
+  const skillDefIgnore = ctx.type === 'skill' ? buffSum(attacker.buffs, 'defIgnoreSkill') : 0
+  const totalDefIgnore = (ctx.defIgnore ?? 0) + skillDefIgnore
+  const defM = defMultiplier(attacker.base.level, target.base.level, target, totalDefIgnore, attacker.buffs)
   const resM = resFactor(target, attacker.buffs, ctx.elem)
   const vulnM = vulnMult(target, ctx.elem, ctx.type, ctx.also)
   const mitM = mitigationMult(target)
@@ -140,7 +142,7 @@ export function dealDamage(ctx: DmgContext, rng: () => number): DmgResult {
       crit: isCrit,
       boost: buffSum3(a.buffs, `boost:${ctx.type}`, `dmg:${ctx.elem}`, 'dmgAll') + (ctx.also ? ctx.also.reduce((s, t) => s + sumMods(a.buffs, `boost:${t}`), 0) : 0),
       weaken: sumMods(a.buffs, 'weaken'),
-      defPen: 1 - resolvedDefMod(a.buffs, target, ctx.defIgnore ?? 0),
+      defPen: 1 - resolvedDefMod(a.buffs, target, totalDefIgnore),
       res: target.res[ctx.elem] ?? 0,
       resAll: sumMods(target.buffs, 'resAll'), resRed: sumMods(target.buffs, `resRed:${ctx.elem}`),
       resPen: buffSum3(a.buffs, 'resPenAll', `resPen:${ctx.elem}`), resMult: resM,

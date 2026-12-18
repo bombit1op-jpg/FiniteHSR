@@ -6,7 +6,7 @@ import type { Simulator } from '../simulator'
 const CC_NAMES = [
   'freeze', 'entanglement', 'imprisonment', 'dominance', 'outrage',
   'strong reverberation', 'alien dream', 'snarelock', 'terrified',
-  'action lock', 'happiness puppet', 'grudge ablaze',
+  'action lock', 'happiness puppet', 'grudge ablaze', 'paralysis',
 ]
 
 const norm = (v: string): string => v.toLowerCase().replace(/[\s_-]+/g, ' ')

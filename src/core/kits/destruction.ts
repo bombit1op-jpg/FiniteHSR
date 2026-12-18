@@ -1635,6 +1635,7 @@ export const phainonKit: KitDef = {
     // the transformed owner, not the `kh_` unit id).
     if (sim.tryBeforeAction(kh, action)) return
     khaslanaResolve(sim, kh, owner, ctx, next.name)
+    sim.fireAfterAbility(kh, action)
   },
   perform(sim, u, action, ctx) {
     const lv = levelsOf(ctx)

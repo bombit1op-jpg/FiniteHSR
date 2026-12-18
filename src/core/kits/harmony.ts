@@ -5,7 +5,7 @@ import type { Unit, AbilityLevels } from '../entities/Unit'
 import { mult, PROG } from '../progression'
 import { eff, isDebuff } from '../combat/StatResolver'
 import { isControlDot, isCrowdControlBuff } from '../combat/Control'
-import { mainDpsOf } from '../autoai'
+import { isAllyAction, isHealer, mainDpsOf } from '../autoai'
 import { computeBreakDamage } from '../combat/DamageCalculator'
 
 // ===== bronya  (was bronya.ts) =====
@@ -1276,7 +1276,7 @@ export const sundayKit: KitDef = {
 const CHARGE_CAP = 8
 const PEERAGE_AT = 6
 
-const MERIT_CARRIER_BUFFS = ['cerydra_merit', 'cerydra_atk', 'cerydra_def', 'cerydra_peer', 'cerydra_e2', 'cerydra_e6', 'cerydra_e1_skilldef']
+const MERIT_CARRIER_BUFFS = ['cerydra_merit', 'cerydra_atk', 'cerydra_def', 'cerydra_peer', 'cerydra_e2', 'cerydra_e6', 'cerydra_e1_skilldef', 'cerydra_ode_law_cd']
 /** Stat keys already mirrored onto Khaslana (do not double-apply on the transformed echo). */
 const CERYDRA_ECHO_MIRRORED = new Set([
   'atkPct', 'atkFlat', 'defPct', 'defFlat', 'hpPct', 'hpFlat', 'spdPct', 'spdFlat', 'critRate', 'critDmg',
@@ -1309,8 +1309,9 @@ type CerydraRt = {
   coupLock?: boolean
   lastCarrySeq?: number
   a2Done?: boolean
-  /** Ode to Law: Charge granted when Coup de Main ends (1141523). */
+  /** Ode to Law (1141523): permanent per-stack values for Coup-end Charge and Merit-holder CRIT DMG. */
   cyOdeLawCharge?: number
+  cyOdeLawCrit?: number
   levels?: AbilityLevels
 }
 type CerydraAction = { kind?: string; targetId?: string }
@@ -1364,6 +1365,17 @@ function teammateHasMerit(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
 
 function dropCarrierBuffs(sim: SimApi, target: Unit): void {
   for (const id of MERIT_CARRIER_BUFFS) removeCarrierBuff(sim, target, id)
+}
+
+function refreshOdeLawBuff(sim: SimApi, u: Unit, target: Unit, rt: CerydraRt): void {
+  removeCarrierBuff(sim, target, 'cerydra_ode_law_cd')
+  const crit = rt.cyOdeLawCrit ?? 0
+  if (crit > 0) {
+    addCarrierBuff(sim, target, {
+      id: 'cerydra_ode_law_cd', name: 'Ode to Law', sourceId: u.id,
+      mods: [{ stat: 'critDmg', value: crit }], turns: Infinity,
+    })
+  }
 }
 
 function syncSelfConditionals(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -1466,6 +1478,7 @@ function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   }
   // E2/E6 self buffs require a TEAMMATE (not Cerydra herself) to hold Merit.
   syncSelfConditionals(sim, u, ctx)
+  refreshOdeLawBuff(sim, u, target, rt)
   sim.log(`${u.name} grants Military Merit to ${target.name}`)
   maybePeerage(sim, u, ctx)
 }
@@ -1520,6 +1533,14 @@ function maybePeerage(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     ],
     turns: Infinity,
   })
+  if ((ctx.eidolon as number) >= 1) {
+    removeCarrierBuff(sim, target, 'cerydra_e1_skilldef')
+    addCarrierBuff(sim, target, {
+      id: 'cerydra_e1_skilldef', name: 'Seize the Crowns of All (Skill DEF↓)', sourceId: u.id,
+      provenance: cerydraProv(u, '141201', 'Seize the Crowns of All', 'skill'),
+      mods: [{ stat: 'defIgnoreSkill', value: 0.20 }], turns: Infinity,
+    })
+  }
   sim.log(`${u.name}: Charge ${rt.charge} → ${target.name} upgraded to Peerage`)
   emitPeerageFollowUp(sim, u)
 }
@@ -1537,12 +1558,10 @@ function revertPeerage(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     refreshMeritStacks(sim, u, target, rt)
   }
   sim.log(`${u.name}: Coup de Main → Peerage reverted (Charge ${rt.charge})`)
-  // Ode to Law: "After Coup de Main ends, Cerydra immediately gains #2 Charge."
+  // Ode to Law: "After Coup de Main ends, Cerydra immediately gains #2 Charge." It is a
+  // permanent battle Ode, so every Coup end grants its Charge (not only the first).
   const odeCharge = (rt.cyOdeLawCharge as number) ?? 0
-  if (odeCharge > 0) {
-    rt.cyOdeLawCharge = 0
-    gainCharge(sim, u, odeCharge, ctx)
-  }
+  if (odeCharge > 0) gainCharge(sim, u, odeCharge, ctx)
   void ctx
 }
 
@@ -1639,7 +1658,7 @@ export const cerydraKit: KitDef = {
   // SP/resource cost), then Cerydra's copy follows on its own card and pays. Raw 141202 notes:
   // "Copy and immediately use the ability about to be used, then use the original ability..."
   onOdeApplied(sim, odeName, ctx) {
-    // 1141523 Ode to Law: Merit holder CRIT DMG +X%; after Coup de Main ends, +1 Charge.
+    // 1141523 Ode to Law: Merit holder CRIT DMG +X%; after every Coup de Main ends, +1 Charge.
     if (odeName !== 'Ode to Law') return
     const u = unitOfKit(sim, 'cerydra')
     if (!u) return
@@ -1647,11 +1666,9 @@ export const cerydraKit: KitDef = {
     const clv = cy ? levelsOf(sim.rt(cy)) : levelsOf(ctx)
     const rt = sim.rt(u) as CerydraRt
     rt.cyOdeLawCharge = mult('cyrene', 'mem_skill_en12_a2', clv.skill)
+    rt.cyOdeLawCrit = mult('cyrene', 'mem_skill_en12', clv.skill)
     const carrier = carrierOf(sim, rt)
-    if (carrier) sim.addBuff(carrier, {
-      id: 'cerydra_ode_law_cd', name: 'Ode to Law', turns: Infinity,
-      mods: [{ stat: 'critDmg', value: mult('cyrene', 'mem_skill_en12', clv.skill) }],
-    } as never)
+    if (carrier) refreshOdeLawBuff(sim, u, carrier, rt)
   },
   onBeforeAction(sim, actor, action, ctx) {
     if (action.kind !== 'skill') return false
@@ -1664,13 +1681,16 @@ export const cerydraKit: KitDef = {
     const carrierId = actor.kind === 'transformed' ? String(sim.rt(actor).ownerId ?? actor.id) : actor.id
     if (rt.mmId !== carrierId || !rt.peerage || rt.coupLock) return false
     if (!sim.livingEnemiesOf(u).length) return false
+    // Raw 141202: Coup triggers on a Skill used "on enemy targets". Reject ally/self support
+    // Skills even when auto-targeting omitted an explicit targetId.
+    if (actor.kitId && (isAllyAction(actor.kitId, action) || isHealer(actor.kitId))) return false
     // Raw 141202: Coup triggers on a Skill used "on enemy targets". Khaslana's
     // Calamity: Soulscorch Edict only opens the forced enemy-action/Counter state (it deals
     // no enemy-target attack), so it must not be copied; only Stardeath Verdict qualifies
     // (Phainon's Let There Be Light triggers as a normal char Skill).
     if (actor.kind === 'transformed' && action.abilityName !== 'Foundation: Stardeath Verdict') return false
     // Raw: Coup triggers on "using their Skill on enemy targets". A manual ally target is enough
-    // to reject; auto skills have no targetId, so a support-skill copy remains a documented gap.
+    // to reject; auto skills without targetId are covered by profile ally-target checks above.
     if (action.targetId) {
       const t = sim.find(action.targetId)
       if (t && t.side !== 'enemy') return false
@@ -1682,23 +1702,34 @@ export const cerydraKit: KitDef = {
     if (!ext.performActionCopy || !ext.performCoupOriginal) return false
     rt.coupLock = true
     try {
-      if (((ctx.eidolon as number) ?? 0) >= 1) {
-        sim.addBuff(actor, {
-          id: 'cerydra_e1_skilldef', name: 'Seize the Crowns of All (Skill DEF↓)', sourceId: u.id,
-          provenance: cerydraProv(u, '141201', 'Seize the Crowns of All', 'skill'),
-          mods: [{ stat: 'defIgnore', value: 0.20 }], turns: 1,
-        })
-      }
       // Original resolves first with no SP/resource cost; the Coup copy follows and pays.
       ext.performCoupOriginal(actor, action)
       sim.log(`${u.name}: Coup de Main — original free, then the paid copy`)
       ext.performActionCopy(actor, action, 'Coup de Main')
       revertPeerage(sim, u, ctx)
     } finally {
-      sim.removeBuff(actor, 'cerydra_e1_skilldef')
       rt.coupLock = false
     }
     return true
+  },
+  // Ability-use triggers (Basic/Skill Charge + Vici energy, Ult Vidi) fire even when the ability
+  // deals no direct damage (support Skills, non-attacking Ultimates).
+  onAfterAbility(sim, actor, action, ctx) {
+    if (actor.side !== 'ally' || actor.dead) return
+    const u = unitOfKit(sim, 'cerydra')
+    if (!u) return
+    const rt = sim.rt(u) as CerydraRt
+    const carrierId = actor.kind === 'transformed' ? String(sim.rt(actor).ownerId ?? actor.id) : actor.id
+    if (rt.mmId !== carrierId) return
+    if (action.kind === 'basic' || action.kind === 'skill') {
+      sim.gainEnergy(u, 5) // A3 Vici: +5 Energy when the Merit carrier uses Basic ATK or Skill
+      // Talent: Cerydra cannot gain Charge during Coup de Main.
+      if (!rt.coupLock) gainCharge(sim, u, 1, ctx)
+    } else if (action.kind === 'ult' && !rt.a2Done && (rt.charge ?? 0) < CHARGE_CAP) {
+      // A2 Vidi: once per battle while Charge is below max, carrier Ultimate grants +1 Charge.
+      rt.a2Done = true
+      gainCharge(sim, u, 1, ctx)
+    }
   },
   onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg) {
     if (attacker.dead) return
@@ -1709,19 +1740,10 @@ export const cerydraKit: KitDef = {
     // Khaslana is Phainon's transformed form: Merit/Peerage carrier identity follows the owner.
     const carrierId = attacker.kind === 'transformed' ? String(sim.rt(attacker).ownerId ?? attacker.id) : attacker.id
     if (rt.mmId !== carrierId || target.side !== 'enemy') return
-    // Raw keys on "uses Basic ATK or Skill" / "uses an attack": one reaction per attack,
-    // not per hit/target (an AoE carrier Skill must not grant 3 Charge).
+    // Raw keys on "uses an attack": one reaction per attack, not per hit/target.
     if (!sim.oncePerAttack('cerydra:carrier-attack')) return
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
-    if (dmgType === 'basic' || dmgType === 'skill') {
-      sim.gainEnergy(u, 5) // A3: +5 Energy for Cerydra when Merit carrier Basic/Skill
-      // Talent: during Coup de Main Cerydra cannot gain Charge (only the A3 Energy still lands)
-      if (!rt.coupLock) gainCharge(sim, u, 1, ctx)
-    } else if (dmgType === 'ult' && !rt.a2Done && (rt.charge ?? 0) < CHARGE_CAP) {
-      rt.a2Done = true
-      gainCharge(sim, u, 1, ctx)
-    }
     // after carrier attack → Cerydra Wind Additional DMG (reset count on her Ult; once per attack)
     if ((rt.coupCount ?? 0) < 20 && !target.dead) {
       rt.coupCount = (rt.coupCount ?? 0) + 1

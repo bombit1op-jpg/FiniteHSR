@@ -78,7 +78,7 @@ function enemyScore(sim: SimApi, u: Unit, e: Unit, action: Action, strongestHp: 
   return s + (profile.targetBias?.(sim, u, e, action, strongestHp) ?? 0)
 }
 
-function isAllyAction(kitId: string | undefined, action: Action): boolean {
+export function isAllyAction(kitId: string | undefined, action: Action): boolean {
   return !!profileOf(kitId).allyTargetKinds?.includes(action.kind)
 }
 

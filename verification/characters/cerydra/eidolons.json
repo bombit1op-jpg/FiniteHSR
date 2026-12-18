@@ -335,9 +335,9 @@
     {
       "id": "cerydra_e1_skill_def_ignore",
       "layer": "parameters",
-      "claim": "While Peerage, E1 additionally gives 20% DEF ignore for Skill DMG only (cerydra_e1_skilldef defIgnore 0.20 during Coup de Main).",
+      "claim": "While Peerage, E1 additionally gives 20% DEF ignore for Skill DMG only (cerydra_e1_skilldef defIgnoreSkill 0.20 while Peerage is active).",
       "fixtures": ["e1", "e2", "e3", "e4", "e5", "e6"],
-      "assertion": { "assert": "buffStat", "id": "cerydra_e1_skilldef", "stat": "defIgnore", "value": 0.2 }
+      "assertion": { "assert": "buffStat", "id": "cerydra_e1_skilldef", "stat": "defIgnoreSkill", "value": 0.2 }
     },
     {
       "id": "cerydra_e1_def_ignore_locked",

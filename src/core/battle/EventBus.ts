@@ -137,7 +137,7 @@ const g = this.s.gearMap.get(u.id)
   /** After an ally char finishes an ability (Basic/Skill/Ult/Enhance/Assist) — one choke point for
    *  "after X uses an ability" triggers (e.g. Little Ica's After Rain extra action). */
   fireAfterAbility(actor: Unit, action: Action): void {
-    if (actor.side !== 'ally' || actor.kind !== 'char') return
+    if (actor.side !== 'ally' || (actor.kind !== 'char' && actor.kind !== 'transformed')) return
     for (const u of this.listeners()) {
       if (!u.kitId) continue
       this.s.kits.get(u.kitId)?.onAfterAbility?.(this.s, actor, action, this.s.rt(u))

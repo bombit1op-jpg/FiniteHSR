@@ -261,6 +261,8 @@ export interface SimApi {
   notifyOdeApplied(target: Unit, odeName: string): void
   /** let other ally kits intercept an action before it resolves (Cerydra Coup de Main) */
   tryBeforeAction(actor: Unit, action: Action): boolean
+  /** fire onAfterAbility listeners for a custom ability execution path (Khaslana extra turns) */
+  fireAfterAbility(actor: Unit, action: Action): void
   /** enemy drain: remove up to n SP from the shared pool without ally-spend hooks */
   drainSp(n: number): void
   /** consume an alternative resource as equivalent SP use without draining the shared pool */
