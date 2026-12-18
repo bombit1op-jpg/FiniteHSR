@@ -1147,7 +1147,8 @@ function inheritPhainonBuffs(sim: SimApi, owner: Unit, kh: Unit): void {
     if (isDebuff(b)) continue
     const mods = b.mods.filter(m => !KH_BAKED_STATS.has(m.stat)).map(m => ({ ...m }))
     const shield = b.shield !== undefined && b.shield > 0 ? b.shield : undefined
-    if (mods.length === 0 && shield === undefined) continue
+    // Every non-debuff status persists on Khaslana (including zero-mod markers like Military
+    // Merit / Hidden Dragon); already-mirrored stat mods are stripped so they don't double.
     sim.addBuff(kh, {
       ...b,
       mods,
@@ -1318,14 +1319,25 @@ function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime):
   const aoe = mult('phainon', 'mem_edict', lv.skill) * factor
   const per = mult('phainon', 'mem_edict_a3', lv.skill) * factor
   const instances = Math.max(1, Math.round(mult('phainon', 'mem_edict_a2', lv.skill)))
-  for (const e of sim.livingEnemiesOf(owner))
-    sim.hit(kh, e, { type: 'skill', also: ['fua'], elem: 'Physical', mult: aoe, toughDmg: 5, label: 'Soulscorch Counter (AoE)' })
-  sim.hitRandom(kh, instances, { type: 'skill', also: ['fua'], elem: 'Physical', mult: per, toughDmg: 10, label: 'Soulscorch Counter' })
+  // The Counter is its own record of the same Skill, immediately after the last advanced
+  // enemy finishes acting, and carries the explicit Counter tag.
+  sim.runFollowUp({
+    source: kh.name, sourceId: kh.id, abilityName: 'Calamity: Soulscorch Edict',
+    category: 'counterAttack', counter: true,
+    provenance: {
+      sourceKind: 'ability', abilityName: 'Calamity: Soulscorch Edict', abilitySlot: 'skill',
+      triggeredByUnitId: kh.id, triggeredByUnitName: kh.name,
+    },
+  }, () => {
+    for (const e of sim.livingEnemiesOf(owner))
+      sim.hit(kh, e, { type: 'skill', also: ['fua'], elem: 'Physical', mult: aoe, toughDmg: 5, label: 'Soulscorch Counter (AoE)' })
+    sim.hitRandom(kh, instances, { type: 'skill', also: ['fua'], elem: 'Physical', mult: per, toughDmg: 10, label: 'Soulscorch Counter' })
+    khaslanaHeal(sim, kh)
+    sim.log(`Khaslana: Soulscorch Counter (${stacks} SS ×${factor.toFixed(2)})`)
+  })
   rt.ssActive = false
   rt.ssAwaited = 0
   sim.removeBuff(kh, 'ph_ss')
-  khaslanaHeal(sim, kh)
-  sim.log(`Khaslana: Soulscorch Counter (${stacks} SS ×${factor.toFixed(2)})`)
 }
 
 /** An enemy that was advanced by Soulscorch can no longer act: count it as finished. */

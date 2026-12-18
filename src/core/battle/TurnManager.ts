@@ -103,15 +103,8 @@ export class TurnManager {
  *  Departed chars stay rooted (no turns, no buff/DoT ticks), are not valid enemy targets, and
  *  re-enter at their SPD position once the state ends. */
   departed(u: Unit): boolean {
-    // A summon/countdown owned by a departed character is off the order too: DHPT's
-    // Souldragon must not act before/while Khaslana owns the field.
-    // Summons follow their departed owner; a countdown keeps its own scheduled turns (Robin •
-    // Summeretto parks herself during Fever, but the Fever countdown must still tick).
-    if (u.side === 'ally' && u.kind === 'summon') {
-      const ownerId = this.s.rt(u).ownerId
-      const owner = ownerId ? this.s.find(String(ownerId)) : undefined
-      if (owner && owner.kind === 'char' && this.departed(owner) && u.actsWhileOwnerDeparted !== true) return true
-    }
+    // Summons/memosprites keep their own timeline turns even when their owner is Departed
+    // (e.g. DHPT's Souldragon continues acting while Phainon is Khaslana).
     if (u.side !== 'ally' || u.kind !== 'char') return false
     if (u.departedFlag) return true
     return this.s.roster.some(v => v !== u && !v.dead && v.side === 'ally' && v.kind === 'transformed')

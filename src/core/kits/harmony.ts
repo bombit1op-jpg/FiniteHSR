@@ -1243,6 +1243,29 @@ const CHARGE_CAP = 8
 const PEERAGE_AT = 6
 
 const MERIT_CARRIER_BUFFS = ['cerydra_merit', 'cerydra_atk', 'cerydra_def', 'cerydra_peer', 'cerydra_e2', 'cerydra_e6', 'cerydra_e1_skilldef']
+/** Stat keys already mirrored onto Khaslana (do not double-apply on the transformed echo). */
+const CERYDRA_ECHO_MIRRORED = new Set([
+  'atkPct', 'atkFlat', 'defPct', 'defFlat', 'hpPct', 'hpFlat', 'spdPct', 'spdFlat', 'critRate', 'critDmg',
+])
+
+function carrierEcho(sim: SimApi, target: Unit): Unit | undefined {
+  return sim.units().find(v => !v.dead && v.kind === 'transformed' && String(sim.rt(v).ownerId ?? '') === target.id)
+}
+
+function addCarrierBuff(sim: SimApi, target: Unit, buff: Parameters<SimApi['addBuff']>[1]): void {
+  sim.addBuff(target, buff)
+  const echo = carrierEcho(sim, target)
+  if (!echo) return
+  const raw = buff as { mods?: Array<{ stat: string; value: number }> }
+  const mods = (raw.mods ?? []).filter(m => !CERYDRA_ECHO_MIRRORED.has(m.stat)).map(m => ({ ...m }))
+  sim.addBuff(echo, { ...(buff as object), mods, turns: Infinity } as Parameters<SimApi['addBuff']>[1])
+}
+
+function removeCarrierBuff(sim: SimApi, target: Unit, id: string): void {
+  sim.removeBuff(target, id)
+  const echo = carrierEcho(sim, target)
+  if (echo) sim.removeBuff(echo, id)
+}
 
 type CerydraRt = {
   mmId?: string
@@ -1306,7 +1329,7 @@ function teammateHasMerit(sim: SimApi, u: Unit, rt: KitRuntime): boolean {
 }
 
 function dropCarrierBuffs(sim: SimApi, target: Unit): void {
-  for (const id of MERIT_CARRIER_BUFFS) sim.removeBuff(target, id)
+  for (const id of MERIT_CARRIER_BUFFS) removeCarrierBuff(sim, target, id)
 }
 
 function syncSelfConditionals(sim: SimApi, u: Unit, ctx: KitRuntime): void {
@@ -1346,8 +1369,8 @@ function clearMerit(sim: SimApi, u: Unit): void {
 /** Visible "Military Merit" state on the carrier; the badge count is Cerydra's Charge. */
 function refreshMeritStacks(sim: SimApi, u: Unit, target: Unit, rt: CerydraRt): void {
   const stacks = Math.max(1, Math.min(CHARGE_CAP, rt.charge ?? 0))
-  sim.removeBuff(target, 'cerydra_merit')
-  sim.addBuff(target, {
+  removeCarrierBuff(sim, target, 'cerydra_merit')
+  addCarrierBuff(sim, target, {
     id: 'cerydra_merit',
     name: 'Military Merit',
     sourceId: u.id,
@@ -1374,34 +1397,34 @@ function applyMerit(sim: SimApi, u: Unit, target: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   sim.markAlliedTarget(target)
   // Talent: MM carrier gains ATK = % of Cerydra's ATK
-  sim.removeBuff(target, 'cerydra_atk')
-  sim.addBuff(target, {
+  removeCarrierBuff(sim, target, 'cerydra_atk')
+  addCarrierBuff(sim, target, {
     id: 'cerydra_atk', name: 'Ave Imperator', sourceId: u.id,
     provenance: cerydraProv(u, '141204', 'Ave Imperator', 'talent'),
     mods: [{ stat: 'atkFlat', value: mult('cerydra', 'talent_a2', lv.talent) * sim.effAtk(u) }],
   })
   // E1: MM carrier ignores 16% DEF (E1+ only; E0 has no such buff)
-  sim.removeBuff(target, 'cerydra_def')
+  removeCarrierBuff(sim, target, 'cerydra_def')
   if (eid >= 1) {
-    sim.addBuff(target, {
+    addCarrierBuff(sim, target, {
       id: 'cerydra_def', name: 'Seize the Crowns of All', sourceId: u.id,
       provenance: cerydraProv(u, '141201', 'Seize the Crowns of All', 'skill'),
       mods: [{ stat: 'defIgnore', value: 0.16 }], turns: Infinity,
     })
   }
   // E2: MM carrier +40% DMG
-  sim.removeBuff(target, 'cerydra_e2')
+  removeCarrierBuff(sim, target, 'cerydra_e2')
   if (eid >= 2) {
-    sim.addBuff(target, {
+    addCarrierBuff(sim, target, {
       id: 'cerydra_e2', name: 'Forge the Dreams of Many', sourceId: u.id,
       provenance: cerydraProv(u, '141202', 'Forge the Dreams of Many', 'skill'),
       mods: [{ stat: 'dmgAll', value: 0.40 }], turns: Infinity,
     })
   }
   // E6: character with Military Merit +20% All-Type RES PEN (while Merit, not only Peerage)
-  sim.removeBuff(target, 'cerydra_e6')
+  removeCarrierBuff(sim, target, 'cerydra_e6')
   if (eid >= 6) {
-    sim.addBuff(target, {
+    addCarrierBuff(sim, target, {
       id: 'cerydra_e6', name: 'A Journey Set Starward (RES PEN)', sourceId: u.id,
       provenance: cerydraProv(u, '141206', 'A Journey Set Starward', 'talent'),
       mods: [{ stat: 'resPenAll', value: 0.20 }], turns: Infinity,
@@ -1453,8 +1476,8 @@ function maybePeerage(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   rt.peerage = true
   const lv = levelsOf(ctx)
   cleanseCrowdControl(sim, u, target)
-  sim.removeBuff(target, 'cerydra_peer')
-  sim.addBuff(target, {
+  removeCarrierBuff(sim, target, 'cerydra_peer')
+  addCarrierBuff(sim, target, {
     id: 'cerydra_peer', name: 'Peerage', sourceId: u.id,
     provenance: cerydraProv(u, '141202', "Pawn's Promotion", 'skill'),
     mods: [
@@ -1475,8 +1498,8 @@ function revertPeerage(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const target = carrierOf(sim, rt)
   if (target) {
     // Merit → Merit: drop only Peerage; E1 16% / E2 / E6 stay on the carrier.
-    sim.removeBuff(target, 'cerydra_peer')
-    sim.removeBuff(target, 'cerydra_e1_skilldef')
+    removeCarrierBuff(sim, target, 'cerydra_peer')
+    removeCarrierBuff(sim, target, 'cerydra_e1_skilldef')
     refreshMeritStacks(sim, u, target, rt)
   }
   sim.log(`${u.name}: Coup de Main → Peerage reverted (Charge ${rt.charge})`)
@@ -1644,7 +1667,9 @@ export const cerydraKit: KitDef = {
     const u = unitOfKit(sim, 'cerydra')
     if (!u) return
     const rt = sim.rt(u) as CerydraRt
-    if (rt.mmId !== attacker.id || target.side !== 'enemy') return
+    // Khaslana is Phainon's transformed form: Merit/Peerage carrier identity follows the owner.
+    const carrierId = attacker.kind === 'transformed' ? String(sim.rt(attacker).ownerId ?? attacker.id) : attacker.id
+    if (rt.mmId !== carrierId || target.side !== 'enemy') return
     // Raw keys on "uses Basic ATK or Skill" / "uses an attack": one reaction per attack,
     // not per hit/target (an AoE carrier Skill must not grant 3 Charge).
     if (!sim.oncePerAttack('cerydra:carrier-attack')) return

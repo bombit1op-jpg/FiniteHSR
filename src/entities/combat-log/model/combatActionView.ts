@@ -1163,6 +1163,7 @@ function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; s
     ?? events.find(e => typeof e.payload.actionKind === 'string')?.payload.actionKind as string | undefined
   if (explicit) {
     if (explicit === 'followUpAttack') return 'bonusAttack'
+    if (explicit === 'counterAttack') return 'attack'
     if (explicit === 'coupDeMain') return 'coupDeMain'
     if (explicit === 'attack' && sourceUnit?.side === 'enemy') return 'enemyAttack'
     // An ally "attack" action is only an attack when it actually contains attack events;

@@ -149,7 +149,38 @@ export default (): Case[] => {
     (hyBasicStages[1]?.attacks.reduce((n, a) => n + a.hits.length, 0) ?? 0) > 0 &&
     hyBasicStages[1]?.label === 'Rainclouds, Time to Go!'
 
+  // --- Soulscorch Edict cast + forced enemy turns + Counter record ------------------------
+  const scSim = prepareBattle({
+    team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }],
+    enemy: mob({ name: 'C70 CounterSplit', count: 3, hp: 50_000_000, spd: 90, toughness: 300, weaknesses: ['Physical'], atk: 0 }),
+    cycles: 1, seed: 7, log: { debug: 7, captureUiHistory: true, snapshotOn: ['ACTION_START', 'ACTION_END'] },
+  })
+  scSim.initBattle()
+  const scPh = scSim.roster.find(u => u.kitId === 'phainon')!
+  const scKit = scSim.kits.get('phainon')!
+  scSim.rt(scPh).coreflame = 12
+  scKit.perform(scSim, scPh, { kind: 'ult' }, scSim.rt(scPh))
+  const scKh = scSim.find(`kh_${scPh.id}`)!
+  scSim.rt(scPh).scourge = 0
+  scSim.rt(scPh).extraLeft = 7 // call takeTurn: decrements to 6 -> Calamity: Soulscorch Edict
+  scSim.takeTurn(scKh)
+  const scActs = aggregateCombatActions(scSim.logger.events, scSim, collectSnapshots(scSim.logger))
+  const scEdict = scActs.filter(a => a.abilityName === 'Calamity: Soulscorch Edict' && a.sourceName === 'Khaslana')
+  const scCast = scEdict.find(a => a.category === 'extraTurn')
+  const scCounter = scEdict.find(a => a.tags.includes('counter'))
+  const scCastIdx = scCast ? scActs.indexOf(scCast) : -1
+  const scCounterIdx = scCounter ? scActs.indexOf(scCounter) : -1
+  const scEnemyIdxs = scActs.map((a, i) => a.sourceName.startsWith('C70 CounterSplit') ? i : -1).filter(i => i >= 0)
+  const scOk = scEdict.length === 2 && !!scCast && !!scCounter
+    && scCast.attacks.length === 0 && scCast.totalDamage === 0
+    && scCounter.attacks.length > 0 && scCounter.totalDamage > 0
+    && scCounter.tags.includes('attack') && scCounter.tags.includes('counter')
+    && scEnemyIdxs.length === 3
+    && scCastIdx < scEnemyIdxs[0]! && scEnemyIdxs[scEnemyIdxs.length - 1]! < scCounterIdx
+
   return [
+    raw('Soulscorch Edict cast and Counter are two records of the same skill, enemies between; Counter tagged', scOk,
+      scActs.map((a, i) => `${i}:${a.sourceName}:${a.abilityName}:${a.tags.join('/')}:${a.totalDamage}`).join(' | ')),
     raw('SW999 Enhanced Basic is one action with 7 stages (bounces/box/final)', swOk, stageSummary(swAct)),
     raw('Netherwing turn folds 4 Breath presses + Wings Sweep into 5 stages', nwOk, nwParents.map(stageSummary).join(' || ')),
     raw('Netherwing E2 (2 extra Ardent Will presses) yields 6 Breath stages + Wings', nw2Ok, nw2Stages.map(s => s.label).join(' | ')),

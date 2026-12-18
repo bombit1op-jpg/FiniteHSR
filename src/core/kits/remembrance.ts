@@ -2400,8 +2400,12 @@ export const cyreneKit: KitDef = {
           sim.log(`${a.name}: Energy set to max (${a.energy}/${a.maxEnergy}) by Ripples of Past Reverie`)
         }
       }
-      for (const a of sim.allies('ally')) {
-        if (a === u || a.kind !== 'char' || a.dead) continue
+      // Phainon's Ultimate transforms and departs every other teammate, so his activation must
+      // resolve LAST; otherwise earlier teammates would be skipped as Departed.
+      const ultAllies = sim.allies('ally')
+        .filter(a => a !== u && a.kind === 'char' && !a.dead)
+        .sort((a, b) => Number(a.kitId === 'phainon') - Number(b.kitId === 'phainon'))
+      for (const a of ultAllies) {
         if (sim.activateAllyUlt(a)) sim.log(`${a.name} activates Ultimate from Verse ◦ Vow ∞`)
       }
       // The queued extra turn is only needed when the inline Ode did not consume it.

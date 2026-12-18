@@ -4403,3 +4403,9 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Root cause: transformation set `departedFlag` only on other allies, never on the owner Phainon; `isFieldUnit()`/`livingEnemiesOf()` therefore kept him targetable for blast adjacency/AoE, and lock-on filtered only `kind === 'char'`, missing transformed Khaslana.
 - Fix: set Phainon `departedFlag = true` on transformation and restore on clearTerritory; `lockon` op may target transformed allies. Regression cases in `tests/regression/phainon.ts` verify blast/AoE leaves departed Phainon untouched and alive, and lethal transform restores him.
 - Checks: tsc clean, phainon 53/53, full `npm test` 4930 cases 0 unexpected 111 known.
+### Phainon/Khaslana log audit #2 — Merit transfer, Souldragon, Cyrene order, split Counter card
+- Cerydra Military Merit / other zero-mod statuses were skipped by `inheritPhainonBuffs`; now every Phainon non-debuff buff is copied to Khaslana with Infinity duration while mirrored stat mods are stripped (no double ATK), and Cerydra carrier identity follows transformed attacks. Merit/Peerage updates mirror to Khaslana.
+- Souldragon (and other summons) keep their own timeline turns during Khaslana's Territory instead of being skipped with their departed owner.
+- Cyrene Ultimate now activates teammates before Phainon so his transformation (which departs them) cannot cancel Cerydra/Dan Heng ults.
+- Soulscorch Edict cast and Counter are two records of the same ability: the cast card has 0 damage, forced enemy turns follow, then Counter is a separate `counterAttack` record with `counter` tag after the last enemy turn.
+- Checks: tsc clean; `npm test -- phainon` 57/57; `npm test -- composite-actions` 8/8; full `npm test` 4935 cases 0 unexpected 111 known; `npm run verify -- phainon` ALL SPECS PASSED; build passed.

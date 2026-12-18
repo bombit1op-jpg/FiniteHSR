@@ -209,8 +209,8 @@ export default (): Case[] => {
     coupScourgeAfter = Number(s.rt(p).scourge ?? 0)
   }
 
-  // A departed ally's summon (DHPT's Souldragon) is off the order during Khaslana.
-  let summonSkipped = false
+  // A departed ally's summon (DHPT's Souldragon) keeps its own timeline turns during Khaslana.
+  let summonActs = false
   {
     const s = prepareBattle({
       team: [
@@ -231,8 +231,9 @@ export default (): Case[] => {
     if (sd) {
       const mark = s.logger.events.length
       s.takeTurn(sd)
-      summonSkipped = (s.logger.events.slice(mark) as Array<{ type: string; targetId?: string }>)
-        .some(e => e.type === 'ACTION_SKIPPED' && e.targetId === sd.id)
+      const evs = s.logger.events.slice(mark) as Array<{ type: string; targetId?: string; sourceId?: string }>
+      summonActs = !evs.some(e => e.type === 'ACTION_SKIPPED' && e.targetId === sd.id)
+        && evs.some(e => e.type === 'ACTION_START' && e.sourceId === sd.id)
     }
   }
 
@@ -252,11 +253,12 @@ export default (): Case[] => {
       .filter(e => e.type === 'HIT_START' && e.source === p.name && e.payload?.label === 'Stride to Deliverance').length
   }
 
-  // Buff inheritance: Phainon's non-stat buffs move to Khaslana with Infinity duration;
-  // stat buffs already baked into the mirrored base/crit are not copied.
+  // Buff inheritance: every Phainon non-debuff status persists on Khaslana with Infinity
+  // duration; already-mirrored stat mods are stripped on the transfer, never doubled.
   let inheritedKeep = false
   let inheritedForever = false
   let bakedNotCopied = false
+  let markerInherited = false
   {
     const s = prepareBattle({
       team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }],
@@ -268,14 +270,88 @@ export default (): Case[] => {
     s.rt(p).coreflame = 12
     s.addBuff(p, { id: 'probe_keep', name: 'Probe Keep', mods: [{ stat: 'dmgAll', value: 0.1 }], turns: 2 })
     s.addBuff(p, { id: 'probe_atk', name: 'Probe ATK', mods: [{ stat: 'atkPct', value: 0.5 }], turns: 2 })
+    s.addBuff(p, { id: 'probe_marker', name: 'Probe Marker', mods: [], turns: 2, stacks: 3 } as never)
     s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
     const k = s.find(`kh_${p.id}`)!
     const keep = k.buffs.find(b => b.id === 'probe_keep')
     inheritedKeep = keep?.mods.some(m => m.stat === 'dmgAll' && m.value === 0.1) === true
     inheritedForever = keep?.turns === Infinity
-    bakedNotCopied = !k.buffs.some(b => b.id === 'probe_atk')
+    // The buff status is copied, but its mirrored atkPct mod is stripped to avoid double ATK.
+    const atkBuff = k.buffs.find(b => b.id === 'probe_atk')
+    bakedNotCopied = !!atkBuff && (atkBuff.mods?.length ?? 0) === 0
+    const marker = k.buffs.find(b => b.id === 'probe_marker')
+    markerInherited = !!marker && marker.stacks === 3 && marker.turns === Infinity
     for (let i = 0; i < 3; i++) s.endTick(k)
     inheritedKeep = inheritedKeep && k.buffs.some(b => b.id === 'probe_keep')
+    markerInherited = markerInherited && k.buffs.some(b => b.id === 'probe_marker')
+  }
+
+  // Cerydra's unique Military Merit reaches Khaslana, and Khaslana's attacks count as the
+  // Merit carrier's attacks (Cerydra talent additional DMG / Charge / marker refresh).
+  let cerydraMeritOnKhaslana = false
+  let cerydraAttackOnKhaslana = false
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'phainon', stats: { hp: 8000, atk: 2000, def: 800, spd: 100 } },
+        { kitId: 'cerydra', stats: { hp: 6000, atk: 1200, def: 800, spd: 110 } },
+      ],
+      enemy: { name: 'C70 Merit', count: 1, hp: 10_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 0 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const c = s.roster.find(u => u.kitId === 'cerydra')!
+    const ckit = s.kits.get('cerydra')!
+    const pkit = s.kits.get('phainon')!
+    s.currentActor = c
+    ckit.perform(s, c, { kind: 'skill', targetId: p.id }, s.rt(c))
+    s.rt(p).coreflame = 12
+    pkit.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const kh = s.find(`kh_${p.id}`)!
+    const meritOnKh = kh.buffs.find(b => b.id === 'cerydra_merit')
+    cerydraMeritOnKhaslana = !!meritOnKh && meritOnKh.turns === Infinity
+    const mark = s.logger.events.length
+    const chargeBefore = Number(s.rt(c).charge ?? 0)
+    const energyBefore = c.energy
+    s.rt(p).scourge = 0
+    s.rt(p).extraLeft = 8
+    pkit.onSummonTurn!(s, kh, p, s.rt(p))
+    const evs = s.logger.events.slice(mark) as Array<{ type: string; sourceId?: string; payload?: { label?: string } }>
+    const meritAfter = kh.buffs.find(b => b.id === 'cerydra_merit')
+    cerydraAttackOnKhaslana = evs.some(e => e.type === 'DAMAGE_DEALT' && e.sourceId === c.id && e.payload?.label === 'Ave Imperator')
+      && Number(s.rt(c).charge ?? 0) === chargeBefore + 1
+      && c.energy >= energyBefore + 5
+      && meritAfter?.stacks === chargeBefore + 1
+  }
+
+  // Cyrene Ultimate activates teammates before Phainon: his transformation must be last so
+  // Cerydra/Dan Heng are not skipped as Departed.
+  let cyreneOrderOk = false
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'phainon', stats: { hp: 8000, atk: 2000, def: 800, spd: 100 } },
+        { kitId: 'cyrene', stats: { hp: 7000, atk: 1000, def: 700, spd: 100 } },
+        { kitId: 'cerydra', stats: { hp: 6000, atk: 1000, def: 700, spd: 110 } },
+        { kitId: 'danhengperman', stats: { hp: 8000, atk: 1000, def: 1000, spd: 110 } },
+      ],
+      enemy: { name: 'C70 CyreneOrder', count: 1, hp: 20_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 0 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const cy = s.roster.find(u => u.kitId === 'cyrene')!
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    s.rt(cy).cyRec = 24
+    s.rt(p).coreflame = 12
+    s.logLines.length = 0
+    s.kits.get('cyrene')!.perform(s, cy, { kind: 'ult' }, s.rt(cy))
+    const order = s.logLines
+      .filter(l => l.includes('activates Ultimate from Verse'))
+      .map(l => l.replace(/^\[[^\]]*\]\s*/, '').split(' activates Ultimate')[0]!)
+    const phainonIdx = order.findIndex(n => n === 'Phainon')
+    cyreneOrderOk = order.length >= 3 && phainonIdx === order.length - 1
+      && order.includes('Cerydra') && order.includes('Dan Heng • Permansor Terrae')
   }
 
   // Khaslana's countdown: no normal turns, exactly 8 extra turns, final hit on the 8th.
@@ -500,11 +576,15 @@ export default (): Case[] => {
     t.eq('Coup copy spends the Scourge the original kept', coupScourgeAfter, 0),
     t.eq('Soulscorch Counter does not fire before all advanced enemies act', counterEarly, 0),
     t.eq('Soulscorch Counter fires when the last advanced enemy finishes', counterAfterLast, 1),
-    t.ok('A departed ally\'s summon is skipped during Khaslana', summonSkipped, String(summonSkipped)),
+    t.ok('A departed ally\'s summon (Souldragon) keeps acting during Khaslana', summonActs, String(summonActs)),
     t.eq('Transformation Ultimate does not also use a Phainon Basic ATK', ultBasicHits, 0),
     t.ok('Khaslana inherits Phainon\'s non-stat buffs', inheritedKeep, String(inheritedKeep)),
     t.ok('Inherited buffs do not expire by turns', inheritedForever, String(inheritedForever)),
-    t.ok('Already-mirrored stat buffs are not copied (no double ATK)', bakedNotCopied, String(bakedNotCopied)),
+    t.ok('Inherited status markers keep stacks/duration', markerInherited, String(markerInherited)),
+    t.ok('Already-mirrored stat mods are stripped from inherited buffs (no double ATK)', bakedNotCopied, String(bakedNotCopied)),
+    t.ok('Cerydra Military Merit transfers to Khaslana', cerydraMeritOnKhaslana, String(cerydraMeritOnKhaslana)),
+    t.ok('Khaslana attacks count as Cerydra Merit carrier attacks', cerydraAttackOnKhaslana, String(cerydraAttackOnKhaslana)),
+    t.ok('Cyrene Ultimate activates Phainon last (Cerydra/Dan Heng before transformation)', cyreneOrderOk, String(cyreneOrderOk)),
     t.ok('First Khaslana extra turn waits its randomized countdown initial AV (0–100% base AV)', clockInitialOk, String(clockInitialOk)),
     t.eq('Khaslana extra-turn SPD is 60% of base SPD', clockSpd, 60),
     t.eq('Khaslana gets exactly 8 extra turns', clockExtra, 8),
