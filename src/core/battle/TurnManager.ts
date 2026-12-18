@@ -103,8 +103,13 @@ export class TurnManager {
  *  Departed chars stay rooted (no turns, no buff/DoT ticks), are not valid enemy targets, and
  *  re-enter at their SPD position once the state ends. */
   departed(u: Unit): boolean {
-    // Summons/memosprites keep their own timeline turns even when their owner is Departed
-    // (e.g. DHPT's Souldragon continues acting while Phainon is Khaslana).
+    // Summons/memosprites follow their departed owner and leave the field, except Souldragon,
+    // which is bound to DHPT's Bondmate and opts in via `actsWhileOwnerDeparted`.
+    if (u.side === 'ally' && u.kind === 'summon') {
+      const ownerId = this.s.rt(u).ownerId
+      const owner = ownerId ? this.s.find(String(ownerId)) : undefined
+      if (owner && owner.kind === 'char' && this.departed(owner) && u.actsWhileOwnerDeparted !== true) return true
+    }
     if (u.side !== 'ally' || u.kind !== 'char') return false
     if (u.departedFlag) return true
     return this.s.roster.some(v => v !== u && !v.dead && v.side === 'ally' && v.kind === 'transformed')

@@ -237,6 +237,37 @@ export default (): Case[] => {
     }
   }
 
+  // A normal teammate memosprite (Trailblazer Remembrance's Mem) leaves the field while its
+  // owner is Departed during Khaslana — unlike Souldragon, which follows the Bondmate.
+  let memLeftField = false, memSkippedTurn = false
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } },
+        { kitId: 'trailblazer_remembrance', stats: { hp: 7000, atk: 1000, def: 700, spd: 100 } },
+      ],
+      enemy: { name: 'C70 Mem', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 0 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const tb = s.roster.find(u => u.kitId === 'trailblazer_remembrance')!
+    s.currentActor = tb
+    s.kits.get('trailblazer_remembrance')!.perform(s, tb, { kind: 'skill' }, s.rt(tb))
+    const mem = s.roster.find(u => u.name === 'Mem')
+    s.rt(p).coreflame = 12
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const enemy = s.roster.find(u => u.side === 'enemy')!
+    if (mem) {
+      memLeftField = mem.departedFlag === true && !s.livingEnemiesOf(enemy).includes(mem)
+      const mark = s.logger.events.length
+      s.takeTurn(mem)
+      const evs = s.logger.events.slice(mark) as Array<{ type: string; targetId?: string; sourceId?: string }>
+      memSkippedTurn = evs.some(e => e.type === 'ACTION_SKIPPED' && e.targetId === mem.id)
+        && !evs.some(e => e.type === 'ACTION_START' && e.sourceId === mem.id)
+    }
+  }
+
   // Transformation Ultimate must not also resolve a normal Phainon Basic/Skill.
   let ultBasicHits = -1
   {
@@ -577,6 +608,8 @@ export default (): Case[] => {
     t.eq('Soulscorch Counter does not fire before all advanced enemies act', counterEarly, 0),
     t.eq('Soulscorch Counter fires when the last advanced enemy finishes', counterAfterLast, 1),
     t.ok('A departed ally\'s summon (Souldragon) keeps acting during Khaslana', summonActs, String(summonActs)),
+    t.ok('Mem leaves the field when its owner departs during Khaslana', memLeftField, String(memLeftField)),
+    t.ok('Mem cannot take a turn while its owner is Departed', memSkippedTurn, String(memSkippedTurn)),
     t.eq('Transformation Ultimate does not also use a Phainon Basic ATK', ultBasicHits, 0),
     t.ok('Khaslana inherits Phainon\'s non-stat buffs', inheritedKeep, String(inheritedKeep)),
     t.ok('Inherited buffs do not expire by turns', inheritedForever, String(inheritedForever)),

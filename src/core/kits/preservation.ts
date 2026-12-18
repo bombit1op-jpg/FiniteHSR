@@ -589,6 +589,8 @@ function summonDragon(sim: SimApi, u: Unit): Unit | undefined {
   const d: Unit = {
     id: `sd_${u.id}`, name: 'Souldragon', side: 'ally', kind: 'summon', elem: 'Imaginary',
     sharesOwnerBuffs: true,
+    // Bound to the Skill's Bondmate: keeps its own timeline turns even when Dan Heng is Departed.
+    actsWhileOwnerDeparted: true,
     // canon Talent #5: Souldragon has an initial SPD of 165 → its own AV timeline. Summon.md:
     // "they use the current stats of their characters" — DH's base + DH's buffs (merged per
     // hit), no HP of its own.

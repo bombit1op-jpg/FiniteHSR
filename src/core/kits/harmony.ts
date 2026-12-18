@@ -164,6 +164,7 @@ function simRt(sim: SimApi, u: Unit) { return sim.rt(u) }
 export { bronyaKit as kit }
 
 // ===== sparkle  (was sparkle.ts) =====
+const SPARKLE_FIGMENT = 'sparkle_figment'
 export const sparkleKit: KitDef = {
   id: 'sparkle',
   name: 'Sparkle',
@@ -213,8 +214,8 @@ export const sparkleKit: KitDef = {
           sim.addBuff(a, { id: 'cipher_atk', name: 'The Hero with a Thousand Faces', mods: [{ stat: 'atkPct', value: 0.40 }], turns: cipherTurns })
         sim.addBuff(a, { id: 'sparkle_cipher', name: 'Cipher', mods: [], turns: cipherTurns })
       }
-      // existing Figment debuffs now carry the Cipher-amplified value
-      refreshFigment(sim, u, lv, eid)
+      // existing Figment debuffs now carry the Cipher-amplified value (without refreshing duration)
+      syncFigmentToEnemies(sim, u, lv, eid)
       // E6: ally holding Skill CD boost spreads it to Cipher teammates
       if (eid >= 6) {
         const holder = sim.allies(u.side).find(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'dreamdiver'))
@@ -279,6 +280,14 @@ export const sparkleKit: KitDef = {
     sim.gainSp(take)
     sim.log(`Sparkle Mask: +${take} SP (${ctx.mask} left)`)
   },
+  onWaveStart(sim, u, ctx) {
+    // Figment is Sparkle's own persistent aura: surviving stacks apply to every enemy in a new wave.
+    const st = sparkleFigmentState(u)
+    if (st.stacks <= 0 || st.turns <= 0) return
+    const lv = levelsOf(ctx)
+    const eid = (ctx.eidolon as number) ?? 0
+    for (const e of sim.allies('enemy')) syncFigmentDebuff(sim, u, e, lv, eid, st.stacks, st.turns)
+  },
   onStart(sim, u, ctx) {
     // Talent Red Herring: max SP +2 (#3[i]=2); E4: +1 more (on-field only)
     if (sim.maxSp >= 5) {
@@ -298,37 +307,65 @@ export const sparkleKit: KitDef = {
     sim.log('Red Herring: max Skill Points raised')
   },
 
-  onUnitDeath(sim, _u, ctx) {
+  onUnitDeath(sim, u, ctx) {
     const bonus = (ctx.sparkleSp as number) ?? 0
-    if (bonus <= 0) return
-    ctx.sparkleSp = 0
-    if (sim.maxSp >= 5 + bonus) sim.maxSp -= bonus
-    sim.log(`Red Herring: max Skill Points -${bonus} (Sparkle down)`)
+    if (bonus > 0) {
+      ctx.sparkleSp = 0
+      if (sim.maxSp >= 5 + bonus) sim.maxSp -= bonus
+      sim.log(`Red Herring: max Skill Points -${bonus} (Sparkle down)`)
+    }
+    // Sparkle's Figment aura ends when she is downed; Departed Sparkle keeps it (no turns => no decay).
+    for (const e of sim.allies('enemy')) {
+      sim.removeBuff(e, 'figment')
+      sim.removeBuff(e, 'sparkle_e2')
+    }
+    sim.removeBuff(u, SPARKLE_FIGMENT)
   },
 }
 
-/** 1130604 Talent Figment: one enemy debuff (vulnAll) shared by all enemies; per-stack value is
- *  #2, plus the Ult #3 f2% while a Cipher ally is present. E2 adds a per-stack DEF reduction.
- *  `stacks` is capped at #4 (3). Duration #1 = 2 turns (refreshed on each application). */
-function applyFigmentDebuff(sim: SimApi, sparkle: Unit, enemy: Unit, lv: AbilityLevels, eid: number, stacks: number): void {
-  const cipherBonus = sim.allies('ally').some(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'sparkle_cipher'))
+/** Sparkle's own Figment stack marker: stacks 1..3, 2 turns counted on Sparkle's turns. */
+function sparkleFigmentState(u: Unit): { stacks: number; turns: number } {
+  const b = u.buffs.find(x => x.id === SPARKLE_FIGMENT)
+  return { stacks: b ? (b.stacks ?? 1) : 0, turns: b?.turns ?? 0 }
+}
+
+function sparkleCipherBonus(sim: SimApi, lv: AbilityLevels): number {
+  return sim.allies('ally').some(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'sparkle_cipher'))
     ? mult('sparkle', 'ult', lv.ult) : 0
-  const per = mult('sparkle', 'talent', lv.talent) + cipherBonus
-  sim.removeBuff(enemy, 'figment')
-  sim.addBuff(enemy, { id: 'figment', name: 'Figment DMG Taken+', mods: [{ stat: 'vulnAll', value: per }], turns: 2, stacks, maxStacks: 3, debuff: true })
-  if (eid >= 2) {
+}
+
+/** 1130604 Talent Figment: all enemies take +per-stack DMG (vulnAll); E2 adds -10% DEF per stack.
+ *  `tickOnSource` ties the target debuff clock to Sparkle's own turns so off-field/departed Sparkle
+ *  keeps the aura alive and enemy turns cannot erode it. */
+function syncFigmentDebuff(sim: SimApi, sparkle: Unit, enemy: Unit, lv: AbilityLevels, eid: number, stacks: number, turns: number): void {
+  if (enemy.dead) return
+  if (stacks <= 0 || turns <= 0) {
+    sim.removeBuff(enemy, 'figment')
     sim.removeBuff(enemy, 'sparkle_e2')
-    sim.addBuff(enemy, { id: 'sparkle_e2', name: 'Purely Fictitious DEF↓', mods: [{ stat: 'defRed', value: 0.10 }], turns: 2, stacks, maxStacks: 3, debuff: true })
+    return
+  }
+  const per = mult('sparkle', 'talent', lv.talent) + sparkleCipherBonus(sim, lv)
+  sim.removeBuff(enemy, 'figment')
+  sim.addBuff(enemy, {
+    id: 'figment', name: 'Figment DMG Taken+',
+    mods: [{ stat: 'vulnAll', value: per }],
+    turns, stacks, maxStacks: 3, debuff: true,
+    sourceId: sparkle.id, tickOnSource: true,
+  })
+  sim.removeBuff(enemy, 'sparkle_e2')
+  if (eid >= 2) {
+    sim.addBuff(enemy, {
+      id: 'sparkle_e2', name: 'Purely Fictitious DEF↓',
+      mods: [{ stat: 'defRed', value: 0.10 }],
+      turns, stacks, maxStacks: 3, debuff: true,
+      sourceId: sparkle.id, tickOnSource: true,
+    })
   }
 }
 
-/** Re-value the existing Figment debuffs (e.g. after Cipher is granted/refreshed). */
-function refreshFigment(sim: SimApi, sparkle: Unit, lv: AbilityLevels, eid: number): void {
-  for (const e of sim.allies('enemy')) {
-    if (e.dead) continue
-    const cur = e.buffs.find(b => b.id === 'figment')?.stacks ?? 0
-    if (cur > 0) applyFigmentDebuff(sim, sparkle, e, lv, eid, cur)
-  }
+function syncFigmentToEnemies(sim: SimApi, sparkle: Unit, lv: AbilityLevels, eid: number): void {
+  const st = sparkleFigmentState(sparkle)
+  for (const e of sim.allies('enemy')) syncFigmentDebuff(sim, sparkle, e, lv, eid, st.stacks, st.turns)
 }
 
 /** Talent Red Herring hook — called by Simulator.spendSp. Each SP spend grants a Figment stack,
@@ -348,12 +385,9 @@ export function redHerringOnSpSpend(sim: SimApi, n = 1): void {
   if (sim.allies('ally').some(a => a.kind === 'char' && !a.dead && sim.hasBuff(a, 'dreamdiver')))
     sim.gainEnergy(sparkle, 1)
   for (let i = 0; i < n; i++) {
-    for (const e of sim.allies('enemy')) {
-      if (e.dead) continue
-      const cur = e.buffs.find(b => b.id === 'figment')?.stacks ?? 0
-      applyFigmentDebuff(sim, sparkle, e, lv, eid, Math.min(3, cur + 1))
-    }
+    sim.addBuff(sparkle, { id: SPARKLE_FIGMENT, name: 'Figment', mods: [], turns: 2, maxStacks: 3 })
   }
+  syncFigmentToEnemies(sim, sparkle, lv, eid)
 }
 
 

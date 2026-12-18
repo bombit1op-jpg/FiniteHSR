@@ -1719,6 +1719,15 @@ export const phainonKit: KitDef = {
         if (a.kind !== 'char' || a.id === u.id || a.dead || a.departedFlag) continue
         a.departedFlag = true
         rt.departedAllies.push(a.id)
+        // Memosprites/summons of departed teammates leave the field too; Souldragon follows
+        // the Bondmate and opts into acting while Dan Heng is Departed.
+        for (const sm of sim.allies('ally')) {
+          if (sm.kind !== 'summon' || sm.dead || sm.departedFlag) continue
+          if (String(sim.rt(sm).ownerId ?? '') !== a.id) continue
+          if (sm.actsWhileOwnerDeparted === true) continue
+          sm.departedFlag = true
+          rt.departedAllies.push(sm.id)
+        }
       }
       sim.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { state: 'Khaslana', active: true } })
       // 140805: Khaslana is immune to Crowd Control debuffs.
