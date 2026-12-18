@@ -5,7 +5,7 @@
  * once per turn, Pyric Corpus on teammate targeting, ally departure/return, and
  * Khaslana killing-blow survival + reduced final hit.
  */
-import { prepareBattle } from '../../src/core/battle'
+import { levelCaps, prepareBattle, resolveLevels } from '../../src/core/battle'
 import { t, case_, type Case } from '../suites'
 
 const transform = (eidolon: number, kills = 0) => {
@@ -251,7 +251,7 @@ export default (): Case[] => {
   }
 
   // Khaslana's countdown: no normal turns, exactly 8 extra turns, final hit on the 8th.
-  let clockSpd = 0, clockExtra = 0, clockNormal = 0, clockFinal = 0, clockImmediate = false
+  let clockSpd = 0, clockExtra = 0, clockNormal = 0, clockFinal = 0, clockInitialOk = false
   {
     const run = prepareBattle({
       team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 500, def: 800, spd: 100 }, eidolon: 0 }],
@@ -264,6 +264,8 @@ export default (): Case[] => {
     run.kits.get('phainon')!.perform(run, runPh, { kind: 'ult' }, run.rt(runPh))
     const runKh = run.find(`kh_${runPh.id}`)!
     const extraSpd = runKh.base.spd
+    const initialAv = runKh.av
+    const countdownBaseAv = run.baseAv(runKh)
     run.loop()
     const all = run.logger.events as Array<{ type: string; sourceId?: string; raw?: string; payload?: Record<string, unknown> }>
     const endIdx = all.findIndex(e => (e.raw ?? '').includes('Khaslana transformation ends'))
@@ -275,11 +277,168 @@ export default (): Case[] => {
       ((typeof all)[number] & { time?: number }) | undefined
     const firstExtra = all.find(e => e.type === 'EXTRA_TURN' && e.sourceId === runKh.id) as
       ((typeof all)[number] & { time?: number }) | undefined
-    clockImmediate = !!trEv && !!firstExtra && Math.abs((firstExtra.time ?? 0) - (trEv.time ?? 0)) < 1e-6
+    clockInitialOk = !!trEv && !!firstExtra && initialAv > 0 && initialAv <= countdownBaseAv
+      && Math.abs((firstExtra.time ?? 0) - (trEv.time ?? 0) - initialAv) < 1e-6
     clockSpd = extraSpd
     clockExtra = extraTurns
     clockNormal = normalTurns
     clockFinal = finalHits
+  }
+
+  // Toughness per raw: Bloodthorn 30/20, Verdict 3.33/20, Soulscorch Counter 5/10, Final hit 20.
+  let bloodthornToughOk = false
+  {
+    const b = transform(0)
+    b.sim.rt(b.ph).scourge = 0
+    b.sim.rt(b.ph).extraLeft = 8
+    const mark = b.sim.logger.events.length
+    b.kit.onSummonTurn!(b.sim, b.kh, b.ph, b.sim.rt(b.ph))
+    const hits = (b.sim.logger.events.slice(mark) as Array<{ type: string; source?: string; payload?: { label?: string; toughDmg?: number } }>)
+      .filter(e => e.type === 'HIT_START' && e.source === 'Khaslana' && (e.payload?.label ?? '').startsWith('Bloodthorn Ferry'))
+    const main = hits.filter(e => e.payload?.label === 'Bloodthorn Ferry (main)').map(e => e.payload?.toughDmg)
+    const adj = hits.filter(e => e.payload?.label === 'Bloodthorn Ferry (adj)').map(e => e.payload?.toughDmg)
+    bloodthornToughOk = main.length >= 1 && main.every(v => v === 30) && adj.length > 0 && adj.every(v => v === 20)
+  }
+  let verdictToughOk = false
+  {
+    const v = transform(0)
+    v.sim.rt(v.ph).scourge = 4
+    v.sim.rt(v.ph).extraLeft = 8
+    const mark = v.sim.logger.events.length
+    v.kit.onSummonTurn!(v.sim, v.kh, v.ph, v.sim.rt(v.ph))
+    const hits = (v.sim.logger.events.slice(mark) as Array<{ type: string; source?: string; payload?: { label?: string; toughDmg?: number } }>)
+      .filter(e => e.type === 'HIT_START' && e.source === 'Khaslana' && (e.payload?.label ?? '').startsWith('Stardeath Verdict'))
+    const random = hits.filter(e => e.payload?.label === 'Stardeath Verdict (hits)').map(e => e.payload?.toughDmg)
+    const aoe = hits.filter(e => e.payload?.label === 'Stardeath Verdict (AoE)').map(e => e.payload?.toughDmg)
+    verdictToughOk = random.length === 16 && random.every(v => v === 3.33) && aoe.length > 0 && aoe.every(v => v === 20)
+  }
+  let counterTagsOk = false
+  {
+    const c = transform(0)
+    c.sim.rt(c.ph).scourge = 0
+    c.sim.rt(c.ph).extraLeft = 7
+    const mark = c.sim.logger.events.length
+    c.kit.onSummonTurn!(c.sim, c.kh, c.ph, c.sim.rt(c.ph))
+    const evs = c.sim.logger.events.slice(mark) as Array<{ type: string; source?: string; attackType?: string; payload?: { label?: string; tags?: string[]; toughDmg?: number } }>
+    const dmg = evs.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label?.startsWith('Soulscorch Counter') === true)
+    const hits = evs.filter(e => e.type === 'HIT_START' && e.source === 'Khaslana' && e.payload?.label?.startsWith('Soulscorch Counter') === true)
+    const aoeHits = hits.filter(e => e.payload?.label === 'Soulscorch Counter (AoE)')
+    const randHits = hits.filter(e => e.payload?.label === 'Soulscorch Counter')
+    counterTagsOk = dmg.length > 0 && dmg.every(e => e.attackType === 'skill' && e.payload?.tags?.includes('fua') === true)
+      && aoeHits.length > 0 && aoeHits.every(e => e.payload?.toughDmg === 5)
+      && randHits.length > 0 && randHits.every(e => e.payload?.toughDmg === 10)
+  }
+  let finalToughOk = false
+  {
+    const f = transform(0)
+    f.sim.rt(f.ph).extraLeft = 1
+    const mark = f.sim.logger.events.length
+    f.kit.onSummonTurn!(f.sim, f.kh, f.ph, f.sim.rt(f.ph))
+    const hits = (f.sim.logger.events.slice(mark) as Array<{ type: string; source?: string; payload?: { label?: string; toughDmg?: number } }>)
+      .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Final: Let There Be Light')
+    finalToughOk = hits.length > 0 && hits.every(e => e.payload?.toughDmg === 20)
+  }
+
+  // Edict Scourge gain is capped at 7 even with 8 enemies.
+  let scourgeCap = -1
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 }, eidolon: 0 }],
+      enemy: { name: 'C70 Swarm', count: 8, hp: 50_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 0 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const kit = s.kits.get('phainon')!
+    s.rt(p).coreflame = 12
+    kit.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const kh = s.find(`kh_${p.id}`)!
+    s.rt(p).scourge = 0
+    s.rt(p).extraLeft = 7 // decrements to 6 (even non-final) -> Soulscorch Edict
+    kit.onSummonTurn!(s, kh, p, s.rt(p))
+    scourgeCap = Number(s.rt(p).scourge)
+  }
+
+  // 140805: transforming during an ally's active turn extends that ally's buffs +1 turn and ends their turn.
+  let allyTurnBuffOk = false, allyTurnEndOk = false
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }, { kitId: 'natasha', stats: { hp: 8000 } }],
+      enemy: { name: 'C70 AllyTurn', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 0 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const n = s.roster.find(u => u.kitId === 'natasha')!
+    s.addBuff(n, { id: 'probe_ally_buff', name: 'Probe Ally Buff', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 2 })
+    s.rt(p).coreflame = 12
+    s.activeTurnActor = n
+    s.currentActor = n
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    allyTurnBuffOk = n.buffs.find(b => b.id === 'probe_ally_buff')?.turns === 3
+    allyTurnEndOk = (s.rt(n) as { endTurnRequested?: boolean }).endTurnRequested === true
+    s.activeTurnActor = undefined
+    s.currentActor = undefined
+  }
+
+  // Wave transition: Territory re-applies Physical Weakness to new enemies, and Khaslana's
+  // countdown AV is not reset.
+  let newWaveWeaknessOk = false, countdownAvSurvivesWave = false
+  {
+    const waveEnemy = (name: string) => ({
+      name, count: 1, hp: 1_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Fire'] as never, atk: 0,
+    })
+    const s = prepareBattle({
+      team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }],
+      enemy: waveEnemy('C70 Wave 1'),
+      enemyWaves: [[waveEnemy('C70 Wave 1')], [waveEnemy('C70 Wave 2')]],
+      cycles: 3, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    s.rt(p).coreflame = 12
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const kh = s.find(`kh_${p.id}`)!
+    const avBefore = kh.av
+    ;(s as unknown as { engine: { advanceWave(): void } }).engine.advanceWave()
+    const wave2 = s.currentWaveEnemies()
+    newWaveWeaknessOk = wave2.length > 0 && wave2.every(e => e.weaknesses.includes('Physical'))
+    countdownAvSurvivesWave = kh.av === avBefore
+  }
+
+  // Action advance aimed at Phainon while transformed advances Khaslana's countdown.
+  let advanceCountdownOk = false
+  {
+    const a = transform(0)
+    const before = a.kh.av
+    a.sim.advance(a.ph, 0.5)
+    advanceCountdownOk = a.kh.av < before
+  }
+
+  // E3/E5 caps per description: basic Lv10, skill/ult/talent Lv15.
+  const caps = levelCaps('phainon')
+  const lvE5 = resolveLevels({
+    kitId: 'phainon', eidolon: 5,
+    levels: { basic: 9, skill: 14, ult: 13, talent: 14 },
+  })
+  const levelCapsOk = caps.basic === 10 && caps.skill === 15 && caps.ult === 15 && caps.talent === 15
+    && lvE5.basic === 10 && lvE5.skill === 15 && lvE5.ult === 15 && lvE5.talent === 15
+
+  // Technique: 2 TP cost, +3 max Technique Points while Phainon is on the team, and instant
+  // defeat of a single-wave all-normal encounter without entering combat.
+  let techPointsOk = false, techInstantKillOk = false
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'phainon' }, { kitId: 'natasha' }],
+      enemy: { name: 'C70 Mob', count: 2, hp: 5000, spd: 90, level: 80, toughness: 30, weaknesses: ['Physical'], atk: 10, rank: 'mob' },
+      techniques: ['phainon'], cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    techPointsOk = s.preCombat.maxPoints === 8 && s.preCombat.pointsSpent === 2 && s.preCombat.pointsRemaining === 6
+    s.loop()
+    const phHits = s.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.source === 'Phainon').length
+    techInstantKillOk = s.endReason === 'win' && phHits === 0
+      && s.logLines.some(l => l.includes('instantly defeated without entering combat'))
   }
 
   return [
@@ -316,10 +475,23 @@ export default (): Case[] => {
     t.ok('Khaslana inherits Phainon\'s non-stat buffs', inheritedKeep, String(inheritedKeep)),
     t.ok('Inherited buffs do not expire by turns', inheritedForever, String(inheritedForever)),
     t.ok('Already-mirrored stat buffs are not copied (no double ATK)', bakedNotCopied, String(bakedNotCopied)),
-    t.ok('First Khaslana extra turn is at the transformation AV', clockImmediate, String(clockImmediate)),
+    t.ok('First Khaslana extra turn waits its randomized countdown initial AV (0–100% base AV)', clockInitialOk, String(clockInitialOk)),
     t.eq('Khaslana extra-turn SPD is 60% of base SPD', clockSpd, 60),
     t.eq('Khaslana gets exactly 8 extra turns', clockExtra, 8),
     t.eq('Khaslana never takes a normal ACTION_START turn', clockNormal, 0),
     t.eq('The 8th extra turn is the Final hit', clockFinal, 1),
+    t.ok('Bloodthorn toughness is 30 main / 20 adjacent', bloodthornToughOk, String(bloodthornToughOk)),
+    t.ok('Verdict toughness is 3.33 per random instance / 20 AoE', verdictToughOk, String(verdictToughOk)),
+    t.ok('Soulscorch Counter is Skill + FUA tagged with 5 AoE / 10 random toughness', counterTagsOk, String(counterTagsOk)),
+    t.ok('Final hit toughness is 20', finalToughOk, String(finalToughOk)),
+    t.eq('Soulscorch Edict Scourge gain is capped at 7', scourgeCap, 7),
+    t.ok('Transforming during an ally turn extends that ally finite buffs by 1 turn', allyTurnBuffOk, String(allyTurnBuffOk)),
+    t.ok('Transforming during an ally turn requests ending that ally turn', allyTurnEndOk, String(allyTurnEndOk)),
+    t.ok('Ruinous Irontomb re-applies Physical Weakness on wave 2', newWaveWeaknessOk, String(newWaveWeaknessOk)),
+    t.ok('Khaslana countdown AV is not reset at wave start', countdownAvSurvivesWave, String(countdownAvSurvivesWave)),
+    t.ok('Action advance on transformed Phainon advances Khaslana countdown', advanceCountdownOk, String(advanceCountdownOk)),
+    t.ok('E3/E5 caps: basic 10, skill/ult/talent 15', levelCapsOk, JSON.stringify({ caps, lvE5 })),
+    t.ok('Beginning of the End costs 2 TP with +3 max Technique Points while Phainon is in the team', techPointsOk, String(techPointsOk)),
+    t.ok('Phainon Technique instantly defeats single-wave normal enemies without combat', techInstantKillOk, String(techInstantKillOk)),
   ]
 }

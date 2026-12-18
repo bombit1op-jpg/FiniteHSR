@@ -127,24 +127,30 @@ export class TurnManager {
 
   takeTurn(u: Unit): void {
     if (u.dead) return
-    if (this.departed(u)) {
-      if (this.departedUlt(u)) { this.castUlt(this.s.kits.get(u.kitId!)!, u, this.s.rt(u), true); return }
-      this.s.log(`.. ${u.name} departs — cannot act`)
-      this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'departed', action: 'turn' } })
-      if (u.av <= 0) u.av = this.s.baseAv(u)
-      return
-    }
+    const prevActive = this.s.activeTurnActor
+    this.s.activeTurnActor = u
+    try {
+      if (this.departed(u)) {
+        if (this.departedUlt(u)) { this.castUlt(this.s.kits.get(u.kitId!)!, u, this.s.rt(u), true); return }
+        this.s.log(`.. ${u.name} departs — cannot act`)
+        this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'departed', action: 'turn' } })
+        if (u.av <= 0) u.av = this.s.baseAv(u)
+        return
+      }
 const p = this.turnPrologue(u)
-    // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
-    // turn's action). Unset for units that never acted (departed/frozen skips).
-    u.lastActAv = this.s.totalAv
-    if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
-    if (p === 'frozen') return
-    this.dispatchTurn(u)
-    this.s.drainExtraTurns()
-    this.drainEnemyExtraTurns()
-    this.drainAhaExtras()
-    this.endTick(u)
+      // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
+      // turn's action). Unset for units that never acted (departed/frozen skips).
+      u.lastActAv = this.s.totalAv
+      if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
+      if (p === 'frozen') return
+      this.dispatchTurn(u)
+      this.s.drainExtraTurns()
+      this.drainEnemyExtraTurns()
+      this.drainAhaExtras()
+      this.endTick(u)
+    } finally {
+      this.s.activeTurnActor = prevActive
+    }
   }
 
   /** shared pre-turn resolution: DoTs, Freeze skip, enemy break recovery */
@@ -252,26 +258,32 @@ const p = this.turnPrologue(u)
   }
   async takeTurnI(u: Unit): Promise<void> {
     if (u.dead) return
-    if (this.departed(u)) {
-      if (this.departedUlt(u)) { this.castUlt(this.s.kits.get(u.kitId!)!, u, this.s.rt(u), true); return }
-      this.s.log(`.. ${u.name} departs — cannot act in Khaslana's territory`)
-      this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'departed', action: 'turn' } })
-      if (u.av <= 0) u.av = this.s.baseAv(u)
-      return
-    }
+    const prevActive = this.s.activeTurnActor
+    this.s.activeTurnActor = u
+    try {
+      if (this.departed(u)) {
+        if (this.departedUlt(u)) { this.castUlt(this.s.kits.get(u.kitId!)!, u, this.s.rt(u), true); return }
+        this.s.log(`.. ${u.name} departs — cannot act in Khaslana's territory`)
+        this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'departed', action: 'turn' } })
+        if (u.av <= 0) u.av = this.s.baseAv(u)
+        return
+      }
 const p = this.turnPrologue(u)
-    // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
-    // turn's action). Unset for units that never acted (departed/frozen skips).
-    u.lastActAv = this.s.totalAv
-    if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
-    if (p === 'frozen') return
-    // nested immediateTurn (Bronya skill) resolves via auto AI — sync kits can't await prompts
-    if (u.kind === 'char') await this.charTurnI(u)
-    else this.dispatchTurn(u)
-    this.s.drainExtraTurns()
-    this.drainEnemyExtraTurns()
-    this.drainAhaExtras()
-    this.endTick(u)
+      // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
+      // turn's action). Unset for units that never acted (departed/frozen skips).
+      u.lastActAv = this.s.totalAv
+      if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
+      if (p === 'frozen') return
+      // nested immediateTurn (Bronya skill) resolves via auto AI — sync kits can't await prompts
+      if (u.kind === 'char') await this.charTurnI(u)
+      else this.dispatchTurn(u)
+      this.s.drainExtraTurns()
+      this.drainEnemyExtraTurns()
+      this.drainAhaExtras()
+      this.endTick(u)
+    } finally {
+      this.s.activeTurnActor = prevActive
+    }
   }
 
   private async charTurnI(u: Unit): Promise<void> {
@@ -280,12 +292,27 @@ const p = this.turnPrologue(u)
     const seq = await this.s.io!.planTurn(u, this.s.view(u.id))
     for (const c of seq) {
       if (u.dead) break
-      if (c.kind === 'ult') { this.castUlt(kit, u, ctx, false); this.drainAhaExtras(); continue }
+      if (c.kind === 'ult') {
+        this.castUlt(kit, u, ctx, false)
+        this.drainAhaExtras()
+        if (this.consumeEndTurnRequest(u)) break
+        continue
+      }
       this.s.lastAbilityTarget = undefined
       this.s.performAbility(kit, u, c, ctx)
       if (c.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
+      if (this.consumeEndTurnRequest(u)) break
     }
     ctx.inExtraTurn = false
+  }
+
+  /** Phainon's Fate: Divine Vessel ends the active ally's turn early after the transformation. */
+  private consumeEndTurnRequest(u: Unit): boolean {
+    const ctx = this.s.rt(u) as { endTurnRequested?: boolean }
+    if (ctx.endTurnRequested !== true) return false
+    delete ctx.endTurnRequested
+    this.s.log(`${u.name}'s current turn ends (Phainon transformed into Khaslana)`)
+    return true
   }
 
   endTick(u: Unit): void {
@@ -511,6 +538,11 @@ const p = this.turnPrologue(u)
       this.castUlt(kit, u, ctx, false)
       this.s.logger.turnEnd(u.name, 'ultimate', u.id)
       this.drainAhaExtras()
+      if (this.consumeEndTurnRequest(u)) {
+        ctx.inExtraTurn = false
+        ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+        return
+      }
       // A transformation Ultimate (Ruinous Irontomb) removes the caster from the order:
       // he must not resolve a normal Phainon Basic/Skill after becoming Khaslana.
       if (this.departed(u)) {
@@ -554,6 +586,11 @@ const p = this.turnPrologue(u)
         this.s.performAbility(kit, u, normalAction, ctx)
         if (normalAction.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
         this.s.logger.turnEnd(u.name, normalAction.kind, u.id)
+        if (this.consumeEndTurnRequest(u)) {
+          ctx.inExtraTurn = false
+          ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+          return
+        }
       } else {
         const label = action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : action.kind === 'assist' ? 'ASSIST' : 'BASIC'
         this.s.logger.turnStart(u.name, action.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp(), ...(action.abilityName ? { abilityName: action.abilityName } : {}), ...(action.abilityId ? { abilityId: action.abilityId } : {}) }, u.id)
@@ -561,6 +598,11 @@ const p = this.turnPrologue(u)
         this.s.performAbility(kit, u, action, ctx)
         if (action.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
         this.s.logger.turnEnd(u.name, action.kind, u.id)
+        if (this.consumeEndTurnRequest(u)) {
+          ctx.inExtraTurn = false
+          ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+          return
+        }
       }
     }
     ctx.inExtraTurn = false
@@ -574,7 +616,11 @@ const p = this.turnPrologue(u)
     const overflowBefore = this.s.energyOverflow(u)
     const seqBefore = (ctx.ultCastSeq as number) ?? 0
     const prevActor = this.s.currentActor
+    const prevDuringActor = this.s.ultDuringActor
     this.s.currentActor = u
+    this.s.ultDuringActor = this.s.activeTurnActor && this.s.activeTurnActor.id !== u.id
+      ? this.s.activeTurnActor
+      : undefined
     this.s.lastUltOutOfTurn = outOfTurn
     this.s.lastAbilityTarget = undefined
 
@@ -644,6 +690,7 @@ const p = this.turnPrologue(u)
       }
     } finally {
       this.s.currentActor = prevActor
+      this.s.ultDuringActor = prevDuringActor
       // Out-of-turn Ultimates have no enclosing takeTurn to drain the queue: resolve the
       // fixed-Punchline extra Aha Instant immediately, after the Ultimate's own action closes.
       if (outOfTurn) this.drainAhaExtras()

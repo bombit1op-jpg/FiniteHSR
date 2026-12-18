@@ -208,6 +208,8 @@ export const LEVEL_CAPS: Record<string, Partial<AbilityLevels>> = {
   the_herta: { basic: 10, skill: 15, ult: 15, talent: 15 },
   tribbie: { basic: 10, skill: 15, ult: 15, talent: 15 },
   mydei: { basic: 10, skill: 15, ult: 15, talent: 15 },
+  // canon: data-1408xx - basic L10, skill/ult/talent L15 (E3/E5 text).
+  phainon: { basic: 10, skill: 15, ult: 15, talent: 15 },
 }
 
 /** per-kit ability level ceilings (pre-eidolon input caps) — the UI reads these instead of

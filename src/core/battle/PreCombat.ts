@@ -15,11 +15,13 @@
  *                      different character (the last surviving activation's character is the
  *                      active one at battle entry)
  *
- *  Deliberate simplification (ponytail): Technique Point costs and the shared TP budget are NOT
- *  modeled — no kit defines a cost today. Upgrade path: optional `cost` on TechniqueDef plus a
- *  budget check here once raw data provides costs. */
+ *  Technique Points: each activation spends its TechniqueDef cost (default 1) from the shared
+ *  budget (base 5 + on-field `maxPointsBonus`, e.g. Phainon +3). Activations that exceed the
+ *  remaining budget are cancelled as `technique-points`. */
 
-export type CancelReason = 'repeat-cap' | 'attack-conflict' | 'zone-replaced' | 'switch-cancelled'
+export type CancelReason = 'repeat-cap' | 'attack-conflict' | 'zone-replaced' | 'switch-cancelled' | 'technique-points'
+
+export const BASE_TECHNIQUE_POINTS = 5
 
 /** one configured Technique activation, resolved against TechniqueDef rule tags */
 export interface PreCombatInput {
@@ -29,6 +31,7 @@ export interface PreCombatInput {
   zone?: boolean
   switchSensitive?: boolean
   maxUses?: number
+  cost?: number
 }
 
 export interface PreCombatActivation extends PreCombatInput {
@@ -47,14 +50,26 @@ export interface PreCombatPlan {
   useCounts: Record<string, number>
   /** activations whose effects survive to battle entry */
   survivors: PreCombatActivation[]
-  /** activations cancelled by a rule (attack conflict / zone replaced / switch / repeat cap) */
+  /** activations cancelled by a rule (attack conflict / zone replaced / switch / repeat cap / TP) */
   cancelled: PreCombatActivation[]
+  /** total shared Technique Point budget for this party */
+  maxPoints: number
+  /** Technique Points spent by the configured activation list */
+  pointsSpent: number
+  /** Technique Points left after resolving the list */
+  pointsRemaining: number
 }
 
-export const EMPTY_PRECOMBAT: PreCombatPlan = { activations: [], useCounts: {}, survivors: [], cancelled: [] }
+export const EMPTY_PRECOMBAT: PreCombatPlan = {
+  activations: [], useCounts: {}, survivors: [], cancelled: [],
+  maxPoints: BASE_TECHNIQUE_POINTS, pointsSpent: 0, pointsRemaining: BASE_TECHNIQUE_POINTS,
+}
 
 /** resolve the ordered activation list into used-vs-surviving facts (pure, no Simulator) */
-export function resolvePreCombat(inputs: readonly PreCombatInput[]): PreCombatPlan {
+export function resolvePreCombat(
+  inputs: readonly PreCombatInput[],
+  maxPoints = BASE_TECHNIQUE_POINTS,
+): PreCombatPlan {
   const activations: PreCombatActivation[] = []
   const useCounts: Record<string, number> = {}
   for (const inp of inputs) {
@@ -63,12 +78,22 @@ export function resolvePreCombat(inputs: readonly PreCombatInput[]): PreCombatPl
     activations.push({ ...inp, useIndex, survives: true })
   }
   const cancel = (a: PreCombatActivation, by: CancelReason, replacedBy?: string): void => {
+    if (!a.survives) return
     a.survives = false
     a.cancelledBy = by
     a.replacedBy = replacedBy
   }
+  const budget = Math.max(0, Math.floor(Number(maxPoints) || 0))
+  let pointsRemaining = budget
+  let pointsSpent = 0
+  for (const a of activations) {
+    const rawCost = Number(a.cost ?? 1)
+    const cost = Number.isFinite(rawCost) ? Math.max(0, Math.floor(rawCost)) : 1
+    if (cost > pointsRemaining) cancel(a, 'technique-points')
+    else { pointsRemaining -= cost; pointsSpent += cost }
+  }
   // repeat-cap: uses beyond maxUses (default 1) never apply, but stay counted uses
-  for (const a of activations) if (a.useIndex >= (a.maxUses ?? 1)) cancel(a, 'repeat-cap')
+  for (const a of activations) if (a.survives && a.useIndex >= (a.maxUses ?? 1)) cancel(a, 'repeat-cap')
   // attack-conflict: first surviving attack-kind Technique initiates the encounter
   let attack: PreCombatActivation | undefined
   for (const a of activations) {
@@ -97,5 +122,8 @@ export function resolvePreCombat(inputs: readonly PreCombatInput[]): PreCombatPl
     useCounts,
     survivors: activations.filter(a => a.survives),
     cancelled: activations.filter(a => !a.survives),
+    maxPoints: budget,
+    pointsSpent,
+    pointsRemaining,
   }
 }

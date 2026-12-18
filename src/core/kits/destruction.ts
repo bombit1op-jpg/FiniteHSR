@@ -1209,13 +1209,17 @@ function gainCoreflame(sim: SimApi, u: Unit, n: number, ctx: KitRuntime): void {
 /** Deploy Territory "Ruinous Irontomb": marker + all enemies gain Physical weakness. */
 function deployTerritory(sim: SimApi, u: Unit): boolean {
   const rt = gains(sim, u)
+  const applyPhysicalWeakness = (): void => {
+    for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Physical')
+  }
   const ok = sim.deployTerritory(u, {
     id: `ph_territory:${u.id}`,
     name: 'Ruinous Irontomb',
     apply: () => {
-      for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Physical')
+      applyPhysicalWeakness()
       sim.log('Phainon deploys Ruinous Irontomb (enemies get Physical weakness)')
     },
+    onWaveStart: applyPhysicalWeakness,
   })
   rt.territory = ok
   return ok
@@ -1264,8 +1268,8 @@ function bloodthorn(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime, target:
   // Coup's free ORIGINAL deals damage but does not bank Scourge; the paid copy grants +2.
   if (sim.rt(kh).coupOriginal !== true) rt.scourge = Math.min(7, (rt.scourge ?? 0) + 2)
   sim.hitBlast(kh, target,
-    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic', lv.basic), toughDmg: 20, label: 'Bloodthorn Ferry (main)', split: [0.3, 0.7] },
-    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic_a2', lv.basic), toughDmg: 10, label: 'Bloodthorn Ferry (adj)' })
+    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic', lv.basic), toughDmg: 30, label: 'Bloodthorn Ferry (main)', split: [0.3, 0.7] },
+    { type: 'basic', elem: 'Physical', mult: mult('phainon', 'mem_basic_a2', lv.basic), toughDmg: 20, label: 'Bloodthorn Ferry (adj)' })
   khaslanaHeal(sim, kh)
 }
 
@@ -1278,7 +1282,7 @@ function soulscorch(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   const rt = gains(sim, owner)
   const nEn = sim.livingEnemiesOf(owner).length
-  rt.scourge = (rt.scourge ?? 0) + nEn
+  rt.scourge = Math.min(7, (rt.scourge ?? 0) + nEn)
   rt.ssActive = true
   rt.ssAwaited = nEn
   rt.ssStacks = 1 + (eid >= 4 ? 4 : 0)
@@ -1314,8 +1318,8 @@ function soulscorchCounter(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime):
   const per = mult('phainon', 'mem_edict_a3', lv.skill) * factor
   const instances = Math.max(1, Math.round(mult('phainon', 'mem_edict_a2', lv.skill)))
   for (const e of sim.livingEnemiesOf(owner))
-    sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: aoe, toughDmg: 10, label: 'Soulscorch Counter (AoE)' })
-  sim.hitRandom(kh, instances, { type: 'skill', elem: 'Physical', mult: per, label: 'Soulscorch Counter' })
+    sim.hit(kh, e, { type: 'skill', also: ['fua'], elem: 'Physical', mult: aoe, toughDmg: 5, label: 'Soulscorch Counter (AoE)' })
+  sim.hitRandom(kh, instances, { type: 'skill', also: ['fua'], elem: 'Physical', mult: per, toughDmg: 10, label: 'Soulscorch Counter' })
   rt.ssActive = false
   rt.ssAwaited = 0
   sim.removeBuff(kh, 'ph_ss')
@@ -1350,12 +1354,12 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   const capMul = mult('phainon', 'mem_verdict', lv.skill) * 2.6
   const maxInstances = per > 0 ? Math.floor(capMul / per) : 0
   const instances = Math.min(sc * mult('phainon', 'mem_verdict_a3', lv.skill), maxInstances)
-  let total = sim.hitRandom(kh, instances, { type: 'skill', elem: 'Physical', mult: per, label: 'Stardeath Verdict (hits)' })
+  let total = sim.hitRandom(kh, instances, { type: 'skill', elem: 'Physical', mult: per, toughDmg: 3.33, label: 'Stardeath Verdict (hits)' })
   if (sc >= mult('phainon', 'mem_verdict_a4', lv.skill)) {
     const targets = sim.livingEnemiesOf(owner)
     const em = mult('phainon', 'mem_verdict', lv.skill) / Math.max(1, targets.length)
     for (const e of targets)
-      total += sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: em, toughDmg: 30, label: 'Stardeath Verdict (AoE)' })
+      total += sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: em, toughDmg: 20, label: 'Stardeath Verdict (AoE)' })
     if (eid >= 2 && !freeOriginal) {
       // E2: Verdict consuming 4+ Scourge grants 1 additional Khaslana extra turn —
       // an immediate one at this AV, not just one more turn in the countdown.
@@ -1382,7 +1386,7 @@ function finalHit(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime, remaining
   const scale = Math.max(0, 1 - 0.125 * Math.max(0, remainingTurns))
   const per = mult('phainon', 'ult', lv.ult) / nEn * scale
   for (const e of sim.livingEnemiesOf(owner))
-    sim.hit(kh, e, { type: 'ult', elem: 'Physical', mult: per, toughDmg: 30, label: 'Final: Let There Be Light' })
+    sim.hit(kh, e, { type: 'ult', elem: 'Physical', mult: per, toughDmg: 20, label: 'Final: Let There Be Light' })
   sim.log(`Khaslana: Final Ult hit (${per.toFixed(2)}% ATK × ${nEn} enemies${scale < 1 ? `, ×${scale.toFixed(3)} remaining turns` : ''})`)
 }
 
@@ -1439,6 +1443,9 @@ export const phainonKit: KitDef = {
   technique: {
     name: 'Beginning of the End',
     kind: 'attack',
+    cost: 2,
+    maxPointsBonus: 3,
+    defeatNormalOnUse: true,
     apply(sim, u, ctx) {
       ctx.phTech = true
       const rt = gains(sim, u)
@@ -1449,7 +1456,7 @@ export const phainonKit: KitDef = {
   },
   onWaveStart(sim, u, ctx) {
     if (!ctx.phTech) return
-    sim.hitAoe(u, { type: 'basic', elem: 'Physical', mult: 2.0, toughDmg: 10, label: 'Beginning of the End' })
+    sim.hitAoe(u, { type: 'basic', elem: 'Physical', mult: 2.0, toughDmg: 20, label: 'Beginning of the End' })
   },
   onStart(sim, u, ctx) {
     gains(sim, u).coreflame = 0
@@ -1657,6 +1664,17 @@ export const phainonKit: KitDef = {
       rt.scourge = Math.min(7, (rt.scourge ?? 0) + 4) // Scourge on transformation (140805 #1)
       rt.ssActive = false
       rt.ssAwaited = 0
+      // 140805: transformation during an ally's active turn extends that ally's finite buffs
+      // by 1 turn and ends their turn early (the caller TurnManager consumes endTurnRequested).
+      const duringActor = sim.ultDuringActor
+        ?? (sim.currentActor && sim.currentActor.id !== u.id ? sim.currentActor : undefined)
+      if (duringActor && duringActor.side === 'ally' && duringActor.kind === 'char' && !duringActor.dead && duringActor.id !== u.id) {
+        for (const b of duringActor.buffs) {
+          if (!isDebuff(b) && Number.isFinite(b.turns)) b.turns = (b.turns ?? 0) + 1
+        }
+        ;(sim.rt(duringActor) as { endTurnRequested?: boolean }).endTurnRequested = true
+        sim.log(`Phainon transforms during ${duringActor.name}'s turn: buffs +1 turn, current turn ends`)
+      }
       // A3 only triggers on entering combat and on transformation END, not on transformation start.
       if (eid >= 1)
         for (const a of [u]) sim.addBuff(a, { id: 'ph_e1_cd', name: 'Read the Room?', mods: [{ stat: 'critDmg', value: 0.5 }], turns: 3 })
@@ -1705,8 +1723,9 @@ export const phainonKit: KitDef = {
       // baseAv/8 = 19.65 AV. `avDivisor` makes endTick re-schedule at that fraction.
       const krt2 = sim.rt(kh)
       krt2.avDivisor = EXTRA_TURNS
-      // First extra turn is immediate at the Ultimate's AV; later ones are baseAv/8 apart.
-      kh.av = 0
+      // Countdown initial action value: 0–100% of Khaslana's countdown base AV (140803).
+      // Subsequent extra turns keep the baseAv/8 cadence from TurnManager.endTick.
+      kh.av = sim.baseAv(kh) * sim.rng()
       if (eid >= 1) sim.log('Khaslana E1: SPD inheritance')
       khaslanaHeal(sim, kh)
       rt.khFinal = false

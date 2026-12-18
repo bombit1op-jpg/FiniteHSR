@@ -49,12 +49,15 @@ export interface TerritorySpec {
   id: string
   name: string
   apply: () => void
+  /** re-apply persistent enemy-side effects to each newly spawned wave (Phainon's Physical Weakness) */
+  onWaveStart?: () => void
 }
 
 export interface ActiveTerritory {
   id: string
   name: string
   ownerId: string
+  onWaveStart?: () => void
 }
 
 /** damage category reaching an ally through a loss interceptor (Arlan A6 Repel ignores DoTs).
@@ -134,6 +137,8 @@ export interface SimApi {
   lastAbilityTarget?: Unit | 'team'
   /** unit currently mid-turn (drives own-turn-only gate hooks, e.g. Death Flower HP-loss trigger) */
   currentActor?: Unit
+  /** Ally whose active turn was interrupted by an out-of-turn Ultimate (Phainon 140805). */
+  ultDuringActor?: Unit
   /** resolve a unit's turn synchronously (soulscorch forces enemy turns) */
   takeTurn(u: Unit): void
   readonly wave: number
@@ -599,6 +604,13 @@ export interface TechniqueDef {
   zone?: boolean
   switchSensitive?: boolean
   maxUses?: number
+  /** Technique Point cost (default 1); Phainon's Beginning of the End costs 2. */
+  cost?: number
+  /** Extra maximum Technique Points granted while this character is on the team (Phainon: +3). */
+  maxPointsBonus?: number
+  /** Overworld rule: an attack Technique instantly defeats a single-wave all-normal encounter
+   *  without entering combat (Phainon's Beginning of the End). */
+  defeatNormalOnUse?: boolean
   apply(sim: SimApi, u: Unit, ctx: KitRuntime): void
 }
 

@@ -2,7 +2,7 @@ import type { Unit } from '../entities/Unit'
 import { cycleIndexOf as timelineCycleIndexOf, totalBudget as timelineTotalBudget, cycleStartAv } from '../timeline/Timeline'
 import type { BattleIO } from '../../core/battle'
 import type { Simulator } from '../../core/simulator'
-import { resolvePreCombat, type PreCombatInput } from './PreCombat'
+import { BASE_TECHNIQUE_POINTS, resolvePreCombat, type PreCombatInput } from './PreCombat'
 import { resetEnemyDefense } from '../enemy/defense'
 import { isElation } from '../elation'
 
@@ -56,17 +56,24 @@ export class BattleEngine {
    *  only surviving activations apply. Battle-start effects stay inside the `inBattleStart`
    *  window, so their debuffs do not feed ability-enclosed hooks (Acheron #18). */
   private applyTechniques(): void {
-    const enabled = this.s.cfg.techniques
-    if (!enabled?.length) return
-    const onField = new Set(this.s.roster.filter(x => x.side === 'ally' && x.kind === 'char' && !x.dead).map(x => x.kitId))
+    const enabled = this.s.cfg.techniques ?? []
+    const onField = new Set(this.s.roster
+      .filter(x => x.side === 'ally' && x.kind === 'char' && !x.dead && !!x.kitId)
+      .map(x => x.kitId!))
+    const maxPointsBonus = [...onField].reduce((sum, kitId) => sum + (this.s.kits.get(kitId)?.technique?.maxPointsBonus ?? 0), 0)
+    const maxPoints = BASE_TECHNIQUE_POINTS + maxPointsBonus
+    const hasEnemies = this.s.currentWaveEnemies().length > 0
     const inputs: PreCombatInput[] = []
     for (const kitId of enabled) {
       if (!onField.has(kitId)) continue
       const t = this.s.kits.get(kitId)?.technique
       if (!t) continue
-      inputs.push({ kitId, name: t.name, kind: t.kind, zone: t.zone, switchSensitive: t.switchSensitive, maxUses: t.maxUses })
+      inputs.push({
+        kitId, name: t.name, kind: t.kind, zone: t.zone, switchSensitive: t.switchSensitive,
+        maxUses: t.maxUses, cost: hasEnemies ? (t.cost ?? 1) : 0,
+      })
     }
-    const plan = resolvePreCombat(inputs)
+    const plan = resolvePreCombat(inputs, maxPoints)
     this.s.preCombat = plan
     for (const a of plan.activations) {
       const u = this.s.roster.find(x => x.side === 'ally' && x.kind === 'char' && !x.dead && x.kitId === a.kitId)!
@@ -75,12 +82,21 @@ export class BattleEngine {
         const why = a.cancelledBy === 'attack-conflict' ? 'only one combat Technique per battle'
           : a.cancelledBy === 'zone-replaced' ? `Zone replaced by "${a.replacedBy}"`
           : a.cancelledBy === 'switch-cancelled' ? `cancelled by switching to ${a.replacedBy}`
+          : a.cancelledBy === 'technique-points' ? 'not enough Technique Points'
           : `repeat-use cap (${a.maxUses ?? 1}) reached`
         this.s.log(`${u.name}: Technique "${t.name}" skipped — ${why}`)
         continue
       }
       this.s.log(`${u.name} Technique: ${t.name}`)
       this.s.logger.emit({ type: 'TECHNIQUE_APPLIED', source: u.name, sourceId: u.id, payload: { technique: t.name, kind: t.kind ?? 'buff', kitId: a.kitId } })
+      if (t.defeatNormalOnUse && this.s.waveCount === 1) {
+        const live = this.s.currentWaveEnemies()
+        if (live.length && live.every(e => e.rank === 'mob')) {
+          for (const e of live) if (!e.dead) this.s.kill(u, e)
+          this.s.log(`${u.name} Technique "${t.name}": normal enemies instantly defeated without entering combat`)
+          continue
+        }
+      }
       // The Technique caster is the acting unit for ally-target hooks (Cerydra Merit,
       // DHPT Bondmate) even though no turn is running yet. Keep `currentActor` untouched
       // so technique event-source attribution stays byte-identical.
@@ -107,6 +123,8 @@ export class BattleEngine {
     this.s.avElapsed = cycleStartAv(this.s.cycle)
     for (const u of this.s.roster) {
       if (u.dead) continue
+      // Khaslana's extra-turn countdown AV is explicitly NOT reset at wave start (140803 note).
+      if (u.kind === 'transformed') continue
       u.av = this.s.baseAv(u)
     }
     for (const u of this.s.roster) {
@@ -127,6 +145,7 @@ export class BattleEngine {
     const bosses = arriving.filter(u => u.rank === 'boss')
     if (bosses.length) this.s.logger.emit({ type: 'BOSS_RESET', payload: { wave: this.s.wave, enemies: bosses.map(u => u.name), enemyIds: bosses.map(u => u.id) } })
     this.s.log(`=== WAVE ${this.s.wave} ===`)
+    this.s.activeTerritory?.onWaveStart?.()
     this.s.fireWaveStart()
     this.s.fireSeasonWave()
     this.s.logger.emit({ type: 'WAVE_START', payload: { wave: this.s.wave, waveCount: this.s.waveCount, enemies: this.s.currentWaveEnemies().map(e => e.name), enemyIds: this.s.currentWaveEnemies().map(e => e.id) } })

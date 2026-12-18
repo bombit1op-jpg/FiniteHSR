@@ -334,6 +334,10 @@ cfg: SimConfig
   private set _punchlinePeak(v: number) { this.state._punchlinePeak = v }
   get currentActor(): Unit | undefined { return this.state.currentActor }
   set currentActor(v: Unit | undefined) { this.state.currentActor = v }
+  get activeTurnActor(): Unit | undefined { return this.state.activeTurnActor }
+  set activeTurnActor(v: Unit | undefined) { this.state.activeTurnActor = v }
+  get ultDuringActor(): Unit | undefined { return this.state.ultDuringActor }
+  set ultDuringActor(v: Unit | undefined) { this.state.ultDuringActor = v }
   /** pre-combat Technique caster — ally-target hooks during the technique have no turn actor */
   techniqueCaster?: Unit
   get toughRed(): number { return this.state.toughRed }
@@ -586,7 +590,7 @@ cfg: SimConfig
       this.log(`${u.name}: ${spec.name} blocked — ${active.name} Territory is active`)
       return false
     }
-    this.activeTerritory = { id: spec.id, name: spec.name, ownerId: u.id }
+    this.activeTerritory = { id: spec.id, name: spec.name, ownerId: u.id, onWaveStart: spec.onWaveStart }
     this.log(`${u.name} deploys Territory "${spec.name}"`)
     spec.apply()
     return true
@@ -762,7 +766,16 @@ cfg: SimConfig
     return n
   }
 
-  advance(u: Unit, pct: number): void { timelineAdvance(u, pct); this.logger.emit({ type: 'ACTION_ADVANCE', source: this.currentActor?.name ?? u.name, target: u.name, sourceId: this.currentActor?.id ?? u.id, targetId: u.id, payload: { pct, av: u.av } }) }
+  advance(u: Unit, pct: number): void {
+    // 140803 Khaslana's Extra Turn: action advance on Phainon/Khaslana advances the
+    // transformed countdown unit instead (the first countdown tick / its extra turn).
+    if (u.kind === 'char') {
+      const kh = this.roster.find(v => !v.dead && v.kind === 'transformed' && String(this.rt(v).ownerId ?? '') === u.id)
+      if (kh) u = kh
+    }
+    timelineAdvance(u, pct)
+    this.logger.emit({ type: 'ACTION_ADVANCE', source: this.currentActor?.name ?? u.name, target: u.name, sourceId: this.currentActor?.id ?? u.id, targetId: u.id, payload: { pct, av: u.av } })
+  }
   delay(u: Unit, pct: number): void {
     // §58 delay-immune enemies: the delay command is a no-op (no ACTION_DELAY / AV change), one
     // NOTE so it stays observable. Data-driven: only registered `delayImmune` profiles opt in.

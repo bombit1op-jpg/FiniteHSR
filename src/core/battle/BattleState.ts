@@ -54,6 +54,10 @@ export class BattleState {
   /** highest the shared pool reached this battle (Aha drains it back to 0) */
   _punchlinePeak = 0
   currentActor?: Unit
+  /** Unit whose turn is currently executing inside TurnManager.takeTurn. */
+  activeTurnActor?: Unit
+  /** Ally whose turn is currently active when an out-of-turn Ultimate resolves. */
+  ultDuringActor?: Unit
   /** toughness actually reduced by the current/most recent hit (Xueyi Karma reads it in onAfterAttack) */
   toughRed = 0
   /** toughness damage of the current attack incl. already-Broken targets (Dahlia Super Break conversion) */

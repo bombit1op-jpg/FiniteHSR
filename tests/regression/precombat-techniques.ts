@@ -1,4 +1,4 @@
-import { resolvePreCombat } from '../../src/core/battle/PreCombat'
+import { BASE_TECHNIQUE_POINTS, resolvePreCombat } from '../../src/core/battle/PreCombat'
 import { prepareBattle } from '../../src/core/battle'
 import { case_, type Case } from '../suites'
 
@@ -10,7 +10,7 @@ import { case_, type Case } from '../suites'
  * starting Energy), March 7th • The Hunt counting a cancelled teammate's use, and a
  * deterministic replay (same config + seed → same plan).
  *
- * Not covered (deliberate ceiling, see battle/PreCombat.ts): Technique Point costs / budget.
+ * Technique Points: shared budget (base 5 + on-field maxPointsBonus) and per-use costs.
  */
 
 const stats = { hp: 8000, atk: 3000, def: 1000, spd: 120 } as const
@@ -63,6 +63,25 @@ export default (): Case[] => {
       { kitId: 'r', name: 'Rep', kind: 'buff', maxUses: 2 },
     ])
     cases.push(case_('maxUses 2: both uses survive', two.survivors.length === 2))
+  }
+  {
+    const budget = resolvePreCombat([
+      { kitId: 'a', name: 'Cost 4', kind: 'buff', cost: 4 },
+      { kitId: 'b', name: 'Cost 2', kind: 'buff', cost: 2 },
+    ])
+    cases.push(case_('Technique Point budget: base 5, cost 4 + cost 2 rejects the second use',
+      budget.maxPoints === BASE_TECHNIQUE_POINTS && budget.pointsSpent === 4 && budget.pointsRemaining === 1
+      && budget.activations[0].survives && !budget.activations[1].survives
+      && budget.activations[1].cancelledBy === 'technique-points',
+      JSON.stringify({ max: budget.maxPoints, spent: budget.pointsSpent, left: budget.pointsRemaining, c: budget.activations[1].cancelledBy })))
+    const withBonus = resolvePreCombat([
+      { kitId: 'phainon', name: 'Beginning of the End', kind: 'attack', cost: 2 },
+      { kitId: 'b', name: 'Cost 1', kind: 'buff', cost: 1 },
+    ], BASE_TECHNIQUE_POINTS + 3)
+    cases.push(case_('Phainon +3 max Technique Points: cost 2 + cost 1 both fit in 8',
+      withBonus.maxPoints === 8 && withBonus.pointsSpent === 3 && withBonus.pointsRemaining === 5
+      && withBonus.survivors.length === 2,
+      JSON.stringify({ max: withBonus.maxPoints, spent: withBonus.pointsSpent, left: withBonus.pointsRemaining })))
   }
 
   // ---- B. engine integration ----

@@ -114,7 +114,9 @@ export default () => {
   const ykBow = yk.buffLog.filter(b => b.id === 'roaring_bow')
   const ac = run({ team: [{ kitId: 'acheron' }], enemy: mob({ count: 2 }), techniques: ['acheron'], cycles: 1 })
   const acLt = all(ac, 'DAMAGE_DEALT').filter(n => n.source === 'Acheron' && n.element === 'Lightning').length
-  const ph = run({ team: [{ kitId: 'phainon' }, { kitId: 'danheng' }], enemy: mob({ count: 2 }), techniques: ['phainon'], cycles: 1 })
+  // Phainon's Technique defeats single-wave normal (mob-rank) encounters without entering
+  // combat; battle-start effects are exercised against elite-rank enemies.
+  const ph = run({ team: [{ kitId: 'phainon' }, { kitId: 'danheng' }], enemy: mob({ count: 2, rank: 'elite' }), techniques: ['phainon'], cycles: 1 })
   const phPhys = all(ph, 'DAMAGE_DEALT').filter(n => n.source === 'Phainon' && n.element === 'Physical').length
   const phUnit = ph.sim.roster.find(u => u.kitId === 'phainon')!
   const phEn = all(ph, 'ENERGY_GAIN').filter(n => n.target === 'Dan Heng' && Math.round(Number(n.payload.n)) >= 25).length

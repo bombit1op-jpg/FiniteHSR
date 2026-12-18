@@ -4385,4 +4385,16 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
   `swlv_e1_present` to assert the retained-MMR exit NOTE instead of the stale 11-cast count.
 - Checks: `npx tsx src/verification/index.ts silver_wolf_lv999` → `ALL SPECS PASSED`;
   `tests/regression/elation-punchline-unify.ts` ELATION.PUNCH.032 already pins Punchline×5.
-- Remaining: none for these two requirements.
+- Remaining: none for these two requirements.### Phainon / Khaslana — missing raw mechanics implemented
+
+- Raw: `characters.json` 140801–140811 (Phainon/Khaslana, notes/tags) + user-supplied toughness table.
+- Expected/actual fixed:
+  - Technique `Beginning of the End`: cost 2 TP, +3 max TP while Phainon is on team (shared budget base 5), instant defeat of single-wave all-normal encounters without entering combat, toughness 20.
+  - Toughness: Bloodthorn Ferry 30/20, Final: Let There Be Light 20, Soulscorch Counter AoE 5 + random 10, Verdict random 3.33 + AoE 20.
+  - Scourge gain from Soulscorch Edict caps at 7; Counter damage carries Skill + Follow-Up (`also: ['fua']`).
+  - Khaslana countdown: initial AV randomised 0–100% of countdown base AV, AV preserved across waves, action advance on transformed Phainon redirects to Khaslana countdown.
+  - Fate: Divine Vessel: transformation during an ally's active turn extends that ally's finite buffs by +1 and ends their turn.
+  - Ruinous Irontomb: Physical Weakness re-applied to new wave enemies.
+  - E3/E5 LEVEL_CAPS: basic 10, skill/ult/talent 15.
+- Root cause: prior implementation used generic caps/approximations, no countdown initial AV/wave persistence, no wave reapply for Territory, no mid-turn transform branch, no TP budget.
+- Checks: `npx tsc --noEmit` clean; `npm test -- phainon` 51/51; `npm test -- precombat` 26/26; full `npm test` 4928 cases, 0 unexpected, 111 known; `npm run build` passed; refreshed phainon golden traces.
