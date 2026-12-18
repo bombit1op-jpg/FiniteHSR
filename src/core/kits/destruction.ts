@@ -1234,8 +1234,9 @@ function clearTerritory(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   rt.khFinal = false
   sim.removeBuff(u, 'ph_tatk')
   sim.removeBuff(u, 'ph_thp')
-  // Restore only the allies this transformation hid, not a teammate that was already
-  // Departed for its own kit (Moze).
+  // Restore Phainon himself and only the allies this transformation hid, not a teammate that
+  // was already Departed for its own kit (Moze).
+  u.departedFlag = false
   for (const id of rt.departedAllies ?? []) {
     const ally = sim.find(id)
     if (ally && !ally.dead) ally.departedFlag = false
@@ -1698,7 +1699,9 @@ export const phainonKit: KitDef = {
       krt.ownerId = u.id
       if (eid >= 2) sim.addBuff(kh, { id: 'ph_e2_pen', name: 'Bide in Flames', mods: [{ stat: 'resPen:Physical', value: 0.20 }], turns: Infinity })
       sim.registerUnit(kh)
-      // Ruinous Irontomb: every other teammate departs and cannot take action.
+      // Ruinous Irontomb: Phainon himself is Departed (untargetable/off-field while Khaslana is
+      // the field target) and every other teammate departs and cannot take action.
+      u.departedFlag = true
       rt.departedAllies = []
       for (const a of sim.allies('ally')) {
         if (a.kind !== 'char' || a.id === u.id || a.dead || a.departedFlag) continue

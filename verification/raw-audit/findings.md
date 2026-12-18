@@ -4398,3 +4398,8 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
   - E3/E5 LEVEL_CAPS: basic 10, skill/ult/talent 15.
 - Root cause: prior implementation used generic caps/approximations, no countdown initial AV/wave persistence, no wave reapply for Territory, no mid-turn transform branch, no TP budget.
 - Checks: `npx tsc --noEmit` clean; `npm test -- phainon` 51/51; `npm test -- precombat` 26/26; full `npm test` 4928 cases, 0 unexpected, 111 known; `npm run build` passed; refreshed phainon golden traces.
+### Phainon/Khaslana log audit — transformed owner must be Departed
+- Observed in combat log: during Khaslana transformation, enemy War Trample/blast and Voidranger lock-on still targeted Phainon; Phainon lost HP, gained Pyric Corpus Coreflame, could die, and after his death runtime state reset cascaded into missing Soulscorch Counter/E2/normal Ode refresh and a wrong transformation end.
+- Root cause: transformation set `departedFlag` only on other allies, never on the owner Phainon; `isFieldUnit()`/`livingEnemiesOf()` therefore kept him targetable for blast adjacency/AoE, and lock-on filtered only `kind === 'char'`, missing transformed Khaslana.
+- Fix: set Phainon `departedFlag = true` on transformation and restore on clearTerritory; `lockon` op may target transformed allies. Regression cases in `tests/regression/phainon.ts` verify blast/AoE leaves departed Phainon untouched and alive, and lethal transform restores him.
+- Checks: tsc clean, phainon 53/53, full `npm test` 4930 cases 0 unexpected 111 known.

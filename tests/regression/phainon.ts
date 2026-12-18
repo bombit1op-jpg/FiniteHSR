@@ -56,6 +56,34 @@ export default (): Case[] => {
   lethal.sim.kill(foe, lethal.kh)
   const khGone = !lethal.sim.roster.some(u => u.id === lethal.kh.id)
   const survived = lethal.sim.logLines.some(l => l.includes('survives the killing blow'))
+  const ownerRestored = lethal.ph.departedFlag === false
+
+  // While transformed, Phainon is Departed: enemies can only target Khaslana. An enemy blast
+  // (including adjacency via livingEnemiesOf) must not hit Phainon, kill him, or feed Pyric
+  // Corpus Coreflame; lock-on/forced targets must fall back to Khaslana as well.
+  let departedOwnerUntouched = false, ownerAliveDuringTransform = false
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } }, { kitId: 'natasha', stats: { hp: 8000 } }],
+      enemy: { name: 'Voidranger: Trampler', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 1000 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const enemy = s.roster.find(u => u.side === 'enemy')!
+    s.rt(p).coreflame = 12
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const kh = s.find(`kh_${p.id}`)!
+    const hpBefore = p.hp
+    const cfBefore = Number(s.rt(p).coreflame)
+    const targets = s.livingEnemiesOf(enemy)
+    s.hitBlast(enemy, kh, { type: 'skill', elem: 'Physical', mult: 1, toughDmg: 0, canCrit: false }, { type: 'skill', elem: 'Physical', mult: 1, toughDmg: 0, canCrit: false })
+    s.hitAoe(enemy, { type: 'skill', elem: 'Physical', mult: 1, toughDmg: 0, canCrit: false })
+    departedOwnerUntouched = p.departedFlag === true
+      && !targets.includes(p) && targets.includes(kh)
+      && p.hp === hpBefore && Number(s.rt(p).coreflame) === cfBefore
+    ownerAliveDuringTransform = !p.dead
+  }
 
   // Bide in Flames: a teammate heal/shield grants +45% DMG once per turn.
   const a2 = prepareBattle({
@@ -450,7 +478,9 @@ export default (): Case[] => {
       !!e2.kh.buffs.find(b => b.id === 'ph_e2_pen' && b.mods.some(m => m.stat === 'resPen:Physical' && m.value === 0.2))),
     t.eq('E1 inherits 66% SPD with no kills', e1BaseSpd, e1ExpectedBase),
     t.eq('E1 adds 1.5% SPD inheritance per kill (4 kills → 72%)', e1Spd, e1ExpectedKills),
-    case_('Verdict #5 caps random instances at Scourge 7', !!verdictLine && verdictLine.includes('26 hits'), verdictLine ?? 'no line'),    case_('Khaslana survives a killing blow and ends the transformation', khGone && survived && !lethal.sim.rt(lethal.ph).territory, `gone=${khGone} survived=${survived} territory=${lethal.sim.rt(lethal.ph).territory}`),
+    case_('Verdict #5 caps random instances at Scourge 7', !!verdictLine && verdictLine.includes('26 hits'), verdictLine ?? 'no line'),    case_('Khaslana survives a killing blow and ends the transformation', khGone && survived && !lethal.sim.rt(lethal.ph).territory && ownerRestored, `gone=${khGone} survived=${survived} territory=${lethal.sim.rt(lethal.ph).territory} restored=${ownerRestored}`),
+    t.ok('Departed Phainon cannot be hit/targeted by enemy blast/AoE while Khaslana is active', departedOwnerUntouched, String(departedOwnerUntouched)),
+    t.ok('Phainon stays alive during Khaslana transformation', ownerAliveDuringTransform, String(ownerAliveDuringTransform)),
     t.eq('Bide in Flames triggers once per turn', bideSameTurn, 1),
     t.eq('Bide in Flames re-arms on the next turn', bideNextTurn, 2),
     t.eq('Pyric Corpus still grants Coreflame on teammate targeting', afterTargeted, 4),

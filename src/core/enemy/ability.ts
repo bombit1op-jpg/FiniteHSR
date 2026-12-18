@@ -512,7 +512,7 @@ export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbil
         break
       }
       case 'lockon': {
-        const foes = sim.livingEnemiesOf(actor).filter(u => u.kind === 'char' && !u.dead)
+        const foes = sim.livingEnemiesOf(actor).filter(u => (u.kind === 'char' || u.kind === 'transformed') && !u.dead)
         if (!foes.length) break
         const pinned = sim.rngPick(foes)
         const turns = e.turns ?? 4
