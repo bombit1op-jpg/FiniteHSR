@@ -400,7 +400,6 @@ export default (): Case[] => {
     const runKh = run.find(`kh_${runPh.id}`)!
     const extraSpd = runKh.base.spd
     const initialAv = runKh.av
-    const countdownBaseAv = run.baseAv(runKh)
     run.loop()
     const all = run.logger.events as Array<{ type: string; sourceId?: string; raw?: string; payload?: Record<string, unknown> }>
     const endIdx = all.findIndex(e => (e.raw ?? '').includes('Khaslana transformation ends'))
@@ -412,8 +411,8 @@ export default (): Case[] => {
       ((typeof all)[number] & { time?: number }) | undefined
     const firstExtra = all.find(e => e.type === 'EXTRA_TURN' && e.sourceId === runKh.id) as
       ((typeof all)[number] & { time?: number }) | undefined
-    clockInitialOk = !!trEv && !!firstExtra && initialAv > 0 && initialAv <= countdownBaseAv
-      && Math.abs((firstExtra.time ?? 0) - (trEv.time ?? 0) - initialAv) < 1e-6
+    clockInitialOk = !!trEv && !!firstExtra && initialAv === 0
+      && Math.abs((firstExtra.time ?? 0) - (trEv.time ?? 0)) < 1e-6
     clockSpd = extraSpd
     clockExtra = extraTurns
     clockNormal = normalTurns
@@ -545,9 +544,10 @@ export default (): Case[] => {
   let advanceCountdownOk = false
   {
     const a = transform(0)
+    a.sim.takeTurn(a.kh) // resolve the immediate first extra turn; cadence re-arms at baseAv/8
     const before = a.kh.av
     a.sim.advance(a.ph, 0.5)
-    advanceCountdownOk = a.kh.av < before
+    advanceCountdownOk = before > 0 && a.kh.av < before
   }
 
   // E3/E5 caps per description: basic Lv10, skill/ult/talent Lv15.
@@ -618,7 +618,7 @@ export default (): Case[] => {
     t.ok('Cerydra Military Merit transfers to Khaslana', cerydraMeritOnKhaslana, String(cerydraMeritOnKhaslana)),
     t.ok('Khaslana attacks count as Cerydra Merit carrier attacks', cerydraAttackOnKhaslana, String(cerydraAttackOnKhaslana)),
     t.ok('Cyrene Ultimate activates Phainon last (Cerydra/Dan Heng before transformation)', cyreneOrderOk, String(cyreneOrderOk)),
-    t.ok('First Khaslana extra turn waits its randomized countdown initial AV (0–100% base AV)', clockInitialOk, String(clockInitialOk)),
+    t.ok('First Khaslana extra turn starts immediately after transform (AV 0, no random delay)', clockInitialOk, String(clockInitialOk)),
     t.eq('Khaslana extra-turn SPD is 60% of base SPD', clockSpd, 60),
     t.eq('Khaslana gets exactly 8 extra turns', clockExtra, 8),
     t.eq('Khaslana never takes a normal ACTION_START turn', clockNormal, 0),

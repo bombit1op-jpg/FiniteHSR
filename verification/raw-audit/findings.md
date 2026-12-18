@@ -4420,3 +4420,8 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Fix: Sparkle carries a `sparkle_figment` stack buff (2 turns, max 3); enemy `figment`/`sparkle_e2` debuffs mirror those stacks with Sparkle `sourceId` and `tickOnSource`, so duration ticks only on Sparkle's turns, the aura persists while she is Departed, new waves inherit it via `onWaveStart`, and Sparkle death clears it. Cipher refresh preserves remaining duration. SP spends while Departed still add stacks.
 - Regression: `tests/regression/sparkle.ts` 11/11 (enemy-turn persistence, Sparkle-turn expiry, departed talent + damage increase, new-wave propagation). Golden traces refreshed.
 - Checks: tsc clean; `npm test -- sparkle` 11/11; `npm test -- phainon` 59/59; full `npm test` 4944 cases 0 unexpected 111 known; `npm run verify -- sparkle` ALL SPECS PASSED; `npm run build` passed.
+### Khaslana first extra turn timing
+- Log: Phainon entered Khaslana at AV 104.4 (ACT 11), but Khaslana's first action was at AV 214.6 after enemy turns. Raw 140803 has no random first-action delay after transformation; Khaslana should act immediately after the Ultimate.
+- Root cause: transformation set `kh.av = sim.baseAv(kh) * sim.rng()` (random 0-100% initial countdown AV).
+- Fix: set `kh.av = 0`; subsequent extra turns keep the `baseAv / 8` cadence from `TurnManager.endTick` (`avDivisor = 8`). Regression clock test now requires initial AV 0 and first extra turn at the same total AV as transformation.
+- Checks: tsc clean; `npm test -- phainon` 59/59; full `npm test` 4944 cases 0 unexpected 111 known; `npm run verify -- phainon` ALL SPECS PASSED (golden refreshed); `npm run build` passed.

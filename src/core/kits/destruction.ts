@@ -1747,9 +1747,9 @@ export const phainonKit: KitDef = {
       // baseAv/8 = 19.65 AV. `avDivisor` makes endTick re-schedule at that fraction.
       const krt2 = sim.rt(kh)
       krt2.avDivisor = EXTRA_TURNS
-      // Countdown initial action value: 0–100% of Khaslana's countdown base AV (140803).
-      // Subsequent extra turns keep the baseAv/8 cadence from TurnManager.endTick.
-      kh.av = sim.baseAv(kh) * sim.rng()
+      // Khaslana's first extra turn starts immediately after the Ultimate finishes; there is no
+      // random initial AV. Subsequent extra turns keep the baseAv/8 cadence from TurnManager.endTick.
+      kh.av = 0
       if (eid >= 1) sim.log('Khaslana E1: SPD inheritance')
       khaslanaHeal(sim, kh)
       rt.khFinal = false
