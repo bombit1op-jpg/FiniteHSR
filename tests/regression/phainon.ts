@@ -42,12 +42,13 @@ export default (): Case[] => {
   const e1ExpectedBase = Math.round(e1NoKills.ph.base.spd * 0.66)
   const e1ExpectedKills = Math.round(e1.ph.base.spd * 0.72)
 
-  // Verdict cap (#5): 7 Scourge × 4 = 28 instances, capped to 26 at L10 (11.7 / 0.45).
+  // Verdict cap: consumes at most 4 Scourge (not 7) and leaves the excess in the pool.
   const capCase = transform(0)
   capCase.sim.rt(capCase.ph).scourge = 7
   capCase.sim.logLines.length = 0
   capCase.kit.onSummonTurn!(capCase.sim, capCase.kh, capCase.ph, capCase.sim.rt(capCase.ph))
-  const verdictLine = capCase.sim.logLines.find(l => l.includes('Stardeath Verdict (7 Scourge'))
+  const verdictLine = capCase.sim.logLines.find(l => l.includes('Stardeath Verdict (4 Scourge → 16 hits)'))
+  const capScourgeAfter = Number(capCase.sim.rt(capCase.ph).scourge)
 
   // Killing blow: restore 25% Max HP, launch the final hit, end the transformation.
   const lethal = transform(0)
@@ -178,8 +179,9 @@ export default (): Case[] => {
     counterAfterLast = s.sim.logLines.filter(counterLine).length
   }
 
-  // Coup de Main: the original resolves first (no Scourge spend), then the paid copy on its own card.
-  let coupVerdictHits = 0, coupScourgeAfter = -1, coupVerdictFrames = 0
+  // Coup de Main: the original resolves first, consumes up to 4 Scourge, then the copy
+  // resolves on its own card without spending the resource again (scaling from the remainder).
+  let coupScourgeAfter = -1, coupVerdictFrames = 0, coupVerdictCounts: number[] = []
   {
     const s = prepareBattle({
       team: [
@@ -204,8 +206,9 @@ export default (): Case[] => {
     s.takeTurn(kh)
     const verdictDmg = (s.logger.events.slice(mark) as Array<{ type: string; combatActionId?: string; payload?: Record<string, unknown> }>)
       .filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Stardeath Verdict (hits)')
-    coupVerdictHits = verdictDmg.length
-    coupVerdictFrames = new Set(verdictDmg.map(e => String(e.combatActionId))).size
+    const frameIds = [...new Set(verdictDmg.map(e => String(e.combatActionId)))]
+    coupVerdictFrames = frameIds.length
+    coupVerdictCounts = frameIds.map(id => verdictDmg.filter(e => String(e.combatActionId) === id).length).sort((a, b) => b - a)
     coupScourgeAfter = Number(s.rt(p).scourge ?? 0)
   }
 
@@ -643,7 +646,9 @@ export default (): Case[] => {
       !!e2.kh.buffs.find(b => b.id === 'ph_e2_pen' && b.mods.some(m => m.stat === 'resPen:Physical' && m.value === 0.2))),
     t.eq('E1 inherits 66% SPD with no kills', e1BaseSpd, e1ExpectedBase),
     t.eq('E1 adds 1.5% SPD inheritance per kill (4 kills → 72%)', e1Spd, e1ExpectedKills),
-    case_('Verdict #5 caps random instances at Scourge 7', !!verdictLine && verdictLine.includes('26 hits'), verdictLine ?? 'no line'),    case_('Khaslana survives a killing blow and ends the transformation', khGone && survived && !lethal.sim.rt(lethal.ph).territory && ownerRestored, `gone=${khGone} survived=${survived} territory=${lethal.sim.rt(lethal.ph).territory} restored=${ownerRestored}`),
+    case_('Verdict consumes at most 4 Scourge (Scourge 7 -> 4 spent, 3 left, 16 hits)',
+      !!verdictLine && capScourgeAfter === 3, `${verdictLine ?? 'no line'} | left=${capScourgeAfter}`),
+    case_('Khaslana survives a killing blow and ends the transformation', khGone && survived && !lethal.sim.rt(lethal.ph).territory && ownerRestored, `gone=${khGone} survived=${survived} territory=${lethal.sim.rt(lethal.ph).territory} restored=${ownerRestored}`),
     t.ok('Departed Phainon cannot be hit/targeted by enemy blast/AoE while Khaslana is active', departedOwnerUntouched, String(departedOwnerUntouched)),
     t.ok('Phainon stays alive during Khaslana transformation', ownerAliveDuringTransform, String(ownerAliveDuringTransform)),
     t.eq('Bide in Flames triggers once per turn', bideSameTurn, 1),
@@ -660,9 +665,8 @@ export default (): Case[] => {
     t.ok('Khaslana heals 20% Max HP after an attack', attackHeal, `hp=${healCase.kh.hp}/${healCase.kh.maxHp}`),
     t.eq('E4 Soulscorch Edict starts at 5, then +1 per enemy action', e4Stacks, 8),
     t.ok('E6 Verdict adds 36% True DMG to the highest-HP enemy', trueAfter > trueBefore, `${trueBefore}->${trueAfter}`),
-    t.ok('Coup original and copy both land Verdict hits', coupVerdictHits >= 40, `hits=${coupVerdictHits}`),
+    t.eq('Coup original free counts 4 Scourge, copy pays 4 and matches full damage', [coupScourgeAfter, ...coupVerdictCounts], [1, 16, 16]),
     t.eq('Coup original and copy are separate cards', coupVerdictFrames, 2),
-    t.eq('Coup copy spends the Scourge the original kept', coupScourgeAfter, 0),
     t.eq('Coup de Main does not copy Khaslana Soulscorch Edict', edictCoupCards, 0),
     t.eq('Soulscorch Edict runs once when Peerage is active', edictScourgeAfter, 1),
     t.ok('Peerage stays active when Edict is not copied', edictPeerageAfter),

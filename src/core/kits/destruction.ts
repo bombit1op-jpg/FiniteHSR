@@ -1351,31 +1351,30 @@ function soulscorchEnemyGone(sim: SimApi, owner: Unit): void {
   }
 }
 
-/** "Foundation: Stardeath Verdict": consume Scourge -> lots of hits + even AoE when >=4. */
+/** "Foundation: Stardeath Verdict": consume up to 4 Scourge -> lots of hits + even AoE at 4.
+ *  Coup de Main's free original counts the resource for damage without deducting it; the
+ *  copy then deducts the cast cost (up to 4) and deals the same full-power attack. */
 function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
-  const eid = (ctx.eidolon as number) ?? 0
+  const eid = (ctx.eidolon ?? 0) as number
   const rt = gains(sim, owner)
-  // Coup's free ORIGINAL resolves first and does not consume Scourge; the Coup copy
-  // follows on its own card and pays the pool.
   const freeOriginal = sim.rt(kh).coupOriginal === true
   for (const b of kh.buffs.filter(isDebuff)) sim.removeBuff(kh, b.id)
   const sc = Math.max(0, rt.scourge ?? 0)
-  if (!freeOriginal) rt.scourge = 0
+  const threshold = mult('phainon', 'mem_verdict_a4', lv.skill)
+  // Raw 140811: consumes at most 4 Scourge per use (1170% total at 4: 16×45% + 450% AoE).
+  const spent = Math.min(threshold, sc)
+  if (!freeOriginal) rt.scourge = Math.max(0, sc - spent)
   const per = mult('phainon', 'mem_verdict_a2', lv.skill)
-  // Raw skill #5: the per-Scourge random-instance total is capped (11.7 / 0.45 = 26 at L10).
-  const capMul = mult('phainon', 'mem_verdict', lv.skill) * 2.6
-  const maxInstances = per > 0 ? Math.floor(capMul / per) : 0
-  const instances = Math.min(sc * mult('phainon', 'mem_verdict_a3', lv.skill), maxInstances)
+  const instances = spent * mult('phainon', 'mem_verdict_a3', lv.skill)
   let total = sim.hitRandom(kh, instances, { type: 'skill', elem: 'Physical', mult: per, toughDmg: 3.33, label: 'Stardeath Verdict (hits)' })
-  if (sc >= mult('phainon', 'mem_verdict_a4', lv.skill)) {
+  if (spent >= threshold) {
     const targets = sim.livingEnemiesOf(owner)
     const em = mult('phainon', 'mem_verdict', lv.skill) / Math.max(1, targets.length)
     for (const e of targets)
       total += sim.hit(kh, e, { type: 'skill', elem: 'Physical', mult: em, toughDmg: 20, label: 'Stardeath Verdict (AoE)' })
     if (eid >= 2 && !freeOriginal) {
-      // E2: Verdict consuming 4+ Scourge grants 1 additional Khaslana extra turn —
-      // an immediate one at this AV, not just one more turn in the countdown.
+      // E2: the cast that actually consumes 4+ Scourge grants 1 immediate extra turn.
       rt.extraLeft = (rt.extraLeft ?? 0) + 1
       sim.rt(kh).pendingAdvancePct = 1
       sim.log('Khaslana E2: Verdict consumed 4+ Scourge → immediate extra turn')
@@ -1387,7 +1386,7 @@ function verdict(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
     sim.trueDamage(kh, highest, Math.round(total * 0.36))
   }
   khaslanaHeal(sim, kh)
-  sim.log(`Khaslana: Stardeath Verdict (${sc} Scourge → ${instances} hits)`)
+  sim.log(`Khaslana: Stardeath Verdict (${spent} Scourge → ${instances} hits)`)
 }
 
 /** Final hit of the transformation: Physical Ult DMG distributed evenly across all enemies.
