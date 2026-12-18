@@ -31,6 +31,20 @@ export default async () => {
   const pullErrorFetch = (async () => response(500, '{"ok":false,"detail":"merge conflict"}')) as unknown as typeof fetch
   const staticHostFetch = (async () => response(200, '<html>index</html>')) as unknown as typeof fetch
   const pullThrowFetch = (async () => { throw new Error('offline') }) as unknown as typeof fetch
+  let restartPolls = 0
+  const restartFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const href = String(url)
+    if (!href.includes('/__app-update')) return response(404, '')
+    if (init?.method === 'POST') {
+      return response(200, JSON.stringify({
+        ok: true, currentCommit: localSha, targetCommit: remoteSha, serverId: 'old', restartRequired: true,
+      }))
+    }
+    restartPolls++
+    if (restartPolls === 1) return response(504, '')
+    if (restartPolls === 2) return response(200, JSON.stringify({ ok: true, currentCommit: remoteSha, serverId: 'old' }))
+    return response(200, JSON.stringify({ ok: true, currentCommit: remoteSha, serverId: 'new' }))
+  }) as unknown as typeof fetch
 
   const same = await checkForUpdate(sameFetch, localSha)
   const newer = await checkForUpdate(newerFetch, localSha)
@@ -38,6 +52,7 @@ export default async () => {
   const currentFromBuild = await getCurrentCommit(noLocalFetch, localSha)
   const currentFromEndpoint = await getCurrentCommit(newerFetch, 'fallback0000')
   const pullOk = await pullLatestVersion(pullOkFetch)
+  const pullRestart = await pullLatestVersion(restartFetch)
   const pullError = await pullLatestVersion(pullErrorFetch)
   const staticHost = await pullLatestVersion(staticHostFetch)
   const pullThrow = await pullLatestVersion(pullThrowFetch)
@@ -60,6 +75,9 @@ export default async () => {
     raw('pull calls the local updater and reloads on success',
       pullOk.ok === true && pullOk.reload === true && staticHost.ok === true && staticHost.reload === true,
       `${JSON.stringify(pullOk)} / ${JSON.stringify(staticHost)}`),
+    raw('pull waits for the restarted Vite server before allowing reload',
+      pullRestart.ok === true && pullRestart.reload === true && restartPolls === 3,
+      `${JSON.stringify(pullRestart)} polls=${restartPolls}`),
     raw('pull surfaces server errors and connection failures',
       pullError.ok === false && pullError.detail === 'merge conflict' && pullThrow.ok === false,
       `${JSON.stringify(pullError)} / ${JSON.stringify(pullThrow)}`),

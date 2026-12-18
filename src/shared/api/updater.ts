@@ -71,6 +71,38 @@ export interface PullResult {
   detail?: string
 }
 
+const UPDATE_POLL_INTERVAL_MS = 100
+const UPDATE_APPLY_TIMEOUT_MS = 20_000
+
+const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
+
+async function waitForUpdateApplied(
+  fetchImpl: typeof fetch,
+  targetCommit: string,
+  oldServerId: string,
+  restartRequired: boolean,
+): Promise<{ ok: boolean; detail?: string }> {
+  const deadline = Date.now() + UPDATE_APPLY_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetchImpl(`/__app-update?t=${Date.now()}`, { cache: 'no-store' })
+      if (res.ok) {
+        const data = parseJson(await res.text()) as { currentCommit?: unknown; serverId?: unknown; updateError?: unknown } | undefined
+        if (typeof data?.updateError === 'string' && data.updateError) {
+          return { ok: false, detail: data.updateError }
+        }
+        const current = typeof data?.currentCommit === 'string' ? data.currentCommit.trim() : ''
+        const serverId = typeof data?.serverId === 'string' ? data.serverId : ''
+        if (current === targetCommit && (!restartRequired || (!!serverId && serverId !== oldServerId))) {
+          return { ok: true }
+        }
+      }
+    } catch { /* server restarting or temporarily unreachable */ }
+    await sleep(UPDATE_POLL_INTERVAL_MS)
+  }
+  return { ok: false, detail: 'Сервер не ответил после обновления' }
+}
+
 /** Pull the latest revision through the Vite dev/preview middleware; static hosts fall back
  *  to a normal reload (new deployment is already served). */
 export async function pullLatestVersion(
@@ -85,10 +117,28 @@ export async function pullLatestVersion(
   }
   if (res.status === 404 || res.status === 405) return { ok: true, reload: true }
   const text = await res.text().catch(() => '')
-  let data: { ok?: unknown; detail?: unknown } | null = null
-  try { data = JSON.parse(text) as { ok?: unknown; detail?: unknown } } catch { /* non-JSON static host */ }
+  let data: {
+    ok?: unknown
+    detail?: unknown
+    targetCommit?: unknown
+    serverId?: unknown
+    restartRequired?: unknown
+  } | null = null
+  try { data = JSON.parse(text) } catch { /* non-JSON static host */ }
   if (!data) return { ok: true, reload: true }
-  if (res.ok && data.ok === true) return { ok: true, reload: true }
+  if (res.ok && data.ok === true) {
+    const targetCommit = typeof data.targetCommit === 'string' ? data.targetCommit.trim() : ''
+    if (targetCommit) {
+      const waited = await waitForUpdateApplied(
+        fetchImpl,
+        targetCommit,
+        typeof data.serverId === 'string' ? data.serverId : '',
+        data.restartRequired === true,
+      )
+      if (!waited.ok) return { ok: false, detail: waited.detail }
+    }
+    return { ok: true, reload: true }
+  }
   return {
     ok: false,
     detail: typeof data.detail === 'string' && data.detail ? data.detail : 'Не удалось обновить репозиторий',

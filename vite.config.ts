@@ -67,36 +67,92 @@ function enkaProxyPlugin(): Plugin {
 }
 
 function appUpdatePlugin(): Plugin {
-  const middleware = (req: { url?: string; method?: string }, res: any, next: () => void): void => {
-    if (!req.url || !req.url.split('?')[0].endsWith('/__app-update')) { next(); return }
-    res.setHeader('Content-Type', 'application/json; charset=utf-8')
-    res.setHeader('Cache-Control', 'no-store')
-    if (req.method === 'GET') {
-      res.statusCode = 200
-      res.end(JSON.stringify({ ok: true, currentCommit: gitHead() }))
-      return
-    }
-    if (req.method !== 'POST') {
-      res.statusCode = 405
-      res.end(JSON.stringify({ ok: false, detail: 'Method Not Allowed' }))
-      return
-    }
-    void execFileAsync('git', ['fetch', 'origin', 'main'], { cwd: ROOT, windowsHide: true })
-      .then(() => execFileAsync('git', ['reset', '--hard', 'FETCH_HEAD'], { cwd: ROOT, windowsHide: true }))
-      .then(({ stdout, stderr }) => {
+  const createMiddleware = (
+    serverId: string,
+    restartFiles: string[],
+    watchRestart: boolean,
+  ) => {
+    let updateError = ''
+    const middleware = (req: { url?: string; method?: string }, res: any, next: () => void): void => {
+      if (!req.url || !req.url.split('?')[0].endsWith('/__app-update')) { next(); return }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.setHeader('Cache-Control', 'no-store')
+      if (req.method === 'GET') {
         res.statusCode = 200
-        res.end(JSON.stringify({ ok: true, detail: String(stdout || stderr || '').trim(), currentCommit: gitHead() }))
-      })
-      .catch((err: unknown) => {
-        res.statusCode = 500
-        const detail = err instanceof Error ? err.message : String(err)
-        res.end(JSON.stringify({ ok: false, detail }))
-      })
+        res.end(JSON.stringify({
+          ok: true,
+          currentCommit: gitHead(),
+          serverId,
+          ...(updateError ? { updateError } : {}),
+        }))
+        return
+      }
+      if (req.method !== 'POST') {
+        res.statusCode = 405
+        res.end(JSON.stringify({ ok: false, detail: 'Method Not Allowed' }))
+        return
+      }
+      updateError = ''
+      void (async () => {
+        try {
+          await execFileAsync('git', ['fetch', 'origin', 'main'], { cwd: ROOT, windowsHide: true })
+          const { stdout: targetOut } = await execFileAsync('git', ['rev-parse', 'FETCH_HEAD'], { cwd: ROOT, windowsHide: true })
+          const targetCommit = targetOut.trim() || gitHead()
+          let restartRequired = false
+          if (watchRestart) {
+            try {
+              const { stdout: diffOut } = await execFileAsync('git', ['diff', '--name-only', 'HEAD', targetCommit], { cwd: ROOT, windowsHide: true })
+              const changed = diffOut.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+              restartRequired = changed.some(name => {
+                const base = name.split(/[\\/]/).pop() ?? ''
+                if (/^\.env(\.|$)/.test(base)) return true
+                if (/^vite\.config\./.test(base)) return true
+                return restartFiles.includes(resolve(ROOT, name))
+              })
+            } catch {
+              restartRequired = true
+            }
+          }
+          res.statusCode = 200
+          // Apply after the response is flushed so a Vite config-triggered restart cannot abort it.
+          res.once('finish', () => {
+            setTimeout(() => {
+              void execFileAsync('git', ['reset', '--hard', targetCommit], { cwd: ROOT, windowsHide: true })
+                .catch((err: unknown) => {
+                  updateError = err instanceof Error ? err.message : String(err)
+                })
+            }, 50)
+          })
+          res.end(JSON.stringify({
+            ok: true,
+            currentCommit: gitHead(),
+            targetCommit,
+            serverId,
+            restartRequired,
+          }))
+        } catch (err: unknown) {
+          res.statusCode = 500
+          const detail = err instanceof Error ? err.message : String(err)
+          res.end(JSON.stringify({ ok: false, detail }))
+        }
+      })()
+    }
+    return middleware
   }
   return {
     name: 'finitehsr-app-update',
-    configureServer(server) { server.middlewares.use(middleware) },
-    configurePreviewServer(server) { server.middlewares.use(middleware) },
+    configureServer(server) {
+      const cfg = server.config as { configFile?: string; configFileDependencies?: string[] }
+      const restartFiles = [cfg.configFile, ...(cfg.configFileDependencies ?? [])]
+        .filter((f): f is string => typeof f === 'string' && f.length > 0)
+        .map(f => resolve(f))
+      const serverId = `${process.pid.toString(36)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      server.middlewares.use(createMiddleware(serverId, restartFiles, true))
+    },
+    configurePreviewServer(server) {
+      const serverId = `${process.pid.toString(36)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      server.middlewares.use(createMiddleware(serverId, [], false))
+    },
   }
 }
 
