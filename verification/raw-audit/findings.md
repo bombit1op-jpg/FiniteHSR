@@ -4425,3 +4425,8 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Root cause: transformation set `kh.av = sim.baseAv(kh) * sim.rng()` (random 0-100% initial countdown AV).
 - Fix: set `kh.av = 0`; subsequent extra turns keep the `baseAv / 8` cadence from `TurnManager.endTick` (`avDivisor = 8`). Regression clock test now requires initial AV 0 and first extra turn at the same total AV as transformation.
 - Checks: tsc clean; `npm test -- phainon` 59/59; full `npm test` 4944 cases 0 unexpected 111 known; `npm run verify -- phainon` ALL SPECS PASSED (golden refreshed); `npm run build` passed.
+### Cerydra Coup de Main must not copy Khaslana's Soulscorch Edict
+- Log card showed `Calamity: Soulscorch Edict` tagged `Coup de Main` (copied Edict applied +3 Scourge and forced another enemy-action/Soulscorch cycle). Raw 141202 triggers Coup de Main on a Skill used on enemy targets; Edict only opens the forced enemy-action/Counter state and is not an enemy-target attack. Only Phainon's Let There Be Light and Khaslana's Foundation: Stardeath Verdict should be copied.
+- Fix: in Cerydra `onBeforeAction`, when the actor is transformed Khaslana, only `Foundation: Stardeath Verdict` may trigger Coup de Main; `Calamity: Soulscorch Edict` returns false and resolves once normally.
+- Regression (`tests/regression/phainon.ts` 63/63): with Peerage active, Edict produces 0 `coupDeMain` cards, applies Scourge once, and leaves Peerage active; Let There Be Light still triggers one Coup copy (2 main hits, copy pays 1 SP, Peerage reverts).
+- Checks: tsc clean; `npm test -- phainon` 63/63; full `npm test` 4948 cases 0 unexpected failed 111 known; `npm run verify -- phainon` and `-- cerydra` ALL SPECS PASSED; `npm run build` passed.

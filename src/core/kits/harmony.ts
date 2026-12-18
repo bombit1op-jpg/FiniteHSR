@@ -1664,6 +1664,11 @@ export const cerydraKit: KitDef = {
     const carrierId = actor.kind === 'transformed' ? String(sim.rt(actor).ownerId ?? actor.id) : actor.id
     if (rt.mmId !== carrierId || !rt.peerage || rt.coupLock) return false
     if (!sim.livingEnemiesOf(u).length) return false
+    // Raw 141202: Coup triggers on a Skill used "on enemy targets". Khaslana's
+    // Calamity: Soulscorch Edict only opens the forced enemy-action/Counter state (it deals
+    // no enemy-target attack), so it must not be copied; only Stardeath Verdict qualifies
+    // (Phainon's Let There Be Light triggers as a normal char Skill).
+    if (actor.kind === 'transformed' && action.abilityName !== 'Foundation: Stardeath Verdict') return false
     // Raw: Coup triggers on "using their Skill on enemy targets". A manual ally target is enough
     // to reject; auto skills have no targetId, so a support-skill copy remains a documented gap.
     if (action.targetId) {

@@ -209,6 +209,64 @@ export default (): Case[] => {
     coupScourgeAfter = Number(s.rt(p).scourge ?? 0)
   }
 
+  // Coup de Main copies only enemy-targeting attacks: Khaslana's Stardeath Verdict and
+  // Phainon's Let There Be Light. Khaslana's utility Skill Calamity: Soulscorch Edict must not
+  // be copied (it opens the forced enemy-action/Counter state, not an enemy-target attack).
+  let edictCoupCards = -1, edictScourgeAfter = -1, edictPeerageAfter = false
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } },
+        { kitId: 'cerydra', stats: { hp: 8000, atk: 1200, def: 800, spd: 120 } },
+      ],
+      enemy: { name: 'C70 Edict Coup', count: 1, hp: 50_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 0 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const c = s.roster.find(u => u.kitId === 'cerydra')!
+    s.rt(p).coreflame = 12
+    s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
+    const kh = s.find(`kh_${p.id}`)!
+    s.rt(c).mmId = p.id
+    s.rt(c).peerage = true
+    s.rt(c).charge = 6
+    s.rt(p).scourge = 0
+    s.rt(p).extraLeft = 5 // onSummonTurn decrements to 4 (even) => Calamity: Soulscorch Edict
+    const mark = s.logger.events.length
+    s.takeTurn(kh)
+    const evs = s.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>
+    edictCoupCards = evs.filter(e => e.type === 'ABILITY_USED' && e.payload?.actionKind === 'coupDeMain').length
+    edictScourgeAfter = Number(s.rt(p).scourge ?? 0)
+    edictPeerageAfter = s.rt(c).peerage === true
+  }
+
+  let letCoupCards = -1, letCoupSp = -1, letCoupMainHits = -1, letCoupPeerage = false
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'phainon', stats: { hp: 8000, atk: 1500, def: 800, spd: 100 } },
+        { kitId: 'cerydra', stats: { hp: 8000, atk: 1200, def: 800, spd: 120 } },
+      ],
+      enemy: { name: 'C70 Let Coup', count: 1, hp: 50_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Physical'], atk: 0 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    s.initBattle()
+    const p = s.roster.find(u => u.kitId === 'phainon')!
+    const c = s.roster.find(u => u.kitId === 'cerydra')!
+    s.rt(c).mmId = p.id
+    s.rt(c).peerage = true
+    s.rt(c).charge = 6
+    s.res.pool = 2
+    const mark = s.logger.events.length
+    s.takeTurn(p)
+    const evs = s.logger.events.slice(mark) as Array<{ type: string; source?: string; payload?: Record<string, unknown> }>
+    letCoupCards = evs.filter(e => e.type === 'ABILITY_USED' && e.payload?.actionKind === 'coupDeMain').length
+    letCoupMainHits = evs.filter(e => e.type === 'HIT_START' && e.source === 'Phainon' && e.payload?.label === 'Let There Be Light (main)').length
+    letCoupSp = s.sp()
+    letCoupPeerage = s.rt(c).peerage === true
+  }
+
   // A departed ally's summon (DHPT's Souldragon) keeps its own timeline turns during Khaslana.
   let summonActs = false
   {
@@ -605,6 +663,10 @@ export default (): Case[] => {
     t.ok('Coup original and copy both land Verdict hits', coupVerdictHits >= 40, `hits=${coupVerdictHits}`),
     t.eq('Coup original and copy are separate cards', coupVerdictFrames, 2),
     t.eq('Coup copy spends the Scourge the original kept', coupScourgeAfter, 0),
+    t.eq('Coup de Main does not copy Khaslana Soulscorch Edict', edictCoupCards, 0),
+    t.eq('Soulscorch Edict runs once when Peerage is active', edictScourgeAfter, 1),
+    t.ok('Peerage stays active when Edict is not copied', edictPeerageAfter),
+    t.eq('Coup de Main still copies Phainon Let There Be Light', [letCoupCards, letCoupMainHits, letCoupSp, letCoupPeerage], [1, 2, 1, false]),
     t.eq('Soulscorch Counter does not fire before all advanced enemies act', counterEarly, 0),
     t.eq('Soulscorch Counter fires when the last advanced enemy finishes', counterAfterLast, 1),
     t.ok('A departed ally\'s summon (Souldragon) keeps acting during Khaslana', summonActs, String(summonActs)),
