@@ -1003,7 +1003,10 @@ export function aggregateCombatActions(
       .filter(child => {
         if (child === parent || absorbed.has(child.combatActionId)) return false
         if (child.category === 'state' || child.category === 'death' || child.season) return false
-        if (isNetherwingParent && (child.parentActionId === parent.combatActionId || child.sourceId === parent.sourceId)) return true
+        // Each Netherwing summon has its own sourceId (`nw_<owner>`) for the whole battle;
+        // restrict folding to children of THIS turn's root action (the presses/Wings carry
+        // parentActionId = root), never every later Netherwing action sharing the same id.
+        if (isNetherwingParent && child.parentActionId === parent.combatActionId) return true
         if (isCyreneUlt) {
           if (!isDemiurgeOde(child)) return false
           if (child.parentActionId === parent.combatActionId) return true

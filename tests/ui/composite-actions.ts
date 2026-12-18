@@ -80,6 +80,19 @@ export default (): Case[] => {
     nw2Stages.filter(s => s.label === 'Breath Scorches').length === 6 &&
     nw2Stages[nw2Stages.length - 1]?.label === 'Wings Sweep the Ruins'
 
+  // Two separate Netherwing summons in one battle must yield two separate Breath cards, not
+  // one card with all later turns' Breath stages folded into the first (same nw_<owner> id).
+  ;(cas2.rt(cast2) as { newbud?: number }).newbud = 34000
+  cas2.kits.get('castorice')!.perform!(cas2, cast2, { kind: 'ult' } as never, cas2.rt(cast2))
+  const nwB = cas2.find(`nw_${cast2.id}`)
+  if (nwB) cas2.takeTurn(nwB)
+  const nw2All = aggregateCombatActions(cas2.logger.events, cas2, collectSnapshots(cas2.logger))
+  const nwBreathCards = nw2All.filter(a => a.sourceName.startsWith('Netherwing') &&
+    a.abilityName === 'Breath Scorches' && (a.stages?.length ?? 0) > 0)
+  const nwMultiOk = nwBreathCards.length === 2 &&
+    nwBreathCards.every(a => a.stages!.length === 7 && a.totalDamage > 0) &&
+    nwBreathCards[0]!.totalDamage > 0 && nwBreathCards[1]!.totalDamage > 0
+
   // --- Cyrene Ultimate --------------------------------------------------------------------
   const cy = runBattle({
     team: ['cyrene', 'anaxa', 'cerydra', 'danhengperman'].map(kitId => ({ kitId, energyStartFrac: 1 })),
@@ -184,6 +197,8 @@ export default (): Case[] => {
     raw('SW999 Enhanced Basic is one action with 7 stages (bounces/box/final)', swOk, stageSummary(swAct)),
     raw('Netherwing turn folds 4 Breath presses + Wings Sweep into 5 stages', nwOk, nwParents.map(stageSummary).join(' || ')),
     raw('Netherwing E2 (2 extra Ardent Will presses) yields 6 Breath stages + Wings', nw2Ok, nw2Stages.map(s => s.label).join(' | ')),
+    raw('Two Netherwing summons produce two separate Breath cards with their own damage', nwMultiOk,
+      nwBreathCards.map(a => `${a.stages?.length}st/${a.totalDamage}`).join(' | ')),
     raw('Cyrene Ultimate folds only own cast + Demiurge Ode; ally Ultimates stay separate', cyOk, `${cyStageNames.join(' | ')} || allyUlts=${cyAllyUlts.length}`),
     raw('Aeon Aha Skill combines effect + Follow-Up ATK into 2 stages', ahaOk, em.map(stageSummary).join(' || ')),
     raw('Hyacine folds immediate Little Ica action into her card', hyOk, hyUlt ? stageSummary(hyUlt) : 'missing'),
