@@ -14,7 +14,7 @@ export interface AiProfile {
   /** healing Skill heuristic (plus healing ally-target selection) */
   healer?: boolean
   /** a healing Ultimate that waits for an ally at <=50% HP */
-  healingUlt?: boolean
+  healingUlt?: boolean | ((sim: SimApi, u: Unit) => boolean)
   /** use the Skill as soon as the kit has no active own summon */
   summonSkill?: boolean
   /** non-DPS support that still wants to target an enemy */
@@ -54,7 +54,7 @@ set(['aglaea', 'hyacine', 'lingsha', 'trailblazer_remembrance'], { summonSkill: 
 set(['pela', 'silverwolf', 'welt', 'fugue', 'guinaifen', 'jiaoqiu', 'tribbie', 'hanya', 'gepard'], { enemyTargetSupport: true })
 
 // Auto-battle Ult priorities (equal priority keeps team-slot order).
-set(['tribbie'], { ultPriority: 7 })
+set(['aeon_aha', 'tribbie'], { ultPriority: 7 })
 set(['asta', 'bronya', 'castorice', 'clara', 'evernight', 'firefly', 'gepard', 'hanya', 'mortenax_blade', 'pearl', 'robin', 'ruanmei', 'silver_wolf_lv999', 'sparkle', 'topaz', 'trailblazer_harmony', 'trailblazer_remembrance', 'yao_guang', 'yunli'], { ultPriority: 6 })
 set(['anaxa', 'aventurine', 'aventurine_waveflair', 'blackswan', 'boothill', 'cerydra', 'danhengperman', 'gallagher', 'jiaoqiu', 'lingsha', 'luka', 'luocha', 'march7th', 'pela', 'rin', 'sampo', 'silverwolf', 'trailblazer_elation', 'welt', 'yukong'], { ultPriority: 5 })
 set(['argenti', 'arlan', 'ashveil', 'blade', 'cipher', 'danhengil', 'evanescia', 'gilgamesh', 'herta', 'himeko', 'hysilens', 'jingliu', 'jingyuan', 'kafka', 'march7th_the_hunt', 'mydei', 'the_dahlia', 'the_herta', 'trailblazer_destruction', 'trailblazer_preservation', 'qingque', 'sparxie', 'xueyi'], { ultPriority: 4 })
@@ -229,6 +229,15 @@ allyBonus('robin_summeretto', (sim, _u, a) => sim.effAtk(a) / 1000)
 profiles.gallagher = { ...profiles.gallagher, healerCuresCC: true, allyFilter: (_sim, _u, candidates) => {
   const cc = candidates.filter(isCrowdControlled)
   return cc.length ? cc : candidates
+}, healingUlt: (sim) => {
+  // Normally healing ult (wait for <=50% HP). If Super Break enabler is active, treat as damaging ult.
+  const sbActive = sim.allies('ally').some(a => !a.dead && (
+    hasBuff(sim, a, 'tb_harm_bd') || hasBuff(sim, a, 'fox_prayer') || hasBuff(sim, a, 'dahlia_dance_partner')
+  ))
+  if (sbActive) return true
+  const low = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead)
+    .reduce((m, a) => Math.min(m, a.maxHp > 0 ? a.hp / a.maxHp : 1), 1)
+  return low <= 0.50
 } }
 profiles.robin_summeretto = { ...profiles.robin_summeretto, allyFilter: (_sim, _u, candidates, action) => {
   if (action.kind !== 'ult') return candidates

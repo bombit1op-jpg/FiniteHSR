@@ -49,7 +49,10 @@ npm run preview
 ```bash
 npm test              # все тесты
 npm run verify        # спеки + golden traces + coverage
+npm run verify -- cyrene  # спеки/трассы по одному киту
 npm run check         # само-проверки движка
+npm run lint          # FSD + проверка циклов импортов
+npm run ci            # типы + lint + тесты + lab
 npx tsc --noEmit      # только типы
 ```
 
@@ -58,17 +61,24 @@ npx tsc --noEmit      # только типы
 ```text
 FiniteHSR/
 ├── src/
+│   ├── app/         точка входа UI, маршруты, стор
+│   ├── pages/       страницы/вкладки интерфейса
+│   ├── widgets/     крупные UI-блоки (панель симуляции, журнал боя)
+│   ├── features/    прикладные сценарии UI
+│   ├── entities/    представления доменных сущностей (в т.ч. combat-log)
+│   ├── shared/      общие UI-утилиты
 │   ├── core/        движок: бой, таймлайн, урон, break/DoT, ресурсы,
 │   │                эффекты, персонажи, враги, снаряжение
-│   ├── ui/          браузерный интерфейс (вкладки «Отряд» и «Симуляция»)
 │   ├── analysis/    сравнение прогонов и разбор урона
-│   └── optimizer/   поиск сборок
+│   ├── optimizer/   поиск сборок
+│   └── verification/ спеки/coverage, запускаемые через npm run verify
 ├── tests/           юнит-, сценарные, регрессионные, golden и UI-тесты
-├── verification/    спеки и эталонные трассы
+├── verification/    эталонные трассы и артефакты raw-аудита
 ├── hsr-data/        сырые данные игры и скрипты обновления
 ├── docs/            механики, враги, отчёты
 ├── public/          иконки и портреты
 ├── debug/lab/       отладочные прогоны
+├── scripts/         служебные проверки (циклы импортов и т.п.)
 ├── index.html       точка входа Vite
 ├── package.json
 └── tsconfig.json

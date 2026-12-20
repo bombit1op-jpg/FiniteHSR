@@ -43,10 +43,11 @@ export function autoUltPriority(sim: SimApi, u: Unit): number {
   return p.ultPriority ?? 2
 }
 
-/** Healing Ultimates wait for an ally at 50% HP. */
+/** Healing Ultimates wait for an ally at 50% HP (or a kit-specific condition). */
 export function autoUltAllowed(sim: SimApi, u: Unit): boolean {
   const p = profileOf(u.kitId)
-  if (p.healingUlt !== true) return true
+  if (!p.healingUlt) return true
+  if (typeof p.healingUlt === 'function') return p.healingUlt(sim, u)
   return (lowestCharHp(sim)?.ratio ?? 1) <= HEAL_SAVE_HP
 }
 
@@ -63,16 +64,20 @@ const DAMAGE_PATHS = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'E
 function enemyScore(sim: SimApi, u: Unit, e: Unit, action: Action, strongestHp: number): number {
   const hp = e.hp / e.maxHp
   let s = 0
-  if (e.weaknesses?.includes(u.elem)) s += 2
-  if (e.broken) s += 1.5
   const profile = profileOf(u.kitId)
+  const blast = profile.blastKinds?.includes(action.kind) ?? false
+  const singleTargetBias = blast ? 0.7 : 1
+  if (e.weaknesses?.includes(u.elem)) s += 2 * singleTargetBias
+  if (e.broken) s += 1.5 * singleTargetBias
   const preferMidHp = action.kind === 'ult' && profile.noUltMidHp !== true
   if (action.kind === 'ult') {
     if (preferMidHp && hp >= 0.2 && hp <= 0.8) s += 2.5
     else if (preferMidHp && hp < 0.2) s += 0.4
     s += (1 - hp) * 0.45
   } else {
-    s += (1 - hp) * 2.2
+    // Single-target/bounce Basic ATKs and Skills favor lower HP; Basics lean more.
+    const lowHp = action.kind === 'basic' ? 2.4 : 1.9
+    s += (1 - hp) * lowHp
   }
   if (!e.broken && e.maxToughness > 0) s += (1 - e.toughness / e.maxToughness) * 0.4
   return s + (profile.targetBias?.(sim, u, e, action, strongestHp) ?? 0)

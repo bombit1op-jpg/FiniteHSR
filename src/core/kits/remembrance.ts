@@ -6,6 +6,7 @@ import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { buffSum, eff } from '../combat/StatResolver'
 import { enemyDefenseOf } from '../enemy/defense'
+import { isCrowdControlled } from '../combat/Control'
 
 // ===== aglaea  (was aglaea.ts) =====
 function garmentmakerOf(sim: SimApi, u: Unit): Unit | undefined {
@@ -1679,8 +1680,23 @@ function eveyDeath(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   applyParting(sim, u, ctx, false, 0)
 }
 
+function syncEvernightMemoriaState(sim: SimApi, u: Unit): void {
+  const rt = sim.rt(u)
+  const full = ((rt.everMemoria as number) ?? 0) >= MEMORIA_CAP
+  const def = enemyDefenseOf(u).defense
+  if (full) {
+    sim.dispelCrowdControl(u, u)
+    def.controlImmune = true
+    sim.removeBuff(u, 'ev_mem_cc')
+    sim.addBuff(u, { id: 'ev_mem_cc', name: 'With Me, This Night', mods: [{ stat: 'controlRes', value: 1 }], turns: Infinity, maxStacks: 1 })
+  } else {
+    def.controlImmune = false
+    sim.removeBuff(u, 'ev_mem_cc')
+  }
+}
+
 /** Memoria gain (E2: +2 to every gain; cap). Reaching ≥16 → Evey immediately acts,
- *  re-arms only after Dream consumes Memoria. CC-dispel/immunity = no-op (no ally CC). */
+ *  re-arms only after Dream consumes Memoria. CC-dispel/immunity applies at >=16. */
 function gainMemoria(sim: SimApi, u: Unit, ctx: KitRuntime, base: number): void {
   const eid = (ctx.eidolon as number) ?? 0
   const amount = base + (eid >= 2 ? 2 : 0)
@@ -1690,6 +1706,7 @@ function gainMemoria(sim: SimApi, u: Unit, ctx: KitRuntime, base: number): void 
   rt.everMemoria = next
   const eve = eveyOf(sim, u)
   if (next > cur) sim.log(`${u.name} Memoria: ${cur} → ${next} (+${amount})`)
+  syncEvernightMemoriaState(sim, u)
   if (next >= MEMORIA_CAP && eve && !eve.dead && !(rt.everImmediate as boolean)) {
     rt.everImmediate = true
     sim.log(`${u.name}: Memoria full — Evey immediately takes action`)
@@ -1728,10 +1745,12 @@ function refreshE1(sim: SimApi, u: Unit): void {
   const eid = (sim.rt(u).eidolon as number) ?? 0
   if (eid < 1) return
   const n = sim.livingEnemiesOf(u).length
-  const base = n >= 4 ? 1.2 : n === 3 ? 1.25 : n === 2 ? 1.3 : 1.5
+  const val = (n >= 4 ? 1.2 : n === 3 ? 1.25 : n === 2 ? 1.3 : 1.5) - 1
   for (const s of allySummons(sim)) {
+    const cur = s.buffs.find(b => b.id === 'ev_e1')
+    if (cur && cur.mods.length === 1 && Math.abs((cur.mods[0].value ?? 0) - val) < 1e-9) continue
     sim.removeBuff(s, 'ev_e1')
-    sim.addBuff(s, { id: 'ev_e1', name: 'Sleep Tight, the Night Dreams Long', mods: [{ stat: 'dmgAll', value: base - 1 }], turns: Infinity })
+    sim.addBuff(s, { id: 'ev_e1', name: 'Sleep Tight, the Night Dreams Long', mods: [{ stat: 'dmgAll', value: val }], turns: Infinity })
   }
 }
 
@@ -1848,6 +1867,7 @@ function eveyDream(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): voi
   const n = (rt.everMemoria as number) ?? 0
   rt.everMemoria = 0
   rt.everImmediate = false
+  syncEvernightMemoriaState(sim, owner)
   let t = (() => {
     const lt = sim.find((rt.everLastTarget as string) ?? '')
     if (lt && lt.side === 'enemy' && !lt.dead) return lt
@@ -1862,7 +1882,7 @@ function eveyDream(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): voi
   if (t) sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en', lv.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 30, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
   for (const e of enemies) {
     if (e === t) continue
-    sim.hit(summon, e, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en_a2', lv.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 15, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
+    sim.hit(summon, e, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en_a2', lv.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 20, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
   }
   // Evey disappears
   sim.fireMemospriteDisappear(owner)
@@ -1896,8 +1916,9 @@ function eveyAct(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): void 
   const lv = levelsOf(ctx)
   const rt = sim.rt(owner)
   refreshEvey(sim, owner, summon, ctx)
+  refreshE1(sim, owner)
   const src = rt.everMemoria as number
-  if (src >= MEMORIA_CAP) {
+  if (src >= MEMORIA_CAP && !isCrowdControlled(owner)) {
     eveyDream(sim, summon, owner, ctx)
     return
   }
@@ -1912,7 +1933,7 @@ function eveyAct(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): void 
   if (!t) return
   t = manualTarget(sim, { kind: 'skill' }, t)
   const extra = Math.floor(src / mult('evernight', 'mem_skill_a3', lv.skill)) * mult('evernight', 'mem_skill_a2', lv.skill)
-  sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill', lv.skill) + extra, scaleStat: 'hp', toughDmg: 20, memoSkill: true, label: 'Remembrance, Whirling, Like Rain' })
+  sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill', lv.skill) + extra, scaleStat: 'hp', toughDmg: 10, memoSkill: true, label: 'Remembrance, Whirling, Like Rain' })
   sim.log(`-- Evey uses Remembrance, Whirling, Like Rain (on ${t.name}, +extra ${(extra * 100).toFixed(1)}%)`)
   gainMemoria(sim, owner, ctx, mult('evernight', 'mem_skill_a4', lv.skill))
 }
@@ -1979,6 +2000,7 @@ export const evernightKit: KitDef = {
   }
     // Parting SPD buff removed at the start of Evernight's next turn
     sim.removeBuff(u, 'ev_parting')
+    refreshE1(sim, u)
     eveyDeath(sim, u, ctx)
   },
 

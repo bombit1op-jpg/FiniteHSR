@@ -310,6 +310,42 @@ def _put_tags(obj, extra):
     return 1 if tags else 0
 
 
+def compact_tags(char):
+    """Dedupe repeated tag objects into char.tag_defs + tag id refs (no info loss)."""
+    defs = {}
+
+    def walk(obj):
+        if isinstance(obj, dict):
+            tags = obj.get('tags')
+            if isinstance(tags, list) and tags:
+                ids = []
+                for t in tags:
+                    if isinstance(t, dict) and 'id' in t:
+                        tid = int(t['id'])
+                        defs.setdefault(tid, {
+                            'id': tid,
+                            'name': t.get('name', ''),
+                            'desc': t.get('desc', ''),
+                        })
+                        ids.append(tid)
+                    elif isinstance(t, (int, str)) and str(t).isdigit():
+                        ids.append(int(t))
+                obj['tags'] = ids if ids else None
+                if not obj['tags']:
+                    obj.pop('tags', None)
+            for v in obj.values():
+                walk(v)
+        elif isinstance(obj, list):
+            for it in obj:
+                walk(it)
+
+    walk(char)
+    if defs:
+        char['tag_defs'] = [defs[k] for k in sorted(defs)]
+    else:
+        char.pop('tag_defs', None)
+
+
 # ── characters ───────────────────────────────────────────────────────────────
 
 TARGET_LEVELS = [10, 20, 30, 40, 50, 60, 70, 80]
@@ -356,15 +392,18 @@ def clean_skill(skill):
     # keep the short description as a field and fall back to it so no skill is left blank.
     raw_desc = skill.get('desc')
     simple_desc = skill.get('simple_desc')
+    desc = strip_html(raw_desc if raw_desc else (simple_desc or ''))
     out = {'id': skill.get('id'), 'name': skill.get('name'),
            'type_name': skill.get('type_name'),
-           'desc': strip_html(raw_desc if raw_desc else (simple_desc or '')),
+           'desc': desc,
            'sp_base': skill.get('sp_base'),
            'bp_need': skill.get('bp_need'), 'bp_add': skill.get('bp_add'), 'levels': cleaned}
     if simple_desc:
-        out['simple_desc'] = strip_html(simple_desc)
+        simple = strip_html(simple_desc)
+        if simple and simple != desc:
+            out['simple_desc'] = simple
     stance = skill.get('show_stance_list')
-    if stance:
+    if stance and any(v for v in stance):
         out['show_stance_list'] = stance
     _put_tags(out, skill.get('extra'))
     return out
@@ -528,12 +567,24 @@ def fetch_chars(only=None, notes=True, enrich=True):
                 'id': d.get('id'), 'name': d.get('name'), 'rarity': d.get('rarity'),
                 'base_type': CHAR_PATH_MAP.get(d.get('base_type'), d.get('base_type')),
                 'damage_type': d.get('damage_type'), 'sp_need': d.get('sp_need'),
-                'names': d.get('names'), 'skills': skills, 'ranks': ranks,
-                'memosprite': memosprite, 'stat_bonus': stat_bonus_list,
+                'skills': skills, 'ranks': ranks,
+                'stat_bonus': stat_bonus_list,
                 'bonus_abilities': bonus_abilities, 'byLevel': compute_byLevel(d.get('stats') or {}),
-                'relics': d.get('relics'), 'lightcones': d.get('lightcones'),
-                'teams': d.get('teams'),
             }
+            names = d.get('names')
+            if names:
+                char['names'] = names
+            if memosprite:
+                char['memosprite'] = memosprite
+            relics = d.get('relics')
+            if relics:
+                char['relics'] = relics
+            lightcones = d.get('lightcones')
+            if lightcones:
+                char['lightcones'] = lightcones
+            teams = d.get('teams')
+            if teams:
+                char['teams'] = teams
             if exclusive_effects:
                 char['exclusive_effects'] = exclusive_effects
             if d.get('ex_ranks'):
@@ -613,6 +664,7 @@ def refresh_tags(only=None):
                     extra_by_name[node.get('point_name')] = node.get('extra')
         for b in c.get('bonus_abilities') or []:
             cnt += _put_tags(b, extra_by_name.get(b.get('name')))
+        compact_tags(c)
         total += cnt
         print(f'ok ({cnt} tagged)')
         time.sleep(0.15)
@@ -713,6 +765,10 @@ def reorder_char(c):
         for k, s in list(mem['skills'].items()):
             mem['skills'][k] = _compact_levels(s)
         mem['skills'] = {k: _ordered_tail(s) for k, s in mem['skills'].items()}
+    compact_tags(c)
+    if 'tag_defs' in c:
+        td = c.pop('tag_defs')
+        c['tag_defs'] = td
 
 
 def clean_raw_enums():
