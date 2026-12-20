@@ -27,11 +27,14 @@ export interface RawEnemy {
     tough?: string
     faction?: string[]
   }
-  damageRes?: { headers?: string[]; values?: string[][] } | null
-  debuffRes?: { headers?: string[]; values?: string[][] } | null
-  stats?: Record<string, { level?: number; hp?: string; atk?: string; def?: string; spd?: string; ehr?: string; effRes?: string }> | null
+  damageRes?: { headers?: string[]; values?: string[][] } | number[] | null
+  debuffRes?: { headers?: string[]; values?: string[][] } | number[] | null
+  stats?: Record<string, { level?: number; hp?: string | number; atk?: string | number; def?: string | number; spd?: string | number; ehr?: string | number; effRes?: string | number } | [number, number, number, number, number, number]> | null
   skills?: { name?: string; tag?: string; description?: string }[]
   gameplayNotes?: string
+  actionOrder?: string[]
+  aliothSkills?: unknown[]
+  aliothId?: number
 }
 
 const RAW = ENEMIES as RawEnemy[]
@@ -53,16 +56,30 @@ function parseStats(raw: RawEnemy['stats']): EnemyStatTable | undefined {
   const out: EnemyStatTable = {}
   let any = false
   for (const [k, row] of Object.entries(raw)) {
-    const level = Number(row.level ?? k)
+    const level = Number((row as any)?.level ?? k)
     if (!Number.isFinite(level)) continue
-    out[level] = {
-      level,
-      hp: parseNum(row.hp),
-      atk: parseNum(row.atk),
-      def: parseNum(row.def),
-      spd: parseNum(row.spd),
-      effectHitRate: parsePct(row.ehr),
-      effectRes: parsePct(row.effRes),
+    if (Array.isArray(row)) {
+      const [hp, atk, def, spd, ehr, effRes] = row as number[]
+      out[level] = {
+        level,
+        hp: parseNum(hp),
+        atk: parseNum(atk),
+        def: parseNum(def),
+        spd: parseNum(spd),
+        effectHitRate: typeof ehr === 'number' && ehr <= 1 ? ehr : parsePct(ehr),
+        effectRes: typeof effRes === 'number' && effRes <= 1 ? effRes : parsePct(effRes),
+      }
+    } else {
+      const r = row as any
+      out[level] = {
+        level,
+        hp: parseNum(r.hp),
+        atk: parseNum(r.atk),
+        def: parseNum(r.def),
+        spd: parseNum(r.spd),
+        effectHitRate: parsePct(r.ehr),
+        effectRes: parsePct(r.effRes),
+      }
     }
     any = true
   }
@@ -71,7 +88,14 @@ function parseStats(raw: RawEnemy['stats']): EnemyStatTable | undefined {
 
 function parseResistance(table: RawEnemy['damageRes']): ResistanceProfile {
   const res: ResistanceProfile = {}
-  const row = table?.values?.[0]
+  if (Array.isArray(table)) {
+    ELEMS.forEach((el, i) => {
+      const v = table[i]
+      if (typeof v === 'number' && v !== 0) res[el] = v
+    })
+    return res
+  }
+  const row = (table as any)?.values?.[0]
   if (Array.isArray(row)) {
     ELEMS.forEach((el, i) => {
       const v = row[i]
@@ -82,9 +106,10 @@ function parseResistance(table: RawEnemy['damageRes']): ResistanceProfile {
 }
 
 function parseEffectRes(table: RawEnemy['debuffRes']): EffectResistanceProfile | undefined {
-  const row = table?.values?.[0]
+  if (Array.isArray(table)) return { headers: [], values: table.map(v => typeof v === 'number' ? v : parsePct(v)) }
+  const row = (table as any)?.values?.[0]
   if (!Array.isArray(row)) return undefined
-  return { headers: Array.isArray(table?.headers) ? table!.headers! : [], values: row.map(parsePct) }
+  return { headers: Array.isArray((table as any)?.headers) ? (table as any).headers : [], values: row.map(parsePct) }
 }
 
 const SEG_RE = /(\d+(?:\.\d+)?)(?:\s*[×x]\s*(\d+))?/g
@@ -163,6 +188,9 @@ export function buildCatalog(): EnemyDefinition[] {
       toughnessModel: parseToughness(e.infobox?.tough),
       skills: skillsOf(e.skills),
       gameplayNotes: e.gameplayNotes ?? '',
+    actionOrder: Array.isArray(e.actionOrder) ? e.actionOrder.filter((x): x is string => typeof x === 'string') : undefined,
+    aliothSkills: Array.isArray((e as any).aliothSkills) ? (e as any).aliothSkills.filter((x: any) => x && typeof x.name === 'string') : undefined,
+    aliothId: typeof e.aliothId === 'number' ? e.aliothId : undefined,
     }
     def.variants.push(variant)
   }

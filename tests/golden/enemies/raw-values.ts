@@ -20,6 +20,7 @@ const ALLOWED = new Set([
   'The Ascended :: Arboreal Thorns', // same rider
   'Guide of Withering and Decay :: To Bury the Slumbered', // 1200% is split across targets -> authored 600% each
   'Imaginary Weaver :: Carolburst', // sweep matches the base 250%; the charged Defensive-Position form is authored 450%
+  '"Speartip" :: So Cometh Beauty\'s Knight', // raw prints 400% (Soulfreed form) in prose without the "( X% ATK )" pattern
   "The Long Arms of Sorrow :: The Dead Shan't Avoid", // 100% converts to Atrophy above 50% HP; authored 300% blast
 ])
 

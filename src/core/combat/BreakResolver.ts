@@ -2,6 +2,7 @@ import type { Elem, Unit } from '../entities/Unit'
 import type { DoT } from '../effects/Buff'
 import { computeBreakDamage } from './DamageCalculator'
 import { buffSum, debuffResMult, eff, effectHitRateOf, effectResOf, stdMultipliers, type DebuffCategory } from './StatResolver'
+import { resetEnemyActionOrder } from '../enemy/ai'
 import { levelMultiplier } from './LevelMultiplier'
 import type { Simulator } from '../simulator'
 import type { DamagePipeline } from './DamagePipeline'
@@ -112,6 +113,7 @@ if (target.toughness <= 0) {
     this.s.logger.emit({ type: 'WEAKNESS_BREAK', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { breakDamage: bdmg, hpAfter: target.hp, toughness: 0 } })
     this.s.logger.emit({ type: 'BREAK_DAMAGE', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { amount: bdmg, hpAfter: target.hp, be: eff(attacker).be, kind: 'break' } })
     target.broken = true
+    if (target.side === 'enemy') resetEnemyActionOrder(target)
     this.s.delay(target, 0.25)
     this.applyBreakDebuff(attacker, target, elem)
     if (target.side === 'enemy') {

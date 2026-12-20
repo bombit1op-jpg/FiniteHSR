@@ -135,6 +135,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
     }
 
     for (const { variant, definition } of variants) {
+      if (/\((Bug|Complete)\)/.test(variant.title) || /\((Bug|Complete)\)/.test(String(variant.variantId))) continue
       if (q && !variant.title.toLowerCase().includes(q)) continue
       if (curRank !== 'all' && variant.rank !== curRank) continue
       if (curFaction !== 'all' && !definition.faction.includes(curFaction)) continue

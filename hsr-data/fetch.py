@@ -61,7 +61,7 @@ NANOKA_MANIFEST = "https://static.nanoka.cc/manifest.json"
 TUTORIAL_URL = "https://alioth.wiki/en/sr/tutorial?page={page}"
 
 
-# ── shared helpers ───────────────────────────────────────────────────────────
+# тФАтФА shared helpers тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def fetch(url, retries=3, binary=False, timeout=30, headers=UA):
     """GET url. Text mode raises on failure; binary mode returns None."""
@@ -141,7 +141,7 @@ def _avatar_id(c):
     return (c.get("relics") or {}).get("avatar_id") or c.get("id")
 
 
-# ── fandom helpers ───────────────────────────────────────────────────────────
+# тФАтФА fandom helpers тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def fandom_parse(page_title):
     data = json.loads(fetch(f"{FANDOM_API}?action=parse&page={urllib.parse.quote(page_title)}&format=json"))
@@ -171,7 +171,7 @@ def fandom_parse_tables(page_title):
     return tables
 
 
-# ── gameplay notes (fandom ability-table) ────────────────────────────────────
+# тФАтФА gameplay notes (fandom ability-table) тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def _notes_strip(s):
     if not s:
@@ -294,7 +294,7 @@ def _apply_notes(char):
     return cnt
 
 
-# ── skill tags (nanoka `extra` keyword chips: Summon, Action Advance, Territory, …) ──
+# тФАтФА skill tags (nanoka `extra` keyword chips: Summon, Action Advance, Territory, тАж) тФАтФА
 
 def _tag_list(extra):
     return [{'id': int(tid), 'name': t.get('name', ''), 'desc': strip_html(t.get('desc', ''))}
@@ -346,7 +346,7 @@ def compact_tags(char):
         char.pop('tag_defs', None)
 
 
-# ── characters ───────────────────────────────────────────────────────────────
+# тФАтФА characters тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 TARGET_LEVELS = [10, 20, 30, 40, 50, 60, 70, 80]
 CHAR_PATH_MAP = {'Warrior': 'Destruction', 'Rogue': 'The Hunt', 'Mage': 'Erudition', 'Shaman': 'Harmony',
@@ -450,7 +450,7 @@ def enrich_names():
                 r.pop(k, None)
         if isinstance(c.get('lightcones'), list) and any(isinstance(i, int) for i in c['lightcones']):
             c['lightcones'] = [lc_name(i) for i in c['lightcones']]
-        # teams: names-only, backup alt per slot (idempotent — skips reshaped records)
+        # teams: names-only, backup alt per slot (idempotent тАФ skips reshaped records)
         new_teams = []
         for t in c.get('teams') or []:
             ml = t.get('member_list')
@@ -506,7 +506,7 @@ def fetch_chars(only=None, notes=True, enrich=True):
             enhanced_data = d.get('enhanced') or None
             if enhanced_data and not any(rd.get('skills') for rd in enhanced_data.values()):
                 enhanced_data = None
-            # skill trees → stat_bonus + bonus_abilities (use enhanced if available)
+            # skill trees тЖТ stat_bonus + bonus_abilities (use enhanced if available)
             source_trees = d.get('skill_trees', {})
             if enhanced_data:
                 for rank_data in enhanced_data.values():
@@ -792,7 +792,7 @@ def clean_raw_enums():
     print(f'Dropped {dropped} raw skill enum fields; type_name and tags kept')
 
 
-# ── light cones / relic sets ─────────────────────────────────────────────────
+# тФАтФА light cones / relic sets тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def fetch_lightcones():
     base = nanoka_base()
@@ -849,7 +849,7 @@ def fetch_lightcones():
             json.dump(lightcones, f, indent=2, ensure_ascii=False)
         print(f'Saved {len(lightcones)} light cones')
     else:
-        print('Detail/bulk endpoints unavailable — keeping existing data/lightcones.json')
+        print('Detail/bulk endpoints unavailable тАФ keeping existing data/lightcones.json')
 
 
 def fetch_relicsets():
@@ -884,10 +884,10 @@ def fetch_relicsets():
             json.dump(relicsets, f, indent=2, ensure_ascii=False)
         print(f'Saved {len(relicsets)} relic sets')
     else:
-        print('Detail/bulk endpoints unavailable — keeping existing data/relicsets.json')
+        print('Detail/bulk endpoints unavailable тАФ keeping existing data/relicsets.json')
 
 
-# ── fandom combat mechanics + relic stats ────────────────────────────────────
+# тФАтФА fandom combat mechanics + relic stats тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def fetch_combat():
     os.makedirs(COMBAT_DIR, exist_ok=True)
@@ -927,7 +927,7 @@ def fetch_combat():
     print(f'  Relic: {len(relic_general_text)} chars')
 
 
-# ── hit splits (fandom ability subpages) ─────────────────────────────────────
+# тФАтФА hit splits (fandom ability subpages) тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 HIT_KITS = [
     ("seele", "Seele"), ("jingyuan", "Jing_Yuan"), ("firefly", "Firefly"), ("bronya", "Bronya"),
@@ -1028,7 +1028,7 @@ def fetch_hits():
     print('\nsaved data/skill_hits.json')
 
 
-# ── icons (eidolons + status effects) ────────────────────────────────────────
+# тФАтФА icons (eidolons + status effects) тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def _norm_name_simple(s):
     s = re.sub(r"<[^>]+>", "", s or "")
@@ -1304,7 +1304,7 @@ def fetch_status_icons(force=False):
         print("  !!", line)
 
 
-# ── tutorials (alioth.wiki) ──────────────────────────────────────────────────
+# тФАтФА tutorials (alioth.wiki) тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def _tut_decode_entities(s):
     s = re.sub(r'&#x([0-9a-f]+);', lambda m: chr(int(m.group(1), 16)), s, flags=re.I)
@@ -1416,7 +1416,7 @@ def fetch_tutorials(pages, out_dir):
     print(f'done: {count} tutorials, {images} images, {failures} failed downloads')
 
 
-# ── presets.ts generator (local) ─────────────────────────────────────────────
+# тФАтФА presets.ts generator (local) тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 RELIC = {
     "Passerby of Wandering Cloud": "passerby",
@@ -1522,22 +1522,22 @@ ALIAS = {
     "dan heng": "danheng",
     "march 7th": "march7th",
     "imbibitor lunae": "danhengil",
-    "dan heng • imbibitor lunae": "danhengil",
-    "dan heng • permansor terrae": "danhengperman",
+    "dan heng тАв imbibitor lunae": "danhengil",
+    "dan heng тАв permansor terrae": "danhengperman",
     "topaz & numby": "topaz",
     "the herta": "the_herta",
     "the dahlia": "the_dahlia",
     "yao guang": "yao_guang",
     "rin tohsaka": "rin",
-    "aventurine • waveflair": "aventurine_waveflair",
-    "himeko • nova": "himeko_nova",
+    "aventurine тАв waveflair": "aventurine_waveflair",
+    "himeko тАв nova": "himeko_nova",
     # wiki name has no separator - norm_name() would give "mortenaxblade"
     "mortenax blade": "mortenax_blade",
     # wiki name carries <unbreak> markup: "Silver Wolf LV.<unbreak>999</unbreak>"
     "silver wolf lv.999": "silver_wolf_lv999",
-    "robin • summeretto": "robin_summeretto",
+    "robin тАв summeretto": "robin_summeretto",
     "astra yao": "astra_yao",
-    "aeon ★ aha": "aeon_aha",
+    "aeon тШЕ aha": "aeon_aha",
 }
 
 # same-name records split by base_type (two `name: "March 7th"` entries in characters.json)
@@ -1707,7 +1707,7 @@ def _write_presets(presets):
     lines.append("")
     lines.append("/** kits whose own kit needs an EARLIER-slot ally of a given Path (Participant-ID gate):")
     lines.append(" *  the carrier's slot decides the gate, so its position in the sim team is load-bearing.")
-    lines.append(" *  evanescia A2 — only an Elation-Skill teammate with a LOWER Participant ID converts CB. */")
+    lines.append(" *  evanescia A2 тАФ only an Elation-Skill teammate with a LOWER Participant ID converts CB. */")
     lines.append("export const PID_GATE_LEAD: Record<string, string> = { evanescia: 'Elation' }")
     lines.append("")
     lines.append("/** Preset team in SIM order. Returns a COPY (callers pad it up to 4 characters).")
@@ -1808,7 +1808,7 @@ def gen_presets():
                     break
             if len(teams) >= TEAM_CAP:
                 break
-        # some wiki teams list only the OTHER members — the carrier leads the sim team
+        # some wiki teams list only the OTHER members тАФ the carrier leads the sim team
         teams = [[k] + t for t in teams if k not in t]
         presets[k] = {"relic4": relic4, "planar": planar, "lc": lc,
                       "main": main, "subs": subs, "teams": teams}
@@ -1834,7 +1834,7 @@ def gen_presets():
         print(line)
 
 
-# ── docs/combat_mechanics generator (local) ──────────────────────────────────
+# тФАтФА docs/combat_mechanics generator (local) тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def _decode_entities(text):
     text = re.sub(r'&#x([0-9a-fA-F]+);', lambda m: chr(int(m.group(1), 16)), text)
@@ -1865,13 +1865,13 @@ def _extract_displaystyle(text):
         inner = content[len('{\\displaystyle '):-1]
         inner = re.sub(r'\\text\{([^}]*)\}', r'\1', inner)
         inner = re.sub(r'\\d?frac\{([^}]*)\}\{([^}]*)\}', r'(\1)/(\2)', inner)
-        inner = re.sub(r'\\times', '×', inner)
-        inner = re.sub(r'\\cdot', '·', inner)
+        inner = re.sub(r'\\times', '├Ч', inner)
+        inner = re.sub(r'\\cdot', '┬╖', inner)
         inner = re.sub(r'\\max', 'max', inner)
         inner = re.sub(r'\\min', 'min', inner)
-        inner = re.sub(r'\\leq', '≤', inner)
-        inner = re.sub(r'\\geq', '≥', inner)
-        inner = re.sub(r'\\neq', '≠', inner)
+        inner = re.sub(r'\\leq', 'тЙд', inner)
+        inner = re.sub(r'\\geq', 'тЙе', inner)
+        inner = re.sub(r'\\neq', 'тЙа', inner)
         inner = re.sub(r'\\[a-zA-Z]+', ' ', inner)
         inner = inner.replace('{', '').replace('}', '')
         inner = inner.strip()
@@ -1986,18 +1986,18 @@ def _merge_formula_lines(text):
             result.append(re.sub(r'\s+', ' ', ' '.join(buf)).strip())
             buf.clear()
 
-    ops = set('= + - × · ( ) [ ] { } / % ≤ ≥ ≠ ≈ ±'.split())
-    ops |= {'=', '+', '-', '×', '·', '(', ')'}
+    ops = set('= + - ├Ч ┬╖ ( ) [ ] { } / % тЙд тЙе тЙа тЙИ ┬▒'.split())
+    ops |= {'=', '+', '-', '├Ч', '┬╖', '(', ')'}
 
     def is_token(s):
         if not s:
             return False
-        return s in ops or bool(re.match(r'^[\d.%—–]+[%]?$', s)) or len(s) <= 40
+        return s in ops or bool(re.match(r'^[\d.%тАФтАУ]+[%]?$', s)) or len(s) <= 40
 
     def is_cont(s):
         if not s:
             return False
-        if s in ops or re.match(r'^[\d.%—–]+[%]?$', s):
+        if s in ops or re.match(r'^[\d.%тАФтАУ]+[%]?$', s):
             return True
         return s[0].islower()
 
@@ -2085,7 +2085,7 @@ def gen_mechanics_docs():
     print(f'\nDone! {len(data)} files')
 
 
-# ── CLI ──────────────────────────────────────────────────────────────────────
+# тФАтФА CLI тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
 
 def _only_set(value):
     return {x.strip().lower() for x in value.split(',') if x.strip()} if value else None
@@ -2101,6 +2101,257 @@ def _page_range(value):
         elif part:
             out.append(int(part))
     return out
+
+
+
+# ── enemies (fandom skills + alioth order/params) ───────────────────────────
+
+ENEMY_PATH = os.path.join(HSR_DIR, 'enemies.json')
+
+def _parse_kv_template(text, name):
+    m = re.search(r'\{\{' + re.escape(name) + r'\s*(.*?)\n\}\}', text, re.S)
+    if not m:
+        return {}
+    body = m.group(1)
+    out = {}
+    for line in body.split('\n'):
+        line = line.strip()
+        if not line.startswith('|') or '=' not in line:
+            continue
+        k, v = line[1:].split('=', 1)
+        out[k.strip()] = v.strip()
+    return out
+
+def _enemy_skill_entries(wt):
+    kv = _parse_kv_template(wt, 'Enemy Skills')
+    if not kv:
+        kv = {}
+        for m in re.finditer(r'\{\{Enemy Skills\s*(.*?)\n\}\}', wt, re.S):
+            for line in m.group(1).split('\n'):
+                line = line.strip()
+                if line.startswith('|') and '=' in line:
+                    k, v = line[1:].split('=', 1)
+                    kv[k.strip()] = v.strip()
+    groups = {}
+    for k, v in kv.items():
+        m = re.match(r'([a-zA-Z_]+)(\d+)(?:_(\d+))?$', k)
+        if not m:
+            continue
+        field, idx, sub = m.group(1), int(m.group(2)), m.group(3)
+        groups.setdefault((idx, sub or '0'), {})[field] = v
+    items = []
+    for key in sorted(groups.keys()):
+        g = groups[key]
+        if not g.get('name'):
+            continue
+        items.append(g)
+    return items
+
+def _num(s):
+    try:
+        if '.' in str(s):
+            return float(s)
+        return int(s)
+    except Exception:
+        try:
+            return float(s)
+        except Exception:
+            return s
+
+def _parse_param_array(s):
+    m = re.search(r'\[([^\]]+)\]', s)
+    if not m:
+        return None
+    parts = [p.strip() for p in m.group(1).split(',') if p.strip()]
+    out = []
+    for p in parts:
+        p = p.replace('%', '')
+        try:
+            out.append(_num(p))
+        except Exception:
+            out.append(p)
+    return out
+
+def _clean_enemy_desc(s):
+    if not s:
+        return s
+    s = s.replace("'''", '')
+    s = re.sub(r'\{\{Extra Effect\|([^}]+)\}\}', r'\1', s)
+    s = re.sub(r'\{\{Color\|[^|]+\|([^}]+)\}\}', r'\1', s)
+    s = re.sub(r'\{\{sic\|([^}]+)\}\}', r'\1', s)
+    s = re.sub(r'\{\{[^{}]+\}\}', '', s)
+    s = strip_html(s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    return s
+
+def parse_enemy_skills_from_wikitext(wt):
+    entries = _enemy_skill_entries(wt)
+    skills = []
+    for g in entries:
+        desc = _clean_enemy_desc(g.get('desc', ''))
+        sk = {
+            'name': strip_html(g.get('name', '')).strip(),
+            'type': (g.get('type', '').strip() or None),
+            'desc': desc,
+        }
+        if g.get('energy'):
+            sk['energy'] = g['energy']
+        if g.get('phase'):
+            sk['phase'] = g['phase']
+        if g.get('danger'):
+            sk['danger'] = g['danger']
+        scalings = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)%\s*ATK", desc)]
+        if scalings:
+            sk['scalingAtkPct'] = scalings
+        base = [int(x) for x in re.findall(r"(\d+)%\s*Base Chance", desc)]
+        if base:
+            sk['baseChancePct'] = base
+        tough = [int(x) for x in re.findall(r"(\d+)\s*Toughness", desc)]
+        if tough:
+            sk['toughness'] = tough
+        skills.append(sk)
+    return skills
+
+_ALIOTH_MONSTER_IDS = None
+
+def _alioth_monster_id_map():
+    html = fetch('https://alioth.wiki/en/sr/monster', headers=UA)
+    # alioth index uses nuxt devalue payload; IDs/names appear as ,8003020,"Blaze Out of Space"
+    pairs = re.findall(r',(\d{7}),"([^"]{2,80})"', html)
+    out = {}
+    for mid, name in pairs:
+        out.setdefault(name, int(mid))
+    return out
+
+def alioth_monster_id(name):
+    global _ALIOTH_MONSTER_IDS
+    if _ALIOTH_MONSTER_IDS is None:
+        try:
+            _ALIOTH_MONSTER_IDS = _alioth_monster_id_map()
+            print(f'alioth monsters: {len(_ALIOTH_MONSTER_IDS)} names')
+        except Exception as e:
+            print(f'alioth monster index FAIL: {e}')
+            _ALIOTH_MONSTER_IDS = {}
+    return _ALIOTH_MONSTER_IDS.get(name)
+
+def fetch_alioth_monster_skills(monster_id):
+    url = f'https://alioth.wiki/en/sr/monster/{monster_id}'
+    html = fetch(url, headers=UA)
+    skills = []
+    name_re = re.compile(r'<span class="text-base sm:text-lg font-bold leading-\[1\.7\]">([^<]+)</span>')
+    matches = list(name_re.finditer(html))
+    for i, m in enumerate(matches):
+        b = html[m.start(): matches[i + 1].start() if i + 1 < len(matches) else m.start() + 4000]
+        nm = m.group(1).strip()
+        ds = re.search(r'<h2 class="text-sm sm:text-base leading-\[1\.7\] mb-3">([^<]*)</h2>', b)
+        sid = re.search(r'<span class="text-xs sm:text-sm font-bold">(Skill\d+)</span>', b)
+        en = re.search(r'_ENERGY\.png.*?text-\(--alioth-highlight-color\)">\+?(\d+)</span>', b, re.S)
+        pa = re.search(r'<h2 class="text-xs font-bold sm:text-sm">\s*\[([^\]]+)\]\s*</h2>', b)
+        sk = {'name': nm}
+        if ds:
+            sk['desc'] = strip_html(ds.group(1)).strip()
+        if sid:
+            sk['skillId'] = sid.group(1)
+        if en:
+            sk['energy'] = int(en.group(1))
+        if pa:
+            arr = _parse_param_array('[' + pa.group(1) + ']')
+            if arr is not None:
+                sk['params'] = arr
+        skills.append(sk)
+    return skills
+
+def merge_enemy_skills(fandom_skills, alioth_skills):
+    def norm(n):
+        return re.sub(r'[^a-z0-9]', '', (n or '').lower())
+    by_name = {norm(s.get('name')): s for s in alioth_skills}
+    merged = []
+    used = set()
+    for fs in fandom_skills:
+        n = norm(fs.get('name'))
+        a = by_name.get(n)
+        if not a:
+            for k, v in by_name.items():
+                if k and (k in n or n in k):
+                    a = v
+                    break
+        item = dict(fs)
+        if a:
+            used.add(norm(a.get('name')))
+            if a.get('skillId'):
+                item['skillId'] = a['skillId']
+            if a.get('params') is not None:
+                item['params'] = a['params']
+            if a.get('energy') is not None and not item.get('energy'):
+                item['energy'] = a['energy']
+            if a.get('desc') and (not item.get('desc') or len(a['desc']) > len(item.get('desc', ''))):
+                item['descAlioth'] = a['desc']
+        merged.append(item)
+    for a in alioth_skills:
+        n = norm(a.get('name'))
+        if n in used or any(norm(x.get('name')) == n for x in merged):
+            continue
+        item = {'name': a.get('name'), 'type': None, 'desc': a.get('desc', '')}
+        for k in ('skillId', 'params', 'energy'):
+            if k in a:
+                item[k] = a[k]
+        merged.append(item)
+    order = [s.get('skillId') for s in alioth_skills if s.get('skillId')]
+    return merged, order
+
+def fetch_enemies(only=None):
+    if not os.path.exists(ENEMY_PATH):
+        print(f'Error: {ENEMY_PATH} not found')
+        sys.exit(1)
+    enemies = json.load(open(ENEMY_PATH, encoding='utf8'))
+    total = 0
+    for i, e in enumerate(enemies):
+        title = e.get('title') or e.get('baseName')
+        if not title:
+            continue
+        if only and str(title).lower() not in only and str(e.get('baseName', '')).lower() not in only:
+            continue
+        print(f'  [{i+1}/{len(enemies)}] {title}...', end=' ', flush=True)
+        try:
+            wt_raw = fetch(f"{FANDOM_API}?action=parse&page={urllib.parse.quote(title)}&format=json&prop=wikitext")
+            wt = json.loads(wt_raw).get('parse', {}).get('wikitext', {}).get('*', '')
+            fandom_skills = parse_enemy_skills_from_wikitext(wt)
+            alioth_skills = []
+            order = []
+            aid = None
+            try:
+                base_aid = alioth_monster_id(e.get('baseName') or title)
+                candidates = [base_aid + d for d in (0, 1, 2, -1, 3) if base_aid]
+                best = []
+                best_id = None
+                for cand in candidates:
+                    try:
+                        got = fetch_alioth_monster_skills(cand)
+                        if len(got) > len(best):
+                            best, best_id = got, cand
+                    except Exception:
+                        continue
+                alioth_skills, aid = best, best_id
+            except Exception:
+                alioth_skills = []
+            merged, order = merge_enemy_skills(fandom_skills, alioth_skills)
+            if merged:
+                e['skills'] = merged
+            if alioth_skills:
+                e['aliothSkills'] = alioth_skills
+            if order:
+                e['actionOrder'] = order
+            if aid:
+                e['aliothId'] = aid
+            total += 1
+            print(f'ok skills={len(merged)} alioth={len(alioth_skills)} order={len(order)}')
+        except Exception as ex:
+            print(f'FAIL: {ex}')
+        time.sleep(0.2)
+    with open(ENEMY_PATH, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(enemies, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    print(f'Saved {len(enemies)} enemies ({total} updated)')
 
 
 def main():
@@ -2119,6 +2370,8 @@ def main():
 
     sub.add_parser('lightcones', help='data/lightcones.json')
     sub.add_parser('relicsets', help='data/relicsets.json')
+    p = sub.add_parser('enemies', help='enemies.json (fandom skills/descs + alioth order/params)')
+    p.add_argument('--only', default=None, help='comma-separated enemy titles/base names')
     sub.add_parser('combat', help='fandom combat mechanics + relic stats')
     sub.add_parser('hits', help='data/skill_hits.json (hit splits)')
 
@@ -2154,6 +2407,8 @@ def main():
         fetch_lightcones()
     elif args.cmd == 'relicsets':
         fetch_relicsets()
+    elif args.cmd == 'enemies':
+        fetch_enemies(only=_only_set(args.only))
     elif args.cmd == 'combat':
         fetch_combat()
     elif args.cmd == 'hits':

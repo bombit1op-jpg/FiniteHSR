@@ -777,8 +777,20 @@ const p = this.turnPrologue(u)
     // a countdown entity that reached 0 in its own onTurnStart leaves the battle now (Trotter flee) —
     // it must not take its turn afterwards
     if (e.dead) return
-    if (behavior) this.runEnemyBehavior(e, tc, targets, behavior, extra)
-    else this.defaultEnemyAttack(e, tc, targets, extra)
+    // Elite and boss enemies take two actions per turn (in the game's action order they occupy two
+    // slots). Each action is its own ACTION_START/ACTION_END so the combat log renders two cards.
+    // Double action applies when the encounter bound an explicit rank (picker/endgame variants);
+    // the name-inferred fallback rank used by synthetic test dummies stays single-action.
+    const actions = !extra && (e as EnemyExt).rankExplicit === true && (e.rank === 'elite' || e.rank === 'boss') ? 2 : 1
+    for (let i = 0; i < actions && !e.dead; i++) {
+      const liveTargets = i === 0 ? targets : this.s.allies('ally').filter(a => isFieldUnit(a) && !this.departed(a) && this.s.sameBattlefield(e, a))
+      if (!liveTargets.length) break
+      if (behavior) this.runEnemyBehavior(e, tc, liveTargets, behavior, extra)
+      else this.defaultEnemyAttack(e, tc, liveTargets, extra)
+      // An ability that grants an immediate Extra Action (Bronya's Combat Redeployment) resolves
+      // before the same enemy's second action.
+      if (i + 1 < actions) this.drainEnemyExtraTurns()
+    }
     this.fireEnemyTurnEnd(e)
     if (!e.dead) behavior?.passive?.onTurnEnd?.(this.s, e)
   }

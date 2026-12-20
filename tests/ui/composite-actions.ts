@@ -191,7 +191,26 @@ export default (): Case[] => {
     && scEnemyIdxs.length === 3
     && scCastIdx < scEnemyIdxs[0]! && scEnemyIdxs[scEnemyIdxs.length - 1]! < scCounterIdx
 
+  // --- Elite/boss double action: two separate cards in the combat log ----------------------
+  const runDouble = (rank: 'elite' | 'boss' | 'mob') => {
+    const sim = runBattle({
+      team: [{ kitId: 'seele', stats: { hp: 100000, atk: 1000, def: 800, spd: 100 } }],
+      enemy: { name: 'Probe Dummy', rank, count: 1, hp: 50_000_000, spd: 110, level: 80, toughness: 30, weaknesses: ['Quantum'], atk: 50 },
+      cycles: 1, seed: 7, log: { debug: 5, captureUiHistory: true, snapshotOn: ['ACTION_START', 'ACTION_END'] },
+    })
+    return aggregateCombatActions(sim.logger.events, sim, collectSnapshots(sim.logger))
+      .filter(a => a.sourceName === 'Probe Dummy')
+  }
+  const eliteCards = runDouble('elite')
+  const bossCards = runDouble('boss')
+  const mobCards = runDouble('mob')
+  const doubleOk = eliteCards.length === 2 && bossCards.length === 2 && mobCards.length === 1 &&
+    [...eliteCards, ...bossCards].every(a => a.stages === undefined && a.attacks.length > 0) &&
+    new Set(eliteCards.map(a => a.combatActionId)).size === 2
+
   return [
+    raw('elite/boss double action renders as two separate action cards (mob = one)', doubleOk,
+      `elite=${eliteCards.length} boss=${bossCards.length} mob=${mobCards.length}`),
     raw('Soulscorch Edict cast and Counter are two records of the same skill, enemies between; Counter tagged', scOk,
       scActs.map((a, i) => `${i}:${a.sourceName}:${a.abilityName}:${a.tags.join('/')}:${a.totalDamage}`).join(' | ')),
     raw('SW999 Enhanced Basic is one action with 7 stages (bounces/box/final)', swOk, stageSummary(swAct)),

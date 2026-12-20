@@ -28,7 +28,8 @@ export interface EndgameCard {
 
 export interface EndgameNode {
   label: string
-  cards: EndgameCard[]
+  /** flattened card list; derived from waves when omitted */
+  cards?: EndgameCard[]
   /** real wave split of this node; `cards` is the flattened fallback */
   waves?: EndgameCard[][]
   types?: Elem[]
@@ -47,6 +48,7 @@ export interface EndgameBlock {
   content?: string
   types?: Elem[]
   cards?: EndgameCard[]
+  waves?: EndgameCard[][]
   nodes?: EndgameNode[]
 }
 
@@ -268,14 +270,16 @@ function normalizeCard(c: EndgameCard): EndgameCard {
 
 function extract(enemiesBlock: EndgameBlock | undefined): EndgameNode[] {
   if (!enemiesBlock) return []
-  const normalizeNode = (n: EndgameNode): EndgameNode => ({
-    ...n,
-    cards: (n.cards ?? []).map(normalizeCard),
-    waves: n.waves?.map(w => w.map(normalizeCard)),
-  })
+  const normalizeNode = (n: EndgameNode): EndgameNode => {
+    const waves = n.waves?.map(w => w.map(normalizeCard))
+    const cards = (n.cards ?? waves?.flat() ?? []).map(normalizeCard)
+    return { ...n, cards, waves }
+  }
   if (enemiesBlock.nodes?.length) return enemiesBlock.nodes.map(normalizeNode)
-  if (enemiesBlock.cards?.length) {
-    return [{ label: 'Wave 1', cards: enemiesBlock.cards.map(normalizeCard), types: enemiesBlock.types }]
+  if (enemiesBlock.cards?.length || enemiesBlock.waves?.length) {
+    const waves = enemiesBlock.waves?.map(w => w.map(normalizeCard))
+    const cards = (enemiesBlock.cards ?? waves?.flat() ?? []).map(normalizeCard)
+    return [{ label: 'Wave 1', cards, waves, types: enemiesBlock.types }]
   }
   return []
 }
@@ -313,7 +317,7 @@ export function endgameStage(mode: EndgameMode, version: string, secId: string, 
   // Keep the variable room count and names from endgame.json. A room is one half (Node) and
   // carries its real wave split when the archive provides it.
   const rooms: EndgameRoom[] = nodes.map((node, i) => {
-    const enemies = buildEnemies(node.cards, stageLevel)
+    const enemies = buildEnemies(node.cards ?? [], stageLevel)
     const waves = node.waves
       ?.map(wave => buildEnemies(wave, stageLevel))
       .filter(wave => wave.length > 0)

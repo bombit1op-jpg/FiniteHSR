@@ -90,6 +90,9 @@ export function verifyInvariants(units: Unit[], events: BattleEvent[], runtime?:
     if (!e.source && !e.target) continue
     if (e.type === 'DEATH' && e.target) { deathAt.set(unitKey(e.targetId, e.target), e.eventId); continue }
     if (e.type === 'REVIVAL' && e.target) deathAt.delete(unitKey(e.targetId, e.target))
+    // A re-summoned unit may reuse its owner-scoped id (Evey, Garmentmaker, Ica): the fresh
+    // entity is not the dead instance, so its creation clears the old death marker.
+    if (e.type === 'SUMMON_CREATED' && e.target) deathAt.delete(unitKey(e.targetId, e.target))
     if (e.type !== 'ACTION_START' || !e.source || isDeathRattle(e)) continue
     const died = deathAt.get(unitKey(e.sourceId, e.source))
     if (died !== undefined && e.eventId > died) bad.push(`dead-actor: ${e.source} acted after death (EVT ${e.eventId}, death EVT ${died})`)
@@ -123,6 +126,7 @@ export class InvariantWatcher {
     if (e.type === 'ACTION_END') bad.push(...rosterViolations(this.units()), ...runtimeViolations(this.runtime?.()))
     if (e.type === 'DEATH' && e.target) this.deaths.set(e.targetId ?? e.target, e.eventId)
     else if (e.type === 'REVIVAL' && e.target) this.deaths.delete(e.targetId ?? e.target)
+    else if (e.type === 'SUMMON_CREATED' && e.target) this.deaths.delete(e.targetId ?? e.target)
     else if (e.type === 'ACTION_START' && e.source && !isDeathRattle(e)) {
       const died = this.deaths.get(actionSource(e))
       if (died !== undefined && e.eventId > died) bad.push(`dead-actor: ${e.source} acted after death (EVT ${e.eventId}, death EVT ${died})`)

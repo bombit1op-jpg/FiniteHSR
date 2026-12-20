@@ -716,6 +716,13 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     ],
     ai: new PatternAI(['pommy_housecleaning', 'pommy_dirtwater']),
+    passive: {
+      onAfterAttack(sim, self, targets) {
+        if (!targets.some(t => t.dead)) return
+        sim.gainPunchline?.(5, self)
+        sim.log(`${self.name}: Circuit Malfunction grants 5 Punchline`)
+      },
+    },
   },
 
   // ---- Batch 4 вЂ” single strike + action delay -----------------------------------------------
@@ -932,11 +939,17 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // all friendly units (Physical 60% Max HP + 10 Toughness). The "Soulfreed" state (boosted values,
   // variant ladders 60/40/20% Max HP) is not modelled вЂ” the base 60% variant is used.
   '"Speartip"': {
-    abilities: [{ id: 'speartip_knight', name: "So Cometh Beauty's Knight", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Physical' }] }],
-    ai: new PatternAI(['speartip_knight']),
+    abilities: [
+      { id: 'speartip_knight', name: "So Cometh Beauty's Knight", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Physical' }] },
+      { id: 'speartip_knight_sf', name: "So Cometh Beauty's Knight", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Physical' }] },
+    ],
+    ai: { choose(sim, actor, _rt, behavior) {
+      const freed = actor.buffs.some(b => b.id === 'soulfreed') || sim.allies(actor.side).some(u => !u.dead && u.buffs.some(b => b.id === 'soulfreed'))
+      return behavior.abilities.find(a => a.id === (freed ? 'speartip_knight_sf' : 'speartip_knight'))
+    } },
     passive: {
       onKilled(sim, self) {
-        const freed = sim.allies(self.side).some(u => !u.dead && u.buffs.some(b => b.id === 'soulfreed'))
+        const freed = self.buffs.some(b => b.id === 'soulfreed') || sim.allies(self.side).some(u => !u.dead && u.buffs.some(b => b.id === 'soulfreed'))
         const mult = freed ? 0.8 : 0.6
         const tough = freed ? 20 : 10
         for (const t of sim.allies(self.side)) sim.hit(self, t, { type: 'basic', scaleStat: 'hp', mult, elem: 'Physical', toughDmg: tough, canCrit: false, fromDeadAttacker: true, label: 'Amor of Destined Death' })
@@ -1758,13 +1771,43 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   '"All or Nothing"': {
     abilities: [{ id: 'aon_fickle', name: 'Fickle Fortune', targetRule: 'self', effects: [{ op: 'buff', buff: { id: 'aon_immune', name: 'Fickle Fortune (immune to DMG)', mods: [{ stat: 'mitigation', value: 1.0 }], turns: Infinity } }] }],
     ai: new PatternAI(['aon_fickle']),
+    passive: {
+      onSpawn(sim, self) {
+        sim.addBuff(self, { id: 'aon_immune', name: 'Fickle Fortune (immune to DMG)', mods: [{ stat: 'mitigation', value: 1.0 }], turns: Infinity, sourceId: self.id })
+      },
+      onHitTaken(sim, self, attacker) {
+        if (attacker.side !== 'ally' || attacker.kind !== 'char') return
+        const gambled = attacker.buffs.some(b => b.id === 'favored_by_fortune' || b.id === 'down_on_your_luck' || b.id === 'fenges_gift' || b.id === 'fenges_curse')
+        if (!gambled) return
+        const roll = 1 + Math.floor(sim.rng() * 6)
+        sim.removeBuff(attacker, 'aon_roll')
+        sim.addBuff(attacker, { id: 'aon_roll', name: `All or Nothing: ${roll}`, mods: [], turns: Infinity, stacks: roll, maxStacks: 6, sourceId: self.id })
+        sim.log(`${attacker.name} rolls ${roll} (All or Nothing)`)
+      },
+    },
   },
   // "Temporary Good Fortune" [Others]: on taking action this unit leaves the battle в†’ `fleeCountdown(1)`
   // (no attack). Deviation: "Double Bet" (Points double on defeat) is not modelled.
   '"All or Nothing: Double Fortune"': {
     abilities: [trotterPanic('aon_df_wait', 'Temporary Good Fortune')],
     ai: new PatternAI(['aon_df_wait']),
-    passive: fleeCountdown(1),
+    passive: (() => {
+      const flee = fleeCountdown(1)
+      return {
+        ...flee,
+        onKilled(sim, self) {
+          const boss = sim.units().find(u => !u.dead && u.side === 'enemy' && u.name.includes('Daring Diceroller'))
+          if (boss) {
+            sim.applyToughness(self, boss, self.elem ?? 'Physical', 20, 0, 1)
+            const hp = Math.max(1, Math.round(boss.maxHp * 0.03))
+            sim.loseHp(boss, hp, 'damage')
+            sim.log(`Double Bet: Daring Diceroller loses 3% HP and 20 Toughness (Points double not modelled)`)
+          } else {
+            sim.log('Double Bet: Daring Diceroller not found (Points double not modelled)')
+          }
+        },
+      }
+    })(),
   },
   // "Brainteaser-Repeating Pun" [Others]: the brainteaser state is a marker (the ATK-type response is
   // not modelled). Takes 90% less DMG from characters (self `mitigation` 0.90). "Looping Explanation":
@@ -1776,6 +1819,25 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'barth_ward', name: 'Reduced DMG (90%)', mods: [{ stat: 'mitigation', value: 0.90 }], turns: Infinity, sourceId: self.id })
+        const opts = ['basic', 'skill', 'ult'] as const
+        const pick = opts[Math.floor(sim.rng() * opts.length)]
+        sim.rt(self).barthReq = pick
+        sim.addBuff(self, { id: 'barth_req', name: `Brainteaser: ${pick}`, mods: [], turns: Infinity, sourceId: self.id })
+      },
+      onHitTaken(sim, self, attacker, ability) {
+        if (!ability || attacker.side !== 'ally') return
+        const req = String(sim.rt(self).barthReq ?? 'basic')
+        const got = ability
+        if (got !== req) return
+        const hp = Math.max(1, Math.round(self.maxHp * 0.35))
+        sim.loseHp(self, hp, 'damage')
+        sim.delay(self, 0.30)
+        const opts = ['basic', 'skill', 'ult'] as const
+        const pick = opts[Math.floor(sim.rng() * opts.length)]
+        sim.rt(self).barthReq = pick
+        sim.removeBuff(self, 'barth_req')
+        sim.addBuff(self, { id: 'barth_req', name: `Brainteaser: ${pick}`, mods: [], turns: Infinity, sourceId: self.id })
+        sim.log(`${self.name}: brainteaser solved (${got}) -> delayed, HP -35%, new: ${pick}`)
       },
       onKilled(sim, self) {
         for (const a of sim.allies('ally')) sim.addBuff(a, { id: 'barth_dmgup', name: 'DMG Boost', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity, sourceId: self.id })

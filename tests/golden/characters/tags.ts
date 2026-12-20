@@ -16,8 +16,13 @@ import { t } from '../../suites'
 import { FOLLOW_UP_ABILITIES, FOLLOW_UP_KITS } from '../../../src/core/abilityNames'
 
 type Tag = { id: number; name: string }
-type Entry = { name?: string; desc?: string; notes?: string; tags?: Tag[] }
-type Char = { name: string; skills?: Record<string, Entry>; ranks?: Record<string, Entry>; bonus_abilities?: Entry[]; memosprite?: { skills?: Record<string, Entry> } }
+type TagRef = number | Tag
+type Entry = { name?: string; desc?: string; notes?: string; tags?: TagRef[] }
+type Char = { name: string; skills?: Record<string, Entry>; ranks?: Record<string, Entry>; bonus_abilities?: Entry[]; memosprite?: { skills?: Record<string, Entry> }; tag_defs?: Tag[] }
+const resolveTags = (c: Char, e: Entry): Entry => ({
+  ...e,
+  tags: (e.tags ?? []).map(t => typeof t === 'number' ? (c.tag_defs?.find(d => d.id === t) ?? { id: t, name: '' }) : t),
+})
 
 /** Entries that mention "Follow-Up ATK" only as a reference to another unit's ability. */
 const REFERENCE_ONLY = new Set([
@@ -33,7 +38,7 @@ const REFERENCE_ONLY = new Set([
 const FUA = 'Follow-Up ATK'
 const text = (e: Entry): string => `${e.desc ?? ''} ${e.notes ?? ''}`
 const mentions = (e: Entry): boolean => /follow-?up atk|follow-?up attack/i.test(text(e))
-const tagged = (e: Entry): boolean => (e.tags ?? []).some(x => x.name === FUA)
+const tagged = (e: Entry): boolean => (e.tags ?? []).some(x => typeof x !== 'number' && x.name === FUA)
 
 export default () => {
   const parsed: Char[] | Record<string, Char> = JSON.parse(readFileSync('hsr-data/characters.json', 'utf8'))
@@ -45,10 +50,10 @@ export default () => {
   const kitHasFua = new Set<string>()
   for (const c of chars) {
     const groups: Array<[string, Entry[], boolean]> = [
-      ['skill', Object.entries(c.skills ?? {}).map(([k, v]) => ({ ...v, name: `${k} ${v.name ?? ''}` })), true],
-      ['rank', Object.entries(c.ranks ?? {}).map(([k, v]) => ({ ...v, name: `${k} ${v.name ?? ''}` })), false],
-      ['bonus', c.bonus_abilities ?? [], false],
-      ['memo', Object.entries(c.memosprite?.skills ?? {}).map(([k, v]) => ({ ...v, name: `${k} ${v.name ?? ''}` })), true],
+      ['skill', Object.entries(c.skills ?? {}).map(([k, v]) => ({ ...resolveTags(c, v), name: `${k} ${v.name ?? ''}` })), true],
+      ['rank', Object.entries(c.ranks ?? {}).map(([k, v]) => ({ ...resolveTags(c, v), name: `${k} ${v.name ?? ''}` })), false],
+      ['bonus', (c.bonus_abilities ?? []).map(v => resolveTags(c, v)), false],
+      ['memo', Object.entries(c.memosprite?.skills ?? {}).map(([k, v]) => ({ ...resolveTags(c, v), name: `${k} ${v.name ?? ''}` })), true],
     ]
     for (const [kind, arr, isAbility] of groups) {
       for (const e of arr) {

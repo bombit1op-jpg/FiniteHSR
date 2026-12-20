@@ -634,15 +634,53 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['lt_reinforcement', 'lt_assault', 'lt_reflect']),
   },
-  // Abundance Sprite: Malefic Ape (Elite, Quantum): Fiery Majesty self DMG +20%/stack (max 3, 2t);
-  // Simian Strike single Quantum 475%. Deviation: the Gusto resource / Wrathful Roar are not
-  // modelled (the strike is not gated on a stack).
+  // Abundance Sprite: Malefic Ape (Elite, Quantum): Wrathful Roar gives 3 Gusto and marks a random
+  // target for Monitoring; Fiery Majesty +20% DMG (max 3, 2t); Simian Strike consumes 1 Gusto and
+  // hits the monitored target for 475% Quantum. Skill-use monitor retarget is approximated.
   'Abundance Sprite: Malefic Ape': {
     abilities: [
+      { id: 'ape_roar', name: 'Wrathful Roar', targetRule: 'self', effects: [
+        { op: 'buff', to: 'self', buff: { id: 'ape_gusto', name: 'Gusto', mods: [], turns: Infinity, stacks: 3, maxStacks: 3 } },
+      ] },
       { id: 'ape_fiery', name: 'Fiery Majesty', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'ape_dmgup', name: 'DMG Boost', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 2, maxStacks: 3 } }] },
       { id: 'ape_strike', name: 'Simian Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 4.75, elem: 'Quantum' }] },
     ],
-    ai: new PatternAI(['ape_fiery', 'ape_strike']),
+    ai: {
+      choose(sim, actor, _rt, behavior) {
+        const gusto = actor.buffs.find(b => b.id === 'ape_gusto')?.stacks ?? 0
+        if (gusto <= 0) return behavior.abilities.find(a => a.id === 'ape_roar')
+        if (!actor.buffs.some(b => b.id === 'ape_dmgup')) return behavior.abilities.find(a => a.id === 'ape_fiery')
+        return behavior.abilities.find(a => a.id === 'ape_strike')
+      },
+    },
+    passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'ape_roar') {
+          const pool = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+          const t = pool[Math.floor(sim.rng() * pool.length)]
+          if (t) {
+            for (const a of sim.allies('ally')) sim.removeBuff(a, 'ape_monitor')
+            sim.addBuff(t, { id: 'ape_monitor', name: 'Monitor', mods: [], turns: Infinity, sourceId: self.id, debuff: true })
+            sim.rt(self).apeMonitorId = t.id
+          }
+        }
+        if (ability?.id === 'ape_strike') {
+          const b = self.buffs.find(x => x.id === 'ape_gusto')
+          if (b) {
+            b.stacks = Math.max(0, (b.stacks ?? 1) - 1)
+            if ((b.stacks ?? 0) <= 0) sim.removeBuff(self, 'ape_gusto')
+          }
+        }
+      },
+      onPlayerAbility(sim, self, actor, kind) {
+        if (kind !== 'skill') return
+        const gusto = self.buffs.find(b => b.id === 'ape_gusto')?.stacks ?? 0
+        if (gusto <= 0 || actor.side !== 'ally' || actor.kind !== 'char' || actor.dead) return
+        for (const a of sim.allies('ally')) sim.removeBuff(a, 'ape_monitor')
+        sim.addBuff(actor, { id: 'ape_monitor', name: 'Monitor', mods: [], turns: Infinity, sourceId: self.id, debuff: true })
+        sim.rt(self).apeMonitorId = actor.id
+      },
+    },
   },
   // Frigid Prowler (Elite, Ice): Ice Wheel Fist single 300%; Summon Otherling summons Everwinter
   // Shadewalkers; Frozen Storm AoE 100% + Deep Freeze (Freeze); Frost Crush single 300% + 50% delay;
@@ -675,11 +713,25 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Phase-2 SPD +40% → deviation.
   'Antimatter Engine': {
     abilities: [
+      { id: 'ae_void_fission', name: 'Void Fission', targetRule: 'self', effects: [{ op: 'buff', to: 'alliesOther', onlyName: "Disaster's Right Hand", buff: { id: 'ae_enhanced', name: 'Enhanced', mods: [{ stat: 'atkPct', value: 0.60 }], turns: 2 } }] },
+      { id: 'ae_calamity_strike', name: 'Calamity Strike', targetRule: 'self', effects: [{ op: 'buff', to: 'alliesOther', onlyName: "Dawn's Left Hand", buff: { id: 'ae_enhanced', name: 'Enhanced', mods: [{ stat: 'atkPct', value: 0.60 }], turns: 2 } }] },
       { id: 'ae_annihilation', name: 'Total Annihilation', targetRule: 'single', effects: [{ op: 'attack', mult: 4.8, elem: 'Imaginary' }] },
       { id: 'ae_boost', name: 'Engine Boost', targetRule: 'self', effects: [{ op: 'buff', to: 'alliesOther', buff: { id: 'ae_enhanced', name: 'Enhanced', mods: [{ stat: 'atkPct', value: 0.60 }], turns: 2 } }] },
-      { id: 'ae_precursor', name: 'Cataclysm Precursor', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'ae_precursor', name: 'Cataclysm Precursor', targetRule: 'self', cast: 1, effects: [{ op: 'buff', to: 'self', buff: { id: 'ae_charge', name: 'Cataclysm Precursor', mods: [{ stat: 'atkPct', value: 0.40 }], turns: 1 } }] },
+      { id: 'ae_impending_doom', name: 'Impending Doom', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.6, elem: 'Quantum' }] },
     ],
-    ai: new PatternAI(['ae_precursor', 'ae_annihilation', 'ae_boost']),
+    ai: new PatternAI(['ae_void_fission', 'ae_calamity_strike', 'ae_annihilation', 'ae_boost', 'ae_precursor', 'ae_impending_doom']),
+    passive: {
+      onSpawn(sim, self) { sim.rt(self).amePhase = 1 },
+      onTurnStart(sim, self) {
+        const rt = sim.rt(self)
+        if (rt.amePhase === 1 && self.hp / Math.max(1, self.maxHp) <= 0.5) {
+          rt.amePhase = 2
+          sim.addBuff(self, { id: 'ae_phase2_spd', name: 'Phase 2 Overdrive', mods: [{ stat: 'spdPct', value: 0.40 }], turns: Infinity, sourceId: self.id })
+          sim.log(`${self.name}: Phase 2 — SPD +40%`)
+        }
+      },
+    },
   },
   // Aurumaton Gatekeeper (Elite, Imaginary): Restraint single 300%; Dread — AoE 150% + high-chance
   // Weaken (authored 10%×2t). Talent Sanction Rate / summoning Entranced Ingenium: Illumination
@@ -687,7 +739,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Aurumaton Gatekeeper': {
     abilities: [
       { id: 'gatekeeper_restraint', name: 'Restraint', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
-      { id: 'gatekeeper_dread', name: 'Dread', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Imaginary' }, { op: 'debuff', chance: 0.75, buff: { id: 'gatekeeper_weaken', name: 'Weaken', mods: [{ stat: 'weaken', value: 0.10 }], turns: 2 } }] },
+      { id: 'gatekeeper_dread', name: 'Dread', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'gatekeeper_weaken', name: 'Weaken', mods: [{ stat: 'weaken', value: 0.20 }], turns: 2 } }] },
+      { id: 'gatekeeper_enchainment', name: 'Enchainment', targetRule: 'single', effects: [
+        { op: 'attack', mult: 5.0, elem: 'Imaginary' },
+        { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 },
+      ] },
     ],
     ai: new PatternAI(['gatekeeper_dread', 'gatekeeper_restraint']),
     passive: sanctionSummon({ threshold: 3, summonName: 'Entranced Ingenium: Illumination Dragonfish', count: 2 }),
@@ -828,15 +884,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // "Past Confined and Caged" (Elite, Physical): Cleansing Flagellation single 360%; Admonishment of
-  // the Masses blast 300%/300%; Shackle-Bearing Messenger charges + locks on (the released "Desmios
-  // Evangelion" is absent → only the lock-on is modelled).
+  // the Masses blast 300%/300%; Shackle-Bearing Messenger charges + locks on; Desmios Evangelion
+  // deals 1500% total to locked-on target distributed across all targets (modeled as 1500% single).
   '"Past Confined and Caged"': {
     abilities: [
       { id: 'past_flagellation', name: 'Cleansing Flagellation', targetRule: 'single', effects: [{ op: 'attack', mult: 3.6, elem: 'Physical' }] },
       { id: 'past_admonishment', name: 'Admonishment of the Masses', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 3.0, elem: 'Physical' }] },
       { id: 'past_messenger', name: 'Shackle-Bearing Messenger', targetRule: 'random', cast: 1, effects: [{ op: 'lockon' }] },
+      { id: 'past_evangelion', name: 'Desmios Evangelion', targetRule: 'single', effects: [{ op: 'attack', mult: 15.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['past_messenger', 'past_flagellation', 'past_admonishment']),
+    ai: new PatternAI(['past_messenger', 'past_evangelion', 'past_flagellation', 'past_admonishment']),
   },
   // Guardian Shadow (Elite, Lightning): Lightning Recollection single 300%; Lightning Condemnation
   // blast 200%/150%; three Ban states on the player team, each violated by a different action and
@@ -919,12 +976,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: {
       onAfterAttack(sim, self, _targets, ability) {
         if (ability?.id !== 'present_cup') return
-        // Wash Away All Sins For You: releases on DoT-inflicted characters after the charge.
-        // Raw provides no damage value -> authored 300% ATK Wind.
+        // Wash Away All Sins For You: immediately causes all DoT effects currently active on all targets
+        // to deal damage 1 time (125% DoT trigger) and dispels all DoT effects on all targets.
         for (const target of sim.allies('ally')) {
-          if (target.kind !== 'char' || target.dead) continue
-          if (!target.dots.some(d => d.kind === 'WindShear' || d.kind === 'Shock')) continue
-          sim.hit(self, target, { type: 'skill', mult: 3.0, elem: 'Wind', label: 'Wash Away All Sins For You' })
+          if (target.kind !== 'char' || target.dead || !target.dots.length) continue
+          for (const dot of [...target.dots]) sim.triggerDot(target, dot, { activator: self, frac: 1.25, label: 'Wash Away All Sins For You' })
+          target.dots.length = 0
+          sim.log(`${target.name}: DoTs dispelled by Wash Away All Sins For You`)
         }
       },
     },
@@ -937,7 +995,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'chords_bright', name: 'All Is Bright', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'chords_calm', name: 'All Is Calm', targetRule: 'single', effects: [{ op: 'alienDream', chance: 1.2, healPct: 0.35, vuln: 0.5 }] },
       { id: 'chords_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 4.2, elem: 'Imaginary' }] },
-      { id: 'chords_holynight', name: 'Holy Night', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'chords_holynight', name: 'Holy Night', targetRule: 'aoe', cast: 1, effects: [{ op: 'alienDream', chance: 0.5, healPct: 0.35, vuln: 0.5 }] },
     ],
     ai: new PatternAI(['chords_holynight', 'chords_bright', 'chords_calm', 'chords_grace']),
   },

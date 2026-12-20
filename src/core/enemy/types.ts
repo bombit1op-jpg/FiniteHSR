@@ -94,6 +94,11 @@ export interface EnemyVariant {
   toughnessModel: ToughnessModel
   skills: EnemySkillData[]
   gameplayNotes: string
+  /** Alioth skill-id action order (e.g. ["Skill01","Skill03",...]) */
+  actionOrder?: string[]
+  /** Alioth skill metadata (name/skillId/params) for actionOrder mapping */
+  aliothSkills?: Array<{ name: string; skillId?: string; params?: number[]; energy?: number; desc?: string }>
+  aliothId?: number
 }
 
 /** §52 — the stat keys a resolver can produce */

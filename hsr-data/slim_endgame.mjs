@@ -18,12 +18,35 @@ const OUT = join(ROOT, 'hsr-data', 'data', 'endgame-slim.json')
 const raw = JSON.parse(readFileSync(SRC, 'utf8'))
 const modes = raw.modes ?? {}
 
+const cleanCard = (c) => {
+  const out = { name: c.name }
+  if (c.count && c.count !== 1) out.count = c.count
+  if (Array.isArray(c.weaknesses) && c.weaknesses.length) out.weaknesses = c.weaknesses
+  else if (Array.isArray(c.weakness) && c.weakness.length) out.weaknesses = c.weakness
+  if (c.hp != null) out.hp = c.hp
+  if (c.atk != null) out.atk = c.atk
+  if (c.def != null) out.def = c.def
+  if (c.spd != null) out.spd = c.spd
+  if (c.monsterId != null) out.monsterId = c.monsterId
+  return out
+}
+
+const cleanNode = (n) => {
+  const out = {}
+  if (n.label) out.label = n.label
+  if (Array.isArray(n.waves) && n.waves.length) out.waves = n.waves.map(w => Array.isArray(w) ? w.map(cleanCard) : w)
+  else if (Array.isArray(n.cards) && n.cards.length) out.cards = n.cards.map(cleanCard)
+  if (Array.isArray(n.types) && n.types.length) out.types = n.types
+  return out
+}
+
 const keepBlock = (b, keepContent) => {
   const out = { label: b.label }
-  if (b.list) out.list = b.list
-  if (b.types) out.types = b.types
-  if (b.cards) out.cards = b.cards
-  if (b.nodes) out.nodes = b.nodes
+  if (Array.isArray(b.list) && b.list.length) out.list = b.list
+  if (Array.isArray(b.types) && b.types.length) out.types = b.types
+  if (Array.isArray(b.nodes) && b.nodes.length) out.nodes = b.nodes.map(cleanNode)
+  else if (Array.isArray(b.waves) && b.waves.length) out.waves = b.waves.map(w => Array.isArray(w) ? w.map(cleanCard) : w)
+  else if (Array.isArray(b.cards) && b.cards.length) out.cards = b.cards.map(cleanCard)
   if (keepContent && b.content) out.content = b.content
   return out
 }
@@ -38,9 +61,9 @@ for (const [mode, versions] of Object.entries(modes)) {
       const section = {
         id: sec.id,
         title: sec.title,
-        url: sec.url,
         blocks: blocks.map(b => keepBlock(b, !combat)),
       }
+      if (sec.url) section.url = sec.url
       if (sec.layouts) {
         section.layouts = sec.layouts.map(l => ({
           blocks: (l.blocks ?? []).map(b => keepBlock(b, !combat)),

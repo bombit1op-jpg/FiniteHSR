@@ -4,6 +4,7 @@ import type { EnemyAbilityDefinition } from './ability'
 import type { EnemyStateMachineDefinition } from './state'
 import type { EnemyPhaseDefinition } from './phase'
 import type { EnemyPassive } from './passive'
+import { getVariant } from './registry'
 
 /** §54 — the AI is data + a small chooser, separated from the ability definitions.
  *  `EnemyBehavior` binds an ability set to one AI (and, optionally, a §56 phase state machine),
@@ -38,6 +39,8 @@ export interface EnemyAI {
 export interface EnemyAIRuntime {
   /** PatternAI cursor */
   patternIndex: number
+  /** actionOrder cursor (alioth skill order) */
+  actionIndex: number
   /** ability id → turns of cooldown remaining */
   cooldowns: Record<string, number>
   /** ability id → uses remaining */
@@ -50,8 +53,16 @@ const RUNTIMES = new WeakMap<Unit, EnemyAIRuntime>()
 
 export function enemyRuntimeOf(actor: Unit): EnemyAIRuntime {
   let r = RUNTIMES.get(actor)
-  if (!r) { r = { patternIndex: 0, cooldowns: {}, charges: {}, casting: null }; RUNTIMES.set(actor, r) }
+  if (!r) { r = { patternIndex: 0, actionIndex: 0, cooldowns: {}, charges: {}, casting: null }; RUNTIMES.set(actor, r) }
   return r
+}
+
+/** Reset action-order chain (called when weakness break interrupts the chain). */
+export function resetEnemyActionOrder(actor: Unit): void {
+  const r = RUNTIMES.get(actor)
+  if (!r) return
+  r.actionIndex = 0
+  r.casting = null
 }
 
 /** drop a unit's AI state (regen / new battle) */
@@ -117,6 +128,37 @@ export interface EnemyAction {
 /** §54+§55 driver — one enemy turn's decision. Ticks cooldowns, resolves an active
  *  telegraph (charge → release), then asks the AI. Mutates `rt`; returns the ability to run
  *  (or `undefined` to fall back to the built-in default attack). */
+function normName(s: string): string { return s.toLowerCase().replace(/[^a-z0-9]/g, '') }
+
+function abilityByActionOrder(sim: SimApi, actor: Unit, behavior: EnemyBehavior, rt: EnemyAIRuntime): EnemyAbilityDefinition | undefined {
+  const v = getVariant(actor.name) as any
+  const order: string[] | undefined = v?.actionOrder
+  if (!order?.length) return undefined
+  const aliothSkills: Array<{ name: string; skillId?: string }> = Array.isArray(v?.aliothSkills) ? v.aliothSkills : []
+  const idToName = new Map(aliothSkills.map(s => [String(s.skillId ?? ''), String(s.name ?? '')]))
+  const mapped: EnemyAbilityDefinition[] = []
+  for (const token of order) {
+    const aliothName = idToName.get(token) ?? token
+    const t = normName(aliothName)
+    const ab = behavior.abilities.find(a => {
+      const an = normName(a.name)
+      return an === t || (t.length > 3 && (an.includes(t) || t.includes(an)))
+    })
+    if (ab) mapped.push(ab)
+  }
+  // Only override when chain is meaningfully mappable.
+  if (mapped.length < 2 || mapped.length < Math.ceil(order.length / 2)) return undefined
+  for (let off = 0; off < mapped.length; off++) {
+    const idx = (rt.actionIndex + off) % mapped.length
+    const ab = mapped[idx]!
+    if (isReady(sim, rt, actor, ab)) {
+      rt.actionIndex = (idx + 1) % mapped.length
+      return ab
+    }
+  }
+  return undefined
+}
+
 export function chooseEnemyAction(sim: SimApi, actor: Unit, targetCount: number, behavior: EnemyBehavior): EnemyAction | undefined {
   const rt = enemyRuntimeOf(actor)
   for (const id of Object.keys(rt.cooldowns)) if (rt.cooldowns[id]! > 0) rt.cooldowns[id]!--
@@ -134,7 +176,9 @@ export function chooseEnemyAction(sim: SimApi, actor: Unit, targetCount: number,
     return { ability: ab, phase: 'release' }
   }
 
-  const ab = behavior.ai.choose(sim, actor, rt, behavior, targetCount)
+  // actionOrder from enemy data overrides default AI when present
+  const ordered = abilityByActionOrder(sim, actor, behavior, rt)
+  const ab = ordered ?? behavior.ai.choose(sim, actor, rt, behavior, targetCount)
   if (!ab) return undefined
   if (ab.cast && ab.cast > 0) {
     rt.casting = { id: ab.id, turnsLeft: ab.cast }

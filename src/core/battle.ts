@@ -297,14 +297,14 @@ export interface EnemySpec {
 
 export const ENEMY_PRESETS: Record<string, Omit<EnemySpec, 'count'>> = {
   mob: { name: 'Ice Edge', hp: 25_000, spd: 132, level: 80, toughness: 30, weaknesses: ['Fire', 'Lightning'] },
-  elite: { name: 'Aurumaton Gatekeeper', hp: 340_000, spd: 145, level: 85, toughness: 90, weaknesses: ['Quantum', 'Fire'], res: { Physical: 0.2 } },
-  boss: { name: 'Sting', hp: 900_000, spd: 150, level: 90, toughness: 180, weaknesses: ['Fire', 'Imaginary'], res: { Quantum: 0.3, Wind: 0.2 }, atk: 1400 },
+  elite: { name: 'Aurumaton Gatekeeper', hp: 340_000, spd: 145, level: 85, toughness: 90, weaknesses: ['Quantum', 'Fire'], res: { Physical: 0.2 }, rank: 'elite' },
+  boss: { name: 'Sting', hp: 900_000, spd: 150, level: 90, toughness: 180, weaknesses: ['Fire', 'Imaginary'], res: { Quantum: 0.3, Wind: 0.2 }, atk: 1400, rank: 'boss' },
   // ---- endgame templates (numbers are tunable approximations of current-cycle content) ----
-  moc12_boss: { name: 'MoC 12 Boss', hp: 1_500_000, spd: 158, level: 95, toughness: 240, weaknesses: ['Fire', 'Quantum'], res: {}, atk: 1600, effectRes: 0.3 },
-  moc12_add: { name: 'MoC 12 Add', hp: 420_000, spd: 150, level: 95, toughness: 90, weaknesses: ['Fire', 'Quantum', 'Ice'], res: {}, atk: 1200, effectRes: 0.2 },
-  pf_swarm: { name: 'PF Swarm', hp: 65_000, spd: 140, level: 90, toughness: 60, weaknesses: ['Fire', 'Wind', 'Imaginary'], res: {}, atk: 900 },
-  pf_elite: { name: 'PF Elite', hp: 260_000, spd: 148, level: 90, toughness: 120, weaknesses: ['Fire', 'Wind'], res: {}, atk: 1300 },
-  as_boss: { name: 'Apocalyptic Shadow Boss', hp: 2_200_000, spd: 154, level: 93, toughness: 360, weaknesses: ['Fire', 'Lightning'], res: { Ice: 0.2 }, atk: 1700, effectRes: 0.4 },
+  moc12_boss: { name: 'MoC 12 Boss', hp: 1_500_000, spd: 158, level: 95, toughness: 240, weaknesses: ['Fire', 'Quantum'], res: {}, atk: 1600, effectRes: 0.3, rank: 'boss' },
+  moc12_add: { name: 'MoC 12 Add', hp: 420_000, spd: 150, level: 95, toughness: 90, weaknesses: ['Fire', 'Quantum', 'Ice'], res: {}, atk: 1200, effectRes: 0.2, rank: 'elite' },
+  pf_swarm: { name: 'PF Swarm', hp: 65_000, spd: 140, level: 90, toughness: 60, weaknesses: ['Fire', 'Wind', 'Imaginary'], res: {}, atk: 900, rank: 'mob' },
+  pf_elite: { name: 'PF Elite', hp: 260_000, spd: 148, level: 90, toughness: 120, weaknesses: ['Fire', 'Wind'], res: {}, atk: 1300, rank: 'elite' },
+  as_boss: { name: 'Apocalyptic Shadow Boss', hp: 2_200_000, spd: 154, level: 93, toughness: 360, weaknesses: ['Fire', 'Lightning'], res: { Ice: 0.2 }, atk: 1700, effectRes: 0.4, rank: 'boss' },
 }
 
 /** named encounters (guide §21.3): wave composition + cycle limit, reusable by fixtures/configs */

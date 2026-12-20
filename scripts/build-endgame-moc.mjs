@@ -116,7 +116,6 @@ const cardOf = (monsterId, level, hardGroup, eliteGroup) => {
   const name = projectTitle(raw.en)
   const card = {
     name,
-    count: 1,
     monsterId,
   }
   const weak = elemOf(monsterId)
@@ -203,9 +202,8 @@ const buildStage = (entry, rotationName) => {
     const cards = waves.flat()
     nodes.push({
       label: half.label,
-      cards,
       waves,
-      types: elem(half.types).length ? elem(half.types) : undefined,
+      ...(elem(half.types).length ? { types: elem(half.types) } : {}),
     })
   }
   if (!nodes.length) return undefined
@@ -268,7 +266,7 @@ for (const row of effectRows) {
     if (!layouts.length) continue
     sections.push({ id: `Stage_${stageNo}`, title: `Stage ${stageNo}`, layouts })
   }
-  versions.push({ version: row.version, url: '', sections })
+  versions.push({ version: row.version, sections })
 }
 
 writeFileSync(OUT, JSON.stringify({

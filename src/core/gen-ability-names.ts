@@ -14,17 +14,27 @@ import { PROG } from './progression'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const OUT = join(ROOT, 'src', 'core', 'abilityNames.ts')
 
-interface RawTag { name?: string }
-interface RawSkill { id: number; type: string | null; type_name: string | null; name: string; tags?: RawTag[] }
+interface RawTag { id?: number; name?: string }
+type TagRef = number | RawTag
+interface RawSkill { id: number; type: string | null; type_name: string | null; name: string; tags?: TagRef[] }
 interface RawChar {
   name: string
   base_type: string
   damage_type: string
   skills: Record<string, RawSkill>
-  bonus_abilities?: Array<{ name?: string; tags?: RawTag[] }>
+  bonus_abilities?: Array<{ name?: string; tags?: TagRef[] }>
   memosprite?: { skills: Record<string, RawSkill> }
   relics?: { avatar_id: number }
+  tag_defs?: RawTag[]
 }
+
+/** characters.json stores tags as ids pointing at the per-character `tag_defs` table. */
+const tagNameOf = (row: RawChar, tag: TagRef): string | undefined =>
+  typeof tag === 'number'
+    ? row.tag_defs?.find(t => t.id === tag)?.name
+    : tag.name
+const hasTag = (row: RawChar, entry: { tags?: TagRef[] }, name: string): boolean =>
+  (entry.tags ?? []).some(t => tagNameOf(row, t) === name)
 
 /** PROG slot -> dataset type_name + occurrence index (0 = first of that type) */
 const SLOT_SPEC: Record<string, { type: string; occ: number }> = {
@@ -119,19 +129,19 @@ const kitHasFollowUp: string[] = []
 /** Only real abilities (skills + memosprite skills) count. Eidolon/trace chips are modifiers that
  *  mention "Follow-Up ATK" — they are not abilities the combat log can show, so a kit is not a
  *  "Follow-Up kit" just because a bonus ability boosts someone else's FUA (Robin, Waveflair). */
-const collectFollowUp = (skills: Array<RawSkill | { name?: string; tags?: RawTag[] }>): void => {
+const collectFollowUp = (row: RawChar, skills: Array<RawSkill | { name?: string; tags?: TagRef[] }>): void => {
   for (const s of skills) {
-    if (!(s.tags ?? []).some(t => t.name === 'Follow-Up ATK')) continue
+    if (!hasTag(row, s, 'Follow-Up ATK')) continue
     const name = String(s.name ?? '').replace(/<[^>]*>/g, '').trim()
     if (name) followUpNames.add(name)
   }
 }
 const hasFollowUp = (row: RawChar): boolean =>
   [Object.values(row.skills ?? {}), Object.values(row.memosprite?.skills ?? {})]
-    .some(list => list.some(s => (s.tags ?? []).some(t => t.name === 'Follow-Up ATK')))
+    .some(list => list.some(s => hasTag(row, s, 'Follow-Up ATK')))
 for (const row of chars) {
-  collectFollowUp(Object.values(row.skills ?? {}))
-  collectFollowUp(Object.values(row.memosprite?.skills ?? {}))
+  collectFollowUp(row, Object.values(row.skills ?? {}))
+  collectFollowUp(row, Object.values(row.memosprite?.skills ?? {}))
 }
 
 for (const kit of KITS) {

@@ -1424,6 +1424,7 @@ immediateTurn(t: Unit): void {
       wave: o.wave ?? 1, dead: (o.wave ?? 1) > 1,
     }
     ;(u as EnemyExt).atkPower = o.atk ?? 800
+    ;(u as EnemyExt).rankExplicit = o.rank !== undefined
       // difficulty tier from name when not given by the caller (foe() names 'Boss'/'Elite'/'Mob')
       u.rank = o.rank ?? (/\bboss/i.test(o.name) ? 'boss' : /elite/i.test(o.name) ? 'elite' : 'mob')
     this.roster.push(u)
@@ -1613,7 +1614,7 @@ immediateTurn(t: Unit): void {
   }
 }
 
-export interface EnemyExt { atkPower?: number }
+export interface EnemyExt { atkPower?: number; rankExplicit?: boolean }
 
 /** Sum of one raw stat across ALL the unit's buffs, ignoring stacks (a 2-stack buff counts once,
  *  not twice). Distinct from `buffSum`, which multiplies by stacks. */
