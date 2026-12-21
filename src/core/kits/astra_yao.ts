@@ -4,7 +4,7 @@ import { levelsOf, manualTarget, payUlt, unitOfKit, type KitDef, type KitRuntime
 import { eff } from '../combat/StatResolver'
 import type { Unit } from '../entities/Unit'
 import { mult, PROG } from '../progression'
-import { autoDive, gainBites } from './ellen'
+import { autoDive, gainBites, consumeRevelryAfterZoned } from './ellen'
 
 const PID = 'astra_yao'
 const SYNC = 'astra_sync'
@@ -80,7 +80,17 @@ export const astraYaoKit: KitDef = {
   },
   onStart(sim, u) {
     sim.addBuff(u, { id: 'astra_cr', name: 'Fantasia Scale', mods: [{ stat: 'critRate', value: 0.5 }], turns: Infinity })
-    if (((sim.rt(u).eidolon as number) ?? 0) >= 6) art(sim, u).sync = 10
+    if (((sim.rt(u).eidolon as number) ?? 0) >= 6) {
+      const rt = art(sim, u)
+      rt.sync = 10
+      // apply sync effects for initial 10 stacks
+      for (const a of sim.allies(u.side)) {
+        if (a.kind !== 'char') continue
+        sim.addBuff(a, { id: SYNC, name: 'Syncopation', sourceId: u.id, turns: 3, stacks: 10, maxStacks: 10, mods: [{ stat: 'basicDmg', value: 0.5 }] as never })
+        sim.addBuff(a, { id: TOUR, name: "Nevennight Tour", sourceId: u.id, turns: Infinity, mods: [{ stat: 'dmgAll', value: 0.4 }] })
+      }
+      sim.log(`${u.name} E6: starts with 10 Syncopation`)
+    }
   },
   onTurnStart(sim, u, ctx) {
     const rt = art(sim, u)
@@ -116,7 +126,7 @@ export const astraYaoKit: KitDef = {
       if (!payUlt(u)) return
       sim.gainEnergy(u, 5)
       const bonus = eid >= 4 ? 2 : 1
-      sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult(PID, 'ult', lv.ult) * bonus, toughDmg: 30, label: 'Astral Encore' })
+      sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult(PID, 'ult', lv.ult) * bonus, toughDmg: 20, label: 'Astral Encore' })
       rt.zone = mult(PID, 'ult_a2', lv.ult)
       for (const e of sim.livingEnemiesOf(u))
         sim.addBuff(e, { id: ZONE, name: 'Astral Encore Zone', sourceId: u.id, debuff: true, turns: Infinity, mods: [{ stat: 'vulnAll', value: mult(PID, 'ult_a3', lv.ult) }] })
@@ -224,4 +234,5 @@ function zonedAfterAstraUlt(sim: SimApi, astra: Unit, ellen: Unit, lv: ReturnTyp
   gainBites(sim, ellen, sim.rt(ellen), 1)
   sim.log(`Zoned In on Zero: ${ellen.name} Saw Teeth Trimming (+1 Shark's Gotta Bite)`)
   autoDive(sim, ellen, true)
+  consumeRevelryAfterZoned(sim, ellen, sim.rt(ellen) as never)
 }

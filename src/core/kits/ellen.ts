@@ -18,6 +18,7 @@ interface ERt {
   talentAtk?: string
   inDive?: boolean
   revelry?: number
+  roamingSync?: boolean
 }
 
 const ert = (sim: SimApi, u: Unit): ERt => sim.rt(u) as ERt
@@ -39,16 +40,49 @@ function applyMark(sim: SimApi, u: Unit, target: Unit, lv: ReturnType<typeof lev
 
 /** "Shark's Gotta Bite": cap 6. Gaining while already full advances Ellen by 10% (Diving Status,
  *  at most twice per Ellen turn). */
-export function gainBites(sim: SimApi, u: Unit, ctx: KitRuntime, n: number): void {
+export 
+function applyRoamingMode(sim: SimApi, u: Unit): void {
+  // A2 Roaming Mode: per ally other than Ellen that provides Ellen with >=1 active buff, CRIT DMG +64% (max 2). If 2, DMG +48%.
+  const rt = ert(sim, u)
+  if (rt.roamingSync) return
+  rt.roamingSync = true
+  try {
+    const allies = sim.allies(u.side).filter((a: Unit) => a.id !== u.id && !a.dead)
+    let count = 0
+    for (const a of allies) {
+      const has = u.buffs.some(b => b.sourceId === a.id && b.id !== 'ellen_roaming_mode')
+      if (has) count++
+      if (count >= 2) break
+    }
+    const cd = Math.min(2, count) * 0.64
+    const dmg = count >= 2 ? 0.48 : 0
+    sim.removeBuff(u, 'ellen_roaming_mode')
+    if (cd > 0 || dmg > 0) {
+      sim.addBuff(u, {
+        id: 'ellen_roaming_mode', name: 'Roaming Mode', sourceId: u.id, turns: Infinity,
+        mods: [
+          ...(cd > 0 ? [{ stat: 'critDmg', value: cd }] : []),
+          ...(dmg > 0 ? [{ stat: 'dmgAll', value: dmg }] : []),
+        ] as never,
+      })
+    }
+  } finally {
+    rt.roamingSync = false
+  }
+}
+export function gainBites(sim: SimApi, u: Unit, _ctx: KitRuntime, n: number): void {
   const rt = ert(sim, u)
   if (n <= 0) return
   const before = rt.bites ?? 0
-  const after = Math.min(MAX_BITES, before + n)
+  const total = before + n
+  const after = Math.min(MAX_BITES, total)
   rt.bites = after
-  if (before >= MAX_BITES) {
-    const used = rt.diveTriggers ?? 0
-    if (used < 2 && ((ctx.eidolon as number) ?? 0) >= 0) {
-      rt.diveTriggers = used + 1
+  const excess = Math.max(0, total - MAX_BITES)
+  if (excess > 0) {
+    const used = (rt.diveTriggers as number) ?? 0
+    const trig = Math.min(excess, Math.max(0, 2 - used))
+    rt.diveTriggers = used + trig
+    for (let i = 0; i < trig; i++) {
       sim.advance(u, 0.1)
       sim.log(`Diving Status: ${u.name} advances 10% (excess Shark's Gotta Bite)`)
     }
@@ -82,6 +116,16 @@ export function diveMods(eid: number): Array<{ stat: string; value: number }> {
 
 /** "Zoned In on Zero" auto use of Ice Sea Diving: does NOT consume Shark's Gotta Bite and adds
  *  `#1` ATK extra bounces (`#2` bounces total) among the primary target and its neighbours. */
+
+export function consumeRevelryAfterZoned(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const eid = (ctx.eidolon as number) ?? 0
+  const rt = ert(sim, u)
+  if (eid < 6 || (rt.revelry ?? 0) <= 0) return
+  rt.revelry = (rt.revelry ?? 0) - 1
+  gainBites(sim, u, ctx, 6)
+  sim.log(`E6: Revelry Instant spent after Zoned In on Zero - ${u.name} gains an extra turn (${rt.revelry} left)`)
+  sim.grantExtraTurn(u, true)
+}
 export function autoDive(sim: SimApi, u: Unit, zoned: boolean): void {
   const lv = levelsOf(sim.rt(u))
   const enemies = sim.livingEnemiesOf(u)
@@ -123,11 +167,22 @@ export const ellenKit: KitDef = {
   onStart(sim, u, ctx) {
     ert(sim, u).bites = 3 // Diving Status
     summonSharkboo(sim, u, levelsOf(ctx))
+    applyRoamingMode(sim, u)
   },
   onTurnStart(sim, u, ctx) {
     const rt = ert(sim, u)
     rt.diveTriggers = 0
     if (((ctx.eidolon as number) ?? 0) >= 1) gainBites(sim, u, ctx, 4)
+    applyRoamingMode(sim, u)
+  },
+  onBuffApplied(sim, u, b, _ctx, src) {
+    if (!src || src.id === u.id) return
+    if (b.id === 'ellen_roaming_mode') return
+    applyRoamingMode(sim, u)
+  },
+  onBuffRemoved(sim, u, b, _ctx) {
+    if (b.id === 'ellen_roaming_mode') return
+    if (b.sourceId && b.sourceId !== u.id) applyRoamingMode(sim, u)
   },
   decide(sim, u, ctx) {
     if (u.energy >= u.maxEnergy) return { kind: 'ult' }
@@ -145,7 +200,7 @@ export const ellenKit: KitDef = {
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
       sim.gainEnergy(u, 5)
-      sim.hitAoe(u, { type: 'ult', elem: 'Ice', mult: mult(PID, 'ult', lv.ult), toughDmg: 30, label: 'Welcome to the Ice Age' })
+      sim.hitAoe(u, { type: 'ult', elem: 'Ice', mult: mult(PID, 'ult', lv.ult), toughDmg: 20, label: 'Welcome to the Ice Age' })
       for (const e of [...sim.livingEnemiesOf(u)]) {
         if (!e.buffs.some(b => b.id === MARK)) continue
         sim.hit(u, e, { type: 'ult', elem: 'Ice', mult: mult(PID, 'ult_a2', lv.ult), toughDmg: 0, label: 'Welcome to the Ice Age (Bite Mark)' })
@@ -171,6 +226,7 @@ export const ellenKit: KitDef = {
         }
         sim.grantExtraTurn(astra)
         sim.log(`Zoned In on Zero: ${astra.name} gains an extra turn to insert an Ultimate`)
+        consumeRevelryAfterZoned(sim, u, ctx)
       }
       return
     }
@@ -193,6 +249,7 @@ export const ellenKit: KitDef = {
       rt.bites = 0
       rt.inDive = true
       sim.logger.renameCurrentAction('Ice Sea Diving')
+      sim.gainEnergy(u, 20)
       // E1/E6: Ice RES PEN for this use; E4: this use ignores DEF.
       const mods = diveMods(eid)
       if (mods.length) sim.addBuff(u, { id: 'ellen_dive_pen', name: 'Ice Sea Diving (Eidolon)', mods: mods as never, turns: 1 })
