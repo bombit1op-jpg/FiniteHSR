@@ -2299,29 +2299,21 @@ def merge_enemy_skills(fandom_skills, alioth_skills):
     order = [s.get('skillId') for s in alioth_skills if s.get('skillId')]
     return merged, order
 
-def fetch_enemies(only=None):
-    if not os.path.exists(ENEMY_PATH):
-        print(f'Error: {ENEMY_PATH} not found')
-        sys.exit(1)
-    enemies = json.load(open(ENEMY_PATH, encoding='utf8'))
-    total = 0
-    for i, e in enumerate(enemies):
-        title = e.get('title') or e.get('baseName')
-        if not title:
-            continue
-        if only and str(title).lower() not in only and str(e.get('baseName', '')).lower() not in only:
-            continue
-        print(f'  [{i+1}/{len(enemies)}] {title}...', end=' ', flush=True)
+def _fetch_one_enemy(e, i, n):
+    title = e.get('title') or e.get('baseName')
+    if not title:
+        return False
+    try:
+        wt_raw = fetch(f"{FANDOM_API}?action=parse&page={urllib.parse.quote(title)}&format=json&prop=wikitext")
+        wt = json.loads(wt_raw).get('parse', {}).get('wikitext', {}).get('*', '')
+        fandom_skills = parse_enemy_skills_from_wikitext(wt)
+        alioth_skills = []
+        order = []
+        aid = None
         try:
-            wt_raw = fetch(f"{FANDOM_API}?action=parse&page={urllib.parse.quote(title)}&format=json&prop=wikitext")
-            wt = json.loads(wt_raw).get('parse', {}).get('wikitext', {}).get('*', '')
-            fandom_skills = parse_enemy_skills_from_wikitext(wt)
-            alioth_skills = []
-            order = []
-            aid = None
-            try:
-                base_aid = alioth_monster_id(e.get('baseName') or title)
-                candidates = [base_aid + d for d in (0, 1, 2, -1, 3) if base_aid]
+            base_aid = alioth_monster_id(e.get('baseName') or title)
+            if base_aid:
+                candidates = [base_aid, base_aid + 1, base_aid + 2]
                 best = []
                 best_id = None
                 for cand in candidates:
@@ -2329,28 +2321,69 @@ def fetch_enemies(only=None):
                         got = fetch_alioth_monster_skills(cand)
                         if len(got) > len(best):
                             best, best_id = got, cand
+                        if len(best) >= 4:
+                            break
                     except Exception:
                         continue
                 alioth_skills, aid = best, best_id
-            except Exception:
-                alioth_skills = []
-            merged, order = merge_enemy_skills(fandom_skills, alioth_skills)
-            if merged:
-                e['skills'] = merged
-            if alioth_skills:
-                e['aliothSkills'] = alioth_skills
-            if order:
-                e['actionOrder'] = order
-            if aid:
-                e['aliothId'] = aid
-            total += 1
-            print(f'ok skills={len(merged)} alioth={len(alioth_skills)} order={len(order)}')
-        except Exception as ex:
-            print(f'FAIL: {ex}')
-        time.sleep(0.2)
-    with open(ENEMY_PATH, 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(enemies, f, ensure_ascii=False, indent=2)
-        f.write('\n')
+        except Exception:
+            alioth_skills = []
+        merged, order = merge_enemy_skills(fandom_skills, alioth_skills)
+        if merged:
+            e['skills'] = merged
+        if alioth_skills:
+            e['aliothSkills'] = alioth_skills
+        if order:
+            e['actionOrder'] = order
+        if aid:
+            e['aliothId'] = aid
+        print(f'  [{i+1}/{n}] {title}... ok skills={len(merged)} alioth={len(alioth_skills)} order={len(order)}', flush=True)
+        return True
+    except Exception as ex:
+        print(f'  [{i+1}/{n}] {title}... FAIL: {ex}', flush=True)
+        return False
+
+def fetch_enemies(only=None, workers=20):
+    if not os.path.exists(ENEMY_PATH):
+        print(f'Error: {ENEMY_PATH} not found')
+        sys.exit(1)
+    enemies = json.load(open(ENEMY_PATH, encoding='utf8'))
+    print(f'fetching {len(enemies)} enemies with {workers} workers...', flush=True)
+    try:
+        alioth_monster_id('__prewarm__')
+        print('alioth index ready', flush=True)
+    except Exception as e:
+        print(f'alioth index unavailable: {e}', flush=True)
+    jobs = []
+    for i, e in enumerate(enemies):
+        title = e.get('title') or e.get('baseName')
+        if not title:
+            continue
+        if only and str(title).lower() not in only and str(e.get('baseName', '')).lower() not in only:
+            continue
+        jobs.append((i, e))
+    total = 0
+    done = 0
+    lock = __import__('threading').Lock()
+    def save():
+        with open(ENEMY_PATH,'w',encoding='utf-8',newline='\n') as f:
+            json.dump(enemies, f, ensure_ascii=False, indent=2)
+            f.write('\n')
+    def run_one(job):
+        nonlocal total, done
+        i, e = job
+        ok = _fetch_one_enemy(e, i, len(enemies))
+        with lock:
+            done += 1
+            if ok:
+                total += 1
+            save()  # write immediately after each enemy
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        futs = [ex.submit(run_one, job) for job in jobs]
+        for _ in as_completed(futs):
+            pass
+    save()
     print(f'Saved {len(enemies)} enemies ({total} updated)')
 
 
@@ -2372,6 +2405,7 @@ def main():
     sub.add_parser('relicsets', help='data/relicsets.json')
     p = sub.add_parser('enemies', help='enemies.json (fandom skills/descs + alioth order/params)')
     p.add_argument('--only', default=None, help='comma-separated enemy titles/base names')
+    p.add_argument('--workers', type=int, default=20, help='parallel fetch workers')
     sub.add_parser('combat', help='fandom combat mechanics + relic stats')
     sub.add_parser('hits', help='data/skill_hits.json (hit splits)')
 
@@ -2408,7 +2442,7 @@ def main():
     elif args.cmd == 'relicsets':
         fetch_relicsets()
     elif args.cmd == 'enemies':
-        fetch_enemies(only=_only_set(args.only))
+        fetch_enemies(only=_only_set(args.only), workers=getattr(args,'workers',20))
     elif args.cmd == 'combat':
         fetch_combat()
     elif args.cmd == 'hits':
