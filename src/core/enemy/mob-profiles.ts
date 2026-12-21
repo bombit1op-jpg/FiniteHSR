@@ -1683,7 +1683,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'arm_overload', name: 'Overload Warning', targetRule: 'self', cast: 1, effects: [
         { op: 'buff', buff: { id: ARM_OVERLOAD, name: 'Overload Mode', mods: [], turns: 2 } },
       ] },
-      { id: 'arm_controlled', name: 'Controlled Blasting', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
+      { id: 'arm_controlled', name: 'Controlled Blasting', targetRule: 'single', effects: [{ op: 'attack', mult: 15.0, elem: 'Physical' }] },
     ],
     ai: new PatternAI(['arm_embrace', 'arm_field', 'arm_overload', 'arm_controlled']),
     states: {
