@@ -2343,6 +2343,29 @@ def _fetch_one_enemy(e, i, n):
         print(f'  [{i+1}/{n}] {title}... FAIL: {ex}', flush=True)
         return False
 
+
+def _compact_json_text(text):
+    import re as _re
+    pattern = _re.compile(r'\[\n([^\[\]{}]*?)\n\s*\]', _re.S)
+    def repl(m):
+        inner = m.group(1)
+        parts = [p.strip().rstrip(',') for p in inner.strip().split('\n') if p.strip()]
+        if not parts: return '[]'
+        joined = ', '.join(parts)
+        if len(joined) > 220: return m.group(0)
+        if any(p.startswith('{') or p.startswith('[') for p in parts): return m.group(0)
+        return '[' + joined + ']'
+    for _ in range(6):
+        text2 = pattern.sub(repl, text)
+        if text2 == text: break
+        text = text2
+    return text
+
+def write_enemies_json(enemies):
+    text = json.dumps(enemies, ensure_ascii=False, indent=2) + '\n'
+    with open(ENEMY_PATH, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(_compact_json_text(text))
+
 def fetch_enemies(only=None, workers=20):
     if not os.path.exists(ENEMY_PATH):
         print(f'Error: {ENEMY_PATH} not found')
@@ -2366,9 +2389,7 @@ def fetch_enemies(only=None, workers=20):
     done = 0
     lock = __import__('threading').Lock()
     def save():
-        with open(ENEMY_PATH,'w',encoding='utf-8',newline='\n') as f:
-            json.dump(enemies, f, ensure_ascii=False, indent=2)
-            f.write('\n')
+        write_enemies_json(enemies)
     def run_one(job):
         nonlocal total, done
         i, e = job
