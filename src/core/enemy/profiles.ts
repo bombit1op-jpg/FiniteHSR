@@ -220,6 +220,7 @@ function guardianBan(sim: SimApi, self: Unit, id: string): boolean {
 function guardianPunish(sim: SimApi, self: Unit, violator: Unit): void {
   const rt = sim.rt(self)
   if (rt.guardianPunish === true || violator.dead) return
+  if (self.dots.some(d => d.kind === 'Freeze' || d.kind === 'Imprisonment' || d.kind === 'Entanglement')) return
   rt.guardianPunish = true
   try {
     sim.hit(self, violator, { type: 'basic', elem: 'Lightning', mult: 3.5, toughDmg: 0, label: 'Inevitable Punishment' })
@@ -538,6 +539,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'decay_punishment', name: 'Fleeting Punishment', targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 0.5, turns: 1 }] },
       { id: 'decay_binding', name: 'Binding of the Golden Age', targetRule: 'self', effects: [
         { op: 'buff', to: 'self', buff: { id: 'decay_gauge', name: 'Gauge Recollection', mods: [], turns: 2, stacks: 9, maxStacks: 9 } },
+        { op: 'advanceSelf', pct: 1.0 },
       ] },
       { id: 'decay_liberation', name: 'Liberation of the Golden Age', targetRule: 'random', require: { buff: 'decay_gauge' }, effects: [
         { op: 'bounce', mult: 2.25, hits: 0, hitsFromBuff: 'decay_gauge', elem: 'Imaginary' },
@@ -608,11 +610,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'sear_blade', name: 'Crimson Blade', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.5, turns: 3, chance: 1.0 }] },
       { id: 'sear_slash', name: 'Combustion Slash', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.0, adjMult: 2.5, elem: 'Fire' }] },
-      { id: 'sear_hotop', name: 'High-Temperature Operation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sear_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.20 }, { stat: 'spdFlat', value: 100 }], turns: 3 } }] },
+      { id: 'sear_hotop', name: 'High-Temperature Operation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sear_atkup', name: 'Ardor', mods: [{ stat: 'atkPct', value: 0.20 }, { stat: 'spdFlat', value: 100 }], turns: Infinity } }] },
       { id: 'sear_cinders', name: 'Dancing Cinders', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Fire' }] },
     ],
-    // T1 Crimson Blade; T2 Combustion Slash; T3 High-Temperature Operation (+ Ardor: ATK+20%, SPD+100).
-    // Afterwards: odd turns Dancing Cinders (extra Fire DMG to Burned, removes Burn), even turns Crimson Blade.
+    // T1 Crimson Blade; T2 Combustion Slash; T3 High-Temperature Operation (+ Ardor: ATK+20%, SPD+100, permanent).
+    // Afterwards: odd turns Dancing Cinders (extra Fire DMG to Burned), even turns Crimson Blade.
     ai: new PrefixPatternAI(['sear_blade', 'sear_slash', 'sear_hotop'], ['sear_cinders', 'sear_blade']),
     actionsPerTurn: 1,
     passive: {
@@ -621,7 +623,6 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           for (const t of sim.allies('ally')) {
             if (t.dead || !t.dots.some(d => d.kind === 'Burn')) continue
             sim.hit(self, t, { type: 'skill', mult: 2.0, elem: 'Fire', label: 'Dancing Cinders' })
-            t.dots = t.dots.filter(d => d.kind !== 'Burn')
           }
         }
         if (!targets.some(t => !t.dead && t.dots.some(d => d.kind === 'Burn'))) return
@@ -639,13 +640,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Ice Out of Space': {
     abilities: [
       { id: 'ice_lament', name: 'Chilling Lament', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, bonusMult: 1.0, bonusIfDot: 'Freeze', elem: 'Ice' }] },
-      { id: 'ice_frosty', name: 'Frosty Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'ice_freezing', name: 'Freezing Point', mods: [], turns: 2 } }] },
+      { id: 'ice_frosty', name: 'Frosty Absorption', targetRule: 'self', effects: [
+        { op: 'buff', to: 'self', buff: { id: 'ice_freezing', name: 'Frost', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: Infinity, maxStacks: 3 } },
+      ] },
       { id: 'ice_rain', name: 'Everwinter Rain', targetRule: 'aoe', require: { buff: 'ice_freezing' }, effects: [
         { op: 'aoe', mult: 2.0, elem: 'Ice' },
         { op: 'control', kind: 'Freeze', chance: 0.6, turns: 1 },
       ] },
     ],
-    // Turn 1: Chilling Lament -> Frosty Absorption; Turn 2: Everwinter Rain -> Chilling Lament.
+    // Turn 1: Chilling Lament -> Frosty Absorption (Frost). Turn 2+: Everwinter Rain(Freeze) -> Chilling Lament.
     ai: new PrefixPatternAI(['ice_lament', 'ice_frosty'], ['ice_rain', 'ice_lament']),
     passive: {
       onBreak(sim, self) { sim.removeBuff(self, 'ice_freezing') },
@@ -657,11 +660,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Blaze Out of Space': {
     abilities: [
       { id: 'blaze_inferno', name: 'Bellowing Inferno', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.5, turns: 2, chance: 1.0 }] },
-      { id: 'blaze_absorption', name: 'Blazing Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_combustion', name: 'Spontaneous Combustion', mods: [], turns: 2 } }] },
+      { id: 'blaze_absorption', name: 'Blazing Absorption', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_combustion', name: 'Spontaneous Combustion', mods: [], turns: Infinity } }] },
       { id: 'blaze_rain', name: 'Rain of Purifying Flames', targetRule: 'random', require: { buff: 'blaze_combustion' }, effects: [
         { op: 'bounce', mult: 1.0, hits: 5, elem: 'Fire', dot: { kind: 'Burn', mult: 0.5, turns: 2, chance: 1.0 } },
       ] },
-      { id: 'blaze_molten', name: 'Molten Fusion', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.30 }], turns: 2, maxStacks: 3 } }] },
+      { id: 'blaze_molten', name: 'Molten Fusion', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.30 }], turns: Infinity, maxStacks: 3 } }] },
     ],
     // Turn 1: Bellowing Inferno -> Blazing Absorption; from Turn 2: Rain of Purifying Flames -> Molten Fusion.
     ai: new PrefixPatternAI(['blaze_inferno', 'blaze_absorption'], ['blaze_rain', 'blaze_molten']),
@@ -758,6 +761,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'frigid_summon', name: 'Summon Otherling', targetRule: 'self', effects: [
         { op: 'summon', names: ['Everwinter Shadewalker'], count: 2 },
       ] },
+      { id: 'frigid_summon_phantom', name: 'Summon Otherling', targetRule: 'self', effects: [
+        { op: 'summon', names: ['Everwinter Shadewalker'], count: 2 },
+      ] },
       { id: 'frigid_storm', name: 'Frozen Storm', targetRule: 'aoe', effects: [
         { op: 'aoe', mult: 1.0, elem: 'Ice' },
         { op: 'debuff', chance: 1.0, buff: { id: 'frigid_chill', name: 'Chill', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3 } },
@@ -772,9 +778,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'buff', to: 'self', buff: { id: 'frigid_devour_def', name: 'No Otherling', mods: [{ stat: 'defPct', value: -0.50 }], turns: 1 } },
       ] },
     ],
-    // T1 Summon Otherling (2) -> Frozen Storm; T2 Ice Wheel Fist -> Devour Otherling;
-    // T3 Ice Wheel Fist/Frost Crush -> Summon Otherling.
-    ai: new PatternAI(['frigid_summon', 'frigid_storm', 'frigid_fist', 'frigid_devour', 'frigid_fist', 'frigid_summon', 'frigid_crush', 'frigid_devour_empty']),
+    // T1 Summon (Shadewalkers) -> Frozen Storm; T2 Ice Wheel Fist -> Devour Otherling;
+    // T3 Ice Wheel Fist/Frost Crush -> Summon (Phantoms).
+    ai: new PatternAI(['frigid_summon', 'frigid_storm', 'frigid_fist', 'frigid_devour', 'frigid_fist', 'frigid_summon_phantom', 'frigid_crush', 'frigid_devour_empty']),
   },
 
   // ---- Batch 22 — elite rank, part 2 (summoners / charge / support / duellists) ----------------
@@ -1094,13 +1100,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'guardian_recollection', name: 'Lightning Recollection', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Lightning' }] },
       { id: 'guardian_condemnation', name: 'Lightning Condemnation', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.0, adjMult: 2.0, elem: 'Lightning' }] },
       { id: 'guardian_tranquil', name: 'Tranquil Ban', targetRule: 'self', effects: [
-        { op: 'debuff', to: 'playerTeam', chance: 2, buff: { id: GUARDIAN_BAN_ATTACK, name: 'Tranquil Ban', mods: [], turns: 2 } },
+        { op: 'debuff', to: 'playerTeam', chance: 2, buff: { id: GUARDIAN_BAN_ATTACK, name: 'Tranquil Ban', mods: [], turns: 1 } },
       ] },
       { id: 'guardian_disarm', name: 'Disarm Ban', targetRule: 'self', effects: [
-        { op: 'debuff', to: 'playerTeam', chance: 2, buff: { id: GUARDIAN_BAN_BASIC, name: 'Disarm Ban', mods: [], turns: 2 } },
+        { op: 'debuff', to: 'playerTeam', chance: 2, buff: { id: GUARDIAN_BAN_BASIC, name: 'Disarm Ban', mods: [], turns: 1 } },
       ] },
       { id: 'guardian_silent', name: 'Silent Ban', targetRule: 'self', effects: [
-        { op: 'debuff', to: 'playerTeam', chance: 2, buff: { id: GUARDIAN_BAN_SKILL, name: 'Silent Ban', mods: [], turns: 2 } },
+        { op: 'debuff', to: 'playerTeam', chance: 2, buff: { id: GUARDIAN_BAN_SKILL, name: 'Silent Ban', mods: [], turns: 1 } },
       ] },
       { id: 'guardian_thunderstorm', name: 'Thunderstorm Condemnation', targetRule: 'random', effects: [
         { op: 'bounce', mult: 1.0, hits: 8, elem: 'Lightning' },
