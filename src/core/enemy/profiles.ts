@@ -797,9 +797,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'summon', names: ['Automaton Spider'], count: 2, initialBuff: { id: 'spider_timed', name: 'Timed Module', turns: 2 } },
       ] },
       { id: 'grizzly_enrage', name: 'Enrage Order', targetRule: 'self', effects: [{ op: 'taunt', chance: 0.5, turns: 2 }] },
-      { id: 'grizzly_overcombust', name: 'Overcombust Order', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.6, elem: 'Physical' }] },
+      { id: 'grizzly_overcombust', name: 'Overcombust Order', targetRule: 'self', cast: 1, effects: [{ op: 'buff', to: 'self', buff: { id: 'grizzly_overcombust', name: 'Overcombust', mods: [{ stat: 'dmgAll', value: 0.50 }], turns: 1 } }] },
+      { id: 'grizzly_purge', name: 'Purge Order', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['grizzly_detonation', 'grizzly_enrage', 'grizzly_overcombust', 'grizzly_destruction', 'grizzly_ram']),
+    ai: new PatternAI(['grizzly_detonation', 'grizzly_enrage', 'grizzly_overcombust', 'grizzly_purge', 'grizzly_destruction', 'grizzly_ram']),
     // Firepower Refactor (Complete variant): on lethal, leave a Firepower Recovery countdown; when
     // it resolves the Grizzly returns at 50% HP with a stacking DMG buff. Raw exposes no turn/%
     // values, so the engine uses one countdown turn and +30% per revive (authored approximation).
