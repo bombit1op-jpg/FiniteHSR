@@ -335,15 +335,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (!target.buffs.some(b => b.id === 'reverberation')) return
         sim.removeBuff(target, 'reverberation')
         sim.applyDot(target, { kind: 'Imprisonment', elem: 'Imaginary', turns: 1, baseDmg: 0, sourceUnit: self })
-        sim.addBuff(target, { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 1, sourceId: self.id, debuff: true })
+        sim.addBuff(target, { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 1, sourceId: self.id, debuff: true, actionLock: true } as never)
         sim.delay(target, 0.70)
       },
       onTurnStart(sim, self) {
-        // Soul Warrant: at the next action, use Heaven's Fall on every Strong-Reverberated target.
-        // The raw dataset has no coefficient for Heaven's Fall; 360% Physical (Subdue's value) is authored.
+        // Soul Warrant: next action uses Heaven's Fall on Strong-Reverberated targets.
         const targets = sim.allies('ally').filter(u => !u.dead && u.buffs.some(b => b.id === 'strong_reverberation'))
         for (const target of targets) {
-          sim.hit(self, target, { type: 'skill', mult: 3.6, elem: 'Physical', label: "Heaven's Fall" })
+          sim.hit(self, target, { type: 'skill', mult: 4.0, elem: 'Physical', label: "Heaven's Fall" })
+          if (!target.dead) sim.hit(self, target, { type: 'skill', mult: 2.0, elem: 'Physical', label: "Heaven's Fall (Strong Reverberation)" })
           if (!target.dead) sim.removeBuff(target, 'strong_reverberation')
         }
         if (targets.length) sim.log(`${self.name}: Soul Warrant resolves Heaven's Fall`)
