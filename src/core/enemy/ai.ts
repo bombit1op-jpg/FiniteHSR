@@ -5,6 +5,7 @@ import type { EnemyStateMachineDefinition } from './state'
 import type { EnemyPhaseDefinition } from './phase'
 import type { EnemyPassive } from './passive'
 import { getVariant } from './registry'
+import { ACTION_ORDER_LINKS } from './actionOrderLinks'
 
 /** §54 — the AI is data + a small chooser, separated from the ability definitions.
  *  `EnemyBehavior` binds an ability set to one AI (and, optionally, a §56 phase state machine),
@@ -139,12 +140,19 @@ function normName(s: string): string {
 
 function abilityByActionOrder(sim: SimApi, actor: Unit, behavior: EnemyBehavior, rt: EnemyAIRuntime): EnemyAbilityDefinition | undefined {
   const v = getVariant(actor.name) as any
-  const order: string[] | undefined = v?.actionOrder
+  const link = ACTION_ORDER_LINKS[actor.name] ?? ACTION_ORDER_LINKS[v?.baseName ?? '']
+  const order: string[] | undefined = link?.order?.length ? link.order : v?.actionOrder
   if (!order?.length) return undefined
   const aliothSkills: Array<{ name: string; skillId?: string; type?: string }> = Array.isArray(v?.aliothSkills) ? v.aliothSkills : []
   const idToSkill = new Map(aliothSkills.map(s => [String(s.skillId ?? ''), s]))
+  const explicit = link?.map ?? {}
   const mapped: EnemyAbilityDefinition[] = []
   for (const token of order) {
+    const explicitId = explicit[token]
+    if (explicitId) {
+      const ab = behavior.abilities.find(a => a.id === explicitId)
+      if (ab) { mapped.push(ab); continue }
+    }
     const sk = idToSkill.get(token)
     const aliothName = sk?.name ?? token
     const t = normName(aliothName)
@@ -186,7 +194,8 @@ export function chooseEnemyAction(sim: SimApi, actor: Unit, targetCount: number,
   }
 
   // actionOrder mapping is available but not auto-applied until per-enemy linkage is verified.
-  const ordered = undefined
+  void abilityByActionOrder
+  const ordered = undefined as EnemyAbilityDefinition | undefined
   const ab = ordered ?? behavior.ai.choose(sim, actor, rt, behavior, targetCount)
   if (!ab) return undefined
   if (ab.cast && ab.cast > 0) {
