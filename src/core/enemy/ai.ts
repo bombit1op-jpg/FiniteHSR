@@ -128,26 +128,35 @@ export interface EnemyAction {
 /** §54+§55 driver — one enemy turn's decision. Ticks cooldowns, resolves an active
  *  telegraph (charge → release), then asks the AI. Mutates `rt`; returns the ability to run
  *  (or `undefined` to fall back to the built-in default attack). */
-function normName(s: string): string { return s.toLowerCase().replace(/[^a-z0-9]/g, '') }
+function normName(s: string): string {
+  return String(s)
+    .replace(/&amp;/g, 'and')
+    .replace(/&#39;|'/g, '')
+    .replace(/<[^>]*>/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+}
 
 function abilityByActionOrder(sim: SimApi, actor: Unit, behavior: EnemyBehavior, rt: EnemyAIRuntime): EnemyAbilityDefinition | undefined {
   const v = getVariant(actor.name) as any
   const order: string[] | undefined = v?.actionOrder
   if (!order?.length) return undefined
-  const aliothSkills: Array<{ name: string; skillId?: string }> = Array.isArray(v?.aliothSkills) ? v.aliothSkills : []
-  const idToName = new Map(aliothSkills.map(s => [String(s.skillId ?? ''), String(s.name ?? '')]))
+  const aliothSkills: Array<{ name: string; skillId?: string; type?: string }> = Array.isArray(v?.aliothSkills) ? v.aliothSkills : []
+  const idToSkill = new Map(aliothSkills.map(s => [String(s.skillId ?? ''), s]))
   const mapped: EnemyAbilityDefinition[] = []
   for (const token of order) {
-    const aliothName = idToName.get(token) ?? token
+    const sk = idToSkill.get(token)
+    const aliothName = sk?.name ?? token
     const t = normName(aliothName)
+    if (!t) continue
     const ab = behavior.abilities.find(a => {
       const an = normName(a.name)
-      return an === t || (t.length > 3 && (an.includes(t) || t.includes(an)))
+      return an === t || (t.length > 4 && (an.includes(t) || t.includes(an)))
     })
     if (ab) mapped.push(ab)
   }
   // Only override when chain is meaningfully mappable.
-  if (mapped.length < 2 || mapped.length < Math.ceil(order.length / 2)) return undefined
+  if (mapped.length < 2) return undefined
   for (let off = 0; off < mapped.length; off++) {
     const idx = (rt.actionIndex + off) % mapped.length
     const ab = mapped[idx]!
@@ -176,8 +185,8 @@ export function chooseEnemyAction(sim: SimApi, actor: Unit, targetCount: number,
     return { ability: ab, phase: 'release' }
   }
 
-  // actionOrder from enemy data overrides default AI when present
-  const ordered = abilityByActionOrder(sim, actor, behavior, rt)
+  // actionOrder mapping is available but not auto-applied until per-enemy linkage is verified.
+  const ordered = undefined
   const ab = ordered ?? behavior.ai.choose(sim, actor, rt, behavior, targetCount)
   if (!ab) return undefined
   if (ab.cast && ab.cast > 0) {
