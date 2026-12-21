@@ -2214,6 +2214,8 @@ def parse_enemy_skills_from_wikitext(wt):
 
 _ALIOTH_MONSTER_IDS = None
 
+_ALIOTH_MONSTER_IDS_NORM = None
+
 def _alioth_monster_id_map():
     html = fetch('https://alioth.wiki/en/sr/monster', headers=UA)
     # alioth index uses nuxt devalue payload; IDs/names appear as ,8003020,"Blaze Out of Space"
@@ -2224,15 +2226,20 @@ def _alioth_monster_id_map():
     return out
 
 def alioth_monster_id(name):
-    global _ALIOTH_MONSTER_IDS
+    global _ALIOTH_MONSTER_IDS, _ALIOTH_MONSTER_IDS_NORM
     if _ALIOTH_MONSTER_IDS is None:
         try:
             _ALIOTH_MONSTER_IDS = _alioth_monster_id_map()
+            _ALIOTH_MONSTER_IDS_NORM = {re.sub(r'[^a-z0-9]', '', k.lower()): v for k, v in _ALIOTH_MONSTER_IDS.items()}
             print(f'alioth monsters: {len(_ALIOTH_MONSTER_IDS)} names')
         except Exception as e:
             print(f'alioth monster index FAIL: {e}')
             _ALIOTH_MONSTER_IDS = {}
-    return _ALIOTH_MONSTER_IDS.get(name)
+            _ALIOTH_MONSTER_IDS_NORM = {}
+    if name in _ALIOTH_MONSTER_IDS:
+        return _ALIOTH_MONSTER_IDS[name]
+    n = re.sub(r'[^a-z0-9]', '', str(name).lower())
+    return (_ALIOTH_MONSTER_IDS_NORM or {}).get(n)
 
 def fetch_alioth_monster_skills(monster_id):
     url = f'https://alioth.wiki/en/sr/monster/{monster_id}'
