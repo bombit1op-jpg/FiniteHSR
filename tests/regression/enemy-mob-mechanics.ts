@@ -68,11 +68,11 @@ export default (): Case[] => {
       hits > 0 && spider.dead === true, `hits=${hits} dead=${spider.dead}`))
   }
 
-  // ---- Grizzly: Purge Order is 360%, not the old 300% placeholder --------------------------
+  // ---- Grizzly: Purge Order is 400% ATK (released after Overcombust Order) ------------------
   {
-    const over = enemyBehavior('Automaton Grizzly')!.abilities.find(a => a.id === 'grizzly_overcombust')!
-    const aoe = over.effects[0] as { op: string; mult?: number }
-    cases.push(raw('Automaton Grizzly Purge Order is 360% ATK', aoe.op === 'aoe' && aoe.mult === 3.6, `mult=${aoe.mult}`))
+    const purge = enemyBehavior('Automaton Grizzly')!.abilities.find(a => a.id === 'grizzly_purge')!
+    const aoe = purge.effects[0] as { op: string; mult?: number }
+    cases.push(raw('Automaton Grizzly Purge Order is 400% ATK', aoe.op === 'aoe' && aoe.mult === 4.0, `mult=${aoe.mult}`))
   }
 
   return cases

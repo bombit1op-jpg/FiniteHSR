@@ -16,7 +16,7 @@ const NAME = 'Dark Sun Gryphon'
 
 const SPEC: EnemySpec = {
   name: NAME, count: 1, hp: 3_000_000, spd: 150, level: 80,
-  toughness: 160, weaknesses: ['Physical', 'Fire', 'Quantum'], atk: 300,
+  toughness: 160, weaknesses: ['Physical', 'Fire', 'Quantum'], atk: 1, rank: 'elite',
 }
 
 export default () => {
@@ -27,14 +27,15 @@ export default () => {
   const carol = abs.find(a => a.id === 'gryphon_carol')
 
   const regCases = [
-    raw('bossProfile: "Dark Sun Gryphon" is registered in production', beh !== undefined && abs.length === 2, `abilities=${abs.length}`),
+    raw('bossProfile: "Dark Sun Gryphon" is registered in production', beh !== undefined && abs.length === 4, `abilities=${abs.length}`),
     raw('bossProfile: Blacklight Emission — AoE 300% Wind (data value)',
       bl?.targetRule === 'aoe' && bl?.name === 'Blacklight Emission' && bl?.effects[0]!.op === 'aoe'
         && (bl!.effects[0] as { mult: number }).mult === 3.0 && (bl!.effects[0] as { elem?: string }).elem === 'Wind',
       JSON.stringify(bl?.effects[0])),
-    raw('bossProfile: Carol of Heat Death — AoE 450% Wind, telegraphed (cast:1)',
-      carol?.targetRule === 'aoe' && carol?.name === 'Carol of Heat Death' && carol?.cast === 1
-        && (carol!.effects[0] as { mult: number }).mult === 4.5 && (carol!.effects[0] as { elem?: string }).elem === 'Wind',
+    raw('bossProfile: Carol of Heat Death — AoE 450% Wind; Prophecy of the Eclipse is the cast:1 telegraph',
+      carol?.targetRule === 'aoe' && carol?.name === 'Carol of Heat Death' && carol?.cast === undefined
+        && (carol!.effects[0] as { mult: number }).mult === 4.5 && (carol!.effects[0] as { elem?: string }).elem === 'Wind'
+        && abs.find(a => a.id === 'gryphon_prophecy')?.cast === 1,
       `cast=${carol?.cast} ${JSON.stringify(carol?.effects[0])}`),
   ]
 
@@ -43,7 +44,7 @@ export default () => {
 
   const acts = all(battle, 'ABILITY_USED').filter(n => n.source === NAME)
   const actIds = acts.map(n => String(n.payload?.action))
-  const carolPhases = new Set(all(battle, 'ACTION_START').filter(n => n.source === NAME && n.payload?.action === 'gryphon_carol').map(n => String(n.payload?.phase)))
+  const carolPhases = new Set(all(battle, 'ACTION_START').filter(n => n.source === NAME && n.payload?.action === 'gryphon_prophecy').map(n => String(n.payload?.phase)))
   const hits = all(battle, 'HIT_START').filter(n => n.source === NAME)
   const hitLabels = new Set(hits.map(n => String(n.label)))
   const hitElems = new Set(hits.map(n => String(n.element)))

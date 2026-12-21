@@ -13,7 +13,7 @@ import { resolveTargets, type TargetSelection } from '../combat/TargetResolver'
 import { abilityAvailable } from '../combat/Availability'
 import { absorbWithShields } from '../combat/ShieldResolver'
 import { resolveIncoming } from '../combat/IncomingDamage'
-import { chooseEnemyAction, type EnemyBehavior } from '../enemy/ai'
+import { chooseEnemyAction, enemyRuntimeOf, type EnemyBehavior } from '../enemy/ai'
 import { executeEnemyAbility, type EnemyAbilityDefinition, type EnemyTargetRule } from '../enemy/ability'
 import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
 import { enemyBehavior } from '../enemy/behaviors'
@@ -781,12 +781,16 @@ const p = this.turnPrologue(u)
     // slots). Each action is its own ACTION_START/ACTION_END so the combat log renders two cards.
     // Double action applies when the encounter bound an explicit rank (picker/endgame variants);
     // the name-inferred fallback rank used by synthetic test dummies stays single-action.
-    const actions = !extra && (e as EnemyExt).rankExplicit === true && (e.rank === 'elite' || e.rank === 'boss') ? 2 : 1
+    const defaultActions = (e as EnemyExt).rankExplicit === true && (e.rank === 'elite' || e.rank === 'boss') ? 2 : 1
+    const actions = extra ? 1 : (behavior?.actionsPerTurn ?? defaultActions)
     for (let i = 0; i < actions && !e.dead; i++) {
       const liveTargets = i === 0 ? targets : this.s.allies('ally').filter(a => isFieldUnit(a) && !this.departed(a) && this.s.sameBattlefield(e, a))
       if (!liveTargets.length) break
+      const castingBefore = enemyRuntimeOf(e).casting
       if (behavior) this.runEnemyBehavior(e, tc, liveTargets, behavior, extra)
       else this.defaultEnemyAttack(e, tc, liveTargets, extra)
+      // Charging consumes the rest of the turn (charged attack resolves on the next action).
+      if (enemyRuntimeOf(e).casting && !castingBefore) break
       // An ability that grants an immediate Extra Action (Bronya's Combat Redeployment) resolves
       // before the same enemy's second action.
       if (i + 1 < actions) this.drainEnemyExtraTurns()

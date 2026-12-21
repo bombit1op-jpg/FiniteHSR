@@ -21,12 +21,15 @@ const ALLOWED = new Set([
   'Guide of Withering and Decay :: To Bury the Slumbered', // 1200% is split across targets -> authored 600% each
   'Imaginary Weaver :: Carolburst', // sweep matches the base 250%; the charged Defensive-Position form is authored 450%
   '"Speartip" :: So Cometh Beauty\'s Knight', // raw prints 400% (Soulfreed form) in prose without the "( X% ATK )" pattern
+  'Disciples of Sanctus Medicus: Shape Shifter :: Thudding Calamity', // 500% total split across 8 hits (62.5% x8)
   "The Long Arms of Sorrow :: The Dead Shan't Avoid", // 100% converts to Atrophy above 50% HP; authored 300% blast
 ])
 
 const ALLOWED_DOT = new Set<string>([
   // raw prints one DoT rider per ability; the model applies the same rider from a shared helper
   // or a different stack wording. Keep this list explicit and short.
+  'Blaze Out of Space :: Rain of Purifying Flames', // DoT rider is attached to the bounce effect (dot:), not a separate op
+  'Disciples of Sanctus Medicus: Shape Shifter :: Thudding Calamity', // 500% total split across 8 hits (62.5% x8)
 ])
 
 const ALLOWED_CHANCE = new Set<string>([

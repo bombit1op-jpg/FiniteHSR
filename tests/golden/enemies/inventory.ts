@@ -22,13 +22,13 @@ export default () => {
 
   const cases = [
     t.eq('inventory: enemies == 250', s.enemies, 250),
-    t.eq('inventory: abilities == 713', s.abilities, 713),
-    t.eq('inventory: enumerated requirements == 3623', s.requirements, 3623),
-    t.eq('inventory: rank ability split', s.byRank, { mob: 190, elite: 191, boss: 332 }),
-    t.eq('inventory: telegraphed abilities == 70', s.telegraphed, 70),
+    t.eq('inventory: abilities == 747', s.abilities, 747),
+    t.eq('inventory: enumerated requirements == 3745', s.requirements, 3745),
+    t.eq('inventory: rank ability split', s.byRank, { mob: 190, elite: 218, boss: 339 }),
+    t.eq('inventory: telegraphed abilities == 66', s.telegraphed, 66),
     t.eq('inventory: state-gated abilities == 67', s.withRequire, 67),
     t.eq('inventory: charged abilities == 8', s.withCharges, 8),
-    t.eq('inventory: passive-carrying behaviours == 105', s.passiveBehaviors, 105),
+    t.eq('inventory: passive-carrying behaviours == 114', s.passiveBehaviors, 114),
     t.eq('inventory: phased behaviours == 2', s.phasedBehaviors, 2),
 
     // cross-checks against the §64 base-name coverage registry

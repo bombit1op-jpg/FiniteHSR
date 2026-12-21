@@ -9,7 +9,7 @@ import { enemyAtLevel, endgameSections, endgameStage } from '../../../src/core/e
 
 type RawEnemy = {
   title?: string
-  stats?: Record<string, { hp?: string; atk?: string; spd?: string }>
+  stats?: Record<string, { hp?: string; atk?: string; spd?: string } | number[]>
 }
 type ArchiveCard = { name: string; hp?: number; spd?: number }
 
@@ -26,9 +26,9 @@ export default () => {
   for (const entry of rows) {
     if (!entry.title || !entry.stats) continue
     for (const level of [80, 85, 90, 95, 100]) {
-      const row = entry.stats[String(level)]
-      if (!row?.hp) continue
-      const expected = num(row.hp)
+      const rawRow = entry.stats[String(level)] as unknown
+      if (!rawRow) continue
+      const expected = Array.isArray(rawRow) ? Number(rawRow[0]) : num((rawRow as { hp?: string }).hp)
       const actual = enemyAtLevel(entry.title, level)?.hp
       checked++
       if (actual !== expected) hpMismatch.push(`${entry.title} L${level} ${actual} != ${expected}`)

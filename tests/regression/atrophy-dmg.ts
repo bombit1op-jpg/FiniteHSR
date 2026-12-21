@@ -36,7 +36,7 @@ export default function (): Case[] {
   const profileJson = JSON.stringify({ ...BOSS_BEHAVIORS, ...MOB_BEHAVIORS })
   const dataOk = mechanics.includes('cannot be offset by Shields or distributed') &&
     enemies.includes('30% Target Max HP') && enemies.includes('15% Target Max HP') &&
-    enemies.includes('8% Target Max HP') && enemies.includes('above a certain percentage ( 50% )') &&
+    enemies.includes('8% Target Max HP') && enemies.includes('above a certain percentage (50%)') &&
     enemies.includes('800% ATK') && profileJson.includes('"op":"atrophy"') &&
     profileJson.includes('"fromMaxHp":0.3')
 

@@ -29,6 +29,8 @@ export interface EnemyBehavior {
    *  (Pride of the Monkey Pack). Applied at spawn to already-present units. */
   sharedHpGroup?: string
   sharedHpMembers?: RegExp
+  /** Explicit actions per normal turn override (e.g. single-action elites). */
+  actionsPerTurn?: number
 }
 
 export interface EnemyAI {
@@ -63,6 +65,7 @@ export function resetEnemyActionOrder(actor: Unit): void {
   const r = RUNTIMES.get(actor)
   if (!r) return
   r.actionIndex = 0
+  r.patternIndex = 0
   r.casting = null
 }
 
@@ -70,6 +73,22 @@ export function resetEnemyActionOrder(actor: Unit): void {
 export function resetEnemyRuntime(actor: Unit): void { RUNTIMES.delete(actor) }
 
 /** §54.1 SimpleAI — highest `aiPriority` among ready abilities (ties → declaration order). */
+/** Runs a short opening prefix once, then loops the tail pattern. */
+export class PrefixPatternAI implements EnemyAI {
+  constructor(private prefix: string[], private loop: string[]) {}
+  choose(_sim: SimApi, _actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior): EnemyAbilityDefinition | undefined {
+    const seq = rt.patternIndex < this.prefix.length ? this.prefix : this.loop
+    const n = seq.length
+    if (!n) return undefined
+    const idx = rt.patternIndex < this.prefix.length ? rt.patternIndex : (rt.patternIndex - this.prefix.length) % n
+    const byId = new Map(behavior.abilities.map(a => [a.id, a]))
+    const ab = byId.get(seq[idx]!)
+    if (!ab) return undefined
+    rt.patternIndex++
+    return ab
+  }
+}
+
 export class SimpleAI implements EnemyAI {
   choose(sim: SimApi, actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior): EnemyAbilityDefinition | undefined {
     const ready = behavior.abilities.filter(a => isReady(sim, rt, actor, a))

@@ -104,9 +104,9 @@ export default (): Case[] => {
     sim.initBattle()
     const argenti = sim.units().find(u => u.name === 'Argenti')!
     sim.takeTurn(argenti)
-    const statue = sim.allies('enemy').find(u => /^"(Speartip|The Shield|The Honored)"$/.test(u.name))
+    const statues = sim.allies('enemy').filter(u => /^"(Speartip|The Shield|The Honored)"( #\d+)?$/.test(u.name))
     const authored = ['"Speartip"', '"The Shield"', '"The Honored"'].every(n => !!enemyBehavior(n)?.abilities.length)
-    cases.push(raw('MoC30.ARGENTI Spear & Shield summons a statue', !!statue && authored, `statue=${statue?.name ?? 'none'}`))
+    cases.push(raw('MoC30.ARGENTI Spear & Shield summons statues', statues.length >= 2 && authored, `statues=${statues.map(u=>u.name).join('|') || 'none'}`))
   }
 
   // Something Unto Death: locked characters gain Morbid Dream on the boss turn, summon a
