@@ -193,9 +193,9 @@ export function chooseEnemyAction(sim: SimApi, actor: Unit, targetCount: number,
     return { ability: ab, phase: 'release' }
   }
 
-  // actionOrder mapping is available but not auto-applied until per-enemy linkage is verified.
-  void abilityByActionOrder
-  const ordered = undefined as EnemyAbilityDefinition | undefined
+  // actionOrder override only for explicitly verified links.
+  const link = ACTION_ORDER_LINKS[actor.name]
+  const ordered = link?.verified ? abilityByActionOrder(sim, actor, behavior, rt) : undefined
   const ab = ordered ?? behavior.ai.choose(sim, actor, rt, behavior, targetCount)
   if (!ab) return undefined
   if (ab.cast && ab.cast > 0) {
