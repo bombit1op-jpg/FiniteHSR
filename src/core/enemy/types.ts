@@ -96,8 +96,8 @@ export interface EnemyVariant {
   gameplayNotes: string
   /** Alioth skill-id action order (e.g. ["Skill01","Skill03",...]) */
   actionOrder?: string[]
-  /** Alioth skill metadata (name/skillId/params) for actionOrder mapping */
-  aliothSkills?: Array<{ name: string; skillId?: string; params?: number[]; energy?: number; desc?: string }>
+  /** Alioth skill metadata (name/skillId/params/type) for actionOrder mapping */
+  aliothSkills?: Array<{ name: string; skillId?: string; params?: number[]; energy?: number; desc?: string; type?: string; cast?: boolean }>
   aliothId?: number
 }
 

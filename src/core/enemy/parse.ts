@@ -189,7 +189,7 @@ export function buildCatalog(): EnemyDefinition[] {
       skills: skillsOf(e.skills),
       gameplayNotes: e.gameplayNotes ?? '',
     actionOrder: Array.isArray(e.actionOrder) ? e.actionOrder.filter((x): x is string => typeof x === 'string') : undefined,
-    aliothSkills: Array.isArray((e as any).aliothSkills) ? (e as any).aliothSkills.filter((x: any) => x && typeof x.name === 'string') : undefined,
+    aliothSkills: Array.isArray((e as any).aliothSkills) ? (e as any).aliothSkills.filter((x: any) => x && typeof x.name === 'string').map((x:any)=>({name:x.name, skillId:x.skillId, params:x.params, energy:x.energy, desc:x.desc, type:x.type, cast:x.cast===true||x.type==='Charging'||x.type==='Charge'})) : undefined,
     aliothId: typeof e.aliothId === 'number' ? e.aliothId : undefined,
     }
     def.variants.push(variant)

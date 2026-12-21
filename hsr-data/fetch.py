@@ -2200,6 +2200,9 @@ def parse_enemy_skills_from_wikitext(wt):
             sk['phase'] = g['phase']
         if g.get('danger'):
             sk['danger'] = g['danger']
+        t = (sk.get('type') or '').lower()
+        if t in ('charging','charge'):
+            sk['cast'] = True
         scalings = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)%\s*ATK", desc)]
         if scalings:
             sk['scalingAtkPct'] = scalings
@@ -2252,6 +2255,7 @@ def fetch_alioth_monster_skills(monster_id):
         nm = m.group(1).strip()
         ds = re.search(r'<h2 class="text-sm sm:text-base leading-\[1\.7\] mb-3">([^<]*)</h2>', b)
         sid = re.search(r'<span class="text-xs sm:text-sm font-bold">(Skill\d+)</span>', b)
+        tp = re.search(r'<span class="text-\[10px\] sm:text-xs font-bold[^>]*>\s*\[([^\]]+)\]\s*</span>', b)
         en = re.search(r'_ENERGY\.png.*?text-\(--alioth-highlight-color\)">\+?(\d+)</span>', b, re.S)
         pa = re.search(r'<h2 class="text-xs font-bold sm:text-sm">\s*\[([^\]]+)\]\s*</h2>', b)
         sk = {'name': nm}
@@ -2259,6 +2263,11 @@ def fetch_alioth_monster_skills(monster_id):
             sk['desc'] = strip_html(ds.group(1)).strip()
         if sid:
             sk['skillId'] = sid.group(1)
+        if tp:
+            t = strip_html(tp.group(1)).strip()
+            sk['type'] = t
+            if t.lower() in ('charging','charge'):
+                sk['cast'] = True
         if en:
             sk['energy'] = int(en.group(1))
         if pa:
