@@ -1,4 +1,4 @@
-import { PatternAI, type EnemyBehavior } from './ai'
+import { PatternAI, PrefixPatternAI, type EnemyBehavior } from './ai'
 import { warArmor, safeguard, moonRage, enterMoonRage, MOON_RAGE, sanctionSummon, titanicCorpus, switchToTitanicCorpus, resetTitanicCorpus, titanicCorpusActive, moonhowlLupus } from './passive'
 import { BANACADEMIC_CLASSROOM, BANACADEMIC_OFFCLASS, banacademicDisrupt, ARM_OVERLOAD } from './mob-profiles'
 import { forceEnemyState, stateRuntimeOf } from './state'
@@ -306,9 +306,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Dark Sun Gryphon': {
     abilities: [
       { id: 'gryphon_blacklight', name: 'Blacklight Emission', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Wind' }] },
-      { id: 'gryphon_carol', name: 'Carol of Heat Death', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.5, elem: 'Wind' }] },
+      { id: 'gryphon_icon', name: 'Icon of Evernight', targetRule: 'self', effects: [{ op: 'summon', names: ["Black Tide's Decrepit Bow"], count: 2 }] },
+      { id: 'gryphon_prophecy', name: 'Prophecy of the Eclipse', targetRule: 'self', cast: 1, effects: [] },
+      { id: 'gryphon_carol', name: 'Carol of Heat Death', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.5, elem: 'Wind' }] },
     ],
-    ai: new PatternAI(['gryphon_blacklight', 'gryphon_carol']),
+    // T1 Blacklight Emission -> Icon of Evernight; T2 Blacklight Emission -> Prophecy of the Eclipse
+    // (charge); T3 release -> Carol of Heat Death (AoE Wind 450%).
+    ai: new PatternAI(['gryphon_blacklight', 'gryphon_icon', 'gryphon_blacklight', 'gryphon_prophecy', 'gryphon_carol']),
   },
   'Aurumaton Spectral Envoy': {
     abilities: [
@@ -456,8 +460,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           { op: 'buff', to: 'self', buff: { id: 'shell_obscure', name: 'Obscure Blaze', mods: [], turns: Infinity, maxStacks: 5 } },
         ],
       },
+      {
+        id: 'shell_bone', name: 'Bonepiercing Odium', targetRule: 'random',
+        effects: [{ op: 'bounce', mult: 2.0, hits: 3, elem: 'Quantum' }],
+      },
     ],
-    ai: new PatternAI(['shell_courtesy', 'shell_roar', 'shell_tide']),
+    ai: new PatternAI(['shell_courtesy', 'shell_bone', 'shell_tide', 'shell_bone', 'shell_roar', 'shell_bone']),
     passive: safeguard(),
   },
 
@@ -503,8 +511,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Imprison (50% delay) the target it attacks.
   'Decaying Shadow': {
     abilities: [
-      { id: 'decay_spikes', name: 'Fleeting Gilded Spikes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
-      { id: 'decay_punishment', name: 'Fleeting Punishment', targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }] },
+      { id: 'decay_spikes', name: 'Fleeting Gilded Spikes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 0.5, turns: 1 }] },
+      { id: 'decay_punishment', name: 'Fleeting Punishment', targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 0.5, turns: 1 }] },
       { id: 'decay_binding', name: 'Binding of the Golden Age', targetRule: 'self', effects: [
         { op: 'buff', to: 'self', buff: { id: 'decay_gauge', name: 'Gauge Recollection', mods: [], turns: 2, stacks: 9, maxStacks: 9 } },
       ] },
@@ -513,9 +521,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'dispelSelf', id: 'decay_gauge' },
       ] },
     ],
-    ai: new PatternAI(['decay_binding', 'decay_liberation', 'decay_spikes', 'decay_punishment']),
+    // T1 Fleeting Gilded Spikes; T2 Fleeting Punishment; T3 Binding (9 stacks, AV -100%);
+    // T4 Liberation (hit count = stacks). One action per turn.
+    ai: new PatternAI(['decay_spikes', 'decay_punishment', 'decay_binding', 'decay_liberation']),
+    actionsPerTurn: 1,
     passive: {
       onSpawn(sim, self) { sim.addBuff(self, { id: 'decay_veil', name: 'Fleeting Veil', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id }) },
+      onBreak(sim, self) { sim.removeBuff(self, 'decay_gauge') },
       onHitTaken(sim, self) {
         const gauge = self.buffs.find(b => b.id === 'decay_gauge')
         if (!gauge) return
@@ -539,12 +551,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'storm_meteor', name: 'Watchful Meteor', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 0.75, turns: 2, chance: 1.0 }] },
       { id: 'storm_walker', name: 'Wind Walker', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.2, adjMult: 2.2, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 0.75, turns: 2, chance: 1.0 }] },
-      { id: 'storm_crossbow', name: 'Windfall Storm', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Wind' }] },
+      { id: 'storm_crossbow', name: 'Windfall Storm', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.5, elem: 'Wind' }] },
       { id: 'storm_willing', name: 'Willing Wind', targetRule: 'self', require: { buff: 'storm_bug' }, effects: [
         { op: 'summon', names: ['Windspawn'], count: 4 },
       ] },
     ],
-    ai: new PatternAI(['storm_meteor', 'storm_walker', 'storm_willing', 'storm_crossbow']),
+    ai: new PatternAI(['storm_walker', 'storm_crossbow', 'storm_meteor', 'storm_meteor', 'storm_willing']),
     passive: {
       onSpawn(sim, self) {
         if (/\(Bug\)/.test(self.name)) sim.addBuff(self, { id: 'storm_bug', name: 'Willing Wind', mods: [], turns: Infinity, sourceId: self.id })
@@ -566,16 +578,28 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'sear_blade', name: 'Crimson Blade', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.5, turns: 3, chance: 1.0 }] },
       { id: 'sear_slash', name: 'Combustion Slash', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.0, adjMult: 2.5, elem: 'Fire' }] },
       { id: 'sear_hotop', name: 'High-Temperature Operation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sear_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.20 }, { stat: 'spdFlat', value: 100 }], turns: 3 } }] },
+      { id: 'sear_cinders', name: 'Dancing Cinders', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Fire' }] },
     ],
-    ai: new PatternAI(['sear_blade', 'sear_slash', 'sear_hotop']),
+    // T1 Crimson Blade; T2 Combustion Slash; T3 High-Temperature Operation (+ Ardor: ATK+20%, SPD+100).
+    // Afterwards: odd turns Dancing Cinders (extra Fire DMG to Burned, removes Burn), even turns Crimson Blade.
+    ai: new PrefixPatternAI(['sear_blade', 'sear_slash', 'sear_hotop'], ['sear_cinders', 'sear_blade']),
+    actionsPerTurn: 1,
     passive: {
-      onAfterAttack(sim, self, targets) {
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id === 'sear_cinders') {
+          for (const t of sim.allies('ally')) {
+            if (t.dead || !t.dots.some(d => d.kind === 'Burn')) continue
+            sim.hit(self, t, { type: 'skill', mult: 2.0, elem: 'Fire', label: 'Dancing Cinders' })
+            t.dots = t.dots.filter(d => d.kind !== 'Burn')
+          }
+        }
         if (!targets.some(t => !t.dead && t.dots.some(d => d.kind === 'Burn'))) return
         sim.addBuff(self, {
           id: 'sear_melt', name: 'Melt',
           mods: [{ stat: 'dmgAll', value: 0.06 }], turns: 3, maxStacks: 5, sourceId: self.id,
         })
       },
+      onBreak(sim, self) { sim.removeBuff(self, 'sear_atkup'); sim.removeBuff(self, 'sear_melt') },
     },
   },
   // Ice Out of Space (Elite, Ice): Chilling Lament single 250% (+100% ATK when the target is
@@ -590,7 +614,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'control', kind: 'Freeze', chance: 0.6, turns: 1 },
       ] },
     ],
-    ai: new PatternAI(['ice_frosty', 'ice_rain', 'ice_lament']),
+    // Turn 1: Chilling Lament -> Frosty Absorption; Turn 2: Everwinter Rain -> Chilling Lament.
+    ai: new PrefixPatternAI(['ice_lament', 'ice_frosty'], ['ice_rain', 'ice_lament']),
+    passive: {
+      onBreak(sim, self) { sim.removeBuff(self, 'ice_freezing') },
+    },
   },
   // Blaze Out of Space (Elite, Fire): Bellowing Inferno single 250% + Enkindle (Fire DoT 50%×2t,
   // modelled as Burn); Blazing Absorption enters Spontaneous Combustion, enabling Rain of Purifying
@@ -604,7 +632,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'blaze_molten', name: 'Molten Fusion', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'blaze_atkup', name: 'ATK Up', mods: [{ stat: 'atkPct', value: 0.30 }], turns: 2, maxStacks: 3 } }] },
     ],
-    ai: new PatternAI(['blaze_absorption', 'blaze_rain', 'blaze_inferno', 'blaze_molten']),
+    // Turn 1: Bellowing Inferno -> Blazing Absorption; from Turn 2: Rain of Purifying Flames -> Molten Fusion.
+    ai: new PrefixPatternAI(['blaze_inferno', 'blaze_absorption'], ['blaze_rain', 'blaze_molten']),
+    passive: {
+      onBreak(sim, self) { sim.removeBuff(self, 'blaze_combustion'); sim.removeBuff(self, 'blaze_atkup') },
+    },
   },
   // Voidranger: Trampler (Elite, Quantum): Unreal Projection single 300%; Rule of Force single 400%;
   // War Trample blast 250%; Spiral Arrow locks the Trampler onto one target, then End of Bow
@@ -620,19 +652,22 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'trampler_war', name: 'War Trample', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 2.5, elem: 'Quantum' }] },
       { id: 'trampler_projection', name: 'Unreal Projection', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }] },
     ],
-    ai: new PatternAI(['trampler_arrow', 'trampler_endbow', 'trampler_rule', 'trampler_war', 'trampler_projection']),
+    // Pattern per turn (2 actions each): T1 Rule of Force -> Spiral Arrow; T2 End of Bow -> War Trample;
+    // T3 Unreal Projection -> War Trample. Weakness Break resets the chain to Turn 1.
+    ai: new PatternAI(['trampler_rule', 'trampler_arrow', 'trampler_endbow', 'trampler_war', 'trampler_projection', 'trampler_war']),
   },
   // Silvermane Lieutenant (Elite, Physical): Assault single 300%; Shield Reflect enters a Counter
   // (retaliates with Pierce on a single-target attack); Reinforcement summons a Soldier or Gunner.
   'Silvermane Lieutenant': {
     abilities: [
       { id: 'lt_assault', name: 'Assault', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
-      { id: 'lt_reflect', name: 'Shield Reflect', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'lt_pierce', name: 'Pierce', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] } }] },
+      { id: 'lt_pierce', name: 'Pierce', targetRule: 'single', effects: [{ op: 'attack', mult: 6.5, elem: 'Physical' }] },
+      { id: 'lt_reflect', name: 'Shield Reflect', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'lt_pierce', name: 'Pierce', targetRule: 'single', effects: [{ op: 'attack', mult: 6.5, elem: 'Physical' }] } }] },
       { id: 'lt_reinforcement', name: 'Reinforcement', targetRule: 'self', effects: [
-        { op: 'summon', names: ['Silvermane Soldier', 'Silvermane Gunner'], count: 1 },
+        { op: 'summon', names: ['Silvermane Soldier'], count: 2 },
       ] },
     ],
-    ai: new PatternAI(['lt_reinforcement', 'lt_assault', 'lt_reflect']),
+    ai: new PatternAI(['lt_assault', 'lt_reinforcement', 'lt_reflect', 'lt_pierce']),
   },
   // Abundance Sprite: Malefic Ape (Elite, Quantum): Wrathful Roar gives 3 Gusto and marks a random
   // target for Monitoring; Fiery Majesty +20% DMG (max 3, 2t); Simian Strike consumes 1 Gusto and
@@ -703,7 +738,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'buff', to: 'self', buff: { id: 'frigid_devour_def', name: 'No Otherling', mods: [{ stat: 'defPct', value: -0.50 }], turns: 1 } },
       ] },
     ],
-    ai: new PatternAI(['frigid_summon', 'frigid_storm', 'frigid_devour', 'frigid_crush', 'frigid_fist', 'frigid_devour_empty']),
+    ai: new PatternAI(['frigid_summon', 'frigid_storm', 'frigid_fist', 'frigid_devour', 'frigid_devour_empty', 'frigid_crush', 'frigid_summon', 'frigid_fist', 'frigid_devour', 'frigid_devour_empty']),
   },
 
   // ---- Batch 22 — elite rank, part 2 (summoners / charge / support / duellists) ----------------
@@ -740,12 +775,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'gatekeeper_restraint', name: 'Restraint', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'gatekeeper_dread', name: 'Dread', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'gatekeeper_weaken', name: 'Weaken', mods: [{ stat: 'weaken', value: 0.20 }], turns: 2 } }] },
-      { id: 'gatekeeper_enchainment', name: 'Enchainment', targetRule: 'single', effects: [
+      { id: 'gatekeeper_enchainment', name: 'Enchainment', targetRule: 'single', require: { buff: 'gatekeeper_sanction' }, effects: [
         { op: 'attack', mult: 5.0, elem: 'Imaginary' },
         { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 },
       ] },
     ],
-    ai: new PatternAI(['gatekeeper_dread', 'gatekeeper_restraint']),
+    ai: new PatternAI(['gatekeeper_dread', 'gatekeeper_restraint', 'gatekeeper_enchainment']),
     passive: sanctionSummon({ threshold: 3, summonName: 'Entranced Ingenium: Illumination Dragonfish', count: 2 }),
   },
   // Automaton Direwolf (Elite, Physical): Lock On Target pins a random character; the next action
@@ -767,7 +802,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'buff', to: 'self', buff: { id: 'direwolf_pressure', name: 'Pressure', mods: [{ stat: 'atkPct', value: 0.05 }, { stat: 'spdPct', value: 0.05 }], turns: Infinity, stacks: 3, maxStacks: 99 } },
       ] },
     ],
-    ai: new PatternAI(['direwolf_lock', 'direwolf_felling', 'direwolf_speedup', 'direwolf_disintegration', 'direwolf_dismantle']),
+    ai: new PatternAI(['direwolf_disintegration', 'direwolf_lock', 'direwolf_felling', 'direwolf_dismantle', 'direwolf_speedup']),
     passive: {
       onSpawn(sim, self) {
         if (!/\(Aether Spirit Enemy\)/.test(self.name)) return
@@ -835,10 +870,70 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Canvas Peacock': {
     abilities: [
       { id: 'peacock_stroke', name: 'The Stroke', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
-      { id: 'peacock_sweep', name: 'Sweeping Hues', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }, { op: 'attack', mult: 1.0, elem: 'Physical' }] },
-      { id: 'peacock_splendor', name: 'Dancing Splendor', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Physical' }, { op: 'aoe', mult: 1.0, elem: 'Physical' }] },
+      { id: 'peacock_sweep', name: 'Sweeping Hues', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
+      { id: 'peacock_splendor', name: 'Dancing Splendor', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Physical' }] },
+      { id: 'peacock_meltdown', name: 'Palette Meltdown', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['peacock_splendor', 'peacock_sweep', 'peacock_stroke']),
+    // Colorless: The Stroke only. Colorful: T1 Stroke -> Dancing Splendor; T2 Stroke -> Palette Meltdown.
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const color = sim.hasBuff(actor, 'peacock_colorful')
+        const seq = color ? ['peacock_stroke', 'peacock_splendor', 'peacock_stroke', 'peacock_meltdown'] : ['peacock_stroke']
+        const id = seq[rt.patternIndex % seq.length]!
+        rt.patternIndex++
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        const rt = sim.rt(self)
+        rt.peacockPaint = {}
+        rt.peacockBaseWeak = [...self.weaknesses]
+      },
+      onHitTaken(sim, self, attacker) {
+        if (attacker.side !== 'ally' || attacker.kind !== 'char') return
+        const rt = sim.rt(self)
+        if (sim.hasBuff(self, 'peacock_colorful')) return
+        const paint = (rt.peacockPaint as Record<string, number>) ?? {}
+        const el = attacker.elem ?? 'Physical'
+        paint[el] = (paint[el] ?? 0) + 1
+        rt.peacockPaint = paint
+        const total = Object.values(paint).reduce((a, b) => a + b, 0)
+        if (total >= 6) {
+          const cols = Object.keys(paint) as Elem[]
+          sim.addBuff(self, { id: 'peacock_colorful', name: 'Colorful', mods: [], turns: 3, sourceId: self.id })
+          self.weaknesses = [...new Set([...(self.weaknesses ?? []), ...cols])]
+          sim.log(`${self.name}: Colorful — weaknesses ${cols.join(', ')}`, { type: 'STAT_APPLIED' } as never)
+        }
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id !== 'peacock_sweep' && ability?.id !== 'peacock_splendor' && ability?.id !== 'peacock_meltdown') return
+        const rt = sim.rt(self)
+        if (!sim.hasBuff(self, 'peacock_colorful')) return
+        const paint = (rt.peacockPaint as Record<string, number>) ?? {}
+        const available = Object.entries(paint).filter(([, n]) => n > 0)
+        if (!available.length) return
+        const [el, n] = available[Math.floor(sim.rng() * available.length)]!
+        paint[el] = n - 1
+        for (const t of targets) {
+          if (!t.dead) sim.hit(self, t, { type: 'skill', mult: 1.0, elem: el as Elem, label: 'Paint' })
+        }
+        const left = Object.values(paint).reduce((a, b) => a + b, 0)
+        if (left <= 0) {
+          sim.removeBuff(self, 'peacock_colorful')
+          self.weaknesses = [...((rt.peacockBaseWeak as Elem[]) ?? [])]
+          rt.peacockPaint = {}
+          rt.patternIndex = 0
+        }
+      },
+      onBreak(sim, self) {
+        const rt = sim.rt(self)
+        sim.removeBuff(self, 'peacock_colorful')
+        self.weaknesses = [...((rt.peacockBaseWeak as Elem[]) ?? [])]
+        rt.peacockPaint = {}
+        rt.patternIndex = 0
+      },
+    },
   },
   // Herta ErrorModel (Elite, Imaginary): data carries only the Talent "Converted Duplication"
   // (transforms into up to 5 other friendly units). Transformation → deviation; an authored basic
@@ -856,9 +951,27 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   Lighthouse: {
     abilities: [
       { id: 'lighthouse_sweep', name: 'Radiant Sweep', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.0, adjMult: 1.0, elem: 'Physical' }] },
-      { id: 'lighthouse_justice', name: 'Unyielding Justice', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
+      { id: 'lighthouse_frontline', name: 'Righteous Frontline', targetRule: 'self', effects: [{ op: 'summon', names: ['Astropolis Sentinel'], count: 4 }] },
+      { id: 'lighthouse_justice', name: 'Unyielding Justice', targetRule: 'self', cast: 1, effects: [
+        { op: 'buff', to: 'self', buff: { id: 'lighthouse_all_wishes', name: 'All Wishes', mods: [], turns: 3, stacks: 12, maxStacks: 12 } },
+      ] },
+      { id: 'lighthouse_smite', name: 'Smite All Evil', targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 3.6, elem: 'Physical' },
+        { op: 'delay', pct: 0.50 },
+      ] },
     ],
-    ai: new PatternAI(['lighthouse_justice', 'lighthouse_sweep']),
+    // T1 Righteous Frontline -> Unyielding Justice (charge); T2 release (12 All Wishes) -> Smite All Evil
+    // (AoE 360% + 50% delay); T3 Radiant Sweep.
+    ai: new PatternAI(['lighthouse_frontline', 'lighthouse_justice', 'lighthouse_smite', 'lighthouse_sweep']),
+    passive: {
+      onHitTaken(sim, self) {
+        const b = self.buffs.find(x => x.id === 'lighthouse_all_wishes')
+        if (!b) return
+        b.stacks = Math.max(0, (b.stacks ?? 1) - 1)
+        if ((b.stacks ?? 0) <= 0) sim.removeBuff(self, 'lighthouse_all_wishes')
+      },
+      onBreak(sim, self) { sim.removeBuff(self, 'lighthouse_all_wishes') },
+    },
   },
   // Senior Staff: Team Leader (Elite, Physical): Disciplined single 320%; Cost Reduction single 380%;
   // In Training… charges then releases Work Culture Shock on all targets (released ability absent →
@@ -913,9 +1026,29 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'guardian_silent', name: 'Silent Ban', targetRule: 'self', effects: [
         { op: 'debuff', to: 'playerTeam', chance: 2, buff: { id: GUARDIAN_BAN_SKILL, name: 'Silent Ban', mods: [], turns: 2 } },
       ] },
+      { id: 'guardian_thunderstorm', name: 'Thunderstorm Condemnation', targetRule: 'random', effects: [
+        { op: 'bounce', mult: 1.0, hits: 8, elem: 'Lightning' },
+        { op: 'dot', kind: 'Shock', mult: 1.0, turns: 2, chance: 0.5 },
+      ] },
     ],
-    ai: new PatternAI(['guardian_silent', 'guardian_recollection', 'guardian_disarm', 'guardian_condemnation', 'guardian_tranquil']),
+    // T1 single -> random Ban; T2 random Ban -> single; T3 Blast -> 8-hit bounce + Shock.
+    ai: {
+      choose(sim, _actor, rt, behavior) {
+        const bans = ['guardian_tranquil', 'guardian_disarm', 'guardian_silent']
+        const seq = ['guardian_recollection', '__ban', '__ban', 'guardian_recollection', 'guardian_condemnation', 'guardian_thunderstorm']
+        const token = seq[rt.patternIndex % seq.length]!
+        const id = token === '__ban' ? bans[Math.floor(sim.rng() * bans.length)]! : token
+        rt.patternIndex++
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
     passive: {
+      onBreak(sim) {
+        for (const a of sim.allies('ally')) {
+          if (a.dead) continue
+          for (const id of [GUARDIAN_BAN_ATTACK, GUARDIAN_BAN_BASIC, GUARDIAN_BAN_SKILL]) sim.removeBuff(a, id)
+        }
+      },
       // Tranquil Ban: punished when the Shadow itself is attacked.
       onHitTaken(sim, self, attacker) {
         if (guardianBan(sim, self, GUARDIAN_BAN_ATTACK)) guardianPunish(sim, self, attacker)
@@ -938,7 +1071,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'swarm_rain', name: 'Rain Is Born to Fall', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.2, elem: 'Quantum' }] },
       { id: 'swarm_gestation', name: 'Gestation of Tempest', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'swarm_frenzy', name: 'Breeding Frenzy', mods: [], turns: Infinity } }] },
     ],
-    ai: new PatternAI(['swarm_gestation', 'swarm_rain', 'swarm_weeping', 'swarm_spurn']),
+    // T1 Spurn the Abyssal Umbra -> Weeping Upon the Shore; T2 Spurn -> Gestation of Tempest
+    // (+ Hatch); once Oceanic Quickening is active: Rain Is Born to Fall.
+    ai: new PrefixPatternAI(['swarm_spurn', 'swarm_weeping', 'swarm_spurn', 'swarm_gestation'], ['swarm_rain']),
   },
   // Black Tide's Champion (Elite, Physical): Dreadtide blast 350%/300%; Cast Marble single 400%;
   // Fatal Clash enters the "Duel" state (marker). Deviation: the Duel progress bar / Morale / Honor
@@ -993,14 +1128,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Heavenly Peace (absent → authored AoE Imaginary 300%).
   '"Tomorrow in Harmonious Chords"': {
     abilities: [
-      { id: 'chords_bright', name: 'All Is Bright', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Imaginary' }] },
-      { id: 'chords_calm', name: 'All Is Calm', targetRule: 'single', effects: [{ op: 'alienDream', chance: 1.5, healPct: 0.35, vuln: 0.5 }] },
-      { id: 'chords_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'chords_bright', name: 'All Is Bright', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'chords_calm', name: 'All Is Calm', targetRule: 'single', effects: [{ op: 'alienDream', chance: 1.2, healPct: 0.35, vuln: 0.5 }] },
+      { id: 'chords_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 4.2, elem: 'Imaginary' }] },
       { id: 'chords_holynight', name: 'Holy Night', targetRule: 'self', cast: 1, effects: [] },
       { id: 'chords_sleep', name: 'Sleep In Heavenly Peace', targetRule: 'aoe', effects: [{ op: 'alienDream', chance: 0.5, healPct: 0.35, vuln: 0.5 }] },
       { id: 'chords_silent_night', name: 'Silent Night', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'chords_silent_night', name: 'Silent Night', mods: [{ stat: 'atkPct', value: 0.15 }], turns: Infinity, maxStacks: 99 } }] },
     ],
-    ai: new PatternAI(['chords_holynight', 'chords_sleep', 'chords_bright', 'chords_calm', 'chords_grace']),
+    ai: new PatternAI(['chords_holynight', 'chords_sleep', 'chords_bright', 'chords_calm', 'chords_grace', 'chords_silent_night']),
   },
   // Black Tide's Corroded Daemon (Elite, Physical): Shredding Landslide single 300%; Filth Eater
   // absorbs Corrosion (modelled as a Filth marker buff); Depravation charges then releases Torrential
@@ -1032,13 +1167,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'shifter_thunder', name: 'Thunder-Shock', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Lightning' }] },
       { id: 'shifter_bolts', name: 'Punishing Bolts', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 3.0, elem: 'Lightning' }] },
+      { id: 'shifter_calamity', name: 'Thudding Calamity', targetRule: 'single', effects: [{ op: 'attack', mult: 0.625, hits: 8, elem: 'Lightning' }] },
       // Mara-Summon: consumes 10% Max HP to summon 2 Mara-Struck Soldiers.
       { id: 'shifter_marasummon', name: 'Mara-Summon', targetRule: 'self', effects: [
         { op: 'buff', to: 'self', buff: { id: 'shifter_hpcost', name: 'Mara-Summon', mods: [], turns: 1 } },
         { op: 'summon', names: ['Mara-Struck Soldier'], count: 2 },
       ] },
     ],
-    ai: new PatternAI(['shifter_marasummon', 'shifter_thunder', 'shifter_bolts']),
+    // T1 single -> Mara-Summon; T2 single -> Thudding Calamity (8 hits); T3 single -> Punishing Bolts.
+    ai: new PatternAI(['shifter_thunder', 'shifter_marasummon', 'shifter_thunder', 'shifter_calamity', 'shifter_thunder', 'shifter_bolts']),
     // Mara-Summon's HP cost + Vigor Draining: hits restore 2.5% Max HP while Mara allies are alive.
     passive: {
       onAfterAttack(sim, self, _targets, ability) {
@@ -1059,9 +1196,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'cooked_ladle', name: 'Ladle Swirl', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Fire' }] },
       { id: 'cooked_tornado', name: 'Tornado Toss', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.8, adjMult: 2.2, elem: 'Fire' }] },
-      { id: 'cooked_stove', name: 'Ignite Stove', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Fire' }] },
+      { id: 'cooked_stove', name: 'Ignite Stove', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 6.2, elem: 'Fire' }] },
     ],
-    ai: new PatternAI(['cooked_stove', 'cooked_ladle', 'cooked_tornado']),
+    // Low Heat: T1 Ladle Swirl -> Tornado Toss; T2 Tornado Toss -> Ladle Swirl. Ignite Stove -> Flaming Stir-Fry 620%.
+    ai: new PrefixPatternAI(['cooked_ladle', 'cooked_tornado', 'cooked_tornado', 'cooked_ladle'], ['cooked_stove']),
     // Stove Heating economy: +1 stack when this unit is attacked (Inferno Stove). At 6 stacks it
     // immediately takes action with Ignite Stove (Flame-Forged Feast) and Kitchen Mishap hits the
     // team: 30% of its own Max HP to itself, 5% to allies, -50% DEF on itself.
@@ -1100,12 +1238,19 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   "Dreamjolt Troupe's Sweet Gorilla": {
     abilities: [
       { id: 'gorilla_drinks', name: 'Limited Free Drinks', targetRule: 'single', effects: [{ op: 'attack', mult: 3.8, elem: 'Ice' }] },
-      { id: 'gorilla_fountain', name: 'Celebration Fountain', targetRule: 'single', cast: 1, effects: [{ op: 'attack', mult: 4.0, elem: 'Ice' }] },
       { id: 'gorilla_party', name: 'SoulGlad Party', targetRule: 'self', effects: [
         { op: 'summon', names: ["Dreamjolt Troupe's Bubble Hound"], count: 2 },
       ] },
+      { id: 'gorilla_fountain', name: 'Celebration Fountain', targetRule: 'self', effects: [
+        { op: 'buff', to: 'self', toughnessImmune: true, buff: { id: 'gorilla_toughness_guard', name: 'Toughness Protection', mods: [], turns: 2 } },
+      ] },
+      { id: 'gorilla_unlimited', name: 'Unlimited Free Drinks', targetRule: 'random', effects: [
+        { op: 'bounce', mult: 3.8, hits: 4, elem: 'Ice' },
+      ] },
     ],
-    ai: new PatternAI(['gorilla_party', 'gorilla_fountain', 'gorilla_drinks']),
+    // T1 Limited Free Drinks -> SoulGlad Party; T2 Limited Free Drinks -> Celebration Fountain;
+    // T3 Unlimited Free Drinks (4-hit random Ice).
+    ai: new PatternAI(['gorilla_drinks', 'gorilla_party', 'gorilla_drinks', 'gorilla_fountain', 'gorilla_unlimited']),
   },
   // Bug mode: "Limitless Free Drinks" freezes targets WITHOUT a Shield (50% base chance, 100% ATK
   // delayed DMG, 1 turn); Celebration Fountain also carries Toughness Protection; SoulGlad Party
@@ -1119,12 +1264,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'gorillaB_party', name: 'SoulGlad Party', targetRule: 'self', effects: [
         { op: 'summon', names: ["Dreamjolt Troupe's Bubble Hound"], count: 2 },
       ] },
+      { id: 'gorillaB_unlimited', name: 'Unlimited Free Drinks', targetRule: 'random', effects: [
+        { op: 'bounce', mult: 3.8, hits: 4, elem: 'Ice' },
+        { op: 'control', kind: 'Freeze', chance: 0.5, turns: 1, mult: 1.0, noShield: true },
+      ] },
       { id: 'gorillaB_fountain', name: 'Celebration Fountain', targetRule: 'self', cast: 1, effects: [
         { op: 'buff', to: 'self', toughnessImmune: true, buff: { id: 'gorilla_toughness_guard', name: 'Toughness Protection', mods: [], turns: 2 } },
       ] },
       { id: 'gorillaB_frenzied', name: 'Frenzied Free Drinks', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Ice' }] },
     ],
-    ai: new PatternAI(['gorillaB_party', 'gorillaB_fountain', 'gorillaB_frenzied', 'gorillaB_drinks']),
+    ai: new PatternAI(['gorillaB_drinks', 'gorillaB_party', 'gorillaB_drinks', 'gorillaB_fountain', 'gorillaB_unlimited', 'gorillaB_fountain', 'gorillaB_frenzied']),
   },
   // Earthshaker Leo: Solblaze Winged Beast (Elite, Fire): Through the Darkness single 250%;
   // Heralding the Dawn sweeps 3 consecutive targets (authored as blast) + Burn; Light the Future
@@ -1134,9 +1283,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'leo_darkness', name: 'Through the Darkness', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Fire' }] },
       { id: 'leo_dawn', name: 'Heralding the Dawn', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 2.5, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.8, turns: 2, chance: 1.0 }] },
-      { id: 'leo_future', name: 'Light the Future', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }, { op: 'aoe', mult: 3.0, elem: 'Fire' }] },
+      { id: 'leo_future', name: 'Light the Future', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }] },
+      { id: 'leo_praise', name: 'Praise Aquila', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Fire' }] },
     ],
-    ai: new PatternAI(['leo_future', 'leo_darkness', 'leo_dawn']),
+    // T1 Through the Darkness -> Heralding the Dawn; T2 Light the Future (Charge ends the turn);
+    // T3 release Light the Future (lock-on) -> Praise Aquila.
+    ai: new PatternAI(['leo_darkness', 'leo_dawn', 'leo_future', 'leo_praise']),
   },
   // Ecliptic Inner Beast & Shadow of "Feixiao" (Elite, composite): hsr-data carries no stats and only
   // the Talent "Seance" (Nebula Devourer / Planeshred Claws / Worldpurge Tail share HP with the
@@ -1190,7 +1342,45 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'god_feast', name: 'Feast of the Living Offering', targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'god_devour', name: 'Devour', mods: [{ stat: 'inHeal', value: -0.50 }, { stat: 'atkPct', value: -0.30 }], turns: 3 } }] },
       { id: 'god_banquet', name: 'Banquet of Beasts', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Fire' }] },
     ],
-    ai: new PatternAI(['god_feast', 'god_gorging', 'god_banquet']),
+    // Non-full: Rite of Gorging -> Feast of the Living Offering (Devour + enter Full).
+    // Full: Rite of Gorging -> Banquet of Beasts. Full ends after 6 hits taken or Weakness Break;
+    // last attacker gains ATK buff (50% of Devoured target's base ATK, cap 500, 3 turns).
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const full = sim.hasBuff(actor, 'god_full')
+        const seq = full ? ['god_gorging', 'god_banquet'] : ['god_gorging', 'god_feast']
+        const id = seq[rt.patternIndex % seq.length]!
+        rt.patternIndex++
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
+    passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id !== 'god_feast') return
+        sim.addBuff(self, { id: 'god_full', name: 'Full', mods: [], turns: Infinity, sourceId: self.id })
+        sim.rt(self).godHits = 0
+      },
+      onHitTaken(sim, self, attacker) {
+        if (!sim.hasBuff(self, 'god_full')) return
+        const n = ((sim.rt(self).godHits as number) ?? 0) + 1
+        sim.rt(self).godHits = n
+        if (n >= 6) {
+          sim.removeBuff(self, 'god_full')
+          sim.rt(self).godHits = 0
+          for (const a of sim.allies('ally')) sim.removeBuff(a, 'god_devour')
+          if (attacker && attacker.side === 'ally' && !attacker.dead) {
+            const val = Math.min(500, Math.round(attacker.base.atk * 0.5))
+            sim.addBuff(attacker, { id: 'god_full_reward', name: 'Devour Released', mods: [{ stat: 'atkFlat', value: val }], turns: 3, sourceId: self.id })
+          }
+        }
+      },
+      onBreak(sim, self) {
+        if (!sim.hasBuff(self, 'god_full')) return
+        sim.removeBuff(self, 'god_full')
+        sim.rt(self).godHits = 0
+        for (const a of sim.allies('ally')) sim.removeBuff(a, 'god_devour')
+      },
+    },
   },
 
   // ---- Batch 24 — elite rank, part 4 (sweep / Moon-Rage / charge / War-Armor / composite) ------
@@ -1218,11 +1408,20 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'casket_claws', name: 'Bionic Claws', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Physical' }] },
       { id: 'casket_roar', name: 'Thunderous Roar', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.6, adjMult: 1.8, elem: 'Physical' }] },
       { id: 'casket_mimicry', name: 'Moon Rage Mimicry', targetRule: 'self', require: { noBuff: MOON_RAGE }, effects: [] },
-      { id: 'casket_lupitoxin', name: 'Lupitoxin Synthesis', targetRule: 'aoe', require: { buff: MOON_RAGE }, effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }, { op: 'debuff', chance: 1.0, buff: { id: 'terror_grip', name: 'Terror Grip', mods: [], turns: 2 } }] },
+      { id: 'casket_lupitoxin', name: 'Lupitoxin Synthesis', targetRule: 'aoe', require: { buff: MOON_RAGE }, effects: [{ op: 'aoe', mult: 1.2, elem: 'Physical' }, { op: 'debuff', chance: 1.0, buff: { id: 'terror_grip', name: 'Terror Grip', mods: [], turns: 2 } }] },
     ],
-    ai: new PatternAI(['casket_mimicry', 'casket_lupitoxin', 'casket_claws', 'casket_roar']),
+    // Normal: Bionic Claws -> Thunderous Roar. Moon Rage: Lupitoxin Synthesis -> Thunderous Roar.
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const rage = sim.hasBuff(actor, MOON_RAGE)
+        const seq = rage ? ['casket_lupitoxin', 'casket_roar'] : ['casket_claws', 'casket_roar']
+        const id = seq[rt.patternIndex % seq.length]!
+        rt.patternIndex++
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
     passive: {
-      ...moonRage({ threshold: 4, countdownSpd: 60 }),
+      ...moonRage({ threshold: 6, countdownSpd: 60 }),
       onAfterAttack(sim, self, _targets, ability) {
         if (ability?.id === 'casket_mimicry') enterMoonRage(sim, self, { countdownSpd: 60 })
       },
@@ -1248,9 +1447,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'joy_exhalation', name: 'Rapturous Exhalation', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Wind' }] },
       { id: 'joy_jubilation', name: 'Jubilation', targetRule: 'random', effects: [{ op: 'bounce', mult: 2.0, hits: 4, elem: 'Wind' }] },
-      { id: 'joy_smile', name: 'Blossoming Smile', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Wind' }] },
+      { id: 'joy_smile', name: 'Blossoming Smile', targetRule: 'self', cast: 1, effects: [] },
+      { id: 'joy_euphoric', name: 'Euphoric Spiral', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Wind' }] },
     ],
-    ai: new PatternAI(['joy_smile', 'joy_exhalation', 'joy_jubilation']),
+    // T1 Rapturous Exhalation -> Jubilation; T2 Jubilation -> Blossoming Smile (charge);
+    // T3 release -> Euphoric Spiral -> Rapturous Exhalation.
+    ai: new PatternAI(['joy_exhalation', 'joy_jubilation', 'joy_jubilation', 'joy_smile', 'joy_euphoric', 'joy_exhalation']),
   },
   // Lady of Crashing Waves (Elite, Ice): Intoxicating Corruption blast 250%/150%; Honeyed Brew
   // Sprinkled Like Stars AoE 200% + DEF/RES down (modelled as `defRed`; all-type RES down has no
@@ -1277,10 +1479,31 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Moonlit Pegasus': {
     abilities: [
       { id: 'pegasus_moonlight', name: 'Creating Moonlight', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }] },
-      { id: 'pegasus_waning', name: 'Triple Waning Moon', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.6, adjMult: 2.6, elem: 'Quantum' }, { op: 'debuff', chance: 1.0, buff: { id: 'pegasus_oronyx', name: "Oronyx's Mark", mods: [], turns: 2 } }] },
-      { id: 'pegasus_waxing', name: 'Double Waxing Moon', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }, { op: 'aoe', mult: 3.0, elem: 'Quantum' }] },
+      { id: 'pegasus_waning', name: 'Triple Waning Moon', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.6, adjMult: 2.6, elem: 'Quantum' }, { op: 'debuff', chance: 1.0, buff: { id: 'pegasus_oronyx_mark', name: "Oronyx's Mark", mods: [], turns: 2 } }] },
+      { id: 'pegasus_waxing', name: 'Double Waxing Moon', targetRule: 'self', cast: 1, effects: [{ op: 'lockon' }] },
+      { id: 'pegasus_plenilune', name: 'Sixfold Plenilune', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Quantum' }, { op: 'debuff', chance: 1.0, buff: { id: 'pegasus_oronyx_mark', name: "Oronyx's Mark", mods: [], turns: 2 } }] },
     ],
-    ai: new PatternAI(['pegasus_waxing', 'pegasus_moonlight', 'pegasus_waning']),
+    // T1 Creating Moonlight -> Double Waxing Moon (charge, locks 2); T2 release -> Sixfold Plenilune;
+    // T3 Creating Moonlight -> Triple Waning Moon.
+    ai: new PatternAI(['pegasus_moonlight', 'pegasus_waxing', 'pegasus_plenilune', 'pegasus_moonlight', 'pegasus_waning']),
+    passive: {
+      // Oronyx's Mark: second application triggers Quantum DMG + Entanglement.
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id !== 'pegasus_waning' && ability?.id !== 'pegasus_plenilune') return
+        for (const t of targets) {
+          if (t.dead || t.side !== 'ally') continue
+          const mark = t.buffs.find(b => b.id === 'pegasus_oronyx_mark')
+          const stacks = (mark?.stacks ?? 1) + (mark ? 1 : 0)
+          if (stacks >= 2) {
+            sim.removeBuff(t, 'pegasus_oronyx_mark')
+            sim.hit(self, t, { type: 'skill', mult: 1.0, elem: 'Quantum', label: "Oronyx's Mark" })
+            if (!t.dead) { sim.applyOrRefreshDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: 0, sourceUnit: self, stackAdd: 1, stackCap: 5, turnsMode: 'replace' }); sim.delay(t, 0.2) }
+          } else if (!mark) {
+            sim.addBuff(t, { id: 'pegasus_oronyx_mark', name: "Oronyx's Mark", mods: [], turns: 2, stacks: 1, maxStacks: 2, debuff: true, sourceId: self.id })
+          }
+        }
+      },
+    },
   },
   // Noontide Gryphon (Elite, Fire): Through the Darkness single 300%; Heralding the Dawn sweeps 3
   // consecutive targets (authored as blast) 260% + Aquila's Mark (marker); Light the Future charges +
@@ -1290,9 +1513,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'gryphon_darkness', name: 'Through the Darkness', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Fire' }] },
       { id: 'gryphon_dawn', name: 'Heralding the Dawn', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.6, adjMult: 2.6, elem: 'Fire' }, { op: 'debuff', chance: 1.0, buff: { id: 'gryphon_aquila', name: "Aquila's Mark", mods: [], turns: 2 } }] },
-      { id: 'gryphon_future', name: 'Light the Future', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }, { op: 'aoe', mult: 3.0, elem: 'Fire' }] },
+      { id: 'gryphon_future', name: 'Light the Future', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }] },
+      { id: 'gryphon_praise', name: 'Praise Aquila', targetRule: 'blast', effects: [
+        { op: 'blast', mult: 4.0, adjMult: 3.0, elem: 'Fire' },
+        { op: 'debuff', chance: 1.0, buff: { id: 'gryphon_aquila', name: "Aquila's Mark", mods: [], turns: 2 } },
+      ] },
     ],
-    ai: new PatternAI(['gryphon_future', 'gryphon_darkness', 'gryphon_dawn']),
+    // T1 Through the Darkness -> Heralding the Dawn; T2 Light the Future (Charge ends the turn);
+    // T3 release Light the Future (lock-on) -> Praise Aquila (400% / 300% + Aquila's Mark).
+    ai: new PatternAI(['gryphon_darkness', 'gryphon_dawn', 'gryphon_future', 'gryphon_praise']),
     passive: { onSpawn(sim, self) { sim.advance(self, 0.5) } },
   },
   // Rocking Rebel (Elite, Imaginary): Sweep the Left! / Sweep the Right! sweep 3 consecutive targets
@@ -1303,10 +1532,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'rebel_left', name: 'Sweep the Left!', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.8, adjMult: 2.8, elem: 'Imaginary' }] },
       { id: 'rebel_right', name: 'Sweep the Right!', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.8, adjMult: 2.8, elem: 'Imaginary' }] },
-      { id: 'rebel_rehearsal', name: 'Performance Rehearsal', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'rebel_rehearsal', name: 'Performance Rehearsal', targetRule: 'self', cast: 1, effects: [] },
+      { id: 'rebel_rock', name: 'Time to Rock!', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Imaginary' }] },
       { id: 'rebel_hype', name: 'Get Hyped!', targetRule: 'self', effects: [{ op: 'buff', to: 'alliesOther', buff: { id: 'rebel_hype', name: 'Get Hyped!', mods: [{ stat: 'spdPct', value: 0.50 }], turns: 2 } }] },
     ],
-    ai: new PatternAI(['rebel_rehearsal', 'rebel_left', 'rebel_right', 'rebel_hype']),
+    // T1 Sweep the Right! -> Performance Rehearsal (charge); T2 release -> Time to Rock!;
+    // T3 Sweep the Left! -> Get Hyped!.
+    ai: new PatternAI(['rebel_right', 'rebel_rehearsal', 'rebel_rock', 'rebel_left', 'rebel_hype']),
   },
   // Sanerot Hearteater (Elite, composite): hsr-data carries only the Talents "Seance" (Nebula
   // Devourer / Planeshred Claws / Worldpurge Tail / Hellcharred Shadow General share HP) and
@@ -1421,8 +1653,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'deer_mellow', name: 'Mellow Fruits', targetRule: 'self', effects: [
         { op: 'buff', to: 'self', buff: { id: 'deer_fruits', name: 'Mellow Fruits', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 2 } },
       ] },
+      { id: 'deer_flamboyant', name: 'Flamboyant Gore', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.5, elem: 'Lightning' }] },
     ],
-    ai: new PatternAI(['deer_pedicel_wintry', 'deer_bleat', 'deer_pedicel_marple', 'deer_caress', 'deer_outrage', 'deer_pedicel_blooms', 'deer_sheath', 'deer_engender', 'deer_retaliation', 'deer_pedicel_fruits', 'deer_lastspring', 'deer_crude', 'deer_mellow', 'deer_rebirth']),
+    ai: new PatternAI(['deer_pedicel_wintry', 'deer_bleat', 'deer_pedicel_marple', 'deer_caress', 'deer_outrage', 'deer_pedicel_blooms', 'deer_sheath', 'deer_engender', 'deer_retaliation', 'deer_pedicel_fruits', 'deer_lastspring', 'deer_crude', 'deer_mellow', 'deer_flamboyant', 'deer_rebirth']),
   },
   // Alloy Mechatron: King Pom-Pom (Boss, Quantum): Soulmend Shears single 300%; Zero-Blind-Spot
   // Cleanse AoE 300%; High-Temp Sterilization Mode enters Steam Wash (+30% DMG, +30% DMG reduction);
@@ -1759,8 +1992,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'bronya_reinforce', name: 'Coordinated Reinforcement', targetRule: 'self', effects: [
         { op: 'summon', names: ['Silvermane Soldier', 'Silvermane Gunner'], count: 1 },
       ] },
+      { id: 'bronya_suppressive', name: 'Suppressive Fire', targetRule: 'single', effects: [
+        { op: 'attack', mult: 5.0, elem: 'Wind' },
+        { op: 'delay', pct: 0.5 },
+      ] },
     ],
-    ai: new PatternAI(['bronya_reinforce', 'bronya_bullet', 'bronya_redeploy']),
+    // T1 Reinforcement -> Windrider Bullet; T2 Combat Redeployment (dispel+extra action ally) -> Suppressive Fire (500%+50% delay).
+    ai: new PatternAI(['bronya_reinforce', 'bronya_bullet', 'bronya_redeploy', 'bronya_suppressive']),
   },
   // Bronya (Illusion) — Tacit Teamwork pair with Gepard (Illusion). Raw lists no multiplier for the
   // Illusion Windrider Bullet; authored 300%. Coordinated Reinforcement summons Cannoneers.
@@ -1884,11 +2122,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // value there) are not modelled.
   'Cocolia': {
     abilities: cocoliaBossAbilities(),
-    ai: new PatternAI(['cocolia_omen', 'cocolia_wrath', 'cocolia_hoarfrost', 'cocolia_icywind', 'cocolia_chill']),
+    ai: new PatternAI(['cocolia_chill', 'cocolia_omen', 'cocolia_icywind', 'cocolia_chill', 'cocolia_hoarfrost', 'cocolia_wrath']),
   },
   'Cocolia (Complete)': {
     abilities: cocoliaBossAbilities('cocoliaC'),
-    ai: new PatternAI(['cocoliaC_omen', 'cocoliaC_wrath', 'cocoliaC_hoarfrost', 'cocoliaC_icywind', 'cocoliaC_chill']),
+    ai: new PatternAI(['cocoliaC_chill', 'cocoliaC_omen', 'cocoliaC_icywind', 'cocoliaC_chill', 'cocoliaC_hoarfrost', 'cocoliaC_wrath']),
     states: {
       initial: 'default',
       states: [{ id: 'default', name: 'Intensifying Cold' }],
@@ -2060,12 +2298,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'gepard_fist', name: 'Fist of Conviction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
       { id: 'gepard_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Ice' }] },
       { id: 'gepard_siege', name: 'Siege Support', targetRule: 'self', effects: [
-        { op: 'summon', names: ['Silvermane Gunner', 'Silvermane Cannoneer'], count: 1 },
+        { op: 'summon', names: ['Silvermane Sniper'], count: 2 },
         { op: 'lockon' },
       ] },
-      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'barrier', to: 'allyRandomOther' }] },
+      { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'barrier', to: 'alliesOther' }] },
+      { id: 'gepard_waterfall', name: 'Frigid Waterfall', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Ice' }] },
     ],
-    ai: new PatternAI(['gepard_smite', 'gepard_fist', 'gepard_garrison', 'gepard_siege']),
+    // T1 Fist of Conviction -> Smite of Frost; T2 Siege Support (2 Snipers + lock-on) ->
+    // Garrison Aura Field (Barrier to all allies except self); T3 Frigid Waterfall (AoE 350%).
+    ai: new PatternAI(['gepard_fist', 'gepard_smite', 'gepard_siege', 'gepard_garrison', 'gepard_waterfall']),
   },
   // Guide of Withering and Decay (Boss, Quantum): To Stay the Fallen single 400% + 15% Max HP
   // Atrophy in Fragrance of Death; To Bury the Slumbered distributes 1200% (authored AoE 600%) +
@@ -2177,12 +2418,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // are not modelled.
   'Lord of Saṃvartasthāyi, Asat Pramad': {
     abilities: [
-      { id: 'asat_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Imaginary' }] },
-      { id: 'asat_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'asat_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'asat_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
       { id: 'asat_meme', name: 'Meme Setup', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'memed', name: "Meme'd", mods: [], turns: 3 } }] },
-      { id: 'asat_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Imaginary' }] },
-      { id: 'asat_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'asat_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
+      { id: 'asat_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'asat_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
+      { id: 'asat_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }, { op: 'debuff', chance: 0.6, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
     ],
     ai: new PatternAI(['asat_meme', 'asat_ballgame', 'asat_triple', 'asat_farce', 'asat_gaze', 'asat_nihility']),
   },
@@ -2191,12 +2432,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Dataset gives no coefficients → authored values. Same face-machine deviation as the base Lord.
   'Lord of Saṃvartasthāyi, Asat Pramad: "Decay"': {
     abilities: [
-      { id: 'decay_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Imaginary' }] },
-      { id: 'decay_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'decay_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'decay_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
       { id: 'decay_meme', name: 'Meme Setup', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'memed', name: "Meme'd", mods: [], turns: 3 } }] },
-      { id: 'decay_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
-      { id: 'decay_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Imaginary' }] },
-      { id: 'decay_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'decay_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }, { op: 'debuff', chance: 0.6, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
+      { id: 'decay_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'decay_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
     ],
     ai: new PatternAI(['decay_meme', 'decay_ballgame', 'decay_triple', 'decay_farce', 'decay_gaze', 'decay_nihility']),
   },
@@ -2205,11 +2446,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // coefficients → authored values. Same face-machine deviation as the base Lord.
   'Lord of Saṃvartasthāyi, Asat Pramad: "Existence"': {
     abilities: [
-      { id: 'exist_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Imaginary' }] },
-      { id: 'exist_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'exist_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'exist_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
       { id: 'exist_meme', name: 'Meme Setup', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'memed', name: "Meme'd", mods: [], turns: 3 } }] },
-      { id: 'exist_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Imaginary' }] },
-      { id: 'exist_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'exist_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+      { id: 'exist_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
     ],
     ai: new PatternAI(['exist_meme', 'exist_triple', 'exist_farce', 'exist_gaze', 'exist_nihility']),
   },
@@ -2444,10 +2685,36 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'kafka_tumult', name: 'Midnight Tumult', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Lightning' }, { op: 'dot', kind: 'Shock', mult: 0.75, turns: 3, chance: 1.0 }] },
       { id: 'kafka_moonlight', name: 'Caressing Moonlight', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 2.0, elem: 'Lightning' }] },
       { id: 'kafka_mockery', name: 'Silent and Sharp Mockery', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }] },
+      { id: 'kafka_whisper', name: 'Spirit Whisper', targetRule: 'single', effects: [
+        { op: 'debuff', chance: 1.2, buff: { id: 'kafka_domination', name: 'Domination', mods: [], turns: 3 } },
+      ] },
     ],
-    ai: new PatternAI(['kafka_mockery', 'kafka_moonlight', 'kafka_tumult']),
+    // T1 Midnight Tumult -> Spirit Whisper; T2 Caressing Moonlight -> Midnight Tumult;
+    // T3 Caressing Moonlight -> Silent and Sharp Mockery.
+    ai: new PatternAI(['kafka_tumult', 'kafka_whisper', 'kafka_moonlight', 'kafka_tumult', 'kafka_moonlight', 'kafka_mockery']),
     passive: {
-      onAfterAttack(sim, self, targets) {
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id === 'kafka_moonlight') {
+          // Caressing Moonlight: if the primary target is Shocked, spread Shock to the other targets.
+          const shocked = targets.find(t => t.side === 'ally' && t.dots.some(d => d.kind === 'Shock'))
+          if (shocked) {
+            for (const a of sim.allies('ally')) {
+              if (a.kind !== 'char' || a.dead || a.id === shocked.id) continue
+              if (a.dots.some(d => d.kind === 'Shock')) continue
+              sim.applyOrRefreshDot(a, { kind: 'Shock', elem: 'Lightning', turns: 3, baseDmg: Math.round(sim.effAtk(self) * 0.75), sourceUnit: self })
+            }
+          }
+        }
+        if (ability?.id === 'kafka_whisper') {
+          // Domination: the dominated character immediately attacks a random ally, then it is removed.
+          for (const t of targets) {
+            if (t.dead || !t.buffs.some(b => b.id === 'kafka_domination')) continue
+            const pool = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== t.id)
+            const victim = pool[Math.floor(sim.rng() * pool.length)]
+            if (victim) sim.hit(t, victim, { type: 'basic', mult: 1.0, elem: t.elem ?? 'Physical', label: 'Domination' })
+            sim.removeBuff(t, 'kafka_domination')
+          }
+        }
         for (const target of targets) {
           if (target.dead || !target.dots.some(d => d.kind === 'Shock')) continue
           sim.hit(self, target, { type: 'dot', mult: 0.75, elem: 'Lightning', canCrit: false, label: 'Tremble' })
@@ -2473,8 +2740,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'sam_fiery', name: 'BHF: Fiery Advance', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Fire' }] },
       { id: 'sam_heavenly', name: 'BHF: Heavenly Fire', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.2, adjMult: 1.6, elem: 'Fire' }] },
       { id: 'sam_scorched', name: 'BBHF: Scorched Earth', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.8, elem: 'Fire' }] },
+      { id: 'sam_supernova', name: 'DHGDR: Supernova Overload', targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 2.7, elem: 'Fire' },
+        { op: 'dot', kind: 'Burn', mult: 0.8, turns: 3, chance: 1.2 },
+      ] },
     ],
-    ai: new PatternAI(['sam_scorched', 'sam_heavenly', 'sam_fiery']),
+    ai: new PatternAI(['sam_fiery', 'sam_heavenly', 'sam_scorched', 'sam_supernova', 'sam_heavenly']),
     passive: (() => {
       const SECONDARY = 'sam_secondary'
       const MOLTEN = 'sam_molten_energy'
@@ -2606,7 +2877,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'aoe', mult: 2.0, elem: 'Wind' },
         { op: 'dot', kind: 'WindShear', mult: 0.5, turns: 3, chance: 1.0 },
       ] },
-      { id: 'sting_ready', name: 'Ready Order', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Wind' }] },
+      { id: 'sting_ready', name: 'Ready Order', targetRule: 'self', cast: 1, effects: [] },
+      { id: 'sting_onslaught', name: 'Swarm Onslaught', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 0.5, turns: 3, chance: 1.0 }] },
       { id: 'sting_wingflap', name: 'Wingflap', targetRule: 'single', effects: [
         { op: 'attack', mult: 2.0, elem: 'Wind' },
         { op: 'dot', kind: 'WindShear', mult: 0.5, turns: 3, chance: 1.0 },
@@ -2619,7 +2891,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'summon', names: ['Swarm: True Sting'], count: 1 },
       ] },
     ],
-    ai: new PatternAI(['sting_ready', 'sting_cyclonic', 'sting_wargear', 'sting_battle', 'sting_wingflap', 'sting_propagation', 'sting_meiotic']),
+    ai: new PatternAI(['sting_battle', 'sting_wargear', 'sting_cyclonic', 'sting_ready', 'sting_onslaught', 'sting_wingflap', 'sting_propagation', 'sting_meiotic']),
     // Entomon Eulogy: on the killing blow, deals 40% of this unit's Max HP as Wind DMG to every
     // living player character and raises their DMG taken by 10% per stack (1 turn).
     passive: {
