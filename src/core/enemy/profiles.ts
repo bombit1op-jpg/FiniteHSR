@@ -992,12 +992,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Heavenly Peace (absent → authored AoE Imaginary 300%).
   '"Tomorrow in Harmonious Chords"': {
     abilities: [
-      { id: 'chords_bright', name: 'All Is Bright', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
-      { id: 'chords_calm', name: 'All Is Calm', targetRule: 'single', effects: [{ op: 'alienDream', chance: 1.2, healPct: 0.35, vuln: 0.5 }] },
-      { id: 'chords_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 4.2, elem: 'Imaginary' }] },
-      { id: 'chords_holynight', name: 'Holy Night', targetRule: 'aoe', cast: 1, effects: [{ op: 'alienDream', chance: 0.5, healPct: 0.35, vuln: 0.5 }] },
+      { id: 'chords_bright', name: 'All Is Bright', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Imaginary' }] },
+      { id: 'chords_calm', name: 'All Is Calm', targetRule: 'single', effects: [{ op: 'alienDream', chance: 1.5, healPct: 0.35, vuln: 0.5 }] },
+      { id: 'chords_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'chords_holynight', name: 'Holy Night', targetRule: 'self', cast: 1, effects: [] },
+      { id: 'chords_sleep', name: 'Sleep In Heavenly Peace', targetRule: 'aoe', effects: [{ op: 'alienDream', chance: 0.5, healPct: 0.35, vuln: 0.5 }] },
+      { id: 'chords_silent_night', name: 'Silent Night', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'chords_silent_night', name: 'Silent Night', mods: [{ stat: 'atkPct', value: 0.15 }], turns: Infinity, maxStacks: 99 } }] },
     ],
-    ai: new PatternAI(['chords_holynight', 'chords_bright', 'chords_calm', 'chords_grace']),
+    ai: new PatternAI(['chords_holynight', 'chords_sleep', 'chords_bright', 'chords_calm', 'chords_grace']),
   },
   // Black Tide's Corroded Daemon (Elite, Physical): Shredding Landslide single 300%; Filth Eater
   // absorbs Corrosion (modelled as a Filth marker buff); Depravation charges then releases Torrential
