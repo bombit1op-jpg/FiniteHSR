@@ -423,7 +423,7 @@
   },
   "enemies": {
     "label": "Враги",
-    "count": 381,
+    "count": 382,
     "icons": [
       {
         "file": "enemies/-All or Nothing-.png",
@@ -924,6 +924,10 @@
       {
         "file": "enemies/Decimator, Karma of Daythunder, Eye of Twilight.png",
         "name": "Decimator, Karma of Daythunder, Eye of Twilight"
+      },
+      {
+        "file": "enemies/Depth Crawler Protoplasm.png",
+        "name": "Depth Crawler Protoplasm"
       },
       {
         "file": "enemies/Destruction Lotus (Phase 2).png",
@@ -1530,10 +1534,6 @@
         "name": "Rocking Rebel (Bug)"
       },
       {
-        "file": "enemies/SD Civilian Mechatron.png",
-        "name": "SD Civilian Mechatron"
-      },
-      {
         "file": "enemies/Sableclaw Wolftrooper.png",
         "name": "Sableclaw Wolftrooper"
       },
@@ -1548,6 +1548,10 @@
       {
         "file": "enemies/Savage God, Mad King, Incarnation of Strife (Complete).png",
         "name": "Savage God, Mad King, Incarnation of Strife (Complete)"
+      },
+      {
+        "file": "enemies/SD Civilian Mechatron.png",
+        "name": "SD Civilian Mechatron"
       },
       {
         "file": "enemies/Searing Prowler.png",

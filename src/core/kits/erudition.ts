@@ -32,7 +32,7 @@ function jyEffectiveHpa(ownerCtx: Record<string, unknown>, llCtx: Record<string,
   const hpa = (llCtx.hpa as number) ?? ((llCtx.baseHpa as number) ?? 3)
   const tech = (llCtx.techHits as number) ?? 0
   const total = hpa + tech + jyExBonusHits(ownerCtx)
-  return jyExActive(ownerCtx) ? Math.min(jyHpaCap(ownerCtx), total) : total
+  return Math.min(jyHpaCap(ownerCtx), total)
 }
 
 function jySyncSpeed(sim: SimApi, ll: Unit, ownerCtx: Record<string, unknown>, llCtx: Record<string, unknown>): number {
@@ -97,13 +97,17 @@ export const jingyuanKit: KitDef = {
     kind: 'buff',
     apply(sim, u) {
       const ll = sim.find(`ll_${u.id}`)
-      if (ll) (sim.rt(ll) as Record<string, unknown>).techHits = 3
+      if (ll) {
+        const lrt = sim.rt(ll) as Record<string, unknown>
+        lrt.techHits = 3
+        jySyncSpeed(sim, ll, sim.rt(u), lrt)
+      }
     },
   },
   onStart(sim, u, ctx) {
     const lv = levelsOf(ctx)
-    // A4 Savant Providence: +15 Energy at battle start
-    u.energy = Math.min(u.maxEnergy, u.energy + 15)
+    // A4 Savant Providence: +15 Energy at battle start (through the resource API)
+    sim.gainEnergy(u, 15)
     const ll: Unit = {
       id: `ll_${u.id}`, name: 'Lightning-Lord', side: 'ally', kind: 'summon', elem: 'Lightning',
       sharesOwnerBuffs: true,
@@ -152,9 +156,17 @@ export const jingyuanKit: KitDef = {
     }, eid >= 1 ? 0.50 : 0.25) // E1: adjacent gets +25% of primary mult
     if (eid >= 6) for (const e of sim.livingEnemiesOf(owner)) sim.removeBuff(e, 'jy_e6')
     sim.removeBuff(owner, 'battalia')
-    // E2: after LL, Jing Yuan B/S/U DMG +20% for 2 turns
+    // E2: after LL, Jing Yuan's Basic/Skill/Ultimate DMG +20% for 2 turns (not the Talent FUA)
     if (eid >= 2)
-      sim.addBuff(owner, { id: 'jy_e2', name: 'Swing, Skies Squashed', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 2 })
+      sim.addBuff(owner, {
+        id: 'jy_e2', name: 'Swing, Skies Squashed',
+        mods: [
+          { stat: 'boost:basic', value: 0.20 },
+          { stat: 'boost:skill', value: 0.20 },
+          { stat: 'boost:ult', value: 0.20 },
+        ],
+        turns: 2,
+      })
     // E4: each LL hit → +2 Energy for Jing Yuan
     if (eid >= 4) sim.gainEnergy(owner, 2 * hpa)
     lrt.hpa = lrt.baseHpa ?? 3

@@ -4,6 +4,7 @@
  *   - while Jing Yuan is under Crowd Control, the Lightning-Lord cannot take action.
  */
 import { prepareBattle } from '../../src/core/battle'
+import { eff } from '../../src/core/combat/StatResolver'
 import { t, type Case } from '../suites'
 
 type Ev = { type: string; payload?: { label?: string } }
@@ -73,6 +74,53 @@ export default (): Case[] => {
     .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Glistening Light').map(e => e.target)
   cases.push(t.ok('Basic ATK hits the selected target',
     basicTargets.length > 0 && basicTargets.every(n => n === tfoes[1].name), basicTargets.join(',')))
+
+  // HPA cap: tech (+3) + skill (+2) + ult (+3) over base 3 must clamp at 10, not 11.
+  const cap = prepareBattle({
+    team: [{ kitId: 'jingyuan', energyStartFrac: 1, stats: { hp: 12000, atk: 2200, def: 800, spd: 100 } }],
+    enemy: { name: 'C02 Cap Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Lightning'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  cap.initBattle()
+  const cj = cap.roster.find(u => u.kitId === 'jingyuan')!
+  const cl = cap.find(`ll_${cj.id}`)!
+  const ckit = cap.kits.get('jingyuan')!
+  cap.rt(cl).techHits = 3
+  ckit.perform(cap, cj, { kind: 'ult' }, cap.rt(cj))
+  ckit.perform(cap, cj, { kind: 'skill' }, cap.rt(cj))
+  const capBefore = llHits(cap)
+  ckit.onSummonTurn!(cap, cl, cj, cap.rt(cj))
+  cases.push(t.eq('Lightning-Lord Hits Per Action caps at 10 without EX', llHits(cap) - capBefore, 10))
+
+  // E2: after LL, only B/S/Ult get +20% (no dmgAll on the FUA).
+  const e2 = prepareBattle({
+    team: [{ kitId: 'jingyuan', eidolon: 2, stats: { hp: 12000, atk: 2200, def: 800, spd: 100 } }],
+    enemy: { name: 'C02 E2 Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Lightning'], atk: 50 },
+    cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  e2.initBattle()
+  const e2j = e2.roster.find(u => u.kitId === 'jingyuan')!
+  const e2l = e2.find(`ll_${e2j.id}`)!
+  e2.kits.get('jingyuan')!.onSummonTurn!(e2, e2l, e2j, e2.rt(e2j))
+  const e2buff = e2j.buffs.find(b => b.id === 'jy_e2')
+  cases.push(t.ok('E2 boosts only Basic/Skill/Ultimate, not global dmgAll',
+    !!e2buff
+      && ['boost:basic', 'boost:skill', 'boost:ult'].every(stat => e2buff.mods.some(m => m.stat === stat && Math.abs(m.value - 0.2) < 1e-9))
+      && !e2buff.mods.some(m => m.stat === 'dmgAll')))
+
+  // Technique: +3 first-turn HPA also raises Lightning-Lord's SPD by +30 (60 -> 90).
+  const tech = prepareBattle({
+    team: [{ kitId: 'jingyuan', stats: { hp: 12000, atk: 2200, def: 800, spd: 100 } }],
+    enemy: { name: 'C02 Tech Foe', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Lightning'], atk: 50 },
+    techniques: ['jingyuan'], cycles: 1, seed: 7, log: { debug: 5 },
+  })
+  tech.initBattle()
+  const tjUnit = tech.roster.find(u => u.kitId === 'jingyuan')!
+  const tl = tech.find(`ll_${tjUnit.id}`)!
+  cases.push(t.eq('Technique raises Lightning-Lord first-turn SPD to 90', Math.round(eff(tl).spd * 10) / 10, 90))
+  const a4Event = (tech.logger.events as Array<{ type: string; sourceId?: string; payload?: Record<string, unknown> }>)
+    .find(e => e.type === 'ENERGY_GAIN' && e.sourceId === tjUnit.id && Number(e.payload?.n ?? 0) === 15)
+  cases.push(t.ok('A4 battle-start energy is emitted as ENERGY_GAIN', !!a4Event))
 
   return cases
 }

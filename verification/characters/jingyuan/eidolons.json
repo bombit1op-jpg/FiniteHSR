@@ -251,9 +251,9 @@
     {
       "id": "jy_e2_dmgall",
       "layer": "parameters",
-      "claim": "jy_e2 carries dmgAll 0.2 (canon ranks/2).",
+      "claim": "E2 carries Basic/Skill/Ultimate DMG +0.2 (boost:basic/skill/ult), not a global dmgAll that would also boost the Lightning-Lord FUA.",
       "fixtures": ["e2"],
-      "assertion": { "assert": "buffStat", "id": "jy_e2", "stat": "dmgAll", "value": 0.2 }
+      "assertion": { "assert": "buffStat", "id": "jy_e2", "stat": "boost:skill", "value": 0.2 }
     },
     {
       "id": "jy_e2_locked",

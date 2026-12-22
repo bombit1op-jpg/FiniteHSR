@@ -9,6 +9,7 @@
  "expectedKeys": [
   "BUFF_APPLIED|-|Jing Yuan|-|- [1]",
   "BATTLE_START|-|-|-|- [1,3,7]",
+  "ENERGY_GAIN|Jing Yuan|Jing Yuan|-|- [0,130,15,80]",
   "SUMMON_CREATED|Jing Yuan|Lightning-Lord|-|- [1,1,166.6667,60]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,0]",

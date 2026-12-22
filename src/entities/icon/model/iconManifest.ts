@@ -3,7 +3,7 @@
  * Maps stable display keys (character/Light Cone/set/stat/... names) to committed icon paths.
  * Keys are display names because that is the identity the raw game data and the manifest share;
  * the UI call sites do the id -> name lookup through the existing gear/kit tables.
- * Source: public/icons/_manifest.json (2718 files).
+ * Source: public/icons/_manifest.json (2719 files).
  */
 
 export const CHARACTERS_ICONS: Record<string, string> = {
@@ -231,6 +231,7 @@ export const ENEMIES_ICONS: Record<string, string> = {
   'Decaying Shadow': '/icons/enemies/Decaying Shadow.png',
   'Decaying Shadow (Bug)': '/icons/enemies/Decaying Shadow (Bug).png',
   'Decimator, Karma of Daythunder, Eye of Twilight': '/icons/enemies/Decimator, Karma of Daythunder, Eye of Twilight.png',
+  'Depth Crawler Protoplasm': '/icons/enemies/Depth Crawler Protoplasm.png',
   'Destruction Lotus (Phase 2)': '/icons/enemies/Destruction Lotus (Phase 2).png',
   'Destruction Lotus (Phase 3)': '/icons/enemies/Destruction Lotus (Phase 3).png',
   'Disaster\'s Right Hand': '/icons/enemies/Disaster\'s Right Hand.png',
