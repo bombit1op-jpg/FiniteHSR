@@ -468,7 +468,7 @@ export const hertaKit: KitDef = {
     }
   },
 
-  onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg, _tough, _ability, appliedDmg) {
+  onAfterAttack(sim, attacker, target, dmgType, ctx, _dmg, _tough, _ability, appliedDmg, _elation, preHitHp) {
     if (target.side !== 'enemy') return
     if (attacker.side !== 'ally') return
     // Talent 101304 fires ONE Follow-Up per qualifying attack: the FUA's own hits (dmgType 'fua')
@@ -479,9 +479,10 @@ export const hertaKit: KitDef = {
     // Raw 101304: the attack must CAUSE HP to fall to <=50%. Do not re-fire on an enemy that was
     // already below 50 before this hit — only the crossing hit qualifies. `appliedDmg` is the HP
     // the hit actually removed (DamagePipeline nonOverflow), so reconstruct the pre-hit HP.
-    // ponytail: if a hook is called without appliedDmg (manual/unit checks), fall back to old behavior.
-    const hpBefore = appliedDmg === undefined ? Number.POSITIVE_INFINITY : target.hp + appliedDmg
-    if (hpBefore / target.maxHp <= 0.5) return
+    // Fallback for manual/unit hooks that call onAfterAttack without appliedDmg.
+    const hpBefore = preHitHp ?? (appliedDmg === undefined ? Number.POSITIVE_INFINITY : target.hp + appliedDmg)
+    // A killing blow always qualifies; otherwise only the crossing hit (enemy was above 50% before it).
+    if (target.hp > 0 && hpBefore / target.maxHp <= 0.5) return
     if ((ctx.herta_firing as boolean)) return
     if (!sim.oncePerAttack('herta:talent')) return
     const herta = unitOfKit(sim, 'herta')

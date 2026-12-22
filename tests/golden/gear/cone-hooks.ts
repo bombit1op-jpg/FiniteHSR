@@ -92,7 +92,7 @@ export default (): Case[] => {
   // ---------------------------------------------------------------- meshing_cogs (Harmony, 3★)
   // onTurnStart clears the once-per-turn flag; the FIRST attack or hit that turn gives +4 energy.
   const mc = run({
-    team: [party('bronya', { coneId: 'meshing_cogs', si: 1 }, { path: 'Harmony', skillPriority: 1 }), party('seele', undefined, { stats: S() })],
+    team: [party('bronya', { coneId: 'meshing_cogs', si: 1 }, { path: 'Harmony', skillPriority: 1, stats: S() })],
     enemy: mob({ atk: 3000 }), cycles: 8,
   })
   const cogs = (kind: string) => mc.logLines.some(l => l.includes(`Meshing Cogs: +energy (${kind})`))

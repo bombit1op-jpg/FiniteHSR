@@ -1686,8 +1686,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'leviathan_brew', name: 'Honeyed Brew Sprinkled Like Stars', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Ice' }, { op: 'debuff', chance: 1.0, buff: { id: 'leviathan_defdown', name: 'DEF Down', mods: [{ stat: 'defRed', value: 0.20 }], turns: 2 } }] },
       { id: 'leviathan_elegy', name: 'Psychedelic Elegy', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Ice' }] },
       { id: 'leviathan_gift', name: "Heed The Ocean's Gift", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'leviathan_dance', name: 'Yearning for a Shared Dance', mods: [], turns: Infinity } }] },
+      { id: 'leviathan_mermaid', name: 'Psychedelic Elegy', targetRule: 'self', effects: [{ op: 'summon', names: ['Hallucinogenic Mermaid'], count: 1 }] },
     ],
-    ai: new PatternAI(['leviathan_brew', 'leviathan_corruption', 'leviathan_elegy', 'leviathan_gift']),
+    ai: new PatternAI(['leviathan_brew', 'leviathan_corruption', 'leviathan_elegy', 'leviathan_gift', 'leviathan_mermaid']),
   },
   // Furiae Praetor (Elite, Imaginary): From Skyveil to Dawn / From Dawn to Skyveil sweep 3
   // consecutive targets (authored as blast) 280%; Resembling Furious Lion charges then releases
@@ -1994,10 +1995,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'blast', mult: 4.0, adjMult: 3.0, elem: 'Fire' },
         { op: 'debuff', chance: 1.0, buff: { id: 'gryphon_aquila', name: "Aquila's Mark", mods: [], turns: 2 } },
       ] },
+      { id: 'gryphon_eagle', name: 'Heralding the Dawn', targetRule: 'self', effects: [{ op: 'summon', names: ['Meteoric Eagle'], count: 3 }] },
     ],
     // T1 Through the Darkness -> Heralding the Dawn; T2 Light the Future (Charge ends the turn);
     // T3 release Light the Future (lock-on) -> Praise Aquila (400% / 300% + Aquila's Mark).
-    ai: new PatternAI(['gryphon_darkness', 'gryphon_dawn', 'gryphon_future', 'gryphon_praise']),
+    ai: new PatternAI(['gryphon_darkness', 'gryphon_dawn', 'gryphon_future', 'gryphon_praise', 'gryphon_eagle']),
     passive: { onSpawn(sim, self) { sim.advance(self, 0.5) } },
   },
   // Rocking Rebel (Elite, Imaginary): Sweep the Left! / Sweep the Right! sweep 3 consecutive targets
@@ -2065,8 +2067,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'septimus_maestoso', name: 'Maestoso', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
       { id: 'septimus_vaneggiando', name: 'Vaneggiando', targetRule: 'single', effects: [{ op: 'alienDream', chance: 2.0, healPct: 0.05, vuln: 0.5 }] },
       { id: 'septimus_accelerando', name: 'Accelerando', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
+      { id: 'septimus_sogno', name: 'Come Un Sogno', targetRule: 'self', effects: [{ op: 'summon', names: ['Echo of Faded Dreams'], count: 4 }] },
     ],
-    ai: new PatternAI(['septimus_accelerando', 'septimus_maestoso', 'septimus_grazioso', 'septimus_vaneggiando']),
+    ai: new PatternAI(['septimus_accelerando', 'septimus_maestoso', 'septimus_grazioso', 'septimus_vaneggiando', 'septimus_sogno']),
   },
   // @SparxiConOfficial (Boss, Quantum): Net Battle! single 350%; Bring the Beat In! AoE 350%; Get On
   // the Mic! enters Live Showdown (marker); Stream Promo advances its allies' actions 25% and gives
@@ -2199,8 +2202,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'pompom_duty', name: 'Duty Prep in Progress...', targetRule: 'self', cast: 1, effects: [] },
       { id: 'pompom_saturation', name: 'Saturation Cleaning!', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Quantum' }] },
+      { id: 'pompom_mutiny', name: "Scrubber's Mutiny", targetRule: 'self', effects: [{ op: 'summon', names: ['"Alloy Pommy"'], count: 1 }] },
     ],
-    ai: new PatternAI(['pompom_duty', 'pompom_saturation', 'pompom_sterilize', 'pompom_cleanse', 'pompom_shears', 'pompom_foam']),
+    ai: new PatternAI(['pompom_duty', 'pompom_saturation', 'pompom_sterilize', 'pompom_cleanse', 'pompom_shears', 'pompom_foam', 'pompom_mutiny']),
   },
   // Annihilator of Desolation Mistral (Boss, Ice): Chill of Bone-Piercing Coagulation single 300%;
   // Wrath of Winterland Saints charges then releases Punishment of Endless Winter (absent → authored
@@ -2214,8 +2218,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'mistral_wrath', name: 'Wrath of Winterland Saints', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Ice' }] },
       { id: 'mistral_reverb', name: 'Reverberating Ice', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.0, adjMult: 1.0, elem: 'Ice' }] },
       { id: 'mistral_titfortat', name: 'Tit for Tat', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'mistral_frost', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Ice' }] } }] },
+      { id: 'mistral_omen', name: 'Omen of Everlasting Freeze', targetRule: 'self', effects: [{ op: 'summon', names: ['Ice Edge (1)'], count: 1 }, { op: 'summon', names: ['Ice Edge (2)'], count: 1 }] },
+      { id: 'mistral_shield', name: 'Shield of the Winterlands', targetRule: 'self', effects: [{ op: 'summon', names: ['Gepard'], count: 1 }] },
     ],
-    ai: new PatternAI(['mistral_wrath', 'mistral_chill', 'mistral_reverb', 'mistral_titfortat']),
+    ai: new PatternAI(['mistral_wrath', 'mistral_chill', 'mistral_reverb', 'mistral_titfortat', 'mistral_omen', 'mistral_shield']),
   },
   // Annihilator of Desolation Mistral: Mother of Deception (Boss, Ice→Imaginary): Harbinger of
   // Annihilation locks on then uses Soulrend Coldstream (authored single Ice 350%); Creator's Resolve
@@ -2228,8 +2234,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'mother_harbinger', name: 'Harbinger of Annihilation', targetRule: 'single', cast: 1, effects: [{ op: 'lockon' }, { op: 'attack', mult: 3.5, elem: 'Ice' }] },
       { id: 'mother_prelude', name: "The Creation's Prelude", targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'mother_resolve', name: "Creator's Resolve", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'creator_resolve', name: "Creator's Resolve", mods: [{ stat: 'spdPct', value: 0.25 }, { stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
+      { id: 'mother_lance', name: 'Heartless Annihilator Call', targetRule: 'self', effects: [{ op: 'summon', names: ['Lance of the Eternal Freeze (1)'], count: 1 }, { op: 'summon', names: ['Lance of the Eternal Freeze (2)'], count: 1 }] },
     ],
-    ai: new PatternAI(['mother_resolve', 'mother_harbinger', 'mother_prelude']),
+    ai: new PatternAI(['mother_resolve', 'mother_harbinger', 'mother_prelude', 'mother_lance']),
   },
   // Anti-Creator, Hatred Inundate (Boss, Physical/Quantum/Imaginary): Cast Down Blood and Scar single
   // Physical 450%; Weave Suffering and Death AoE Physical 450%; Yield Not to Tyranny single Quantum
@@ -2266,8 +2273,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'buff', to: 'self', buff: { id: 'arbiter_glower', name: 'Hemotort Glower', mods: [{ stat: 'spdPct', value: 0.50 }], turns: 3 } },
       ] },
       { id: 'arbiter_culprit', name: 'Name the Culprit', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
+      { id: 'arbiter_execution', name: 'Execution in Place', targetRule: 'self', effects: [{ op: 'summon', names: ['Ichor Memosprite: Pheasant'], count: 4 }] },
     ],
-    ai: new PatternAI(['arbiter_culprit', 'arbiter_glower', 'arbiter_teethgrind', 'arbiter_saw', 'arbiter_clamps']),
+    ai: new PatternAI(['arbiter_culprit', 'arbiter_glower', 'arbiter_teethgrind', 'arbiter_saw', 'arbiter_clamps', 'arbiter_execution']),
     passive: { onSpawn(sim, self) { sim.addBuff(self, { id: 'arbiter_enhanced_defense', name: 'Enhance Defense', mods: [{ stat: 'defPct', value: 1.5 }], turns: Infinity, sourceId: self.id }) } },
   },
   // Argenti (Boss, Physical): Piety single 400%; Imbue Devotion blast 360%/180%; So Cometh Beauty's
@@ -2698,8 +2706,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'caco_variation', name: 'Variation', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'caco_afflitto', name: 'Afflitto', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Imaginary' }, { op: 'delay', pct: 0.05 }] },
       { id: 'caco_phonation', name: 'Phonation Unbound', targetRule: 'self', effects: [{ op: 'shield', frac: 0.09 }, { op: 'buff', to: 'self', buff: { id: 'caco_one_with_light', name: 'One With the Light', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
+      { id: 'caco_awakening', name: "Grand Dream's Awakening", targetRule: 'self', effects: [{ op: 'summon', names: ['Echo of Faded Dreams'], count: 4 }] },
     ],
-    ai: new PatternAI(['caco_variation', 'caco_maestoso', 'caco_grazioso', 'caco_vaneggiando', 'caco_afflitto', 'caco_phonation']),
+    ai: new PatternAI(['caco_variation', 'caco_maestoso', 'caco_grazioso', 'caco_vaneggiando', 'caco_afflitto', 'caco_phonation', 'caco_awakening']),
   },
   // Cirrus (Boss, Wind): Soulsplit makes it untargetable until its allies die; Rapid Gambit makes
   // every friendly unit act immediately (real Extra Actions); Hesitation is a stalled action
@@ -2803,8 +2812,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'cocoliaM_prelude', name: "The Creation's Prelude", targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'cocoliaM_reverb', name: 'Everwinter Reverberance', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Ice' }] },
       { id: 'cocoliaM_resolve', name: "Creator's Resolve", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'creator_resolve', name: "Creator's Resolve", mods: [{ stat: 'spdPct', value: 0.40 }, { stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
+      { id: 'cocoliaM_lance', name: 'Heartless Annihilator Call', targetRule: 'self', effects: [{ op: 'summon', names: ['Lance of the Eternal Freeze (1)'], count: 1 }, { op: 'summon', names: ['Lance of the Eternal Freeze (2)'], count: 1 }] },
     ],
-    ai: new PatternAI(['cocoliaM_resolve', 'cocoliaM_prelude', 'cocoliaM_harbinger', 'cocoliaM_genesis', 'cocoliaM_bone', 'cocoliaM_reverb']),
+    ai: new PatternAI(['cocoliaM_resolve', 'cocoliaM_prelude', 'cocoliaM_harbinger', 'cocoliaM_genesis', 'cocoliaM_bone', 'cocoliaM_reverb', 'cocoliaM_lance']),
   },
   // Daring Diceroller (Boss, Imaginary): Heavy Stakes single 350%; Distributed Investment bounce
   // 110%×5; Profit Cut AoE 250% + drains 10 Energy per target; Betting the Flop charges then locks on
@@ -2818,8 +2828,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'dicer_profit', name: 'Profit Cut', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'drainEnergyFlat', amount: 10 }] },
       { id: 'dicer_betting', name: 'Betting the Flop', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }, { op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'dicer_goallin', name: 'Go All In', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'dicer_call', name: 'Call', targetRule: 'self', effects: [{ op: 'summon', names: ['"All or Nothing"'], count: 4 }] },
     ],
-    ai: new PatternAI(['dicer_betting', 'dicer_goallin', 'dicer_heavy', 'dicer_invest', 'dicer_profit']),
+    ai: new PatternAI(['dicer_betting', 'dicer_goallin', 'dicer_heavy', 'dicer_invest', 'dicer_profit', 'dicer_call']),
   },
   // Decimator, Karma of Daythunder, Eye of Twilight (Boss, Lightning): Eye of Terror charges then
   // uses Unmaking Ashes: Godsfall (absent → authored AoE Lightning 300%); Extinguishment of the
@@ -2985,13 +2996,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // not modelled.
   'Flame Reaver of Doomsday Led Astray': {
     abilities: [
-      { id: 'reaverA_storm', name: "Demise's Storm", targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 1.0, elem: 'Physical' }] },
-      { id: 'reaverA_fading', name: 'Fading Fate', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }] },
+      { id: 'reaverA_storm', name: "Demise's Storm", targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 1.0, elem: 'Physical' }, { op: 'summon', names: ['Long-Shattered Vessel'], count: 2 }] },
+      { id: 'reaverA_fading', name: 'Fading Fate', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }, { op: 'summon', names: ['Long-Shattered Vessel'], count: 2 }] },
       { id: 'reaverA_dying', name: 'Dying Sobs', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
       { id: 'reaverA_silent', name: 'Silent Sorrow', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
       { id: 'reaverA_plummet', name: 'Plummeting Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
+      { id: 'reaverA_shackle', name: 'Shackle Shatter', targetRule: 'self', effects: [{ op: 'summon', names: ['Long-Shattered Vessel'], count: 4 }] },
     ],
-    ai: new PatternAI(['reaverA_dying', 'reaverA_silent', 'reaverA_storm', 'reaverA_fading', 'reaverA_plummet']),
+    ai: new PatternAI(['reaverA_dying', 'reaverA_silent', 'reaverA_storm', 'reaverA_fading', 'reaverA_plummet', 'reaverA_shackle']),
   },
   // Flame Reaver of the Deepest Dark (data/md): Demise's Storm blast 400%/200%; Fading Fate AoE
   // 300% (+Corrosion); Roads Mingled -> Underworld's Grief (absorbs Long-Shattered Vessel to heal
@@ -3315,8 +3327,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'asat_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
       { id: 'asat_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
       { id: 'asat_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }, { op: 'debuff', chance: 0.6, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
+      { id: 'asat_warmup', name: 'Warm-Up Act', targetRule: 'self', effects: [{ op: 'summon', names: ['Comediologist'], count: 1 }] },
     ],
-    ai: new PatternAI(['asat_meme', 'asat_ballgame', 'asat_triple', 'asat_farce', 'asat_gaze', 'asat_nihility']),
+    ai: new PatternAI(['asat_warmup', 'asat_meme', 'asat_ballgame', 'asat_triple', 'asat_farce', 'asat_gaze', 'asat_nihility']),
   },
   // Lord of Saṃvartasthāyi, Asat Pramad: "Decay" (Boss, Imaginary): the Decay face — Existential
   // Farce / Mocked Gaze / Meme Setup / Nihility's Joy / Triple Contempt / Board-Clearing Ball Game.
@@ -3329,8 +3342,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'decay_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }, { op: 'debuff', chance: 0.6, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
       { id: 'decay_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
       { id: 'decay_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
+      { id: 'decay_warmup', name: 'Warm-Up Act', targetRule: 'self', effects: [{ op: 'summon', names: ['Comediologist'], count: 1 }] },
     ],
-    ai: new PatternAI(['decay_meme', 'decay_ballgame', 'decay_triple', 'decay_farce', 'decay_gaze', 'decay_nihility']),
+    ai: new PatternAI(['decay_warmup', 'decay_meme', 'decay_ballgame', 'decay_triple', 'decay_farce', 'decay_gaze', 'decay_nihility']),
   },
   // Lord of Saṃvartasthāyi, Asat Pramad: "Existence" (Boss, Imaginary): the Existence face —
   // Existential Farce / Mocked Gaze / Meme Setup / Nihility's Joy / Triple Contempt. Dataset gives no
@@ -3342,8 +3356,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'exist_meme', name: 'Meme Setup', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'memed', name: "Meme'd", mods: [], turns: 3 } }] },
       { id: 'exist_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
       { id: 'exist_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
+      { id: 'exist_warmup', name: 'Warm-Up Act', targetRule: 'self', effects: [{ op: 'summon', names: ['Comediologist'], count: 1 }] },
     ],
-    ai: new PatternAI(['exist_meme', 'exist_triple', 'exist_farce', 'exist_gaze', 'exist_nihility']),
+    ai: new PatternAI(['exist_warmup', 'exist_meme', 'exist_triple', 'exist_farce', 'exist_gaze', 'exist_nihility']),
   },
   // Maddened Feixiao (Boss, Wind): Gunblade: Swordfang single 350%; Great Ax: Irontalon single 400%
   // + Weaken; Heaven's Binds enhances self (modelled as a +30% SPD state). Safeguard talent is
@@ -3442,8 +3457,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'prov_null', name: 'Null', targetRule: 'random', effects: [{ op: 'lockon' }] },
       { id: 'prov_snare', name: "Black Prana's Snare", targetRule: 'single', effects: [{ op: 'debuff', chance: 1.5, buff: { id: 'prana_siphon', name: 'Prana-Siphon', mods: [], turns: 2 } }] },
       { id: 'prov_nonliving', name: 'Non-Living', targetRule: 'single', effects: [{ op: 'drainEnergyFlat', amount: 5 }] },
+      { id: 'prov_twin', name: 'Twin Bond', targetRule: 'self', effects: [{ op: 'summon', names: ['Abundance Lotus', 'Destruction Lotus'], count: 2 }] },
     ],
-    ai: new PatternAI(['prov_writhe', 'prov_furor', 'prov_arbor', 'prov_acchata', 'prov_sweep', 'prov_null', 'prov_nonliving', 'prov_snare']),
+    ai: new PatternAI(['prov_writhe', 'prov_furor', 'prov_arbor', 'prov_acchata', 'prov_sweep', 'prov_null', 'prov_nonliving', 'prov_snare', 'prov_twin']),
     passive: safeguard(),
   },
   // Paramount Bliss Inverted: Illwish Archlotus (Boss, Lightning): Rift Pistil single 400%; Siphon
@@ -3534,8 +3550,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'phantylia_samsara', name: 'Samsara', targetRule: 'single', effects: [{ op: 'sp', delta: -1 }] },
       { id: 'phantylia_snare', name: "Black Prana's Snare", targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'prana_siphon', name: 'Prana-Siphon', mods: [], turns: 2 } }] },
       { id: 'phantylia_mend', name: 'Mend', targetRule: 'self', effects: [{ op: 'heal', frac: 0.50 }] },
+      { id: 'phantylia_bloom', name: 'Burgeoning Bloom', targetRule: 'self', effects: [{ op: 'summon', names: ['Abundance Lotus', 'Destruction Lotus'], count: 2 }] },
     ],
-    ai: new PatternAI(['phantylia_furor', 'phantylia_thunder', 'phantylia_sweep', 'phantylia_roots', 'phantylia_kalpa', 'phantylia_winds', 'phantylia_snare', 'phantylia_samsara', 'phantylia_mend']),
+    ai: new PatternAI(['phantylia_furor', 'phantylia_thunder', 'phantylia_sweep', 'phantylia_roots', 'phantylia_kalpa', 'phantylia_winds', 'phantylia_snare', 'phantylia_samsara', 'phantylia_mend', 'phantylia_bloom']),
   },
   // Pollux, Netherwing Husk, Ferry of Souls (Boss, Quantum): To Stay the Fallen single 300% converts
   // to Atrophy above 50% HP; To Bury the Slumbered AoE 800% converts to Atrophy above 50% HP; To
@@ -3586,8 +3603,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'knight_imbue', name: 'Imbue Devotion', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.5, adjMult: 2.5, elem: 'Physical' }] },
       { id: 'knight_beauty', name: "So Cometh Beauty's Knight", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.2, elem: 'Physical' }] },
       { id: 'knight_diadem', name: 'Diadem of the Stale', targetRule: 'self', effects: [{ op: 'shield', frac: 0.15 }] },
+      { id: 'knight_lance', name: "Lance's Summon", targetRule: 'self', effects: [{ op: 'summon', names: ['"Speartip"'], count: 4 }] },
+      { id: 'knight_shield', name: "Shield's Summon", targetRule: 'self', effects: [{ op: 'summon', names: ['"The Shield"'], count: 4 }] },
+      { id: 'knight_honored', name: 'Honored Multitudes', targetRule: 'self', effects: [{ op: 'summon', names: ['"The Honored"'], count: 4 }] },
     ],
-    ai: new PatternAI(['knight_beauty', 'knight_imbue', 'knight_piety', 'knight_diadem']),
+    ai: new PatternAI(['knight_beauty', 'knight_imbue', 'knight_piety', 'knight_diadem', 'knight_lance', 'knight_shield', 'knight_honored']),
   },
   // Sky-Shrouding Stardevourer Swarm (Boss, Quantum): Swarm King Cannon single 350%; Radiating
   // Venom single 300% + Entanglement; Pyrolysis Death Beam blast 450%/350%; Nesting Incubation
@@ -3597,7 +3617,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Sky-Shrouding Stardevourer Swarm': {
     abilities: [
       { id: 'swarmK_cannon', name: 'Swarm King Cannon', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Quantum' }] },
-      { id: 'swarmK_venom', name: 'Radiating Venom', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.0, mult: 0.6, delayPct: 0.50 }] },
+      { id: 'swarmK_venom', name: 'Radiating Venom', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.0, mult: 0.6, delayPct: 0.50 }, { op: 'summon', names: ['Gnaw Sting'], count: 1 }] },
       { id: 'swarmK_beam', name: 'Pyrolysis Death Beam', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.5, adjMult: 3.5, elem: 'Quantum' }] },
       { id: 'swarmK_nesting', name: 'Nesting Incubation', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Quantum' }] },
     ],
@@ -3642,7 +3662,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Starcrusher Swarm King: Skaracabaz': {
     abilities: [
       { id: 'skara_cannon', name: 'Swarm King Cannon', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Quantum' }] },
-      { id: 'skara_venom', name: 'Radiating Venom', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.2 }] },
+      { id: 'skara_venom', name: 'Radiating Venom', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.2 }, { op: 'summon', names: ['Gnaw Sting'], count: 1 }] },
       { id: 'skara_beam', name: 'Pyrolysis Death Beam', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.8, adjMult: 4.0, elem: 'Quantum' }] },
       { id: 'skara_horn', name: 'Horn Clash', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.0 }] },
       { id: 'skara_carapace', name: 'Carapace of Nurtured Disaster', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Quantum' }] },
@@ -3787,11 +3807,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'sublime_three', name: 'Three Thousand Leagues Ablaze', targetRule: 'random', effects: [{ op: 'bounce', mult: 2.0, hits: 6, elem: 'Fire' }] },
       { id: 'sublime_flame', name: 'Flame Beyond the Horizon', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Fire' }] },
       { id: 'sublime_exhalation', name: 'Exhalation of the Month of Everday', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Fire' }, { op: 'delay', pct: 0.30 }] },
-      { id: 'sublime_splendor', name: 'Splendor, Like Clouds Cresting the Sky', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Fire' }] },
+      { id: 'sublime_splendor', name: 'Splendor, Like Clouds Cresting the Sky', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Fire' }, { op: 'summon', names: ['Daythunder Raven'], count: 2 }] },
       { id: 'sublime_thunder', name: 'Thunder From the Distance', targetRule: 'random', effects: [{ op: 'bounce', mult: 2.0, hits: 6, elem: 'Lightning' }] },
       { id: 'sublime_surge', name: 'Surge Across the Leagues', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }] },
       { id: 'sublime_illumination', name: 'Illumination of the Month of Fortune', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }] },
-      { id: 'sublime_thunderclap', name: 'Thunderclap, Quake of Mount and Seas', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }] },
+      { id: 'sublime_thunderclap', name: 'Thunderclap, Quake of Mount and Seas', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }, { op: 'summon', names: ['Daythunder Raven'], count: 2 }] },
       { id: 'sublime_discharge', name: 'Discharge', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Lightning' }] },
     ],
     ai: new PatternAI(['sublime_three', 'sublime_flame', 'sublime_exhalation', 'sublime_splendor', 'sublime_thunder', 'sublime_surge', 'sublime_illumination', 'sublime_thunderclap', 'sublime_discharge']),

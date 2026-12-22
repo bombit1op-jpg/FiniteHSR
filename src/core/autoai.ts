@@ -172,6 +172,9 @@ export function autoDecide(sim: SimApi, u: Unit, ctx: KitRuntime, kit: KitDef): 
   const profile = profileOf(kit.id, kit)
   const forced = profile.decideRule?.(sim, u, ctx, base)
   if (forced) return autoTargetAction(sim, u, forced)
+  // Explicit per-unit skill priority is a kit-level knob: let the kit's own decide() own the
+  // action instead of the role heuristics above (e.g. Gallagher skill on priority > 0).
+  if (((ctx.skillPriority as number) ?? 0) !== 0) return autoTargetAction(sim, u, base)
 
   // Memosprite-summoning Skills are used as soon as they are available.
   if (profile.summonSkill === true && !hasOwnSummon(sim, u) && sim.sp() >= 1) {

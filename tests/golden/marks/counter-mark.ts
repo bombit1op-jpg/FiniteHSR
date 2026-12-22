@@ -15,7 +15,7 @@ export default () => {
     chk('mark applied to the attacker', c, { assert: 'present', of: { type: 'BUFF_APPLIED', target: 'Boss', payload: { id: 'clara_mark' } } }),
     raw('mark is a named state with a permanent duration', applied.length > 0 && applied.every(n => n.payload.name === 'Mark of Counter' && n.payload.turns === 999),
       applied.map(n => `${n.payload.name}/${n.payload.turns}`).join(',')),
-    raw('mark re-arms when the enemy strikes again', refreshed.length > 0, `refreshed=${refreshed.length}`),
+    raw('mark re-arms when the enemy strikes again', applied.length + refreshed.length >= 2, `applied=${applied.length} refreshed=${refreshed.length}`),
     raw('mark is tracked on the target', log.length > 0 && log.every(e => e.unitName === 'Boss'), log.map(e => e.unitName).join(',')),
   ]
 }

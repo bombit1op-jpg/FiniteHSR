@@ -15,12 +15,14 @@ export default () => {
     cycles: 5,
   })
   const caster = c.sim.roster.find(u => u.kitId === 'castorice')!
-  const dmgOnCaster = all(c, 'DAMAGE_DEALT').filter(n => n.target === 'Castorice')
+  // Enemy attacks legitimately produce DAMAGE_DEALT on Castorice; only self-sourced damage would
+  // mean the self-drain travelled through the damage pipeline.
+  const dmgOnCaster = all(c, 'DAMAGE_DEALT').filter(n => n.target === 'Castorice' && n.source === 'Castorice')
   const heals = all(c, 'HEAL_APPLIED').filter(n => n.target === 'Castorice')
   const bounded = c.sim.roster.every(u => u.hp >= 0 && u.hp <= u.maxHp)
   return [
     raw('self-drain is HP loss, not a damage event', caster.hp < caster.maxHp && dmgOnCaster.length === 0,
-      `hp=${Math.round(caster.hp)}/${caster.maxHp} dmgOnCaster=${dmgOnCaster.length}`),
+      `hp=${Math.round(caster.hp)}/${caster.maxHp} selfDmgOnCaster=${dmgOnCaster.length}`),
     chk('heal event reaches the caster', c, { assert: 'present', of: { type: 'HEAL_APPLIED', target: 'Castorice' } }),
     raw('heal carries a positive amount', heals.length > 0 && heals.every(n => num(n.payload.amount) > 0),
       heals.map(n => String(n.payload.amount)).join(',')),

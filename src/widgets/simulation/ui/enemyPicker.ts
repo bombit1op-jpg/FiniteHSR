@@ -19,6 +19,57 @@ import { iconNode } from '@/entities/icon'
 import { DEFINITIONS as ENEMY_DEFINITIONS, enemyBehavior, ELEMS, getEnemyStatRow } from '@/core/enemy'
 import { enemyIconUrl, elemIconUrl } from '@/entities/icon'
 import { openOverlay, RANK_LABELS } from '@/features/party-editor'
+import { endgameStage, endgameSections, endgameVersions, ENDGAME_MODES } from '@/core/endgame'
+
+const ENDGAME_MODE_LABELS: Record<string, string> = {
+  MoC: 'Memory of Chaos',
+  PF: 'Pure Fiction',
+  AS: 'Apocalyptic Shadow',
+  AA: 'Anomaly Arbitration',
+}
+const ENDGAME_MODE_SHORT: Record<string, string> = { MoC: 'MoC', PF: 'PF', AS: 'AS', AA: 'AA' }
+
+let endgameEnemyModes: Map<string, Set<string>> | undefined
+/** enemy name (base or variant title) → endgame modes where it appears */
+function getEndgameEnemyModes(): Map<string, Set<string>> {
+  if (endgameEnemyModes) return endgameEnemyModes
+  const map = new Map<string, Set<string>>()
+  const add = (name: string, mode: string) => {
+    if (!name) return
+    let set = map.get(name)
+    if (!set) { set = new Set(); map.set(name, set) }
+    set.add(mode)
+  }
+  for (const mode of ENDGAME_MODES) {
+    for (const version of endgameVersions(mode)) {
+      for (const sec of endgameSections(mode, version)) {
+        const stage: any = endgameStage(mode, version, sec.id)
+        if (!stage) continue
+        const rooms = stage.rooms ?? []
+        for (const room of rooms) {
+          const waves = room.waves ?? [room.enemies]
+          for (const wave of waves) {
+            for (const e of (wave ?? [])) {
+              add(e.name, mode)
+              const base = String(e.name).replace(/ \([^)]*\)$/, '')
+              add(base, mode)
+            }
+          }
+        }
+      }
+    }
+  }
+  endgameEnemyModes = map
+  return map
+}
+
+function modeBadge(mode: string, preview = false): HTMLElement {
+  const b = el('span', 'enemyModeBadge') as HTMLElement
+  b.textContent = preview ? ENDGAME_MODE_LABELS[mode] ?? mode : ENDGAME_MODE_SHORT[mode] ?? mode
+  b.title = ENDGAME_MODE_LABELS[mode] ?? mode
+  b.style.cssText = 'display:inline-block;font-size:10px;line-height:14px;padding:0 5px;border-radius:999px;border:1px solid #60a5fa;color:#bfdbfe;background:rgba(37,99,235,.18);margin-left:4px'
+  return b
+}
 
 interface EnemyPickerOptions {
   current?: string
@@ -97,6 +148,21 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
     aiRow.append(b)
   }
 
+  // Source filter: default only enemies appearing in endgame modes
+  const sourceRow = el('div', 'pickerBtnRow')
+  const sourceBtns = new Map<string, HTMLButtonElement>()
+  for (const [val, label] of Object.entries({ endgame: 'Эндгейм', all: 'Все враги' })) {
+    const b = el('button', 'pickerToggle pickerBtn' + (val === 'endgame' ? ' active' : '')) as HTMLButtonElement
+    b.type = 'button'
+    b.textContent = label
+    sourceBtns.set(val, b)
+    sourceRow.append(b)
+  }
+  const sourceLabel = el('span', 'enemyPickerSourceLabel') as HTMLSpanElement
+  sourceLabel.textContent = 'Источник:'
+  sourceLabel.style.cssText = 'align-self:center;opacity:.7;margin-right:4px'
+  sourceRow.prepend(sourceLabel)
+
   // Main content area with grid + preview panel
   const contentRow = el('div', 'enemyPickerContent')
   const grid = el('div', 'enemyPickerGrid')
@@ -105,12 +171,13 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
   previewHint.textContent = 'Наведите на врага, чтобы увидеть характеристики'
   previewPanel.append(previewHint)
   contentRow.append(grid, previewPanel)
-  ov.body.append(search, rankRow, factionRow, elemRow, aiRow, contentRow)
+  ov.body.append(search, rankRow, factionRow, elemRow, aiRow, sourceRow, contentRow)
 
   let curRank = 'all'
   let curFaction = 'all'
   let curElement = 'all'
   let curAI = 'all'
+  let curSource: 'endgame' | 'all' = 'endgame'
   let selectedVariant: any = null
   let selectedDefinition: any = null
   // Suppress unused - written in click handlers
@@ -121,6 +188,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
   for (const [k, b] of factionBtns) b.onclick = () => { curFaction = k; for (const [kk, bb] of factionBtns) bb.classList.toggle('active', kk === k); paint() }
   for (const [k, b] of elemBtns) b.onclick = () => { curElement = k; for (const [kk, bb] of elemBtns) bb.classList.toggle('active', kk === k); paint() }
   for (const [k, b] of aiBtns) b.onclick = () => { curAI = k; for (const [kk, bb] of aiBtns) bb.classList.toggle('active', kk === k); paint() }
+  for (const [k, b] of sourceBtns) b.onclick = () => { curSource = k as 'endgame' | 'all'; for (const [kk, bb] of sourceBtns) bb.classList.toggle('active', kk === k); paint() }
 
   const paint = () => {
     grid.innerHTML = ''
@@ -136,6 +204,10 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
 
     for (const { variant, definition } of variants) {
       if (/\((Bug|Complete)\)/.test(variant.title) || /\((Bug|Complete)\)/.test(String(variant.variantId))) continue
+      const modesMap = getEndgameEnemyModes()
+      const modesSet = modesMap.get(variant.title) ?? modesMap.get(definition.baseName)
+      const modes = modesSet ? [...modesSet] : []
+      if (curSource === 'endgame' && !modes.length) continue
       if (q && !variant.title.toLowerCase().includes(q)) continue
       if (curRank !== 'all' && variant.rank !== curRank) continue
       if (curFaction !== 'all' && !definition.faction.includes(curFaction)) continue
@@ -150,7 +222,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       btn.type = 'button'
       btn.dataset.variantId = variant.variantId
       if (variant.variantId === opts.current) btn.classList.add('current')
-      btn.title = `${variant.title} (${definition.baseName})`
+      btn.title = `${variant.title} (${definition.baseName})${modes.length ? ' · ' + modes.map(m => ENDGAME_MODE_LABELS[m] ?? m).join(', ') : ''}`
 
       const iconUrl = enemyIconUrl(variant.title)
       const art = iconNode(iconUrl, variant.title, {
@@ -171,6 +243,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       const rankBadge = el('span', `enemyRankBadge rank-${variant.rank}`)
       rankBadge.textContent = RANK_LABELS[variant.rank]
       meta.append(rankBadge)
+      for (const m of modes) meta.append(modeBadge(m))
       info.append(name, meta)
 
       const preview = el('div', 'enemyPickPreview')
@@ -179,6 +252,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       const factionText = el('span', 'enemyFactionText')
       factionText.textContent = definition.faction.join(', ')
       preview.append(rankText, factionText)
+      for (const m of modes) preview.append(modeBadge(m, true))
 
       btn.append(art, info, preview)
 
@@ -229,6 +303,8 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
     const factionText = el('span', 'enemyFactionText')
     factionText.textContent = definition.faction.join(', ')
     meta.append(rankBadge, factionText)
+    const previewModes = getEndgameEnemyModes().get(variant.title) ?? getEndgameEnemyModes().get(definition.baseName)
+    for (const m of previewModes ?? []) meta.append(modeBadge(m, true))
     nameWrap.append(meta)
     header.append(nameWrap)
     previewPanel.append(header)

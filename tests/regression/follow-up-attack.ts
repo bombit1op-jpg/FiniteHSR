@@ -80,7 +80,7 @@ export default function (): Case[] {
     { kitId: 'kafka', stats },
   ])
   const fanFoe = foesOf(fan)[0]!
-  fanFoe.hp = Math.floor(fanFoe.maxHp * 0.4)
+  fanFoe.hp = Math.floor(fanFoe.maxHp * 0.5) + 1
   const herta = unitOf(fan, 'herta')
   const kafka = unitOf(fan, 'kafka')
   const fanAt = fan.logger.events.length

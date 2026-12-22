@@ -193,6 +193,8 @@ export default async () => {
     input.onchange?.call(input, new Event('change'))
   }
   deltaHost.querySelector<HTMLButtonElement>('.encounterPickBtn')!.click()
+  // Ice Edge (1) is a summon, not in any endgame roster: switch the source filter to all enemies.
+  ;[...doc.querySelectorAll<HTMLButtonElement>('.enemyPickerOverlay button')].find(b => b.textContent === 'Все враги')?.click()
   const deltaPickerSearch = doc.querySelector<HTMLInputElement>('.pickerSearch')!
   deltaPickerSearch.value = 'Ice Edge (1)'
   deltaPickerSearch.oninput?.call(deltaPickerSearch, new Event('input') as never)

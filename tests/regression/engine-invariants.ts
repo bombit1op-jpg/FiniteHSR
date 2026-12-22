@@ -126,7 +126,7 @@ function addRidersCarryNoSeq(): Case[] {
   ]
 }
 
-/** charTurn convention: the Ultimate REPLACES the turn action, energy gained mid-action buys nothing */
+/** Ultimate contract: an Ultimate is an off-turn action; at most one normal ability per turn slot */
 function ultReplacesAction(): Case[] {
   const sim = prepareBattle({
     team: [{ kitId: 'seele', name: 'Seele' }],
@@ -134,24 +134,22 @@ function ultReplacesAction(): Case[] {
     cycles: 1, seed: 11, log: { debug: 7 },
   })
   sim.start()
-  // one ability per actor per battle turn; grantExtraTurn is an explicit extra ACTION, so it is
-  // counted separately from the turn itself
-  const perTurn = new Map<string, Set<number>>()
+  // one normal ability per actor per battle turn; ults are separate off-turn actions (max one each)
+  const perTurn = new Map<string, { normal: number; ult: number }>()
   for (const e of sim.logger.events) {
     if (e.type !== 'ABILITY_USED' || e.source !== 'Seele') continue
-    const set = perTurn.get(String(e.turn)) ?? new Set<number>()
-    set.add(Number(e.payload.action === 'ultimate' ? 0 : 1))
-    perTurn.set(String(e.turn), set)
+    const k = String(e.turn)
+    const cur = perTurn.get(k) ?? { normal: 0, ult: 0 }
+    if (e.payload.action === 'ultimate') cur.ult++
+    else cur.normal++
+    perTurn.set(k, cur)
   }
-  const ultTurns = new Set<number>()
-  for (const e of sim.logger.events)
-    if (e.type === 'ABILITY_USED' && e.source === 'Seele' && e.payload.action === 'ultimate') ultTurns.add(Number(e.turn))
-  const mixed = [...perTurn.entries()].filter(([turn, s]) => ultTurns.has(Number(turn)) && s.size > 1)
+  const mixed = [...perTurn.entries()].filter(([, v]) => v.normal > 1 || v.ult > 1)
 
   return [
     t.truthy('battle produced Seele abilities', sim.logger.events.some(e => e.type === 'ABILITY_USED' && e.source === 'Seele')),
-    t.ok('no turn has both an Ultimate and a Basic/Skill', mixed.length === 0,
-      mixed.map(([turn, s]) => `turn ${turn}: ${[...s].join('+')}`).join(', ')),
+    t.ok('no turn has more than one Ultimate or more than one Basic/Skill', mixed.length === 0,
+      mixed.map(([turn, v]) => `turn ${turn}: ${v.normal}+${v.ult}`).join(', ')),
   ]
 }
 

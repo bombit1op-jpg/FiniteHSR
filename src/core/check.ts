@@ -531,9 +531,16 @@ export async function runChecks(): Promise<{ text: string; failed: number }> {
     const manual = await runBattleManual(mkSetup(), io)
     eq('eagle advances on out-of-turn ult (manual)',
       manual.logLines.some(l => l.includes('Eagle of Twilight Line advances')) ? 1 : 0, 1)
-    const auto = runBattle(mkSetup())
-    eq('no eagle advance on in-turn ult (auto)',
-      auto.logLines.filter(l => l.includes('Eagle of Twilight Line advances')).length, 0)
+    // In-turn Ultimate (auto path via charTurn with energy already full) must not advance.
+    const sim = new Simulator({ cycles: 1, seed: 3 })
+    for (const k of KITS) sim.kits.set(k.id, k)
+    sim.addEnemy({ name: 'Dummy', hp: 999_999, spd: 60, level: 95, toughness: 0, weaknesses: ['Wind'], atk: 800 })
+    const u = sim.addChar('seele', 'Seele', { atk: 2000 })
+    sim.attachGear(u, { relicSets: ['eagle', 'eagle'] })
+    u.energy = u.maxEnergy
+    ;(sim as any).charTurn(u)
+    eq('no eagle advance on in-turn ult',
+      sim.logLines.filter(l => l.includes('Eagle of Twilight Line advances')).length, 0)
   }
 
   // Manual mode: Bronya skill defers the ally's immediate turn to the next timeline slot
@@ -557,10 +564,10 @@ export async function runChecks(): Promise<{ text: string; failed: number }> {
       sim.logLines.some(l => l.includes('Seele') && l.includes('will act immediately')) ? 1 : 0, 1)
   }
 
-  // charTurn one-action convention (canon 30-09-2026): a turn is ONE action. The Ultimate
-  // REPLACES the Basic/Skill; energy filled mid-action does not buy a second action (the Ult
-  // fires at the start of the NEXT turn); a granted Extra Turn still acts normally at full
-  // energy. Regression gate for the global 93-kit rebase.
+  // charTurn Ultimate contract: an Ultimate is an off-turn action that resolves when ready and
+  // does NOT replace the unit's Basic/Skill; energy filled mid-action does not buy a second
+  // action (the Ult fires at the start of the NEXT turn); a granted Extra Turn still acts
+  // normally at full energy.
   {
     const mkTurn = () => {
       const sim = new Simulator({ cycles: 1, seed: 3 })
@@ -580,8 +587,8 @@ export async function runChecks(): Promise<{ text: string; failed: number }> {
       const u = sim.addChar('seele', 'Seele', { atk: 2000 })
       u.energy = u.maxEnergy
       const t = turn(sim, u)
-      eq('one-action: full energy → exactly one header', t.headers.length, 1)
-      eq('one-action: full energy → that header is ULT (Basic/Skill replaced)', t.isUlt ? 1 : 0, 1)
+      eq('ult contract: full energy → ULT header plus normal ability', t.headers.length, 2)
+      eq('ult contract: first header is ULT', /\[ULT\]/.test(t.headers[0] ?? '') ? 1 : 0, 1)
     }
     {
       const sim = mkTurn()

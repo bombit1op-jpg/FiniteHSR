@@ -1,4 +1,4 @@
-import { run, raw, name, all } from '../../_helpers/battle'
+import { run, raw, name, all, mob } from '../../_helpers/battle'
 import { buffSum } from '../../../src/core/combat/StatResolver'
 
 /**
@@ -7,8 +7,9 @@ import { buffSum } from '../../../src/core/combat/StatResolver'
  * deliberately not asserted — the RNG stream reorders, so the delta is not sign-stable.)
  */
 export default () => {
+  // Durable dummy: SPD/ATK ablations must compare a fixed clock window, not an early kill.
   const carry = (over: Record<string, number>) =>
-    run({ team: [{ kitId: 'hook', stats: { atk: 4000, hp: 8000, def: 600, spd: 100, ...over } }] })
+    run({ team: [{ kitId: 'hook', stats: { atk: 4000, hp: 8000, def: 600, spd: 100, ...over } }], enemy: mob({ hp: 99_000_000, atk: 0 }) })
   const dmg = (c: ReturnType<typeof run>): number =>
     all(c, 'DAMAGE_DEALT').reduce((s, n) => s + (typeof n.payload.amount === 'number' ? n.payload.amount : 0), 0)
   const acts = (c: ReturnType<typeof run>): number => {

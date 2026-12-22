@@ -56,9 +56,10 @@ export default (): Case[] => {
     cu.energy = cu.maxEnergy
     ck.perform(cc.sim, cu, { kind: 'ult' }, cc.sim.rt(cu))
     cases.push(t.eq('E6 ult arms 3 charges', windowCharges(cc.sim.rt(cu), 'clara_counter'), 3))
-    for (let i = 0; i < 3; i++) ck.onAllyHit!(cc.sim, ce, cu, 100, cc.sim.rt(cu))
+    for (let i = 0; i < 3; i++) { cc.sim.newAttack(); ck.onAllyHit!(cc.sim, ce, cu, 100, cc.sim.rt(cu)) }
     cases.push(t.eq('3 enhanced counters drain the window', windowArmed(cc.sim.rt(cu), 'clara_counter'), false))
     cases.push(t.eq('drained window reads 0', windowCharges(cc.sim.rt(cu), 'clara_counter'), 0))
+    cc.sim.newAttack()
     ck.onAllyHit!(cc.sim, ce, cu, 100, cc.sim.rt(cu))
     cases.push(t.eq('a 4th hit spends nothing', windowCharges(cc.sim.rt(cu), 'clara_counter'), 0))
   }

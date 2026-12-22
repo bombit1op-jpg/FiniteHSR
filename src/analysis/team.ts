@@ -58,8 +58,9 @@ export function marginalValue(member: string, core: string[], opts: TeamValueOpt
 
 /** §70.3 replacement value: R(j→i|T,E) = Score((T−j)+i) − Score(T) — the "who fills the 4th slot?" number. */
 export function replacementValue(incoming: string, outgoing: string, team: string[], opts: TeamValueOptions = {}): number {
-  const rest = team.filter(k => k !== outgoing)
-  return scoreKits([...rest, incoming], opts) - scoreKits(team, opts)
+  // Keep the outgoing member's slot: team order feeds slot-sensitive kits/gear.
+  const replaced = team.map(k => (k === outgoing ? incoming : k))
+  return scoreKits(replaced, opts) - scoreKits(team, opts)
 }
 
 /** §69.3 / §70 higher-order interaction: I(A,B|R) = Score(R+A+B) − Score(R+A) − Score(R+B) + Score(R). */

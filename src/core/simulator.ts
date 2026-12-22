@@ -84,6 +84,7 @@ export class Simulator implements SimApi {
   private deferredAfterAttack: Array<{
     attacker: Unit; target: Unit; dmgType: DmgType; dmg?: number; atkToughRed?: number
     abilityType?: AbilityType; memoSkill?: boolean; appliedDmg?: number
+    elationSkillAttack?: boolean; preHitHp?: number
   }> = []
   /** current attack sequence number (for once-per-attack gates) */
   attackNo(): number { return this.state.attackSeq }
@@ -1077,12 +1078,12 @@ immediateTurn(t: Unit): void {
     }
   }
   fireGear(kind: 'onAfterSkill' | 'onAfterUlt' | 'onKill', u: Unit, extra?: Unit, outOfTurn = false): void { this.events.fireGear(kind, u, extra, outOfTurn) }
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean): void {
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number): void {
     if (this.afterAttackDefer > 0) {
-      this.deferredAfterAttack.push({ attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg })
+      this.deferredAfterAttack.push({ attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack, preHitHp })
       return
     }
-    this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack)
+    this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack, preHitHp)
   }
   beginAfterAttackDefer(): void { this.afterAttackDefer++ }
   endAfterAttackDefer(): void {
@@ -1090,7 +1091,7 @@ immediateTurn(t: Unit): void {
     if (this.afterAttackDefer > 0) return
     const q = this.deferredAfterAttack
     this.deferredAfterAttack = []
-    for (const a of q) this.events.fireAfterAttack(a.attacker, a.target, a.dmgType, a.dmg, a.atkToughRed, a.abilityType, a.memoSkill, a.appliedDmg)
+    for (const a of q) this.events.fireAfterAttack(a.attacker, a.target, a.dmgType, a.dmg, a.atkToughRed, a.abilityType, a.memoSkill, a.appliedDmg, a.elationSkillAttack, a.preHitHp)
   }
   fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void { this.events.fireAdditionalDamage(attacker, target, dmg, appliedDmg) }
   fireElationSkill(u: Unit, identity?: string): void { this.events.fireElationSkill(u, identity) }

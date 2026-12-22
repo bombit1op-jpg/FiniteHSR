@@ -22,10 +22,6 @@ const spends = (ev: Ev[], source?: string): number[] => ev
   .filter(e => e.payload?.action === 'spend' && (!source || e.source === source))
   .map(amount)
 const sum = (xs: number[]): number => xs.reduce((a, b) => a + b, 0)
-const beforeFirstSpend = (ev: Ev[]): Ev[] => {
-  const i = ev.findIndex(e => e.payload?.action === 'spend')
-  return i < 0 ? ev : ev.slice(0, i)
-}
 const withKits = (sim: Simulator): Simulator => {
   for (const k of KITS) sim.kits.set(k.id, k)
   return sim
@@ -36,8 +32,15 @@ export default function (): Case[] {
   const spx1 = run({ team: [{ kitId: 'sparxie', eidolon: 1, energyStartFrac: 1, stats: { spd: 100 } }], enemy: mob({ hp: 400_000 }), cycles: 2 })
   const spx4 = run({ team: [{ kitId: 'sparxie', eidolon: 4, energyStartFrac: 1, stats: { spd: 100 } }], enemy: mob({ hp: 400_000 }), cycles: 1 })
   const spxName = spx0.sim.roster.find(u => u.kitId === 'sparxie')?.name ?? 'Sparxie'
-  const spxGains0 = gains(beforeFirstSpend(pEv(spx0.sim)), spxName)
-  const spxGains4 = gains(beforeFirstSpend(pEv(spx4.sim)), spxName)
+  // Ult gains are the Punchline generated before the first Engagement Farming trigger (the skill
+  // chains up to 20 farmings in one action, which is pinned separately).
+  const ultGains = (r: ReturnType<typeof run>): number[] => {
+    const evs = evOf(r.sim)
+    const cut = evs.findIndex(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Engagement Farming')
+    return gains(pEv(r.sim).filter(e => cut < 0 || evs.indexOf(e) < cut), spxName)
+  }
+  const spxGains0 = ultGains(spx0)
+  const spxGains4 = ultGains(spx4)
   const spx1Events = pEv(spx1.sim)
   const firstSpend = spx1Events.findIndex(e => e.payload?.action === 'spend')
   const e1Gain = firstSpend >= 0 ? gains(spx1Events.slice(firstSpend + 1), spxName) : []

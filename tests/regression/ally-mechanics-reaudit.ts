@@ -385,6 +385,8 @@ export default (): Case[] => {
       // resolves the Enhanced Skill ("Hear Me Out"), so capture the whole ult phase.
       const mark = sim.logger.events.length
       kit.perform(sim, u, { kind: 'ult' }, sim.rt(u))
+      // Timeline resolves the immediate extra turn as a turn; drive it directly here.
+      kit.perform(sim, u, { kind: 'skill' }, sim.rt(u))
       const dmg = (sim.logger.events as Ev[]).slice(mark).filter(e => e.type === 'DAMAGE_DEALT' && typeof (e.payload as { mult?: number } | undefined)?.mult === 'number')
       const multOf = (label: string) => (dmg.find(e => e.payload?.label === label)?.payload as { mult: number } | undefined)?.mult
       cases.push(t.eq('C63.STAT.001 three Hear Me Out blasts stay at skill_en', [multOf('Hear Me Out (1/3)'), multOf('Hear Me Out (2/3)'), multOf('Hear Me Out (3/3)')], [0.8, 0.8, 0.8]))
@@ -494,6 +496,8 @@ export default (): Case[] => {
     seed(elite, 3)
     u.energy = u.maxEnergy
     kit.perform(sim, u, { kind: 'ult' }, sim.rt(u))
+    // Ult advances to an immediate extra turn that resolves the Enhanced Skill.
+    kit.perform(sim, u, { kind: 'skill' }, sim.rt(u))
     cases.push(t.eq('C63.ULT.001 Ult moves the highest Interpretation stack count to the Elite', hasBuff(elite, 'th_interpretation')?.stacks, 10))
     cases.push(t.ok('C63.ULT.002 non-Elite primary was reset by the extra-turn Enhanced Skill', (hasBuff(primary, 'th_interpretation')?.stacks ?? 0) <= 1, `${hasBuff(primary, 'th_interpretation')?.stacks}`))
   }

@@ -201,7 +201,7 @@ export default (): Case[] => {
     gearMushy.sim.expireBuffs(mushyEnemy)
     gearMushy.sim.expireBuffs(mushyEnemy)
   }
-  const mushyExpiry = gearMushy.events.find(e => e.type === 'DEBUFF_EXPIRED' && payload(e).id === 'shroomy_vuln')
+  const mushyExpiry = gearMushy.sim.logger.events.find(e => e.type === 'DEBUFF_EXPIRED' && payload(e).id === 'shroomy_vuln')
   const gearDiviner = probe([{ kitId: 'sparxie', traces: false, gear: { relicSets: ['diviner', 'diviner'] } }])
   const divinerApplied = allBuffEvents(gearDiviner, 'diviner_e').filter(e => e.type.endsWith('_APPLIED'))
   const logMixed = mixed.snapshots.find(s => {

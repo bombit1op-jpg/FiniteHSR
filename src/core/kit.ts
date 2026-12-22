@@ -373,7 +373,7 @@ export interface SimApi {
   activeTechniques(): readonly string[]
 
   /** Fire onAfterAttack hooks across all kits; atkToughRed = attack's toughness damage incl. Broken targets */
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number): void
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number): void
   /** defer all after-attack reactions until `endAfterAttackDefer` (Ashveil Ultimate resolves
    *  its mandatory FUA before teammate on-after-attack procs). */
   beginAfterAttackDefer(): void
@@ -715,7 +715,7 @@ export interface KitDef {
    *  attributed to `provider` (Nova) and is typed as a Skill. */
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
-  onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number, elationSkillAttack?: boolean): void
+  onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number): void
   /** After `actor` finishes using an ability (Basic / Skill / Ultimate / Enhance / Assist).
    *  Fires for EVERY living ally char kit with that kit's runtime in `ctx`; `actor` is the user.
    *  One engine choke point for "after X uses an ability" — kits must not duplicate it per branch. */

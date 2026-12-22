@@ -110,8 +110,10 @@ export default function () {
   const rsVibes = [...eventsOf(rs, 'BUFF_APPLIED'), ...eventsOf(rs, 'BUFF_REFRESHED')]
     .filter(e => e.payload.id === 'rsu_dev')
     .map(e => (modOfEvent(e, 'atkFlat') / rsu.maxHp - 0.16) / 0.004)
+  // atkFlat is rounded to an integer, so the back-solved Vibes value carries up to 0.5/(maxHp·0.004).
+  const vibesTol = 0.5 / (rsu.maxHp * 0.004) + 1e-6
   const rsOk = Number(rs.sim.rt(rsu).vibes ?? 0) > 0 && rsVibes.length > 0 &&
-    rsVibes.every(v => v >= 1 && Math.abs(v - Math.round(v)) < 0.05)
+    rsVibes.every(v => v >= 1 && Math.abs(v - Math.round(v)) <= vibesTol)
   cases.push(check('P1.05.STAT.008', rsOk,
     `vibesFromBuff=${rsVibes.map(v => v.toFixed(3)).join(',')}, maxHp=${rsu.maxHp}, hp=${rsu.hp}`))
 

@@ -129,12 +129,14 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     const frac = o.split
     if (frac && frac.length > 1) return this.hitSplit(attacker, target, o, frac, scope, ability)
     const ctx: AttackContext = { attacker, target, o, frac: 1, first: true, last: true, multi: false, scope, ability, hitIndex: 1 }
+    const preHp = target.hp
     const part = this.hitDigit(ctx)
-    this.hitPost(ctx, part.dmg, part.crit, part.nonOverflow)
+    this.hitPost(ctx, part.dmg, part.crit, part.nonOverflow, preHp)
     return part.dmg
   }
 
   hitSplit(attacker: Unit, target: Unit, o: HitOpts, frac: number[], scope: AttackScope, ability: AbilityType): number {
+    const preHp = target.hp
     let dmg = 0
     let crit = false
     let nonOverflow = 0
@@ -145,7 +147,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       crit = crit || part.crit
       nonOverflow += part.nonOverflow
     }
-    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability, hitIndex: 1 }, dmg, crit, nonOverflow)
+    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability, hitIndex: 1 }, dmg, crit, nonOverflow, preHp)
     return dmg
   }
 
@@ -280,7 +282,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
   }
 
   /** once-per-attack effects run once after the (possibly multi-digit) hit resolves. */
-  private hitPost(ctx: AttackContext, dmg: number, crit: boolean, appliedDmg?: number): void {
+  private hitPost(ctx: AttackContext, dmg: number, crit: boolean, appliedDmg?: number, preHitHp?: number): void {
     const { attacker, target, o, multi } = ctx
     if (target.side === 'enemy') consumeEnemyBarrier(this.s, target)
     const ent = target.dots.find(d => d.kind === 'Entanglement')
@@ -314,7 +316,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     if (target.hp <= 0 || target.hpCount === 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
       if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg, appliedDmg)
-      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg, o.elationSkillAttack)
+      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg, o.elationSkillAttack, preHitHp)
     }
     // §61 — enemy Counter state: a SINGLE-target ally-character attack on a countering enemy
     // makes it act immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect").
