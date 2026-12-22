@@ -27,11 +27,11 @@ export default () => {
 
   const cases = [
     // ---- catalog shape ----------------------------------------------------------
-    t.eq('252 definitions (distinct baseName)', defs.length, 252),
-    t.eq('381 raw variant rows folded', variants.length, 381),
-    t.eq('variants per definition', JSON.stringify(dist(defs.map(d => d.variants.length))), JSON.stringify({ '1': 154, '2': 70, '3': 25, '4': 3 })),
-    t.eq('rank split by variant row', JSON.stringify(dist(variants.map(x => x.v.rank))), JSON.stringify({ boss: 94, elite: 98, mob: 189 })),
-    t.eq('rank split by definition', JSON.stringify(dist(defs.map(d => d.defaultRank))), JSON.stringify({ boss: 63, elite: 55, mob: 134 })),
+    t.eq('253 definitions (distinct baseName)', defs.length, 253),
+    t.eq('382 raw variant rows folded', variants.length, 382),
+    t.eq('variants per definition', JSON.stringify(dist(defs.map(d => d.variants.length))), JSON.stringify({ '1': 155, '2': 70, '3': 25, '4': 3 })),
+    t.eq('rank split by variant row', JSON.stringify(dist(variants.map(x => x.v.rank))), JSON.stringify({ boss: 94, elite: 99, mob: 189 })),
+    t.eq('rank split by definition', JSON.stringify(dist(defs.map(d => d.defaultRank))), JSON.stringify({ boss: 63, elite: 56, mob: 134 })),
 
     // ---- identity integrity -----------------------------------------------------
     t.eq('every variant.rank is a valid rank', variants.filter(x => !RANKS.includes(x.v.rank)).length, 0),
@@ -39,7 +39,7 @@ export default () => {
     t.eq('variant.baseName always equals its definition baseName', variants.filter(x => x.v.baseName !== x.d.baseName).length, 0),
     (() => { const ids = variants.map(x => x.v.variantId); return t.eq('variantId unique across catalog', new Set(ids).size, ids.length) })(),
     t.eq('mode vocabulary', JSON.stringify([...new Set(variants.map(x => x.v.mode))].sort()), JSON.stringify(['', '1', '2', 'Aether Spirit Enemy', 'Apocalyptic Shadow', 'Boss', 'Bug', 'Complete', 'Enemy', 'Giant', 'Illusion', 'Phase 1', 'Phase 2', 'Phase 3', 'Projection', 'Synthetic'])),
-    t.eq('definitions WITH a base (mode "") variant', defs.filter(d => d.variants.some(v => v.mode === '')).length, 234),
+    t.eq('definitions WITH a base (mode "") variant', defs.filter(d => d.variants.some(v => v.mode === '')).length, 235),
     t.eq('definitions WITHOUT a base variant (story/phase-only rows)', defs.filter(d => !d.variants.some(v => v.mode === '')).length, 18),
     t.eq('no definition has two base variants', defs.filter(d => d.variants.filter(v => v.mode === '').length > 1).length, 0),
 
@@ -60,7 +60,7 @@ export default () => {
     })(),
 
     // ---- debuff RES profile -----------------------------------------------------
-    t.eq('debuffRes present on 379 / 381 variants', variants.filter(x => x.v.effectResistanceProfile).length, 379),
+    t.eq('debuffRes present on 380 / 382 variants', variants.filter(x => x.v.effectResistanceProfile).length, 380),
     (() => { const absent = variants.filter(x => !x.v.effectResistanceProfile).map(x => x.v.title); return t.eq('debuffRes absent exactly on the two untyped base rows', JSON.stringify(absent.sort()), JSON.stringify(['"All or Nothing"', 'Ecliptic Inner Beast & Shadow of "Feixiao"'].sort())) })(),
     t.eq('every debuffRes row has the 8 documented columns', variants.filter(x => x.v.effectResistanceProfile && x.v.effectResistanceProfile.values.length !== 8).length, 0),
     t.eq('debuffRes values are non-negative', variants.filter(x => x.v.effectResistanceProfile?.values.some(v => v < 0)).length, 0),
@@ -81,7 +81,7 @@ export default () => {
     })(),
 
     // ---- stat tables ------------------------------------------------------------
-    t.eq('stat rows across catalog', stats.length, 7744),
+    t.eq('stat rows across catalog', stats.length, 7766),
     t.eq('stat levels in [80, 120]', stats.filter(r => r.level < 80 || r.level > 120).length, 0),
     t.eq('every stat row has hp > 0', stats.filter(r => !(r.hp > 0)).length, 0),
     t.eq('every stat row has atk/def/spd finite and non-negative', stats.filter(r => !(Number.isFinite(r.atk) && r.atk >= 0 && Number.isFinite(r.def) && r.def >= 0 && Number.isFinite(r.spd) && r.spd >= 0)).length, 0),
@@ -90,7 +90,7 @@ export default () => {
     // ---- cross-check the coverage registry --------------------------------------
     (() => {
       const s = enemyCoverageSummary()
-      return t.eq('coverage registry: 252 bases / 381 records / 252 behavioral', JSON.stringify([s.bases, s.records, s.behavioral]), JSON.stringify([252, 381, 252]))
+      return t.eq('coverage registry: 253 bases / 382 records / 253 behavioral', JSON.stringify([s.bases, s.records, s.behavioral]), JSON.stringify([253, 382, 253]))
     })(),
     t.eq('every coverage row baseName resolves to a definition', enemyCoverage().filter(r => !defs.some(d => d.baseName === r.baseName)).length, 0),
     t.eq('every coverage row records its true variant count', enemyCoverage().filter(r => r.variants !== (defs.find(d => d.baseName === r.baseName)?.variants.length ?? -1)).length, 0),

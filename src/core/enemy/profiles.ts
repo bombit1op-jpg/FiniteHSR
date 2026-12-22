@@ -4557,4 +4557,43 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
 
+  // Depth Crawler Protoplasm (Elite, Wind, 200 Toughness, Dusk Leviathan; 4.7.55):
+  // Intercept Predatory Behavior AoE 250% Wind; Breath of Hunger blast 350% + 200% Base Chance
+  // Beast Toxin (2 turns); Luminous Mimicry Lure charges then Primordial Communion AoE 400%
+  // inflicts Paralysis (1 turn, Energy −30) on targets carrying Beast Toxin; then Intercept.
+  // Modelled with Primordial Communion as the cast:1 telegraph (same convention as Stormbringer).
+  'Depth Crawler Protoplasm': {
+    abilities: [
+      { id: 'crawl_intercept', name: 'Intercept Predatory Behavior', targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 2.5, elem: 'Wind' },
+      ] },
+      { id: 'crawl_breath', name: 'Breath of Hunger', targetRule: 'blast', effects: [
+        { op: 'blast', mult: 3.5, adjMult: 3.5, elem: 'Wind' },
+        { op: 'debuff', to: 'targets', chance: 2.0, buff: { id: 'beast_toxin', name: 'Beast Toxin', mods: [{ stat: 'dmgAll', value: -0.75 }], turns: 2 } },
+      ] },
+      { id: 'crawl_communion', name: 'Primordial Communion', targetRule: 'aoe', cast: 1, effects: [
+        { op: 'aoe', mult: 4.0, elem: 'Wind' },
+      ] },
+    ],
+    ai: new PatternAI(['crawl_breath', 'crawl_communion', 'crawl_intercept']),
+    passive: {
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id !== 'crawl_communion') return
+        for (const t of targets) {
+          if (t.dead || t.side !== 'ally' || !sim.hasBuff(t, 'beast_toxin')) continue
+          sim.removeBuff(t, 'beast_toxin')
+          sim.loseEnergy(t, 30)
+          sim.addBuff(t, { id: 'paralysis', name: 'Paralysis', mods: [], turns: 1, actionLock: true, debuff: true, sourceId: self.id } as never)
+        }
+      },
+      onBreak(sim, self) {
+        for (const t of sim.allies('ally')) {
+          if (t.dead || !sim.hasBuff(t, 'beast_toxin')) continue
+          sim.removeBuff(t, 'beast_toxin')
+          sim.advance(t, 1.0)
+        }
+      },
+    },
+  },
+
 }

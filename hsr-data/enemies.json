@@ -96746,5 +96746,264 @@
         "desc": "Restores HP for one designated friendly unit (2% Max HP) and increases their DMG dealt. (10%, 2 Turns, Max 5 Stacks)"
       }
     ]
+  },
+  {
+    "title": "Depth Crawler Protoplasm",
+    "present": true,
+    "mode": "",
+    "baseName": "Depth Crawler Protoplasm",
+    "url": "https://honkai-star-rail.fandom.com/wiki/Depth_Crawler_Protoplasm",
+    "infobox": {
+      "tier": [
+        "Elite"
+      ],
+      "type": [
+        "Wind"
+      ],
+      "weakness": [
+        "Fire",
+        "Quantum",
+        "Imaginary"
+      ],
+      "tough": "200",
+      "faction": [
+        "Dusk Leviathan"
+      ]
+    },
+    "damageRes": [
+      0.2,
+      0,
+      0.2,
+      0.2,
+      0.2,
+      0,
+      0
+    ],
+    "debuffRes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "stats": {
+      "80": [
+        247770,
+        552,
+        1000,
+        162.0,
+        0.24,
+        0.3
+      ],
+      "81": [
+        260286,
+        563,
+        1010,
+        162.0,
+        0.248,
+        0.3
+      ],
+      "82": [
+        273265,
+        574,
+        1020,
+        162.0,
+        0.256,
+        0.3
+      ],
+      "83": [
+        286723,
+        585,
+        1030,
+        162.0,
+        0.264,
+        0.3
+      ],
+      "84": [
+        300680,
+        597,
+        1040,
+        162.0,
+        0.272,
+        0.3
+      ],
+      "85": [
+        315153,
+        608,
+        1050,
+        162.0,
+        0.28,
+        0.3
+      ],
+      "86": [
+        330162,
+        619,
+        1060,
+        178.2,
+        0.288,
+        0.3
+      ],
+      "87": [
+        345726,
+        630,
+        1070,
+        178.2,
+        0.296,
+        0.3
+      ],
+      "88": [
+        361866,
+        641,
+        1080,
+        178.2,
+        0.304,
+        0.3
+      ],
+      "89": [
+        378603,
+        652,
+        1090,
+        178.2,
+        0.312,
+        0.3
+      ],
+      "90": [
+        395959,
+        663,
+        1100,
+        178.2,
+        0.32,
+        0.3
+      ],
+      "91": [
+        413958,
+        674,
+        1110,
+        178.2,
+        0.328,
+        0.3
+      ],
+      "92": [
+        432622,
+        685,
+        1120,
+        178.2,
+        0.336,
+        0.3
+      ],
+      "93": [
+        451980,
+        696,
+        1130,
+        178.2,
+        0.344,
+        0.3
+      ],
+      "94": [
+        472048,
+        707,
+        1140,
+        178.2,
+        0.352,
+        0.3
+      ],
+      "95": [
+        492862,
+        718,
+        1150,
+        178.2,
+        0.36,
+        0.3
+      ],
+      "96": [
+        514446,
+        729,
+        1160,
+        178.2,
+        0.368,
+        0.3
+      ],
+      "97": [
+        536828,
+        740,
+        1170,
+        178.2,
+        0.376,
+        0.3
+      ],
+      "98": [
+        560039,
+        751,
+        1180,
+        178.2,
+        0.384,
+        0.3
+      ],
+      "99": [
+        584108,
+        762,
+        1190,
+        178.2,
+        0.392,
+        0.3
+      ],
+      "100": [
+        609068,
+        773,
+        1200,
+        178.2,
+        0.4,
+        0.3
+      ],
+      "120": [
+        2436274,
+        1082,
+        1200,
+        202.5,
+        0.56,
+        0.3
+      ]
+    },
+    "skills": [
+      {
+        "name": "Intercept Predatory Behavior",
+        "type": "AoE ATK",
+        "desc": "Deals minor Wind DMG (250% ATK) to all targets.",
+        "energy": "5",
+        "scalingAtkPct": [
+          250.0
+        ]
+      },
+      {
+        "name": "Breath of Hunger",
+        "type": "Blast",
+        "desc": "Deals Wind DMG (350% ATK) to one designated ally and adjacent targets, and has a high chance (200% Base Chance) to inflict \"Beast Toxin\" (2 Turns) on them.",
+        "energy": "10",
+        "scalingAtkPct": [
+          350.0
+        ],
+        "baseChancePct": [
+          200
+        ]
+      },
+      {
+        "name": "Primordial Communion",
+        "type": "Impair",
+        "desc": "Deals minor Wind DMG (400% ATK) to all ally targets, and inflicts \"Paralysis\" (1 Turn) on ally targets afflicted with \"Beast Toxin.\"",
+        "energy": "10",
+        "scalingAtkPct": [
+          400.0
+        ]
+      },
+      {
+        "name": "Luminous Mimicry Lure",
+        "type": "Charging",
+        "desc": "Enters the Charging state. Uses \"Primordial Communion\" in the next turn.",
+        "cast": true
+      }
+    ]
   }
 ]
