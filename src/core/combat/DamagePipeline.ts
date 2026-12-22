@@ -310,6 +310,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
 
     if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.s.claimElationDebt(target, attacker, o.type)
     if (target.side === 'ally' && target.kind === 'char') this.s.gainEnergy(target, 10)
+    if (target.side === 'ally' && target.kind === 'char' && !target.dead) this.s.season?.onAllyHit?.(this.s, target, this.s.seasonState)
     if (target.hp <= 0 || target.hpCount === 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
       if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg, appliedDmg)

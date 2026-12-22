@@ -4496,3 +4496,22 @@ Raw source: `hsr-data/endgame.json` (MoC 1.0 Stages 1-10), `hsr-data/enemies.jso
 - Root cause: `combatActionView.ts` folded every child sharing `sourceId` with a Netherwing parent (`nw_<owner>`) into the **first** Breath card for the whole battle, so later Netherwing turns (new summons reuse the same `nw_<owner>` id) vanished from their own AV and only their separate `SUMMON_DESPAWNED` cards remained. Engine damage was present but displayed under the first turn.
 - Fix: restrict Netherwing chain folding to children with `parentActionId === parent.combatActionId` (same summon turn's Breath/Wings cards). Added UI regression in `tests/ui/composite-actions.ts`: two separate Ultimate-summoned Netherwing turns now produce two independent Breath cards with their own stages/damage.
 - Checks: `npm test -- composite-actions` 9/9; `npm test -- ui` 536/536; full `npm test` 5003 cases 0 unexpected / 111 known.
+
+## 2026-12-21 — MoC Memory Turbulence seasonal values from JP wiki
+
+`src/core/endgameSeason.ts` previously logged accumulated hits/charge at Cycle start without
+dealing damage (raw endgame prose had no numbers). JP wiki season pages give the values:
+
+| MoC | JP season | Effect | Per hit/charge |
+|---|---|---|---|
+| 3.8 Breached Nest | シーズン27 蟻の一穴 | random enemy per hit, cap 15 | 1.5% target Max HP True DMG |
+| 4.0 Cyber Mystery | シーズン28 サイバーミステリー | all enemies, cap 50 charge | 0.4% Max HP per charge |
+| 4.1 Grand Finale | シーズン29 演劇の終わり | all enemies, cap 20 charge | 0.7% Max HP per charge |
+| 4.2 Duty Action | シーズン30 担当作戦 | random enemy per hit, cap 20 | 1.25% Max HP per hit |
+| 4.3 Academy Ghost Story | シーズン31 担当作戦 | random enemy per hit, cap 15 | 1.25% Max HP per hit |
+| 4.4 Stormcleanse | シーズン32 (wiki not updated) | no turbulence damage | — |
+
+Damage is applied via `sim.trueDamage` (% of the target's Max HP), stacks reset after payout,
+and per-action triggers are deduped (multi-hit attacks / skill+SP both count once). 4.2/4.3/4.0
+JP commentary prints these percentages with `?`/`程度` (community-measured, not official).
+PF / AS / AA seasonal mechanics (戦意値, 終末の公理, 裁決の象限) are still not modelled in engine.
