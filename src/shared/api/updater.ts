@@ -71,8 +71,8 @@ export interface PullResult {
   detail?: string
 }
 
-const UPDATE_POLL_INTERVAL_MS = 100
-const UPDATE_APPLY_TIMEOUT_MS = 20_000
+const UPDATE_POLL_INTERVAL_MS = 250
+const UPDATE_APPLY_TIMEOUT_MS = 300_000
 
 const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -87,9 +87,13 @@ async function waitForUpdateApplied(
     try {
       const res = await fetchImpl(`/__app-update?t=${Date.now()}`, { cache: 'no-store' })
       if (res.ok) {
-        const data = parseJson(await res.text()) as { currentCommit?: unknown; serverId?: unknown; updateError?: unknown } | undefined
+        const data = parseJson(await res.text()) as { currentCommit?: unknown; serverId?: unknown; updateError?: unknown; updating?: unknown } | undefined
         if (typeof data?.updateError === 'string' && data.updateError) {
           return { ok: false, detail: data.updateError }
+        }
+        if (data?.updating === true) {
+          await sleep(UPDATE_POLL_INTERVAL_MS)
+          continue
         }
         const current = typeof data?.currentCommit === 'string' ? data.currentCommit.trim() : ''
         const serverId = typeof data?.serverId === 'string' ? data.serverId : ''

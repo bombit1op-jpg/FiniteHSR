@@ -46,6 +46,20 @@ export default async () => {
     return response(200, JSON.stringify({ ok: true, currentCommit: remoteSha, serverId: 'new' }))
   }) as unknown as typeof fetch
 
+  let buildPolls = 0
+  const buildFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const href = String(url)
+    if (!href.includes('/__app-update')) return response(404, '')
+    if (init?.method === 'POST') {
+      return response(200, JSON.stringify({
+        ok: true, currentCommit: localSha, targetCommit: remoteSha, serverId: 'same', restartRequired: false, needsBuild: true,
+      }))
+    }
+    buildPolls++
+    if (buildPolls <= 2) return response(200, JSON.stringify({ ok: true, currentCommit: remoteSha, serverId: 'same', updating: true }))
+    return response(200, JSON.stringify({ ok: true, currentCommit: remoteSha, serverId: 'same' }))
+  }) as unknown as typeof fetch
+
   const same = await checkForUpdate(sameFetch, localSha)
   const newer = await checkForUpdate(newerFetch, localSha)
   const remoteFail = await checkForUpdate(remoteFailFetch, localSha)
@@ -53,6 +67,7 @@ export default async () => {
   const currentFromEndpoint = await getCurrentCommit(newerFetch, 'fallback0000')
   const pullOk = await pullLatestVersion(pullOkFetch)
   const pullRestart = await pullLatestVersion(restartFetch)
+  const pullBuild = await pullLatestVersion(buildFetch)
   const pullError = await pullLatestVersion(pullErrorFetch)
   const staticHost = await pullLatestVersion(staticHostFetch)
   const pullThrow = await pullLatestVersion(pullThrowFetch)
@@ -78,6 +93,9 @@ export default async () => {
     raw('pull waits for the restarted Vite server before allowing reload',
       pullRestart.ok === true && pullRestart.reload === true && restartPolls === 3,
       `${JSON.stringify(pullRestart)} polls=${restartPolls}`),
+    raw('pull waits while npm install/build is still running before reload',
+      pullBuild.ok === true && pullBuild.reload === true && buildPolls === 3,
+      `${JSON.stringify(pullBuild)} polls=${buildPolls}`),
     raw('pull surfaces server errors and connection failures',
       pullError.ok === false && pullError.detail === 'merge conflict' && pullThrow.ok === false,
       `${JSON.stringify(pullError)} / ${JSON.stringify(pullThrow)}`),
