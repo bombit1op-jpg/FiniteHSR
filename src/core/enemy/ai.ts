@@ -129,6 +129,10 @@ function isReady(sim: SimApi, rt: EnemyAIRuntime, actor: Unit, a: EnemyAbilityDe
     if (a.require.allyName && !allies.some(u => named(u, a.require!.allyName!))) return false
     if (a.require.noAllyName && allies.some(u => named(u, a.require!.noAllyName!))) return false
   }
+  if (a.require?.lockedTargetNoShield) {
+    const locked = sim.allies('ally').filter(u => !u.dead && u.buffs.some(b => b.id === 'lock_on'))
+    if (locked.length > 0 && locked.every(u => u.buffs.some(b => (b.shield ?? 0) > 0))) return false
+  }
   return true
 }
 

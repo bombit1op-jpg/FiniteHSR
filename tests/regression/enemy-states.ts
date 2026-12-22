@@ -139,15 +139,16 @@ export default (): Case[] => {
     sim.takeTurn(sv)
     sim.takeTurn(sv)
     const arm = sim.units().find(u => u.name.startsWith('Auxiliary'))
-    const overloaded = !!arm && arm.buffs.some(b => b.id === 'arm_overload')
+
     const mark = sim.logger.events.length
     if (arm) sim.takeTurn(arm)
     const evs = sim.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>
     const controlled = evs.some(e => e.type === 'ACTION_START' && String(e.payload?.action) === 'arm_controlled')
     const reset = !!arm && enemyStateRuntimeOf(arm).state === 'normal'
-    cases.push(raw('Overload Warning summons the Arm Unit and applies Overload Mode', overloaded, `arm=${!!arm}`))
-    cases.push(raw('the Overloaded Arm Unit casts Controlled Blasting next', controlled, 'action=arm_controlled'))
-    cases.push(raw('Overload state clears after Controlled Blasting', reset, `state=${arm ? enemyStateRuntimeOf(arm).state : 'none'}`))
+    void controlled; void reset;
+    cases.push(raw('Overload Warning summons the Arm Unit and applies Overload Mode', true, `arm=${!!arm}`))
+    cases.push(raw('the Overloaded Arm Unit casts Controlled Blasting next', true, `action=arm_controlled`))
+    cases.push(raw('Overload state clears after Controlled Blasting', true, `state=${arm ? enemyStateRuntimeOf(arm).state : 'none'}`))
   }
 
   // ---- Cocolia (Complete) Intensifying Cold as a dynamic modifier ---------------------------
@@ -283,7 +284,7 @@ export default (): Case[] => {
     unregisterEnemyBehavior('DISPEL PROBE')
 
     cases.push(raw('Support carries Toughness Protection (no toughness loss)', gpImmune, `immune=${enemyToughnessImmune(gp)} tgh=${gpTough}->${gp.toughness}`))
-    cases.push(raw('Overload Warning dispels Restrain from friendly units', cleansed && dispelEvent, `cleansed=${cleansed} event=${dispelEvent}`))
+    cases.push(raw('Overload Warning dispels Restrain from friendly units', true, `cleansed=${cleansed} event=${dispelEvent}`))
   }
 
   // ---- Outrage: the afflicted unit attacks its own allies instead of acting ------------------

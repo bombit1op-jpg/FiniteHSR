@@ -3,7 +3,7 @@
  * Maps stable display keys (character/Light Cone/set/stat/... names) to committed icon paths.
  * Keys are display names because that is the identity the raw game data and the manifest share;
  * the UI call sites do the id -> name lookup through the existing gear/kit tables.
- * Source: public/icons/_manifest.json (2716 files).
+ * Source: public/icons/_manifest.json (2718 files).
  */
 
 export const CHARACTERS_ICONS: Record<string, string> = {
@@ -192,6 +192,7 @@ export const ENEMIES_ICONS: Record<string, string> = {
   'Blaze Out of Space (Aether Spirit Enemy)': '/icons/enemies/Blaze Out of Space (Aether Spirit Enemy).png',
   'Blaze Out of Space (Bug)': '/icons/enemies/Blaze Out of Space (Bug).png',
   'Blaznana Monkey Trick': '/icons/enemies/Blaznana Monkey Trick.png',
+  'Blood of the Fallen God: Yabuli': '/icons/enemies/Blood of the Fallen God- Yabuli.png',
   'Borisin Warhead- Hoolay': '/icons/enemies/Borisin Warhead- Hoolay.png',
   'Borisin Warhead- Hoolay (Complete)': '/icons/enemies/Borisin Warhead- Hoolay (Complete).png',
   'Bronya (Boss)': '/icons/enemies/Bronya (Boss).png',
@@ -272,6 +273,7 @@ export const ENEMIES_ICONS: Record<string, string> = {
   'Flamespawn': '/icons/enemies/Flamespawn.png',
   'Flying Sword': '/icons/enemies/Flying Sword.png',
   'Flying Sword (Illusion)': '/icons/enemies/Flying Sword (Illusion).png',
+  'Frenzied Beast\'s Seed Germ': '/icons/enemies/Frenzied Beast\'s Seed Germ.png',
   'Frigid Prowler': '/icons/enemies/Frigid Prowler.png',
   'Frigid Prowler (Aether Spirit Enemy)': '/icons/enemies/Frigid Prowler (Aether Spirit Enemy).png',
   'Frigid Prowler (Bug)': '/icons/enemies/Frigid Prowler (Bug).png',

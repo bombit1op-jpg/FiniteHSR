@@ -82,7 +82,7 @@ export default (): Case[] => {
     case_('manifest paths never contain # (Vite fragment)', hashes.length === 0, hashes.slice(0, 6).join(' | ')),
     case_('all playable kits resolve character + portrait art', unresolved.filter(x => x.startsWith('char ') || x.startsWith('portrait ')).length === 0, unresolved.slice(0, 6).join(' | ')),
     case_('all light cones/relic/planar sets resolve art', unresolved.filter(x => /^(cone|relic|planar) /.test(x)).length === 0, unresolved.slice(0, 6).join(' | ')),
-    case_('all 250 enemies resolve enemy art', unresolved.filter(x => x.startsWith('enemy ')).length === 0, unresolved.slice(0, 6).join(' | ')),
+    case_('all enemies resolve enemy art', unresolved.filter(x => x.startsWith('enemy ')).length === 0, unresolved.slice(0, 6).join(' | ')),
     case_('only owner-paired summon art is shared (no foreign icons)', foreign.length === 0, foreign.map(([u, l]) => `${u} <- ${l.join(',')}`).slice(0, 4).join(' | ')),
     case_('Souldragon no longer uses Blade art', summonIconUrl('Souldragon') !== '/icons/characters/Character Blade Icon.png', summonIconUrl('Souldragon') ?? 'none'),
     case_('icon manifest is fully populated', count > 2400, String(count)),

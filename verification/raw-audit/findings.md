@@ -2,6 +2,33 @@
 > Gap closure pass 2026-12-03: per-character `Remaining gap` lines below are historical.
 > See `### Gap closure pass` near the end for current status.
 
+## 2026-12-21 — JP wiki → EN name mapping for missing bosses
+
+JP wiki `敵対種/精鋭・ボス一覧` lists three bosses that are absent from the local
+`hsr-data/enemies.json` (seeded from the English fandom wiki):
+
+| JP wiki name | EN data name | In local `enemies.json`? |
+|---|---|---|
+| 黄金の血の記憶の精霊・オフィス | `Ichor Memosprite: Winged Serpent` | yes |
+| 黄金の血の記憶の精霊・忘却を定むもの | `Ichor Memosprite: Judge of Oblivion` | yes |
+| 堕神の血・アポリ | **Blood of the Fallen God: Yabuli** | no (fandom has the page; local raw is stale) |
+
+- Winged Serpent / Judge of Oblivion were already in `enemies.json`; their profiles were aligned to
+  the data skills (Whirl/Vortex/Torque Counter; Execution in Place/Glower/Saw/Clamps/Name the
+  Culprit/Decapitation/Expedite Verdict).
+- Yabuli confirmed by matching mechanics: Blood-Brain Barrier, Frenzied Beast's Seed Germ,
+  Eye of Voracity, Dream of Embryos / Lysisgenesis, Fallen God's Decay, Essence Devour.
+  `hsr-data/Enemies.md` headings keep the fan translation but add the EN data name.
+- Yabuli + `Frenzied Beast's Seed Germ` were seeded into `enemies.json` from the fandom pages
+  (stats scaled from the shared level-80 boss/normal curves: hp x148.01, spd x1.2, atk 552,
+  def 1000) and both got authored profiles in `src/core/enemy/profiles.ts` (Mark of Predation /
+  Howl of Hunger / Macroecosystem / All Are Within Me; Lysisgenesis countdown, Seed Germ death
+  -> -2% Max HP, Eye of Voracity -> extra turn + All Are Within Me, Blood-Brain Barrier at 70%
+  HP with Homeostatic Imbalance; Seed Germ Nip It in the Bud + Feedforward Control Operation).
+  Enemy art for both was added to `public/icons/enemies` + `_manifest.json` + generated
+  `iconManifest.ts`; catalog/coverage/model/icon-coverage pins were updated (252 definitions /
+  381 variants).
+
 ## 2026-12-14 - MoC archive rebuilt from nanoka (waves + stage stats)
 
 The fandom MoC pages flatten each half (Node) into one enemy list and print base enemy stats.

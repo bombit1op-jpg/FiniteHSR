@@ -2,6 +2,7 @@
 import '../../src/core/battle'
 import { prepareBattle } from '../../src/core/battle'
 import { enemyBehavior } from '../../src/core/enemy'
+import { executeEnemyAbility } from '../../src/core/enemy/ability'
 import { raw } from '../_helpers/battle'
 import type { Case } from '../suites'
 
@@ -31,6 +32,21 @@ export default (): Case[] => {
     const cruelty = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Cruelty').length
     cases.push(raw('MoC30.KAFKA Tremble detonates Shock after her attack', tremble, `events=${sim.logger.events.length}`))
     cases.push(raw('MoC30.KAFKA Cruelty follows up exactly once per action', cruelty === 1, `cruelty=${cruelty}`))
+
+    // Spirit Whisper sets the dominated target's AV to 0; Cruelty also follows up when a
+    // dominated ally is attacked as the main target.
+    const whisper = behavior.abilities.find(a => a.id === 'kafka_whisper')!
+    serval.av = 120
+    executeEnemyAbility(sim, kafka, whisper, [serval])
+    const avZero = Math.abs(serval.av) < 1e-6
+    const dominated = serval.buffs.some(b => b.id === 'kafka_domination')
+    const before = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Cruelty').length
+    sim.newAttack()
+    ;(sim.rt(kafka) as Record<string, unknown>).kafkaCrueltyAction = -1
+    behavior.passive!.onTargetAttacked!(sim, kafka, other, serval)
+    const after = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Cruelty').length
+    cases.push(raw('MoC30.KAFKA Spirit Whisper sets the target AV to 0 and applies Domination', avZero && dominated, `av=${serval.av} dominated=${dominated}`))
+    cases.push(raw('MoC30.KAFKA Cruelty triggers on a dominated target attacked as main', after === before + 1, `before=${before} after=${after}`))
   }
 
   // Sam: Secondary Combustion starts armed, SP consumption burns HP and Molten Energy, and Weakness
@@ -143,9 +159,19 @@ export default (): Case[] => {
     sim.initBattle()
     const avent = sim.units().find(u => u.name === 'Ten Stonehearts: Aventurine of Stratagems')!
     const hero = sim.allies('ally')[0]!
-    enemyBehavior(avent.name)!.passive!.onTurnStart!(sim, avent)
+    enemyBehavior(avent.name)!.passive!.onAfterAttack!(sim, avent, [], { id: 'avent_bet', name: 'Time For A Bet' } as never)
     const gamble = hero.buffs.some(b => b.id === 'favored_by_fortune' || b.id === 'down_on_your_luck')
     cases.push(raw('MoC30.AVENTURINE Gamble grants Favored by Fortune or Down on Your Luck', gamble, `buffs=${hero.buffs.map(b => b.id).join(',')}`))
+    // Bar 2: T1 opens with the 8-hit Distributed Investment, T2 with Points Fountain, T3 cycles.
+    const beh = enemyBehavior(avent.name)!
+    const ai = beh.ai as { choose: (s: typeof sim, a: typeof avent, rt: { patternIndex: number }, b: typeof beh) => { id: string } | undefined }
+    const rt = { patternIndex: 0 }
+    avent.hp = Math.floor(avent.maxHp * 0.4)
+    const seq: string[] = []
+    for (let i = 0; i < 6; i++) seq.push(ai.choose(sim, avent, rt, beh)?.id ?? '')
+    cases.push(raw('MoC30.AVENTURINE bar 2 opens with 8-hit Distributed Investment then Points Fountain',
+      seq[0] === 'avent_invest_bar2' && seq[1] === 'avent_heavy' && seq[2] === 'avent_fountain' && seq[3] === 'avent_mad_party' && seq[4] === 'avent_heavy' && seq[5] === 'avent_invest',
+      `seq=${seq.join(',')}`))
   }
 
   // The Show shares HP with the puppets, links Impresario, and Commandment is added to the order.
@@ -252,5 +278,90 @@ export default (): Case[] => {
     cases.push(raw('MoC30.AVENTURINE-COMPLETE Gamble odds, Fenge stacks and Deep in Debt', firstOdds === 2 && stacksOk && debt, `odds=${firstOdds} gift=${gift?.stacks} curse=${curse?.stacks} debt=${debt}`))
   }
 
+  // Ebon Deer / Argenti per-bar scripts (Enemies.md boss pattern).
+  {
+    const sim = prepareBattle({
+      team: [{ kitId: 'gepard', stats: { hp: 9000, atk: 1200, def: 900, spd: 100 }, skillPriority: 1 }],
+      enemy: { name: 'Abundant Ebon Deer', count: 1, hp: 9_000_000, spd: 90, level: 80, toughness: 200, weaknesses: ['Fire'], atk: 100 },
+      cycles: 2, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const deer = sim.units().find(u => u.side === 'enemy')!
+    const beh = enemyBehavior('Abundant Ebon Deer')!
+    const ai = beh.ai as { choose: (s: typeof sim, a: typeof deer, rt: { patternIndex: number }, b: typeof beh) => { id: string } | undefined }
+    const rt = { patternIndex: 0 }
+    const seq: string[] = []
+    for (let i = 0; i < 6; i++) seq.push(ai.choose(sim, deer, rt, beh)?.id ?? '')
+    cases.push(raw('MoC30.DEER bar 1 script: Wintry Wind -> Bleat, Marple Leaf -> Bleat, Bleat -> Caress',
+      seq.join(',') === 'deer_pedicel_wintry,deer_bleat,deer_pedicel_marple,deer_bleat,deer_bleat,deer_caress',
+      `seq=${seq.join(',')}`))
+    deer.hp = Math.floor(deer.maxHp * 0.4)
+    rt.patternIndex = 0
+    const seq2: string[] = []
+    for (let i = 0; i < 6; i++) seq2.push(ai.choose(sim, deer, rt, beh)?.id ?? '')
+    cases.push(raw('MoC30.DEER bar 2 script opens Glorious Blooms -> Lavish Fruits, then Wintry -> Marple, Caress -> Sheath',
+      seq2.join(',') === 'deer_pedicel_blooms,deer_pedicel_fruits,deer_pedicel_wintry,deer_pedicel_marple,deer_caress,deer_sheath',
+      `seq=${seq2.join(',')}`))
+  }
+  {
+    const sim = prepareBattle({
+      team: [{ kitId: 'gepard', stats: { hp: 9000, atk: 1200, def: 900, spd: 100 }, skillPriority: 1 }],
+      enemy: { name: 'Argenti', count: 1, hp: 9_000_000, spd: 90, level: 80, toughness: 120, weaknesses: ['Physical'], atk: 100 },
+      cycles: 2, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const arg = sim.units().find(u => u.name === 'Argenti')!
+    const beh = enemyBehavior('Argenti')!
+    const ai = beh.ai as { choose: (s: typeof sim, a: typeof arg, rt: { patternIndex: number }, b: typeof beh) => { id: string } | undefined }
+    const rt = { patternIndex: 0 }
+    const seq: string[] = []
+    for (let i = 0; i < 6; i++) seq.push(ai.choose(sim, arg, rt, beh)?.id ?? '')
+    cases.push(raw('MoC30.ARGENTI bar 1 script: Spear & Shield -> Piety, Soul of Tenacity -> Hymn, Piety -> Devotion',
+      seq.join(',') === 'argenti_spear_shield,argenti_piety,argenti_soulfreed,argenti_hymn,argenti_piety,argenti_devotion',
+      `seq=${seq.join(',')}`))
+    arg.hp = Math.floor(arg.maxHp * 0.4)
+    rt.patternIndex = 0
+    const seq2: string[] = []
+    for (let i = 0; i < 6; i++) seq2.push(ai.choose(sim, arg, rt, beh)?.id ?? '')
+    cases.push(raw('MoC30.ARGENTI bar 2 script: 4-statue summon, Devotion/Hymn cycle with Soul of Tenacity',
+      seq2.join(',') === 'argenti_spear_shield_4,argenti_soulfreed,argenti_devotion,argenti_hymn,argenti_soulfreed,argenti_hymn',
+      `seq=${seq2.join(',')}`))
+  }
+  // Hoolay / Wonder Forest staff: data-aligned turn script and Dinner report.
+  {
+    const sim = prepareBattle({
+      team: [{ kitId: 'gepard', stats: { hp: 9000, atk: 1200, def: 900, spd: 100 }, skillPriority: 1 }],
+      enemy: { name: 'Borisin Warhead: Hoolay', count: 1, hp: 9_000_000, spd: 100, level: 80, toughness: 240, weaknesses: ['Physical'], atk: 100 },
+      cycles: 2, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const hol = sim.units().find(u => u.name === 'Borisin Warhead: Hoolay')!
+    const beh = enemyBehavior('Borisin Warhead: Hoolay')!
+    const ai = beh.ai as { choose: (s: typeof sim, a: typeof hol, rt: { patternIndex: number }, b: typeof beh) => { id: string } | undefined }
+    const rt = { patternIndex: 0 }
+    const seq: string[] = []
+    for (let i = 0; i < 4; i++) seq.push(ai.choose(sim, hol, rt, beh)?.id ?? '')
+    cases.push(raw('MoC30.HOOLAY bar 1: odd Fang -> Claws, even Fang -> Decimation',
+      seq.join(',') === 'hoolay_fang,hoolay_claws,hoolay_fang,hoolay_decimation',
+      `seq=${seq.join(',')}`))
+  }
+  {
+    const sim = prepareBattle({
+      team: [{ kitId: 'gepard', stats: { hp: 9000, atk: 1200, def: 900, spd: 100 }, skillPriority: 1 }],
+      enemy: { name: "Wonder Forest's Banacademic Office Staff", count: 1, hp: 9_000_000, spd: 100, level: 80, toughness: 240, weaknesses: ['Physical'], atk: 100 },
+      cycles: 2, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const staff = sim.units().find(u => u.name.startsWith("Wonder Forest's"))!
+    const hero = sim.allies('ally')[0]!
+    const beh = enemyBehavior("Wonder Forest's Banacademic Office Staff")!
+    const before = sim.logger.events.length
+    beh.onCountdownEnd!(sim, staff)
+    const evs = sim.logger.events.slice(before) as Array<{ type: string; payload?: Record<string, unknown> }>
+    const cast = evs.some(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'To the Doctor: Banacademic Report')
+    const slowed = hero.buffs.some(b => b.id === 'staff_slow') || hero.dots.some(d => d.kind === 'Burn')
+    cases.push(raw('MoC30.STAFF End-of-Semester Dinner casts To the Doctor: Banacademic Report', cast && slowed,
+      `cast=${cast} slowed=${slowed}`))
+  }
   return cases
 }

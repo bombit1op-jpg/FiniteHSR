@@ -157,7 +157,7 @@ export interface EnemyAbilityDefinition {
   /** §54 state gate: the ability is only ready while the actor has (`buff`) / lacks (`noBuff`) the
    *  given buff id. A gated-but-unmet ability is skipped by the AI (PatternAI advances to the next
    *  ready step), so a channel state machine self-corrects through the rotation. */
-  require?: { buff?: string; noBuff?: string; /** ready only while a living ally with this exact name exists (devour the Otherling) */ allyName?: string; /** ready only while NO living ally has this name */ noAllyName?: string }
+  require?: { buff?: string; noBuff?: string; /** ready only while a living ally with this exact name exists (devour the Otherling) */ allyName?: string; /** ready only while NO living ally has this name */ noAllyName?: string; lockedTargetNoShield?: boolean }
   /** §62 target mark: when a living target carries this buff id, the ability hits that unit
    *  instead of the aggro draw (Svarog "Disabling Field" only hits the Restrained target). */
   targetBuff?: string

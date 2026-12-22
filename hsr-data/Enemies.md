@@ -520,7 +520,7 @@ After a set number of Basic/Skill/Ultimate/Memosprite attacks (5 normally, 4 dur
 ### (Bug)
 Toughness 180. Immediate action counter is 4 hits normally (3 during Feast of Ruin). Enters Feast of Ruin from turn 1 and summons 2 Wave Maidens. Wave Maidens spawn at start.
 
-## Golden-Blood Memory Spirit: Office
+## Golden-Blood Memory Spirit: Office (EN data: Ichor Memosprite: Winged Serpent)
 
 Weaknesses: Physical / Fire / Ice — Toughness 160.
 
@@ -1020,7 +1020,7 @@ Abilities: **Celestial Displacement Theory**, **Potential Realization Conjecture
 
 Phase changes grant Zandar **Transformation** (DMG taken +50%).
 
-## Golden-Blood Memory Spirit: She Who Ordains Oblivion
+## Golden-Blood Memory Spirit: She Who Ordains Oblivion (EN data: Ichor Memosprite: Judge of Oblivion)
 
 Weaknesses: Physical / Ice / Imaginary — Toughness 120 × 4 bars (CC RES).
 
@@ -1160,6 +1160,8 @@ Burning Resentment: cannot act, takes Fire DoT; when its turn arrives, instead o
 Abilities: **Cinder Crimson Blockprint**, **Infernal Gory Blockprint**, **Infernal Gory Blockprint: Finest Ink**, **Phantasmal Fiend-Sketch**, **Grand Vista: Devourer Murata**, **Everburning Grudge**.
 
 ## Darth Apollyon / Blood of the Fallen God: Apollyon
+
+> EN raw data name (fandom `enemies.json`): **Blood of the Fallen God: Yabuli**. JP wiki: 堕神の血・アポリ.
 
 Weaknesses: Ice / Quantum / Imaginary — Toughness 360 (CC RES).
 

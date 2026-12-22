@@ -7,8 +7,8 @@ export default () => {
   const defs = allDefinitions()
   return [
     // ---- §51 catalog: raw rows → definitions → variants --------------------------
-    t.eq('379 raw variant rows parsed', defs.reduce((n, d) => n + d.variants.length, 0), 379),
-    t.eq('250 definitions (distinct baseName)', defs.length, 250),
+    t.eq('381 raw variant rows parsed', defs.reduce((n, d) => n + d.variants.length, 0), 381),
+    t.eq('252 definitions (distinct baseName)', defs.length, 252),
     (() => { const ids = defs.flatMap(d => d.variants.map(v => v.variantId)); return t.eq('variantId unique (titles)', new Set(ids).size, ids.length) })(),
 
     // ---- §52 explicit-undefined stats -------------------------------------------

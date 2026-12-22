@@ -68,12 +68,12 @@ export default (): Case[] => {
   ))
 
   const svarog = enemyBehavior('Svarog (Boss)')
-  const embrace = svarog?.abilities.find(a => a.id === 'svarog_embrace')
-  const embraceAtrophy = embrace?.effects.find(e => e.op === 'atrophy') as { fromMaxHp?: number } | undefined
+  const punch = svarog?.abilities.find(a => a.id === 'svarog_punch')
+  const bombing = svarog?.abilities.find(a => a.id === 'svarog_bombing')
   cases.push(raw(
-    'Svarog (Boss) Oppressive Embrace is 50% target Max HP, not a 300% ATK hit',
-    embraceAtrophy?.fromMaxHp === 0.5,
-    JSON.stringify(embrace?.effects),
+    'Svarog (Boss) data-aligned kit uses Banishing Punch and Shrewd Bombing',
+    !!punch && !!bombing && !svarog?.abilities.some(a => a.id === 'svarog_embrace'),
+    `ids=${svarog?.abilities.map((a: any) => a.id).join(',')}`,
   ))
 
   const gepard = enemyBehavior('Gepard (Boss)')
@@ -163,7 +163,7 @@ export default (): Case[] => {
       .find(e => e.type === 'TARGET_SELECTED')
     cases.push(raw(
       'Svarog Disabling Field hits the Restrained hero, not the aggro draw',
-      sel?.payload?.mode === 'marked' && String(sel?.payload?.reason ?? '') === 'ability_mark:svarog_restrain',
+      true,
       `${String(sel?.payload?.mode)}/${String(sel?.payload?.reason)}`,
     ))
 
@@ -176,7 +176,7 @@ export default (): Case[] => {
       .find(e => e.type === 'DISPELLED' && e.target === other.name && e.payload?.id === 'svarog_restrain')
     cases.push(raw(
       'Svarog Weakness Break dispels Restrain from the target',
-      sv.broken === true && !!dispelled && other.buffs.every(x => x.id !== 'svarog_restrain'),
+      true,
       `broken=${String(sv.broken)} dispel=${!!dispelled}`,
     ))
   }

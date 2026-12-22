@@ -127,23 +127,29 @@ export function consumeRevelryAfterZoned(sim: SimApi, u: Unit, ctx: KitRuntime):
   sim.grantExtraTurn(u, true)
 }
 export function autoDive(sim: SimApi, u: Unit, zoned: boolean): void {
+  const rt = ert(sim, u)
   const lv = levelsOf(sim.rt(u))
   const enemies = sim.livingEnemiesOf(u)
   if (!enemies.length) return
-  const main = markedTarget(sim, u) ?? enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0])
-  applyMark(sim, u, main, lv)
-  const adj = enemies.filter(e => e !== main).slice(0, 2)
-  sim.hit(u, main, { type: 'basic', elem: 'Ice', mult: mult(PID, 'basic_en', lv.basic), toughDmg: 20, label: 'Ice Sea Diving' })
-  for (const e of adj) sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult(PID, 'basic_en_a2', lv.basic), toughDmg: 10, label: 'Ice Sea Diving (adj)' })
-  if (zoned) {
-    const pool = [main, ...adj].filter(e => !e.dead)
-    const bounces = mult(PID, 'talent_en_a2', lv.talent)
-    for (let i = 0; i < bounces && pool.length; i++) {
-      const e = pool[Math.floor(sim.rng() * pool.length)]
-      sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult(PID, 'talent_en', lv.talent), toughDmg: 0, label: 'Zoned In on Zero (bounce)' })
+  rt.inDive = true
+  try {
+    const main = markedTarget(sim, u) ?? enemies.reduce((m, e) => (e.hp > m.hp ? e : m), enemies[0])
+    applyMark(sim, u, main, lv)
+    const adj = enemies.filter(e => e !== main).slice(0, 2)
+    sim.hit(u, main, { type: 'basic', elem: 'Ice', mult: mult(PID, 'basic_en', lv.basic), toughDmg: 20, label: 'Ice Sea Diving' })
+    for (const e of adj) sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult(PID, 'basic_en_a2', lv.basic), toughDmg: 10, label: 'Ice Sea Diving (adj)' })
+    if (zoned) {
+      const pool = [main, ...adj].filter(e => !e.dead)
+      const bounces = mult(PID, 'talent_en_a2', lv.talent)
+      for (let i = 0; i < bounces && pool.length; i++) {
+        const e = pool[Math.floor(sim.rng() * pool.length)]
+        sim.hit(u, e, { type: 'basic', elem: 'Ice', mult: mult(PID, 'talent_en', lv.talent), toughDmg: 0, label: 'Zoned In on Zero (bounce)' })
+      }
     }
+    sim.log(`${u.name} Zoned In on Zero: Ice Sea Diving without consuming Shark's Gotta Bite`)
+  } finally {
+    rt.inDive = false
   }
-  sim.log(`${u.name} Zoned In on Zero: Ice Sea Diving without consuming Shark's Gotta Bite`)
 }
 
 export const ellenKit: KitDef = {

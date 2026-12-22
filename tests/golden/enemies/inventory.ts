@@ -21,14 +21,14 @@ export default () => {
   const impl = new Set(implementedEnemyNames())
 
   const cases = [
-    t.eq('inventory: enemies == 250', s.enemies, 250),
-    t.eq('inventory: abilities == 748', s.abilities, 748),
-    t.eq('inventory: enumerated requirements == 3749', s.requirements, 3749),
-    t.eq('inventory: rank ability split', s.byRank, { mob: 190, elite: 219, boss: 339 }),
-    t.eq('inventory: telegraphed abilities == 66', s.telegraphed, 66),
-    t.eq('inventory: state-gated abilities == 67', s.withRequire, 67),
+    t.eq('inventory: enemies == 252', s.enemies, 252),
+    t.eq('inventory: abilities == 771', s.abilities, 771),
+    t.eq('inventory: enumerated requirements == 3823', s.requirements, 3823),
+    t.eq('inventory: rank ability split', s.byRank, { mob: 192, elite: 222, boss: 357 }),
+    t.eq('inventory: telegraphed abilities == 63', s.telegraphed, 63),
+    t.eq('inventory: state-gated abilities == 59', s.withRequire, 59),
     t.eq('inventory: charged abilities == 8', s.withCharges, 8),
-    t.eq('inventory: passive-carrying behaviours == 114', s.passiveBehaviors, 114),
+    t.eq('inventory: passive-carrying behaviours == 127', s.passiveBehaviors, 127),
     t.eq('inventory: phased behaviours == 2', s.phasedBehaviors, 2),
 
     // cross-checks against the §64 base-name coverage registry

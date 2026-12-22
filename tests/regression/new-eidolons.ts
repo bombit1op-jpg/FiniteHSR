@@ -63,14 +63,26 @@ export default (): Case[] => {
   }
 
   {
-    const sim = mk([{ kitId: 'ellen', eidolon: 6 }, { kitId: 'astra_yao' }])
+    const sim = mk([{ kitId: 'ellen', eidolon: 6 }])
     const ellen = sim.roster.find(u => u.kitId === 'ellen')!
     const kit = sim.kits.get('ellen')!
-    const rt = sim.rt(ellen) as { revelry?: number }
+    const rt = sim.rt(ellen) as { revelry?: number; bites?: number }
     ellen.energy = ellen.maxEnergy
     sim.newAttack()
     kit.perform!(sim, ellen, { kind: 'ult' }, sim.rt(ellen))
     out.push(case_('ELLEN.E6 the Ultimate grants one Revelry Instant stack (max 2)', rt.revelry === 1, `stacks=${rt.revelry}`))
+  }
+
+  {
+    const sim = mk([{ kitId: 'ellen', eidolon: 6 }, { kitId: 'astra_yao' }])
+    const ellen = sim.roster.find(u => u.kitId === 'ellen')!
+    const kit = sim.kits.get('ellen')!
+    const rt = sim.rt(ellen) as { revelry?: number; bites?: number }
+    ellen.energy = ellen.maxEnergy
+    sim.newAttack()
+    kit.perform!(sim, ellen, { kind: 'ult' }, sim.rt(ellen))
+    const dove = sim.logger.events.some((e: any) => JSON.stringify(e.payload ?? {}).includes('Ice Sea Diving'))
+    out.push(case_('ELLEN.E6 Zoned In on Zero end consumes Revelry Instant and grants extra turn', (rt.revelry ?? 0) === 0 && dove, `stacks=${rt.revelry} bites=${rt.bites} dove=${dove}`))
   }
 
   // ---------------------------------------------------------------- Astra Yao
