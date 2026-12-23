@@ -2,6 +2,7 @@ import type { Mod, Unit } from '../entities/Unit'
 import type { SimApi } from '../kit'
 import type { BattleLogger } from '../battlelog'
 import type { EnemyAbilityDefinition } from './ability'
+import { enemyRuntimeTableOfSim, enemyRuntimeTableOfUnit } from './runtime'
 
 /** §56c — generalized REVERSIBLE enemy state machine.
  *
@@ -89,32 +90,28 @@ export interface EnemyStateRuntime {
   applied?: Array<{ name: string; buff?: string; statBuff?: string }>
 }
 
-const STATE_RT = new WeakMap<Unit, EnemyStateRuntime>()
-/** team-scoped runtimes: one per (battle, sharedKey) */
-const SHARED_RT = new WeakMap<SimApi, Map<string, EnemyStateRuntime>>()
-
 export function enemyStateRuntimeOf(actor: Unit): EnemyStateRuntime {
-  let r = STATE_RT.get(actor)
-  if (!r) { r = { hits: 0 }; STATE_RT.set(actor, r) }
+  const map = enemyRuntimeTableOfUnit(actor).states
+  let r = map.get(actor)
+  if (!r) { r = { hits: 0 }; map.set(actor, r) }
   return r
 }
 
 /** runtime for this machine: the unit's own, or the battle-wide shared one for `sharedKey`. */
 export function stateRuntimeOf(sim: SimApi, actor: Unit, machine: EnemyStateMachineDefinition): EnemyStateRuntime {
   if (!machine.sharedKey) return enemyStateRuntimeOf(actor)
-  let map = SHARED_RT.get(sim)
-  if (!map) { map = new Map(); SHARED_RT.set(sim, map) }
+  const map = enemyRuntimeTableOfSim(sim).sharedStates
   let r = map.get(machine.sharedKey)
   if (!r) { r = { hits: 0 }; map.set(machine.sharedKey, r) }
   return r
 }
 
 /** drop a unit's state-machine runtime (new battle / wave revive) */
-export function resetEnemyState(actor: Unit): void { STATE_RT.delete(actor) }
+export function resetEnemyState(actor: Unit): void { enemyRuntimeTableOfUnit(actor).states.delete(actor) }
 
 /** count one hit taken in the current state (DamagePipeline hitPost, per attack+target). */
 export function noteEnemyHitTaken(actor: Unit): void {
-  const rt = STATE_RT.get(actor)
+  const rt = enemyRuntimeTableOfUnit(actor).states.get(actor)
   if (rt) rt.hits++
 }
 

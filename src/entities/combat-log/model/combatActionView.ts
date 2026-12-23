@@ -16,10 +16,10 @@ import { ELATION_PARTICIPANTS, elationParticipantId, elationParticipantSkill } f
 
 export type CombatActionCategory =
   | 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'coupDeMain'
-  | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'state' | 'system'
+  | 'enemyAttack' | 'technique' | 'summon' | 'timer' | 'effect' | 'death' | 'state' | 'phase' | 'system'
 
 export type CombatActionTag = Exclude<CombatActionCategory, 'system'>
-  | 'counter' | 'dot' | 'breakRestore' | 'aha' | 'elationSkill'
+  | 'counter' | 'dot' | 'breakRestore' | 'aha' | 'elationSkill' | 'assistSkill'
 
 export interface CombatHitRecord {
   hitIndex: number
@@ -272,6 +272,17 @@ export interface CombatActionRecord {
   actionId: number
   /** MoC "Memory Turbulence" activation card (pale-pink in the journal) */
   season?: boolean
+  /** Multi-phase/boss phase transition marker card (HP bar 1 → 2 etc.) */
+  phaseTransition?: {
+    fromIndex: number
+    index: number
+    phase: string
+    name?: string
+    hp?: number
+    maxHp?: number
+    phaseCount?: number
+    hpPhase?: boolean
+  }
   /** cycle/wave index (cycle 0-based, wave 1-based) the action belongs to, for the journal dividers */
   cycle?: number
   wave?: number
@@ -533,7 +544,14 @@ export function aggregateCombatActions(
   const removalEvents = rawRemoval.filter(e => !(e.type === 'DEATH' && !!e.targetId && despawnedIds.has(e.targetId)))
   const stateEvents = events.filter(e => e.type === 'STAT_CHANGED' && typeof e.payload.state === 'string')
   const stateIds = new Set(stateEvents.map(e => e.eventId))
-  const groupedEvents = events.filter(e => !REMOVAL_EVENTS.has(e.type) && !stateIds.has(e.eventId))
+  // Boss phase transitions (HP bars / authored phases) get their own timeline cards, not raw
+  // PHASE_START/PHASE_END rows buried inside whichever attack happened to cross the threshold.
+  const isPhaseTransition = (e: BattleEvent): boolean =>
+    (e.type === 'PHASE_START' || e.type === 'PHASE_END') && e.payload.state !== true
+  const phaseEventIds = new Set(events.filter(isPhaseTransition).map(e => e.eventId))
+  const phaseStartEvents = events.filter(e =>
+    e.type === 'PHASE_START' && e.payload.state !== true && Number(e.payload.index ?? 0) > 0)
+  const groupedEvents = events.filter(e => !REMOVAL_EVENTS.has(e.type) && !stateIds.has(e.eventId) && !phaseEventIds.has(e.eventId))
   // Keep id→name for units that leave the roster before the log is rendered.
   const eventPositions = new Map<BattleEvent, number>()
   const snapshotPositions: Array<{ state: StateSnapshot; index: number }> = []
@@ -915,6 +933,53 @@ export function aggregateCombatActions(
     })
   }
 
+  for (const e of phaseStartEvents) {
+    const index = Number(e.payload.index ?? 0)
+    const fromIndex = Number.isFinite(Number(e.payload.fromIndex)) ? Number(e.payload.fromIndex) : Math.max(0, index - 1)
+    const sourceId = e.sourceId
+    const sourceName = e.source ?? (sourceId ? sim.roster.find(u => u.id === sourceId)?.name ?? namesById.get(sourceId) : undefined) ?? 'Unknown'
+    const hp = typeof e.payload.hp === 'number' ? e.payload.hp : undefined
+    const maxHp = typeof e.payload.maxHp === 'number' ? e.payload.maxHp : undefined
+    const phaseName = typeof e.payload.name === 'string' && e.payload.name ? e.payload.name : `Фаза ${index + 1}`
+    const pos = eventPositions.get(e) ?? 0
+    actions.push({
+      id: `phase:${e.eventId}`,
+      combatActionId: `phase:${e.eventId}`,
+      order: 0,
+      category: 'phase',
+      tags: ['phase'],
+      sourceId,
+      sourceName,
+      sourceIds: sourceId ? [sourceId] : [],
+      sourceNames: sourceId ? [sourceName] : [],
+      abilityName: `Переход в фазу ${index + 1}`,
+      av: e.time,
+      turn: e.turn,
+      actionId: e.actionId,
+      cycle: lastMark(cycleMarks, pos) ?? 0,
+      wave: lastMark(waveMarks, pos) ?? 1,
+      targetIds: sourceId ? [sourceId] : [],
+      targetNames: sourceId ? [sourceName] : [],
+      attacks: [],
+      totalDamage: 0,
+      shieldDamage: 0,
+      toughnessDamage: 0,
+      toughnessDamageByTarget: [],
+      spDelta: 0,
+      effects: buildEffectsSummary([], sim),
+      events: [e],
+      provenance: e.provenance,
+      isOutOfTurn: true,
+      phaseTransition: {
+        fromIndex, index, phase: String(e.payload.phase ?? ''), name: phaseName,
+        ...(hp !== undefined ? { hp } : {}),
+        ...(maxHp !== undefined ? { maxHp } : {}),
+        ...(typeof e.payload.phaseCount === 'number' ? { phaseCount: e.payload.phaseCount } : {}),
+        ...(e.payload.hpPhase === true ? { hpPhase: true } : {}),
+      },
+    })
+  }
+
   // MoC "Memory Turbulence" activations are emitted as NOTE events outside any combat action; give
   // each its own pale-pink card at the right point of the timeline.
   for (const e of events) {
@@ -1193,7 +1258,7 @@ function categorizeAction(events: BattleEvent[], sourceUnit?: { kind?: string; s
 }
 
 const TAG_ORDER: CombatActionTag[] = [
-  'aha', 'elationSkill', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
+  'assistSkill', 'aha', 'elationSkill', 'effect', 'technique', 'enemyAttack', 'ultimate', 'attack', 'extraTurn',
   'bonusAttack', 'coupDeMain', 'counter', 'dot', 'breakRestore', 'summon', 'timer',
 ]
 
@@ -1228,6 +1293,8 @@ function categorizeTags(
   const aha = events.some(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'aha_instant')
   const elationSkill = events.some(e => String(e.payload.action ?? e.payload.actionKind ?? '').toLowerCase() === 'elationskill')
     || /elation skill|great encore|signal overflow/.test(text)
+  const assistSkill = events.some(e => e.payload.assist === true || String(e.payload.actionKind ?? '').toLowerCase() === 'assist')
+    || /trailblaze,? by your side|assist skill/.test(text)
   const ultimate = events.some(e =>
     e.payload.action === 'ult' || e.payload.actionKind === 'ult' ||
     e.payload.actionKind === 'ultimate' || e.payload.ult === true ||
@@ -1238,6 +1305,7 @@ function categorizeTags(
   const effect = hasMeaningfulContent(events) ||
     events.some(e => e.type === 'BUFF_EXPIRED' || e.type === 'DEBUFF_EXPIRED' || e.type === 'DISPELLED')
   if (hasRealAttack && category !== 'enemyAttack') tags.add('attack')
+  if (assistSkill) tags.add('assistSkill')
   if (aha) tags.add('aha')
   if (elationSkill) tags.add('elationSkill')
   // A copied ability is not a Follow-Up Attack even when the copied hits are FUA-typed. The raw
@@ -1273,6 +1341,8 @@ function hasMeaningfulContent(events: BattleEvent[]): boolean {
     e.type === 'SP_LOSS' ||
     e.type === 'DOT_APPLIED' ||
     e.type === 'WEAKNESS_BREAK' ||
+    e.type === 'SECONDARY_BAR_EMPTIED' ||
+    e.type === 'TOUGHNESS_BAR_DEPLETED' ||
     e.type === 'ENEMY_SPAWN' ||
     e.type === 'PHASE_START' ||
     e.type === 'PHASE_END' ||
@@ -1721,6 +1791,15 @@ function buildEffectsSummary(
           label: String(payload.label ?? (superbreak ? 'Super Break' : 'Break DMG')),
           sourceId,
           sourceName,
+        })
+        break
+      }
+      case 'SECONDARY_BAR_EMPTIED': {
+        summary.other.push({
+          type: e.type,
+          targetId,
+          targetName,
+          description: `${payload.name ?? payload.id ?? 'Exo-Toughness'} depleted — Break DMG ${Math.round(Number(payload.breakDamage ?? 0) || 0)}`,
         })
         break
       }

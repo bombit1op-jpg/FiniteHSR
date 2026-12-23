@@ -26,6 +26,8 @@ export interface ToughnessBarSpec {
   pct: number
   /** label the re-Break DMG is booked and accounted under */
   label: string
+  /** optional display name for UI/snapshot (e.g. "Cloudflame Luster") */
+  name?: string
 }
 
 /**
@@ -71,13 +73,37 @@ export class ToughnessBars {
       let b = this.cur.get(key)
       if (b === undefined) b = Math.round(target.maxToughness * spec.pct)
       if (b <= 0) continue // exhausted this Broken state; the bar only comes back on recovery
+      const beforeDrain = b
       b -= drain
+      const afterDrain = Math.max(0, b)
+      this.s.logger.emit({
+        type: 'TOUGHNESS_DAMAGE', source: attacker.name, target: target.name,
+        sourceId: attacker.id, targetId: target.id, element: elem,
+        payload: {
+          amount: beforeDrain - afterDrain, before: beforeDrain, after: afterDrain,
+          exo: true, barId: spec.id, name: spec.name ?? spec.label,
+        },
+      })
+      this.s.log(`${target.name}: ${spec.name ?? spec.label} ${beforeDrain} → ${afterDrain}`)
       if (b > 0) { this.cur.set(key, b); continue }
       this.cur.set(key, 0)
       const bdmg = this.breaks.fullBreak(attacker, target, elem, spec.label)
       this.s.log(`>> ${target.name} ${spec.id.toUpperCase()} broken — Break DMG ${bdmg}`)
       this.s.logger.emit({ type: 'SECONDARY_BAR_EMPTIED', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { id: spec.id, breakDamage: bdmg, hpAfter: target.hp, toughness: 0 } })
     }
+  }
+
+  /** UI/snapshot view of all active source-bound exo bars on one target. */
+  list(target: Unit): Array<{ id: string; current: number; max: number; label: string; name?: string }> {
+    const out: Array<{ id: string; current: number; max: number; label: string; name?: string }> = []
+    if (!target.maxToughness) return out
+    for (const [ownerId, { owner, spec }] of this.sources) {
+      if (owner.dead || owner.kind !== 'char' || owner.side !== 'ally') continue
+      const max = Math.max(1, Math.round(target.maxToughness * spec.pct))
+      const current = this.cur.get(ownerId + ':' + target.id) ?? max
+      out.push({ id: spec.id, current, max, label: spec.label, ...(spec.name ? { name: spec.name } : {}) })
+    }
+    return out
   }
 
   /** recovery / wave-respawn: each owner's exo bar on this target refills to full (lazy re-seed at the

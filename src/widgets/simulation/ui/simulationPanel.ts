@@ -19,9 +19,9 @@ import { aggregateCombatActions, collectSnapshots, type CombatActionRecord, type
 import type { DebugLevel, EventType, StateSnapshot } from '@/core/battlelog'
 import type { Party } from '@/core/party'
 import type { Simulator } from '@/core/simulator'
-import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endgameStage } from '@/core/endgame'
+import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endgameStage, endgameEffects } from '@/core/endgame'
 import { getEnemyStatRow, getVariant, type EnemyVariant, type EnemyDefinition } from '@/core/enemy'
-import { openEndgameVersionPicker, nodesPreview, versionPeriod } from './endgamePicker'
+import { openEndgameVersionPicker, nodesPreview, versionPeriod, paintNumbers } from './endgamePicker'
 import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs, type LastLog } from '@/entities/simulation'
 import { dotDisplayName, type DoT } from '@/core/effects/Buff'
 
@@ -30,7 +30,7 @@ const SEASON_ACCENT = '#e8a9c3'
 
 const SIM_ENCOUNTER: EncounterSpec = {
   id: 'enemy-icons',
-  mode: 'Иконки врагов',
+  mode: 'Custom',
   cycles: 8,
   waves: [[
     { ...ENEMY_PRESETS.mob, name: 'Ice Edge (1)', hp: 200_000, count: 1 },
@@ -111,6 +111,8 @@ const OTHER_EVENT_LABELS: Partial<Record<EventType, string>> = {
   CYCLE_END: 'Конец цикла',
   PHASE_START: 'Фаза',
   PHASE_END: 'Конец фазы',
+  SECONDARY_BAR_EMPTIED: 'Пробой Exo-Toughness',
+  TOUGHNESS_BAR_DEPLETED: 'Полоса Toughness',
   BOSS_RESET: 'Сброс босса',
   ENEMY_SPAWN: 'Появление врага',
   ENEMY_DESPAWN: 'Уход врага',
@@ -432,18 +434,32 @@ let combatLogCopyHandler: ((event: ClipboardEvent) => void) | undefined
 const COPY_TAG_TEXT: Record<string, string> = {
   attack: 'Атака', bonusAttack: 'Бонус-атака', extraTurn: 'Доп.Ход', ultimate: 'Ультимейт', coupDeMain: 'Coup de Main',
   enemyAttack: 'Атака врага', technique: 'Техника', summon: 'Призыв', timer: 'Таймер',
-  effect: 'Эффект', counter: 'Контратака', dot: 'DoT', breakRestore: 'Восстановление из пробития', death: 'Смерть', state: 'Состояние',
+  effect: 'Эффект', counter: 'Контратака', dot: 'DoT', breakRestore: 'Восстановление из пробития', death: 'Смерть', state: 'Состояние', phase: 'Фаза',
 }
 
 /** Plain-text version of the visible action cards for clipboard copy (no visual changes). */
 export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulator): string {
   const blocks: string[] = []
   for (const action of actions) {
-    const lines: string[] = []
-    lines.push(`№${action.order} | AV ${action.av.toFixed(1)} | ACT ${action.turn} | ${action.abilityName}`)
     const sourceName = action.sourceIds?.length
       ? action.sourceIds.map(id => sim.roster.find(u => u.id === id)?.name).filter(Boolean).join(' + ')
       : action.sourceName
+    if (action.category === 'phase') {
+      const lines = [`№${action.order} | AV ${action.av.toFixed(1)} | ACT ${action.turn} | ${action.abilityName}`]
+      lines.push(sourceName || action.sourceName)
+      const pt = action.phaseTransition
+      if (pt) {
+        const hpText = pt.hp !== undefined && pt.maxHp !== undefined
+          ? ` · HP ${Math.round(pt.hp).toLocaleString('ru-RU')} / ${Math.round(pt.maxHp).toLocaleString('ru-RU')}`
+          : ''
+        lines.push(`Фаза ${pt.fromIndex + 1} → Фаза ${pt.index + 1}${hpText}`)
+      }
+      lines.push(`[${action.tags.map(tag => COPY_TAG_TEXT[tag] ?? tag).join(', ')}]`)
+      blocks.push(lines.join('\n'))
+      continue
+    }
+    const lines: string[] = []
+    lines.push(`№${action.order} | AV ${action.av.toFixed(1)} | ACT ${action.turn} | ${action.abilityName}`)
     lines.push(sourceName || action.sourceName)
 
     const snap = (action.beforeSnapshot ?? action.afterSnapshot)?.units[action.sourceId ?? '']
@@ -453,7 +469,7 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
       if (snap.ultResource) vite.push(`${snap.ultResource.label} ${snap.ultResource.value}/${snap.ultResource.max}`)
       else if (snap.maxEnergy > 0) vite.push(`EN ${Math.round(snap.energy)}/${Math.round(snap.maxEnergy)}`)
       if (snap.shield > 0) vite.push(`Щит ${Math.round(snap.shield)}`)
-      if (snap.maxToughness > 0) vite.push(`Tgh ${Math.round(snap.toughness)}/${Math.round(snap.maxToughness)}`)
+      if (snap.maxToughness > 0) vite.push(`Tgh ${Math.round(snap.toughness)}/${Math.round(snap.maxToughness)}${(snap.toughnessBars ?? 0) > 1 ? ` [${snap.toughnessBarIndex ?? 1}/${snap.toughnessBars}]` : ''}${(snap.exoBars ?? []).map(b => ` · ${b.name ?? b.id} ${Math.round(b.current)}/${Math.round(b.max)}`).join('')}`)
       const teamSnap = action.afterSnapshot ?? action.beforeSnapshot
       if (teamSnap) {
         const spTotals = actionSpTotals(action)
@@ -470,9 +486,16 @@ export function formatCombatLogText(actions: CombatActionRecord[], sim: Simulato
       if (names.length) lines.push(`${group.label} ${names.join(', ')}`)
     }
     const unitSnapshot = action.afterSnapshot?.units[action.sourceId ?? ''] ?? action.beforeSnapshot?.units[action.sourceId ?? '']
-    const counters = Object.entries(unitSnapshot?.runtime ?? {})
-      .filter(([key, value]) => typeof value === 'number' && value !== 0 && !COPY_RUNTIME_SKIP.has(key))
-      .map(([key, value]) => `${COPY_RUNTIME_LABELS[key] ?? key} ${value}`)
+    const ALWAYS_SHOW_RUNTIME = new Set(['assist', 'assistFreeLeft', 'verdictLeft', 'decimationLeft'])
+    const runtimeSnapshot = unitSnapshot?.runtime ?? {}
+    const counters = Object.entries(runtimeSnapshot)
+      .filter(([key, value]) => typeof value === 'number' && (value !== 0 || ALWAYS_SHOW_RUNTIME.has(key)) && !COPY_RUNTIME_SKIP.has(key))
+      .map(([key, value]) => {
+        if (key === 'assist' && typeof runtimeSnapshot.assistCap === 'number') {
+          return `${COPY_RUNTIME_LABELS[key] ?? key} ${value}/${runtimeSnapshot.assistCap}`
+        }
+        return `${COPY_RUNTIME_LABELS[key] ?? key} ${value}`
+      })
     if (unitSnapshot?.cb) counters.push(`Certified Banger ${unitSnapshot.cb}`)
     if (counters.length) lines.push(`Ресурсы: ${counters.join(' · ')}`)
     const sourceElem = action.sourceId ? sim.roster.find(u => u.id === action.sourceId)?.elem : undefined
@@ -643,13 +666,15 @@ function isNeutralEffect(effect: any): boolean {
 }
 
 const ABSOLUTE_MOD_STATS = new Set<string>()
-const COPY_RUNTIME_SKIP = new Set(['energyStartFrac', 'skillUses', 'engageLeft', 'ex', 'eidolon'])
+const COPY_RUNTIME_SKIP = new Set(['energyStartFrac', 'skillUses', 'engageLeft', 'ex', 'eidolon', 'assistCap'])
 const COPY_RUNTIME_LABELS: Record<string, string> = {
   thrill: 'Thrill', engageCount: 'Engagement', engageGrand: 'Grand', engageMinor: 'Minor',
   engagePity: 'Pity', engageLeft: 'EF uses', swMmr: 'Hidden MMR', aureus: 'Flying Aureus',
   mydeiCharge: 'Charge', newbud: 'Newbud', cyRec: 'Recollection', pearlRep: 'Repellency',
   ashCharge: 'FUA Charge', ashGlut: 'Gluttony', mbChg: 'Charge to FUA', energyOverflow: 'Overflow Energy',
   mw: 'Moral Will', karma: 'Karma', merit: 'Merit', ink: 'Ink', thunderCore: 'Thunder Core',
+  assist: 'Assist Skill uses', assistFreeLeft: 'Assist triggers left',
+  verdictLeft: 'Verdict Ults left', decimationLeft: 'Decimation hits left',
 }
 const ABILITY_LABELS: Record<string, string> = {
   basic: 'Basic ATK', skill: 'Skill', ult: 'Ultimate', talent: 'Talent',
@@ -862,9 +887,16 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   const selectionSection = section('Выбор энкаунтера')
   selectionSection.classList.add('simEncounterPanel')
   const selectionContainer = el('div', 'simParams')
-  const encounterControls = el('div', 'encounterControls')
+  selectionContainer.style.display = 'flex'
+  selectionContainer.style.flexDirection = 'column'
+  selectionContainer.style.gap = '16px'
+  const encounterSettings = el('section', 'encounter-settings')
+  const settingsTitle = el('div', 'encounter-settings__title')
+  settingsTitle.textContent = 'ВЫБОР ЭНКАУНТЕРА'
+  const encounterToolbar = el('div', 'encounter-toolbar')
+  encounterSettings.append(settingsTitle, encounterToolbar)
   const encounterPreviewCol = el('div', 'encounterPreviewCol')
-  selectionContainer.append(encounterControls, encounterPreviewCol)
+  selectionContainer.append(encounterSettings, encounterPreviewCol)
   selectionSection.append(selectionContainer)
   if (encounterHost) {
     encounterHost.innerHTML = ''
@@ -872,16 +904,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     const encounterTitle = el('h1', 'simTitle')
     encounterTitle.textContent = 'Энкаунтер'
     encounterHeader.append(encounterTitle)
-    encounterHost.append(encounterHeader, selectionSection)
+    encounterHost.append(selectionSection)
   } else {
     leftCol.append(selectionSection)
   }
 
-  // Mode toggle: custom vs endgame. Buttons drive hidden radios so the rest of the panel logic
-  // stays untouched. "Свой энкаунтер" is the default mode with the wave builder.
-  const modeRow = el('div', 'encounterModeRow')
+  // Encounter type toggle (custom vs endgame): hidden radios preserve state; visible control
+  // is the segmented type group in the single toolbar row.
   const hiddenModes = el('div', 'encounterModeHidden')
-
   const customRadio = el('input') as HTMLInputElement
   customRadio.type = 'radio'
   customRadio.name = 'encounterMode'
@@ -899,42 +929,33 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   endgameLabel.textContent = 'Эндгейм'
   endgameLabel.prepend(endgameRadio)
   hiddenModes.append(customLabel, endgameLabel)
+  encounterSettings.append(hiddenModes)
 
+  const typeGroup = el('div', 'toolbar-group')
+  const modeRow = el('div', 'segmented encounterModeRow')
   const modeButtons = new Map<'custom' | 'endgame', HTMLButtonElement>()
   for (const [value, label] of [['custom', 'Свой энкаунтер'], ['endgame', 'Эндгейм']] as const) {
-    const btn = el('button', 'encounterModeBtn' + (value === 'custom' ? ' active' : '')) as HTMLButtonElement
+    const btn = el('button', 'seg encounterModeBtn' + (value === 'custom' ? ' active is-active' : '')) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.mode = value
     btn.textContent = label
     btn.onclick = () => {
       const radio = value === 'custom' ? customRadio : endgameRadio
       radio.checked = true
-      for (const [k, b] of modeButtons) b.classList.toggle('active', k === value)
+      for (const [k, b] of modeButtons) {
+        b.classList.toggle('active', k === value)
+        b.classList.toggle('is-active', k === value)
+      }
       toggleBuilder()
     }
     modeButtons.set(value, btn)
     modeRow.append(btn)
   }
-  encounterControls.append(modeRow, hiddenModes)
-  const encounterLabel = el('div', 'encounterSelectLabel')
-  encounterLabel.textContent = SIM_ENCOUNTER.mode ?? ''
-  const encounterPreview = el('div', 'encounterIconPreview')
-  for (const group of SIM_ENCOUNTER.waves.flat()) {
-    for (let i = 0; i < Math.min(group.count, 6); i++) {
-      encounterPreview.append(iconNode(enemyIconUrl(group.name), group.name, {
-        cls: 'encounterEnemyIcon', size: 32, fit: 'contain',
-        fallbackText: safeInitial(group.name), tint: '#f5d76e', title: group.name,
-      }))
-    }
-  }
-  encounterLabel.append(encounterPreview)
-  encounterControls.append(encounterLabel)
+  typeGroup.append(modeRow)
 
-  // Endgame panel: four mode buttons (only MoC is live), "+ Выбрать версию" opens the picker,
-  // then the existing stage/battle selects. Hidden selects keep the run logic unchanged.
-  const endgameContainer = el('div', 'endgameStageContainer')
-  endgameContainer.style.display = 'none'
-
+  // Endgame mode: four mode buttons (MoC live; PF/AS/AA reserved until their data lands).
+  const modeGroup = el('div', 'toolbar-group')
+  modeGroup.dataset.when = 'endgame'
   const endgameModeSel = el('select') as HTMLSelectElement
   for (const mode of ['MoC', 'PF', 'AS', 'AA']) {
     const opt = el('option')
@@ -944,13 +965,16 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   }
   endgameModeSel.style.display = 'none'
 
-  const endgameModeRow = el('div', 'endgameModeRow')
+  const endgameModeRow = el('div', 'segmented endgameModeRow')
   const endgameModeButtons = new Map<string, HTMLButtonElement>()
   const paintModeButtons = (): void => {
-    for (const [k, b] of endgameModeButtons) b.classList.toggle('active', k === endgameModeSel.value)
+    for (const [k, b] of endgameModeButtons) {
+      b.classList.toggle('active', k === endgameModeSel.value)
+      b.classList.toggle('is-active', k === endgameModeSel.value)
+    }
   }
   for (const mode of ['MoC', 'PF', 'AS', 'AA'] as const) {
-    const btn = el('button', 'endgameModeBtn' + (mode === 'MoC' ? ' active' : '')) as HTMLButtonElement
+    const btn = el('button', 'seg endgameModeBtn' + (mode === 'MoC' ? ' active is-active' : '')) as HTMLButtonElement
     btn.type = 'button'
     btn.dataset.mode = mode
     btn.textContent = mode
@@ -960,45 +984,52 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       endgameModeSel.value = mode
       paintModeButtons()
       updateEndgameVersions()
+      persistPrefs()
     }
     endgameModeButtons.set(mode, btn)
     endgameModeRow.append(btn)
   }
-  endgameContainer.append(endgameModeSel, endgameModeRow)
+  modeGroup.append(endgameModeSel, endgameModeRow)
 
-  // Version control: button opens the version picker; the label shows the active window.
+  // Version selector: one button (label + dates + version + chevron) opens the version modal.
+  const versionGroup = el('div', 'toolbar-group')
+  versionGroup.dataset.when = 'endgame'
   const endgameVersionSel = el('select') as HTMLSelectElement
   endgameVersionSel.style.display = 'none'
-  const versionRow = el('div', 'endgameVersionRow')
-  const versionBtn = el('button', 'endgameVersionBtn') as HTMLButtonElement
+  const versionBtn = el('button', 'version-btn endgameVersionBtn') as HTMLButtonElement
   versionBtn.type = 'button'
-  versionBtn.textContent = '+ Выбрать версию'
-  const versionLabel = el('div', 'endgameVersionLabel')
-  versionRow.append(versionBtn, endgameVersionSel, versionLabel)
-  endgameContainer.append(versionRow)
+  const versionLabel = el('span', 'endgameVersionLabel')
+  versionLabel.textContent = 'Выбрать версию'
+  const versionChevron = el('span', 'chevron')
+  versionChevron.textContent = '▾'
+  versionChevron.setAttribute('aria-hidden', 'true')
+  versionBtn.append(versionLabel, versionChevron)
+  versionGroup.append(endgameVersionSel, versionBtn)
 
-  const endgameStageLabel = el('label', 'encounterSelectLabel')
-  endgameStageLabel.textContent = 'Стадия'
+  // Stage: compact select (self-explanatory; accessible name via aria-label).
+  const stageGroup = el('label', 'toolbar-group encounterSelectLabel')
+  stageGroup.dataset.when = 'endgame'
   const endgameStageSel = el('select') as HTMLSelectElement
-  endgameStageLabel.append(endgameStageSel)
-  endgameContainer.append(endgameStageLabel)
+  endgameStageSel.className = 'select-compact'
+  endgameStageSel.setAttribute('aria-label', 'Стадия')
+  stageGroup.append(endgameStageSel)
 
-  // MoC half choice: Node 1 / Node 2 are separate fights ("First Half" / "Second Half").
-  const endgameRoomLabel = el('div', 'encounterSelectLabel')
-  endgameRoomLabel.textContent = 'Половина'
-  const endgameRoomRow = el('div', 'endgameRoomRow')
+  // Half: segmented Node buttons (third button appears when data has 3 rooms).
+  const halfGroup = el('div', 'toolbar-group')
+  halfGroup.dataset.when = 'endgame'
+  const endgameRoomRow = el('div', 'segmented endgameRoomRow')
+  endgameRoomRow.setAttribute('role', 'group')
+  endgameRoomRow.setAttribute('aria-label', 'Половина')
   const endgameRoomSel = el('select') as HTMLSelectElement
   endgameRoomSel.style.display = 'none'
-  endgameRoomLabel.append(endgameRoomRow, endgameRoomSel)
-  endgameContainer.append(endgameRoomLabel)
+  endgameRoomSel.setAttribute('aria-label', 'Половина')
+  halfGroup.append(endgameRoomRow, endgameRoomSel)
 
-  // Battle selector for PF/AS (multiple battles per stage)
-  const endgameBattleLabel = el('label', 'encounterSelectLabel')
-  endgameBattleLabel.textContent = 'Бой'
+  // Battle selector is kept for PF/AS data compatibility but not shown in the compact panel.
   const endgameBattleSel = el('select') as HTMLSelectElement
-  endgameBattleLabel.append(endgameBattleSel)
-  endgameContainer.append(endgameBattleLabel)
-  encounterControls.append(endgameContainer)
+  endgameBattleSel.style.display = 'none'
+
+  encounterToolbar.append(typeGroup, modeGroup, versionGroup, stageGroup, halfGroup, endgameBattleSel)
 
   // Live preview of the selected encounter, right of the controls.
   const encounterSummary = el('div', 'simEncounterSummary encounterSummaryPreview')
@@ -1028,7 +1059,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (!version || !stageId) return []
       const stage = endgameStage(mode, version, stageId)
       if (!stage) return []
-      if (mode === 'MoC' && endgameRoomSel.value !== '') {
+      if ((mode === 'MoC' || mode === 'AA') && endgameRoomSel.value !== '') {
         const room = stage.rooms[Number(endgameRoomSel.value)]
         return room ? (room.waves ?? [room.enemies]) : []
       }
@@ -1039,7 +1070,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   }
 
   /** Rooms of the currently selected encounter, with their real wave split. */
-  function currentNodes(): Array<{ id: string; waves: EnemySpec[][] }> {
+  function currentNodes(): Array<{ id: string; waves: EnemySpec[][]; invasionLevel?: number; voracityHpRatio?: number; invasionDesc?: string }> {
     if (endgameRadio.checked) {
       const mode = endgameModeSel.value as EndgameMode
       const version = endgameVersionSel.value
@@ -1047,17 +1078,29 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       if (!version || !stageId) return []
       const stage = endgameStage(mode, version, stageId)
       if (!stage) return []
-      if (mode === 'MoC' && endgameRoomSel.value !== '') {
+      if ((mode === 'MoC' || mode === 'AA') && endgameRoomSel.value !== '') {
         const room = stage.rooms[Number(endgameRoomSel.value)]
-        return room ? [{ id: room.id, waves: room.waves ?? [room.enemies] }] : []
+        return room ? [{ id: room.id, waves: room.waves ?? [room.enemies], invasionLevel: room.invasionLevel, voracityHpRatio: room.voracityHpRatio, invasionDesc: room.invasionDesc }] : []
       }
-      return stage.rooms.map(room => ({ id: room.id, waves: room.waves ?? [room.enemies] }))
+      return stage.rooms.map(room => ({ id: room.id, waves: room.waves ?? [room.enemies], invasionLevel: room.invasionLevel, voracityHpRatio: room.voracityHpRatio, invasionDesc: room.invasionDesc }))
     }
     if (customRadio.checked) return [{ id: '', waves: customEncounter.waves }]
     return [{ id: '', waves: SIM_ENCOUNTER.waves }]
   }
 
   /** Compact battle params: enemy icons grouped by wave, with a wave label. */
+  function updateNodeHighlight(): void {
+    const sel = endgameRoomSel.value !== '' ? Number(endgameRoomSel.value) : 0
+    encounterSummary.querySelectorAll<HTMLElement>('[data-node-index]').forEach(elm => {
+      const idx = Number(elm.dataset.nodeIndex)
+      const on = idx === sel
+      elm.classList.toggle('is-selected', on)
+      elm.style.borderColor = on ? '#f0c040' : ''
+      elm.style.boxShadow = on ? '0 0 0 1px rgba(240,192,64,.25), 0 0 18px rgba(240,192,64,.08)' : 'none'
+      elm.style.backgroundColor = on ? 'rgba(240,192,64,.04)' : ''
+    })
+  }
+
   function renderBattleSummary(): void {
     battleSummary.innerHTML = ''
     for (const [wi, wave] of currentWaves().entries()) {
@@ -1078,8 +1121,49 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     }
 
     // Encounter tab: full enemy cards, exactly like the version picker preview.
+    // In custom mode show only the custom encounter preview, never the endgame selection.
     encounterSummary.innerHTML = ''
-    encounterSummary.append(nodesPreview(currentNodes()))
+    encounterSummary.style.display = ''
+    if (!endgameRadio.checked) {
+      if (customRadio.checked) {
+        const customNodes = currentNodes()
+        encounterSummary.append(nodesPreview(customNodes, 0))
+      }
+      return
+    }
+    const _mode = (endgameModeSel.value as EndgameMode)
+    const _version = endgameVersionSel.value
+    const _stage = endgameStage(_mode, _version, endgameStageSel.value)
+    const _allNodes = _stage ? _stage.rooms.map(room => ({ id: room.id, waves: room.waves ?? [room.enemies], invasionLevel: room.invasionLevel, voracityHpRatio: room.voracityHpRatio, invasionDesc: room.invasionDesc })) : currentNodes()
+    const _sel = endgameRoomSel.value !== '' ? Number(endgameRoomSel.value) : (_allNodes.length > 1 ? 0 : undefined)
+
+    const _effects = endgameEffects(_mode, _version)
+    const _eff = _effects[0]
+    if (_eff) {
+      const head = el('div', 'encStageHead')
+      const title = el('div', 'encStageTitle')
+      title.textContent = _eff.label
+      const meta = el('div', 'encStageMeta')
+      const period = (_eff.liveBegin || _eff.begin) ? (String(_eff.liveBegin||_eff.begin).slice(0,10) + ' ~ ' + String(_eff.liveEnd||_eff.end).slice(0,10)) : ''
+      meta.textContent = [period, 'v' + _version, _eff.rotationId ? 'Season ID ' + _eff.rotationId : ''].filter(Boolean).join('  ·  ')
+      head.append(title, meta)
+      encounterSummary.append(head)
+
+      const buff = el('div', 'egBuff encStageBuff')
+      const buffName = el('div', 'egBuffName'); buffName.textContent = 'Stage buff'; buff.append(buffName)
+      const buffDesc = el('div', 'egBuffDesc')
+      paintNumbers(buffDesc, String(_eff.description ?? '').replace(/^Start:.*?(?:AM|PM)\s*/i, '').replace(/\\n/g, '\n').trim())
+      buff.append(buffDesc)
+      encounterSummary.append(buff)
+    }
+
+    if (_stage) {
+      const cap = el('div', 'egWaveCaption')
+      cap.textContent = _stage.title + ' · Lv. ' + (_stage.battles[0]?.level ?? _stage.enemyLevels?.[0] ?? 0)
+      encounterSummary.append(cap)
+    }
+
+    encounterSummary.append(nodesPreview(_allNodes, _sel))
   }
 
   function commitCustom(): void {
@@ -1179,12 +1263,23 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const touInp = el('input') as HTMLInputElement
         touInp.type = 'number'
         touInp.min = '0'
+        const _tv = group.name ? getVariant(group.name) : undefined
+        const _tp = _tv?.toughnessModel?.primary
+        if (typeof _tp === 'number' && _tp > 0 && group.toughness !== _tp) group.toughness = _tp
         touInp.value = String(group.toughness)
         touInp.style.width = '60px'
         touInp.onchange = () => { group.toughness = Math.max(0, parseInt(touInp.value) || 0); commitCustom() }
         const touLabel = el('label')
         touLabel.textContent = ' Tough'
         touLabel.prepend(touInp)
+        const _tBars = (group as any).toughnessBars
+        const _tCount = Array.isArray(_tBars) && _tBars.length > 1 ? _tBars.length : (_tv?.toughnessModel?.segments?.reduce((n:any,s:any)=>n+(s.count??1),0) ?? 1)
+        if (_tCount > 1) {
+          const barsNote = el('span', 'dim')
+          barsNote.textContent = ` ×${_tCount}`
+          barsNote.title = 'Toughness bars'
+          touLabel.append(barsNote)
+        }
         groupDiv.append(touLabel)
 
         // DEF
@@ -1305,8 +1400,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   function toggleBuilder() {
     const isCustom = customRadio.checked
     const isEndgame = endgameRadio.checked
-    encounterLabel.style.display = (isCustom || isEndgame) ? 'none' : ''
-    endgameContainer.style.display = isEndgame ? '' : 'none'
+    encounterSettings.dataset.mode = isEndgame ? 'endgame' : 'custom'
     builderSection.style.display = isCustom ? '' : 'none'
     renderBattleSummary()
     persistPrefs()
@@ -1315,13 +1409,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
   // Version label + picker wiring (declared early for closure)
   function paintVersionLabel(): void {
-    const mode = endgameModeSel.value
+    const mode = endgameModeSel.value as EndgameMode
     const version = endgameVersionSel.value
-    const versions = endgameVersions(mode as EndgameMode)
+    const versions = endgameVersions(mode)
     const next = versions[versions.indexOf(version) + 1]
-    versionLabel.textContent = version
-      ? `${mode} · v${version} · ${versionPeriod(version, next)}`
-      : 'Версия не выбрана'
+    const eff = endgameEffects(mode, version)[0]
+    const label = eff?.label || version || 'Version'
+    const period = (eff?.liveBegin || eff?.begin) ? (String(eff?.liveBegin || eff?.begin).slice(0,10) + '~' + String(eff?.liveEnd || eff?.end || '').slice(0,10)) : versionPeriod(version, next)
+    versionLabel.textContent = version ? (label + ' · ' + (period ? period + ' · ' : '') + 'v' + version) : 'Выбрать версию'
   }
 
   versionBtn.onclick = async () => {
@@ -1331,6 +1426,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     endgameVersionSel.value = chosen
     paintVersionLabel()
     updateEndgameStages()
+    persistPrefs()
   }
 
   // Endgame mode/version change handler
@@ -1343,7 +1439,12 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     for (const section of sections) {
       const opt = el('option')
       opt.value = section.id
-      opt.textContent = section.title
+      // Layout titles are `Stage N · Rotation · X комнат · Y циклов`; keep only the stage
+      // number and rotation name and leave room/cycle counts in the tooltip.
+      const parts = section.title.split(' · ')
+      const rotation = parts[1] && !/(?:комнат|цикл)/.test(parts[1]) ? ` · ${parts[1]}` : ''
+      opt.textContent = parts[0] + rotation
+      opt.title = section.title
       endgameStageSel.append(opt)
     }
     // Default to the current rotation's highest stage (12 in recent MoC, 10 in older catalogues).
@@ -1375,31 +1476,36 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       opt.textContent = `${battle.id} (${battle.waves.length} волн${battle.waves.length > 1 ? 'ы' : ''})`
       endgameBattleSel.append(opt)
     }
-    // Show/hide battle selector based on number of battles
-    endgameBattleSel.style.display = stage.battles.length > 1 ? '' : 'none'
-    const battleLabel = endgameBattleSel.closest('label')
-    if (battleLabel) battleLabel.style.display = stage.battles.length > 1 ? '' : 'none'
+    endgameBattleSel.style.display = 'none'
 
-    // MoC rooms: show every Node and let the party enter the chosen one.
+    // MoC/AA rooms: show every Node and let the party enter the chosen one.
     endgameRoomSel.innerHTML = ''
     endgameRoomRow.innerHTML = ''
     const rooms = stage.rooms ?? []
-    const showRooms = mode === 'MoC' && rooms.length > 1
-    endgameRoomLabel.style.display = showRooms ? '' : 'none'
+    const showRooms = (mode === 'MoC' || mode === 'AA') && rooms.length > 1
+    halfGroup.style.display = showRooms ? '' : 'none'
+    if (!showRooms) endgameRoomSel.value = ''
     if (!showRooms) { renderBattleSummary(); return }
     rooms.forEach((room, i) => {
       const opt = el('option')
       opt.value = String(i)
       opt.textContent = room.id
       endgameRoomSel.append(opt)
-      const btn = el('button', 'endgameRoomBtn' + (i === 0 ? ' active' : '')) as HTMLButtonElement
+      const btn = el('button', 'seg endgameRoomBtn' + (i === 0 ? ' active is-active' : '')) as HTMLButtonElement
       btn.type = 'button'
       btn.dataset.room = String(i)
-      btn.textContent = i === 0 ? 'First Half' : i === 1 ? 'Second Half' : room.id
+      btn.textContent = `Node ${i + 1}`
+      btn.title = room.id
+      btn.setAttribute('aria-label', room.id)
       btn.onclick = () => {
         endgameRoomSel.value = String(i)
-        for (const other of [...endgameRoomRow.children]) other.classList.toggle('active', other === btn)
+        for (const other of [...endgameRoomRow.children]) {
+          other.classList.toggle('active', other === btn)
+          other.classList.toggle('is-active', other === btn)
+        }
         renderBattleSummary()
+        updateNodeHighlight()
+        persistPrefs()
       }
       endgameRoomRow.append(btn)
     })
@@ -1450,7 +1556,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   seedLabel.append(seedInp)
   paramsInlineRow.append(seedLabel)
   // Seed / Cycles belong to the encounter choice, directly under the half selector.
-  encounterControls.append(paramsInlineRow)
+  paramsContainer.append(paramsInlineRow)
 
   // Debug level
   const debugLabel = el('label')
@@ -1512,7 +1618,17 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
   function restorePrefs(): void {
     const prefs = loadSimulationState().prefs
     if (!prefs) return
-    if (Array.isArray(prefs.custom?.waves) && prefs.custom.waves.length) customEncounter = prefs.custom
+    if (Array.isArray(prefs.custom?.waves) && prefs.custom.waves.length) {
+      customEncounter = prefs.custom
+      // Normalize stale toughness: catalog primary is the per-bar source of truth.
+      for (const wave of customEncounter.waves ?? []) {
+        for (const group of wave ?? []) {
+          const variant = group?.name ? getVariant(group.name) : undefined
+          const primary = variant?.toughnessModel?.primary
+          if (typeof primary === 'number' && primary > 0) group.toughness = primary
+        }
+      }
+    }
     if (Number.isFinite(prefs.cycles)) cyclesInp.value = String(prefs.cycles)
     if (Number.isFinite(prefs.seed)) seedInp.value = String(prefs.seed)
     if (Number.isFinite(prefs.debug)) debugSel.value = String(prefs.debug)
@@ -1531,14 +1647,14 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           if ([...endgameBattleSel.options].some(o => o.value === eg.battle)) endgameBattleSel.value = eg.battle
           if ([...endgameRoomSel.options].some(o => o.value === eg.room)) {
             endgameRoomSel.value = eg.room
-            for (const btn of [...endgameRoomRow.children]) btn.classList.toggle('active', (btn as HTMLElement).dataset.room === eg.room)
+            for (const btn of [...endgameRoomRow.children]) { btn.classList.toggle('active', (btn as HTMLElement).dataset.room === eg.room); btn.classList.toggle('is-active', (btn as HTMLElement).dataset.room === eg.room) }
           }
         }
       }
     }
     if (prefs.mode === 'endgame') endgameRadio.checked = true
     else customRadio.checked = true
-    for (const [k, b] of modeButtons) b.classList.toggle('active', k === (prefs.mode === 'endgame' ? 'endgame' : 'custom'))
+    for (const [k, b] of modeButtons) { b.classList.toggle('active', k === (prefs.mode === 'endgame' ? 'endgame' : 'custom')); b.classList.toggle('is-active', k === (prefs.mode === 'endgame' ? 'endgame' : 'custom')) }
     _renderBuilder()
     toggleBuilder()
   }
@@ -1684,7 +1800,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       // Determine which battle to run (for PF/AS with multiple battles)
       const battleIndex = endgameBattleSel ? endgameBattleSel.selectedIndex : 0
       // MoC runs the chosen room (Node); hidden select stays authoritative.
-      const roomIndex = mode === 'MoC' && endgameRoomSel.value !== '' ? Number(endgameRoomSel.value) : undefined
+      const roomIndex = (mode === 'MoC' || mode === 'AA') && endgameRoomSel.value !== '' ? Number(endgameRoomSel.value) : undefined
       const battleSetup = endgameSetup(mode, version, stageId, team, { battle: battleIndex, room: roomIndex, seed: parseInt(seedInp.value) || 0 })
       if (!battleSetup || !battleSetup.encounter) {
         showStatus('Не удалось собрать эндгейм-энкаунтер. Проверьте версию, стадию и состав отряда.', 'error')
@@ -2193,6 +2309,12 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const tough = vitalBar('Tgh', snap.toughness, snap.maxToughness, '#c9a7ff', undefined, undefined, undefined, weaknessIcons(snap))
         tough.classList.add('simToughnessBar')
         vitals.append(tough)
+        for (const exo of snap.exoBars ?? []) {
+          const bar = vitalBar(exo.id === 'exo' ? 'Exo' : (exo.name ?? 'Exo'), exo.current, exo.max, '#a855f7')
+          bar.classList.add('simExoToughnessBar')
+          bar.title = `${exo.name ?? exo.label ?? 'Exo-Toughness'}: ${Math.round(exo.current)} / ${Math.round(exo.max)}`
+          vitals.append(bar)
+        }
       }
       return vitals
     }
@@ -2646,10 +2768,20 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         shieldSpan.textContent = `${totalShieldDamage.toLocaleString()} по щиту`
         summary.append(shieldSpan)
       }
+      const phaseDetail = action.phaseTransition ? (() => {
+        const pt = action.phaseTransition!
+        const detail = el('div', 'simPhaseDetail')
+        const hpText = pt.hp !== undefined && pt.maxHp !== undefined
+          ? ` · HP ${Math.round(pt.hp).toLocaleString('ru-RU')} / ${Math.round(pt.maxHp).toLocaleString('ru-RU')}`
+          : ''
+        detail.textContent = `Фаза ${pt.fromIndex + 1} → Фаза ${pt.index + 1}${hpText}`
+        return detail
+      })() : undefined
       const bodyParts: HTMLElement[] = [header, sourceDiv]
       if (participantsEl) bodyParts.push(participantsEl)
       if (targetsDiv) bodyParts.push(targetsDiv)
-      bodyParts.push(summary)
+      if (phaseDetail) bodyParts.push(phaseDetail)
+      if (!action.phaseTransition) bodyParts.push(summary)
       const effectChanges = createActionEffectChanges(action, sim)
       if (effectChanges) bodyParts.push(effectChanges)
       card.append(...bodyParts)
@@ -2771,6 +2903,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         effect: '#8b5cf6',
         death: '#6b7280',
         state: '#38bdf8',
+        phase: '#f0c040',
       }
       return colors[category] || '#6b7280'
     }
@@ -2788,9 +2921,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       effect: 'Эффект',
       death: 'Смерть',
       state: 'Состояние',
+      phase: 'Фаза',
     }
 
     const tagLabels: Record<CombatActionTag, string> = {
+      assistSkill: 'Assist Skill',
       aha: 'Aha Instant',
       elationSkill: 'Elation Skill',
       attack: 'Атака',
@@ -2808,9 +2943,11 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       breakRestore: 'Восстановление из пробития',
       death: 'Смерть',
       state: 'Состояние',
+      phase: 'Фаза',
     }
 
     const tagColors: Record<CombatActionTag, string> = {
+      assistSkill: '#38bdf8',
       aha: '#e879f9',
       elationSkill: '#f472b6',
       attack: '#3b82f6',
@@ -2828,6 +2965,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       breakRestore: '#facc15',
       death: '#6b7280',
       state: '#38bdf8',
+      phase: '#f0c040',
     }
 
     function selectAction(action: CombatActionRecord): void {
@@ -2919,6 +3057,12 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         const toughBar = vitalBar('Tgh', unit.toughness, unit.maxToughness, '#c9a7ff', undefined, undefined, undefined, weaknessIcons(unit))
         toughBar.classList.add('simToughnessBar')
         unitEl.append(toughBar)
+        for (const exo of unit.exoBars ?? []) {
+          const bar = vitalBar(exo.id === 'exo' ? 'Exo' : (exo.name ?? 'Exo'), exo.current, exo.max, '#a855f7')
+          bar.classList.add('simExoToughnessBar')
+          bar.title = `${exo.name ?? exo.label ?? 'Exo-Toughness'}: ${Math.round(exo.current)} / ${Math.round(exo.max)}`
+          unitEl.append(bar)
+        }
       }
 
       if (options.stats && unit.side === 'enemy') {
@@ -2942,7 +3086,10 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           ['ehr', 'Effect Hit Rate', `${(unit.ehr * 100).toFixed(1)}%`],
           ['effRes', 'Effect RES', `${(unit.effRes * 100).toFixed(1)}%`],
         ]
-        if (unit.maxToughness > 0) stats.push(['Toughness' as string, 'Toughness', `${unit.toughness.toLocaleString()} / ${unit.maxToughness.toLocaleString()}`])
+        if (unit.maxToughness > 0) {
+          const exoText = (unit.exoBars ?? []).map(b => ` · ${b.name ?? b.id} ${Math.round(b.current).toLocaleString()} / ${Math.round(b.max).toLocaleString()}`).join('')
+          stats.push(['Toughness' as string, 'Toughness', `${unit.toughness.toLocaleString()} / ${unit.maxToughness.toLocaleString()}${(unit.toughnessBars ?? 0) > 1 ? ` (${unit.toughnessBarIndex ?? 1}/${unit.toughnessBars})` : ''}${exoText}`])
+        }
         stats.push(['spd', 'AV', unit.av.toFixed(1)])
         const statsEl = el('div', 'simInspectorStatsGrid')
         for (const [key, label, value] of stats) {

@@ -27,6 +27,15 @@ function refreshFfMit(sim: SimApi, u: Unit): void {
   if (mit > 0) sim.addBuff(u, { id: 'ff_mit', name: 'Chrysalid Pyronexus', mods: [{ stat: 'mitigation', value: mit }] })
 }
 
+/** Module γ: every 10 ATK above 1800 grants +0.8% Break Effect (no cap; ATK is read live). */
+function refreshFfGamma(sim: SimApi, u: Unit): void {
+  const excess = Math.max(0, sim.effAtk(u) - 1800)
+  const beBonus = Math.floor(excess / 10) * 0.008
+  if (beBonus > 0) {
+    sim.addBuff(u, { id: 'module_gamma', name: 'Module γ: Core Overload' + Math.round(beBonus * 100) + '%', mods: [{ stat: 'be', value: beBonus }], turns: Infinity, sourceId: u.id })
+  } else sim.removeBuff(u, 'module_gamma')
+}
+
 export const fireflyKit: KitDef = {
   id: 'firefly',
   name: 'Firefly',
@@ -43,21 +52,14 @@ export const fireflyKit: KitDef = {
   onWaveStart(sim, u, ctx) {
     if (!ctx.ffTech) return
     for (const e of sim.livingEnemiesOf(u)) sim.applyWeakness(u, e, 'Fire', 2)
-    sim.hitAoe(u, { type: 'basic', elem: 'Fire', mult: 2, toughDmg: 10, label: 'Δ Order: Meteoric Incineration' })
+    sim.hitAoe(u, { type: 'basic', elem: 'Fire', mult: 2, toughDmg: 20, label: 'Δ Order: Meteoric Incineration' })
   },
   onStart(sim, u, ctx) {
     if (u.energy < u.maxEnergy * 0.5) {
       u.energy = Math.floor(u.maxEnergy * 0.5)
       sim.log(`${u.name} talent: energy set to 50%`)
     }
-    // Module γ: every 10 ATK above 1800 → +0.8% BE (capped at 360% BE)
-    const atk = sim.effAtk(u)
-    const excess = Math.max(0, atk - 1800)
-    const beBonus = Math.min(3.6, Math.floor(excess / 10) * 0.008)
-    if (beBonus > 0) {
-      sim.addBuff(u, { id: 'module_gamma', name: 'Module γ: Core Overload' + Math.round(beBonus * 100) + '%', mods: [{ stat: 'be', value: beBonus }] })
-      sim.log(`${u.name} Module γ: +${Math.round(beBonus * 100)}% BE from ATK`)
-    }
+    refreshFfGamma(sim, u)
     refreshFfMit(sim, u)
   },
   onAllyHit(sim, _attacker, target) {
@@ -75,6 +77,7 @@ export const fireflyKit: KitDef = {
   },
   onTurnStart(sim, u) {
     sim.rt(u).ffE2Used = false // E2: at most one extra turn per SAM turn
+    refreshFfGamma(sim, u)
   },
   availability(sim, u) {
     // Complete Combustion: Basic/Skill become their enhanced variants, the Ult is suppressed
@@ -91,6 +94,7 @@ export const fireflyKit: KitDef = {
     return decideByPattern(sim, u, ctx)
   },
   perform(sim, u, action, ctx) {
+    refreshFfGamma(sim, u)
     const av = sim.availableAbilities(u)
     const basicEn = abilityVariant(av, 'basic') === 'enhanced'
     const skillEn = abilityVariant(av, 'skill') === 'enhanced'
@@ -110,6 +114,7 @@ export const fireflyKit: KitDef = {
     // E1: the Enhanced Skill costs no SP, so do not gate it behind the shared pool
     const freeEnSkill = skillEn && eid >= 1
     const wantSkill = action.kind === 'skill' && (freeEnSkill || sim.spendSp(1))
+    if (action.kind === 'skill' && !wantSkill) return
     const fb = lowestHpEnemy(sim, u)
     if (!fb) return
     const t = action.kind === 'skill' ? manualTarget(sim, action, fb) : fb
@@ -159,7 +164,8 @@ export const fireflyKit: KitDef = {
       // Skill: consumes #2=40% HP, regens #3=65% of max energy (#1=250% ATK DMG)
       sim.hpChange(u, -u.maxHp * 0.40, 'cost')
       refreshFfMit(sim, u)
-      u.energy = Math.min(u.maxEnergy, u.energy + u.maxEnergy * mult('firefly', 'skill', lv.skill))
+      // fixed amount of Max Energy, unaffected by ERR (still fires onAllyEnergy / full-energy dispel)
+      sim.gainEnergyFlat(u, u.maxEnergy * mult('firefly', 'skill', lv.skill))
       // advance the NEXT action by 25% (applied after this turn's AV rebase)
       sim.rt(u).pendingAdvancePct = Math.max(Number(sim.rt(u).pendingAdvancePct ?? 0), 0.25)
       sim.hit(u, t, { type: 'skill', mult: mult('firefly', 'skill_a2', lv.skill), toughDmg: 20, label: 'Order: Aerial Bombardment', split: [0.4, 0.6] })
@@ -244,28 +250,37 @@ function exitCc(sim: SimApi, u: Unit): void {
   sim.log(`${u.name} exits Complete Combustion`)
 }
 
-/** CC attack: WBE base +50% (#2); E6 +50% more. pierce 55% (Module α) w/o weakness, Super Break (Module β) vs broken primary */
+/** CC attack: WBE base +50% (#2); E6 +50% more. pierce 55% (Module α) w/o weakness, and Module β
+ *  converts the real Toughness Reduction of every already-Broken target attacked (100% at BE ≥ 150%,
+ *  150% at BE ≥ 300%). */
 function ccAttack(sim: SimApi, u: Unit, primary: Unit, main: Parameters<SimApi['hit']>[2], adj: Parameters<SimApi['hit']>[2] | undefined, ctx: KitRuntime): void {
   const wbe = 0.5 + (((ctx.eidolon as number) ?? 0) >= 6 ? 0.5 : 0)
-  const m = { ...main, wbeBonus: wbe, pierceRatio: 0.55 }
-  const wasBroken = primary.broken
+  const hits: Array<{ target: Unit; wasBroken: boolean; tough: number }> = []
+  const strike = (target: Unit, opts: Parameters<SimApi['hit']>[2]): void => {
+    const wasBroken = target.broken
+    const prevAtk = sim.attackNo()
+    const before = sim.attackToughRedOf(target)
+    sim.hit(u, target, { ...opts, wbeBonus: wbe, pierceRatio: 0.55 })
+    const after = sim.attackToughRedOf(target)
+    // the first hit of a fresh attack key resets the per-attack accumulators inside hit()
+    const tough = sim.attackNo() !== prevAtk ? after : after - before
+    hits.push({ target, wasBroken, tough })
+  }
   if (adj) {
     const list = sim.livingEnemiesOf(u)
     const idx = list.findIndex(e => e.id === primary.id)
     for (const e of [list[idx - 1], list[idx], list[idx + 1]]) {
       if (!e || e.dead) continue
-      if (e.id === primary.id) sim.hit(u, e, m)
-      else sim.hit(u, e, { ...adj, wbeBonus: wbe, pierceRatio: 0.55 })
+      strike(e, e.id === primary.id ? main : adj)
     }
   } else {
-    sim.hit(u, primary, m)
+    strike(primary, main)
   }
-  // Module β: Super Break on broken targets — 100% at BE ≥ 150%, 150% at BE ≥ 300% (trace desc).
-  // SB base = the toughness actually consumed by this hit (includes WBE): toughDmg × (1+wbe).
-  if (wasBroken && !primary.dead && main.toughDmg) {
-    const be = sim.effBe(u)
-    const ratio = be >= 3.0 ? 1.5 : be >= 1.5 ? 1.0 : 0
-    if (ratio > 0) sim.superBreak(u, primary, main.toughDmg * (1 + wbe), ratio)
+  const be = sim.effBe(u)
+  const ratio = be >= 3.0 ? 1.5 : be >= 1.5 ? 1.0 : 0
+  if (ratio <= 0) return
+  for (const h of hits) {
+    if (h.wasBroken && !h.target.dead && h.tough > 0) sim.superBreak(u, h.target, h.tough, ratio)
   }
 }
 

@@ -11,7 +11,7 @@
   "BATTLE_START|-|-|-|- [1,1,7]",
   "ENERGY_GAIN|The Dahlia|The Dahlia|-|- [0,100,130,35]",
   "TECHNIQUE_APPLIED|The Dahlia|-|-|-",
-  "BUFF_APPLIED|-|The Dahlia|-|- [1,Infinity]",
+  "BUFF_APPLIED|The Dahlia|The Dahlia|-|- [1,Infinity]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,0]"
  ]

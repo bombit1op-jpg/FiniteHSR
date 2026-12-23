@@ -16,7 +16,6 @@ verification/corpus.ts :: clara / skill
 verification/corpus.ts :: danheng / skill
 verification/corpus.ts :: danhengperman / eidolons
 verification/corpus.ts :: danhengperman / skill
-verification/corpus.ts :: fugue / skill
 verification/corpus.ts :: fuxuan / skill
 verification/corpus.ts :: gallagher / eidolons
 verification/corpus.ts :: gallagher / skill
@@ -59,7 +58,6 @@ verification/corpus.ts :: requirement s_energy
 verification/corpus.ts :: rin / eidolons
 verification/corpus.ts :: rin / skill
 verification/corpus.ts :: robin / skill
-verification/corpus.ts :: ruanmei / skill
 verification/corpus.ts :: saber / skill
 verification/corpus.ts :: sampo / eidolons
 verification/corpus.ts :: sampo / skill
@@ -70,7 +68,6 @@ verification/corpus.ts :: silverwolf / eidolons
 verification/corpus.ts :: silverwolf / skill
 verification/corpus.ts :: sushang / eidolons
 verification/corpus.ts :: sushang / skill
-verification/corpus.ts :: the_dahlia / skill
 verification/corpus.ts :: the_herta / skill
 verification/corpus.ts :: topaz / skill
 verification/corpus.ts :: trailblazer_destruction / eidolons

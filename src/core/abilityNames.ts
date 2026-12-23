@@ -604,6 +604,7 @@ export const ABILITY_NAMES: Record<string, KitAbilityNames> = {
   "himeko_nova": {
     "basic": "Enkindle the First Lodestar",
     "skill": "Upraise the Vanward Cresset",
+    "assist": "Trailblaze, By Your Side",
     "ult": "We, Too, Stride the Stars",
     "talent": "Of Fire and Far Faring",
     "ult_en": "Hyperluminal Particle Beam",

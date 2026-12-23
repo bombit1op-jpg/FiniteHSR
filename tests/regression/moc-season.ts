@@ -14,7 +14,7 @@ export default (): Case[] => {
   const out: Case[] = []
 
   const versions = endgameVersions('MoC')
-  const version = versions[versions.length - 1]
+  const version = versions.find(v => endgameStage('MoC', v, 'Stage_12') || endgameStage('MoC', v, 'Stage_1')) ?? versions[0]
   const stages = endgameStage('MoC', version, 'Stage_12') ?? undefined
   const stageId = stages?.id ?? endgameStage('MoC', version, 'Stage_1')?.id ?? ''
   const setup = endgameSetup('MoC', version, stageId, [{ kitId: 'seele', traces: false }], { seed: 3 })

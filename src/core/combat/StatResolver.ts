@@ -54,13 +54,24 @@ export function eff(u: Unit): EffStats {
   // owner's live values instead of a snapshot taken at summon time. `kind === 'char'` is
   // both canon (only Memomasters own memosprites) and the recursion stop.
   const co = u.critOwner && u.critOwner.kind === 'char' ? u.critOwner : undefined
+  // A buff mirrored onto both the Memomaster and the memosprite must not count twice:
+  // owner-side CRIT already travels through `co`, so skip our copy of any buff id the owner also has.
+  const ownCritBuffSum = (key: StatKey): number => {
+    let v = 0
+    for (const buff of b) {
+      if (co?.buffs.some(ob => ob.id === buff.id)) continue
+      const st = buff.stacks ?? 1
+      for (const m of buff.mods) if (m.stat === key) v += m.value * st
+    }
+    return v
+  }
   return {
     atk: u.base.atk * (1 + buffSum(b, 'atkPct')) + buffSum(b, 'atkFlat'),
     def: u.base.def * (1 + buffSum(b, 'defPct')) + buffSum(b, 'defFlat'),
     spd: Math.max(1, u.base.spd * (1 + buffSum(b, 'spdPct') - buffSum(b, 'spdDown')) + buffSum(b, 'spdFlat')),
     hp: maxHp,
-    critRate: (co ? eff(co).critRate : (u.base.critRate ?? 0.05)) + buffSum(b, 'critRate'),
-    critDmg: (co ? eff(co).critDmg : (u.base.critDmg ?? 0.5)) + buffSum(b, 'critDmg'),
+    critRate: (co ? eff(co).critRate : (u.base.critRate ?? 0.05)) + (co ? ownCritBuffSum('critRate') : buffSum(b, 'critRate')),
+    critDmg: (co ? eff(co).critDmg : (u.base.critDmg ?? 0.5)) + (co ? ownCritBuffSum('critDmg') : buffSum(b, 'critDmg')),
     be: buffSum(b, 'be'),
     elation: buffSum(b, 'elation'),
     merrymake: buffSum(b, 'merrymake'),

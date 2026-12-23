@@ -18,6 +18,7 @@ import { isFieldUnit, type Unit } from '../entities/Unit'
 
 export type TargetRule =
   | 'single' | 'aoe' | 'self' | 'blast'
+  | 'sweepLeft' | 'sweepRight'
   | 'random' | 'lowest_hp' | 'highest_hp'
   | 'aggro' | 'weighted_aggro'
   | 'forced' | 'marked' | 'locked'
@@ -81,6 +82,8 @@ export function resolveTargets(ctx: TargetContext): TargetSelection {
 
   if (ctx.rule === 'aoe') return { targets: [...candidates], rule: 'aoe', reason: 'aoe — every candidate', candidates: names, weights }
   if (ctx.rule === 'self') return { targets: [], rule: 'self', reason: 'self — no targets', candidates: names, weights: [] }
+  if (ctx.rule === 'sweepLeft') return { targets: candidates.slice(0, 3), rule: 'sweepLeft', reason: 'sweepLeft — leftmost 3 consecutive', candidates: names, weights }
+  if (ctx.rule === 'sweepRight') return { targets: candidates.slice(-3), rule: 'sweepRight', reason: 'sweepRight — rightmost 3 consecutive', candidates: names, weights }
 
   const forcedTarget = ctx.forcedTarget && candidates.includes(ctx.forcedTarget) ? ctx.forcedTarget : undefined
   const markedTarget = ctx.markedTarget && candidates.includes(ctx.markedTarget) ? ctx.markedTarget : undefined

@@ -24,9 +24,8 @@ import { HealingPipeline } from './combat/HealingPipeline'
 import { gainGlory } from './combat/Glory'
 import { ResourceSystem } from './combat/ResourceSystem'
 import { applyHpChange, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
-import { enemyControlImmune, enemyDelayImmune } from './enemy/defense'
 import { isCrowdControlled, isCrowdControlBuff, isControlDot } from './combat/Control'
-import { enemyBehavior } from './enemy/behaviors'
+import { EnemyMechanics } from './enemy/mechanics'
 import { DEFAULT_AVAILABILITY, type AvailabilityState } from './combat/Availability'
 import { makeCountdown, type CountdownSpec } from './combat/Scheduled'
 import { aggregateGear, bindGearAggregate, type GearAggregate } from './gear'
@@ -77,6 +76,8 @@ export class Simulator implements SimApi {
   private extraQueue: Array<{ u: Unit; allowUlt: boolean; opts?: { onStart?: () => void; onEnd?: () => void } }> = []
   /** Enemy Extra Actions queued by an ability; drained by TurnManager after the current action. */
   enemyExtraQueue: Unit[] = []
+  /** Enemy Immediate Actions (phase transition): full normal turn at the current AV. */
+  enemyImmediateQueue: Unit[] = []
   /** Aha Instant extras granted by an Ultimate (Yao Guang): they do not move Aha's main AV bar. */
   ahaExtraQueue: Array<{ fixedP: number; parentActionId?: string }> = []
   /** after-attack reactions deferred across a kit's mandatory follow-up (Ashveil Ultimate). */
@@ -98,6 +99,8 @@ export class Simulator implements SimApi {
    *  per-activation attack ids are opt-in per kit; other in-turn re-activations still share a seq. */
   newAttack(): void {
     this.state.atkKey = ''
+    this.state.toughKey = ''
+    this.resetAttackTough()
     this.state.actSeq++
   }
   /** Open a fresh attack identity for an attack that never enters the damage pipeline — the built-in
@@ -184,22 +187,34 @@ export class Simulator implements SimApi {
    *  hit it produces (even one retyped away from the ability). Save/restore so a nested perform of
    *  the same unit keeps the outer context. Always route engine ability execution through here. */
   performAbility(kit: KitDef, u: Unit, action: Action, ctx: KitRuntime): void {
+    // §P5: a kit may intercept this action (Cerydra Coup de Main), which resolves the original first
+    // and the paid copy itself, so the normal perform must not also run. Assist is a Skill here.
+    if (this.events.resolveBeforeAction(u, action)) return
     // §P4: an Assist Skill consumes the actor's turn but is resolved by the provider kit (Himeko •
-    // Nova). The engine tagged the ability as a Skill (canon "considered as using her Skill").
+    // Nova). The engine tags every hook/log path as a Skill (canon "considered as using her Skill").
     if (action.kind === 'assist') {
+      const provider = this.events.assistProviderFor(u)
       const prevA = this.pressedAbilityByUnit.get(u.id)
+      const prevP = provider && provider.id !== u.id ? this.pressedAbilityByUnit.get(provider.id) : undefined
       this.pressedAbilityByUnit.set(u.id, 'skill')
-      try { this.events.runAssist(u) }
-      finally {
+      if (provider && provider.id !== u.id) this.pressedAbilityByUnit.set(provider.id, 'skill')
+      try { this.events.runAssist(u) } finally {
         if (prevA === undefined) this.pressedAbilityByUnit.delete(u.id)
         else this.pressedAbilityByUnit.set(u.id, prevA)
+        if (provider && provider.id !== u.id) {
+          if (prevP === undefined) this.pressedAbilityByUnit.delete(provider.id)
+          else this.pressedAbilityByUnit.set(provider.id, prevP)
+        }
       }
-      if (!u.dead) this.events.fireAfterAbility(u, action)
+      const skillAction: Action = { ...action, kind: 'skill' }
+      if (!u.dead) this.events.fireAfterAbility(u, skillAction)
+      if (provider && provider.id !== u.id && !provider.dead) {
+        this.events.fireAfterAbility(provider, skillAction)
+        this.fireGear('onAfterSkill', provider, this.skillGearTarget())
+      }
+      for (const e of this.allies('enemy')) this.mechanics.onPlayerAbility(e, u, 'skill')
       return
     }
-    // §P5: a kit may intercept this action (Cerydra Coup de Main), which resolves the original first
-    // and the paid copy itself, so the normal perform must not also run.
-    if (this.events.resolveBeforeAction(u, action)) return
     const prev = this.pressedAbilityByUnit.get(u.id)
     this.pressedAbilityByUnit.set(u.id, action.kind === 'enhance' ? 'basic' : action.kind)
     try {
@@ -213,7 +228,7 @@ export class Simulator implements SimApi {
       // Guardian Shadow "Ban": enemy behaviors may react to a player ability type (Basic/Skill).
       if (u.side === 'ally' && u.kind === 'char') {
         for (const e of this.allies('enemy')) {
-          enemyBehavior(e.name)?.passive?.onPlayerAbility?.(this, e, u, action.kind)
+          this.mechanics.onPlayerAbility(e, u, action.kind)
         }
       }
     }
@@ -257,8 +272,10 @@ cfg: SimConfig
   readonly dmg = new DamagePipeline(this)
   /** event dispatch — one battle fact fanned out to every kit/gear hook that listens for it */
   readonly events = new EventBus(this)
-  /** unit lifecycle — damage bookkeeping, HP-loss redirect, death */
+  /** unit lifecycle - damage bookkeeping, HP-loss redirect, death */
   readonly life = new Lifecycle(this)
+  /** unified enemy mechanics - shared-HP groups/pools, spawn binding, group lifecycle */
+  readonly mechanics = new EnemyMechanics(this)
   /** buff + debuff ownership — the single apply path and the single countdown path */
   readonly buffs = new BuffSystem(this)
   /** DoT ownership — the single apply path (DOT_APPLIED choke point) */
@@ -345,6 +362,26 @@ cfg: SimConfig
   set toughRed(v: number) { this.state.toughRed = v }
   get attackToughRed(): number { return this.state.attackToughRed }
   set attackToughRed(v: number) { this.state.attackToughRed = v }
+  attackToughRedOf(target: Unit | string): number {
+    const id = typeof target === 'string' ? target : target.id
+    return this.state.attackToughByTarget[id] ?? 0
+  }
+  wasBrokenAtAttackStart(target: Unit | string): boolean | undefined {
+    const id = typeof target === 'string' ? target : target.id
+    return this.state.attackBrokenBefore[id]
+  }
+  recordAttackTough(targetId: string, red: number): void {
+    if (red <= 0) return
+    this.state.attackToughByTarget[targetId] = (this.state.attackToughByTarget[targetId] ?? 0) + red
+  }
+  noteAttackBrokenBefore(targetId: string, broken: boolean): void {
+    if (!(targetId in this.state.attackBrokenBefore)) this.state.attackBrokenBefore[targetId] = broken
+  }
+  resetAttackTough(): void {
+    this.state.attackToughRed = 0
+    this.state.attackToughByTarget = {}
+    this.state.attackBrokenBefore = {}
+  }
   get toughKey(): string { return this.state.toughKey }
   set toughKey(v: string) { this.state.toughKey = v }
   get lastAbilityTarget(): Unit | 'team' | undefined { return this.state.lastAbilityTarget }
@@ -375,20 +412,6 @@ cfg: SimConfig
     const x = this.battlefieldOf.get(a.id)
     const y = this.battlefieldOf.get(b.id)
     return x === undefined || y === undefined || x === y
-  }
-  /** "Shared HP": mirror the HP already taken by `target` onto every other living member of its
-   *  group. Called by both damage paths; deaths resolve through the normal `kill` pipeline. */
-  mirrorSharedHp(target: Unit, amount: number, killer?: Unit): void {
-    if (!target.sharedHp || amount <= 0) return
-    for (const u of this.roster) {
-      if (u === target || u.dead || u.sharedHp !== target.sharedHp) continue
-      const before = u.hp
-      u.hp = Math.max(0, u.hp - amount)
-      this.logger.emit({ type: 'DAMAGE_DEALT', source: killer?.name, target: u.name, sourceId: killer?.id, targetId: u.id, payload: { amount: before - u.hp, sharedHp: target.sharedHp, hpAfter: u.hp, mirroredFrom: target.name } })
-      this.log(`${u.name} shares ${before - u.hp} DMG with ${target.name} (Shared HP)`)
-      if (u.side === 'enemy' && (u.elationDebt ?? 0) > 0 && u.hp > 0) this.claimElationDebt(u, killer)
-      if (u.hp <= 0 && killer) this.kill(killer, u)
-    }
   }
   /** raw LCG output, in draw order — the 32-bit stream a seed reproduces exactly */
   rng(): number {
@@ -571,6 +594,7 @@ cfg: SimConfig
     const prev = this.roster.findIndex(x => x.id === u.id)
     if (prev >= 0) this.unregisterUnit(u.id)
     this.roster.push(u); u.av = this.baseAv(u)
+    this.mechanics.bindUnit(u)
     if (u.kind !== 'char') {
       const oid = this.runtimes.get(u.id)?.ownerId as string | undefined
       this.logger.emit({ type: 'SUMMON_CREATED', source: this.summonerName(u) ?? u.name, target: u.name, sourceId: oid, targetId: u.id, ownerId: oid, payload: { id: u.id, ownerId: oid, kind: u.kind, side: u.side, spd: Math.round(u.base.spd * 10) / 10, hp: u.hp, maxHp: u.maxHp, av: u.av, element: u.elem } })
@@ -824,7 +848,7 @@ cfg: SimConfig
   delay(u: Unit, pct: number): void {
     // §58 delay-immune enemies: the delay command is a no-op (no ACTION_DELAY / AV change), one
     // NOTE so it stays observable. Data-driven: only registered `delayImmune` profiles opt in.
-    if (u.side === 'enemy' && enemyDelayImmune(u)) {
+    if (u.side === 'enemy' && this.mechanics.delayImmune(u)) {
       this.log(`${u.name} is immune to Action Delay (delay-immune)`)
       return
     }
@@ -851,6 +875,7 @@ cfg: SimConfig
   /** §8 typed HP mutation for kit/gear cost/drain/redirect/set/restore semantics (pure: no hook/kill) */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number {
     const applied = applyHpChange(target, delta, kind, opts)
+    if (target.sharedHp) this.mechanics.syncSharedHp(target, applied)
     if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.claimElationDebt(target)
     return applied
   }
@@ -861,6 +886,7 @@ cfg: SimConfig
     const owner = source ?? this.roster.find(u => u.kind === 'char' && u.kitId === 'aeon_aha') ?? target
     const lost = target.hp
     applyHpChange(target, -lost, 'atrophy')
+    if (target.sharedHp) this.mechanics.syncSharedHp(target, -lost, owner)
     this.logger.emit({
       type: 'DAMAGE_DEALT', source: owner.name, target: target.name, sourceId: owner.id, targetId: target.id, attackType: 'true',
       payload: { label: 'Elation Debt', amount: Math.round(lost), hpAfter: target.hp, maxHp: target.maxHp, first: true, last: true, debt: Math.round(debt) },
@@ -912,6 +938,7 @@ immediateTurn(t: Unit): void {
   hitBlast(attacker: Unit, primary: Unit, main: HitOpts, adj: HitOpts): void { this.dmg.hitBlast(attacker, primary, main, adj) }
   hitRandom(attacker: Unit, n: number, o: HitOpts, adjacentRatio?: number): number { return this.dmg.hitRandom(attacker, n, o, adjacentRatio) }
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void { this.breaks.applyToughness(attacker, target, elem, toughDmg, wbeBonus, pierceRatio) }
+  applyFixedToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number): void { this.breaks.applyFixedToughness(attacker, target, elem, toughDmg) }
   applyBreakDebuff(source: Unit, target: Unit, elem: Elem): void { this.breaks.applyBreakDebuff(source, target, elem) }
 
   /** Scripted Weakness Break with no break damage ("enters the Weakness Broken state"). */
@@ -925,9 +952,64 @@ immediateTurn(t: Unit): void {
       element: elem, payload: { breakDamage: 0, scripted: true, toughness: 0, hpAfter: target.hp },
     })
     this.log(`>> ${target.name} enters the Weakness Broken state (scripted)`)
-    if (!was && target.side === 'enemy') enemyBehavior(target.name)?.passive?.onBreak?.(this, target, elem)
+    if (!was && target.side === 'enemy') this.mechanics.onBreak(target, elem)
   }
 
+  /** UI/snapshot view of exo-toughness bars on one enemy (legacy MoC bar + source-bound Fugue bar). */
+  exoToughnessBars(target: Unit): Array<{ id: string; current: number; max: number; label: string; name?: string }> {
+    const out: Array<{ id: string; current: number; max: number; label: string; name?: string }> = []
+    if (target.exoToughness) {
+      out.push({ id: 'exo', current: target.exoToughness.current, max: target.exoToughness.max, label: 'Exo-Toughness', name: 'Exo-Toughness' })
+    } else if (target.exoToughnessPct !== undefined && !this.rt(target).exoConsumed && target.maxToughness > 0) {
+      const max = Math.max(1, Math.round(target.maxToughness * target.exoToughnessPct))
+      out.push({ id: 'exo', current: max, max, label: 'Exo-Toughness', name: 'Exo-Toughness' })
+    }
+    out.push(...this.breaks.bars.list(target))
+    return out
+  }
+  /** Clear attack/action-applied debuffs and DoTs on an enemy during a phase transition; field auras
+   *  (buffs with `field: true`, e.g. Zone marks) persist while their source condition holds. */
+  dispelPhaseDebuffs(u: Unit): void {
+    const kept: Buff[] = []
+    for (const b of u.buffs) {
+      if (!(isDebuff(b) && !b.field && !b.unremovable)) { kept.push(b); continue }
+      this.logger.emit({
+        type: 'DISPELLED', source: b.sourceId ? this.find(b.sourceId)?.name : undefined,
+        target: u.name, sourceId: b.sourceId, targetId: u.id,
+        payload: { id: b.id, name: b.name, stacks: b.stacks ?? 1, sourceId: b.sourceId, appliedById: b.appliedById, targetId: u.id, reason: 'phase_transition' },
+        provenance: b.provenance,
+      })
+      this.log(`${u.name} phase transition dispelled ${b.name}`)
+      this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
+      this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
+      this.fireAnyBuffRemoved(u, b)
+    }
+    u.buffs = kept
+    for (const d of [...u.dots]) {
+      this.logger.emit({
+        type: 'DOT_EXPIRED', source: d.sourceId ? this.find(d.sourceId)?.name : undefined,
+        target: u.name, sourceId: d.sourceId, targetId: u.id,
+        payload: { id: d.kind.toLowerCase(), kind: d.kind, turns: 0, stacks: d.stacks ?? 1, sourceId: d.sourceId, targetId: u.id, reason: 'phase_transition' },
+        provenance: d.provenance,
+      })
+    }
+    u.dots = []
+  }
+  /** Phase transition: restore full Toughness (and exo/Cloudflame bars) without firing break-recovery
+   *  hooks unless the enemy was actually Broken. */
+  restoreToughnessForPhase(target: Unit): void {
+    if (target.dead) return
+    const wasBroken = target.broken
+    this.breaks.refillToughness(target, wasBroken)
+    target.broken = false
+    this.log(`${target.name}: phase transition restores Toughness fully`)
+  }
+  fireEnemyPhaseChange(enemy: Unit): void {
+    for (const a of this.roster) {
+      if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
+      this.kits.get(a.kitId)?.onEnemyPhaseChange?.(this, enemy, this.rt(a))
+    }
+  }
   /** Scripted "dispels Weakness Broken": restore the bar and clear the broken flag. */
   restoreToughness(target: Unit): void {
     if (target.dead) return
@@ -972,7 +1054,7 @@ immediateTurn(t: Unit): void {
     }
     // §58 control-immune: the roll is consumed (RNG stays deterministic), but the debuff cannot
     // land. BuffSystem.add would reject it silently and this function would still print "lands on".
-    if (enemyControlImmune(target)) {
+    if (this.mechanics.controlImmune(target)) {
       this.log(`${target.name} is immune to ${name} (control-immune)`)
       return
     }
@@ -1268,7 +1350,7 @@ immediateTurn(t: Unit): void {
     this.freeActionDepth++
     try {
       this.performAbility(kit, u, action, ctx)
-      if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
+      if ((action.kind === 'skill' || action.kind === 'assist') && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
     } finally {
       this.freeActionDepth--
       ctx.coupOriginal = prev
@@ -1283,9 +1365,11 @@ immediateTurn(t: Unit): void {
     const ctx = this.rt(u)
     const prevCopy = ctx.coupCopyAction === true
     const copiedName = action.abilityName ?? abilityDisplayName(u.kitId!, action.kind) ?? label
+    const copyProvider = action.kind === 'assist' ? this.events.assistProviderFor(u) : undefined
+    const copySource = copyProvider ?? u
     this.runFollowUp({
-      source: u.name,
-      sourceId: u.id,
+      source: copySource.name,
+      sourceId: copySource.id,
       abilityName: copiedName,
       category: 'coupDeMain',
       provenance: { sourceKind: 'ability', abilityName: label, triggeredByUnitId: u.id, triggeredByUnitName: u.name },
@@ -1294,7 +1378,7 @@ immediateTurn(t: Unit): void {
       try {
         this.newAttack()
         this.performAbility(kit, u, action, ctx)
-        if (action.kind === 'skill' && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
+        if ((action.kind === 'skill' || action.kind === 'assist') && !u.dead) this.fireGear('onAfterSkill', u, this.skillGearTarget())
       } finally {
         ctx.coupCopyAction = prevCopy
       }
@@ -1402,6 +1486,7 @@ immediateTurn(t: Unit): void {
       toughness: 0, maxToughness: 0, broken: false, weaknesses: [], res: {}, kitId,
     }
     this.roster.push(u)
+    this.mechanics.bindUnit(u)
     return u
   }
 
@@ -1412,6 +1497,7 @@ immediateTurn(t: Unit): void {
     toughnessBars?: number[],
     def?: number,
     sharedHp?: string | boolean,
+    hpPhases?: number[],
   }): Unit {
     const u: Unit = {
       id: `e${++this.uid}`, name: o.name, side: 'enemy', kind: 'enemy', elem: 'Physical',
@@ -1421,6 +1507,8 @@ immediateTurn(t: Unit): void {
       toughnessBars: o.toughnessBars, toughBarIndex: o.toughnessBars?.length ? 0 : undefined,
       weaknesses: [...o.weaknesses], res: o.res ?? {}, effectRes: o.effectRes, debuffRes: o.debuffRes,
       sharedHp: typeof o.sharedHp === 'string' ? o.sharedHp : undefined,
+      hpPhases: o.hpPhases && o.hpPhases.length > 1 ? [...o.hpPhases] : undefined,
+      hpPhaseIndex: o.hpPhases && o.hpPhases.length > 1 ? 0 : undefined,
       // waves after the first spawn dormant (dead) and awaken on wave transition
       wave: o.wave ?? 1, dead: (o.wave ?? 1) > 1,
     }
@@ -1429,12 +1517,22 @@ immediateTurn(t: Unit): void {
       // difficulty tier from name when not given by the caller (foe() names 'Boss'/'Elite'/'Mob')
       u.rank = o.rank ?? (/\bboss/i.test(o.name) ? 'boss' : /elite/i.test(o.name) ? 'elite' : 'mob')
     this.roster.push(u)
+    this.mechanics.bind(u)
     return u
   }
+
+  /** Resolve deferred multi-phase HP-bar transitions at the end of the current combat action. */
+  flushEnemyPhaseTransitions(): void { this.mechanics.flushEnemyHpPhases() }
 
   /** Queue a real Extra Action for an enemy: it acts again after the current action resolves,
    *  without rewriting AV (see TurnManager.drainEnemyExtraTurns). */
   queueEnemyExtra(u: Unit): void { this.enemyExtraQueue.push(u) }
+
+  /** Queue an Immediate Action for an enemy: its full normal turn resolves at the current AV
+   *  right after the action that triggered it. */
+  queueEnemyImmediateTurn(u: Unit): void {
+    if (!u.dead && u.side === 'enemy') this.enemyImmediateQueue.push(u)
+  }
 
   /** register the Aha battle-event unit (side 'neutral', own AV timeline).
    *  Base SPD 80; with Elation teammates its SPD adds 20%/10%/5%/2.5% of the
@@ -1448,6 +1546,7 @@ immediateTurn(t: Unit): void {
       toughness: 0, maxToughness: 0, broken: false, weaknesses: [], res: {},
     }
     this.roster.push(a)
+    this.mechanics.bindUnit(a)
     this.aha = a
     // Aha's Let There Be Laughter carries a fixed +200% Elation (100% base + 200 → (1+2))
     this.addBuff(a, { id: 'aha_elation', name: 'Aha Elation +200%', mods: [{ stat: 'elation', value: 2.0 }], turns: Infinity })
@@ -1461,6 +1560,12 @@ immediateTurn(t: Unit): void {
   initBattle(): void { this.triggers.clear(); this.engine.initBattle() }
   /** Aha Instant wave carry-over: enter the next wave mid-action without an auto-Ult window. */
   advanceWaveDuringAha(): void { this.engine.advanceWave(false) }
+  /** Mid-action wave continuation (Starblazer Ultimate note): enter next wave without auto-Ult. */
+  advanceWaveMidAction(): boolean {
+    if (this.wave >= this.waveCount) return false
+    this.engine.advanceWave(false)
+    return true
+  }
 
   start(): void { this.engine.start() }
 
@@ -1515,6 +1620,7 @@ immediateTurn(t: Unit): void {
   trueDamage(attacker: Unit, target: Unit, amount: number): void {
     if (!target || target.dead || amount <= 0) return
     target.hp -= amount
+    if (target.sharedHp) this.mechanics.syncSharedHp(target, -amount, attacker)
     this.logger.beginDamage()
     this.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id,

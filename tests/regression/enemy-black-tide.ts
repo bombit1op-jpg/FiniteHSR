@@ -7,7 +7,7 @@ import '../../src/core/battle'
 import { prepareBattle } from '../../src/core/battle'
 import { enemyBehavior } from '../../src/core/enemy'
 import { executeEnemyAbility } from '../../src/core/enemy/ability'
-import { applyBlackTideFever, REVEL_IN_DESTRUCTION, BLACK_TIDE_FEVER } from '../../src/core/combat/BlackTide'
+import { applyBlackTideFever, REVEL_IN_DESTRUCTION, BLACK_TIDE_FEVER, blackTideDamageTo } from '../../src/core/combat/BlackTide'
 import { raw } from '../_helpers/battle'
 import type { Case } from '../suites'
 
@@ -35,6 +35,8 @@ export default (): Case[] => {
   enemyBehavior('Servant of Tides')!.passive!.onAfterAttack!(sim, servant, sim.allies('ally'), undine)
   const fever = victim.buffs.find(b => b.id === BLACK_TIDE_FEVER)
   const feverApplied = fever !== undefined && fever.debuff === true
+  const dealtToVictim = blackTideDamageTo(servant, victim)
+  const feverPool = Number(fever?.payload ?? 0)
 
   // Stacking refreshes the duration instead of adding a second record.
   const stackTarget = sim.allies('ally').find(u => u !== victim)!
@@ -50,6 +52,12 @@ export default (): Case[] => {
   const kinds = new Set(ticks.map(e => String((e.payload as Record<string, unknown> | undefined)?.kind)))
   const lines = sim.logLines.slice(mark).join('\n')
   const fourKinds = ['WindShear', 'Burn', 'Shock', 'Bleed'].every(k => kinds.has(k) || lines.includes(k))
+  const tickTotal = ticks.reduce((n, e) => n + Number((e.payload as Record<string, unknown> | undefined)?.amount ?? 0), 0)
+  const feverScaled = dealtToVictim > 0
+    && feverPool === Math.floor(dealtToVictim * 0.7)
+    && tickTotal > 0
+    && tickTotal <= Math.ceil(feverPool / 2)
+    && tickTotal >= Math.floor(feverPool / 2) - 12
 
   sim.heal(victim, victim.maxHp * 10)
   const feverCleared = !victim.buffs.some(b => b.id === BLACK_TIDE_FEVER)
@@ -62,6 +70,8 @@ export default (): Case[] => {
     raw('Revel in Destruction adds its 80-SPD countdown', timer?.base.spd === 80, `spd=${timer?.base.spd}`),
     raw('Undine\u2019s Fluttering Hem applies Black Tide Fever while in Revel', feverApplied, `fever=${feverApplied}`),
     raw('Black Tide Fever ticks Wind Shear, Burn, Shock and Bleed at turn start', fourKinds, `kinds=${[...kinds].join(',')}`),
+    raw('Black Tide Fever pool is 70% of DMG dealt and tick damage stays scaled to it',
+      feverScaled, `dealt=${dealtToVictim} pool=${feverPool} tick=${tickTotal}`),
     raw('full HP dispels Black Tide Fever', feverCleared, `cleared=${feverCleared}`),
     raw('the Revel countdown dispels the pack state', revelCleared, `cleared=${revelCleared}`),
     raw('stacking refreshes the fever duration (one record)', refreshed && t1 !== undefined, `turns=${t1}`),

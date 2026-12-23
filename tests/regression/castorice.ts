@@ -72,12 +72,14 @@ export default (): Case[] => {
     s.kits.get('castorice')!.onSummonTurn!(s, nw, c, s.rt(c))
     const hits = from(s, at, 'HIT_START', e => e.payload?.label === 'Breath Scorches (AoE)')
     const fracs = hits.map((e: any) => e.payload?.frac)
-    const tough = from(s, at, 'TOUGHNESS_DAMAGE', e => e.sourceId === nw.id).reduce((n: number, e: any) => n + Number(e.payload?.amount ?? 0), 0)
+    const truth = from(s, at, 'TOUGHNESS_DAMAGE', e => e.sourceId === nw.id).reduce((n: number, e: any) => n + Number(e.payload?.amount ?? 0), 0)
+    const wingHits = from(s, at, 'HIT_START', e => e.payload?.label === 'Wings Sweep the Ruins').length
     // At 17000 HP the wing makes one damaging press and then the payout press, which now also
-    // lands its Breath hits: 2 presses x 10 hits, 30 Toughness each.
+    // lands its Breath hits: 2 presses x 10 hits, 30 Toughness each. Wings' own 6 bounces also
+    // belong to Netherwing now (15 Toughness each).
     out.push(case_('C42.BREATH 1140702 = 10 hits 10% each per press, 30 Toughness per press',
-      hits.length === 20 && fracs.length === 20 && fracs.every((f: number) => f === 0.1) && tough === 60,
-      `hits=${hits.length} fracs=${JSON.stringify(fracs)} tough=${tough}`))
+      hits.length === 20 && fracs.length === 20 && fracs.every((f: number) => f === 0.1) && truth === 60 + wingHits * 15,
+      `hits=${hits.length} fracs=${JSON.stringify(fracs)} tough=${truth} wings=${wingHits}`))
   }
 
   {
@@ -135,10 +137,10 @@ export default (): Case[] => {
     const at = mark(s)
     s.kits.get('castorice')!.onSummonTurn!(s, nw, c, s.rt(c))
     const wings = from(s, at, 'HIT_START', e => e.payload?.label === 'Wings Sweep the Ruins')
-    const trueFromCast = from(s, at, 'DAMAGE_DEALT', e => e.attackType === 'true' && e.sourceId === c.id)
+    const trueFromWing = from(s, at, 'DAMAGE_DEALT', e => e.attackType === 'true' && e.sourceId === nw.id)
     out.push(case_('C42.ZONE Wings Sweep counts as a damage instance for Elysium Zone True DMG',
-      wings.length > 0 && trueFromCast.length >= wings.length && trueFromCast.every((e: any) => Number(e.payload?.amount) > 0),
-      `wings=${wings.length} true=${trueFromCast.length} amt=${trueFromCast.map((e: any) => e.payload?.amount).join(',')}`))
+      wings.length > 0 && trueFromWing.length >= wings.length && trueFromWing.every((e: any) => Number(e.payload?.amount) > 0),
+      `wings=${wings.length} true=${trueFromWing.length} amt=${trueFromWing.map((e: any) => e.payload?.amount).join(',')}`))
   }
 
   {

@@ -612,6 +612,31 @@ const SEASONS: Record<string, SeasonDef> = {
       logSeason(sim, SEASONS['4.4'], `${t.name}: immediate action, DMG +80% (1 turn)`, cycle)
     },
   },
+  '4.5': {
+    id: 'moc_4_5', name: 'Crossing the Afterlife',
+    desc: 'The character in position 1 of the ally lineup gains the Elation Skill "Euphoric Maelstrom," dealing 100% Elation DMG of the character\'s Type to all enemies. At the start of each cycle, Aha immediately gains 1 extra turn, taking into account a fixed 20 Punchlines. This turn does not consume Punchlines.',
+  },
+  '4.6': {
+    id: 'moc_4_6', name: 'Survival of the Fittest',
+    desc: 'When an ally target uses their Ultimate, they gain 5 Punchlines. At the start of each Cycle, Aha immediately gains 1 extra turn with a fixed 20 Punchlines taken into account. This turn does not consume Punchlines.',
+  },
+  '4.7': {
+    id: 'moc_4_7', name: 'Echo of Darkness',
+    desc: 'Basic ATK DMG dealt by all ally targets increases by 50%. After an ally character uses Basic ATK, adds 1 Hit(s) Per Action to "Memory Turbulence," up to 15 hit(s). At the start of each Cycle, each hit of "Memory Turbulence" deals 1 instance of True DMG to one random enemy target.',
+    mods: [{ stat: 'boost:basic', value: 0.5, side: ALLY }],
+  },
+  '4.8': {
+    id: 'moc_4_8', name: 'Lotus of Afterlife',
+    desc: 'When an enemy target is Weakness Broken, adds 1 Hit Per Action to "Memory Turbulence." If the target is an Elite enemy or higher, additionally adds 1 hit(s), up to a max of 15 hit(s). At the start of every Cycle, every hit of "Memory Turbulence" deals 1 instance of a set amount of DMG to a random enemy target.',
+  },
+  '100': {
+    id: 'moc_100', name: 'The Last Vestiges of Towering Citadel',
+    desc: 'Permanent Memory of Chaos.',
+  },
+  '900': {
+    id: 'moc_900', name: 'The Voyage of Navis Astrigera',
+    desc: 'Permanent Memory of Chaos.',
+  },
 }
 
 export function seasonFor(_mode: EndgameMode, version: string): SeasonDef | undefined {

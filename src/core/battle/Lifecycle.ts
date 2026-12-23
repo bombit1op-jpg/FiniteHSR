@@ -1,7 +1,6 @@
 import { isMemosprite, type DmgType, type Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
 import type { LossInterceptor, LossKind } from '../kit'
-import { enemyBehavior } from '../enemy/behaviors'
 
 /** Unit lifecycle: the state mutations that are neither a hit nor a turn - damage bookkeeping,
  *  HP-loss redirection, and death resolution. Buff apply/expire and DoT application moved to
@@ -108,6 +107,21 @@ export class Lifecycle {
 
   kill(killer: Unit, victim: Unit, blow?: DmgType): void {
     if (victim.dead) return
+    // Shared-HP group: one pool, one death. Collect living members up front so phase transitions
+    // and final deaths are resolved for the whole group, never one puppet at a time.
+    const sharedGroup = victim.side === 'enemy' && victim.sharedHp && this.s.mechanics.isPool(victim)
+      ? this.s.mechanics.groupMembers(victim)
+      : []
+    // Multi-phase bosses consume the lethal hit by moving to the next HP bar, not dying.
+    // The actual bar switch resolves at the end of the current action so leftover hits of that
+    // action remain overkill on the old bar and never carry into the next phase.
+    if (victim.side === 'enemy' && this.s.mechanics.requestEnemyHpPhase(victim)) {
+      for (const m of sharedGroup) m.hp = 0
+      victim.hp = 0
+      if (!this.s.logger.getActionContext()) this.s.flushEnemyPhaseTransitions()
+      return
+    }
+    for (const m of sharedGroup) m.hp = 0
     // Lethal-blow interception BEFORE the death is finalised (Khaslana 140805 "will not get
     // knocked down"): the kit restores HP / runs its final action and cancels the kill.
     const lethalKit = victim.kitId ? this.s.kits.get(victim.kitId) : undefined
@@ -126,14 +140,14 @@ export class Lifecycle {
     // Soldier "Rejuvenate" restores HP instead of going down). If it revives, this is not a kill —
     // killer energy / on-kill hooks / summon despawn must not run (the DEATH event stays emitted;
     // the revive follows it, exactly the observable "killing blow → restored" sequence).
-    if (victim.side === 'enemy') enemyBehavior(victim.name)?.passive?.onKilled?.(this.s, victim, killer)
+    if (victim.side === 'enemy') this.s.mechanics.onKilled(victim, killer)
     if (!victim.dead) return
     // Notify surviving enemies that an ally went down (Cirrus Soulsplit / Doomsday Beast bodies
     // stop being untargetable once their escorts are destroyed).
     if (victim.side === 'enemy') {
       for (const ally of this.s.roster) {
         if (ally.side !== 'enemy' || ally.dead || ally === victim) continue
-        enemyBehavior(ally.name)?.passive?.onAllyDeath?.(this.s, ally, victim)
+        this.s.mechanics.onAllyDeath(ally, victim)
       }
     }
     if (killer.side === 'ally' && killer.kind === 'char') this.s.gainEnergy(killer, 10, 'on_kill')
@@ -167,5 +181,10 @@ export class Lifecycle {
     // their corpses (wave/accounting); 'transformed' is a self-form with kit-defined death
     // semantics and is not a field entity, so it stays roster-mutable.
     if (victim.kind === 'summon' || victim.kind === 'timer') this.s.unregisterUnit(victim.id)
+    // Shared-HP partners die together through the normal kill pipeline (own DEATH cards/hooks).
+    // The guard on `victim.dead` above makes the recursion visit each member exactly once.
+    for (const m of sharedGroup) {
+      if (m !== victim && !m.dead) this.kill(killer, m, blow)
+    }
   }
 }

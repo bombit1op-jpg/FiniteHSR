@@ -3,7 +3,6 @@ import { cycleIndexOf as timelineCycleIndexOf, totalBudget as timelineTotalBudge
 import type { BattleIO } from '../../core/battle'
 import type { Simulator } from '../../core/simulator'
 import { BASE_TECHNIQUE_POINTS, resolvePreCombat, type PreCombatInput } from './PreCombat'
-import { resetEnemyDefense } from '../enemy/defense'
 import { isElation } from '../elation'
 
 /** Battle flow: the battle-start phase (AV seeding, full-HP sync, kit/cone/relic onStart, Techniques,
@@ -16,11 +15,16 @@ export class BattleEngine {
     this.s.inBattleStart = true
     this.s.logger.emit({ type: 'BATTLE_START', payload: { seed: this.s.cfg.seed, cycles: this.s.cfg.cycles, waveCount: this.s.waveCount, techniques: this.s.cfg.techniques ?? [], units: this.s.units().map(u => ({ id: u.id, name: u.name, side: u.side, kind: u.kind, hp: u.hp, maxHp: u.maxHp, spd: Math.round(u.base.spd * 10) / 10, elem: u.elem, kitId: u.kitId })) } })
     for (const u of this.s.roster) u.av = this.s.baseAv(u)
+    for (const u of this.s.roster) {
+      if (u.side !== 'enemy' || u.dead) continue
+      this.s.mechanics.onBattleStart(u)
+    }
     // units start a battle at full HP — eff() recomputes maxHp from HP% buffs
     // (traces/gear), so sync hp to the effective max or HP-gated kits read a stale
     // low ratio at start (e.g. Castorice A2 SPD gate). startHp (< 1) is the explicit
     // wounded-start knob (Arlan A6 Repel fixture) and overrides the full-HP sync.
     for (const u of this.s.roster) if (!u.dead) u.hp = Math.max(1, Math.round(u.maxHp * (u.startHp ?? 1)))
+    this.s.mechanics.resetPools()
     for (const u of [...this.s.roster].filter(x => x.kind === 'char')) {
       this.s.kits.get(u.kitId!)?.onStart?.(this.s, u, this.s.rt(u))
       const g = this.s.gearMap.get(u.id)
@@ -136,9 +140,10 @@ export class BattleEngine {
       u.elationDebt = 0
       u.broken = false
       this.s.refillToughness(u) // full multi-layer stack + exo bars back (wave respawn = fresh enemy)
-      resetEnemyDefense(u) // §58 defense is per-spawn: shield accrual must not survive a respawn
+      this.s.mechanics.resetDefense(u) // §58 defense is per-spawn: shield accrual must not survive a respawn
       u.av = this.s.baseAv(u)
     }
+    this.s.mechanics.resetPools()
     // §61: the arriving wave is spawned after cleanup; a boss in it gets an explicit reset marker
     const arriving = this.s.roster.filter(u => u.side === 'enemy' && (u.wave ?? 1) === this.s.wave)
     this.s.logger.emit({ type: 'ENEMY_SPAWN', payload: { wave: this.s.wave, enemies: arriving.map(u => u.name), enemyIds: arriving.map(u => u.id) } })
@@ -222,6 +227,10 @@ export class BattleEngine {
     for (;;) {
       const why = this.prologueCheck(++guard)
       if (why !== 'ok') break
+      // A phase transition queued an Immediate Action: resolve it at the current AV before the
+      // timeline advances to the next scheduled actor.
+      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
+      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
       const alive = this.s.roster.filter(u => !u.dead)
 
       // Aha takes action on his own timeline; his SPD follows the team's Elation chars in real time.
@@ -235,6 +244,8 @@ export class BattleEngine {
       next.av = 0
       // Auto-Battle: ready Ultimates fire when someone's turn starts, never at 0 AV.
       if (delta > 0) this.s.turns.autoOutOfTurnUlts(alive)
+      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
+      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
       // An out-of-turn Ultimate may advance another unit to 0 AV. Re-check the order so that
       // unit acts before the previously scheduled `next` instead of being skipped this tick.
       const afterUlt = this.s.queue.next(this.s.roster.filter(u => !u.dead))
@@ -264,6 +275,8 @@ export class BattleEngine {
         if (this.s.roster.some(u => !u.dead && u.side === 'enemy') === false) break
       }
       if (deferred.length) continue
+      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
+      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
 
       if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
       const next = this.s.queue.next(alive)!
@@ -276,6 +289,8 @@ export class BattleEngine {
       next.av = 0
 
       await this.s.outOfTurnUlts(alive, next)
+      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
+      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
       // Same reorder rule as the auto loop: an out-of-turn Ult may advance another unit to 0 AV.
       const afterUlt = this.s.queue.next(this.s.roster.filter(u => !u.dead))
       if (afterUlt && afterUlt.id !== next.id) continue

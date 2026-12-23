@@ -8,7 +8,8 @@ import type { ToughnessBarSpec } from './combat/ToughnessBars'
 import type { DebuffCategory } from './combat/StatResolver'
 import type { EventType } from './battlelog'
 import { BattleLogger } from './battlelog'
-export  type { DmgType }
+import type { EnemyMechanics } from './enemy/mechanics'
+export type { DmgType }
 export type { AbilityType }
 export type { TriggerWindow }
 export type { HpChangeKind, HpChangeOpts }
@@ -67,6 +68,10 @@ export type LossInterceptor = (u: Unit, dmg: number, kind: LossKind, source?: Un
 
 /** Primitives a kit may call. Implemented by Simulator. */
 export interface SimApi {
+  /** unified enemy mechanics structure (shared-HP groups/pools, spawn binding) */
+  readonly mechanics: EnemyMechanics
+  /** true while the engine resolves a Coup de Main free original / other cost-free action */
+  inFreeAction(): boolean
   units(): Unit[]
   allies(side: 'ally' | 'enemy' | 'neutral'): Unit[]
   livingEnemiesOf(u: Unit): Unit[]
@@ -123,9 +128,11 @@ export interface SimApi {
   /** legacy pretty line + optional structured event (mirrors `Simulator.log`); used by engine
    *  reactions (enemy passives) so a state change is both human- and machine-observable. */
   log(msg: string, evt?: { type: EventType; source?: string; target?: string; sourceId?: string; targetId?: string; ownerId?: string; payload?: Record<string, unknown> }): void
-  addEnemy(o: { name: string; hp: number; spd: number; level: number; toughness: number; weaknesses: Elem[]; res?: Partial<Record<Elem, number>>; atk?: number; effectRes?: number; debuffRes?: number[]; wave?: number; rank?: 'mob' | 'elite' | 'boss'; toughnessBars?: number[]; def?: number; sharedHp?: string | boolean }): Unit
+  addEnemy(o: { name: string; hp: number; spd: number; level: number; toughness: number; weaknesses: Elem[]; res?: Partial<Record<Elem, number>>; atk?: number; effectRes?: number; debuffRes?: number[]; wave?: number; rank?: 'mob' | 'elite' | 'boss'; toughnessBars?: number[]; def?: number; sharedHp?: string | boolean; hpPhases?: number[] }): Unit
   /** queue a real extra action for an enemy (enemy Extra Action, no AV rewrite) */
   queueEnemyExtra(u: Unit): void
+  /** queue an immediate normal turn for an enemy at the current AV (phase transition) */
+  queueEnemyImmediateTurn(u: Unit): void
   baseAv(u: Unit): number
   hit(attacker: Unit, target: Unit, opts: HitOpts, scope?: 'single' | 'blast' | 'aoe' | 'random'): number
   hitAoe(attacker: Unit, opts: HitOpts): void
@@ -142,6 +149,10 @@ export interface SimApi {
   /** resolve a unit's turn synchronously (soulscorch forces enemy turns) */
   takeTurn(u: Unit): void
   readonly wave: number
+  /** total configured waves in this encounter */
+  readonly waveCount: number
+  /** Continue a multi-hit action into the next wave when the current field is cleared mid-action. */
+  advanceWaveMidAction(): boolean
   /** current Skill Point cap (5 by default; SP-limit kits raise and restore it) */
   maxSp: number
   /** SP spent so far this turn (`ResourceSystem.spThisTurn`) */
@@ -150,6 +161,10 @@ export interface SimApi {
   toughRed: number
   /** toughness damage the current attack inflicts, including already-Broken targets (reset per attack) */
   attackToughRed: number
+  /** toughness damage the current attack has inflicted on ONE target (incl. already-Broken targets) */
+  attackToughRedOf(target: Unit | string): number
+  /** whether `target` was already Weakness-Broken at the start of the current attack */
+  wasBrokenAtAttackStart(target: Unit | string): boolean | undefined
   /** absorb-amplification from the given unit's relic sets (Knight/Self-Enshrouded), 0 when none */
   shieldMultOf(unitId: string): number
 
@@ -222,6 +237,8 @@ export interface SimApi {
   applyBreakDebuff(source: Unit, target: Unit, elem: Elem): void
   /** reduce toughness on a target (weakness-typed or pierced); triggers a Weakness Break at 0 */
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void
+  /** fixed Toughness Reduction: ignores Weakness Type and WBE and is not counted as attack Toughness Reduction */
+  applyFixedToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number): void
   superBreak(attacker: Unit, target: Unit, toughnessReduced: number, abilityMult: number): void
   /** apply a pre-computed Break-DMG-style number to an enemy (Boothill Pocket Trickshot Break) */
   applyTargetBreak(attacker: Unit, target: Unit, amount: number, label: string): number
@@ -230,6 +247,14 @@ export interface SimApi {
   scriptedBreak(target: Unit, elem?: Elem): void
   /** restore a broken unit's Toughness to full (scripted "dispels Weakness Broken"). */
   restoreToughness(target: Unit): void
+  /** UI/snapshot exo-toughness bars on an enemy */
+  exoToughnessBars(target: Unit): Array<{ id: string; current: number; max: number; label: string; name?: string }>
+  /** Phase transition: clear attack/action debuffs + DoTs, keep field auras */
+  dispelPhaseDebuffs(u: Unit): void
+  /** Phase transition: fully restore Toughness bars */
+  restoreToughnessForPhase(target: Unit): void
+  /** Notify living ally kits that an enemy changed phase (runtime per-enemy marks cleanup). */
+  fireEnemyPhaseChange(enemy: Unit): void
 
   /** register a temporary Exo toughness bar owned by `owner` (Fugue Cloudflame): drains only on
    *  already-Broken targets, empties into a full Weakness Break. See combat/ToughnessBars. */
@@ -714,6 +739,9 @@ export interface KitDef {
    *  `{kind:'assist'}` action to it. `actor` = the ally spending its turn; the attack itself is
    *  attributed to `provider` (Nova) and is typed as a Skill. */
   runAssist?(sim: SimApi, provider: Unit, actor: Unit, ctx: KitRuntime): void
+  /** display name/id of the granted Assist Skill for action cards/logs */
+  assistAbilityName?: string
+  assistAbilityId?: string
   /** After any unit deals damage (fires for ALL kits, not just attacker's) */
   onAfterAttack?(sim: SimApi, attacker: Unit, target: Unit, dmgType: DmgType, ctx: KitRuntime, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number): void
   /** After `actor` finishes using an ability (Basic / Skill / Ultimate / Enhance / Assist).
@@ -761,6 +789,8 @@ export interface KitDef {
   /** When an ally defeats an enemy (fires for OTHER kits, not the killer's) */
   onAllyKill?(sim: SimApi, killer: Unit, victim: Unit, ctx: KitRuntime): void
   /** When the kit's own unit is defeated (owner-death cleanup: state, summons) */
+  /** Enemy changed phase: clear kit-side per-enemy runtime marks (buffs/DoTs already handled generically). */
+  onEnemyPhaseChange?(sim: SimApi, enemy: Unit, ctx: KitRuntime): void
   onUnitDeath?(sim: SimApi, u: Unit, ctx: KitRuntime): void
   /** When any ally character is defeated (knocked down). Fires for other allies' kits; `ally` is the defeated ally. */
   onAllyDeath?(sim: SimApi, ally: Unit, ctx: KitRuntime): void

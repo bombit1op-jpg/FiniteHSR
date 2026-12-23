@@ -88,9 +88,15 @@ export interface Unit {
   /** "HP Overload" pool for "Overloadable" units: damage beyond the 1-HP floor accumulates here;
    *  healing restores this pool before HP. `undefined` = not overloadable. */
   overload?: number
-  /** shared-HP group id: every living unit with the same id shares one HP pool (attacks on one
-   *  mirror onto the others). `undefined` = independent HP. */
+  /** shared-HP group id resolved by `Simulator.mechanics`; damage/heal sync goes through that
+   *  structure instead of changing group members directly. */
   sharedHp?: string
+
+  /** per-phase Max HP values from archive PhaseList (one entry per HP bar). Enemies with more
+   *  than one entry transition to the next bar instead of dying when HP reaches 0. */
+  hpPhases?: number[]
+  /** 0-based current HP phase (bar); 0 unless `hpPhases` has multiple entries. */
+  hpPhaseIndex?: number
   /** enemy "Exo-Toughness" temporary bar: set on the first Weakness Break, drains while Broken,
    *  and its empty triggers a second Weakness Break before being removed. */
   exoToughness?: { current: number; max: number }

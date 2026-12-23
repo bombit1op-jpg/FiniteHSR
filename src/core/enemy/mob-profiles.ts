@@ -1,7 +1,7 @@
 import { PatternAI, type EnemyBehavior } from './ai'
 import { warArmor, adjacentFriendlyUnits, fleeCountdown, safeguard, moonRage, MOON_RAGE } from './passive'
 import { applyBlackTideFever, REVEL_IN_DESTRUCTION } from '../combat/BlackTide'
-import { enemyDefenseOf, ENEMY_BARRIER_BUFF_ID } from './defense'
+import { ENEMY_BARRIER_BUFF_ID } from './defense'
 import type { EnemyAbilityDefinition } from './ability'
 import type { HitOpts, SimApi } from '../kit'
 import type { Unit } from '../entities/Unit'
@@ -221,6 +221,7 @@ export const BANACADEMIC_OFFCLASS = 'banacademic_offclass'
  *  attacked (the Classroom в†’ Off reaction; the Off в†’ Classroom return is the explicit "Change
  *  Banasyllabus" ability). Shared by all four advisor profiles. */
 export function banacademicDisrupt(sim: SimApi, self: Unit): void {
+  if (self.buffs.some(b => b.id === 'banacademic_tutoring')) return
   if (!self.buffs.some(b => b.id === BANACADEMIC_CLASSROOM)) return
   sim.removeBuff(self, BANACADEMIC_CLASSROOM)
   sim.addBuff(self, { id: BANACADEMIC_OFFCLASS, name: 'Off-Class Channel', mods: [], turns: Infinity, sourceId: self.id })
@@ -916,7 +917,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['servant_undine']),
     passive: {
       onAfterAttack(sim, self, targets, ability) {
-        if (ability?.id === 'servant_undine' && sim.hasBuff(self, REVEL_IN_DESTRUCTION)) applyBlackTideFever(sim, self, targets)
+        if (ability?.id === 'servant_undine' && sim.hasBuff(self, REVEL_IN_DESTRUCTION)) applyBlackTideFever(sim, self, targets, 0.7)
       },
       onKilled(sim, self) {
         for (const t of sim.allies(self.side)) sim.hit(self, t, { type: 'basic', scaleStat: 'hp', mult: 0.15, elem: 'Ice', toughDmg: 10, canCrit: false, fromDeadAttacker: true, label: "River of Souls' Intolerable Solitude" })
@@ -1166,7 +1167,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // "Arrow of the Foul Tide" AoE; "Fated End" (Corrosion conversion) is not modelled.
   "Black Tide's Decrepit Bow": {
-    abilities: [{ id: 'bow_foultide', name: 'Arrow of the Foul Tide', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Physical' }] }],
+    abilities: [{ id: 'bow_foultide', name: 'Arrow of the Foul Tide', targetRule: 'aoe', effects: [
+      { op: 'aoe', mult: 2.5, elem: 'Physical' },
+      { op: 'corrosion', to: 'all', hpRatio: 0.5 },
+    ] }],
     ai: new PatternAI(['bow_foultide']),
   },
   // "Tip of Destruction" Blast; "Fated End" (Corrosion conversion) is not modelled.
@@ -1193,7 +1197,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (t.dead || t.id === self.id) continue
           const amount = Math.round(t.maxHp * 0.5)
           if (amount <= 0) continue
-          const rt = enemyDefenseOf(t)
+          const rt = sim.mechanics.defenseOf(t)
           rt.shield += amount
           sim.log(`${t.name} gains ${amount} Shield`, { type: 'SHIELD_APPLIED', source: t.name, target: t.name, sourceId: t.id, targetId: t.id, payload: { amount, id: 'enemy_shield', name: 'Defense Shield', remaining: rt.shield } })
         }
@@ -1709,7 +1713,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: {
       onAfterAttack(sim, self, _targets, ability) {
         if (ability?.id !== 'shield_diadem') return
-        const argenti = sim.allies(self.side).find(u => !u.dead && u.name === 'Argenti')
+        const argenti = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Argenti'))
         if (argenti) sim.addBuff(argenti, { id: ENEMY_BARRIER_BUFF_ID, name: 'Barrier', mods: [], turns: Infinity, sourceId: self.id, barrier: true })
       },
       onKilled(sim, self, killer) {
@@ -1729,7 +1733,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['lsv_storm', 'lsv_fate']),
     passive: {
       onSpawn(sim, self) {
-        const rt = enemyDefenseOf(self)
+        const rt = sim.mechanics.defenseOf(self)
         rt.defense = { ...rt.defense, controlImmune: true }
       },
     },

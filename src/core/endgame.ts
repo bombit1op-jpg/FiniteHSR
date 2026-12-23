@@ -1,7 +1,9 @@
 import ENDGAME from '../../hsr-data/data/endgame-slim.json'
 import MOC_ARCHIVE from '../../hsr-data/endgame-moc.json'
+import NANOKA from '../../hsr-data/endgame-nanoka.json'
 import { ELEMS } from './enemy'
 import { enemyAtLevel } from './enemy/level'
+import { ENEMY_FORMATIONS } from './enemy/mechanics'
 import type { Elem } from './entities/Unit'
 import type { BattleSetup, EnemySpec, TeamSpec } from './battle'
 import { seasonFor, SEASON_MODS } from './endgameSeason'
@@ -18,12 +20,17 @@ export interface EndgameCard {
   weaknesses?: Elem[]
   /** archive cards sometimes carry the fandom singular spelling */
   weakness?: Elem[]
-  /** stage-resolved stats from the nanoka MoC archive (base enemy stats otherwise) */
+  /** stage-resolved stats from nanoka endgame archive (base enemy stats otherwise) */
   hp?: number
   atk?: number
   def?: number
   spd?: number
+  toughness?: number
   monsterId?: number
+  hpPhases?: number[]
+  invasionLevel?: number
+  voracityHpRatio?: number
+  voracityHp?: number
 }
 
 export interface EndgameNode {
@@ -33,6 +40,9 @@ export interface EndgameNode {
   /** real wave split of this node; `cards` is the flattened fallback */
   waves?: EndgameCard[][]
   types?: Elem[]
+  invasionLevel?: number
+  voracityHpRatio?: number
+  invasionDesc?: string
 }
 
 export interface EndgameSection {
@@ -72,6 +82,9 @@ export interface EndgameRoom {
   /** real waves of the node (each half has its own sequence); `[enemies]` when unknown */
   waves?: EnemySpec[][]
   types?: Elem[]
+  invasionLevel?: number
+  voracityHpRatio?: number
+  invasionDesc?: string
 }
 
 export interface EndgameBattle {
@@ -89,6 +102,11 @@ export interface EndgameEffect {
   label: string
   description: string
   types?: Elem[]
+  rotationId?: string
+  liveBegin?: string
+  liveEnd?: string
+  begin?: string
+  end?: string
 }
 
 function plainText(html: string): string {
@@ -107,9 +125,14 @@ function plainText(html: string): string {
 
 // ---------------------------------------------------------------- sources
 
+const nanoka = ((NANOKA as any).modes ?? {}) as Record<string, any[]>
+const moc = nanoka.MoC?.length ? nanoka.MoC : ((MOC_ARCHIVE as any).modes?.MoC ?? (ENDGAME as any).modes?.MoC)
 const data = {
   ...(ENDGAME as any).modes,
-  MoC: (MOC_ARCHIVE as any).modes.MoC,
+  ...(nanoka.PF?.length ? { PF: nanoka.PF } : {}),
+  ...(nanoka.AS?.length ? { AS: nanoka.AS } : {}),
+  ...(nanoka.AA?.length ? { AA: nanoka.AA } : {}),
+  MoC: moc,
 } as Record<EndgameMode, any[]>
 
 // ---------------------------------------------------------------- level curves / enemy specs
@@ -121,12 +144,73 @@ export function buildEnemies(cards: EndgameCard[], level: number): EnemySpec[] {
   const out: EnemySpec[] = []
   for (const c of cards) {
     const spec = enemyAtLevel(c.name, level, c.count ?? 1, (c.weaknesses?.length ? c.weaknesses : c.weakness))
-    if (!spec) continue
-    if (typeof c.hp === 'number') spec.hp = Math.round(c.hp)
-    if (typeof c.atk === 'number') spec.atk = Math.round(c.atk)
-    if (typeof c.def === 'number') spec.def = Math.round(c.def)
-    if (typeof c.spd === 'number') spec.spd = Math.round(c.spd * 10) / 10
-    out.push(spec)
+    if (spec) {
+      if (typeof c.hp === 'number') spec.hp = Math.round(c.hp)
+      if (typeof c.atk === 'number') spec.atk = Math.round(c.atk)
+      if (typeof c.def === 'number') spec.def = Math.round(c.def)
+      if (typeof c.spd === 'number') spec.spd = Math.round(c.spd * 10) / 10
+      if (typeof c.toughness === 'number') spec.toughness = Math.round(c.toughness)
+      if (Array.isArray(c.hpPhases) && c.hpPhases.length > 1) (spec as any).hpPhases = c.hpPhases
+      if (typeof c.invasionLevel === 'number') (spec as any).invasionLevel = c.invasionLevel
+      if (typeof c.voracityHpRatio === 'number') (spec as any).voracityHpRatio = c.voracityHpRatio
+      if (typeof c.voracityHp === 'number') (spec as any).voracityHp = c.voracityHp
+      out.push(spec)
+      continue
+    }
+    // Fallback: nanoka stage-resolved card with no local registry match.
+    if (typeof c.hp === 'number' && typeof c.atk === 'number') {
+      out.push({
+        name: c.name,
+        count: c.count ?? 1,
+        hp: Math.round(c.hp),
+        atk: Math.round(c.atk),
+        def: typeof c.def === 'number' ? Math.round(c.def) : 200 + 10 * level,
+        spd: typeof c.spd === 'number' ? Math.round(c.spd * 10) / 10 : 120,
+        level,
+        toughness: typeof c.toughness === 'number' ? Math.round(c.toughness) : 30,
+        weaknesses: (c.weaknesses?.length ? c.weaknesses : c.weakness) ?? [],
+        ...(typeof c.invasionLevel === 'number' ? { invasionLevel: c.invasionLevel } : {}),
+        ...(typeof c.voracityHpRatio === 'number' ? { voracityHpRatio: c.voracityHpRatio } : {}),
+        ...(typeof c.voracityHp === 'number' ? { voracityHp: c.voracityHp } : {}),
+        ...(Array.isArray(c.hpPhases) && c.hpPhases.length > 1 ? { hpPhases: c.hpPhases } : {}),
+      } as any)
+    }
+  }
+  // Encounter formations: newer nanoka cards collapse a multi-unit formation into one composite
+  // card, older archives list the composite plus its members. Apply the centralized definition
+  // so both shapes resolve to the same member units with the same shared-HP group.
+  for (const formation of ENEMY_FORMATIONS) {
+    const composite = out.find(e => e.name === formation.composite)
+    if (!composite) continue
+    const memberNames = new Set(formation.members.map(m => m.name))
+    const insertAt = out.findIndex(e => e.name === formation.composite || memberNames.has(e.name))
+    const units: EnemySpec[] = []
+    for (const p of formation.members) {
+      const existing = out.find(e => e.name === p.name)
+      const base = existing ?? enemyAtLevel(p.name, composite.level, 1, [...p.weaknesses])
+      if (!base) continue
+      units.push({
+        ...base,
+        name: p.name,
+        count: 1,
+        hp: composite.hp,
+        atk: composite.atk ?? base.atk,
+        def: composite.def ?? base.def,
+        level: composite.level,
+        spd: p.spd,
+        toughness: p.toughness,
+        toughnessBars: undefined,
+        weaknesses: [...p.weaknesses],
+        rank: 'elite',
+        hpPhases: composite.hpPhases ? [...composite.hpPhases] : undefined,
+      } as EnemySpec)
+    }
+    if (units.length === formation.members.length) {
+      const rest = out.filter(e => e.name !== formation.composite && !memberNames.has(e.name))
+      rest.splice(Math.min(insertAt, rest.length), 0, ...units)
+      out.length = 0
+      out.push(...rest)
+    }
   }
   return out
 }
@@ -247,13 +331,18 @@ export function endgameEffects(mode: EndgameMode, version: string): EndgameEffec
       blocks.some(b => !!b.content && b.label !== 'Duration')
   })
   if (!meta) return []
-  return (blocksOf(meta) as EndgameBlock[])
+  return (blocksOf(meta) as any[])
     .filter(b => !!b.content && b.label !== 'Duration')
     .map((b, i) => ({
       id: meta.id + ':' + i,
       label: b.label || meta.title || 'Effect',
       description: plainText(b.content!),
       types: b.types,
+      ...(b.rotationId ? { rotationId: String(b.rotationId) } : {}),
+      ...(b.liveBegin ? { liveBegin: String(b.liveBegin) } : {}),
+      ...(b.liveEnd ? { liveEnd: String(b.liveEnd) } : {}),
+      ...(b.begin ? { begin: String(b.begin) } : {}),
+      ...(b.end ? { end: String(b.end) } : {}),
     }))
 }
 
@@ -326,6 +415,9 @@ export function endgameStage(mode: EndgameMode, version: string, secId: string, 
       enemies,
       waves: waves?.length ? waves : [enemies],
       types: node.types,
+      ...(node.invasionLevel ? { invasionLevel: node.invasionLevel } : {}),
+      ...(node.voracityHpRatio ? { voracityHpRatio: node.voracityHpRatio } : {}),
+      ...(node.invasionDesc ? { invasionDesc: node.invasionDesc } : {}),
     }
   })
 

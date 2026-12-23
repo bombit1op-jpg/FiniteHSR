@@ -13,11 +13,8 @@ import { resolveTargets, type TargetSelection } from '../combat/TargetResolver'
 import { abilityAvailable } from '../combat/Availability'
 import { absorbWithShields } from '../combat/ShieldResolver'
 import { resolveIncoming } from '../combat/IncomingDamage'
-import { chooseEnemyAction, enemyRuntimeOf, type EnemyBehavior } from '../enemy/ai'
-import { executeEnemyAbility, type EnemyAbilityDefinition, type EnemyTargetRule } from '../enemy/ability'
-import { evaluateEnemyPhase, filterPhaseAbilities } from '../enemy/phase'
-import { enemyBehavior } from '../enemy/behaviors'
-import { evaluateEnemyStates, stateAbilityFilter, stateRuntimeOf } from '../enemy/state'
+import type { EnemyBehavior } from '../enemy/ai'
+import type { EnemyAbilityDefinition, EnemyTargetRule } from '../enemy/ability'
 import { dispelAlienDreamOnHit, tickAlienDream } from '../effects/AlienDream'
 import { isControlDot, isCrowdControlBuff, tickTerrorGrip } from '../combat/Control'
 import { tickBlackTideFever } from '../combat/BlackTide'
@@ -146,6 +143,7 @@ const p = this.turnPrologue(u)
       this.drainEnemyExtraTurns()
       this.drainAhaExtras()
       this.endTick(u)
+      this.drainEnemyImmediateTurns()
     } finally {
       this.s.activeTurnActor = prevActive
     }
@@ -238,11 +236,18 @@ const p = this.turnPrologue(u)
         if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
         if (this.s.kits.get(a.kitId)?.onEnemyBreakRecover?.(this.s, a, u, this.s.rt(a))) keepBroken = true
       }
-      if (!keepBroken) {
-        u.broken = false
-        this.s.refillToughness(u)
-        this.s.log(`.. ${u.name} recovered from Weakness Break`)
+      if (keepBroken) {
+        // Rebloom-style extension: the enemy's recovery attempt is delayed and its turn is used up
+        // (canon: "works similarly to the Frozen status effect ... using up the enemy's turn").
+        if (u.dead) return 'go'
+        u.av = this.s.baseAv(u) + Math.max(0, u.av)
+        this.s.log(`.. ${u.name} loses its turn (Weakness Break recovery delayed)`)
+        this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'break_recovery_delayed', action: 'turn' } })
+        return 'frozen'
       }
+      u.broken = false
+      this.s.refillToughness(u)
+      this.s.log(`.. ${u.name} recovered from Weakness Break`)
     }
     return 'go'
   }
@@ -279,6 +284,7 @@ const p = this.turnPrologue(u)
       this.drainEnemyExtraTurns()
       this.drainAhaExtras()
       this.endTick(u)
+      this.drainEnemyImmediateTurns()
     } finally {
       this.s.activeTurnActor = prevActive
     }
@@ -401,6 +407,7 @@ const p = this.turnPrologue(u)
       this.s.logger.emit({ type: 'DOT_TICK', source: attacker.name, target: u.name, sourceId: attacker.id, targetId: u.id, element: d.elem, payload: { kind: d.kind, name: dotDisplayName(d.kind), amount: real, computed: dmg, stacks: d.stacks ?? 1, hpAfter: applied.hpAfter, intercepted: applied.intercepted }, provenance: d.provenance })
       this.s.fireAllyHpLoss(u, Math.min(real, applied.hpBefore))
       this.s.notifyDoTDamage(attacker, u, d, real, 'tick')
+      if (u.side === 'enemy') this.s.mechanics.onDotTaken(u, attacker)
       if (u.side === 'enemy' && (u.elationDebt ?? 0) > 0) this.s.claimElationDebt(u, attacker, 'dot')
       if (u.hp <= 0) { this.s.kill(attacker, u, 'dot'); break }
     }
@@ -559,7 +566,12 @@ const p = this.turnPrologue(u)
       const targeted = autoTargetAction(this.s, u, chosen)
       // §P4: a granted Assist Skill replaces the actor's own ability for this turn (Himeko • Nova
       // Talent 151004 — an ally may spend its turn using the Assist Skill instead of acting).
-      const action: Action = targeted.kind !== 'ult' && this.s.events.assistOffered(u) ? { kind: 'assist' } : targeted
+      // A provider entering her OWN turn only yields to an explicit Skill maintenance decision
+      // (Nova's Skill refreshes Semaphore/Assist uses); when she would Basic, her stronger self
+      // Assist branch is used.
+      const assist = targeted.kind !== 'ult' ? this.s.events.assistAction(u) : undefined
+      const useAssist = assist && (assist.provider.id !== u.id || targeted.kind !== 'skill')
+      const action: Action = useAssist ? assist!.action : targeted
       if (action.kind === 'ult') {
         // ready-but-not-auto window (isExtra/holdUlt): decide picked the Ult itself — route
         // through castUlt so ENERGY_LOSS/refund/onAfterUlt/onAllyUlt match the auto path
@@ -590,12 +602,17 @@ const p = this.turnPrologue(u)
           return
         }
       } else {
-        const label = action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : action.kind === 'assist' ? 'ASSIST' : 'BASIC'
-        this.s.logger.turnStart(u.name, action.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp(), ...(action.abilityName ? { abilityName: action.abilityName } : {}), ...(action.abilityId ? { abilityId: action.abilityId } : {}) }, u.id)
-        this.s.log(`>>> ${u.name} [${label}] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
+        const isAssist = action.kind === 'assist'
+        const logKind = isAssist ? 'skill' : action.kind
+        const label = isAssist ? 'ASSIST' : action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : 'BASIC'
+        // Assist Skill belongs to the provider (Himeko • Nova) in the combat log; the ally still
+        // spends the turn (turn/animation resources remain on `u`).
+        const logSource = useAssist ? assist!.provider : u
+        this.s.logger.turnStart(logSource.name, logKind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp(), ...(isAssist ? { abilitySlot: 'skill', assist: true, assistUserId: u.id, assistUserName: u.name } : {}), ...(action.abilityName ? { abilityName: action.abilityName } : {}), ...(action.abilityId ? { abilityId: action.abilityId } : {}) }, logSource.id)
+        this.s.log(`>>> ${logSource.name} [${label}] HP:${Math.round(logSource.hp)}/${logSource.maxHp} EN:${logSource.energy.toFixed(2)}/${logSource.maxEnergy}${this.stateSuffix(logSource)}`)
         this.s.performAbility(kit, u, action, ctx)
-        if (action.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
-        this.s.logger.turnEnd(u.name, action.kind, u.id)
+        if (action.kind === 'skill' || action.kind === 'assist') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
+        this.s.logger.turnEnd(logSource.name, logKind, logSource.id)
         if (this.consumeEndTurnRequest(u)) {
           ctx.inExtraTurn = false
           ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
@@ -682,6 +699,7 @@ const p = this.turnPrologue(u)
       } finally {
         this.s.lastUltOutOfTurn = false
         if (outOfTurn) {
+          this.s.flushEnemyPhaseTransitions()
           this.s.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: 'ultimate' } })
           this.s.logger.popActionContext()
         }
@@ -744,9 +762,33 @@ const p = this.turnPrologue(u)
     }
   }
 
-  /** Run queued enemy Extra Actions after the current action, without consuming AV.
+  /** Run queued enemy Extra/Immediate Actions.
+   *  Immediate Actions run as the boss's full normal turn at the current AV (with its normal
+   *  action count, e.g. two actions for a boss) after consuming its old scheduled slot. */
+  private drainingEnemyImmediate = false
+  drainEnemyImmediateTurns(): void {
+    if (this.drainingEnemyImmediate) return
+    this.drainingEnemyImmediate = true
+    try {
+      let guard = 0
+      while (this.s.enemyImmediateQueue.length && guard++ < 32) {
+        const e = this.s.enemyImmediateQueue.shift()!
+        if (e.dead) continue
+        e.av = 0
+        this.takeTurn(e)
+      }
+      if (this.s.enemyImmediateQueue.length) {
+        this.s.log(`.. enemy Immediate Action queue capped (${this.s.enemyImmediateQueue.length} dropped)`)
+        this.s.enemyImmediateQueue.length = 0
+      }
+    } finally {
+      this.drainingEnemyImmediate = false
+    }
+  }
+
+  /** Run queued enemy Extra/Immediate Actions after the current action, without consuming AV.
    *  Depth guard keeps a mis-authored self-loop (e.g. an unconditional "act again") finite. */
-  private drainEnemyExtraTurns(): void {
+  drainEnemyExtraTurns(): void {
     let guard = 0
     while (this.s.enemyExtraQueue.length && guard++ < 32) {
       const e = this.s.enemyExtraQueue.shift()!
@@ -772,8 +814,8 @@ const p = this.turnPrologue(u)
     const targets = this.s.allies('ally').filter(a => isFieldUnit(a) && !this.departed(a) && this.s.sameBattlefield(e, a))
     if (!targets.length) return
     this.fireEnemyTurnStartHooks(e)
-    const behavior = enemyBehavior(e.name)
-    if (!e.dead) behavior?.passive?.onTurnStart?.(this.s, e)
+    const behavior = this.s.mechanics.behaviorOf(e)
+    if (!e.dead) this.s.mechanics.onTurnStart(e)
     // a countdown entity that reached 0 in its own onTurnStart leaves the battle now (Trotter flee) —
     // it must not take its turn afterwards
     if (e.dead) return
@@ -782,21 +824,21 @@ const p = this.turnPrologue(u)
     // Double action applies when the encounter bound an explicit rank (picker/endgame variants);
     // the name-inferred fallback rank used by synthetic test dummies stays single-action.
     const defaultActions = (e as EnemyExt).rankExplicit === true && (e.rank === 'elite' || e.rank === 'boss') ? 2 : 1
-    const actions = extra ? 1 : (behavior?.actionsPerTurn ?? defaultActions)
+    const actions = extra ? 1 : (this.s.mechanics.actionsPerTurnOf(e) ?? defaultActions)
     for (let i = 0; i < actions && !e.dead; i++) {
       const liveTargets = i === 0 ? targets : this.s.allies('ally').filter(a => isFieldUnit(a) && !this.departed(a) && this.s.sameBattlefield(e, a))
       if (!liveTargets.length) break
-      const castingBefore = enemyRuntimeOf(e).casting
+      const castingBefore = this.s.mechanics.aiRuntimeOf(e).casting
       if (behavior) this.runEnemyBehavior(e, tc, liveTargets, behavior, extra)
       else this.defaultEnemyAttack(e, tc, liveTargets, extra)
       // Charging consumes the rest of the turn (charged attack resolves on the next action).
-      if (enemyRuntimeOf(e).casting && !castingBefore) break
+      if (this.s.mechanics.aiRuntimeOf(e).casting && !castingBefore) break
       // An ability that grants an immediate Extra Action (Bronya's Combat Redeployment) resolves
       // before the same enemy's second action.
       if (i + 1 < actions) this.drainEnemyExtraTurns()
     }
     this.fireEnemyTurnEnd(e)
-    if (!e.dead) behavior?.passive?.onTurnEnd?.(this.s, e)
+    if (!e.dead) this.s.mechanics.onTurnEnd(e)
   }
 
   /** built-in enemy action: single attack each turn, AoE every third turn against 2+ targets */
@@ -823,37 +865,26 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
    *  §55 telegraph), targets resolve by the ability's `targetRule`, effects run through the shared
    *  pipeline. Falls back to the built-in attack when the AI yields nothing. */
   private runEnemyBehavior(e: Unit, tc: number, targets: Unit[], behavior: EnemyBehavior, extra = false): void {
-    let active = behavior
-    if (behavior.phases?.length) {
-      const rt = evaluateEnemyPhase(this.s, this.s.logger, e, behavior.phases, tc)
-      active = { ...behavior, abilities: filterPhaseAbilities(behavior.abilities, behavior.phases, rt) }
-    }
-    // §56c reversible states: evaluated before the choice so the gate reflects this turn,
-    // and again after the ability resolves (its use may be the transition trigger).
-    if (active.states) {
-      const srt = evaluateEnemyStates(this.s, this.s.logger, e, active.states, tc)
-      active = { ...active, abilities: stateAbilityFilter(active.abilities, active.states, srt, e.name) }
-    }
-    const action = chooseEnemyAction(this.s, e, targets.length, active)
+    // §56 phases + §56c reversible states: evaluated before the choice so the gate reflects
+    // this turn; state transitions are re-evaluated after the ability resolves.
+    const active = this.s.mechanics.turnBehavior(e, tc) ?? behavior
+    const action = this.s.mechanics.chooseAction(e, targets.length, active)
     if (!action) { this.defaultEnemyAttack(e, tc, targets, extra); return }
     const ab = action.ability
     this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math.round(e.toughness)}/${e.maxToughness} [${ab.name}]${this.stateSuffix(e)}`)
-    this.s.logger.turnStart(e.name, ab.id, { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, phase: action.phase, ability: ab.name, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
+    this.s.logger.turnStart(e.name, ab.name, { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, phase: action.phase, abilityId: ab.id, abilityName: ab.name, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
     if (action.phase === 'charge') {
       this.s.logger.note(`${e.name} is charging ${ab.name}`)
     } else {
       const chosen = this.selectBehaviorTargets(e, targets, ab.targetRule, ab)
-      executeEnemyAbility(this.s, e, ab, chosen)
-      if (active.states) {
-        const srt = stateRuntimeOf(this.s, e, active.states)
-        srt.lastAbility = ab.id
-        evaluateEnemyStates(this.s, this.s.logger, e, active.states, tc)
-      }
+      this.s.mechanics.onBeforeAttack(e, ab)
+      this.s.mechanics.executeAbility(e, ab, chosen)
+      this.s.mechanics.afterEnemyAbility(e, ab.id, tc)
       const passiveTargets = ab.targetRule === 'self' ? [] : (chosen.length ? chosen : targets)
-      behavior.passive?.onAfterAttack?.(this.s, e, passiveTargets, ab)
+      this.s.mechanics.onAfterAttack(e, passiveTargets, ab)
       for (const ally of this.s.allies('enemy')) {
         if (ally.dead || ally.id === e.id) continue
-        enemyBehavior(ally.name)?.passive?.onAllyAttack?.(this.s, ally, e, passiveTargets, ab)
+        this.s.mechanics.onAllyAttack(ally, e, passiveTargets, ab)
       }
     }
     this.s.logger.turnEnd(e.name, ab.id, e.id)
@@ -876,6 +907,11 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
         return [marked]
       }
     }
+    if (rule === 'sweepLeft' || rule === 'sweepRight') {
+      const sel = this.enemyTarget(e, pool, rule)
+      this.emitTargetSelected(e, sel, rule)
+      return sel.targets
+    }
     if (rule === 'aoe') {
       this.emitTargetSelected(e, this.enemyTarget(e, pool, 'aoe'), 'aoe')
       return [...pool]
@@ -893,7 +929,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   /** §62 — run the targeting pipeline for one enemy action. `aoe`/`self` ignore Taunt; single-target
    *  rules consult the forced-target mark first (which ticks on use), then fall to the weighted draw.
    *  `blast` selects a primary via forced/aggro and returns all other candidates as adjacent targets. */
-  private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast'): TargetSelection {
+  private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast' | 'sweepLeft' | 'sweepRight'): TargetSelection {
     // Netherwing (1140703, "Backup") is not a valid enemy target at all: no active targeting and no
     // area selection. Its HP only changes through Breath's own cost, Mooncocoon bearing, and the
     // talent's HP conversion — never through enemy damage.
@@ -994,6 +1030,9 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       for (const u of users) this.ahaDispel(a, u)
       this.s.fireAhaInstant()
       if (users.length) {
+        for (const e of this.s.roster) {
+          if (e.side === 'enemy' && !e.dead) this.s.mechanics.onAhaInstant(e)
+        }
         for (let i = 0; i < users.length; i++) {
           const u = users[i]!
           if (u.dead) continue

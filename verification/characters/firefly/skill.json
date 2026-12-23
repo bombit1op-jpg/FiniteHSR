@@ -33,7 +33,9 @@
           "spd": 90,
           "level": 95,
           "toughness": 300,
-          "weaknesses": ["Lightning"],
+          "weaknesses": [
+            "Lightning"
+          ],
           "res": {}
         },
         "cycles": 3,
@@ -135,20 +137,27 @@
         "of": {
           "type": "ENERGY_LOSS",
           "source": "Firefly",
-          "payload": { "reason": "ult_cost" }
+          "payload": {
+            "reason": "ult_cost"
+          }
         },
         "field": "amount",
         "value": 240,
         "tol": 1
       },
       "after": [
-        { "kitId": "firefly", "stat": "energy", "op": "atMost", "value": 240 }
+        {
+          "kitId": "firefly",
+          "stat": "energy",
+          "op": "atMost",
+          "value": 240
+        }
       ]
     },
     {
       "id": "ult_energy_refund",
       "layer": "parameters",
-      "claim": "A paid Ultimate refunds sp_base +5 Energy (Energy.md canon; kit logs 'Complete Combustion (energy +5)'); first ENERGY_GAIN of the battle is that refund, n = 5.",
+      "claim": "A paid Ultimate refunds sp_base +5 Energy (Energy.md canon; kit logs 'Complete Combustion (energy +5)'). Skill energy is now observable via ENERGY_GAIN too (flat fixed %); the fixture's last ENERGY_GAIN is the Ultimate refund, n = 5.",
       "assertion": {
         "assert": "payload",
         "of": {
@@ -158,7 +167,7 @@
         "field": "n",
         "value": 5,
         "tol": 0.001,
-        "pick": "first"
+        "pick": "last"
       }
     },
     {
@@ -192,10 +201,17 @@
       "assertion": {
         "assert": "ordering",
         "before": [
-          { "type": "HIT_START", "label": "Order: Aerial Bombardment" }
+          {
+            "type": "HIT_START",
+            "label": "Order: Aerial Bombardment"
+          }
         ],
         "after": [
-          { "type": "ABILITY_USED", "source": "Firefly", "action": "ultimate" }
+          {
+            "type": "ABILITY_USED",
+            "source": "Firefly",
+            "action": "ultimate"
+          }
         ]
       }
     },
@@ -206,10 +222,17 @@
       "assertion": {
         "assert": "ordering",
         "before": [
-          { "type": "ABILITY_USED", "source": "Firefly", "action": "ultimate" }
+          {
+            "type": "ABILITY_USED",
+            "source": "Firefly",
+            "action": "ultimate"
+          }
         ],
         "after": [
-          { "type": "HIT_START", "label": "Deathstar Overload" }
+          {
+            "type": "HIT_START",
+            "label": "Deathstar Overload"
+          }
         ]
       }
     },
@@ -220,10 +243,16 @@
       "assertion": {
         "assert": "ordering",
         "before": [
-          { "type": "NOTE", "log": "exits Complete Combustion" }
+          {
+            "type": "NOTE",
+            "log": "exits Complete Combustion"
+          }
         ],
         "after": [
-          { "type": "HIT_START", "label": "Order: Flare Propulsion" }
+          {
+            "type": "HIT_START",
+            "label": "Order: Flare Propulsion"
+          }
         ]
       }
     },
@@ -234,10 +263,20 @@
       "assertion": {
         "assert": "noEventBetween",
         "between": [
-          { "type": "ABILITY_USED", "source": "Firefly", "action": "ultimate" },
-          { "type": "HIT_START", "label": "Deathstar Overload" }
+          {
+            "type": "ABILITY_USED",
+            "source": "Firefly",
+            "action": "ultimate"
+          },
+          {
+            "type": "HIT_START",
+            "label": "Deathstar Overload"
+          }
         ],
-        "forbidden": { "type": "HIT_START", "label": "Order: Flare Propulsion" }
+        "forbidden": {
+          "type": "HIT_START",
+          "label": "Order: Flare Propulsion"
+        }
       }
     },
     {

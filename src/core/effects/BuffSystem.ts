@@ -3,7 +3,6 @@ import type { Buff } from './Buff'
 import type { Simulator, BuffLogEntry } from '../simulator'
 import { buffSum, eff, isDebuff } from '../combat/StatResolver'
 import { rescaleAvBySpeed } from '../timeline/Timeline'
-import { enemyControlImmune } from '../enemy/defense'
 import type { EventType } from '../battlelog'
 
 /** Buff + debuff ownership: the one application path and the one countdown path.
@@ -33,7 +32,7 @@ export class BuffSystem {
     // enemies with a registered `controlImmune` profile are affected; everything else is untouched.
     // §58 control-immune: enemy profiles plus any unit carrying a full controlRes buff (Robin •
     // Summeretto's "Fever" immunity for herself and the Summer Songbirds).
-    if (isDebuff(b) && (enemyControlImmune(u) || buffSum(u.buffs, 'controlRes') >= 0.999)) {
+    if (isDebuff(b) && (this.s.mechanics.controlImmune(u) || buffSum(u.buffs, 'controlRes') >= 0.999)) {
       // `log` already emits the NOTE event; a second emit made the immunity show twice.
       this.s.log(`${u.name} is immune to ${b.name} (control-immune)`)
       return

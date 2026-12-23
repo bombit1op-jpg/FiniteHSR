@@ -4515,3 +4515,230 @@ Damage is applied via `sim.trueDamage` (% of the target's Max HP), stacks reset 
 and per-action triggers are deduped (multi-hit attacks / skill+SP both count once). 4.2/4.3/4.0
 JP commentary prints these percentages with `?`/`程度` (community-measured, not official).
 PF / AS / AA seasonal mechanics (戦意値, 終末の公理, 裁決の象限) are still not modelled in engine.
+
+
+## 2026-12-23 - Multi-phase HP bars (Aventurine / archive hpPhases)
+
+- Raw: `hsr-data/endgame-nanoka.json` carries `hpPhases` per enemy card (`PhaseList` ratios x base HP);
+  v2.1 Stage 12 Node 2 `Ten Stonehearts: Aventurine of Stratagems` has `[1005574, 1005574]`.
+- Expected: emptying the first HP bar emits `PHASE_END` / `PHASE_START`, refills the next phase's HP
+  bar, keeps the boss alive and only emits `DEATH` when the last bar is depleted.
+- Actual before fix: `EnemySpec.hpPhases` was dropped at spawn and `Lifecycle.kill` marked the boss
+  dead on the first lethal hit (probe: `dead=true` after bar 1, only a `DEATH` event).
+- Root cause: archive HP phase metadata never reached `Unit` / `addEnemy`, and kill resolution had no
+  multi-bar transition path.
+- Check: `tests/regression/enemy-hp-pools.ts` (`archive Aventurine spawns with two HP phases`,
+  `emptying phase 1 enters phase 2 with a full second HP bar`,
+  `phase transition emits PHASE_END phase_1 and PHASE_START phase_2`,
+  `phase 2 still dies when its own HP bar empties`).
+
+
+## 2026-12-23 - Black Tide Fever damage scaling
+
+- Raw: `Servant of Tides` / `Lady of Crashing Waves` skills convert a share of DMG dealt
+  (`Undine's Fluttering Hem` 70%, `Embrace From the Waves` 50%) into Black Tide Fever DoT over
+  2 turns; status ticks Wind Shear, Burn, Shock and Bleed at turn start and is dispelled at full HP.
+- Actual before fix: every affected turn applied four level-scaled standard DoT ticks (~5k-10k each),
+  killing 3.6k-HP characters from one 854-damage hit.
+- Root cause: `tickBlackTideFever` used `levelMultiplier` as `baseDmg` instead of a per-hit DoT pool
+  derived from the resolved damage dealt.
+- Fix: per-ability damage ledger in `BlackTide.ts` fed from `DamagePipeline`; pool = `floor(dealt *
+  pct)`, spread over remaining turns (`turns: 2`) and four DoT kinds with mitigation-compensated
+  `baseDmg`.
+- Check: `tests/regression/enemy-black-tide.ts` (`Black Tide Fever pool is 70% of DMG dealt and tick
+  damage stays scaled to it`).
+
+
+## 2026-12-23 - The Past, Present, and Eternal Show in 4.8 MoC
+
+- Raw 4.8 nanoka Stage 12 Node 1 wave 2 collapsed the encounter to one composite card
+  (`The Past, Present, and Eternal Show`, hp 13,442,575, hpPhases [x, x]); older versions
+  (2.2-3.5) listed the composite plus its three puppets (`Present Inebriated in Revelry`,
+  `Tomorrow in Harmonious Chords`, `Past Confined and Caged`, hp = composite/3).
+- `buildEnemies` now restores the three puppets when a wave contains only the composite card.
+- Duplicate Phase 2: the composite profile's authored `phases` used `hpBelow: 0.5`, while the
+  archive `hpPhases` emitted its own Phase 2 when the first bar emptied. For units with multiple
+  archive HP bars, authored hp-threshold phases now sync silently to `hpPhaseIndex` (applying
+  abilities/stat mods/onEnter) and the archive bar transition emits the single Phase card.
+- Check: `tests/regression/enemy-hp-pools.ts` (`4.8 Stage 12 restores the three ... puppets`,
+  `The Past, Present, and Eternal Show emits only one Phase 2 transition`).
+
+
+## 2026-12-23 - The Show shared HP is 3 puppets, not composite + puppets
+
+- Corrected encounter: only `"Present Inebriated in Revelry"`, `"Tomorrow in Harmonious Chords"`,
+  `"Past Confined and Caged"` spawn; each uses the composite bar HP (4.8: 13,442,575) as the one
+  shared pool and carries the composite `hpPhases`; no visible composite unit.
+- Puppet profiles now declare `sharedHpGroup: order_show`; damage to any puppet mirrors to all
+  three, toughness stays per-unit, and a phase transition advances the whole group with one card.
+- Check: `tests/regression/enemy-hp-pools.ts` (`4.8 Stage 12 The Show is three puppets sharing the
+  composite HP bar`, `shared-HP puppets mirror damage, own their Toughness, and die together at 0`).
+
+
+## 2026-12-23 - Shared HP is one pool, not mirrored per-unit damage
+
+- Symptom: the Show trio could show independent `13,442,575` HP bars (log showed mismatched HP across the three puppets and far more total damage than the pool).
+- Root cause: the old `sharedHp` path mirrored every hit by subtracting the same amount from each other member and emitted extra mirrored `DAMAGE_DEALT` events instead of maintaining one canonical pool.
+- Fix: damage/heal/break/true/hpChange paths apply once to the affected member, then `Simulator.syncSharedHp` copies that single pool value to every living member; `Lifecycle.kill` resolves phase transitions and final deaths for the whole group together. Toughness stays per-unit.
+- Check: `tests/regression/enemy-hp-pools.ts` shared-HP cases assert one `DAMAGE_DEALT` event per hit, AoE pool loss equals the sum of the three hit events, all bars stay equal, phase 2 resets one shared pool, and the group dies together at 0.
+
+
+## 2026-12-23 - Enemy mechanics moved into one simulator structure
+
+- Added `src/core/enemy/mechanics.ts` (`Simulator.mechanics`): central `ENEMY_SHARED_HP_GROUPS` (mode `pool` or `linked`), `ENEMY_FORMATIONS` (e.g. The Show trio), and the runtime `EnemyMechanics` owner for spawn binding, pool state, HP sync and phase reseeding.
+- Removed per-profile `sharedHpGroup` / `sharedHpMembers` declarations and manual `sharedHp` linking from enemy profiles; `Simulator.addEnemy` now binds every spawn through the central runner, and `endgame.ts` reads the central formation registry instead of a Show-only block.
+- Pool groups (The Show) keep one canonical HP bar; linked groups (Banacademic / Ecliptic / Sanerot + generic tutorial sharedHp) preserve their per-member HP bars with mirrored loss.
+- Check: `enemy-hp-pools` 19/19, `enemy-states` 36/36, `enemy-moc30` 26/26, `enemy-shared-hp` 2/2, `enemy-variant-rotations` 57/57, `tsc --noEmit` clean.
+
+
+## 2026-12-23 - Unified enemy mechanics facade
+
+- Extended `Simulator.mechanics` (`src/core/enemy/mechanics.ts`) into the single facade for all enemy mechanics: behavior/AI/phases/states/passives, defense/links/immunities, counter state, countdown callbacks, action-order chains and shared-HP groups. `profileOf(unit)` resolves one combined `EnemyMechanicProfile`.
+- Core engine paths (`TurnManager`, `Lifecycle`, `BattleEngine`, `EventBus`, `DamagePipeline`, `BreakResolver`, `BuffSystem`, `DotSystem`, `ability.ts`, kits/UI-facing profile helpers) now go through `sim.mechanics` instead of importing individual enemy registries or calling `enemyBehavior(...)` directly.
+- Inline `EnemyBehavior.defense` is supported alongside registered defense profiles; existing standalone exports remain as compatibility wrappers for tests/tools.
+- Check: `tsc --noEmit` clean; targeted enemy suites pass (`enemy-states` 36/36, `enemy-hp-pools` 19/19, `enemy-moc30` 26/26, `enemy-counter` 8/8, `war-armor` 7/7, `safeguard` 11/11); `npm test -- enemy` 259 cases with only 3 unrelated pre-existing failures (`enemy-elite-mechanics`, `enemy-moc-actions` x2). Golden failures observed are from the concurrent `TurnManager` ability-name change and archive-stats baseline, not this refactor.
+
+
+## 2026-12-23 - Mechanics unification audit: runtime, registry, engine edge, passives, countdowns
+
+- Runtime tables: added `src/core/enemy/runtime.ts` (`EnemyRuntimeTable`); AI/phase/state/counter/defense/pending HP-bar state now live in `Simulator.mechanics.runtime` (default compatibility table only for bare test units). All units bind to their simulator table on add/register.
+- Definition registry: added `ENEMY_MECHANIC_REGISTRY` (`src/core/enemy/mechanicRegistry.ts`) holding behaviors, defenses and action-order links; behavior/defense/ai modules read that table instead of private maps.
+- Engine edge imports removed: `TurnManager`, `Lifecycle`, `simulator.ts`, `BreakResolver` now route action choice/execution, runtime, phase request/flush and action-order reset through `sim.mechanics`.
+- Passives: `EnemyMechanics` now exposes typed hook dispatchers (`onSpawn`, `onHitTaken`, `onBreak`, `onRecover`, `onTurnStart` etc.); all engine hook sites use them.
+- Countdowns: `EnemyMechanics.scheduleCountdown` owns the single timer path; profiles and ability ops call it; `spawnEnemyCountdown` delegates for compatibility.
+- Verification: `tsc --noEmit` clean; `enemy-states` 36/36, `enemy-hp-pools` 19/19, `enemy-moc30` 26/26, `enemy-counter` 8/8, `war-armor` 7/7, `safeguard` 11/11, `negative-order` 8/8, `negative-support` 7/7; `npm test -- enemy` 259 cases with same 3 pre-existing unrelated failures (`enemy-elite-mechanics`, `enemy-moc-actions` x2).
+
+
+## 2026-12-23 - Unified effect handlers, action-order resolver, spawn path
+
+- Ability effects: `src/core/enemy/effects.ts` now owns `ENEMY_EFFECT_HANDLERS` keyed by every `EnemyEffect.op`; `executeEnemyAbility` only owns context/snapshot loop and dispatches through the registry. Shared ability primitives moved to `src/core/enemy/abilityShared.ts`.
+- Action order: verified chain mapping (`normName`, skill→ability resolution, cursor pick) moved from `ai.ts` into `EnemyMechanics.pickActionOrderAbility`.
+- Spawn: `EnemyMechanics.spawn(spec)` is the single enemy spawn entry; battle, ability, passive and boss profile spawns route through it.
+- Test stubs: `negative-support` harness now supplies the minimal `mechanics.defenseOf` slot; fallback helper branches were removed from `ability.ts`/`ai.ts`.
+- Checks: `tsc --noEmit` clean; `negative-order` 8/8, `negative-support` 7/7, `enemy` suite 259 cases with same 3 unrelated pre-existing failures (`enemy-elite-mechanics`, `enemy-moc-actions` x2).
+
+
+## 2026-12-23 - Himeko • Nova: Assist Skill as Skill / Cerydra copy + raw audit fixes
+
+- Assist Skill engine integration: EventBus resolves provider + real ability metadata (`assistAbilityName/Id`), Simulator routes Assist through Cerydra Coup de Main interception (original free, paid copy spends the Assist use), sets Skill pressed-ability context for both user and Nova, fires normalized Skill `onAfterAbility`/`onAfterSkill`, and TurnManager logs `ACTION_START` as `action: skill` with name `Trailblaze, By Your Side`, id `151022`, slot `skill`.
+- Nova Assist availability: all ally characters (including Nova herself and non-companions) are offered while Assist uses remain; Companion Protocol only enters/switches for listed Trailblazer Companion/Decimation givers. Nova's self-branch uses the stronger `assist_a4/a5/a6` params; Talent +4 Energy/Hark extra turn apply only to other allies; Hark extra-turn guard skips when already inside an Extra Turn.
+- Raw audit fixes in Nova kit: toughness from `show_stance_list / 3` (Basic 10, HPB 2, OAP 2 single/AoE + extra random 2, Final Hit 4, Assist 10 AoE / 5 random); Assist `sp_base 18` Energy to Nova; E4 ally All-Type RES PEN and Nova +10% activates on first Assist launch; Semaphore dead condition removed; OAP primary uses selected target; Technique has `maxPointsBonus 3`, cost 2, attack kind, `defeatNormalOnUse`.
+- Checks: `tsc --noEmit` clean; `assist-skill` 32/32; `trailblaze-companions` 32/32; `cerydra` 41/41; `prefight` 124/124; `final-dmg-boost` 14/14; `territory` 4/4; `npm run check` passes.
+
+
+## 2026-12-23 - Himeko • Nova: Assist action card/tag, trigger counters, Ultimate flow
+
+- Manual Assist card: TurnManager attributes the logged action to the provider Himeko • Nova, logs as a Skill named `Trailblaze, By Your Side` (id 151022), and marks `assist: true`; combat log adds tag `assistSkill` ("Assist Skill") in model + UI badge labels/colors.
+- Triggered Special-Effect Assists (Verdict from ally Ults, Decimation from enemy hits) now open their own `assistSkill` action context from Nova instead of merging hits into the triggering ally's action; Cerydra Coup copy also attributes the assist card to Nova.
+- Runtime/UI counters: `assistCap`, `assistFreeLeft`, `verdictLeft`, `decimationLeft` mirrored into Nova runtime; UI copies `Assist Skill uses x/y`, `Assist triggers left`, `Verdict Ults left`, `Decimation hits left` (and shows them even at 0).
+- Ultimate control flow: HPB/OAP loop now continues into the next wave mid-Ultimate via `sim.advanceWaveMidAction()`; when all enemies are gone (final wave) or no enemy HP can be reduced (invulnerable/barrier/HP Count), it launches Final Hit early. Nova Ultimate hits count for Decimation Charge, while Nova's own Ultimate activation does not increment Verdict (teammates only).
+- E6 Assist boost is gated by explicit Assist use/launch flag; Technique max TP/cost/normal-defeat wired earlier.
+- Checks: `tsc --noEmit` clean; `assist-skill` 41/41; `cerydra` 41/41; `trailblaze-companions` 32/32; `prefight` 124/124; `npm run check` passes.
+
+
+## 2026-12-23 - Four-kit skillset audit: Ruan Mei, Fugue, The Dahlia, Firefly
+
+Raw: `hsr-data/characters.json` (skills/levels/bonus_abilities/ranks), docs `combat_mechanics/*`.
+Regression probe: `tests/regression/skillsets-rftd.ts` (46 cases; all failed on the old code
+paths listed below before the fixes).
+
+### Ruan Mei (`src/core/kits/harmony.ts`)
+- Overtone (`rm_overtone_dmg/wbe`) and Zone (`rm_field/rm_e1`) buffs had no source clock, so a 3-turn/2-turn
+  source buff decayed on every ally's turn; now ally copies carry `tickOnSource: true, sourceId: rm.id`,
+  Ruan Mei's own copies use her own turn clock. Zone wave-start re-apply removed (it reset remaining turns).
+- A4 `Candle Lights on Still Waters` was snapshotted at Skill cast; now refreshed when Ruan Mei's BE changes
+  (e.g. E4 +100% BE on Weakness Break) via `onBuffApplied` -> `refreshRuanmeiOvertone`.
+- E6 Talent Break DMG: old `×3` gave 360% at L10; raw "additionally +200%" is additive -> L12 132% + 200% = 332%.
+- Talent/E4 `onBreak` triggered even when a non-ally broke the enemy; now requires `breaker.side === 'ally'`.
+- Thanatoplum Rebloom was only marked when Ruan Mei herself broke the enemy; now any ally attack inside the Zone
+  marks hit enemies (dedup, cannot re-apply while pending/locked). On recovery attempt, Rebloom now uses up the
+  enemy's turn (`TurnManager.turnPrologue` returns `frozen` + `ACTION_SKIPPED`, next AV = base + delay) and the
+  lock clears only when the enemy actually recovers.
+
+### Fugue (`src/core/kits/nihility.ts`)
+- Ultimate `Solar Splendor` Toughness 30 -> 20 (raw stance `[0,60,0] / 3`).
+- Enhanced Basic `Fiery Caress`: adjacent Toughness 10 -> 5 (raw stance `[30,0,15] / 3`); both normal and enhanced
+  Basic restore 1 SP (raw `bp_add: 1`).
+- Foxian Prayer/Cloudflame: registered Cloudflame exo bar at battle start (`onStart`), and `onUnitDeath` now clears
+  exo bars + Torrid Scorch state + all Foxian Prayer buffs. Foxian Prayer uses Fugue's source clock.
+- Torrid Scorch DEF shred and Talent Super Break were gated `oncePerAttack`, limiting AoE to one target; now
+  per-target (`oncePerAttackTarget`) using per-target attack Toughness Reduction and pre-attack Broken state.
+- `Percipient Shine` Technique applied DEF shred directly; now rolls `applyDebuff` (100% base chance × EHR × Effect RES).
+
+### The Dahlia (`src/core/kits/nihility.ts`)
+- Toughness fixed from `show_stance_list / 3`: Basic 30 -> 10; Skill 60/30 -> 10/10 base (15 with own Zone WBE +50%);
+  Ultimate 90/n -> 20/n; Talent FUA per instance 15 -> 3 (raw `[9,0,0] / 3`, 5 instances = 15 total).
+- Talent FUA now grants 2 Energy (`sp_base: 2`) once per use.
+- Skill Zone conversion: while Zone is active, non-Broken targets' Toughness Reduction also converts to Super Break
+  (per target). Technique now deploys a real 3-turn runtime Zone (`rt.dahlZone`) instead of only `ctx.dahlZone`;
+  `onUnitDeath` reads the runtime counter and removes Zone/E2 All-RES aura/E6 buffs.
+- Talent FUA still launches on a random living enemy when the partner's attack kills the original target; FUA now
+  converts per-instance Toughness Reduction against pre-hit Broken state; generic partner conversion no longer
+  double-dips on FUA hits; attack-window resolution (`afterAttackWindow: 'attack'`) reads completed attack state.
+- E1: fixed 25% Max Toughness reduction uses fixed Toughness API (ignores Weakness Type/WBE) and resets on ANY ally
+  killing blow (`onAllyKill`); +40% Super Break boost applies to both Dance Partners (Dahlia too).
+- A3: fixed 20 Fire Toughness uses fixed Toughness API; payout waits until end of attack; E2 enemy-entry Wilt implants
+  no longer queue a phantom attack payout; Fire implant payout verified after fresh implant. SPD buff to Dahlia +
+  implanting ally matches reference.
+- E6 "advance next action of all Dance Partners 20%": partner mid-turn gets `pendingAdvancePct` for next action
+  instead of a lost `sim.advance`.
+- Battle-start Dance Partner assumption: exactly one living teammate from
+  `[firefly, rappa, boothill, march7th_the_hunt, xueyi, sushang, himeko, luka, guinaifen]` is treated as the
+  combat-trigger teammate (first in team order if several are present). If none is present, fallback remains the
+  highest-BE teammate; reassignment on partner death also stays highest-BE.
+
+### Firefly (`src/core/kits/destruction.ts`)
+- Technique Toughness 10 -> 20 (raw stance `[60,0,0] / 3`).
+- Module γ BE conversion: removed 360% cap and refreshes from live ATK (onStart/onTurnStart/perform) instead of a
+  one-time battle-start snap.
+- Normal Skill fixed `% Max Energy` now uses `gainEnergyFlat` (unaffected by ERR; fires ENERGY_GAIN + onAllyEnergy
+  full-energy dispel) instead of direct `u.energy` mutation; HP cost remains floor 1.
+- Skill action at 0 SP now returns instead of falling through to Basic.
+- Module β Super Break converts the ACTUAL per-target Toughness Reduction (WBE + Module α 55% pierce) on all Broken
+  targets hit by Enhanced Basic/Skill (including adjacent targets), using pre-hit Broken state.
+
+### Engine additions (shared)
+- `BreakResolver.applyFixedToughness` (fixed Toughness Reduction, ignores Weakness/WBE, not counted as attack toughness)
+  exposed as `sim.applyFixedToughness`.
+- Per-attack per-target Toughness accumulator (`BattleState.attackToughByTarget`, `sim.attackToughRedOf`) and
+  `attackBrokenBefore` / `sim.wasBrokenAtAttackStart` for AoE Super Break conversions.
+
+### Verification updated
+- Updated stale Ruan Mei/Fugue/The Dahlia verification claims/expected counts (some were in known-failures) and
+  regenerated golden traces for `ruanmei`, `fugue`, `the_dahlia`, `firefly`; all four `npm run verify -- <kit>` pass.
+- `npx tsc --noEmit`, `npm run check`, focused regressions and `tests/regression/skillsets-rftd.ts` pass.
+- Full `npm test` still has pre-existing/concurrent unrelated failures outside these four kits (enemy goldens /
+  archive-rooms / CC-immunity checks / UI custom-encounter & Summer Songbirds / Himeko Nova+Cerydra golden traces);
+  the three previously known-failing verification entries for Fugue/Ruan Mei/The Dahlia now pass and were pruned.
+
+### Super Break / Break / Exo-Toughness damage pass (same day)
+- **Super Break formula**: now includes `(1 + Break DMG Increase)` from `boost:break` buffs (Firefly Ult, Fugue E4, etc.) and the Broken Multiplier (1.0 on Broken targets, 0.9 while intact for Dahlia Zone). `superBreakHit` calc helper updated to match the 0.9 intact multiplier.
+- **Broken-target Toughness Reduction**: any attack on a Weakness-Broken enemy contributes its full base Toughness Reduction × WBE to Super Break conversion regardless of Weakness Type (previously off-weakness attacks recorded 0); Exo-Toughness bars (legacy and Cloudflame) drain by the same full WBE-adjusted amount. `sim.noteImmuneToughness` records the would-be reduction in Toughness Protection state so The Dahlia Zone can convert there without touching the protected bar.
+- **The Dahlia Super Break multipliers** (reference optimizer): Talent base modifier = `talent_a5` (60% at L10). E1 adds **+40 percentage points** to Dance Partners (0.6→1.0), not ×1.4; FUA instances combine Talent base + FUA extra `talent_a3` (2.0 at L10 → 2.6 E0 / 3.0 E1). E1 fixed Toughness Reduction (25% Max Toughness, once per target) is included in the attack's Super Break base; for FUA it lands once per attacked target and converts in that hit. Zone conversion also applies per FUA instance on unbroken targets. Fixed first-FUA-hit accumulator reset bug fixed (`sim.attackNo()` delta / `sim.newAttack()` now resets `toughKey` + accumulators).
+- **Exo-Toughness**: legacy `target.exoToughness` no longer gates drain on Weakness Type and no longer skips Cloudflame bars; drains while Broken by full attack toughness-equivalent; restored to full (`exoToughnessPct` bar, `exoConsumed` cleared) when enemy recovers from Weakness Break. Regression `tests/regression/enemy-exo-toughness.ts` extended to 7 cases.
+- **Firefly Module β**: converts the computed per-target attack Toughness Reduction (after WBE) for primary + adjacent Broken targets; consecutive attacks each convert (first-hit map reset fixed). `calcs-contract` passes with updated formula.
+- Checks: `tsc --noEmit`, `skillsets-rftd` 51/51, `enemy-exo-toughness` 7/7, `break-effect` 21/21, `final-dmg-boost` 14/14, `calcs-contract` 10/10, `verify` firefly/fugue/the_dahlia/ruanmei PASS; goldens for firefly/the_dahlia regenerated.
+
+### Phase transition cleanup + Exo-Toughness visibility / Ruan Mei on Exo break
+- HP-phase and legacy phase transitions (`enemy/phase.ts`: `advanceEnemyHpPhase`, `advanceSharedHpPhase`, `evaluateEnemyPhase`) now call `resetEnemyPhaseStatus`:
+  - `sim.dispelPhaseDebuffs(actor)` clears action/attack-applied debuffs (with DISPELLED events + onBuffRemoved/onAnyBuffRemoved) and all DoTs (DOT_EXPIRED); debuffs marked `Buff.field = true` persist (Zone marks: Hysilens, Jiaoqiu incl. E4 ATK↓, Tribbie, Luocha E4, Mortenax E1, The Dahlia E2 RES aura, Silver Wolf zone, Astra Yao zone).
+  - `sim.restoreToughnessForPhase(actor)` restores main toughness/multi-layer bars + exo bars fully and clears `broken` (no break-recovery hooks unless it was Broken; legacy `exoToughnessPct` bar restored, Cloudflame bar reset).
+  - optional `KitDef.onEnemyPhaseChange` hook notifies kits; Ruan Mei clears Thanatoplum Rebloom marks for the transitioning enemy.
+- Exo-Toughness visibility:
+  - `Simulator.exoToughnessBars(target)` + `StateSnapshot.units[id].exoBars` expose legacy MoC exo bar and source-bound Cloudflame (`ToughnessBars.list`), including pre-break full legacy bar.
+  - Cloudflame drain now emits `TOUGHNESS_DAMAGE` with `exo: true, barId, name` and logs before → after (legacy exo already did); `battlelog.describe` renders Exo-Toughness damage/bar-added/secondary bar emptied; `combatActionView` keeps `SECONDARY_BAR_EMPTIED` in action effects.
+  - Simulation UI renders Exo-Toughness as a second purple bar beside Toughness in action vitals + unit inspector, includes it in text state snapshots and the Toughness stats grid; added Russian label for Exo-Toughness bar break.
+- Regression `tests/regression/enemy-phase-reset.ts` (10 cases) covers debuff/DoT clearing vs field keep, toughness/exo restore, Cloudflame snapshot visibility + drain event, legacy exo bar visibility and Ruan Mei Talent Break DMG firing on main + exo break (verified RM damage event present; UI now surfaces it alongside Exo bar).
+- Checks: tsc clean, enemy-phase-reset 10/10, enemy-exo-toughness 7/7, skillsets-rftd 51/51, verify four kits PASS, `npm run check` PASS (fugue golden regenerated for new exo drain event).
+
+### Memosprite damage audit (Castorice / Evernight / Robin • Summeretto / Hyacine)
+- **Fever Zone DEF ignore missing on ally memsprites** (`src/core/kits/remembrance.ts` `refreshFeverMods`/`endFever`/`onUnitDeath`): raw 151204 says "When ally targets deal DMG within the Zone, they ignore a percentage of enemy targets' DEF". Engine applied `rsu_zone` only to `kind === 'char'`, so Netherwing, Evey, Little Ica and Summer Songbirds never received it; now applied to characters + summons (+ `onAllyMemospriteSummon` for summons arriving during Fever).
+- **Summer Songbirds CRIT did not mirror Robin** (`remembrance.ts` `summonBirds`, `StatResolver.eff`): raw Memosprite contract + trace 151204 "CRIT Rate of Robin and Summer Songbirds +50%" means Songbirds use Robin's live CRIT Rate/DMG; engine had no `critOwner`, so Songbirds crit at ~47% instead of Robin's ~97-100% and used base 50% CRIT DMG. Added `mirrorOwnerCrit`; `eff()` now skips a memosprite buff copy when the owner carries the same buff id (trace `rsu_cr` applied to both is counted once). Robin E2 All-Type RES PEN also now reaches ally memsprites (including newly summoned ones).
+- **Evernight Evey lost its own memosprite CRIT DMG buffs** (`refreshEvey` + `eff`): `refreshEvey` set Evey base crit from `eff(Evernight) - all Evey buffs`, so Evey-only `Day Gently Slips` (`ev_skill_cd`) and `Kindle the Morn` (`ev_a2_cd`) disappeared; now Evey uses `critOwner = Evernight` (live owner CRIT) while own-only buffs remain on top, shared buffs are deduped by id. Evey's Ultimate now refreshes owner-derived Max HP before its hits; memosprite skill/talent levels use E3/E5 +1 helpers.
+- **Evernight E1 delayed on new ally memsprites**: `refreshE1` only ran at Evernight/Evey turns, so Netherwing/Ica/Songbirds missed the E1 damage aura until later; `onAllyMemospriteSummon` now applies E1/E4/E6 immediately.
+- **Netherwing Wings Sweep owner/buffs wrong** (`wingsSweep`): raw 1140706 is Netherwing's Memosprite Talent, but engine dealt it with `sim.hit(owner, ...)` (Castorice), losing Netherwing's `Where the West Wind Dwells` stacks, Evernight E1, Zone, and misattributing damage to Castorice. Now uses Netherwing as attacker (with `fromDeadAttacker` for death-triggered payout); `verification/characters/castorice/skill.json` expectation updated to source `Netherwing: Pollux`.
+- Regression `tests/regression/memosprite-damage.ts` 10/10 (`MEMO.AUDIT.001..010`) pins Wings attribution + wing buff scaling, Evey live/own CRIT and ult HP refresh, Evernight E1 on new summons, Songbirds live CRIT mirror, and Zone DEF ignore on existing + newly summoned memsprites.
+- Updated golden traces + interaction expected amount for `castorice`, `evernight`, `robin_summeretto`; verify all three plus `hyacine` PASS. tsc clean; `tests/regression/castorice.ts` 20/20, `memosprite.ts` 50/50, `robin-summeretto.ts` 8/8, `skillsets-rftd.ts` 51/51, `ally-mechanics-reaudit.ts` 75/75, `enemy-phase-reset.ts` 10/10. Full `npm test`: 37 unexpected fails, all pre-existing outside these kits (enemy goldens / archive-rooms / CC-immunity / UI custom-encounter & Summer Songbirds full-HP / Himeko Nova, Cerydra, Trailblazer-Remembrance verification).
+
+### Cyrene Ode priority with Anaxa
+- `odeTargetScore` treated Anaxa as a one-time (`long: false`) damage-path target, so long/damage Odes (e.g. Ode to Law) took Cyrene's Ultimate Ode before Ode to Reason. `applyNextOde` now selects a pending Anaxa explicitly, and `Reunion at First Sight` clears a stale `cyDemiMinuet` flag when Anaxa still waits for his Ode so the Demiurge extra turn applies **Ode to Reason** to him (SP + immediate action + Skill instances / True Knowledge) before Minuet/Ode to Ego damage. Ode to Reason is a one-time effect whose `axa_ode_reason` expires after Anaxa's turn: while it is absent, Anaxa is re-added to pending even though his per-battle `cyOdeSet` marker exists, so repeated Cyrene Ultimates reapply it to Anaxa instead of dealing Minuet damage. Regression in `tests/regression/ode.ts` covers Verse, Reunion pending, and repeat-after-expiry paths; updated `tests/ui/composite-actions.ts` expected first Ode (`Ode to Reason`). `ode.ts` 50/50, `cyrene.ts` 33/33, UI `cyrene-actions` 4/4 + `composite-actions` 10/10, `verify -- cyrene` PASS.

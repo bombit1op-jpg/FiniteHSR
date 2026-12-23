@@ -29,6 +29,7 @@ function harness() {
     units.push(u)
     return u
   }
+  const defenses = new WeakMap<Unit, { defense: Record<string, unknown>; shield: number; links: never[] }>()
   const sim = {
     allies: (side: string) => units.filter(u => u.side === side && !u.dead),
     advance: (u: Unit) => { advanced.push(u.id) },
@@ -36,6 +37,13 @@ function harness() {
     addBuff: (u: Unit, b: { id: string }) => { u.buffs.push(b as never) },
     log: () => {},
     logger: { emit: () => {} },
+    mechanics: {
+      defenseOf: (u: Unit) => {
+        let rt = defenses.get(u)
+        if (!rt) { rt = { defense: {}, shield: 0, links: [] }; defenses.set(u, rt) }
+        return rt
+      },
+    },
   } as unknown as SimApi
   return { sim, mk, advanced, extras }
 }

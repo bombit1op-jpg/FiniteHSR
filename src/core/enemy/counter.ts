@@ -1,5 +1,6 @@
 import type { Unit } from '../entities/Unit'
 import type { EnemyAbilityDefinition } from './ability'
+import { enemyRuntimeTableOfUnit } from './runtime'
 
 /** §61 — enemy Counter state (canon: Silvermane Lieutenant "Shield Reflect" — "When attacked by
  *  a single character, acts immediately and casts 'Pierce' on the attacker"). The state lives
@@ -14,33 +15,28 @@ export interface EnemyCounterDef {
   exit: 'once' | 'manual'
 }
 
-interface EnemyCounterEntry {
-  def: EnemyCounterDef
-  /** attackSeq the counter last fired on (-1 = never); the gate is once-per-attack (§5) */
-  firedSeq: number
-}
-
-const STATES = new WeakMap<Unit, EnemyCounterEntry>()
+const statesOf = (u: Unit) => enemyRuntimeTableOfUnit(u).counters
 
 export function enemyCounterOf(u: Unit): EnemyCounterDef | undefined {
-  return STATES.get(u)?.def
+  return statesOf(u).get(u)?.def
 }
 
 /** enter a counter state; the first state wins (no stacking). */
 export function enterEnemyCounter(u: Unit, def: EnemyCounterDef): void {
-  if (STATES.has(u)) return
-  STATES.set(u, { def, firedSeq: -1 })
+  const states = statesOf(u)
+  if (states.has(u)) return
+  states.set(u, { def, firedSeq: -1 })
 }
 
 export function resetEnemyCounter(u: Unit): void {
-  STATES.delete(u)
+  statesOf(u).delete(u)
 }
 
 export function counterFiredSeq(u: Unit): number {
-  return STATES.get(u)?.firedSeq ?? -1
+  return statesOf(u).get(u)?.firedSeq ?? -1
 }
 
 export function markCounterFired(u: Unit, seq: number): void {
-  const st = STATES.get(u)
+  const st = statesOf(u).get(u)
   if (st) st.firedSeq = seq
 }

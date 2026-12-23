@@ -62,6 +62,7 @@ export class HealingPipeline {
     }
     u.hp = Math.min(healCap, u.hp + toHp)
     const applied = u.hp - before
+    if (u.sharedHp) this.s.mechanics.syncSharedHp(u, applied, healer)
     if (u.hp > before) this.s.events.fireAllyHeal(u, applied, healer)
     this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: applied, requested, applied, hp: u.hp, maxHp: u.maxHp, ohb, ihb, ...(u.overload !== undefined ? { overloadRestored, overload: u.overload } : {}) } })
     dispelBlackTideOnFullHp(this.s, u)

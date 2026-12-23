@@ -1,4 +1,5 @@
 import { prepareBattle } from '../../src/core/battle'
+import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { kitById } from '../../src/core/kits'
 import { case_, type Case } from '../suites'
 
@@ -53,11 +54,15 @@ export default (): Case[] => {
     cases.push(case_('no protocol buffs at field entry',
       !s.hasBuff(nova, 'hn_verdict') && !s.hasBuff(nova, 'hn_decimation') && !s.hasBuff(br, 'hn_decimation')))
     cases.push(case_('Talent grants 1 Assist use at E0', Number(ctx.assist) === 1, `assist=${ctx.assist}`))
+    cases.push(case_('Runtime displays Assist uses/cap and trigger counters',
+      Number(ctx.assistCap) === 1 && Number(ctx.assistFreeLeft) === 2
+        && Number(ctx.verdictLeft) === 2 && Number(ctx.decimationLeft) === 9,
+      `cap=${String(ctx.assistCap)} freeLeft=${String(ctx.assistFreeLeft)} verdictLeft=${String(ctx.verdictLeft)} decimationLeft=${String(ctx.decimationLeft)}`))
 
     cases.push(case_('a Verdict giver is offered the Assist Skill', s.events.assistOffered(d)))
     cases.push(case_('a Decimation giver is offered the Assist Skill', s.events.assistOffered(m)))
-    cases.push(case_('a non-giver ally is never offered', !s.events.assistOffered(br)))
-    cases.push(case_('Nova is never offered her own Assist Skill', !s.events.assistOffered(nova)))
+    cases.push(case_('a non-giver ally is offered the granted Assist Skill', s.events.assistOffered(br)))
+    cases.push(case_('Nova is offered her own Assist Skill', s.events.assistOffered(nova)))
     const held = ctx.assist
     ctx.assist = 0
     cases.push(case_('no offer once the Assist uses are spent', !s.events.assistOffered(d), `assist=${ctx.assist}`))
@@ -107,9 +112,9 @@ export default (): Case[] => {
     cases.push(case_('first Assist enters Verdict', ctx.protocol === 'verdict' && s.hasBuff(nova, 'hn_verdict'), `protocol=${ctx.protocol}`))
     ctx.charge = 5
 
-    // 2 enemies: preferred protocol is Decimation, so the policy may flip away from Verdict
-    cases.push(case_('after Verdict, only a Decimation giver may call the Assist Skill',
-      s.events.assistOffered(m) && !s.events.assistOffered(d)))
+    // All allies may use the granted Assist Skill; protocol switches only when a Companion uses it.
+    cases.push(case_('after Verdict, all allies with a remaining use are still offered the Assist Skill',
+      s.events.assistOffered(m) && s.events.assistOffered(d)))
     cases.push(case_('switching to Decimation is accepted', s.events.runAssist(m)))
     cases.push(case_('switch clears Verdict and applies Decimation to every ally',
       ctx.protocol === 'decimation' && !s.hasBuff(nova, 'hn_verdict') && !s.hasBuff(nova, 'hn_verdict_ult')
@@ -132,12 +137,208 @@ export default (): Case[] => {
     cases.push(case_('a filled Decimation charge launches the Starblazer once', fire() === 1, `free=${ctx.free}`))
     cases.push(case_('a second charge launches again', fire() === 2, `free=${ctx.free}`))
     cases.push(case_('the free-launch count is capped at assist_a8 = 2', fire() === 2, `free=${ctx.free}`))
+    cases.push(case_('remaining free Assist triggers decrement before Ultimate reset',
+      Number(ctx.assistFreeLeft) === 0, `assistFreeLeft=${String(ctx.assistFreeLeft)}`))
 
     // the reset sits in `perform`'s Ultimate branch behind the full-energy gate
     ctx.protocol = undefined // keep post-Ult hits from refilling the counter before it is read
     nova.energy = nova.maxEnergy
     s.performAbility(kit, nova, { kind: 'ult' }, ctx)
     cases.push(case_('Nova\'s Ultimate resets the free-launch count', Number(ctx.free) === 0, `free=${ctx.free}`))
+    cases.push(case_('Ultimate reset restores remaining free Assist triggers to 2',
+      Number(ctx.assistFreeLeft) === 2, `assistFreeLeft=${String(ctx.assistFreeLeft)}`))
+  }
+
+
+  // ---- 5. Assist Skill is logged as a Skill with its real name + Nova self branch + Cerydra copy ----
+  {
+    const s = battle(2)
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const d = find(s, 'danheng')
+    const logStart = s.logger.events.length
+    s.takeTurn(d)
+    const evs = s.logger.events.slice(logStart)
+    const actionStart = evs.find(e => e.type === 'ACTION_START' && e.sourceId === nova.id)
+    const skillLog = actionStart?.payload?.action === 'skill'
+      && actionStart?.payload?.abilityName === 'Trailblaze, By Your Side'
+      && actionStart?.payload?.abilityId === '151022'
+      && actionStart?.payload?.assist === true
+      && actionStart?.payload?.assistUserId === d.id
+    cases.push(case_('Assist Skill card belongs to Nova, logs as a Skill with real name/id + assist tag payload', skillLog,
+      `actor=${String(actionStart?.sourceId)} action=${String(actionStart?.payload?.action)} name=${String(actionStart?.payload?.abilityName)} id=${String(actionStart?.payload?.abilityId)}`))
+    cases.push(case_('Assist Skill hit is typed as Skill and uses the non-Nova branch',
+      evs.some(e => e.type === 'HIT_START' && e.sourceId === nova.id && e.attackType === 'skill' && /Trailblaze, By Your Side \(Dan Heng\)/.test(String(e.payload?.label)))))
+    const rec = aggregateCombatActions(s.logger.events, s, collectSnapshots(s.logger))
+      .find(a => /Trailblaze, By Your Side/.test(a.abilityName))
+    cases.push(case_('Combat log card is Himeko Nova action with Assist Skill tag',
+      rec?.sourceName === 'Himeko • Nova' && rec.abilitySlot === 'skill' && rec.tags.includes('assistSkill'),
+      `source=${rec?.sourceName} slot=${rec?.abilitySlot} tags=${rec?.tags.join(',')}`))
+  }
+  {
+    const s = battle()
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const ctx = s.rt(nova)
+    const hpBefore = s.allies('enemy')[0]!.hp
+    s.performAbility(kit, nova, { kind: 'assist' }, ctx)
+    cases.push(case_('Nova can use her own stronger Assist branch', s.allies('enemy')[0]!.hp < hpBefore
+      && s.logLines.some(l => /Assist Skill: Trailblaze, By Your Side \(Himeko • Nova\)/.test(l)),
+      s.logLines.filter(l => /Assist Skill/.test(l)).pop()))
+  }
+  {
+    const s = prepareBattle({
+      team: [
+        { kitId: 'himeko_nova', ...stats },
+        { kitId: 'danheng', ...stats },
+        { kitId: 'cerydra', ...stats },
+      ],
+      enemy: foe(1), cycles: 1, seed: 11, log: { debug: 5 },
+    })
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const d = find(s, 'danheng')
+    const cy = find(s, 'cerydra')
+    const crt = s.rt(cy) as { mmId?: string; peerage?: boolean; coupLock?: boolean; charge?: number }
+    crt.mmId = d.id
+    crt.peerage = true
+    crt.charge = 3
+    const mark = s.logLines.length
+    s.performAbility(kitById('danheng')!, d, { kind: 'assist', abilityName: 'Trailblaze, By Your Side', abilityId: '151022' }, s.rt(d))
+    const seg = s.logLines.slice(mark)
+    const launches = seg.filter(l => /Assist Skill: Trailblaze, By Your Side \(Dan Heng\)/.test(l)).length
+    const novaCtx = s.rt(nova)
+    cases.push(case_('Cerydra Coup de Main duplicates the Assist Skill',
+      seg.some(l => /Coup de Main/.test(l)) && launches === 2 && novaCtx.assist === 0,
+      `launches=${launches} assist=${String(novaCtx.assist)} coup=${seg.some(l => /Coup de Main/.test(l))}`))
+  }
+
+
+  // ---- 6. Talent: weakness-ignore toughness + Fire break; Assist Skill energy 18 ----
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'himeko_nova', ...stats }],
+      enemy: { name: 'Stone Foe', count: 1, hp: 50_000_000, spd: 100, level: 80, toughness: 10, weaknesses: ['Physical'] as never, atk: 60 },
+      cycles: 1, seed: 11, log: { debug: 5 },
+    })
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const foeUnit = s.allies('enemy')[0]!
+    s.performAbility(kit, nova, { kind: 'basic' }, s.rt(nova))
+    cases.push(case_('Talent ignores Weakness Type for Toughness and triggers Fire Break',
+      foeUnit.broken === true && foeUnit.dots.some(d => d.kind === 'Burn'),
+      `broken=${foeUnit.broken} dots=${foeUnit.dots.map(d => d.kind).join(',')}`))
+  }
+  {
+    const s = battle()
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const d = find(s, 'danheng')
+    nova.energy = 0
+    const mark = s.logger.events.length
+    s.performAbility(kitById('danheng')!, d, { kind: 'assist', abilityName: 'Trailblaze, By Your Side', abilityId: '151022' }, s.rt(d))
+    const energy18 = s.logger.events.slice(mark).some(e => e.type === 'ENERGY_GAIN' && e.payload?.targetId === nova.id && Number(e.payload?.n) === 18)
+    cases.push(case_('Assist Skill grants its sp_base 18 Energy to Nova', energy18, `energy=${nova.energy}`))
+  }
+
+
+  // ---- 7. Ultimate control flow: mid-Ult wave continuation + blocked-HP early Final Hit ----
+  {
+    const waveEnemy = (name: string, hp: number) => ({
+      name, count: 1, hp, spd: 100, level: 80, toughness: 180, weaknesses: ['Fire'] as never, atk: 60,
+    })
+    const s = prepareBattle({
+      team: [{ kitId: 'himeko_nova', ...stats }],
+      enemy: waveEnemy('Wave Foe', 100),
+      enemyWaves: [[waveEnemy('Wave Foe', 100)], [waveEnemy('Wave Foe 2', 50_000_000)]],
+      cycles: 2, seed: 11, log: { debug: 5 },
+    })
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    nova.energy = nova.maxEnergy
+    const mark = s.logger.events.length
+    s.performAbility(kit, nova, { kind: 'ult' }, s.rt(nova))
+    const evs = s.logger.events.slice(mark)
+    const wave2 = evs.findIndex(e => e.type === 'WAVE_START' && e.payload?.wave === 2)
+    const wave2Hits = wave2 >= 0 ? evs.slice(wave2).some(e => e.type === 'HIT_START' && e.sourceId === nova.id) : false
+    cases.push(case_('Nova Ultimate clears wave 1 and continues its remaining hits on wave 2',
+      s.wave === 2 && wave2Hits, `wave=${s.wave} hitsAfterWave2=${wave2Hits}`))
+  }
+  {
+    const s = battle()
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const e = s.allies('enemy')[0]!
+    s.mechanics.defenseOf(e).defense = { ...s.mechanics.defenseOf(e).defense, invulnerable: true }
+    nova.energy = nova.maxEnergy
+    const mark = s.logger.events.length
+    s.performAbility(kit, nova, { kind: 'ult' }, s.rt(nova))
+    const evs = s.logger.events.slice(mark)
+    const final = evs.some(x => x.type === 'HIT_START' && x.payload?.label === 'Final Hit')
+    const noBeam = !evs.some(x => /Hyperluminal Particle Beam|Orbital Annihilation Pulse/.test(String(x.payload?.label ?? '')))
+    cases.push(case_('Nova Ultimate launches Final Hit immediately when enemy HP can no longer be reduced',
+      final && noBeam, `final=${final} noBeam=${noBeam}`))
+  }
+
+
+  // ---- 8. Counter attribution: Nova Ultimate hits count for Decimation, but Nova Ultimate
+  //        activation does not increment Verdict (teammates only) ----
+  {
+    const s = battle(2)
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const ctx = s.rt(nova)
+    ctx.protocol = 'decimation'
+    ctx.charge = 0
+    ctx.free = 0
+    nova.energy = nova.maxEnergy
+    s.performAbility(kit, nova, { kind: 'ult' }, ctx)
+    const decCounted = Number(ctx.charge ?? 0) > 0 || Number(ctx.free ?? 0) > 0
+    cases.push(case_('Nova Ultimate hits count toward Decimation attack/Charge counter', decCounted,
+      `charge=${String(ctx.charge)} free=${String(ctx.free)}`))
+  }
+  {
+    const s = battle()
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const d = find(s, 'danheng')
+    const ctx = s.rt(nova)
+    ctx.protocol = 'verdict'
+    ctx.verdict = 0
+    kit.onAllyUlt!(s, nova, ctx)
+    const ownIgnored = Number(ctx.verdict ?? 0) === 0
+    kit.onAllyUlt!(s, d, ctx)
+    const allyCounted = Number(ctx.verdict ?? 0) === 1
+    cases.push(case_('Nova Ultimate does not count toward Verdict ally-Ult counter', ownIgnored && allyCounted,
+      `afterNova=${String(ctx.verdict)} ownIgnored=${ownIgnored}`))
+  }
+
+
+  // ---- 9. Triggered Special-Effect Assist is its own Himeko Nova action card ----
+  {
+    const s = prepareBattle({
+      team: [{ kitId: 'himeko_nova', ...stats }, { kitId: 'danheng', ...stats }],
+      enemy: foe(2), cycles: 1, seed: 11, log: { debug: 5 },
+    })
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const d = find(s, 'danheng')
+    const ctx = s.rt(nova)
+    ctx.protocol = 'decimation'
+    ctx.charge = 8
+    ctx.free = 0
+    const mark = s.logger.events.length
+    s.logger.turnStart(d.name, 'skill', { abilityName: 'Spear', abilityId: 'danheng_skill' }, d.id)
+    s.performAbility(kitById('danheng')!, d, { kind: 'skill', abilityName: 'Spear' }, s.rt(d))
+    s.logger.turnEnd(d.name, 'skill', d.id)
+    const acts = aggregateCombatActions(s.logger.events, s, collectSnapshots(s.logger))
+      .filter(a => a.events.some(e => e.eventId > (s.logger.events[mark - 1]?.eventId ?? 0)))
+    const triggered = acts.filter(a => a.sourceName === 'Himeko • Nova' && /Trailblaze, By Your Side/.test(a.abilityName))
+    const separate = triggered.length === 1 && triggered[0]!.tags.includes('assistSkill')
+      && !acts.some(a => a.sourceName === 'Dan Heng' && a.tags.includes('assistSkill'))
+    cases.push(case_('Decimation-triggered Assist Skill is a separate Himeko Nova action card',
+      separate && triggered[0]!.abilityName === 'Trailblaze, By Your Side',
+      `triggered=${triggered.length} tags=${triggered[0]?.tags.join(',')} acts=${acts.map(a => `${a.sourceName}:${a.abilityName}:${a.tags.join('+')}`).join(' | ')}`))
   }
 
   return cases

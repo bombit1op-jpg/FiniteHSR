@@ -4,8 +4,7 @@ import type { EnemyAbilityDefinition } from './ability'
 import type { EnemyStateMachineDefinition } from './state'
 import type { EnemyPhaseDefinition } from './phase'
 import type { EnemyPassive } from './passive'
-import { getVariant } from './registry'
-import { ACTION_ORDER_LINKS } from './actionOrderLinks'
+import { enemyRuntimeTableOfSim, enemyRuntimeTableOfUnit, type EnemyRuntimeTable } from './runtime'
 
 /** §54 — the AI is data + a small chooser, separated from the ability definitions.
  *  `EnemyBehavior` binds an ability set to one AI (and, optionally, a §56 phase state machine),
@@ -22,13 +21,11 @@ export interface EnemyBehavior {
   states?: EnemyStateMachineDefinition
   /** §57 — optional reaction hooks (onSpawn/onHitTaken/onTurnEnd), e.g. War Armor. */
   passive?: EnemyPassive
+  /** §57–58 defensive profile declared inline (invulnerability, shield, links, immunities). */
+  defense?: import('./defense').EnemyDefenseState
   /** §56 encounter timer callback: fired when a countdown this behavior put on the Action Order
    *  resolves (Banacademic "End-of-Semester Dinner"). `owner` is the enemy that spawned it. */
   onCountdownEnd?: (sim: SimApi, owner: Unit) => void
-  /** §57 encounter grouping: this enemy shares HP with every spawned enemy whose `name` matches
-   *  (Pride of the Monkey Pack). Applied at spawn to already-present units. */
-  sharedHpGroup?: string
-  sharedHpMembers?: RegExp
   /** Explicit actions per normal turn override (e.g. single-action elites). */
   actionsPerTurn?: number
 }
@@ -52,17 +49,15 @@ export interface EnemyAIRuntime {
   casting: { id: string; turnsLeft: number } | null
 }
 
-const RUNTIMES = new WeakMap<Unit, EnemyAIRuntime>()
-
-export function enemyRuntimeOf(actor: Unit): EnemyAIRuntime {
-  let r = RUNTIMES.get(actor)
-  if (!r) { r = { patternIndex: 0, actionIndex: 0, cooldowns: {}, charges: {}, casting: null }; RUNTIMES.set(actor, r) }
+export function enemyRuntimeOf(actor: Unit, table: EnemyRuntimeTable = enemyRuntimeTableOfUnit(actor)): EnemyAIRuntime {
+  let r = table.ai.get(actor)
+  if (!r) { r = { patternIndex: 0, actionIndex: 0, cooldowns: {}, charges: {}, casting: null }; table.ai.set(actor, r) }
   return r
 }
 
 /** Reset action-order chain (called when weakness break interrupts the chain). */
-export function resetEnemyActionOrder(actor: Unit): void {
-  const r = RUNTIMES.get(actor)
+export function resetEnemyActionOrder(actor: Unit, table: EnemyRuntimeTable = enemyRuntimeTableOfUnit(actor)): void {
+  const r = table.ai.get(actor)
   if (!r) return
   r.actionIndex = 0
   r.patternIndex = 0
@@ -70,7 +65,7 @@ export function resetEnemyActionOrder(actor: Unit): void {
 }
 
 /** drop a unit's AI state (regen / new battle) */
-export function resetEnemyRuntime(actor: Unit): void { RUNTIMES.delete(actor) }
+export function resetEnemyRuntime(actor: Unit, table: EnemyRuntimeTable = enemyRuntimeTableOfUnit(actor)): void { table.ai.delete(actor) }
 
 /** §54.1 SimpleAI — highest `aiPriority` among ready abilities (ties → declaration order). */
 /** Runs a short opening prefix once, then loops the tail pattern. */
@@ -91,7 +86,7 @@ export class PrefixPatternAI implements EnemyAI {
 
 export class SimpleAI implements EnemyAI {
   choose(sim: SimApi, actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior): EnemyAbilityDefinition | undefined {
-    const ready = behavior.abilities.filter(a => isReady(sim, rt, actor, a))
+    const ready = behavior.abilities.filter(a => isAbilityReady(sim, rt, actor, a))
     if (!ready.length) return undefined
     return ready.reduce((best, a) => ((a.aiPriority ?? 0) > (best.aiPriority ?? 0) ? a : best))
   }
@@ -109,7 +104,7 @@ export class PatternAI implements EnemyAI {
     for (let off = 0; off < n; off++) {
       const idx = (rt.patternIndex + off) % n
       const ab = byId.get(this.pattern[idx])
-      if (!ab || !isReady(sim, rt, actor, ab)) continue
+      if (!ab || !isAbilityReady(sim, rt, actor, ab)) continue
       rt.patternIndex = this.repeat ? (idx + 1) % n : idx + 1
       return ab
     }
@@ -117,7 +112,7 @@ export class PatternAI implements EnemyAI {
   }
 }
 
-function isReady(sim: SimApi, rt: EnemyAIRuntime, actor: Unit, a: EnemyAbilityDefinition): boolean {
+export function isAbilityReady(sim: SimApi, rt: EnemyAIRuntime, actor: Unit, a: EnemyAbilityDefinition): boolean {
   if ((rt.cooldowns[a.id] ?? 0) > 0) return false
   if ((rt.charges[a.id] ?? 1) <= 0) return false
   if (a.require?.buff && !actor.buffs.some(b => b.id === a.require!.buff)) return false
@@ -152,55 +147,8 @@ export interface EnemyAction {
 /** §54+§55 driver — one enemy turn's decision. Ticks cooldowns, resolves an active
  *  telegraph (charge → release), then asks the AI. Mutates `rt`; returns the ability to run
  *  (or `undefined` to fall back to the built-in default attack). */
-function normName(s: string): string {
-  return String(s)
-    .replace(/&amp;/g, 'and')
-    .replace(/&#39;|'/g, '')
-    .replace(/<[^>]*>/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '')
-}
-
-function abilityByActionOrder(sim: SimApi, actor: Unit, behavior: EnemyBehavior, rt: EnemyAIRuntime): EnemyAbilityDefinition | undefined {
-  const v = getVariant(actor.name) as any
-  const link = ACTION_ORDER_LINKS[actor.name] ?? ACTION_ORDER_LINKS[v?.baseName ?? '']
-  const order: string[] | undefined = link?.order?.length ? link.order : v?.actionOrder
-  if (!order?.length) return undefined
-  const aliothSkills: Array<{ name: string; skillId?: string; type?: string }> = Array.isArray(v?.aliothSkills) ? v.aliothSkills : []
-  const idToSkill = new Map(aliothSkills.map(s => [String(s.skillId ?? ''), s]))
-  const explicit = link?.map ?? {}
-  const mapped: EnemyAbilityDefinition[] = []
-  for (const token of order) {
-    const explicitId = explicit[token]
-    if (explicitId) {
-      const ab = behavior.abilities.find(a => a.id === explicitId)
-      if (ab) { mapped.push(ab); continue }
-    }
-    const sk = idToSkill.get(token)
-    const aliothName = sk?.name ?? token
-    const t = normName(aliothName)
-    if (!t) continue
-    const ab = behavior.abilities.find(a => {
-      const an = normName(a.name)
-      return an === t || (t.length > 4 && (an.includes(t) || t.includes(an)))
-    })
-    if (ab) mapped.push(ab)
-  }
-  // Only override when chain is meaningfully mappable.
-  if (mapped.length < 2) return undefined
-  for (let off = 0; off < mapped.length; off++) {
-    const idx = (rt.actionIndex + off) % mapped.length
-    const ab = mapped[idx]!
-    if (isReady(sim, rt, actor, ab)) {
-      rt.actionIndex = (idx + 1) % mapped.length
-      return ab
-    }
-  }
-  return undefined
-}
-
 export function chooseEnemyAction(sim: SimApi, actor: Unit, targetCount: number, behavior: EnemyBehavior): EnemyAction | undefined {
-  const rt = enemyRuntimeOf(actor)
+  const rt = enemyRuntimeOf(actor, enemyRuntimeTableOfSim(sim))
   for (const id of Object.keys(rt.cooldowns)) if (rt.cooldowns[id]! > 0) rt.cooldowns[id]!--
 
   if (rt.casting) {
@@ -216,9 +164,9 @@ export function chooseEnemyAction(sim: SimApi, actor: Unit, targetCount: number,
     return { ability: ab, phase: 'release' }
   }
 
-  // actionOrder override only for explicitly verified links.
-  const link = ACTION_ORDER_LINKS[actor.name]
-  const ordered = link?.verified ? abilityByActionOrder(sim, actor, behavior, rt) : undefined
+  // actionOrder override lives in the mechanics runner (verified exact-name links only).
+  const ordered = (sim.mechanics as { pickActionOrderAbility?: (u: Unit, b: EnemyBehavior, r: EnemyAIRuntime) => EnemyAbilityDefinition | undefined } | undefined)
+    ?.pickActionOrderAbility?.(actor, behavior, rt)
   const ab = ordered ?? behavior.ai.choose(sim, actor, rt, behavior, targetCount)
   if (!ab) return undefined
   if (ab.cast && ab.cast > 0) {

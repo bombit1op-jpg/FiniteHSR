@@ -225,7 +225,7 @@ export default () => {
   const caSummon = all(ca, 'SUMMON_CREATED').some(n => /Netherwing/.test(String(n.target)))
   const caNwHalf = ca.logLines.some(l => /Netherwing at 17000 HP/.test(l))
   const caHpCost = ca.logLines.some(l => /Wail, Death's Herald/.test(l))
-  const hn = run({ team: [{ kitId: 'himeko_nova' }, { kitId: 'danheng' }], enemy: mob({ count: 2 }), techniques: ['himeko_nova'], cycles: 1 })
+  const hn = run({ team: [{ kitId: 'himeko_nova' }, { kitId: 'danheng' }], enemy: mob({ count: 2, rank: 'elite' }), techniques: ['himeko_nova'], cycles: 1 })
   const hnSem = hn.buffLog.filter(b => b.id === 'hn_sem').length
   const hnSkill = hn.logLines.some(l => /Skill: Upraise the Vanward Cresset/.test(l))
 

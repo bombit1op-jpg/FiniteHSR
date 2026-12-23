@@ -2,7 +2,6 @@ import type { AbilityType, DmgType, Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import type { Simulator } from '../../core/simulator'
 import type { Action } from '../kit'
-import { enemyBehavior } from '../enemy/behaviors'
 
 /** Event dispatch: turns one battle fact ("ally X hit Y", "wave 2 began") into the kit/gear hook
  *  calls every listener registered for it.
@@ -79,7 +78,7 @@ const g = this.s.gearMap.get(u.id)
     // Enemy reactions to a target receiving a hit (Kafka "Cruelty", Spectral Reverberation).
     for (const e of this.s.allies('enemy')) {
       if (e.dead) continue
-      enemyBehavior(e.name)?.passive?.onTargetAttacked?.(this.s, e, attacker, target, abilityType)
+      this.s.mechanics.onTargetAttacked(e, attacker, target, abilityType)
     }
   }
 
@@ -93,27 +92,44 @@ const g = this.s.gearMap.get(u.id)
     return false
   }
 
-  /** §P4 does any living ally kit offer `actor` an Assist Skill right now? Forward slot order. */
-  assistOffered(actor: Unit): boolean {
+  /** §P4 first living ally kit (including actor itself, e.g. Nova's own Assist) offering a use. */
+  assistProviderFor(actor: Unit): Unit | undefined {
     for (const u of this.s.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId || u === actor) continue
-      if (this.s.kits.get(u.kitId)?.assistReady?.(this.s, u, actor, this.s.rt(u))) return true
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
+      if (this.s.kits.get(u.kitId)?.assistReady?.(this.s, u, actor, this.s.rt(u))) return u
     }
-    return false
+    return undefined
+  }
+
+  /** §P4 resolved Assist action metadata for the actor, or undefined when not offered. */
+  assistAction(actor: Unit): { action: Action; provider: Unit } | undefined {
+    const provider = this.assistProviderFor(actor)
+    if (!provider?.kitId) return undefined
+    const kit = this.s.kits.get(provider.kitId)!
+    return {
+      provider,
+      action: {
+        kind: 'assist',
+        abilityName: kit.assistAbilityName ?? 'Assist Skill',
+        abilityId: kit.assistAbilityId,
+      },
+    }
+  }
+
+  /** §P4 does any living ally kit offer `actor` an Assist Skill right now? */
+  assistOffered(actor: Unit): boolean {
+    return this.assistProviderFor(actor) !== undefined
   }
 
   /** §P4 run `actor`'s Assist Skill through the first provider kit offering it. Returns true if one
    *  ran. */
   runAssist(actor: Unit): boolean {
-    for (const u of this.s.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId || u === actor) continue
-      const kit = this.s.kits.get(u.kitId)
-      if (kit?.assistReady?.(this.s, u, actor, this.s.rt(u)) && kit.runAssist) {
-        kit.runAssist(this.s, u, actor, this.s.rt(u))
-        return true
-      }
-    }
-    return false
+    const u = this.assistProviderFor(actor)
+    if (!u?.kitId) return false
+    const kit = this.s.kits.get(u.kitId)
+    if (!kit?.runAssist) return false
+    kit.runAssist(this.s, u, actor, this.s.rt(u))
+    return true
   }
 
   fireElationSkill(u: Unit, identity?: string): void {

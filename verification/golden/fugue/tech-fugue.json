@@ -12,7 +12,7 @@
   "BUFF_APPLIED|-|Fugue|-|- [1,Infinity]",
   "TECHNIQUE_APPLIED|Fugue|-|-|-",
   "ACTION_ADVANCE|Fugue|Fugue|-|- [0.4,51.7241]",
-  "DEBUFF_APPLIED|-|Ice Edge|-|- [1,2]",
+  "DEBUFF_APPLIED|Fugue|Ice Edge|-|- [1,2]",
   "WAVE_START|-|-|-|- [1,1]",
   "CYCLE_START|-|-|-|- [0,0]"
  ]

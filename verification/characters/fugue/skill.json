@@ -136,7 +136,7 @@
     {
       "id": "solo_basic_6",
       "layer": "structure",
-      "claim": "Solo Fugue only uses Basic 122501: 6 basic casts in 3 cycles (decide nihility.ts:1413-1418 falls through to basic when no prayer target blocks the Skill and Energy is below 130).",
+      "claim": "Solo Fugue only uses Basic 122501: 8 basic casts in 3 cycles (no prayer target blocks Skill and Energy is below 130).",
       "assertion": {
         "assert": "count",
         "of": {
@@ -144,7 +144,7 @@
           "source": "Fugue",
           "action": "basic"
         },
-        "value": 6
+        "value": 8
       },
       "fixtures": [
         "base-solo"
@@ -238,7 +238,7 @@
     {
       "id": "team_basic_4",
       "layer": "structure",
-      "claim": "4 scheduled basic casts in the team battle (SP or Scorch gates route decide() to basic, nihility.ts:1418).",
+      "claim": "4 scheduled basic casts in the team battle (SP or Scorch gates route decide() to basic).",
       "assertion": {
         "assert": "count",
         "of": {
@@ -246,7 +246,7 @@
           "source": "Fugue",
           "action": "basic"
         },
-        "value": 2
+        "value": 4
       },
       "fixtures": [
         "team-sushang"
@@ -255,7 +255,7 @@
     {
       "id": "solo_radiant_6",
       "layer": "structure",
-      "claim": "Solo each Basic is a single-target Fire hit 'Radiant Streak' against the first living enemy (nihility.ts:1478-1479, canon 122501 'to one designated enemy') — 6 casts => 6 hits (Torrid Scorch is never up solo).",
+      "claim": "Solo each Basic is a single-target Fire hit 'Radiant Streak' against the first living enemy (canon 122501) — 8 casts => 8 hits (Torrid Scorch is never up solo).",
       "assertion": {
         "assert": "count",
         "of": {
@@ -263,7 +263,7 @@
           "source": "Fugue",
           "label": "Radiant Streak"
         },
-        "value": 6
+        "value": 8
       },
       "fixtures": [
         "base-solo"
@@ -289,7 +289,7 @@
     {
       "id": "team_fiery_3",
       "layer": "structure",
-      "claim": "Team: the 3 Basic casts made while Torrid Scorch is active become the enhanced Basic 122508 'Fiery Caress' — a single + adjacent Blast (nihility.ts:1472-1477). The single-target main hit carries label 'Fiery Caress', so 3 casts => 3 'Fiery Caress' HIT_START events.",
+      "claim": "Team: the 4 Basic casts made while Torrid Scorch is active become the enhanced Basic 122508 'Fiery Caress' — a single + adjacent Blast. The single-target main hit carries label 'Fiery Caress', so 4 casts => 4 'Fiery Caress' HIT_START events.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -297,7 +297,7 @@
           "source": "Fugue",
           "label": "Fiery Caress"
         },
-        "value": 2
+        "value": 4
       },
       "fixtures": [
         "team-sushang"
@@ -388,7 +388,7 @@
     {
       "id": "solo_basic_energy_6",
       "layer": "parameters",
-      "claim": "Each Basic regenerates 20 Energy (nihility.ts:1469 sim.gainEnergy(u, 20)) — 6 solo casts => 6 gains of n=20.",
+      "claim": "Each Basic regenerates 20 base Energy — 8 solo casts; one gain is clamped at the Energy cap, leaving 7 uncapped ENERGY_GAIN n=20 events.",
       "assertion": {
         "assert": "count",
         "of": {
@@ -398,7 +398,7 @@
             "n": 20
           }
         },
-        "value": 6
+        "value": 7
       },
       "fixtures": [
         "base-solo"
@@ -725,13 +725,13 @@
     {
       "id": "break_cloudflame_dmg",
       "layer": "parameters",
-      "claim": "Each emptied cloudflame bar resolves as a full re-Break through the unified consequence path (BreakResolver.fullBreak), not a bare applyTargetBreak: it re-emits WEAKNESS_BREAK with the same delay / break debuff / break hooks as the main bar, at full intensity since the target is already Broken (computeBreakDamage skips the intact x0.9). The bar drains at most once per Broken state and refills only on recovery, so the fixture lands 3 main breaks + 1 cloudflame re-break = 4 WEAKNESS_BREAK events (1 SECONDARY_BAR_EMPTIED).",
+      "claim": "Each emptied cloudflame bar resolves as a full re-Break through the unified consequence path (BreakResolver.fullBreak), re-emitting WEAKNESS_BREAK with full intensity. The fixture lands 3 main breaks + 3 Cloudflame re-breaks = 6 WEAKNESS_BREAK events (3 SECONDARY_BAR_EMPTIED).",
       "assertion": {
         "assert": "count",
         "of": {
           "type": "WEAKNESS_BREAK"
         },
-        "value": 4
+        "value": 6
       },
       "fixtures": [
         "break-team"

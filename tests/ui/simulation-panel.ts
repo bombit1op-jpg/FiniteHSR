@@ -111,12 +111,15 @@ export default async () => {
     { eventId: -160, time: 8, turn: 0, actionId: 12, type: 'STAT_CHANGED', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { state: 'Vendetta', active: true } },
   ] as any, sim, [])
   sim.roster.splice(sim.roster.indexOf(probeMemo), 1)
-  const eventLogAction = aggregateCombatActions([
+  const eventLogActions = aggregateCombatActions([
     { eventId: -80, time: 0, turn: 0, actionId: 5, type: 'ACTION_START', source: probeEnemy.name, sourceId: probeEnemy.id, payload: { action: 'state' }, combatActionId: 'probe_event_log' },
     { eventId: -81, time: 0, turn: 0, actionId: 5, type: 'NOTE', raw: 'Sanction Mode', payload: {}, combatActionId: 'probe_event_log' },
-    { eventId: -82, time: 0, turn: 0, actionId: 5, type: 'PHASE_START', source: probeEnemy.name, sourceId: probeEnemy.id, target: probeEnemy.name, targetId: probeEnemy.id, payload: { phase: 'phase_2', index: 1 }, combatActionId: 'probe_event_log' },
-  ] as any, sim, [])[0]
+    { eventId: -82, time: 0, turn: 0, actionId: 5, type: 'PHASE_START', source: probeEnemy.name, sourceId: probeEnemy.id, target: probeEnemy.name, targetId: probeEnemy.id, payload: { phase: 'phase_2', index: 1, hpPhase: true, hp: 1_005_574, maxHp: 1_005_574, phaseCount: 2 }, combatActionId: 'probe_event_log' },
+  ] as any, sim, [])
+  const eventLogAction = eventLogActions.find(a => a.category !== 'phase')!
+  const phaseCard = eventLogActions.find(a => a.category === 'phase')
   const eventLogText = renderEventLog(eventLogAction)?.textContent ?? ''
+  const phaseLogText = formatCombatLogText(phaseCard ? [phaseCard] : [], sim)
   const onKillEnergyAction = aggregateCombatActions([
     { eventId: -90, time: 0, turn: 0, actionId: 6, type: 'ACTION_START', source: probeAllyA.name, sourceId: probeAllyA.id, payload: { action: 'attack' }, actionCategory: 'attack', combatActionId: 'probe_on_kill_energy' },
     { eventId: -91, time: 0, turn: 0, actionId: 6, type: 'ENERGY_GAIN', source: probeAllyA.name, sourceId: probeAllyA.id, target: probeAllyA.name, targetId: probeAllyA.id, payload: { n: 10, reason: 'on_kill' }, combatActionId: 'probe_on_kill_energy' },
@@ -958,7 +961,18 @@ export default async () => {
       && stateActions[0].category === 'state' && stateActions[0].tags.includes('state')
       && stateActions[0].abilityName.includes('Vendetta'),
       stateActions.map(a => `${a.category}:${a.abilityName}`).join(' | ')),
-    raw('notes and phase events visible in event log', eventLogText.includes('Заметка: Sanction Mode') && eventLogText.includes('Фаза: phase: phase_2'), eventLogText),
+    raw('notes visible in event log', eventLogText.includes('Заметка: Sanction Mode') && !eventLogText.includes('Фаза:'), eventLogText),
+    raw('phase transition becomes a separate log card',
+      phaseCard?.category === 'phase'
+      && phaseCard?.tags.includes('phase') === true
+      && phaseCard?.abilityName === 'Переход в фазу 2'
+      && phaseCard?.phaseTransition?.fromIndex === 0
+      && phaseCard?.phaseTransition?.index === 1
+      && phaseCard?.phaseTransition?.hp === 1_005_574
+      && phaseLogText.includes('Фаза 1 → Фаза 2')
+      && phaseLogText.includes('HP 1')
+      && phaseLogText.includes('[Фаза]'),
+      `${eventLogText} | ${phaseLogText}`),
     raw('kill energy reason retained', onKillEnergyAction?.effects.energyChanges[0]?.reason === 'on_kill', JSON.stringify(onKillEnergyAction?.effects.energyChanges ?? [])),
     raw('energy gain rendered as labeled log', energyLogText.includes('Energy Gain: +10 EN') && energyLogText.includes('убийство'), energyLogText),
     raw('fractional energy gain rounds to whole EN in log', roundedEnergyLogText.includes('Energy Gain: +11 EN') && roundedEnergyLogText.includes('+11 EN ·'), roundedEnergyLogText),

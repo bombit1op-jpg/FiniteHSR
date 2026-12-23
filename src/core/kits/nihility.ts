@@ -1620,17 +1620,24 @@ export const fugueKit: KitDef = {
     name: 'Percipient Shine',
     kind: 'buff',
     apply(sim, u, ctx) {
-      // 122507: advance self 40%, then 100% base chance to inflict each enemy with the Skill's
-      // Torrid Scorch DEF Reduction (Skill #4, 2t). Value read from the ladder (was a stale 0.08).
+      // 122507: advance self 40%, then 100% base chance (EHR/Effect RES roll) per enemy to inflict
+      // the Skill's Torrid Scorch DEF Reduction (Skill #4, 2t).
+      const lv = levelsOf(ctx)
       sim.advance(u, 0.4)
-      const val = mult('fugue', 'skill_def', levelsOf(ctx).skill)
+      const chance = mult('fugue', 'skill_a3', lv.skill)
+      const val = mult('fugue', 'skill_def', lv.skill)
+      const turns = mult('fugue', 'skill_a4', lv.skill)
       for (const e of sim.livingEnemiesOf(u)) {
-        if (!e.dead) sim.addBuff(e, { id: 'fugue_scorch', name: 'Torrid Scorch DEF↓', mods: [{ stat: 'defRed', value: val }], turns: 2, debuff: true })
+        if (e.dead) continue
+        sim.applyDebuff(u, e, chance, () => {
+          sim.addBuff(e, { id: 'fugue_scorch', name: 'Torrid Scorch DEF↓', mods: [{ stat: 'defRed', value: val }], turns, debuff: true, sourceId: u.id })
+        }, 'Torrid Scorch DEF↓')
       }
-      sim.log(`${u.name} Technique: Percipient Shine (+40% AV, Torrid Scorch DEF↓ ${Math.round(val * 100)}% ×2t)`)
+      sim.log(`${u.name} Technique: Percipient Shine (+40% AV, Torrid Scorch DEF↓ ${Math.round(val * 100)}% ×${turns}t)`)
     },
   },
   onStart(sim, u) {
+    sim.registerExoBar(u, { id: 'cloudflame', pct: 0.4, label: 'Cloudflame Break', name: 'Cloudflame Luster' })
     sim.addBuff(u, { id: 'fugue_a2', name: 'Sylvan Enigma', mods: [{ stat: 'be', value: 0.30 }], turns: Infinity })
     if (((sim.rt(u).eidolon as number) ?? 0) >= 6)
       sim.addBuff(u, { id: 'fugue_e6_wbe', name: 'Clairvoyance of Boom and Doom', mods: [{ stat: 'wbe', value: 0.50 }], turns: Infinity })
@@ -1673,23 +1680,25 @@ export const fugueKit: KitDef = {
       sim.removeBuff(a, 'fox_prayer')
     }
   },
-  onUnitDeath(sim, u) {
-    // no Cloudflame Luster bars without their source: dead Fugue drops the exo bars (no re-Break)
+  onUnitDeath(sim, u, ctx) {
+    // Cloudflame Luster, Torrid Scorch and Foxian Prayer end with the source.
     sim.clearExoBars(u)
+    ctx.scorch = 0
+    for (const a of sim.allies(u.side)) if (a.kind === 'char' && !a.dead) sim.removeBuff(a, 'fox_prayer')
   },
   perform(sim, u, action, ctx) {
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     // talent 122504 #2: every enemy carries a Cloudflame Luster bar (40% Max Toughness) that drains
     // after the main bar breaks and empties into another Weakness Break DMG (Exo bar, resolved in BreakResolver)
-    sim.registerExoBar(u, { id: 'cloudflame', pct: 0.4, label: 'Cloudflame Break' })
+    sim.registerExoBar(u, { id: 'cloudflame', pct: 0.4, label: 'Cloudflame Break', name: 'Cloudflame Luster' })
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
       // Solar Splendor: Fire AoE all enemies (ignores weakness for toughness; flat fire break)
       const um = mult('fugue', 'ult', lv.ult)
       for (const e of sim.livingEnemiesOf(u)) {
-        sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: um, toughDmg: 30, pierceRatio: 1, label: 'Solar Splendor', split: [0.6, 0.1, 0.1, 0.1, 0.1] })
+        sim.hit(u, e, { type: 'ult', elem: 'Fire', mult: um, toughDmg: 20, pierceRatio: 1, label: 'Solar Splendor', split: [0.6, 0.1, 0.1, 0.1, 0.1] })
       }
       sim.log(`${u.name} Ult: Solar Splendor AoE ×${um.toFixed(2)}`)
       // E2: after ult, advance all allies by 24% (self advance lands on her next action).
@@ -1704,7 +1713,8 @@ export const fugueKit: KitDef = {
       return
     }
 
-    if (action.kind === 'skill' && sim.spendSp(1)) {
+    if (action.kind === 'skill') {
+      if (!sim.spendSp(1)) return
       const selected = action.targetId ? sim.find(action.targetId) : undefined
       const t = selected && selected.side === u.side && selected.kind === 'char' && !selected.dead ? selected : prayerTarget(sim, u)
       if (!t) { sim.gainSp(1); return }
@@ -1721,7 +1731,7 @@ export const fugueKit: KitDef = {
         ]
         if (eid >= 1) mods.push({ stat: 'wbe', value: 0.50 })
         if (eid >= 4) mods.push({ stat: 'boost:break', value: 0.20 })
-        sim.addBuff(a, { id: 'fox_prayer', name: 'Foxian Prayer', mods, turns: mult('fugue', 'skill', lv.skill) })
+        sim.addBuff(a, { id: 'fox_prayer', name: 'Foxian Prayer', mods, turns: mult('fugue', 'skill', lv.skill), tickOnSource: true, sourceId: u.id })
       }
       rt.foxTargetId = t.id
       rt.foxAll = eid >= 6
@@ -1733,6 +1743,7 @@ export const fugueKit: KitDef = {
     }
 
     sim.gainEnergy(u, 20)
+    sim.gainSp(1)
     const target = manualTarget(sim, action, sim.livingEnemiesOf(u)[0])
     const rt = sim.rt(u) as { scorch?: number }
     if ((rt.scorch ?? 0) > 0) {
@@ -1740,10 +1751,9 @@ export const fugueKit: KitDef = {
       // It cannot recover SP.
       sim.hitBlast(u, target,
         { type: 'basic', elem: 'Fire', mult: mult('fugue', 'basic', lv.basic), toughDmg: 10, label: 'Fiery Caress' },
-        { type: 'basic', elem: 'Fire', mult: mult('fugue', 'basic_a2', lv.basic), toughDmg: 10, label: 'Fiery Caress (adj)' })
+        { type: 'basic', elem: 'Fire', mult: mult('fugue', 'basic_a2', lv.basic), toughDmg: 5, label: 'Fiery Caress (adj)' })
       sim.log(`${u.name} Basic: Fiery Caress (single+adjacent)`)
     } else {
-      sim.gainSp(1)
       sim.hit(u, target, { type: 'basic', elem: 'Fire', mult: mult('fugue', 'basic', lv.basic), toughDmg: 10, label: 'Radiant Streak' })
     }
   },
@@ -1764,25 +1774,28 @@ export const fugueKit: KitDef = {
   // Resolve at the end of the whole attack so the Super Break conversion reads the attack's full
   // Toughness Reduction (not one hit's share) and the DEF-shred rolls once per attack.
   afterAttackWindow: 'attack',
-  onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, atkToughRed) {
+  onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, _atkToughRed) {
     if (attacker.side !== 'ally' || target.side !== 'enemy' || target.dead) return
     const u = unitOfKit(sim, 'fugue')
     if (!u) return
     const lv = levelsOf(ctx)
 
     // Torrid Scorch (Skill #3/#4/#5): every attack by the Foxian Prayer bearer has a base chance to
-    // reduce the enemy's DEF (`fugue_scorch`, same state the Technique seeds), 2 turns. Once per attack.
-    if (sim.hasBuff(attacker, 'fox_prayer') && sim.oncePerAttack('fugue:scorch')) {
+    // reduce the attacked enemy's DEF (`fugue_scorch`, same state the Technique seeds), 2 turns.
+    if (sim.hasBuff(attacker, 'fox_prayer') && sim.oncePerAttackTarget('fugue:scorch', target.id)) {
       sim.applyDebuff(u, target, mult('fugue', 'skill_a3', lv.skill), () => {
         sim.removeBuff(target, 'fugue_scorch')
-        sim.addBuff(target, { id: 'fugue_scorch', name: 'Torrid Scorch DEF↓', mods: [{ stat: 'defRed', value: mult('fugue', 'skill_def', lv.skill) }], turns: mult('fugue', 'skill_a4', lv.skill), debuff: true })
+        sim.addBuff(target, { id: 'fugue_scorch', name: 'Torrid Scorch DEF↓', mods: [{ stat: 'defRed', value: mult('fugue', 'skill_def', lv.skill) }], turns: mult('fugue', 'skill_a4', lv.skill), debuff: true, sourceId: u.id })
       }, 'Torrid Scorch DEF↓')
     }
 
     // Talent: after an ally attacks a Weakness Broken enemy, converts this attack's Toughness
-    // Reduction into one instance of Super Break DMG. Once per attack.
-    if (target.broken && (atkToughRed ?? 0) > 0 && sim.oncePerAttack('fugue:super-break')) {
-      sim.superBreak(attacker, target, atkToughRed as number, mult('fugue', 'talent', lv.talent))
+    // Reduction into one instance of Super Break DMG per attacked target. Once per target per attack.
+    const wasBroken = sim.wasBrokenAtAttackStart(target)
+    const brokenBefore = wasBroken === undefined ? target.broken : wasBroken
+    const tough = sim.attackToughRedOf(target)
+    if (brokenBefore && tough > 0 && sim.oncePerAttackTarget('fugue:super-break', target.id)) {
+      sim.superBreak(attacker, target, tough, mult('fugue', 'talent', lv.talent))
     }
   },
 }
@@ -1967,9 +1980,9 @@ function transferRoast(sim: SimApi, jq: Unit, victim: Unit, ctx: KitRuntime): vo
 function applyZoneBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   for (const e of sim.livingEnemiesOf(u)) {
-    sim.addBuff(e, { id: 'jq_zone_vuln', name: 'Pyrograph Arcanum Ult Taken+', mods: [{ stat: 'vulnType:ult', value: mult('jiaoqiu', 'ult_a3', lv.ult) }], turns: Infinity, debuff: true, provenance: { sourceKind: 'ability', abilityId: '121803', abilityName: 'Pyrograph Arcanum', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+    sim.addBuff(e, { id: 'jq_zone_vuln', name: 'Pyrograph Arcanum Ult Taken+', mods: [{ stat: 'vulnType:ult', value: mult('jiaoqiu', 'ult_a3', lv.ult) }], turns: Infinity, debuff: true, field: true, provenance: { sourceKind: 'ability', abilityId: '121803', abilityName: 'Pyrograph Arcanum', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
     if (((ctx.eidolon as number) ?? 0) >= 4)
-      sim.addBuff(e, { id: 'jq_e4_atk', name: 'Leisure In, Luster Out ATK↓', mods: [{ stat: 'atkPct', value: -0.15 }], turns: Infinity, debuff: true, provenance: { sourceKind: 'passive', abilityId: 'jq_e4', abilityName: 'Leisure In, Luster Out', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+      sim.addBuff(e, { id: 'jq_e4_atk', name: 'Leisure In, Luster Out ATK↓', mods: [{ stat: 'atkPct', value: -0.15 }], turns: Infinity, debuff: true, field: true, provenance: { sourceKind: 'passive', abilityId: 'jq_e4', abilityName: 'Leisure In, Luster Out', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   }
 }
 
@@ -2546,13 +2559,13 @@ function applyZoneMarks(sim: SimApi, hys: Unit, ctx: KitRuntime, lv: { ult: numb
   const eid = (ctx.eidolon as number) ?? 0
   for (const e of [...sim.livingEnemiesOf(hys)]) {
     for (const id of ZONE_BUFFS) if (sim.hasBuff(e, id)) sim.removeBuff(e, id)
-    sim.addBuff(e, { id: 'hys_zone', name: 'Maelstrom Rhapsody', mods: [], turns: Infinity, debuff: true })
-    sim.addBuff(e, { id: 'hys_zone_def', name: 'Maelstrom Rhapsody DEF↓', mods: [{ stat: 'defRed', value: mult('hysilens', 'ult_a3', lv.ult) }], turns: Infinity, debuff: true })
+    sim.addBuff(e, { id: 'hys_zone', name: 'Maelstrom Rhapsody', mods: [], turns: Infinity, debuff: true, field: true })
+    sim.addBuff(e, { id: 'hys_zone_def', name: 'Maelstrom Rhapsody DEF↓', mods: [{ stat: 'defRed', value: mult('hysilens', 'ult_a3', lv.ult) }], turns: Infinity, debuff: true, field: true })
     // Raw 141003 #6: reduces enemy ATK by 15% (not the outgoing-DMG weaken lane).
-    sim.addBuff(e, { id: 'hys_zone_atk', name: 'Maelstrom Rhapsody ATK↓', mods: [{ stat: 'atkPct', value: -mult('hysilens', 'ult_a6', lv.ult) }], turns: Infinity, debuff: true })
+    sim.addBuff(e, { id: 'hys_zone_atk', name: 'Maelstrom Rhapsody ATK↓', mods: [{ stat: 'atkPct', value: -mult('hysilens', 'ult_a6', lv.ult) }], turns: Infinity, debuff: true, field: true })
     // E4: All-Type RES -20% while zone active
     if (eid >= 4)
-      sim.addBuff(e, { id: 'hys_e4', name: 'Lo, How Time Flows By All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
+      sim.addBuff(e, { id: 'hys_e4', name: 'Lo, How Time Flows By All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true, field: true })
   }
 }
 
@@ -2792,24 +2805,37 @@ function partnerOf(sim: SimApi, u: Unit): Unit | undefined {
   return sim.allies('ally').find(a => a.id === id && !a.dead)
 }
 
-/** Talent: the Dance Partner is the teammate with the highest Break Effect.
- *  Re-picked whenever there is no other Dance Partner on the field. E6 adds +150% BE
- *  to both partners. */
-function assignPartner(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+/** Battle-start "teammate that triggered combat" assumption: exactly ONE living teammate from this
+ *  list is treated as the combat trigger (first in team order if several are present). If none is
+ *  present, the Talent's fallback picks the highest-BE teammate. */
+const DAHLIA_COMBAT_TRIGGERS = new Set([
+  'firefly', 'rappa', 'boothill', 'march7th_the_hunt', 'xueyi', 'sushang', 'himeko', 'luka', 'guinaifen',
+])
+
+/** Talent: initial Dance Partner = the combat-trigger teammate from the supported list (one),
+ *  otherwise highest-BE teammate. Re-picked on partner death via the highest-BE fallback.
+ *  E6 adds +150% BE to both partners. */
+function assignPartner(sim: SimApi, u: Unit, ctx: KitRuntime, initial = false): void {
   const eidRank = eid(ctx)
   const rt = sim.rt(u)
+  const candidates = sim.allies('ally').filter(a => a.kind === 'char' && a !== u && !a.dead)
   let best: Unit | undefined
   let bestBe = -1
-  for (const a of sim.allies('ally')) {
-    if (a.kind !== 'char' || a === u || a.dead) continue
-    const b = sim.effBe(a)
-    if (b > bestBe) { bestBe = b; best = a }
+  if (initial) {
+    best = candidates.find(a => DAHLIA_COMBAT_TRIGGERS.has(a.kitId ?? ''))
+    if (best) bestBe = sim.effBe(best)
+  }
+  if (!best) {
+    for (const a of candidates) {
+      const b = sim.effBe(a)
+      if (b > bestBe) { bestBe = b; best = a }
+    }
   }
   rt.dahlPartnerId = best?.id
   if (!best) return
   if (eidRank >= 6) {
     for (const p of [u, best])
-      sim.addBuff(p, { id: 'dahl_e6', name: 'And Yet, Always, Deathly Beautiful', mods: [{ stat: 'be', value: 1.5 }], turns: Infinity })
+      sim.addBuff(p, { id: 'dahl_e6', name: 'And Yet, Always, Deathly Beautiful', mods: [{ stat: 'be', value: 1.5 }], turns: Infinity, sourceId: u.id })
   }
   sim.log(`${u.name} dances with ${best.name} (BE ${Math.round(bestBe * 100)}%)`)
 }
@@ -2817,15 +2843,51 @@ function assignPartner(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 /** Wilt: DEF down and implant the Weakness types of both Dance Partners. */
 function dahliaWilt(sim: SimApi, u: Unit, ctx: KitRuntime, e: Unit, turns: number): void {
   const lv = levelsOf(ctx)
-  sim.addBuff(e, { id: 'dahl_wilt', name: 'Wilt DEF↓', mods: [{ stat: 'defRed', value: mult('the_dahlia', 'ult_a3', lv.ult) }], turns, debuff: true })
+  sim.addBuff(e, { id: 'dahl_wilt', name: 'Wilt DEF↓', mods: [{ stat: 'defRed', value: mult('the_dahlia', 'ult_a3', lv.ult) }], turns, debuff: true, sourceId: u.id })
   const elems = new Set<Elem>([u.elem])
   const partner = partnerOf(sim, u)
   if (partner && partner.elem) elems.add(partner.elem)
   for (const el of elems) sim.applyWeakness(u, e, el)
 }
 
-// Super Break converts the triggering attack's toughness damage on the already-Broken target
-// (sim.attackToughRed: real per-attack accumulator, includes Broken targets, resets per attack key).
+/** Deploy/refresh the Skill Zone: duration counts down at the start of The Dahlia's turns. */
+function deployDahliaZone(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  const lv = levelsOf(ctx)
+  sim.rt(u).dahlZone = mult('the_dahlia', 'skill_a2', lv.skill)
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a.dead) continue
+    sim.addBuff(a, {
+      id: 'dahl_zone', name: 'Lick... Enkindled Betrayal',
+      mods: [{ stat: 'wbe', value: mult('the_dahlia', 'skill_a3', lv.skill) }],
+      turns: Infinity, sourceId: u.id,
+    })
+  }
+}
+
+/** E6: advance a Dance Partner's NEXT action; if it is mid-turn, defer to the end-of-turn rebase. */
+function advanceDahlPartner(sim: SimApi, p: Unit): void {
+  if (p.av <= 0 || p === sim.currentActor) {
+    const rt = sim.rt(p)
+    rt.pendingAdvancePct = Math.max(Number(rt.pendingAdvancePct ?? 0), 0.2)
+  } else sim.advance(p, 0.2)
+}
+
+/** Super Break multiplier: Talent #5 (30-75%) + E1's additive +40 percentage points for Dance Partners. */
+function dahliaSuperBreakModifier(lv: ReturnType<typeof levelsOf>, eidRank: number, isPartner: boolean): number {
+  return mult('the_dahlia', 'talent_a5', lv.talent) + (eidRank >= 1 && isPartner ? 0.4 : 0)
+}
+
+/** E1 fixed Toughness Reduction (25% Max Toughness, clamped 10-300), once per enemy target. */
+function claimDahliaE1Fixed(sim: SimApi, rt: KitRuntime, eidRank: number, attacker: Unit, target: Unit): number {
+  if (eidRank < 1 || target.dead || target.side !== 'enemy' || target.maxToughness <= 0) return 0
+  const set = (rt.dahlToughIds as Set<string>) ?? new Set<string>()
+  rt.dahlToughIds = set
+  if (set.has(target.id)) return 0
+  set.add(target.id)
+  const amount = Math.max(10, Math.min(300, 0.25 * target.maxToughness))
+  sim.applyFixedToughness(attacker, target, attacker.elem, amount)
+  return amount
+}
 
 export const the_dahliaKit: KitDef = {
   id: 'the_dahlia',
@@ -2839,9 +2901,7 @@ export const the_dahliaKit: KitDef = {
     kind: 'buff',
     zone: true,
     apply(sim, u, ctx) {
-      const lv = levelsOf(ctx)
-      ctx.dahlZone = mult('the_dahlia', 'skill_a2', lv.skill)
-      for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'dahl_zone', name: 'Lick... Enkindled Betrayal', mods: [{ stat: 'wbe', value: mult('the_dahlia', 'skill_a3', lv.skill) }], turns: Infinity })
+      deployDahliaZone(sim, u, ctx)
       sim.log(`${u.name} Technique: deploys Skill's Zone`)
     },
   },
@@ -2850,51 +2910,49 @@ export const the_dahliaKit: KitDef = {
     return { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
   },
   perform(sim, u, action, ctx) {
-    const enemies = sim.allies('enemy').filter(e => !e.dead)
+    const enemies = sim.livingEnemiesOf(u)
     if (!enemies.length) return
     const lv = levelsOf(ctx)
-    const rt = sim.rt(u)
 
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
       // Wilt on all enemies: DEF↓ for ult_a2 turns + implant both Dance Partners' Weakness types
       for (const e of enemies) dahliaWilt(sim, u, ctx, e, mult('the_dahlia', 'ult_a2', lv.ult))
       const n = Math.max(1, enemies.length)
-      sim.hitAoe(u, { type: 'ult', mult: mult('the_dahlia', 'ult', lv.ult) / n, elem: 'Fire', toughDmg: 90 / n, label: 'Wallow: Entombed Ash' })
+      sim.hitAoe(u, { type: 'ult', mult: mult('the_dahlia', 'ult', lv.ult) / n, elem: 'Fire', toughDmg: 20 / n, label: 'Wallow: Entombed Ash' })
       // A3 "Outgrow the Old, Espouse the New" is driven generically from onWeaknessApplied below.
       return
     }
 
     if (action.kind === 'skill') {
-      if (sim.spendSp(1)) {
-        sim.gainEnergy(u, 30)
-        rt.dahlZone = mult('the_dahlia', 'skill_a2', lv.skill) // 3 turns
-        for (const a of sim.allies('ally')) {
-          if (a.kind === 'char' && !a.dead) sim.addBuff(a, { id: 'dahl_zone', name: 'Lick... Enkindled Betrayal', mods: [{ stat: 'wbe', value: mult('the_dahlia', 'skill_a3', lv.skill) }], turns: Infinity })
-        }
-        const primary = manualTarget(sim, action, enemies[0])
-        sim.hitBlast(u, primary, { type: 'skill', mult: mult('the_dahlia', 'skill', lv.skill), elem: 'Fire', toughDmg: 60, label: 'Lick: Enkindled Betrayal' }, { type: 'skill', mult: mult('the_dahlia', 'skill', lv.skill), elem: 'Fire', toughDmg: 30, label: 'Lick (adjacent)' })
-      }
+      if (!sim.spendSp(1)) return
+      sim.gainEnergy(u, 30)
+      deployDahliaZone(sim, u, ctx)
+      const primary = manualTarget(sim, action, enemies[0])
+      sim.hitBlast(u, primary, { type: 'skill', mult: mult('the_dahlia', 'skill', lv.skill), elem: 'Fire', toughDmg: 10, label: 'Lick: Enkindled Betrayal' }, { type: 'skill', mult: mult('the_dahlia', 'skill', lv.skill), elem: 'Fire', toughDmg: 10, label: 'Lick (adjacent)' })
       return
     }
 
     sim.gainSp(1)
     sim.gainEnergy(u, 20)
-    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('the_dahlia', 'basic', lv.basic), elem: 'Fire', toughDmg: 30, label: 'Fiddle: Fissured Memory' })
+    sim.hit(u, manualTarget(sim, action, enemies[0]), { type: 'basic', mult: mult('the_dahlia', 'basic', lv.basic), elem: 'Fire', toughDmg: 10, label: 'Fiddle: Fissured Memory' })
   },
 
   onStart(sim, u, ctx) {
     const rt = sim.rt(u)
     sim.gainEnergy(u, mult('the_dahlia', 'talent_a4', levelsOf(ctx).talent))
-    // A0 (Yet Another Funeral): allies' BE = 24% of Dahlia's BE + 50%, 1 turn
+    // A0 (Yet Another Funeral): other allies' BE = 24% of Dahlia's BE + 50%, 1 turn
     const beStat = 0.24 * sim.effBe(u) + 0.5
     for (const a of sim.allies('ally')) {
       if (a.kind === 'char' && a !== u && !a.dead) {
-        sim.addBuff(a, { id: 'dahl_a0', name: 'Yet Another Funeral', mods: [{ stat: 'be', value: beStat }], turns: 1 })
+        sim.addBuff(a, { id: 'dahl_a0', name: 'Yet Another Funeral', mods: [{ stat: 'be', value: beStat }], turns: 1, sourceId: u.id })
       }
     }
-    // Dance Partner = highest-BE teammate (re-picked at battle start and on break-up)
-    assignPartner(sim, u, ctx)
+    // Initial Dance Partner = assumed combat-trigger teammate from supported list (one), else highest BE
+    assignPartner(sim, u, ctx, true)
+    rt.dahlZone = 0
+    rt.dahlInFua = false
+    rt.dahlSuppressA3 = false
     rt.dahlFuaTurn = -1
     rt.dahlConvSeq = -1
     rt.dahlFuaSeq = -1
@@ -2906,20 +2964,28 @@ export const the_dahliaKit: KitDef = {
     rt.dahlA3Pending = undefined
     if (eid(ctx) >= 2) {
       for (const e of sim.allies('enemy')) {
-        sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
-        if (!e.dead) dahliaWilt(sim, u, ctx, e, 3)
+        if (e.dead) continue
+        sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true, field: true, sourceId: u.id })
       }
+      rt.dahlSuppressA3 = true
+      try {
+        for (const e of sim.allies('enemy')) if (!e.dead) dahliaWilt(sim, u, ctx, e, 3)
+      } finally { rt.dahlSuppressA3 = false }
     }
   },
 
-  /** E2: enemies that enter the field are immediately Wilted for 3 turns. */
+  /** E2: enemies that enter the field are immediately Wilted for 3 turns and get the RES↓ aura. */
   onWaveStart(sim, u, ctx) {
     if (eid(ctx) < 2) return
+    const rt = sim.rt(u)
     for (const e of sim.allies('enemy')) {
       if (e.dead) continue
-      sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true })
-      dahliaWilt(sim, u, ctx, e, 3)
+      sim.addBuff(e, { id: 'dahl_a2', name: 'Fresh, Ethereal, and Beloved All-RES↓', mods: [{ stat: 'resAll', value: -0.2 }], turns: Infinity, debuff: true, field: true, sourceId: u.id })
     }
+    rt.dahlSuppressA3 = true
+    try {
+      for (const e of sim.allies('enemy')) if (!e.dead) dahliaWilt(sim, u, ctx, e, 3)
+    } finally { rt.dahlSuppressA3 = false }
   },
 
   /** A1 "Yet Another Funeral": Dahlia healed / shielded by a teammate re-applies the team BE buff (3t). */
@@ -2939,12 +3005,12 @@ export const the_dahliaKit: KitDef = {
     if (!d || target.side !== 'enemy' || source.side !== 'ally' || source.kind !== 'char') return
     const rt = sim.rt(d)
     sim.removeBuff(d, 'dahl_a3_spd')
-    sim.addBuff(d, { id: 'dahl_a3_spd', name: 'Outgrow the Old (SPD)', mods: [{ stat: 'spdPct', value: 0.3 }], turns: 2 })
+    sim.addBuff(d, { id: 'dahl_a3_spd', name: 'Outgrow the Old (SPD)', mods: [{ stat: 'spdPct', value: 0.3 }], turns: 2, sourceId: d.id })
     if (source.id !== d.id) {
       sim.removeBuff(source, 'dahl_a3_spd')
-      sim.addBuff(source, { id: 'dahl_a3_spd', name: 'Outgrow the Old (SPD)', mods: [{ stat: 'spdPct', value: 0.3 }], turns: 2 })
+      sim.addBuff(source, { id: 'dahl_a3_spd', name: 'Outgrow the Old (SPD)', mods: [{ stat: 'spdPct', value: 0.3 }], turns: 2, sourceId: d.id })
     }
-    if (source.elem === 'Fire') {
+    if (source.elem === 'Fire' && rt.dahlSuppressA3 !== true) {
       const p = (rt.dahlA3Pending as { attackerId: string; targets: string[] } | undefined) ?? { attackerId: source.id, targets: [] }
       p.attackerId = source.id
       if (!p.targets.includes(target.id)) p.targets.push(target.id)
@@ -2963,89 +3029,118 @@ export const the_dahliaKit: KitDef = {
     }
   },
 
-  onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, atkToughRed) {
+  // Resolve after the WHOLE attack: A3's payout, E1 fixed toughness and per-target Super Break
+  // conversions all describe the completed attack (and read its per-target toughness accumulator).
+  afterAttackWindow: 'attack',
+  onAfterAttack(sim, attacker, target, _dmgType, ctx, _dmg, _atkToughRed) {
+    const dahl = unitOfKit(sim, 'the_dahlia')
+    if (!dahl) return
+    const rt = sim.rt(dahl)
+
     // A3 post-attack payout: an in-attack Fire implant holds 20 Fire Toughness + 10% Max Energy
     // until the attack resolves (once per attack).
-    const dahl = unitOfKit(sim, 'the_dahlia')
-    if (dahl) {
-      const drt = sim.rt(dahl)
-      const pend = drt.dahlA3Pending as { attackerId: string; targets: string[] } | undefined
-      if (pend && pend.attackerId === attacker.id && sim.oncePerAttack('the_dahlia:a3-toughness')) {
-        for (const id of pend.targets) {
-          const e = sim.find(id)
-          if (e && e.side === 'enemy' && !e.dead) sim.applyToughness(dahl, e, 'Fire', 20, 0)
-        }
-        const cap = Math.round(dahl.maxEnergy * 0.5)
-        const used = (drt.dahlA2En as number) ?? 0
-        if (used < cap) {
-          const add = Math.min(Math.round(dahl.maxEnergy * 0.1), cap - used)
-          drt.dahlA2En = used + add
-          sim.gainEnergyFlat(dahl, add)
-        }
-        drt.dahlA3Pending = undefined
+    const pend = rt.dahlA3Pending as { attackerId: string; targets: string[] } | undefined
+    if (pend && pend.attackerId === attacker.id && sim.oncePerAttack('the_dahlia:a3-toughness')) {
+      for (const id of pend.targets) {
+        const e = sim.find(id)
+        if (e && e.side === 'enemy' && !e.dead) sim.applyFixedToughness(dahl, e, 'Fire', 20)
       }
-    }
-
-    if (target.side !== 'enemy' || target.dead || attacker.side !== 'ally') return
-    const u = unitOfKit(sim, 'the_dahlia')
-    if (!u) return
-    const rt = sim.rt(u)
-    const seq = sim.attackNo()
-
-    // FUA's own hits: conversion was already applied per instance; don't chain.
-    if (attacker === u && rt.dahlFuaSeq === seq) return
-
-    const e2 = eid(ctx)
-    const isPartner = attacker === u || attacker.id === rt.dahlPartnerId
-
-    // Talent: Dance Partner attacking a Weakness-Broken enemy converts this attack's toughness
-    // reduction into Super Break. E1: holds for ALL allies, partner gets a +40% boost.
-    if (target.broken && (isPartner || e2 >= 1) && sim.oncePerAttack('the_dahlia:super-break')) {
-      const boost = e2 >= 1 && attacker.id === rt.dahlPartnerId ? 1.4 : 1
-      const sbTough = atkToughRed ?? 0
-      if (sbTough > 0) sim.superBreak(attacker, target, sbTough, mult('the_dahlia', 'talent_a5', levelsOf(ctx).talent) * boost)
-    }
-    // E1: after a Dance Partner attacks, additionally deals 25% Max Toughness (10-300),
-    // once per enemy until it receives a killing blow. Not gated on the target being Broken.
-    if (e2 >= 1 && isPartner && target.maxToughness > 0) {
-      const set = rt.dahlToughIds as Set<string>
-      if (!set.has(target.id)) {
-        set.add(target.id)
-        sim.applyToughness(attacker, target, 'Fire', Math.max(10, Math.min(300, 0.25 * target.maxToughness)), 0)
+      const cap = Math.round(dahl.maxEnergy * 0.5)
+      const used = (rt.dahlA2En as number) ?? 0
+      if (used < cap) {
+        const add = Math.min(Math.round(dahl.maxEnergy * 0.1), cap - used)
+        rt.dahlA2En = used + add
+        sim.gainEnergyFlat(dahl, add)
       }
+      rt.dahlA3Pending = undefined
     }
 
-    // Talent Follow-Up ATK: fires when the partner attacks (once per turn); R4 +5 instances
-    if (attacker.id !== rt.dahlPartnerId) return
-    if (attacker.id === u.id) return
-    if (!sim.oncePerTurn('the_dahlia:talent-fua')) return
+    if (attacker.side !== 'ally' || target.side !== 'enemy') return
     const lv = levelsOf(ctx)
-    rt.dahlFuaSeq = seq
-    const n = mult('the_dahlia', 'talent_a2', lv.talent) + (e2 >= 4 ? 5 : 0)
-    sim.log(`${u.name}: Talent FUA (${n} hits) after ${attacker.name}`)
-    sim.runFollowUp({ source: u.name, sourceId: u.id, abilityName: 'Talent FUA', provenance: { sourceKind: 'ability', abilityName: 'Talent FUA', triggeredByUnitId: u.id, triggeredByUnitName: u.name } }, () => {
-      for (let i = 0; i < n; i++) {
-        const pool = sim.allies('enemy').filter(e => !e.dead)
-        if (!pool.length) break
-        const t = sim.rngPick(pool)
-        const beforeSb = sim.attackToughRed
-        sim.hit(u, t, { type: 'fua', mult: mult('the_dahlia', 'talent', lv.talent), elem: 'Fire', toughDmg: 15, label: 'Talent FUA' })
-        const sbTough = sim.attackToughRed - beforeSb
-        if (!t.dead && t.broken && sbTough > 0) sim.superBreak(u, t, sbTough, mult('the_dahlia', 'talent_a3', lv.talent))
+    const eidRank = eid(ctx)
+    const alive = !target.dead
+    const wasBroken = sim.wasBrokenAtAttackStart(target)
+    const brokenAtStart = wasBroken === undefined ? target.broken : wasBroken
+    const tough = sim.attackToughRedOf(target)
+    const isPartner = attacker.id === dahl.id || attacker.id === rt.dahlPartnerId
+    const inFua = attacker.id === dahl.id && (rt.dahlInFua === true || rt.dahlFuaSeq === sim.attackNo())
+
+    // E1: after a Dance Partner attacks, additionally deals each attacked enemy target a fixed
+    // 25% Max Toughness reduction (10-300), once per enemy until it receives a killing blow.
+    // Its fixed Toughness Reduction is part of this attack's Super Break base.
+    const e1Fixed = eidRank >= 1 && isPartner && alive ? claimDahliaE1Fixed(sim, rt, eidRank, attacker, target) : 0
+
+    // Super Break conversion: Talent on already-Broken targets (Dance Partners; E1 extends to all
+    // allies and adds +40 percentage points for Dance Partners), or Zone conversion while not Broken.
+    const totalTough = tough + e1Fixed
+    if (!inFua && alive && totalTough > 0) {
+      const mod = dahliaSuperBreakModifier(lv, eidRank, isPartner)
+      if (brokenAtStart && (isPartner || eidRank >= 1)) {
+        if (sim.oncePerAttackTarget('the_dahlia:super-break', target.id)) sim.superBreak(attacker, target, totalTough, mod)
+      } else if (!brokenAtStart && ((rt.dahlZone as number) ?? 0) > 0) {
+        if (sim.oncePerAttackTarget('the_dahlia:zone-super-break', target.id)) sim.superBreak(attacker, target, totalTough, mod)
       }
-    })
-    rt.dahlFuaCount = (rt.dahlFuaCount as number) + 1
-    if ((rt.dahlFuaCount as number) % 2 === 0) sim.gainSp(1) // A1: 1 SP per 2 FUA uses
-    if (e2 >= 4) {
-      for (const e of sim.allies('enemy')) sim.addBuff(e, { id: 'dahl_r4', name: 'Pity Its Heart Gnawed by Worms DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.12 }], turns: 2, debuff: true })
     }
-    if (e2 >= 6) {
-      // E6 20% advance: partner is the mid-own-turn attacker → lost per rule (own AV already 0);
-      // Dahlia is waiting (FUA fires from partner's attack) → advance is real
-      sim.advance(u, 0.2)
-      const p = partnerOf(sim, u)
-      if (p) sim.advance(p, 0.2)
-      sim.log(`${u.name} E6: advance self 20%${p ? `, partner ${p.name} 20% (mid-turn → lost)` : ''}`)
+
+    // Talent Follow-Up ATK: fires when the OTHER Dance Partner attacks, once per turn. If the
+    // attacked target was defeated, it picks random enemies instead.
+    if (attacker.id !== rt.dahlPartnerId) return
+    if (!sim.oncePerTurn('the_dahlia:talent-fua')) return
+    const n = mult('the_dahlia', 'talent_a2', lv.talent) + (eidRank >= 4 ? 5 : 0)
+    sim.log(`${dahl.name}: Talent FUA (${n} hits) after ${attacker.name}`)
+    let hits = 0
+    const e1Pending = new Map<string, { target: Unit; amount: number }>()
+    const e1Set = (rt.dahlToughIds as Set<string>) ?? new Set<string>()
+    rt.dahlToughIds = e1Set
+    rt.dahlInFua = true
+    try {
+      sim.runFollowUp({ source: dahl.name, sourceId: dahl.id, abilityName: 'Talent FUA', provenance: { sourceKind: 'ability', abilityName: 'Talent FUA', triggeredByUnitId: dahl.id, triggeredByUnitName: dahl.name } }, () => {
+        for (let i = 0; i < n; i++) {
+          const pool = sim.allies('enemy').filter(e => !e.dead)
+          if (!pool.length) break
+          const t = sim.rngPick(pool)
+          const wasBroken = t.broken
+          const prevAtk = sim.attackNo()
+          const beforeRed = sim.attackToughRedOf(t)
+          sim.hit(dahl, t, { type: 'fua', mult: mult('the_dahlia', 'talent', lv.talent), elem: 'Fire', toughDmg: 3, label: 'Talent FUA' })
+          rt.dahlFuaSeq = sim.attackNo()
+          let e1Fixed = 0
+          if (eidRank >= 1 && !t.dead && t.side === 'enemy' && t.maxToughness > 0 && !e1Set.has(t.id)) {
+            e1Set.add(t.id)
+            e1Fixed = Math.max(10, Math.min(300, 0.25 * t.maxToughness))
+            e1Pending.set(t.id, { target: t, amount: e1Fixed })
+          }
+          const afterRed = sim.attackToughRedOf(t)
+          const red = (sim.attackNo() !== prevAtk ? afterRed : afterRed - beforeRed) + e1Fixed
+          if (!t.dead && red > 0) {
+            const modBase = dahliaSuperBreakModifier(lv, eidRank, true)
+            if (wasBroken) {
+              sim.superBreak(dahl, t, red, modBase + mult('the_dahlia', 'talent_a3', lv.talent))
+            } else if (((rt.dahlZone as number) ?? 0) > 0) {
+              sim.superBreak(dahl, t, red, modBase)
+            }
+          }
+          hits++
+        }
+      })
+      // E1 fixed Toughness Reduction lands after the FUA attack resolves.
+      for (const { target, amount } of e1Pending.values()) {
+        if (!target.dead && target.side === 'enemy') sim.applyFixedToughness(dahl, target, dahl.elem, amount)
+      }
+    } finally { rt.dahlInFua = false }
+    if (hits > 0) sim.gainEnergy(dahl, 2) // Talent sp_base 2
+    rt.dahlFuaCount = (rt.dahlFuaCount as number) + 1
+    if ((rt.dahlFuaCount as number) % 2 === 0) sim.gainSp(1) // A2: 1 SP per 2 FUA uses
+    if (eidRank >= 4) {
+      for (const e of sim.allies('enemy')) sim.addBuff(e, { id: 'dahl_r4', name: 'Pity Its Heart Gnawed by Worms DMG Taken+', mods: [{ stat: 'vulnAll', value: 0.12 }], turns: 2, debuff: true, sourceId: dahl.id })
+    }
+    if (eidRank >= 6) {
+      // E6: advance the next action of all Dance Partners by 20%; the attacking partner's deferred
+      // own-turn advance lands at its end-of-turn rebase.
+      sim.advance(dahl, 0.2)
+      const p = partnerOf(sim, dahl)
+      if (p) advanceDahlPartner(sim, p)
+      sim.log(`${dahl.name} E6: advance self 20%${p ? `, partner ${p.name} 20%` : ''}`)
     }
   },
 
@@ -3055,20 +3150,31 @@ export const the_dahliaKit: KitDef = {
     assignPartner(sim, u, ctx)
   },
 
-  onUnitDeath(sim, u, ctx) {
-    // The Skill's Zone is a field owned by The Dahlia: it ends when she is defeated.
-    if (((ctx.dahlZone as number) ?? 0) <= 0) return
-    ctx.dahlZone = 0
-    for (const a of sim.allies('ally')) sim.removeBuff(a, 'dahl_zone')
-    sim.log(`${u.name}: Zone ends (owner defeated)`)
+  onAllyKill(sim, _killer, victim, ctx) {
+    if (eid(ctx) < 1) return
+    const set = ctx.dahlToughIds as Set<string> | undefined
+    set?.delete(victim.id)
   },
 
-  onKill(sim, _u, victim, ctx) {
-    if (eid(ctx) >= 1) {
-      const rt = sim.rt(_u)
-      const set = rt.dahlToughIds as Set<string>
-      set.delete(victim.id)
+  onUnitDeath(sim, u, ctx) {
+    const rt = ctx as { dahlZone?: number; dahlToughIds?: Set<string>; dahlA3Pending?: unknown; dahlInFua?: boolean }
+    // The Skill's Zone and E2 RES aura are field effects owned by The Dahlia.
+    const hadZone = ((rt.dahlZone as number) ?? 0) > 0
+    rt.dahlZone = 0
+    rt.dahlA3Pending = undefined
+    rt.dahlInFua = false
+    for (const a of sim.allies('ally')) {
+      sim.removeBuff(a, 'dahl_zone')
+      sim.removeBuff(a, 'dahl_e6')
     }
+    for (const e of sim.allies('enemy')) sim.removeBuff(e, 'dahl_a2')
+    if (hadZone) sim.log(`${u.name}: Zone ends (owner defeated)`)
+  },
+
+  onKill(sim, u, victim, ctx) {
+    if (eid(ctx) < 1) return
+    const set = sim.rt(u).dahlToughIds as Set<string> | undefined
+    set?.delete(victim.id)
   },
 }
 
@@ -3081,7 +3187,7 @@ function dahliaFuneralOnSupport(sim: SimApi, target: Unit, _ctx: KitRuntime, src
   if (!sim.oncePerTurn('the_dahlia:funeral')) return
   const beStat = 0.24 * sim.effBe(d) + 0.5
   for (const a of sim.allies('ally')) {
-    if (a.kind === 'char' && a !== d && !a.dead) sim.addBuff(a, { id: 'dahl_a0', name: 'Yet Another Funeral', mods: [{ stat: 'be', value: beStat }], turns: 3 })
+    if (a.kind === 'char' && a !== d && !a.dead) sim.addBuff(a, { id: 'dahl_a0', name: 'Yet Another Funeral', mods: [{ stat: 'be', value: beStat }], turns: 3, sourceId: d.id })
   }
 }
 
@@ -3235,7 +3341,7 @@ function zoneOn(sim: SimApi, m: Unit, ctx: KitRuntime): void {
   // E1 Ere My Death: enemy All-Type RES down
   if (eid >= 1) {
     for (const e of sim.livingEnemiesOf(m)) {
-      sim.addBuff(e, { id: 'mb_e1', name: 'Ere My Death', sourceId: m.id, mods: [{ stat: 'resAll', value: -0.2 }], turns: 99, debuff: true, provenance: { sourceKind: 'passive', abilityId: 'mb_e1', abilityName: 'Ere My Death, I Stood Unmade', abilitySlot: 'ult', triggeredByUnitId: m.id, triggeredByUnitName: m.name } })
+      sim.addBuff(e, { id: 'mb_e1', name: 'Ere My Death', sourceId: m.id, mods: [{ stat: 'resAll', value: -0.2 }], turns: 99, debuff: true, field: true, provenance: { sourceKind: 'passive', abilityId: 'mb_e1', abilityName: 'Ere My Death, I Stood Unmade', abilitySlot: 'ult', triggeredByUnitId: m.id, triggeredByUnitName: m.name } })
     }
   }
   // countdown unit: fixed SPD (ult_a5), dispels the Zone when its turn starts
@@ -3317,7 +3423,7 @@ export const mortenaxBladeKit: KitDef = {
     for (const e of sim.livingEnemiesOf(u)) bind(sim, u, e, ctx)
     if (((ctx.eidolon as number) ?? 0) >= 1)
       for (const e of sim.livingEnemiesOf(u))
-        sim.addBuff(e, { id: 'mb_e1', name: 'Ere My Death', sourceId: u.id, mods: [{ stat: 'resAll', value: -0.2 }], turns: 99, debuff: true, provenance: { sourceKind: 'passive', abilityId: 'mb_e1', abilityName: 'Ere My Death, I Stood Unmade', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+        sim.addBuff(e, { id: 'mb_e1', name: 'Ere My Death', sourceId: u.id, mods: [{ stat: 'resAll', value: -0.2 }], turns: 99, debuff: true, field: true, provenance: { sourceKind: 'passive', abilityId: 'mb_e1', abilityName: 'Ere My Death, I Stood Unmade', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   },
 
   onAllyTurnStart(sim, u) {

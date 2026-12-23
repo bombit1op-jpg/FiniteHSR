@@ -107,7 +107,7 @@ export default (): Case[] => {
   const cyOk = !!cyUlt &&
     cyStageNames.join('|') === [
       'Cyrene:Verse ◦ Vow ∞',
-      'Demiurge:This Ode: Ode to Law',
+      'Demiurge:This Ode: Ode to Reason',
     ].join('|') &&
     cyAllyUlts.length === 3 &&
     !(cyUlt?.stages ?? []).some(s => s.sourceName === 'Anaxa' || s.sourceName === 'Cerydra')

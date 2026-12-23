@@ -1,5 +1,7 @@
 import type { Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
+import { enemyRuntimeTableOfUnit } from './runtime'
+import { ENEMY_MECHANIC_REGISTRY } from './mechanicRegistry'
 
 export const ENEMY_BARRIER_BUFF_ID = 'shield_barrier'
 
@@ -52,8 +54,7 @@ export interface EnemyDefenseRuntime {
   barrierPending?: boolean
 }
 
-const DEFENSES = new Map<string, EnemyDefenseState>()
-const DEFENSE_RT = new WeakMap<Unit, EnemyDefenseRuntime>()
+const DEFENSES = ENEMY_MECHANIC_REGISTRY.defenses
 
 export function registerEnemyDefense(name: string, d: EnemyDefenseState): void { DEFENSES.set(name, d) }
 export function unregisterEnemyDefense(name: string): void { DEFENSES.delete(name) }
@@ -63,20 +64,19 @@ function authoredDefense(name: string): EnemyDefenseState {
   return DEFENSES.get(name.replace(/\s+#\d+$/, '')) ?? {}
 }
 
-/** lazy per-unit runtime: profile is read from the registry on first access, so a profile can be
- *  registered before OR after the battle spins up — the first hit/CC/delay gate sees it. */
 export function enemyDefenseOf(u: Unit): EnemyDefenseRuntime {
-  let rt = DEFENSE_RT.get(u)
+  const runtime = enemyRuntimeTableOfUnit(u).defenses
+  let rt = runtime.get(u)
   if (!rt) {
     const d = authoredDefense(u.name)
     rt = { defense: d, shield: d.shield ?? 0, links: d.links ?? [] }
-    DEFENSE_RT.set(u, rt)
+    runtime.set(u, rt)
   }
   return rt
 }
 
 /** wipe the runtime (wave revive): shield accrual must not survive a respawn */
-export function resetEnemyDefense(u: Unit): void { DEFENSE_RT.delete(u) }
+export function resetEnemyDefense(u: Unit): void { enemyRuntimeTableOfUnit(u).defenses.delete(u) }
 
 export function consumeEnemyBarrier(sim: Simulator, unit: Unit): void {
   const rt = enemyDefenseOf(unit)
@@ -173,6 +173,7 @@ function applyRouted(sim: Simulator, r: Unit, amount: number, guard: Set<Unit>):
   const applied = routeEnemyDamage(sim, r, amount, guard)
   consumeEnemyBarrier(sim, r)
   r.hp = Math.max(0, r.hp - applied)
+  sim.mechanics.syncSharedHp(r, -applied)
   if (r.side === 'enemy' && (r.elationDebt ?? 0) > 0 && r.hp > 0) sim.claimElationDebt(r)
   return applied
 }

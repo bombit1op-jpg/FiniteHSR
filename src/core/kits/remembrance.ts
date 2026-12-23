@@ -5,7 +5,6 @@ import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import { mult, PROG } from '../progression'
 import { buffSum, eff } from '../combat/StatResolver'
-import { enemyDefenseOf } from '../enemy/defense'
 import { isCrowdControlled } from '../combat/Control'
 
 // ===== aglaea  (was aglaea.ts) =====
@@ -152,7 +151,7 @@ function summonGm(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   const grt = sim.rt(gmU)
   grt.ownerId = u.id
   // Ult: "Garmentmaker is immune to Crowd Control debuffs" — block debuff application on the summon.
-  enemyDefenseOf(gmU).defense.controlImmune = true
+  sim.mechanics.defenseOf(gmU).defense.controlImmune = true
   refreshGm(sim, u, gmU, ctx)
   // Memosprite Talent "The Speeding Summer": summoned → GM action advances 100%
   sim.registerUnit(gmU)
@@ -672,7 +671,7 @@ function summonIca(sim: SimApi, u: Unit, ctx: KitRuntime): Unit | undefined {
   crt.ownerId = u.id
   icaU.critOwner = u
   // Memosprite Talent: Little Ica is immune to debuffs.
-  enemyDefenseOf(icaU).defense.controlImmune = true
+  sim.mechanics.defenseOf(icaU).defense.controlImmune = true
   refreshIca(sim, u, icaU, ctx)
   sim.registerUnit(icaU)
   sim.fireMemospriteSummon(u, icaU)
@@ -1106,6 +1105,7 @@ function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
   const per = hpBase(sim, u, mult('castorice', 'mem_talent', mlv.talent)) * (1 + ((ctx as CastRt).wingsBoost ?? 0))
   const bounces = mult('castorice', 'mem_talent_a2', mlv.talent) + (eid >= 6 ? E6_WINGS_EXTRA : 0)
   const nw = src ?? netherwingOf(sim, u)
+  const attacker = nw ?? u
   {
     for (let i = 0; i < bounces; i++) {
       const pool = sim.livingEnemiesOf(u)
@@ -1114,7 +1114,7 @@ function wingsSweep(sim: SimApi, u: Unit, ctx: KitRuntime, src?: Unit): void {
       // 1140706/1140712 show_stance_list = [15,0,0]: each Bounce instance strips 15 Toughness.
       // Talent instance, not Additional DMG: typed 'fua' like the other memosprite attacks so
       // damage-instance hooks (Cyrene's Elysium Zone True DMG) count it.
-      sim.hit(u, e, { type: 'fua', elem: 'Quantum', flat: per * e1Mul(e, eid), label: 'Wings Sweep the Ruins', toughDmg: WINGS_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
+      sim.hit(attacker, e, { type: 'fua', elem: 'Quantum', flat: per * e1Mul(e, eid), label: 'Wings Sweep the Ruins', toughDmg: WINGS_TOUGH, fromDeadAttacker: true, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
     }
     // Heal = #3[i]% of Castоrice's Max HP + #4[i] flat, for all allies; E4's +20% healing received rides inHeal.
     const heal = hpBase(sim, u, mult('castorice', 'mem_talent_a3', mlv.talent)) + mult('castorice', 'mem_talent_a4', mlv.talent)
@@ -1569,9 +1569,9 @@ function eveyOf(sim: SimApi, u: Unit): Unit | undefined {
   return sim.find(`evey_${u.id}`)
 }
 
-/** All ally memosprites on the field (any summon whose owner is a live ally char). */
+/** All ally memosprites on the field (true summons like Numby/Lightning-Lord are not memosprites). */
 function allySummons(sim: SimApi): Unit[] {
-  return sim.units().filter(x => x.side === 'ally' && x.kind === 'summon' && !x.dead)
+  return sim.units().filter(x => x.side === 'ally' && x.kind === 'summon' && !x.dead && !x.sharesOwnerBuffs)
 }
 
 /** Count ally Remembrance-path chars (A2 "Kindle the Morn" CD bonus tiers). */
@@ -1579,9 +1579,17 @@ function remembranceCount(sim: SimApi): number {
   return sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.base.path === 'Remembrance').length
 }
 
+/** Memosprite ladders top out at Lv.10; E3 grants Memosprite Talent +1, E5 Memosprite Skill +1. */
+function everMemLevels(ctx: KitRuntime): { skill: number; talent: number } {
+  const lv = levelsOf(ctx)
+  const eid = (ctx.eidolon as number) ?? 0
+  return { skill: lv.skill + (eid >= 5 ? 1 : 0), talent: lv.talent + (eid >= 3 ? 1 : 0) }
+}
+
 /** Re-derive Evey's combat stats from Evernight (Summon.md: summons "use the current
  *  stats of their characters"). Evey SPD = Talent #4 (flat 160), Max HP = Talent #5 (50%)
- *  of Evernight Max HP. DMG is HP-scaled so ATK is irrelevant; CRIT mirrors Evernight. */
+ *  of Evernight Max HP. DMG is HP-scaled so ATK is irrelevant; CRIT mirrors Evernight live
+ *  through `critOwner` (Memosprite contract). */
 function refreshEvey(sim: SimApi, u: Unit, evey: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const eu = eff(u)
@@ -1593,10 +1601,6 @@ function refreshEvey(sim: SimApi, u: Unit, evey: Unit, ctx: KitRuntime): void {
   if (evey.base.spd !== mult('evernight', 'talent_a4', lv.talent))
     sim.setSpeedDynamic(evey, mult('evernight', 'talent_a4', lv.talent))
   evey.base.atk = eu.atk
-  // eff(u) is buff-INCLUSIVE and Evernight holds its own copies of the same buffs;
-  // mirroring it into base double-counts the overlap. See aglaea.ts:refreshGm.
-  evey.base.critRate = eu.critRate - buffSum(evey.buffs, 'critRate')
-  evey.base.critDmg = eu.critDmg - buffSum(evey.buffs, 'critDmg')
   evey.base.level = u.base.level
 }
 
@@ -1618,7 +1622,6 @@ function applyA0Cr(sim: SimApi, u: Unit): void {
 function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, preBuffs?: Buff[]): Unit | undefined {
   const eve = eveyOf(sim, u)
   if (eve) return eve
-  const lv = levelsOf(ctx)
   const evU: Unit = {
     id: `evey_${u.id}`, name: 'Evey', side: 'ally', kind: 'summon', elem: 'Ice',
     base: { level: 80, hp: 1, atk: 1, def: 0, spd: 1 },
@@ -1628,7 +1631,8 @@ function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, p
   }
   const rt = sim.rt(evU)
   rt.ownerId = u.id
-  enemyDefenseOf(evU).defense.controlImmune = true
+  sim.mechanics.defenseOf(evU).defense.controlImmune = true
+  mirrorOwnerCrit(u, evU)
   refreshEvey(sim, u, evU, ctx)
   sim.registerUnit(evU)
   sim.fireMemospriteSummon(u, evU)
@@ -1639,7 +1643,8 @@ function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, p
   applyE4(sim, u)
   applyE6(sim, u)
   // Solitude, Drifting, In Murk: while Evey on field Evernight & Evey deal +#1 DMG
-  const soloDmg = mult('evernight', 'mem_talent', lv.talent)
+  const ml = everMemLevels(ctx)
+  const soloDmg = mult('evernight', 'mem_talent', ml.talent)
   sim.removeBuff(u, 'ev_solitude')
   sim.addBuff(u, { id: 'ev_solitude', name: 'Solitude, Drifting, In Murk', mods: [{ stat: 'dmgAll', value: soloDmg }], turns: Infinity })
   sim.removeBuff(evU, 'ev_solitude')
@@ -1660,9 +1665,9 @@ function summonEvey(sim: SimApi, u: Unit, ctx: KitRuntime, immediate: boolean, p
  *  via Dream → extra +#2 per Memoria consumed (cap #3). Non-stack, removed at start of
  *  Evernight's next turn (handled in onTurnStart). */
 function applyParting(sim: SimApi, u: Unit, ctx: KitRuntime, viaDream: boolean, memoriaConsumed: number): void {
-  const lv = levelsOf(ctx)
-  let spd = mult('evernight', 'mem_talent_en2', lv.talent)
-  if (viaDream) spd += Math.min(mult('evernight', 'mem_talent_en2_a3', lv.talent), memoriaConsumed) * mult('evernight', 'mem_talent_en2_a2', lv.talent)
+  const ml = everMemLevels(ctx)
+  let spd = mult('evernight', 'mem_talent_en2', ml.talent)
+  if (viaDream) spd += Math.min(mult('evernight', 'mem_talent_en2_a3', ml.talent), memoriaConsumed) * mult('evernight', 'mem_talent_en2_a2', ml.talent)
   sim.removeBuff(u, 'ev_parting')
   sim.addBuff(u, { id: 'ev_parting', name: 'You, Parting, Beyond Reach', mods: [{ stat: 'spdPct', value: spd }], turns: Infinity })
   sim.log(`${u.name}: Evey parted${viaDream ? ' via Dream' : ''}; SPD+${(spd * 100).toFixed(1)}% (until next turn)`)
@@ -1683,7 +1688,7 @@ function eveyDeath(sim: SimApi, u: Unit, ctx: KitRuntime): void {
 function syncEvernightMemoriaState(sim: SimApi, u: Unit): void {
   const rt = sim.rt(u)
   const full = ((rt.everMemoria as number) ?? 0) >= MEMORIA_CAP
-  const def = enemyDefenseOf(u).defense
+  const def = sim.mechanics.defenseOf(u).defense
   if (full) {
     sim.dispelCrowdControl(u, u)
     def.controlImmune = true
@@ -1861,7 +1866,7 @@ function doSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
  *  Consumes ALL Memoria + Evey disappears; Darkest Riddle costs 1 Charge; A0 +1 SP;
  *  E6 Evernight regains 30% of Memoria consumed. */
 function eveyDream(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): void {
-  const lv = levelsOf(ctx)
+  const ml = everMemLevels(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const rt = sim.rt(owner)
   const n = (rt.everMemoria as number) ?? 0
@@ -1879,10 +1884,10 @@ function eveyDream(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): voi
     ? 1 + mult('cyrene', 'mem_skill_en13', cyreneMemoSkillLevel(sim, sim.rt(owner)))
     : 1
   sim.log(`-- Evey uses Dream, Dissolving, as Dew (×${n} Memoria)`)
-  if (t) sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en', lv.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 30, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
+  if (t) sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en', ml.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 30, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
   for (const e of enemies) {
     if (e === t) continue
-    sim.hit(summon, e, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en_a2', lv.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 20, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
+    sim.hit(summon, e, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill_en_a2', ml.skill) * n * odeMul, scaleStat: 'hp', toughDmg: 20, memoSkill: true, label: 'Dream, Dissolving, as Dew' })
   }
   // Evey disappears
   sim.fireMemospriteDisappear(owner)
@@ -1913,7 +1918,7 @@ function eveyAct(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): void 
     sim.log(`${summon.name} idles: owner is down`)
     return
   }
-  const lv = levelsOf(ctx)
+  const ml = everMemLevels(ctx)
   const rt = sim.rt(owner)
   refreshEvey(sim, owner, summon, ctx)
   refreshE1(sim, owner)
@@ -1932,10 +1937,10 @@ function eveyAct(sim: SimApi, summon: Unit, owner: Unit, ctx: KitRuntime): void 
   if (!t) t = lowestHpEnemy(sim, owner)
   if (!t) return
   t = manualTarget(sim, { kind: 'skill' }, t)
-  const extra = Math.floor(src / mult('evernight', 'mem_skill_a3', lv.skill)) * mult('evernight', 'mem_skill_a2', lv.skill)
-  sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill', lv.skill) + extra, scaleStat: 'hp', toughDmg: 10, memoSkill: true, label: 'Remembrance, Whirling, Like Rain' })
+  const extra = Math.floor(src / mult('evernight', 'mem_skill_a3', ml.skill)) * mult('evernight', 'mem_skill_a2', ml.skill)
+  sim.hit(summon, t, { type: 'fua', elem: 'Ice', mult: mult('evernight', 'mem_skill', ml.skill) + extra, scaleStat: 'hp', toughDmg: 10, memoSkill: true, label: 'Remembrance, Whirling, Like Rain' })
   sim.log(`-- Evey uses Remembrance, Whirling, Like Rain (on ${t.name}, +extra ${(extra * 100).toFixed(1)}%)`)
-  gainMemoria(sim, owner, ctx, mult('evernight', 'mem_skill_a4', lv.skill))
+  gainMemoria(sim, owner, ctx, mult('evernight', 'mem_skill_a4', ml.skill))
 }
 
 export const evernightKit: KitDef = {
@@ -2031,11 +2036,11 @@ export const evernightKit: KitDef = {
     if (action.kind === 'ult') {
       if (!payUlt(u)) return
       const eve = summonEvey(sim, u, ctx, false)
+      if (eve) refreshEvey(sim, u, eve, ctx)
       // Evey attacks all enemies: Ice DMG = Ult #1 of Evey's Max HP (Evey is the attacker)
       for (const e of enemies)
         sim.hit(eve!, e, { type: 'ult', elem: 'Ice', mult: mult('evernight', 'ult', lv.ult), scaleStat: 'hp', toughDmg: 30, label: 'O Wakeful World, Goodnight' })
       rt.everLastTarget = enemies[0].id
-      if (eve) refreshEvey(sim, u, eve, ctx)
       // Enter "Darkest Riddle" (Charge system): ult gains +#2 Charge, E2 +2 more
       rt.darkestRiddle = (rt.darkestRiddle as number) + mult('evernight', 'ult_a2', lv.ult) + ((ctx.eidolon as number) >= 2 ? 2 : 0)
       sim.removeBuff(u, 'ev_dr_atk')
@@ -2116,6 +2121,18 @@ export const evernightKit: KitDef = {
     if (target.side !== 'ally') return
     if (!sim.oncePerAttackTarget('evernight:hp-trigger', `${attacker?.id ?? '?'}|${target.id}`)) return
     onHpLoss(sim, u, ctx)
+  },
+
+  // E1/E4/E6 are live "while Evernight is on the field" memosprite/team auras: a memosprite
+  // summoned between Evernight turns must receive them before its immediate action.
+  onAllyMemospriteSummon(sim, u, summon) {
+    if (summon.side !== 'ally' || summon.kind !== 'summon' || summon.sharesOwnerBuffs) return
+    refreshE1(sim, u)
+    applyE4(sim, u)
+    if (((sim.rt(u).eidolon as number) ?? 0) >= 6) {
+      sim.removeBuff(summon, 'ev_e6')
+      sim.addBuff(summon, { id: 'ev_e6', name: 'Like This, Always', mods: [{ stat: 'resPenAll', value: 0.2 }], turns: Infinity })
+    }
   },
 
   // Track Evernight's last attacked enemy for Whirling Rain targeting.
@@ -2382,7 +2399,7 @@ const ODE_BY_KIT: Record<string, { name: string; long: boolean }> = {
 }
 const ODE_DAMAGE_PATHS = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'Elation'])
 
-/** Auto-Battle "This Ode" target: long Odes first, then one-time; Chrysos Heir, damage path, ATK. */
+/** Auto-Battle "This Ode" target: Chrysos Heir, long Odes, damage path, ATK. Anaxa is selected explicitly in `applyNextOde`. */
 function odeTargetScore(sim: SimApi, a: Unit, applied: Set<string>): number {
   const ode = a.kitId ? ODE_BY_KIT[a.kitId] : undefined
   let s = eff(a).atk / 1000
@@ -2405,12 +2422,19 @@ function applyNextOde(sim: SimApi, demi: Unit, owner: Unit): boolean {
   const allies = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== owner.id && !a.departedFlag && !anyTransformed)
   const odeSet = (rt.cyOdeSet as Set<string>) ?? new Set<string>()
   rt.cyOdeSet = odeSet
-  const pending = allies.filter(a => !odeSet.has(a.id))
+  // Ode to Reason is a one-time effect: once Anaxa's `axa_ode_reason` expires (after his turn),
+  // his Ode becomes pending again and repeated Cyrene Ultimates must reapply it to him.
+  const anaxaReady = allies.find(a => a.kitId === 'anaxa')
+  const anaxaNeedsOde = !!anaxaReady && !sim.hasBuff(anaxaReady, 'axa_ode_reason')
+  const pending = allies.filter(a => !odeSet.has(a.id) || (anaxaNeedsOde && a.id === anaxaReady!.id))
   if (!pending.length) {
     if (!allies.length) sim.log('-- Demiurge: no ally for This Ode')
     return false
   }
-  const target = pending.reduce((m, a) => (odeTargetScore(sim, a, odeSet) > odeTargetScore(sim, m, odeSet) ? a : m), pending[0])
+  // Anaxa priority: when Anaxa is in the party, Cyrene's Ultimate Ode must buff him
+  // (SP, immediate action, Skill instances / True Knowledge) before damage-oriented Odes.
+  const anaxa = pending.find(a => a.kitId === 'anaxa')
+  const target = anaxa ?? pending.reduce((m, a) => (odeTargetScore(sim, a, odeSet) > odeTargetScore(sim, m, odeSet) ? a : m), pending[0])
   const ode = target.kitId ? ODE_BY_KIT[target.kitId] : undefined
   const isHeir = !!ode && CHRYSOS.has(target.kitId ?? '')
   const odeName = (isHeir ? ode!.name : undefined) ?? 'This Ode, to All Lives'
@@ -2612,6 +2636,12 @@ export const cyreneKit: KitDef = {
         rt.cyReunionReady = false
         ctx.ultCastSeq = ((ctx.ultCastSeq as number) ?? 0) + 1
         const demi = demiurgeOf(sim, u)
+        // Ultimate priority: if Anaxa is still waiting for Ode to Reason (never buffed, or the
+        // one-time `axa_ode_reason` expired after his turn), spend this Ultimate's Demiurge turn
+        // on reapplying his buff (and his immediate action), not on Minuet/Ode to Ego damage.
+        const ax = sim.allies('ally').find(a => a.kitId === 'anaxa' && !a.dead)
+        const pendingAnaxa = !!ax && !sim.hasBuff(ax, 'axa_ode_reason')
+        if (pendingAnaxa) rt.cyDemiMinuet = false
         if (demi) demiAct(sim, demi)
         gainStory(sim, u)
         sim.log(`${u.name} Ultimate: Reunion at First Sight`)
@@ -3241,11 +3271,21 @@ function refreshBirds(sim: SimApi, u: Unit, b: Unit, ctx: KitRuntime): void {
   sim.setSpeedDynamic(b, spd)
 }
 
+function zoneDefIgnore(sim: SimApi, u: Unit, ctx: KitRuntime): number {
+  const lv = levelsOf(ctx)
+  const v = (sim.rt(u).vibes as number) ?? 0
+  return mult(PID, 'talent_a8', lv.talent) + v * mult(PID, 'talent_a9', lv.talent)
+}
+
+function applyZoneDefIgnore(sim: SimApi, u: Unit, ctx: KitRuntime, a: Unit, di = zoneDefIgnore(sim, u, ctx)): void {
+  sim.removeBuff(a, ZONE)
+  sim.addBuff(a, { id: ZONE, name: 'Fever Zone (DEF ignore)', sourceId: u.id, mods: [{ stat: 'defIgnore', value: di }], turns: Infinity })
+}
+
 /** Memosprite Talent "A Warble of Wings": Robin + Songbirds DMG+ = #1 + Vibes × #2 (Fever only);
- *  Zone: allies ignore DEF = #8 + Vibes × #9. Both scale with Vibes → re-applied on every gain. */
+ *  Zone: all ally targets ignore DEF = #8 + Vibes × #9. Both scale with Vibes → re-applied on every gain. */
 function refreshFeverMods(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (sim.rt(u).fever !== true) return
-  const lv = levelsOf(ctx)
   const ml = memLevels(ctx)
   const v = (sim.rt(u).vibes as number) ?? 0
   const dm = mult(PID, 'mem_talent', ml.talent) + v * mult(PID, 'mem_talent_a2', ml.talent)
@@ -3255,11 +3295,11 @@ function refreshFeverMods(sim: SimApi, u: Unit, ctx: KitRuntime): void {
     sim.removeBuff(t, BIRD)
     sim.addBuff(t, { id: BIRD, name: 'A Warble of Wings', sourceId: u.id, mods: [{ stat: 'dmgAll', value: dm }], turns: Infinity })
   }
-  const di = mult(PID, 'talent_a8', lv.talent) + v * mult(PID, 'talent_a9', lv.talent)
+  const di = zoneDefIgnore(sim, u, ctx)
+  // "all ally targets" in the Zone includes memosprites, not just the characters.
   for (const a of sim.allies(u.side)) {
-    if (a.kind !== 'char' || a.dead) continue
-    sim.removeBuff(a, ZONE)
-    sim.addBuff(a, { id: ZONE, name: 'Fever Zone (DEF ignore)', sourceId: u.id, mods: [{ stat: 'defIgnore', value: di }], turns: Infinity })
+    if (a.dead || (a.kind !== 'char' && a.kind !== 'summon' && a.kind !== 'transformed')) continue
+    applyZoneDefIgnore(sim, u, ctx, a, di)
   }
   if (b && !b.dead) refreshBirds(sim, u, b, ctx)
 }
@@ -3403,7 +3443,7 @@ function endFever(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   if (birdUnit) sim.removeBuff(birdUnit, CC_IMMUNE)
   u.departedFlag = false
   u.av = sim.baseAv(u)
-  for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.removeBuff(a, ZONE)
+  for (const a of sim.allies(u.side)) if (!a.dead) sim.removeBuff(a, ZONE)
   for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, MEMBER)
   sim.removeBuff(u, BIRD)
   sim.log(`${u.name} exits the Fever state`)
@@ -3507,6 +3547,7 @@ function summonBirds(sim: SimApi, u: Unit, ctx: KitRuntime): Unit {
     actsWhileOwnerDeparted: true, // the Songbirds keep their Fever turns while Robin is parked
   }
   ;(sim.rt(b)).ownerId = u.id
+  mirrorOwnerCrit(u, b)
   refreshBirds(sim, u, b, ctx)
   sim.registerUnit(b)
   sim.fireMemospriteSummon(u, b)
@@ -3545,10 +3586,10 @@ export const robinSummerettoKit: KitDef = {
 
   onStart(sim, u) {
     critBuff(sim, u)
-    // E2: All-Type RES PEN for the whole team (permanent)
+    // E2: All-Type RES PEN for the whole team (permanent) — "ally targets" includes memosprites.
     if (((sim.rt(u).eidolon as number) ?? 0) >= 2) {
       for (const a of sim.allies(u.side))
-        if (a.kind === 'char')
+        if (!a.dead && (a.kind === 'char' || a.kind === 'summon' || a.kind === 'transformed'))
           sim.addBuff(a, { id: E2_RES, name: 'To Run Through Blue (RES PEN)', sourceId: u.id, mods: [{ stat: 'resPenAll', value: 0.18 }], turns: Infinity })
     }
   },
@@ -3636,6 +3677,7 @@ export const robinSummerettoKit: KitDef = {
       sim.log(`-- ${birds.name} is not on the Action Order (no Fever)`)
       return
     }
+    refreshBirds(sim, u, birds, ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const ml = memLevels(ctx)
     const v = (rt.vibes as number) ?? 0
@@ -3724,6 +3766,17 @@ export const robinSummerettoKit: KitDef = {
     if (firstHealThisTurn(sim, src)) addVibes(sim, u, ctx, 1, src)
   },
 
+  onAllyMemospriteSummon(sim, u, summon, ctx) {
+    const rt = sim.rt(u)
+    if (summon.side !== 'ally' || summon.kind !== 'summon' || summon.dead) return
+    if (((rt.eidolon as number) ?? 0) >= 2) {
+      sim.removeBuff(summon, E2_RES)
+      sim.addBuff(summon, { id: E2_RES, name: 'To Run Through Blue (RES PEN)', sourceId: u.id, mods: [{ stat: 'resPenAll', value: 0.18 }], turns: Infinity })
+    }
+    if (rt.fever !== true) return
+    applyZoneDefIgnore(sim, u, ctx, summon)
+  },
+
   onUnitDeath(sim, u) {
     // owner death: drop the Songbirds + the Zone, no Fever to close
     const b = birdsOf(sim, u)
@@ -3731,7 +3784,7 @@ export const robinSummerettoKit: KitDef = {
     disarmCountdown(sim, u)
     sim.rt(u).fever = false
     sim.announceState(u, 'Fever', false)
-    for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.removeBuff(a, ZONE)
+    for (const a of sim.allies(u.side)) if (!a.dead) sim.removeBuff(a, ZONE)
     for (const e of sim.livingEnemiesOf(u)) sim.removeBuff(e, MEMBER)
   },
 }

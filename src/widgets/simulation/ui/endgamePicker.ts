@@ -55,9 +55,29 @@ export function versionPeriod(version: string, nextVersion?: string): string {
 }
 
 const fmt = (n: number): string => Math.round(n).toLocaleString('ru-RU')
+const fmtNum = (n: number): string => {
+  if (!Number.isFinite(n)) return '0'
+  const r = Math.round(n * 10) / 10
+  return Number.isInteger(r) ? String(r) : r.toFixed(1)
+}
+
+const fmtDate = (raw?: string): string => {
+  const s = String(raw ?? '').trim()
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/)
+  return m ? m[1] : ''
+}
+
+function seasonMetaLines(effect: { rotationId?: string; liveBegin?: string; liveEnd?: string; begin?: string; end?: string }): string[] {
+  const lines: string[] = []
+  if (effect.rotationId) lines.push(`Season ID ${effect.rotationId}`)
+  const begin = fmtDate(effect.liveBegin) || fmtDate(effect.begin)
+  const end = fmtDate(effect.liveEnd) || fmtDate(effect.end)
+  if (begin || end) lines.push(`Live Period ${begin} ~ ${end}`.trim())
+  return lines
+}
 
 /** Orange numbers, same treatment as relic/planar set descriptions. */
-function paintNumbers(parent: HTMLElement, text: string): void {
+export function paintNumbers(parent: HTMLElement, text: string): void {
   for (const part of text.split(/(\d+(?:\.\d+)?%?)/g)) {
     if (!part) continue
     if (/^\d/.test(part)) {
@@ -72,60 +92,232 @@ function paintNumbers(parent: HTMLElement, text: string): void {
 
 /** The buff text from the archive, without the Start/End boilerplate. */
 function buffText(description: string): string {
-  return description.replace(/^Start:.*?(?:AM|PM)\s*/i, '').trim()
+  return String(description ?? '')
+    .replace(/^Start:.*?(?:AM|PM)\s*/i, '')
+    .replace(/\\n/g, '\n')
+    .trim()
 }
 
-/** One enemy card: art, name, weaknesses, then Toughness / HP / SPD and Effect RES at the bottom. */
+type EnemyTipData = {
+  id?: string | number
+  lv: number
+  stats: Array<{ icon: string; label: string; value: string }>
+  resists: Array<{ elem: string; value: number }>
+}
+let enemyTipEl: HTMLElement | null = null
+let enemyTipTimer: number | undefined
+function ensureEnemyTip(): HTMLElement {
+  if (enemyTipEl) return enemyTipEl
+  enemyTipEl = document.createElement('div')
+  enemyTipEl.className = 'enemy-tooltip'
+  enemyTipEl.setAttribute('role', 'tooltip')
+  enemyTipEl.setAttribute('aria-hidden', 'true')
+  document.body.appendChild(enemyTipEl)
+  window.addEventListener('scroll', hideEnemyTip, { passive: true })
+  return enemyTipEl
+}
+function hideEnemyTip(): void {
+  window.clearTimeout(enemyTipTimer)
+  if (!enemyTipEl) return
+  enemyTipEl.classList.remove('visible')
+  enemyTipEl.setAttribute('aria-hidden', 'true')
+}
+function showEnemyTip(target: HTMLElement, data: EnemyTipData): void {
+  const tip = ensureEnemyTip()
+  const hasId = data.id !== undefined && data.id !== null && data.id !== '' && data.id !== '—'
+  const header = hasId
+    ? '<div class="enemy-tooltip__header"><span class="enemy-tooltip__id">#' + data.id + '</span><span class="enemy-tooltip__sep">·</span><span class="enemy-tooltip__lv">Lv.' + data.lv + '</span></div>'
+    : '<div class="enemy-tooltip__header"><span class="enemy-tooltip__lv">Lv.' + data.lv + '</span></div>'
+  const stats = data.stats.map(s => '<div class="stat-row"><span class="stat-row__left"><img class="stat-row__icon" src="' + s.icon + '" alt="">' + s.label + '</span><b>' + s.value + '</b></div>').join('')
+  const res = data.resists.length
+    ? '<div class="enemy-tooltip__divider"></div><div class="enemy-tooltip__section"><div class="section-label">Resists</div><div class="resists-row">' + data.resists.map(r => '<span class="resist-chip"><img src="' + elemIconUrl(r.elem as any) + '" alt="' + r.elem + '">' + Math.round(r.value * 100) + '%</span>').join('') + '</div></div>'
+    : ''
+  tip.innerHTML = header + '<div class="enemy-tooltip__stats">' + stats + '</div>' + res
+  tip.classList.add('visible')
+  tip.setAttribute('aria-hidden', 'false')
+  const rect = target.getBoundingClientRect()
+  const cardWidth = Math.round(rect.width)
+  const tipWidth = cardWidth
+  tip.style.width = tipWidth + 'px'
+  tip.style.minWidth = '0px'
+  tip.style.maxWidth = tipWidth + 'px'
+  const tr = tip.getBoundingClientRect()
+  let left = rect.left
+  let top = rect.top - tr.height - 10
+  let below = false
+  left = Math.max(8, Math.min(left, window.innerWidth - tr.width - 8))
+  if (top < 8) { top = rect.bottom + 10; below = true }
+  tip.classList.toggle('below', below)
+  tip.style.left = left + 'px'
+  tip.style.top = top + 'px'
+  tip.style.setProperty('--arrow-x', Math.max(14, Math.min(Math.round(rect.width / 2), tr.width - 14)) + 'px')
+}
+function bindEnemyTip(card: HTMLElement, data: EnemyTipData): void {
+  card.addEventListener('mouseenter', () => { enemyTipTimer = window.setTimeout(() => showEnemyTip(card, data), 140) })
+  card.addEventListener('mouseleave', hideEnemyTip)
+  card.addEventListener('focus', () => showEnemyTip(card, data))
+  card.addEventListener('blur', hideEnemyTip)
+}
+
+/** One enemy card: compact card + hover/tap tooltip for details. */
 function enemyCard(group: EnemySpec): HTMLElement {
-  const card = el('div', 'egEnemyCard')
+  const g: any = group as any
+  const card = el('div', 'egEnemyCard' + (g.invasionLevel ? ' egEnemyCorroded' : ''))
+  const artWrap = el('div', 'egEnemyArtWrap')
   const art = iconNode(enemyIconUrl(group.name), group.name, {
-    cls: 'egEnemyArt', size: 88, fit: 'contain',
+    cls: 'egEnemyArt', size: 96, fit: 'contain',
     fallbackText: safeInitial(group.name), tint: '#f5d76e', title: group.name,
   })
-  card.append(art)
+  artWrap.append(art)
+  if (g.invasionLevel) {
+    const badge = el('div', 'egCorrosionBadgeCard')
+    badge.textContent = `⚠ Corr. Lv. ${g.invasionLevel}`
+    artWrap.append(badge)
+  }
+  card.append(artWrap)
   const name = el('div', 'egEnemyName')
   name.textContent = group.name
   card.append(name)
   const weak = el('div', 'egWeakRow')
   for (const elem of group.weaknesses as Elem[]) {
     weak.append(iconNode(elemIconUrl(elem), elem, {
-      cls: 'egWeakIcon', size: 15, fit: 'contain', fallbackText: safeInitial(elem), tint: '#cfe3ff', title: elem,
+      cls: 'egWeakIcon', size: 18, fit: 'contain', fallbackText: safeInitial(elem), tint: '#cfe3ff', title: `Weakness: ${elem}`,
     }))
   }
   card.append(weak)
-  const lines: Array<[string, string]> = [
-    ['Toughness', String(Math.round(group.toughness))],
-    ['HP', fmt(group.hp)],
-    ['SPD', String(Math.round(group.spd))],
-    ['EFF RES', `${Math.round((group.effectRes ?? 0) * 100)}%`],
-  ]
-  for (const [k, v] of lines) {
-    const line = el('div', 'egStatLine')
-    line.dataset.stat = k
-    const label = el('span', 'egStatKey')
-    label.textContent = k
-    const val = el('span', 'egStatVal')
-    val.textContent = v
-    line.append(label, val)
-    card.append(line)
+  const phases: number[] = Array.isArray(g.hpPhases) && g.hpPhases.length > 1 ? g.hpPhases : [group.hp]
+  const samePhases = phases.length > 1 && phases.every(p => p === phases[0])
+
+  const mkStatIcon = (src: string, label: string) => iconNode(src, label, { cls: 'egStatIconImg', size: 16, fit: 'contain', fallbackText: '', title: label })
+
+  const hpRow = el('div', 'egStatRow egStatRowHp')
+  hpRow.title = 'HP'
+  hpRow.append(mkStatIcon('/icons/stats/HP.png', 'HP'))
+  const hpVal = el('span', 'egStatVal')
+  if (phases.length === 1) {
+    hpVal.textContent = fmt(phases[0])
+  } else if (samePhases) {
+    hpVal.textContent = fmt(phases[0]) + ' × ' + phases.length + ' phases'
+  } else {
+    hpVal.innerHTML = phases.map((p, i) => '<span class="egHpPhase">P' + (i + 1) + ' ' + fmt(p) + '</span>').join('<span class="egHpSep"> / </span>')
   }
+  hpRow.append(hpVal)
+  card.append(hpRow)
+
+  const pair = el('div', 'egStatPair')
+  const spd = el('span', 'egStatPill')
+  spd.title = 'SPD'
+  spd.append(mkStatIcon('/icons/buffs/SPD%20Boost.png', 'SPD'))
+  const spdVal = el('span', 'egStatVal'); spdVal.textContent = fmtNum(group.spd); spd.append(spdVal)
+  const tough = el('span', 'egStatPill')
+  tough.title = 'Toughness'
+  tough.append(mkStatIcon('/icons/stats/Break Effect.png', 'Toughness'))
+  const toughVal = el('span', 'egStatVal')
+  const bars = (group as any).toughnessBars
+  toughVal.textContent = Array.isArray(bars) && bars.length > 1 ? `${fmtNum(group.toughness)} ×${bars.length}` : fmtNum(group.toughness)
+  tough.append(toughVal)
+  pair.append(spd, tough)
+  card.append(pair)
+
+  if (g.voracityHp || (g.voracityHpRatio && group.hp)) {
+    const vh = g.voracityHp ?? Math.round(group.hp * g.voracityHpRatio)
+    const pct = g.voracityHpRatio ? ' (' + Math.round(g.voracityHpRatio * 100) + '%)' : ''
+    const corr = el('div', 'egStatRow egStatLineCorrosion')
+    corr.title = 'Voracity HP'
+    corr.append(mkStatIcon('/icons/stats/Corrosion.png', 'Voracity HP'))
+    const corrVal = el('span', 'egStatVal'); corrVal.textContent = '+' + fmt(vh) + pct; corr.append(corrVal)
+    card.append(corr)
+  }
+
+  const resEntries = Object.entries((group as any).res ?? {}).filter(([, v]) => typeof v === 'number' && (v as number) > 0)
+  const tipData: EnemyTipData = {
+    id: g.monsterId,
+    lv: group.level,
+    stats: [
+      { icon: '/icons/stats/ATK.png', label: 'ATK', value: fmt(group.atk ?? 0) },
+      { icon: '/icons/stats/DEF.png', label: 'DEF', value: fmt(group.def ?? 0) },
+      { icon: '/icons/stats/Effect RES.png', label: 'Effect RES', value: Math.round((group.effectRes ?? 0) * 100) + '%' },
+    ],
+    resists: resEntries.map(([elem, value]) => ({ elem, value: value as number })),
+  }
+  bindEnemyTip(card, tipData)
+
   return card
 }
 
 /** Full enemy cards for each room/wave, shared by the version picker and the encounter tab. */
-export function nodesPreview(nodes: Array<{ id: string; waves: EnemySpec[][] }>): HTMLElement {
-  const nodesRow = el('div', 'egNodesRow')
-  nodes.forEach(node => {
-    const nodeEl = el('div', 'egWave')
+export function nodesPreview(nodes: Array<{ id: string; waves: EnemySpec[][]; invasionLevel?: number; voracityHpRatio?: number; invasionDesc?: string }>, selectedNode?: number): HTMLElement {
+  const maxEnemies = Math.max(0, ...nodes.flatMap(n => n.waves.map(w => w.length)))
+  const dense = maxEnemies >= 4
+  const nodesRow = el('div', 'egNodesRow' + (dense ? ' egNodesRowDense' : ''))
+  nodesRow.style.setProperty('--nodes', String(Math.max(1, nodes.length)))
+  nodesRow.style.setProperty('--max-enemies', String(maxEnemies))
+  nodes.forEach((node, idx) => {
+    const nodeEl = el('div', 'egWave' + (selectedNode === idx ? ' is-selected' : ''))
+    ;(nodeEl as HTMLElement).dataset.nodeIndex = String(idx)
+    nodeEl.style.transition = 'border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease'
+    nodeEl.style.borderColor = ''
+    nodeEl.style.boxShadow = 'none'
+    if (selectedNode === idx) {
+      requestAnimationFrame(() => {
+        nodeEl.style.borderColor = '#f0c040'
+        nodeEl.style.boxShadow = '0 0 0 1px rgba(240,192,64,.25), 0 0 18px rgba(240,192,64,.08)'
+      })
+    }
     const tag = el('span', 'egWaveTag')
     tag.textContent = node.id ? node.id.toUpperCase() : ''
     nodeEl.append(tag)
+    if (node.invasionLevel || node.voracityHpRatio) {
+      const box = el('div', 'egCorrosionBox')
+      const head = el('button', 'egCorrosionHead') as HTMLButtonElement
+      head.type = 'button'
+      const icon = el('span', 'egCorrosionIcon')
+      icon.textContent = '!'
+      const title = el('span', 'egCorrosionTitle')
+      title.textContent = 'Voracity Corrosion'
+      const badge = el('span', 'egCorrosionBadge')
+      const bits: string[] = []
+      if (node.invasionLevel) bits.push(`Lv. ${node.invasionLevel}`)
+      if (node.voracityHpRatio) bits.push(`${Math.round(node.voracityHpRatio * 100)}% HP`)
+      badge.textContent = bits.join(' · ')
+      const toggle = el('span', 'egCorrosionToggle')
+      toggle.textContent = '▸'
+      head.append(icon, title, badge, toggle)
+      box.append(head)
+      const body = el('div', 'egCorrosionBody') as HTMLElement
+      body.style.display = 'none'
+      if (node.invasionLevel) {
+        const lv = el('div', 'egCorrosionLine')
+        lv.innerHTML = `<span class="egCorrosionKey">Corrosion Lv.</span> <span class="egCorrosionVal">${node.invasionLevel}</span>`
+        body.append(lv)
+      }
+      if (node.invasionDesc) {
+        const desc = el('div', 'egCorrosionDesc')
+        desc.textContent = node.invasionDesc
+        body.append(desc)
+      }
+      if (node.voracityHpRatio) {
+        const hp = el('div', 'egCorrosionLine')
+        hp.innerHTML = `<span class="egCorrosionKey">Voracity HP:</span> <span class="egCorrosionVal">${Math.round(node.voracityHpRatio * 100)}% of Max HP</span>`
+        body.append(hp)
+      }
+      box.append(body)
+      head.onclick = () => {
+        const open = body.style.display !== 'none'
+        body.style.display = open ? 'none' : ''
+        toggle.textContent = open ? '▸' : '▾'
+        box.classList.toggle('open', !open)
+      }
+      nodeEl.append(box)
+    }
     node.waves.forEach((wave, wi) => {
       const rowEl = el('div', 'egWaveRow')
       const label = el('span', 'egWaveLabel')
-      label.textContent = `Волна ${wi + 1}`
+      label.textContent = `Wave ${wi + 1}`
       const field = el('div', 'egWaveField')
       field.style.setProperty('--cards', String(Math.max(1, wave.length)))
+      field.style.setProperty('--enemies', String(Math.max(1, wave.length)))
+      if (dense) field.classList.add('egWaveFieldDense')
       // Positions are fixed by the wave order; a group with count > 1 occupies that many slots.
       for (const group of wave) {
         for (let n = 0; n < Math.max(1, group.count); n++) field.append(enemyCard(group))
@@ -142,7 +334,7 @@ export function nodesPreview(nodes: Array<{ id: string; waves: EnemySpec[][] }>)
 function lastStage(mode: EndgameMode, version: string): {
   title: string
   level: number
-  nodes: Array<{ id: string; waves: EnemySpec[][] }>
+  nodes: Array<{ id: string; waves: EnemySpec[][]; invasionLevel?: number; voracityHpRatio?: number; invasionDesc?: string }>
 } {
   const sections = endgameSections(mode, version)
   let best: { id: string; title: string; n: number } | undefined
@@ -162,7 +354,7 @@ function lastStage(mode: EndgameMode, version: string): {
   return {
     title: pick.title,
     level: stage?.battles[0]?.level ?? stage?.enemyLevels?.[0] ?? 0,
-    nodes: (stage?.rooms ?? []).map(r => ({ id: r.id, waves: r.waves ?? [r.enemies] })),
+    nodes: (stage?.rooms ?? []).map(r => ({ id: r.id, waves: r.waves ?? [r.enemies], invasionLevel: r.invasionLevel, voracityHpRatio: r.voracityHpRatio, invasionDesc: r.invasionDesc })),
   }
 }
 
@@ -188,32 +380,43 @@ export function openEndgameVersionPicker(
     const card = el('button', 'egVersionCard' + (version === current ? ' current' : '')) as HTMLButtonElement
     card.type = 'button'
     card.dataset.version = version
+
+    const effect = endgameEffects(mode, version)[0]
+    const rotationName = effect?.label || MODE_TITLES[mode]
+
     const head = el('div', 'egVersionHead')
     const title = el('span', 'egVersionTitle')
-    title.textContent = MODE_TITLES[mode]
+    title.textContent = rotationName
+    const period = el('span', 'egVersionPeriod')
+    const live = effect ? seasonMetaLines(effect).find(l => l.startsWith('Live Period')) : undefined
+    period.textContent = live?.replace('Live Period ', '') || versionPeriod(version, versions[i + 1])
     const ver = el('span', 'egVersionBadge')
     ver.textContent = `v${version}`
-    const period = el('span', 'egVersionPeriod')
-    period.textContent = versionPeriod(version, versions[i + 1])
-    head.append(title, ver, period)
+    head.append(title, period, ver)
+    const idLine = effect ? seasonMetaLines(effect).find(l => l.startsWith('Season ID')) : undefined
+    if (idLine) {
+      const sid = el('span', 'egVersionPeriod')
+      sid.textContent = idLine
+      head.append(sid)
+    }
     card.append(head)
 
     // Header buff: the Memory Turbulence of this MoC version, numbers highlighted like gear text.
-    const effect = endgameEffects(mode, version)[0]
     if (effect) {
       const buff = el('div', 'egBuff')
       const buffName = el('div', 'egBuffName')
-      buffName.textContent = `${effect.label}`
+      buffName.textContent = 'Stage buff'
+      buff.append(buffName)
       const buffDesc = el('div', 'egBuffDesc')
       paintNumbers(buffDesc, buffText(effect.description))
-      buff.append(buffName, buffDesc)
+      buff.append(buffDesc)
       card.append(buff)
     }
 
     const stage = lastStage(mode, version)
     if (stage.title) {
       const cap = el('div', 'egWaveCaption')
-      cap.textContent = `${stage.title} · ур. ${stage.level}`
+      cap.textContent = `${stage.title} · Lv. ${stage.level}`
       card.append(cap)
     }
     const nodesRow = nodesPreview(stage.nodes)

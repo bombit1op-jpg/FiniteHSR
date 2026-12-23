@@ -27,7 +27,13 @@ import { gloryStacks } from '../combat/Glory'
  */
 export interface EnemyPassive {
   onSpawn?(sim: SimApi, self: Unit): void
+  /** after BATTLE_START AV seeding (action advances that must act before the first normal turn) */
+  onBattleStart?(sim: SimApi, self: Unit): void
   onHitTaken?(sim: SimApi, self: Unit, attacker: Unit, ability?: AbilityType): void
+  /** a DoT just ticked on this unit (Beyond Overcooked's Stove Heating "attacked or takes DoT"). */
+  onDotTaken?(sim: SimApi, self: Unit, attacker: Unit): void
+  /** Aha Instant began (not Let There Be Laughter): Rocking Rebel reacts (Frenzy / interrupt Charge). */
+  onAhaInstant?(sim: SimApi, self: Unit): void
   /** a living ALLY CHARACTER just resolved an ability of this pressed kind (Guardian Shadow's
    *  Disarm/Silent Ban: using Basic/Skill while banned is punished). */
   onPlayerAbility?(sim: SimApi, self: Unit, actor: Unit, kind: string): void
@@ -36,6 +42,9 @@ export interface EnemyPassive {
   onTargetAttacked?(sim: SimApi, self: Unit, attacker: Unit, target: Unit, kind?: AbilityType): void
   /** final multiplier on incoming damage from a specific attacker (The Giver "Bearing All Wounds"). */
   damageTakenMult?(sim: SimApi, self: Unit, attacker: Unit, kind?: string): number
+  /** before this unit's authored ability resolves: may install a temporary self modifier for the
+   *  imminent hit (Bomb en Masse "DMG +75% per absorbed stack"). */
+  onBeforeAttack?(sim: SimApi, self: Unit, ability?: { id: string; name: string }): void
   /** after this unit's authored ability resolves (once per turn, with the resolved targets). */
   onAfterAttack?(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }): void
   /** after ANOTHER friendly enemy resolves an authored ability (Covering Support reactions). */
@@ -388,10 +397,14 @@ export function resetTitanicCorpus(sim: SimApi, self: Unit, stacks = 9): void {
 }
 
 export interface MoonhowlOpts {
-  /** Irate stacks needed for Lupine Chase (raw: 8 base, 10 Complete) */
+  /** Irate stacks needed for Lupine Chase (raw: 8 base, 8 Complete; old values noted per profile) */
   threshold?: number
-  /** Wolftroopers summoned per Summon the Pack action (raw: 1 Phase 1 / 2 Phase 2) */
+  /** Wolftroopers summoned per Summon the Pack action (fallback when phaseCounts is absent) */
   summonCount?: number
+  /** Phase-dependent Wolftrooper counts by HP threshold (raw 1/2 base, 1/2/4 Complete) */
+  phaseCounts?: number[]
+  /** HP cutoffs for phaseCounts; defaults [0.5] for 2 counts, [2/3, 1/3] for 3 */
+  phaseCuts?: number[]
 }
 
 /** Hoolay "To My Howls the Pack Obeys" + "Moonhowl Lupus".
@@ -424,13 +437,24 @@ export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
         const wave = (owner as Unit & { wave?: number }).wave ?? 1
         const base = (sim.rt(owner).packSpawn as number) ?? 0
         let spawned = 0
-        for (let i = 0; i < summonCount; i++) {
+        let count = summonCount
+        if (opt.phaseCounts?.length) {
+          const ratio = owner.hp / Math.max(1, owner.maxHp)
+          const cuts = opt.phaseCuts ?? (opt.phaseCounts.length === 2 ? [0.5] : [2 / 3, 1 / 3])
+          let phase = 0
+          for (const c of cuts) if (ratio <= c) phase++
+          count = opt.phaseCounts[Math.min(phase, opt.phaseCounts.length - 1)]!
+        }
+        for (let i = 0; i < count; i++) {
           const name = s.rng() < 0.5 ? 'Sableclaw Wolftrooper' : 'Eclipse Wolftrooper'
           const spec = enemyAtLevel(name, owner.base.level, 1)
           const troop = spec
-            ? s.addEnemy({ ...spec, name: `${name} #${base + i + 1}`, wave })
-            : s.addEnemy({ name: `${name} #${base + i + 1}`, hp: Math.round(owner.maxHp * 0.15), spd: 100, level: owner.base.level, toughness: 60, weaknesses: ['Physical'], atk: owner.base.atk, wave })
+            ? s.mechanics.spawn({ ...spec, name: `${name} #${base + i + 1}`, wave })
+            : s.mechanics.spawn({ name: `${name} #${base + i + 1}`, hp: Math.round(owner.maxHp * 0.15), spd: 100, level: owner.base.level, toughness: 60, weaknesses: ['Physical'], atk: owner.base.atk, wave })
           s.rt(troop).ownerId = owner.id
+          if (!(troop.av > 0)) troop.av = s.baseAv(troop)
+          if (i === 0) s.advance(troop, 0.85)
+          else if (i === 1) s.advance(troop, 0.77)
           spawned++
           s.logger.emit({ type: 'SUMMON_CREATED', source: owner.name, sourceId: owner.id, target: troop.name, targetId: troop.id, ownerId: owner.id, payload: { name: troop.name, ownerId: owner.id } })
           s.log(`${owner.name}: Summon the Pack summons ${troop.name}`)
@@ -528,8 +552,8 @@ export function sanctionSummon(opt: SanctionSummonOpts = {}): EnemyPassive {
         seq++
         const spec = enemyAtLevel(summonName, self.base.level, 1, opt.weaknesses)
         const spawned = spec
-          ? sim.addEnemy({ ...spec, name: `${summonName} #${seq}`, wave })
-          : sim.addEnemy({
+          ? sim.mechanics.spawn({ ...spec, name: `${summonName} #${seq}`, wave })
+          : sim.mechanics.spawn({
               name: `${summonName} #${seq}`, hp: Math.round(self.maxHp * 0.25), spd: self.base.spd,
               level: self.base.level, toughness: 30, weaknesses: opt.weaknesses ?? ['Physical'],
               atk: self.base.atk, wave,

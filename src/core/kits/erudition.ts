@@ -2264,8 +2264,11 @@ const ID = 'himeko_nova'
  *  Hyperluminal animation cycle, so the Ultimate runs two of them. */
 const HPB_USES = 6
 /** wiki carries NO toughness values for any Himeko • Nova hit — design constants */
-const TOUGH_BEAM = 30
-const TOUGH_PULSE = 30
+const TOUGH_BEAM = 2 // HPB raw stance 6 / 3
+const TOUGH_PULSE = 2 // OAP raw stance 6 / 3 (primary and AoE)
+const TOUGH_ASSIST_AOE = 10 // Assist raw stance 30 / 3
+const TOUGH_ASSIST_ST = 5 // Assist random instance raw stance 15 / 3
+const TOUGH_FINAL = 4 // Final Hit raw stance 12 / 3
 
 /** "Source Energy" cap: 3, E6 -> 6 */
 const seCap = (eid: number): number => (eid >= 6 ? 6 : 3)
@@ -2279,6 +2282,17 @@ const DECIMATION_KITS = ['march7th', 'evernight', 'welt', 'himeko']
 
 const seOf = (ctx: KitRuntime): number => (ctx.se as number) ?? 0
 const addSe = (ctx: KitRuntime, eid: number, n: number): void => { ctx.se = Math.min(seCap(eid), seOf(ctx) + n) }
+
+/** Mirrored, snapshot-friendly counters for UI/log resource lines. */
+function syncNovaStatus(ctx: KitRuntime): void {
+  const eid = (ctx.eidolon as number) ?? 0
+  const verdictNeed = Math.max(1, mult(ID, 'verdict_a3', 15) - (eid >= 1 ? 1 : 0))
+  const decimationNeed = Math.max(1, mult(ID, 'decimation_a3', 15) - (eid >= 1 ? 3 : 0))
+  ctx.assistCap = assistCap(eid)
+  ctx.assistFreeLeft = Math.max(0, mult(ID, 'assist_a8', 15) - ((ctx.free as number) ?? 0))
+  ctx.verdictLeft = Math.max(0, verdictNeed - ((ctx.verdict as number) ?? 0))
+  ctx.decimationLeft = Math.max(0, decimationNeed - ((ctx.charge as number) ?? 0))
+}
 
 function novaOf(sim: SimApi): Unit | undefined {
   return unitOfKit(sim, ID)
@@ -2328,20 +2342,40 @@ function setProtocol(sim: SimApi, u: Unit, ctx: KitRuntime, which: 'verdict' | '
   sim.announceState(u, `Companion Protocol: ${which === 'verdict' ? 'Verdict' : 'Decimation'}`, true)
 }
 
+/** E4: when using Assist Skill, the Talent's All-Type RES PEN now applies to all allies and Nova's
+ *  own RES PEN gets +10%. Activated on the first Assist launch (persists while the Territory is up). */
+function activateE4(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  if (((ctx.eidolon as number) ?? 0) < 4 || ctx.e4Active === true) return
+  ctx.e4Active = true
+  const lv = levelsOf(ctx)
+  const respen = mult(ID, 'talent_a2', lv.talent)
+  sim.removeBuff(u, 'hn_respen')
+  sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen + 0.1 }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring' } })
+  for (const a of sim.allies('ally')) {
+    if (a.kind !== 'char' || a.dead) continue
+    sim.addBuff(a, { id: 'hn_e4_respen', name: 'Let No Skyward Hand Stay Unheld', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e4', abilityName: 'Let No Skyward Hand Stay Unheld' } })
+  }
+  sim.log(`${u.name}: E4 Let No Skyward Hand Stay Unheld — All-Type RES PEN applies to all allies`)
+}
+
 /** Assist Skill "Trailblaze, By Your Side" (151022). `byNova` picks her own branch (params #4/#5/#6,
  *  a free launch) vs a listed ally calling it (params #1/#2/#3). Always typed as a Skill — canon
  *  "Using Assist Skill is considered as Himeko • Nova using her Skill". E6: +1 Source Energy on any
  *  assist use/launch. */
 function launchStarblazer(sim: SimApi, u: Unit, ctx: KitRuntime, label: string, byNova: boolean): void {
   const eid = (ctx.eidolon as number) ?? 0
-  const boost = (eid >= 2 ? 1.3 : 1) * (eid >= 6 ? 1.75 : 1)
+  if (eid >= 6) ctx.e6Assist = true // E6: triggered by an Ally Assist use/launch
+  const boost = (eid >= 2 ? 1.3 : 1) * (eid >= 6 && ctx.e6Assist === true ? 1.75 : 1)
   const main = mult(ID, byNova ? 'assist_a4' : 'assist', 15) * boost
   const per = mult(ID, byNova ? 'assist_a6' : 'assist_a3', 15) * boost
   const inst = mult(ID, byNova ? 'assist_a5' : 'assist_a2', 15) + (eid >= 1 ? 1 : 0) // E1: +1 instance
+  activateE4(sim, u, ctx)
   ctx.inAssist = true
-  sim.hitAoe(u, { type: 'skill', abilityType: 'skill', elem: 'Fire', mult: main, toughDmg: TOUGH_PULSE, pierceRatio: 1, label })
-  sim.hitRandom(u, inst, { type: 'skill', abilityType: 'skill', elem: 'Fire', mult: per, toughDmg: 0, pierceRatio: 1, label: `${label} (instance)` })
-  ctx.inAssist = false
+  try {
+    sim.hitAoe(u, { type: 'skill', abilityType: 'skill', elem: 'Fire', mult: main, toughDmg: TOUGH_ASSIST_AOE, pierceRatio: 1, label })
+    sim.hitRandom(u, inst, { type: 'skill', abilityType: 'skill', elem: 'Fire', mult: per, toughDmg: TOUGH_ASSIST_ST, pierceRatio: 1, label: `${label} (instance)` })
+  } finally { ctx.inAssist = false }
+  sim.gainEnergy(u, 18) // Assist Skill sp_base 18
   if (eid >= 6) addSe(ctx, eid, 1)
   sim.log(`${u.name} Assist Skill: ${label} (charge=${(ctx.charge as number) ?? 0})`)
 }
@@ -2351,7 +2385,16 @@ function launchStarblazer(sim: SimApi, u: Unit, ctx: KitRuntime, label: string, 
 function freeLaunch(sim: SimApi, u: Unit, ctx: KitRuntime, label: string): void {
   if (((ctx.free as number) ?? 0) >= mult(ID, 'assist_a8', 15)) return
   ctx.free = ((ctx.free as number) ?? 0) + 1
-  launchStarblazer(sim, u, ctx, label, true)
+  // Triggered by an attack/Ultimate: open its own action card belonging to Himeko • Nova so
+  // the Assists hits/energy are never merged into the triggering ally's action.
+  sim.runFollowUp({
+    source: u.name, sourceId: u.id,
+    abilityName: 'Trailblaze, By Your Side',
+    category: 'assistSkill',
+    assist: { abilityId: '151022' },
+    provenance: { sourceKind: 'ability', abilityName: label, abilitySlot: 'skill', triggeredByUnitId: u.id, triggeredByUnitName: u.name },
+  }, () => { launchStarblazer(sim, u, ctx, label, true) })
+  syncNovaStatus(ctx)
 }
 
 /** "Hyperluminal Particle Beam": #1% Fire AoE, +#2 Source Energy (E6: +1 more during the Ult) */
@@ -2369,19 +2412,19 @@ function hyperluminal(sim: SimApi, u: Unit, ctx: KitRuntime, boost: number, idx:
  *  plus 1 random #5% instance per #4 Source Energy consumed while more than 1 is held. #4 is 1 and each
  *  pulse burns exactly 1 Source Energy, so the count is 1 per launch and does NOT scale with the pool.
  *  (trace "The Silver Rail" boosts that random instance by 30% at 3+ Source Energy). */
-function orbitalPulse(sim: SimApi, u: Unit, ctx: KitRuntime, boost: number, label: string): void {
+function orbitalPulse(sim: SimApi, u: Unit, ctx: KitRuntime, boost: number, label: string, chosen?: Unit): void {
   const lv = levelsOf(ctx)
   const eid = (ctx.eidolon as number) ?? 0
   const list = sim.livingEnemiesOf(u)
   if (!list.length) return
-  const primary = list[0]
+  const primary = chosen && !chosen.dead && list.includes(chosen) ? chosen : list[0]
   const seBefore = seOf(ctx)
   // E6: at 6+ Source Energy the pulse adds one AoE instance of 160% ATK
   const burst = eid >= 6 && seBefore >= 6
   for (const e of [...list]) {
     sim.hit(u, e, {
       type: 'ult', elem: 'Fire', mult: (e === primary ? mult(ID, 'ult_a9', lv.ult) : mult(ID, 'ult_a10', lv.ult)) * boost,
-      toughDmg: e === primary ? TOUGH_PULSE : Math.round(TOUGH_PULSE / 2), pierceRatio: 1, label,
+      toughDmg: TOUGH_PULSE, pierceRatio: 1, label,
     })
   }
   ctx.se = seBefore - 1
@@ -2389,7 +2432,7 @@ function orbitalPulse(sim: SimApi, u: Unit, ctx: KitRuntime, boost: number, labe
     const rail = seBefore >= 3 ? 1.3 : 1
     sim.hitRandom(u, 1, {
       type: 'ult', elem: 'Fire', mult: mult(ID, 'ult_a5', lv.ult) * boost * rail,
-      toughDmg: 0, pierceRatio: 1, label: `${label} (Source Energy)`,
+      toughDmg: TOUGH_PULSE, pierceRatio: 1, label: `${label} (Source Energy)`,
     })
   }
   if (burst) sim.hitAoe(u, { type: 'ult', elem: 'Fire', mult: 1.6 * boost, toughDmg: 0, pierceRatio: 1, label: `${label} (E6)` })
@@ -2401,6 +2444,7 @@ function himekoSkill(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const eid = (ctx.eidolon as number) ?? 0
   sim.gainEnergy(u, 30)
   ctx.assist = assistCap(eid) // "immediately recovers all Assist Skill uses"
+  syncNovaStatus(ctx)
   const turns = mult(ID, 'skill_a2', lv.skill)
   ctx.semTurns = turns
   const dmg = mult(ID, 'skill', lv.skill)
@@ -2424,13 +2468,18 @@ export const himekoNovaKit: KitDef = {
 
   technique: {
     name: 'Starcharter Cruise',
-    kind: 'buff',
+    kind: 'attack',
+    cost: 2,
+    maxPointsBonus: 3,
+    defeatNormalOnUse: true,
     apply(_sim, _u, ctx) { ctx.hnTech = true },
   },
+  assistAbilityName: 'Trailblaze, By Your Side',
+  assistAbilityId: '151022',
 
   /** Technique "Starcharter Cruise": after entering combat, auto-uses Skill 1× at the start of each wave. */
   onWaveStart(sim, u, ctx) {
-    if (ctx.hnTech) himekoSkill(sim, u, ctx)
+    if (ctx.hnTech && ctx.inUlt !== true) himekoSkill(sim, u, ctx)
   },
 
   onStart(sim, u, ctx) {
@@ -2444,6 +2493,9 @@ export const himekoNovaKit: KitDef = {
     ctx.inAssist = false
     ctx.free = 0
     ctx.protocol = undefined
+    ctx.e4Active = false
+    ctx.e6Assist = false
+    ctx.inUlt = false
     // Talent: Territory "Starblazer Visioscape" + Starblazer on the field. The Starblazer
     // only ever attacks inside the Ultimate or an Assist launch, so it needs no AV slot.
     sim.deployTerritory(u, {
@@ -2454,19 +2506,14 @@ export const himekoNovaKit: KitDef = {
         ctx.assist = assistCap(eid) // Talent grants all allies 1 Assist Skill use (E1: 2)
         sim.log(`${u.name}: Territory "Starblazer Visioscape" deployed`)
         // Talent "Of Fire and Far Faring": #1% CRIT DMG, #2% All-Type RES PEN
-        // (E4: the RES PEN boost also applies to all allies, and hers gains +10%)
+        // (E4 activation happens when an Assist Skill is used — see activateE4)
         const respen = mult(ID, 'talent_a2', lv.talent)
-        sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen + (eid >= 4 ? 0.1 : 0) }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+        sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
         sim.addBuff(u, { id: 'hn_cd', name: 'Of Fire and Far Faring (CRIT DMG)', mods: [{ stat: 'critDmg', value: mult(ID, 'talent', lv.talent) }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
-        if (eid >= 4) {
-          for (const a of sim.allies('ally')) {
-            if (a.kind !== 'char' || a.dead) continue
-            sim.addBuff(a, { id: 'hn_e4_respen', name: 'Let No Skyward Hand Stay Unheld', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e4', abilityName: 'Let No Skyward Hand Stay Unheld', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
-          }
-        }
         if (eid >= 6) sim.addBuff(u, { id: 'hn_e6_fire', name: 'Ours Is the Oath to Sail Starward', mods: [{ stat: 'resPen:Fire', value: 0.2 }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e6', abilityName: 'Ours Is the Oath to Sail Starward', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
       },
     })
+    syncNovaStatus(ctx)
     // Companion Protocol (Verdict / Decimation) is NOT granted at field: canon enters it only when a
     // listed ally uses the Assist Skill (setProtocol from `runAssist`).
   },
@@ -2493,19 +2540,46 @@ export const himekoNovaKit: KitDef = {
       // canon (151022): the free-Assist count resets after Himeko • Nova uses her Ultimate
       ctx.free = 0
       sim.log(`${u.name}: takes control of Starblazer`)
-      for (let i = 0; i < HPB_USES; i++) {
-        if (!sim.livingEnemiesOf(u).length) break
-        if (seOf(ctx) >= 1) orbitalPulse(sim, u, ctx, boost, `Orbital Annihilation Pulse (${i + 1}/${HPB_USES})`)
-        else hyperluminal(sim, u, ctx, boost, i)
-      }
-      // "When the uses of HPB are depleted, automatically launches OAP, followed by Final Hit"
-      if (seOf(ctx) >= 1 && sim.livingEnemiesOf(u).length) orbitalPulse(sim, u, ctx, boost, 'Orbital Annihilation Pulse (final)')
-      if (sim.livingEnemiesOf(u).length) {
-        sim.hitRandom(u, mult(ID, 'ult_a6', lv.ult), {
-          type: 'ult', elem: 'Fire', mult: mult(ID, 'ult_a7', lv.ult) * boost,
-          toughDmg: 0, pierceRatio: 1, label: 'Final Hit',
-        })
-      }
+      const primary = manualTarget(sim, action, enemies[0])
+      ctx.inUlt = true
+      let earlyFinal = false
+      try {
+        for (let i = 0; i < HPB_USES; i++) {
+          // Raw note: if the current field is cleared mid-Ultimate, remaining HPB/OAP uses are
+          // held until the next wave arrives and Starblazer continues the Ultimate.
+          if (!sim.livingEnemiesOf(u).length) {
+            if (sim.wave < sim.waveCount && sim.advanceWaveMidAction()) continue
+            earlyFinal = true
+            break
+          }
+          // "when enemy HP can no longer be reduced" -> immediately Final Hit.
+          const damageable = sim.livingEnemiesOf(u).some(e =>
+            !sim.mechanics.invulnerable(e) && e.hpCount === undefined && !e.buffs.some(b => b.barrier === true))
+          if (!damageable) { earlyFinal = true; break }
+          if (seOf(ctx) >= 1) orbitalPulse(sim, u, ctx, boost, `Orbital Annihilation Pulse (${i + 1}/${HPB_USES})`, primary)
+          else hyperluminal(sim, u, ctx, boost, i)
+          if (!sim.livingEnemiesOf(u).length) {
+            if (sim.wave < sim.waveCount && sim.advanceWaveMidAction()) continue
+            earlyFinal = true
+            break
+          }
+        }
+        // "When HPB uses are depleted, automatically launches OAP, followed by Final Hit."
+        if (!earlyFinal && seOf(ctx) >= 1 && sim.livingEnemiesOf(u).length) {
+          orbitalPulse(sim, u, ctx, boost, 'Orbital Annihilation Pulse (final)', primary)
+        }
+        if (earlyFinal || sim.livingEnemiesOf(u).length) {
+          if (sim.livingEnemiesOf(u).length) {
+            sim.hitRandom(u, mult(ID, 'ult_a6', lv.ult), {
+              type: 'ult', elem: 'Fire', mult: mult(ID, 'ult_a7', lv.ult) * boost,
+              toughDmg: TOUGH_FINAL, pierceRatio: 1, label: 'Final Hit',
+            })
+          } else {
+            sim.log(`${u.name} Ult: Final Hit (no targets left)`)
+          }
+        }
+      } finally { ctx.inUlt = false }
+      syncNovaStatus(ctx)
       return
     }
 
@@ -2528,9 +2602,10 @@ export const himekoNovaKit: KitDef = {
     const cap = assistCap(eid)
     // "At the start of every turn, immediately recovers 1 Assist Skill use"
     // (E2: +1 more while Navigator's Semaphore is up)
-    let uses = seOf(ctx) >= 0 ? ((ctx.assist as number) ?? 0) + 1 : 1
+    let uses = ((ctx.assist as number) ?? 0) + 1
     if (eid >= 2 && ((ctx.semTurns as number) ?? 0) > 0) uses += 1
     ctx.assist = Math.min(cap, uses)
+    syncNovaStatus(ctx)
     // Trace "Whither, the Last and First Men?": full Assist uses -> 5 Energy
     if (((ctx.assist as number) ?? 0) >= cap) sim.gainEnergy(u, 5)
     // Navigator's Semaphore loses 1 turn at the start of her every turn
@@ -2546,10 +2621,11 @@ export const himekoNovaKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const need = Math.max(1, mult(ID, 'verdict_a3', 15) - (eid >= 1 ? 1 : 0)) // E1: -1 Ult required
     const n = ((ctx.verdict as number) ?? 0) + 1
-    if (n < need) { ctx.verdict = n; return }
+    if (n < need) { ctx.verdict = n; syncNovaStatus(ctx); return }
     ctx.verdict = 0
     sim.log(`${u.name} Verdict: ${ally.name}'s Ult -> free Assist Skill`)
     freeLaunch(sim, u, ctx, 'Companion Protocol: Verdict')
+    syncNovaStatus(ctx)
   },
 
   // Decimation: every enemy target hit by an ally -> 1 Charge; at #9 -> free Assist Skill
@@ -2561,22 +2637,19 @@ export const himekoNovaKit: KitDef = {
     const eid = (ctx.eidolon as number) ?? 0
     const need = Math.max(1, mult(ID, 'decimation_a3', 15) - (eid >= 1 ? 3 : 0)) // E1: -3 Charge
     const n = ((ctx.charge as number) ?? 0) + 1
-    if (n < need) { ctx.charge = n; return }
+    if (n < need) { ctx.charge = n; syncNovaStatus(ctx); return }
     ctx.charge = 0
     sim.log(`${u.name} Decimation: ${need} Charge -> free Assist Skill`)
     freeLaunch(sim, u, ctx, 'Companion Protocol: Decimation')
+    syncNovaStatus(ctx)
   },
 
   /** §P4 offer the Assist Skill to a listed ally (Trailblazer Companion). Canon grants the use to
    *  every ally, but v1 only offers it to a Special-Effect giver so the protocol is always defined.
    *  After a protocol is active, only a giver of the enemy-count-preferred protocol may use it. */
-  assistReady(sim, u, actor, ctx) {
+  assistReady(_sim, _u, actor, ctx) {
     if (((ctx.assist as number) ?? 0) <= 0) return false
-    const p = protocolOf(actor.kitId ?? '')
-    if (!p) return false
-    if (ctx.protocol === undefined) return true
-    const pref = sim.livingEnemiesOf(u).length >= 2 ? 'decimation' : 'verdict'
-    return p === pref
+    return actor.side === 'ally' && actor.kind === 'char'
   },
 
   /** §P4 resolve a listed ally's Assist Skill: enter/switch the protocol, spend one granted use,
@@ -2584,14 +2657,21 @@ export const himekoNovaKit: KitDef = {
    *  user the "Hark!" extra turn (E2: also non-companions). */
   runAssist(sim, u, actor, ctx) {
     if (((ctx.assist as number) ?? 0) <= 0) return
-    const p = protocolOf(actor.kitId ?? '')
-    if (!p) return
-    setProtocol(sim, u, ctx, p)
-    ctx.assist = ((ctx.assist as number) ?? 0) - 1
-    launchStarblazer(sim, u, ctx, `Trailblaze, By Your Side (${actor.name})`, false)
-    sim.gainEnergyFlat(actor, mult(ID, 'talent_a3', 15)) // Talent #3: +4 Energy to the user
-    const eid = (ctx.eidolon as number) ?? 0
-    if (isCompanion(actor.kitId ?? '') || eid >= 2) sim.grantExtraTurn(actor, true) // Hark! trace
+    const self = actor.id === u.id
+    if (!self) {
+      const p = protocolOf(actor.kitId ?? '')
+      if (p) setProtocol(sim, u, ctx, p)
+    }
+    // Coup de Main's original is cost-free: it still launches the Assist but spends no use.
+    if (!sim.inFreeAction()) ctx.assist = ((ctx.assist as number) ?? 0) - 1
+    launchStarblazer(sim, u, ctx, `Trailblaze, By Your Side (${actor.name})`, self)
+    if (!self) {
+      sim.gainEnergyFlat(actor, mult(ID, 'talent_a3', 15)) // Talent #3: +4 Energy to the user
+      const eid = (ctx.eidolon as number) ?? 0
+      const eligible = isCompanion(actor.kitId ?? '') || eid >= 2
+      if (eligible && !sim.rt(actor).inExtraTurn) sim.grantExtraTurn(actor, true) // Hark! trace
+    }
+    syncNovaStatus(ctx)
   },
   onUnitDeath(sim, u, ctx) {
     ctx.starblazer = false

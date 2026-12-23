@@ -129,7 +129,7 @@ export const astraYaoKit: KitDef = {
       sim.hitAoe(u, { type: 'ult', elem: 'Quantum', mult: mult(PID, 'ult', lv.ult) * bonus, toughDmg: 20, label: 'Astral Encore' })
       rt.zone = mult(PID, 'ult_a2', lv.ult)
       for (const e of sim.livingEnemiesOf(u))
-        sim.addBuff(e, { id: ZONE, name: 'Astral Encore Zone', sourceId: u.id, debuff: true, turns: Infinity, mods: [{ stat: 'vulnAll', value: mult(PID, 'ult_a3', lv.ult) }] })
+        sim.addBuff(e, { id: ZONE, name: 'Astral Encore Zone', sourceId: u.id, debuff: true, field: true, turns: Infinity, mods: [{ stat: 'vulnAll', value: mult(PID, 'ult_a3', lv.ult) }] })
       if (eid >= 6) {
         for (const a of sim.allies(u.side)) if (a.kind === 'char') sim.addBuff(a, { id: 'astra_e6_pen', name: 'Until the Footlights Flare', sourceId: u.id, turns: Infinity, mods: [{ stat: 'resPenAll', value: 0.2 }] })
         // E6: refill 240 Energy on the first Ultimate, then once every 4 Ultimates used.

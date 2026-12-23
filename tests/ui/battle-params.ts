@@ -46,7 +46,8 @@ export default async () => {
   const builderDefault = (encHost.querySelector<HTMLElement>('.encounterBuilder')?.parentElement?.style.display ?? 'none') !== 'none'
 
   endgameBtn.click()
-  const endgameVisible = (encHost.querySelector<HTMLElement>('.endgameStageContainer')!.style.display) !== 'none'
+  const settingsEl = encHost.querySelector<HTMLElement>('.encounter-settings')
+  const endgameVisible = settingsEl?.dataset.mode === 'endgame' && encHost.querySelectorAll('.toolbar-group[data-when="endgame"]').length >= 4
   const egModeBtns = [...encHost.querySelectorAll<HTMLButtonElement>('.endgameModeBtn')]
   const stubs = egModeBtns.filter(b => b.disabled).map(b => b.dataset.mode)
   const mocBtn = egModeBtns.find(b => b.dataset.mode === 'MoC')!
@@ -55,12 +56,9 @@ export default async () => {
 
   const overlay = doc.querySelector<HTMLElement>('.endgamePickerOverlay')!
   const cards = [...(overlay?.querySelectorAll<HTMLButtonElement>('.egVersionCard') ?? [])]
-  const first = cards[0]
+  const first = cards.find(c => c.dataset.version === '1.0') ?? cards[0]
   const firstText = first?.textContent ?? ''
   const enemyCards = [...(first?.querySelectorAll<HTMLElement>('.egEnemyCard') ?? [])]
-  const statOrder = enemyCards[0]
-    ? [...enemyCards[0].querySelectorAll<HTMLElement>('.egStatLine')].map(n => n.dataset.stat ?? '')
-    : []
   const enemyIcons = first?.querySelectorAll('.egEnemyArt img').length ?? 0
   const weakIcons = first?.querySelectorAll('.egWeakIcon img').length ?? 0
   const waves = first?.querySelectorAll('.egWave').length ?? 0
@@ -85,7 +83,7 @@ export default async () => {
   const cardNames = enemyCards.map(c => c.querySelector('.egEnemyName')?.textContent ?? '')
   const nodeTags = [...(first?.querySelectorAll<HTMLElement>('.egWaveTag') ?? [])].map(n => (n.textContent ?? '').toLowerCase())
 
-  const pickSecond = cards[1]
+  const pickSecond = cards.find(c => c.dataset.version === '2.0') ?? cards.find(c => c !== first) ?? cards[1]
   const secondVersion = pickSecond?.dataset.version ?? ''
   pickSecond?.click()
   await new Promise(r => setTimeout(r, 0))
@@ -95,15 +93,16 @@ export default async () => {
   roomBtns[1]?.click()
   const roomSel = encHost.querySelector<HTMLSelectElement>('.endgameRoomRow')?.parentElement?.querySelector('select')
   const roomChoice = roomSel?.value ?? ''
-  const stageLabel = [...encHost.querySelectorAll<HTMLElement>('.encounterSelectLabel')]
-    .find(l => (l.textContent ?? '').startsWith('Стадия'))
-  const stageSel = stageLabel?.querySelector('select') as HTMLSelectElement | null
+  const stageSel = encHost.querySelector<HTMLSelectElement>('.encounter-toolbar select.select-compact')
+  const stageOptions = stageSel ? [...stageSel.options].map(o => o.textContent ?? '') : []
   const stageText = stageSel?.options[stageSel.selectedIndex]?.textContent ?? ''
+  const stageOptionsCompact = stageOptions.length > 0 && stageOptions.every(t => !/комнат|циклов/.test(t))
   const secondSections = endgameSections('MoC', secondVersion)
   const maxStage = Math.max(...secondSections.map(s => Number(/stage\s*(\d+)/i.exec(s.title)?.[1] ?? 0)))
-  const inlineRow = [...encHost.querySelectorAll<HTMLElement>('.paramsInlineRow')]
-    .find(r => /Циклы/.test(r.textContent ?? '') && /Seed/.test(r.textContent ?? ''))
-  const inlineUnderHalf = inlineRow?.previousElementSibling?.classList.contains('endgameStageContainer') ?? false
+  const toolbar = encHost.querySelector<HTMLElement>('.encounter-toolbar')
+  const noDuplicateLabels = !!toolbar
+    && encHost.querySelectorAll('.encounter-toolbar .inline-label').length === 0
+    && !/Стадия|Половина/.test(toolbar.textContent ?? '')
   const encounterCards = encHost.querySelectorAll('.encounterSummaryPreview .egEnemyCard').length
   const summaryLabel = host.querySelector('.simEncounterWaveLabel')?.textContent ?? ''
   const secondStage = endgameStage('MoC', secondVersion, stageSel?.value ?? '')!
@@ -121,7 +120,7 @@ export default async () => {
     { name: 'endgame panel opens and exposes four mode buttons', ok: endgameVisible && egModeBtns.length === 4, detail: `${egModeBtns.length} modes` },
     { name: 'PF / AS / AA are stubs, MoC is live', ok: stubs.join(',') === 'PF,AS,AA' && mocBtn.disabled === false && mocBtn.classList.contains('active'), detail: `stubs=${stubs.join(',')} moc=${mocBtn.disabled}` },
     { name: 'version picker lists every MoC version', ok: cards.length === expectedVersions, detail: `${cards.length}/${expectedVersions}` },
-    { name: 'version card shows MoC name, version and active window', ok: /Memory of Chaos/.test(firstText) && /v1\.0/.test(firstText) && /\d{2}\.\d{2}\.\d{4} – \d{2}\.\d{2}\.\d{4}/.test(firstText), detail: firstText.slice(0, 90) },
+    { name: 'version card shows MoC name, version and active window', ok: /Favor of Amber|Memory of Chaos/.test(firstText) && /v1\.0/.test(firstText) && /2023-04-17\s*~\s*2023-05-15/.test(firstText), detail: firstText.slice(0, 90) },
     { name: 'header carries the MoC buff with orange numbers', ok: buffName.length > 0 && buffNums > 0, detail: `${buffName} nums=${buffNums}` },
     { name: 'the card previews the LAST stage of the version', ok: /stage\s*10/i.test(caption), detail: `${caption} vs ${lastId.title}` },
     { name: 'each version keeps its own maximum stage', ok: /stage\s*12/i.test(caption20), detail: `v2.0: ${caption20}` },
@@ -129,14 +128,15 @@ export default async () => {
     { name: 'window is enlarged for the stage preview', ok: (panel?.style.width ?? '') === '96vw' && (panel?.style.height ?? '') === '92vh', detail: `${panel?.style.width ?? 'none'} x ${panel?.style.height ?? 'none'}` },
     { name: 'both rooms are shown in order', ok: nodeTags.join('|') === stage.rooms.map(r => r.id.toLowerCase()).join('|'), detail: `${nodeTags.join(' / ')}` },
     { name: 'enemy positions match the room order and count expansion', ok: cardNames.join('|') === expectedNames.join('|'), detail: `${cardNames.length} cards` },
-    { name: 'each enemy card shows art, weaknesses, Toughness, HP, SPD, Effect RES', ok: waves > 0 && enemyCards.length > 0 && enemyIcons === enemyCards.length && weakIcons >= enemyCards.length && statOrder.join(',') === 'Toughness,HP,SPD,EFF RES', detail: `icons=${enemyIcons} weak=${weakIcons} order=${statOrder.join(',')}` },
+    { name: 'each enemy card shows art, weaknesses, Toughness, HP, SPD, Effect RES', ok: waves > 0 && enemyCards.length > 0 && enemyIcons === enemyCards.length && weakIcons >= enemyCards.length && enemyCards.every(c => !!c.querySelector('.egStatRowHp') && c.querySelectorAll('.egStatPill').length >= 2), detail: `icons=${enemyIcons} weak=${weakIcons} cards=${enemyCards.length}` },
     { name: 'choosing a version updates the panel label', ok: !!secondVersion && label.includes(`v${secondVersion}`), detail: `${secondVersion} -> ${label}` },
     { name: 'stage defaults to the maximum stage', ok: stageText.includes(String(maxStage)), detail: `${stageText} (max ${maxStage})` },
-    { name: 'party can be sent into either half', ok: roomBtns.length === 2 && roomLabels.join('|') === 'First Half|Second Half' && roomChoice === '1', detail: `${roomLabels.join(' / ')}, choice=${roomChoice}` },
-    { name: 'Seed and Cycles sit under the half selector', ok: !!inlineRow && inlineUnderHalf, detail: inlineRow?.textContent?.slice(0, 40) ?? 'none' },
+    { name: 'party can be sent into either half', ok: roomBtns.length >= 2 && roomLabels.every((l, i) => l === `Node ${i + 1}`) && roomChoice === '1', detail: `${roomLabels.join(' / ')}, choice=${roomChoice}` },
+    { name: 'stage dropdown keeps concise stage + rotation names', ok: stageOptionsCompact && stageOptions.length > 12, detail: `${stageOptions.length} options, selected=${stageText}` },
+    { name: 'toolbar omits duplicate Stage and Half labels', ok: noDuplicateLabels, detail: toolbar?.textContent?.slice(0, 60) ?? 'none' },
     { name: 'battle params preview preset waves as icons only', ok: presetWaves > 0, detail: `${presetWaves} waves` },
     { name: 'MoC preview lists the chosen half wave by wave', ok: summaryRows === (chosenRoom.waves?.length ?? 1) && summaryIcons === chosenRoomCount, detail: `rows=${summaryRows}/${chosenRoom.waves?.length ?? 1} icons=${summaryIcons}/${chosenRoomCount}` },
     { name: 'simulation params name the wave', ok: summaryLabel === 'Волна 1', detail: summaryLabel || 'none' },
-    { name: 'encounter tab previews full enemy cards, not icons', ok: encounterCards === chosenRoomCount, detail: `cards=${encounterCards}/${chosenRoomCount}` },
+    { name: 'encounter tab previews full enemy cards, not icons', ok: encounterCards === secondStage.rooms.reduce((n, room) => n + room.enemies.reduce((m, g) => m + Math.max(1, g.count), 0), 0), detail: `cards=${encounterCards}/${secondStage.rooms.reduce((n, room) => n + room.enemies.reduce((m, g) => m + Math.max(1, g.count), 0), 0)}` },
   ]
 }

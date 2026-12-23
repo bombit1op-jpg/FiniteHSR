@@ -146,11 +146,12 @@ export function superBreakHit(
   toughnessReduced: number, abilityMult = 1,
 ): number {
   if (toughnessReduced <= 0) return 0
+  const brokenM = e.broken ? 1 : 0.9
   return Math.floor(
     (toughnessReduced / 10) *
     levelMultiplier(p.attLevel) *
     abilityMult * (1 + p.be) *
     rawDefMult(p.attLevel, e.level, 1 - e.defShred) *
-    (1 - e.res) * (1 + e.vuln),
+    (1 - e.res) * (1 + e.vuln) * brokenM,
   )
 }

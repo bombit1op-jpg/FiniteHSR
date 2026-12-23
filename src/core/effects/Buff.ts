@@ -38,6 +38,9 @@ export interface Buff {
   appliedById?: string
   /** true for enemy-side debuffs (Slow, Imprison, Weaken...) — dispel targets */
   debuff?: boolean
+  /** field/aura effect: exists while its source field condition holds (e.g. Zone marks); kept on
+   *  enemy phase transitions while action/attack-applied debuffs are cleared. */
+  field?: boolean
   /** while present, the owner's turn is skipped (action lock; e.g. Anaxa Sublimation for targets
    *  without Control RES). Consumed/expired at the start of the skipped turn. */
   actionLock?: boolean

@@ -129,9 +129,9 @@
     {
       "id": "c_wings_payout",
       "layer": "structure",
-      "claim": "When Netherwing disappears it pays out Wings Sweep the Ruins (memosprite talent 1140706), owned by Castorice.",
+      "claim": "When Netherwing disappears it pays out Wings Sweep the Ruins (memosprite talent 1140706), owned by Netherwing.",
       "fixtures": ["solo-summon"],
-      "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Castorice", "label": "Wings Sweep the Ruins" } }
+      "assertion": { "assert": "present", "of": { "type": "HIT_START", "source": "Netherwing: Pollux", "label": "Wings Sweep the Ruins" } }
     },
     {
       "id": "c_basic_hit",

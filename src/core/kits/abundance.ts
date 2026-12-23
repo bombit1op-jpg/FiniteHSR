@@ -413,7 +413,7 @@ export const luochaKit: KitDef = {
       applyLuochaE1(sim, ctx)
       if (((ctx.eidolon as number) ?? 0) >= 4)
         for (const e of sim.livingEnemiesOf(u))
-          sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2, provenance: { sourceKind: 'technique', abilityId: '120307', abilityName: 'Mercy of a Fool', abilitySlot: 'technique', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+          sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2, field: true, provenance: { sourceKind: 'technique', abilityId: '120307', abilityName: 'Mercy of a Fool', abilitySlot: 'technique', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
       sim.log('Luocha Technique: Prayer of Abyss Flower (Talent) triggered')
     },
   },
@@ -423,7 +423,7 @@ export const luochaKit: KitDef = {
   onWaveStart(sim, u, ctx) {
     if (sim.wave <= 1 || ((ctx.eidolon as number) ?? 0) < 4 || !sim.hasBuff(u, 'luocha_zone')) return
     for (const e of sim.livingEnemiesOf(u))
-      sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'luocha_e4', abilityName: 'Heavy Lies the Crown', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+      sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: Infinity, field: true, provenance: { sourceKind: 'passive', abilityId: 'luocha_e4', abilityName: 'Heavy Lies the Crown', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   },
   onUnitDeath(sim, u) {
     if (u.kitId !== 'luocha') return
@@ -546,7 +546,7 @@ function addFlower(sim: SimApi, u: Unit, ctx: KitRuntime, lv: AbilityLevels): vo
     // E4: enemies in the Zone are Weakened (deal 12% less)
     if (((ctx.eidolon as number) ?? 0) >= 4) {
       for (const e of sim.livingEnemiesOf(u)) {
-        sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2, provenance: { sourceKind: 'passive', abilityId: 'luocha_e4', abilityName: 'Heavy Lies the Crown', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+        sim.addBuff(e, { id: 'luocha_e4', name: 'Heavy Lies the Crown DMG↓', mods: [{ stat: 'weaken', value: 0.12 }], turns: 2, field: true, provenance: { sourceKind: 'passive', abilityId: 'luocha_e4', abilityName: 'Heavy Lies the Crown', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
       }
     }
   } else {

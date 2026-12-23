@@ -100,8 +100,8 @@ export default (): Case[] => {
   const hunt = battle('march7th_the_hunt', 'himeko_nova', false)
   hunt.initBattle()
   const huntActor = hunt.roster.find(x => x.kitId === 'march7th_the_hunt')!
-  cases.push(t.ok('P1.48.EXEC.005 — March 7th (The Hunt) is a companion but not a protocol giver',
-    !hunt.events.assistOffered(huntActor)))
+  cases.push(t.ok('P1.48.EXEC.005 — March 7th (The Hunt) is a companion and can use the granted Assist Skill',
+    hunt.events.assistOffered(huntActor)))
 
   return cases
 }

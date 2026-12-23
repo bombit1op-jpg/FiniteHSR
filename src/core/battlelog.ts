@@ -200,7 +200,7 @@ export interface BattleEvent {
   combatActionId?: string
   attackId?: string
   parentActionId?: string
-  actionCategory?: 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'system' | 'followUpAttack' | 'coupDeMain' | 'effect' | 'counterAttack'
+  actionCategory?: 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'system' | 'followUpAttack' | 'coupDeMain' | 'effect' | 'counterAttack' | 'assistSkill'
 }
 
 export interface StateSnapshot {
@@ -228,6 +228,10 @@ export interface StateSnapshot {
     av: number
     toughness: number
     maxToughness: number
+    toughnessBars?: number
+    toughnessBarIndex?: number
+    /** Exo-Toughness bars (legacy MoC bar and/or source-bound Cloudflame) */
+    exoBars?: Array<{ id: string; current: number; max: number; label: string; name?: string }>
     broken: boolean
     dead: boolean
     buffs: Array<{ id: string; name: string; stacks: number; maxStacks?: number; turns: number; mods: any[]; sourceId?: string; appliedById?: string; provenance?: BuffProvenance; shield?: number }>
@@ -400,6 +404,7 @@ export class BattleLogger {
   /** §Combat Action View — pop the current gameplay action context */
   popActionContext(): void {
     this.actionContextStack.pop()
+    if (this.actionContextStack.length === 0) this.flushEnemyPhaseTransitions()
   }
 
   /** Generate unique IDs for a combat action (independent combatActionId and attackId) */
@@ -499,7 +504,7 @@ export class BattleLogger {
       provenance: payload?.provenance as BattleEvent['provenance'],
       source,
       sourceId,
-      abilityName: typeof payload?.abilityName === 'string' ? payload.abilityName : action,
+      abilityName: typeof payload?.abilityName === 'string' ? payload.abilityName : (typeof payload?.ability === 'string' ? payload.ability : action),
       abilityId: typeof payload?.abilityId === 'string' ? payload.abilityId : undefined,
       abilityType: String(actionKind),
     })
@@ -507,9 +512,16 @@ export class BattleLogger {
     this.emit({ type: 'ACTION_START', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra, ...payload } })
     this.emit({ type: 'ABILITY_USED', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra } })
   }
+  /** Pop the current action context and flush deferred phase transitions at the top-level end. */
+  private flushEnemyPhaseTransitions(): void {
+    const s = this.sim as { flushEnemyPhaseTransitions?: () => void }
+    if (typeof s.flushEnemyPhaseTransitions === 'function') s.flushEnemyPhaseTransitions()
+  }
+
   /** A unit's action ends (all effects resolved). */
   turnEnd(source: string, action: string, sourceId?: string): void {
     const ctx = this.getActionContext()
+    if (this.actionContextStack.length === 1) this.flushEnemyPhaseTransitions()
     try {
       this.emit({ type: 'ACTION_END', source, sourceId, payload: { action }, actionId: ctx?.actionId })
     } finally {
@@ -518,7 +530,7 @@ export class BattleLogger {
   }
 
   /** Start a Follow-Up Attack with its own combatActionId */
-  startFollowUpAttack(parentActionId: string | undefined, meta: { source: string; sourceId: string; abilityName: string; provenance?: BattleEvent['provenance']; deathRattle?: boolean; counter?: boolean; category?: 'followUpAttack' | 'coupDeMain' | 'extraTurn' | 'effect' | 'counterAttack' }): void {
+  startFollowUpAttack(parentActionId: string | undefined, meta: { source: string; sourceId: string; abilityName: string; provenance?: BattleEvent['provenance']; deathRattle?: boolean; counter?: boolean; category?: 'followUpAttack' | 'coupDeMain' | 'extraTurn' | 'effect' | 'counterAttack' | 'assistSkill'; assist?: { abilityId?: string; userId?: string; userName?: string } }): void {
     const category = meta.category ?? 'followUpAttack'
     const ids = this.nextActionIds(category, parentActionId)
     const parentAtkNo = this.atkNo
@@ -545,8 +557,11 @@ export class BattleLogger {
     })
 
     const counterTag = meta.counter === true ? { counter: true } : {}
-    this.emit({ type: 'ACTION_START', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true, provenance: meta.provenance, ...(meta.deathRattle ? { deathRattle: true } : {}), ...counterTag } })
-    this.emit({ type: 'ABILITY_USED', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true, ...counterTag } })
+    const assistTag = meta.assist
+      ? { assist: true, abilitySlot: 'skill', ...(meta.assist.abilityId ? { abilityId: meta.assist.abilityId } : {}), ...(meta.assist.userId ? { assistUserId: meta.assist.userId } : {}), ...(meta.assist.userName ? { assistUserName: meta.assist.userName } : {}) }
+      : {}
+    this.emit({ type: 'ACTION_START', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true, provenance: meta.provenance, ...(meta.deathRattle ? { deathRattle: true } : {}), ...counterTag, ...assistTag } })
+    this.emit({ type: 'ABILITY_USED', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true, ...counterTag, ...assistTag } })
   }
 
   /** Rename the action currently on top of the stack (and its already-emitted ACTION_START).
@@ -567,7 +582,8 @@ export class BattleLogger {
 
   /** End a Follow-Up Attack */
   endFollowUpAttack(): void {    const ctx = this.getActionContext()
-    if (!ctx || (ctx.actionCategory !== 'followUpAttack' && ctx.actionCategory !== 'coupDeMain' && ctx.actionCategory !== 'extraTurn' && ctx.actionCategory !== 'effect' && ctx.actionCategory !== 'counterAttack')) return
+    if (!ctx || (ctx.actionCategory !== 'followUpAttack' && ctx.actionCategory !== 'coupDeMain' && ctx.actionCategory !== 'extraTurn' && ctx.actionCategory !== 'effect' && ctx.actionCategory !== 'counterAttack' && ctx.actionCategory !== 'assistSkill')) return
+    if (this.actionContextStack.length === 1) this.flushEnemyPhaseTransitions()
     try {
       this.emit({ type: 'ACTION_END', source: ctx.source, sourceId: ctx.sourceId, actionId: ctx.actionId, payload: { action: ctx.abilityName } })
     } finally {
@@ -820,6 +836,8 @@ units[u.id] = {
         av: Math.round(u.av * 1000) / 1000,
         toughness: Math.round(u.toughness * 100) / 100,
         maxToughness: u.maxToughness,
+        ...(Array.isArray(u.toughnessBars) && u.toughnessBars.length > 1 ? { toughnessBars: u.toughnessBars.length, toughnessBarIndex: (u.toughBarIndex ?? 0) + 1 } : {}),
+        ...(u.side === 'enemy' && this.sim.exoToughnessBars(u).length ? { exoBars: this.sim.exoToughnessBars(u) } : {}),
         broken: !!u.broken,
         dead: !!u.dead,
         buffs: buffs,
@@ -920,9 +938,12 @@ units[u.id] = {
     switch (e.type) {
       case 'ABILITY_USED': return `${who} used ${String(p.action ?? '')}`
       case 'TECHNIQUE_APPLIED': return `${who} Technique: ${String(p.technique ?? '')}`
-      case 'TOUGHNESS_DAMAGE': return `${e.target ?? ''} Toughness -${num(Number(p.damage ?? 0))} (${p.before} -> ${p.after})`
+      case 'TOUGHNESS_DAMAGE': return `${e.target ?? ''} ${p.exo ? 'Exo-Toughness' : 'Toughness'} -${num(Number(p.amount ?? p.damage ?? 0))} (${p.before} -> ${p.after})`
       case 'WEAKNESS_BREAK': return `${e.target ?? ''} is Weakness Broken`
-      case 'TOUGHNESS_BAR_DEPLETED': return `${e.target ?? ''} layer ${String(p.bar ?? '')}/${String(p.bars ?? '')} depleted (+${num(Number(p.breakDamage ?? 0))} Break DMG)`
+      case 'SECONDARY_BAR_EMPTIED': return `${e.target ?? ''} ${String(p.id ?? 'Exo-Toughness')} bar emptied (+${num(Number(p.breakDamage ?? 0))} Break DMG)`
+      case 'TOUGHNESS_BAR_DEPLETED': return p.exo
+        ? `${e.target ?? ''} Exo-Toughness bar added (${String(p.maxToughness ?? '')})`
+        : `${e.target ?? ''} layer ${String(p.bar ?? '')}/${String(p.bars ?? '')} depleted (+${num(Number(p.breakDamage ?? 0))} Break DMG)`
       case 'BREAK_DAMAGE': return `${e.target ?? ''} took ${num(Number(p.amount ?? 0))} Break DMG`
       case 'SUPERBREAK': return `${e.target ?? ''} took ${num(Number(p.amount ?? 0))} Super Break DMG`
       case 'BUFF_APPLIED': case 'BUFF_STACKED': case 'BUFF_REFRESHED': case 'DEBUFF_APPLIED':

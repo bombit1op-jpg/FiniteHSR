@@ -10,7 +10,6 @@ import type { LogConfig } from './battlelog'
 import { applyBuild, type BuildSpec } from './build'
 import { resolveEncounter, type EncounterSpec } from './encounter'
 import { buildRulesSnapshot } from './battle/BattleRules'
-import { enemyBehavior } from './enemy/behaviors'
 
 export type SkillPattern = 'auto' | 'basic->skill' | 'skill->basic' | 'normal->skill->normal' | 'rotation'
 export type SkillRotation = string // e.g. "B S B S U" (B=basic, S=skill, U=ult)
@@ -290,9 +289,10 @@ export interface EnemySpec {
   /** opening positive buff this enemy holds itself at battle start (Pela Frostbite dispel / E2 / A6
    *  fixtures). Each spawned enemy of the group carries its own copy. */
   buff?: { id: string; name: string; mods: Array<{ stat: StatKey; value: number }>; turns?: number }
-  /** "Shared HP" (tutorial): every unit in the group shares one HP pool — damage applied to one is
-   *  mirrored onto the others. */
+  /** "Shared HP" (tutorial): every unit in the group shares one HP pool. */
   sharedHp?: boolean
+  /** archive per-phase Max HP values: one entry per boss HP bar (PhaseList ratios × base HP) */
+  hpPhases?: number[]
 }
 
 export const ENEMY_PRESETS: Record<string, Omit<EnemySpec, 'count'>> = {
@@ -523,29 +523,17 @@ function setupSim(setup: BattleSetup): Simulator {
     for (const e of groups) {
       let groupFirst: Unit | undefined
       for (let i = 0; i < e.count; i++) {
-        const spawned = sim.addEnemy({
+        const spawned = sim.mechanics.spawn({
           name: e.count > 1 ? `${e.name} #${i + 1}` : e.name,
           hp: e.hp, spd: e.spd, level: e.level, toughness: e.toughness,
           weaknesses: e.weaknesses, res: e.res, atk: e.atk, effectRes: e.effectRes, effectHitRate: e.effectHitRate, debuffRes: e.debuffRes,
           rank: e.rank, wave, toughnessBars: e.toughnessBars, sharedHp: e.sharedHp ? e.name : undefined,
-          def: e.def,
+          def: e.def, hpPhases: e.hpPhases,
         })
         groupFirst ??= spawned
         // §57 enemy passive opening state (War Armor arming): the behavior is authored keyed by the
         // base name, and the spawn-time name is that base name for count-1 groups.
-        enemyBehavior(spawned.name)?.passive?.onSpawn?.(sim, spawned)
-        // §57 encounter grouping authored on a boss: "shares HP with all X" — assign the group id
-        // on BOTH sides, so it does not matter whether the boss or the adds spawn first.
-        for (const other of sim.roster) {
-          if (other.side !== 'enemy' || other.dead || other === spawned) continue
-          if (other.sharedHp && other.sharedHp === spawned.sharedHp) continue
-          const g = enemyBehavior(other.name)?.sharedHpGroup
-          if (!g) continue
-          const members = enemyBehavior(other.name)?.sharedHpMembers
-          if (members && !members.test(spawned.name)) continue
-          spawned.sharedHp = g
-          other.sharedHp = g
-        }
+        sim.mechanics.onSpawn(spawned)
         // opening positive buff: each enemy of the group holds its own copy (dispel fixtures)
         if (e.buff) sim.addBuff(spawned, { id: e.buff.id, name: e.buff.name, mods: e.buff.mods, turns: e.buff.turns ?? Infinity, sourceId: spawned.id })
       }

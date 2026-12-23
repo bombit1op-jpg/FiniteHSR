@@ -2,7 +2,6 @@ import type { DoT, DotApplySpec } from './Buff'
 import { dotDisplayName } from './Buff'
 import type { Unit } from '../entities/Unit'
 import type { Simulator } from '../simulator'
-import { enemyControlImmune } from '../enemy/defense'
 import { buffSum } from '../combat/StatResolver'
 
 /** CC debuffs that a 100% Control RES unit must never receive, whichever path applies them. */
@@ -49,7 +48,7 @@ export class DotSystem {
     // §58 control-immune: no DoT lands (no DOT_APPLIED/CONTROL_APPLIED), one NOTE. Same gate that
     // keeps debuff-buffs off an immune enemy — profiles are per-enemy data, so everything else
     // keeps its pre-§58 behavior.
-    if (enemyControlImmune(target)
+    if (this.s.mechanics.controlImmune(target)
       || (CC_DOT_KINDS.has(dot.kind) && buffSum(target.buffs, 'controlRes') >= 0.999)) {
       this.s.log(`${target.name} is immune to ${dot.kind} (control-immune)`)
       return dot

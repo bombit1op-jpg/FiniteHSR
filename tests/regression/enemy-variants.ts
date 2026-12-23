@@ -51,7 +51,7 @@ export default (): Case[] => {
   {
     const bug = make('Stormbringer (Bug)')
     const err = enemyBehavior('Stormbringer (Bug)')!
-    executeEnemyAbility(bug.sim, bug.actor, err.abilities.find(a => a.id === 'storm_willing')!, [])
+    executeEnemyAbility(bug.sim, bug.actor, err.abilities.find(a => a.id === 'storm_bug_willing')!, [])
     const spawns = bug.sim.roster.filter(u => u.side === 'enemy' && u.name.startsWith('Windspawn'))
     cases.push(raw('Stormbringer (Bug) Willing Wind summons 4 Windspawn',
       bug.actor.buffs.some((b: any) => b.id === 'storm_bug') && spawns.length === 4, `spawns=${spawns.length}`))

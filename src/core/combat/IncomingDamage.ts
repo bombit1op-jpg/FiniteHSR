@@ -70,7 +70,7 @@ export function resolveIncoming(sim: Simulator, target: Unit, instance: Incoming
   if (hpRes.hpCountLost > 0) {
     sim.logger.emit({ type: 'STAT_CHANGED', source: instance.source.name, target: target.name, sourceId: instance.source.id, targetId: target.id, payload: { stat: 'hpCount', before: target.hpCount! + hpRes.hpCountLost, after: target.hpCount, lost: hpRes.hpCountLost } })
   }
-  sim.mirrorSharedHp(target, hpRes.hpLoss, instance.source)
+  sim.mechanics.syncSharedHp(target, -hpRes.hpLoss, instance.source)
   if (instance.emitDamage !== false) {
     sim.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG',

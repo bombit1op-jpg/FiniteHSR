@@ -4,6 +4,8 @@ import type { SimApi } from '../kit'
 
 export const ALIEN_DREAM_ID = 'alien_dream'
 export const ALIEN_DREAM_NAME = 'Alien Dream'
+/** Attacker marker: its attacks do not wake a target from Alien Dream (Silent Night). */
+export const ALIEN_DREAM_NO_WAKE = 'alien_dream_no_wake'
 
 export interface AlienDreamSpec {
   healPct: number
@@ -88,6 +90,7 @@ export function expireAlienDream(sim: SimApi, u: Unit, b: Buff, reason: 'turns_e
 export function dispelAlienDreamOnHit(sim: SimApi, attacker: Unit, target: Unit): boolean {
   const b = alienDreamOf(target)
   if (!b || target.dead) return false
+  if (attacker.buffs.some(x => x.id === ALIEN_DREAM_NO_WAKE)) return false
   target.buffs = target.buffs.filter(x => x !== b)
   sim.logger.emit({
     type: 'DISPELLED',

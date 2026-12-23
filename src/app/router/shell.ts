@@ -39,6 +39,17 @@ export const GROUP_LABELS: Record<Route['group'], string> = {
 const DEFAULT_COLLAPSED: Record<string, boolean> = {}
 
 const DEFAULT_ROUTE = ROUTES[0].id
+const ROUTE_KEY = 'FiniteHSR.route'
+function loadSavedRoute(): string | undefined {
+  try {
+    const saved = globalThis.localStorage?.getItem(ROUTE_KEY)
+    if (saved && routeOf(saved)) return saved
+  } catch { /* no storage */ }
+  return undefined
+}
+function saveRoute(id: string): void {
+  try { globalThis.localStorage?.setItem(ROUTE_KEY, id) } catch { /* no storage */ }
+}
 
 /** pages register their refresh hook here — avoids shell → page → shell import cycles */
 const ENTER_HOOKS: Record<string, () => void> = {}
@@ -61,6 +72,7 @@ export function navigate(id: string): void {
 /** activate a route's nav button + panel; render the capability notice when not available */
 function activate(id: string): void {
   const route = routeOf(id) ?? routeOf(DEFAULT_ROUTE)!
+  saveRoute(route.id)
   expandGroup(route.group)
   for (const b of document.querySelectorAll<HTMLButtonElement>('#navRail .nav-btn'))
     b.classList.toggle('active', b.dataset.route === route.id)
@@ -258,6 +270,6 @@ export function initShell(): void {
   renderVersionBar()
   document.querySelectorAll<HTMLElement>('[data-go]').forEach(b => { b.onclick = () => navigate(b.dataset.go as string) })
   window.addEventListener('hashchange', () => activate(currentRoute()))
-  if (!location.hash) location.hash = `#/${DEFAULT_ROUTE}`
+  if (!location.hash) location.hash = `#/${loadSavedRoute() ?? DEFAULT_ROUTE}`
   else activate(currentRoute())
 }

@@ -1,16 +1,13 @@
 /**
  * Rebuilds the MoC portion of the endgame archive from the nanoka dataset.
  *
- * The fandom pages flatten every half into a single enemy list, which loses the wave split
- * and uses base enemy stats (no stage EliteGroup / HardLevelGroup modifiers). This script
- * reads the authoritative stage data from static.nanoka.cc:
- *   maze.json, en/maze/<rotation>.json, monster.json, monstervalue.json,
- *   EliteGroup.json, HardLevelGroup.json
+ * Reads authoritative stage data from static.nanoka.cc:
+ *   maze.json, en/maze/version.json, en/maze/<rotation>.json,
+ *   monster.json, monstervalue.json, EliteGroup.json, HardLevelGroup.json
  * and writes `hsr-data/endgame-moc.json` with both halves, their real waves and the
  * stage-level HP/ATK/DEF/SPD of every monster.
  *
- * Version grouping comes from the existing archive's Memory Turbulence blocks: each effect
- * is matched to a nanoka rotation by name first, then by its start date. PF/AS/AA stay as-is
+ * Version grouping comes from nanoka's en/maze/version.json. PF/AS/AA stay as-is
  * in `hsr-data/endgame.json`; `src/core/endgame.ts` merges this file over the MoC mode.
  *
  * Usage: node scripts/build-endgame-moc.mjs
@@ -36,12 +33,6 @@ const fmtParam = (v) => {
 const fmtText = (text, params = []) =>
   stripTags(text).replace(/#(\d+)\[i\]/g, (_, n) => fmtParam(params[Number(n) - 1]))
 
-const effectStart = (content) => {
-  const m = String(content).match(/Start:\s*([A-Z][a-z]+ \d+, \d{4})/)
-  return m ? Date.parse(m[1]) : NaN
-}
-
-const endgame = JSON.parse(readFileSync('hsr-data/endgame.json', 'utf8'))
 const rawEnemies = JSON.parse(readFileSync('hsr-data/enemies.json', 'utf8'))
 const rawList = Array.isArray(rawEnemies) ? rawEnemies : Object.values(rawEnemies)
 
@@ -78,8 +69,9 @@ async function getJson(path) {
   return res.json()
 }
 
-const [maze, monster, monsterValue, eliteGroups, hardLevels] = await Promise.all([
+const [maze, versionMap, monster, monsterValue, eliteGroups, hardLevels] = await Promise.all([
   getJson('maze.json'),
+  getJson('en/maze/version.json'),
   getJson('monster.json'),
   getJson('monstervalue.json'),
   getJson('EliteGroup.json'),
@@ -133,45 +125,19 @@ const cardOf = (monsterId, level, hardGroup, eliteGroup) => {
   return card
 }
 
-const rotations = Object.entries(maze)
-  .filter(([id, v]) => /^\d+$/.test(id) && id !== '900' && id !== '100' && (v.en || v.live_begin || v.begin))
-  .map(([id, v]) => ({
-    id,
-    name: v.en || '',
-    live: String(v.live_begin || v.begin || ''),
-    begin: String(v.begin || ''),
-  }))
-  .sort((a, b) => a.live.localeCompare(b.live))
-
 const cleanLabel = (label) => String(label).replace(/\s*Note\s*\d+$/i, '').trim()
 
-/** Match every Memory Turbulence effect to one rotation: names first, then dates. */
-const effectRows = endgame.modes.MoC.map(v => {
-  const mt = v.sections.find(s => s.id === 'Memory_Turbulence')
-  const effects = (mt?.blocks ?? [])
-    .filter(b => b.content && b.label !== 'Duration')
-    .map(b => ({ label: cleanLabel(b.label), start: effectStart(b.content), rotation: undefined }))
-  return { version: v.version, effects }
-})
-const used = new Set()
-for (const row of effectRows) {
-  for (const effect of row.effects) {
-    const hit = rotations.find(r => !used.has(r.id) && r.name === effect.label)
-    if (hit) { used.add(hit.id); effect.rotation = hit.id }
-  }
-}
-for (const row of effectRows) {
-  for (const effect of row.effects) {
-    if (effect.rotation) continue
-    const pool = rotations.filter(r => !used.has(r.id))
-    if (!pool.length) continue
-    const ranked = pool
-      .map(r => ({ r, d: Number.isFinite(effect.start) ? Math.abs(Date.parse(r.live) - effect.start) : 0 }))
-      .sort((a, b) => a.d - b.d)
-    used.add(ranked[0].r.id)
-    effect.rotation = ranked[0].r.id
-  }
-}
+const versionKeys = Object.keys(versionMap)
+  .filter(v => v !== 'static')
+  .sort((a, b) => {
+    const pa = a.split('.').map(Number)
+    const pb = b.split('.').map(Number)
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const d = (pa[i] ?? 0) - (pb[i] ?? 0)
+      if (d) return d
+    }
+    return 0
+  })
 
 const cache = new Map()
 const rotationData = async (id) => {
@@ -181,36 +147,39 @@ const rotationData = async (id) => {
 
 const unresolved = new Set()
 const buildStage = (entry, rotationName) => {
-  const halves = [
-    { key: 'event_id_list1', group: entry.maze_group_id1, types: entry.damage_type1, label: 'Node 1' },
-    { key: 'event_id_list2', group: entry.maze_group_id2, types: entry.damage_type2, label: 'Node 2' },
-  ]
   const nodes = []
-  for (const half of halves) {
-    const event = entry[half.key]?.[0]
+  for (let ni = 1; ni <= 6; ni++) {
+    const key = `event_id_list${ni}`
+    const event = entry[key]?.[0]
     if (!event?.monster_list) continue
     const level = Number(event.level) || 80
-    const hardGroup = Number(event.hard_level_group) || 1
+    const hardGroup = Number(event.hard_level_group ?? event.HardLevelGroup) || 1
+    const eg = Number(event.elite_group ?? event.EliteGroup ?? entry[`maze_group_id${ni}`]) || 1
     const waves = event.monster_list
       .map(wave => Object.values(wave)
-        .map(id => cardOf(Number(id), level, hardGroup, half.group))
+        .map(id => cardOf(Number(id), level, hardGroup, eg))
         .filter(Boolean))
       .filter(wave => wave.length > 0)
     for (const wave of waves) for (const card of wave) {
       if (!byTitle.has(card.name) && !byBase.has(card.name)) unresolved.add(card.name)
     }
-    const cards = waves.flat()
-    nodes.push({
-      label: half.label,
-      waves,
-      ...(elem(half.types).length ? { types: elem(half.types) } : {}),
-    })
+    const types = elem(entry[`damage_type${ni}`])
+    const node = { label: `Node ${ni}`, waves, ...(types.length ? { types } : {}) }
+    const inv = event?.invasion
+    if (inv && typeof inv === 'object') {
+      const invLevel = Number(inv.level ?? inv.Level ?? 0)
+      const params = inv.maze_buff_param ?? inv.MazeBuffParam ?? []
+      const voracityHpRatio = Number(params?.[1] ?? 0)
+      if (invLevel > 0) node.invasionLevel = invLevel
+      if (voracityHpRatio > 0) node.voracityHpRatio = voracityHpRatio
+    }
+    nodes.push(node)
   }
   if (!nodes.length) return undefined
   const level = Number(entry.event_id_list1?.[0]?.level) || 80
   const cycles = Number(entry.countdown) || 20
   const challenges = (entry.challenge ?? []).map(c => fmtText(c.name, c.param))
-  const types = elem([...(entry.damage_type1 ?? []), ...(entry.damage_type2 ?? [])])
+  const types = elem([1,2,3,4,5,6].flatMap(ni => entry[`damage_type${ni}`] ?? []))
   return {
     title: `Stage ${Number(String(entry.id).slice(-2))}`,
     rotationName,
@@ -227,26 +196,49 @@ const buildStage = (entry, rotationName) => {
   }
 }
 
+const mapped = new Set(Object.values(versionMap).flat().map(String))
+
+// Include rotations not yet assigned in version.json (e.g. future/live rotations).
+const extraRotations = Object.entries(maze)
+  .filter(([id, v]) => /^\d+$/.test(id) && Number(id) >= 1000 && !mapped.has(id) && (v.en || v.begin || v.live_begin))
+  .map(([id]) => id)
+  .sort((a, b) => Number(a) - Number(b))
+
+const versionPlan = versionKeys.map(v => ({ version: v, rotationIds: (versionMap[v] ?? []).map(String) }))
+if (extraRotations.length) {
+  // Assign to next patch version after the last known numeric one.
+  const last = versionKeys[versionKeys.length - 1] ?? '0.0'
+  const [maj, min] = last.split('.').map(Number)
+  versionPlan.push({ version: `${maj}.${(min ?? 0) + 1}`, rotationIds: extraRotations })
+}
+
 const versions = []
-for (const row of effectRows) {
+for (const { version, rotationIds } of versionPlan) {
+  if (!rotationIds.length) continue
   const sections = []
   const effects = []
   const stagesByNumber = new Map()
-  for (const effect of row.effects) {
-    if (!effect.rotation) continue
-    const rotation = rotations.find(r => r.id === effect.rotation)
-    const meta = maze[effect.rotation] ?? {}
-    const entries = await rotationData(effect.rotation)
+  for (const rotId of rotationIds) {
+    const meta = maze[rotId] ?? {}
+    const entries = await rotationData(rotId).catch(() => undefined)
+    if (!entries) continue
     const first = entries[0]
+    const rawName = first?.name || first?.group_name || meta.en || meta.ja || meta.zh || rotId
+    const label = cleanLabel(String(rawName).replace(/\s*\([IVXLC0-9]+\)\s*$/, '').trim())
     effects.push({
-      label: effect.label,
-      content: fmtText(first?.desc ?? meta.en ?? effect.label, first?.param ?? meta.param ?? []),
+      label,
+      content: fmtText(first?.desc ?? meta.en ?? label, first?.param ?? meta.param ?? []),
+      rotationId: rotId,
+      liveBegin: String(meta.live_begin ?? ''),
+      liveEnd: String(meta.live_end ?? ''),
+      begin: String(meta.begin ?? ''),
+      end: String(meta.end ?? ''),
     })
-    for (const entry of entries) {
-      const stageNo = Number(String(entry.id).slice(-2))
-      if (!Number.isFinite(stageNo) || stageNo <= 0) continue
+    for (let ei = 0; ei < entries.length; ei++) {
+      const entry = entries[ei]
+      const stageNo = ei + 1
       if (!stagesByNumber.has(stageNo)) stagesByNumber.set(stageNo, [])
-      stagesByNumber.get(stageNo).push(buildStage(entry, effect.label))
+      stagesByNumber.get(stageNo).push(buildStage(entry, label))
     }
   }
   sections.push({ id: 'Memory_Turbulence', title: 'Memory Turbulence', blocks: effects })
@@ -266,7 +258,7 @@ for (const row of effectRows) {
     if (!layouts.length) continue
     sections.push({ id: `Stage_${stageNo}`, title: `Stage ${stageNo}`, layouts })
   }
-  versions.push({ version: row.version, sections })
+  versions.push({ version, sections })
 }
 
 writeFileSync(OUT, JSON.stringify({

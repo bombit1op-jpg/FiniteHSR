@@ -10,7 +10,7 @@
   "BUFF_APPLIED|-|Firefly|-|- [1]",
   "BATTLE_START|-|-|-|- [1,1,7]",
   "TECHNIQUE_APPLIED|Firefly|-|-|-",
-  "HIT_START|Firefly|Ice Edge|Δ Order: Meteoric Incineration|basic [1,10,30,5000000,523]",
+  "HIT_START|Firefly|Ice Edge|Δ Order: Meteoric Incineration|basic [1,20,30,5000000,523]",
   "DAMAGE_CALCULATED|Firefly|Ice Edge|-|basic [0,0,0,0,0,0,0,0.05,1,2,470,523]",
   "DAMAGE_DEALT|Firefly|Ice Edge|Δ Order: Meteoric Incineration|basic [2,470,4999530,5000000,523]",
   "TOUGHNESS_DAMAGE|Firefly|Ice Edge|-|- [1,10,20,30]",

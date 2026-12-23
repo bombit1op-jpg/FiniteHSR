@@ -3,16 +3,13 @@ import type { Mod } from '../effects/Buff'
 import type { HitOpts } from '../kit'
 import { dealDamage, dealElationDamage } from './DamageCalculator'
 import { buffSum, eff, isDebuff, runtimeString } from './StatResolver'
-import { consumeEnemyBarrier, enemyToughnessImmune, routeEnemyDamage } from '../enemy/defense'
-import { noteEnemyHitTaken } from '../enemy/state'
-import { fireEnemyCounter } from '../enemy/ability'
-import { enemyBehavior } from '../enemy/behaviors'
 import { dispelAlienDreamOnHit } from '../effects/AlienDream'
 import { dispelTerrorGripOnAttack } from './Control'
 import type { Simulator } from '../simulator'
 import { dmgBucket } from './DamageBucket'
 import { absorbWithShields } from './ShieldResolver'
 import { applyIncomingDamage } from './HpChange'
+import { recordBlackTideDamage } from './BlackTide'
 
 /** Fallback pressed-ability for a hit with no explicit tag and no perform context: map the damage
  *  type back onto the ability that most likely produced it. `fua`/`add` hits are their own ability
@@ -123,7 +120,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     if (!o.noSeq && atkKey !== this.s.atkKey) { this.s.atkKey = atkKey; this.s.attackSeq++; if (this.s.logger.on) this.s.logger.beginAttack() }
     if (!o.noSeq) this.s.atkAct = actKey
     this.s.corrosion.prepareAttack(attacker)
-    if (atkKey !== this.s.toughKey) { this.s.toughKey = atkKey; this.s.attackToughRed = 0 }
+    if (atkKey !== this.s.toughKey) { this.s.toughKey = atkKey; this.s.resetAttackTough() }
     this.s.lastHitTarget = target
     const ability = o.abilityType ?? this.s.pressedAbility(attacker.id) ?? deriveAbility(o.type)
     const frac = o.split
@@ -201,9 +198,12 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     }
     const r = o.type === 'elation' ? dealElationDamage(dctx, () => this.s.rng()) : dealDamage(dctx, () => this.s.rng())
     if (target.side === 'enemy' && attacker !== target) {
-      const mult = enemyBehavior(target.name)?.passive?.damageTakenMult?.(this.s, target, attacker, o.type)
+      const mult = this.s.mechanics.damageTakenMult(target, attacker, o.type)
       if (mult && mult !== 1) r.dmg = Math.max(0, Math.floor(r.dmg * mult))
     }
+    // Ledger for enemy skills that convert a percentage of DMG dealt into a delayed DoT
+    // (Black Tide Fever). Uses the resolved hit value before shields, matching skill text.
+    if (attacker.side === 'enemy' && target.side === 'ally') recordBlackTideDamage(attacker, target, r.dmg)
     if (hm.tgt.length) this.s.removeBuff(target, '_gearhm')
     if (hm.att.length) this.s.removeBuff(attacker, '_gearhm')
     if (r.crit) {
@@ -221,7 +221,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     // actually takes — invulnerable→0, shield/partial absorb the rest). Character targets instead run
     // the shared shield hull, so a data-driven enemy ability/counter hitting an ally is absorbed by
     // March 7th-style shields exactly like a basic attack (TurnManager.enemyHit).
-    const applied = target.side === 'enemy' ? routeEnemyDamage(this.s, target, r.dmg) : absorbWithShields(this.s, target, r.dmg)
+    const applied = target.side === 'enemy' ? this.s.mechanics.routeDamage(target, r.dmg) : absorbWithShields(this.s, target, r.dmg)
     const hpBefore = target.hp
     // HP Count is removed by the attack itself (shields/healing do not prevent it), so any
     // positive resolved damage consumes one count even when the whole hit was shielded.
@@ -235,7 +235,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       this.s.logger.emit({ type: 'STAT_CHANGED', source: target.name, target: target.name, sourceId: target.id, targetId: target.id, payload: { stat: 'hpOverload', before: target.overload! - hpRes.overloadGain, after: target.overload, gained: hpRes.overloadGain } })
       this.s.log(`${target.name}: ${hpRes.overloadGain} converted to HP Overload (${target.overload})`)
     }
-    this.s.mirrorSharedHp(target, hpRes.hpLoss, attacker)
+    this.s.mechanics.syncSharedHp(target, -hpRes.hpLoss, attacker)
     if (this.attackDmg.length) this.attackDmg[this.attackDmg.length - 1] += hpRes.hpLoss
     // Enemy abilities resolve through DamagePipeline.hit, not TurnManager.enemyHit. Surface the
     // same hit/HP-loss hooks so Counter kits (Clara/Yunli) and HP-loss passives react to them.
@@ -268,13 +268,14 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       const critTag = r.crit ? ' (CRIT)' : ''
       this.s.log(`${attacker.name} → ${target.name}: ${applied}${critTag} [${o.label ?? o.type}]${this.actTag(attacker, o.type)}`)
     }
-    const toughImmune = target.side === 'enemy' && enemyToughnessImmune(target)
-    if (first && target.maxToughness > 0 && o.toughDmg && !toughImmune) {
+    const toughImmune = target.side === 'enemy' && this.s.mechanics.toughnessImmune(target)
+    if (first && target.maxToughness > 0 && o.toughDmg) {
       const wbe = buffSum(attacker.buffs, 'wbe')
       // buff-driven weakless-ignore toughness (Fugue Foxian Prayer 122502 #6) adds to a kit's own
       // pierceRatio; pass undefined when the sum is zero so non-weak hits keep dealing 0 toughness
       const pierce = (o.pierceRatio ?? 0) + buffSum(attacker.buffs, 'toughPierce') || undefined
-      this.s.breaks.applyToughness(attacker, target, elem, o.toughDmg, (o.wbeBonus ?? 0) + wbe, pierce)
+      if (toughImmune) this.s.breaks.noteImmuneToughness(attacker, target, elem, o.toughDmg, (o.wbeBonus ?? 0) + wbe, pierce)
+      else this.s.breaks.applyToughness(attacker, target, elem, o.toughDmg, (o.wbeBonus ?? 0) + wbe, pierce)
     }
     L.emit({ type: 'HIT_END', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, attackType: o.type ?? 'skill', element: elem, payload: { amount: r.dmg, hpAfter: target.hp, dead: target.hp <= 0 } })
     o.onAfterHit?.(target, hitIndex)
@@ -284,7 +285,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
   /** once-per-attack effects run once after the (possibly multi-digit) hit resolves. */
   private hitPost(ctx: AttackContext, dmg: number, crit: boolean, appliedDmg?: number, preHitHp?: number): void {
     const { attacker, target, o, multi } = ctx
-    if (target.side === 'enemy') consumeEnemyBarrier(this.s, target)
+    if (target.side === 'enemy') this.s.mechanics.consumeBarrier(target)
     const ent = target.dots.find(d => d.kind === 'Entanglement')
     if (ent && !target.dead) {
       this.s.applyOrRefreshDot(target, {
@@ -322,13 +323,13 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     // makes it act immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect").
     // Blast/AoE/Random shapes are excluded (they are not "an attack by a single character").
     if (attackLike && ctx.scope === 'single' && target.side === 'enemy' && attacker.side === 'ally' && attacker.kind === 'char' && !target.dead)
-      fireEnemyCounter(this.s, target, attacker)
+      this.s.mechanics.fireCounter(target, attacker)
     // §57 enemy passive: a "reacts when attacked" status (War Armor). Once per attack-target, in the
     // same window as the Counter. Skipped when the attack is a unit hitting itself (no self-reaction).
     if (attackLike && target.side === 'enemy' && !target.dead && attacker !== target) {
       // §56c generalized hit counter for reversible state machines (Classroom channel tally).
-      noteEnemyHitTaken(target)
-      enemyBehavior(target.name)?.passive?.onHitTaken?.(this.s, target, attacker, ctx.ability)
+      this.s.mechanics.noteHitTaken(target)
+      this.s.mechanics.onHitTaken(target, attacker, ctx.ability)
     }
   }
 
@@ -382,8 +383,9 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       for (const [j, e] of after.entries()) {
         if (Math.abs(j - idx) !== 1) continue
         const subRaw = Math.floor(dmg * adjacentRatio)
-        const sub = e.side === 'enemy' ? routeEnemyDamage(this.s, e, subRaw) : subRaw
+        const sub = e.side === 'enemy' ? this.s.mechanics.routeDamage(e, subRaw) : subRaw
         e.hp -= sub
+        this.s.mechanics.syncSharedHp(e, -sub, attacker)
         total += sub
         this.s.account(attacker, (o.label ?? o.type) + ' (adj)', sub, dmgBucket(attacker, o.type), o.elem ?? attacker.elem)
         this.s.log(`${attacker.name} → ${e.name}: ${sub} [adjacent]`)

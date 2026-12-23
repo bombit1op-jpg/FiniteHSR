@@ -1712,7 +1712,7 @@ function extendOwnBuffs(u: Unit, label: string, sim: SimApi): void {
 function zoneBuff(sim: SimApi, u: Unit, on: boolean, e1 = false): void {
   for (const e of sim.livingEnemiesOf(u)) {
     if (on && e1) {
-      const b: Buff = { id: 'sw_zone', name: 'Godmode Player (Zone)', mods: [{ stat: 'vulnAll', value: 0.2 }], debuff: true }
+      const b: Buff = { id: 'sw_zone', name: 'Godmode Player (Zone)', mods: [{ stat: 'vulnAll', value: 0.2 }], debuff: true, field: true }
       sim.addBuff(e, b)
     } else {
       sim.removeBuff(e, 'sw_zone')

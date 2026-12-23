@@ -408,5 +408,116 @@ export default (): Case[] => {
       Math.abs(cdMul - wantCd) < 1e-6, `got=${cdMul} want=${wantCd}`))
   }
 
+  // ---- Ultimate Ode priority: Anaxa in the party gets Ode to Reason before damage/long Odes ----
+  {
+    const sim = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 120 } },
+        { kitId: 'anaxa', stats: { hp: 3000, atk: 1200, def: 800, spd: 110 } },
+        { kitId: 'cerydra', stats: { hp: 8000, atk: 1800, def: 800, spd: 140 } },
+        { kitId: 'tribbie', stats: { hp: 7000, atk: 1600, def: 800, spd: 100 } },
+      ],
+      enemy: { name: 'Ode Priority Foe', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Wind'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const cy = sim.roster.find(u => u.kitId === 'cyrene')!
+    const ax = sim.roster.find(u => u.kitId === 'anaxa')!
+    const cr = sim.roster.find(u => u.kitId === 'cerydra')!
+    const tr = sim.roster.find(u => u.kitId === 'tribbie')!
+    sim.currentActor = cy
+    sim.rt(cy).cyRec = 24
+    sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
+    const axOde = ax.buffs.find(b => b.id === 'cy_ode')
+    cases.push(t.ok('With Anaxa in party, Cyrene Ult Ode prioritizes Ode to Reason on Anaxa',
+      axOde?.name === 'Ode to Reason' && !cr.buffs.some(b => b.id === 'cy_ode') && !tr.buffs.some(b => b.id === 'cy_ode'),
+      `anaxa=${axOde?.name ?? 'none'} cerydra=${cr.buffs.find(b => b.id === 'cy_ode')?.name ?? 'none'} tribbie=${tr.buffs.find(b => b.id === 'cy_ode')?.name ?? 'none'}`))
+    cases.push(t.ok('Ode to Reason priority also grants Anaxa immediate action and True Knowledge gate',
+      sim.rt(ax).axaTrueKnowledge === true && !!ax.buffs.find(b => b.id === 'axa_ode_reason') && ax.av === 0,
+      `av=${ax.av} tk=${String(sim.rt(ax).axaTrueKnowledge)}`))
+  }
+
+  // ---- Reunion at First Sight: pending Anaxa Ode wins over Minuet/Ode to Ego damage ----
+  {
+    const sim = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 120 } },
+        { kitId: 'anaxa', stats: { hp: 3000, atk: 1200, def: 800, spd: 110 } },
+        { kitId: 'cerydra', stats: { hp: 8000, atk: 1800, def: 800, spd: 140 } },
+      ],
+      enemy: { name: 'Ode Reunion Foe', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Wind'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const cy = sim.roster.find(u => u.kitId === 'cyrene')!
+    const ax = sim.roster.find(u => u.kitId === 'anaxa')!
+    sim.currentActor = cy
+    sim.rt(cy).cyRec = 24
+    sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
+    // Simulate Anaxa still waiting for his Ode when the Ripples-state Ultimate is cast.
+    ax.buffs = ax.buffs.filter(b => b.id !== 'cy_ode' && b.id !== 'axa_ode_reason')
+    ;(sim.rt(cy).cyOdeSet as Set<string>).delete(ax.id)
+    sim.rt(ax).axaTrueKnowledge = false
+    ax.av = 50
+    sim.rt(cy).cyRec = 12
+    sim.rt(cy).cyStory = 0
+    sim.rt(cy).cyDemiMinuet = true // even a stale Story/Minuet flag must not skip Anaxa's buff
+    const mark = sim.logger.events.length
+    sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
+    const evs = sim.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>
+    const odeBuff = ax.buffs.find(b => b.id === 'cy_ode')
+    cases.push(t.ok('Reunion Ult prioritizes Ode to Reason on pending Anaxa over Minuet damage',
+      odeBuff?.name === 'Ode to Reason' && ax.av === 0 && sim.rt(ax).axaTrueKnowledge === true,
+      `ode=${odeBuff?.name ?? 'none'} av=${ax.av} tk=${String(sim.rt(ax).axaTrueKnowledge)}`))
+    cases.push(t.ok('Reunion Ult spent on Anaxa Ode deals no Minuet/Ode to Ego damage in that turn',
+      !evs.some(e => e.type === 'HIT_START' && (e.payload?.label === 'Minuet of Blooms and Plumes' || e.payload?.label === 'Ode to Ego')),
+      JSON.stringify(evs.filter(e => e.type === 'HIT_START').map(e => e.payload?.label))))
+  }
+
+  // ---- Ode to Reason is one-time: after Anaxa's Ode expires, repeated Ultimates reapply it ----
+  {
+    const sim = prepareBattle({
+      team: [
+        { kitId: 'cyrene', stats: { hp: 8000, atk: 1200, def: 800, spd: 120 }, energyStartFrac: 1 },
+        { kitId: 'anaxa', stats: { hp: 3000, atk: 1200, def: 800, spd: 110 } },
+        { kitId: 'cerydra', stats: { hp: 8000, atk: 1800, def: 800, spd: 140 } },
+      ],
+      enemy: { name: 'Ode Repeat Foe', count: 1, hp: 90_000_000, spd: 90, level: 80, toughness: 300, weaknesses: ['Ice', 'Wind'], atk: 10 },
+      cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const cy = sim.roster.find(u => u.kitId === 'cyrene')!
+    const ax = sim.roster.find(u => u.kitId === 'anaxa')!
+    const cr = sim.roster.find(u => u.kitId === 'cerydra')!
+    sim.currentActor = cy
+    sim.rt(cy).cyRec = 24
+    sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
+    // Anaxa's Ode to Reason has been used and its one-turn buff expired after his turn.
+    ;(sim.rt(cy).cyOdeSet as Set<string>).add(cr.id) // all other allies already carry their Ode
+    const axReason = ax.buffs.find(b => b.id === 'axa_ode_reason')!
+    if (axReason) axReason.turns = 1
+    sim.expireBuffs(ax)
+    if (sim.hasBuff(ax, 'axa_ode_reason')) sim.removeBuff(ax, 'axa_ode_reason')
+    sim.rt(ax).axaTrueKnowledge = false
+    sim.rt(ax).axaTKActive = false
+    ax.av = 50
+    sim.spendSp(Math.max(0, sim.sp() - 2))
+    sim.rt(cy).cyRec = 12
+    sim.rt(cy).cyStory = 0
+    sim.rt(cy).cyDemiMinuet = true
+    const beforeSp = sim.sp()
+    const mark = sim.logger.events.length
+    sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
+    const evs = sim.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>
+    const reapplied = ax.buffs.find(b => b.id === 'axa_ode_reason')
+    cases.push(t.ok('Repeated Cyrene Ult reapplies Ode to Reason to Anaxa after his buff expires',
+      !!reapplied && ax.av === 0 && sim.rt(ax).axaTrueKnowledge === true && sim.sp() === beforeSp + 1,
+      `has=${!!reapplied} av=${ax.av} sp=${beforeSp}->${sim.sp()} tk=${String(sim.rt(ax).axaTrueKnowledge)}`))
+    cases.push(t.ok('Repeated Ult targets Anaxa with Ode to Reason, not Minuet damage',
+      evs.some(e => e.type === 'ACTION_START' && String(e.payload?.abilityName) === 'This Ode: Ode to Reason') &&
+      !evs.some(e => e.type === 'HIT_START' && (e.payload?.label === 'Minuet of Blooms and Plumes' || e.payload?.label === 'Ode to Ego')),
+      JSON.stringify(evs.filter(e => e.type === 'HIT_START' || e.type === 'ACTION_START').map(e => e.payload?.label ?? e.payload?.abilityName))))
+  }
+
   return cases
 }

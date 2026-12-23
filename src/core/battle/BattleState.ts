@@ -62,6 +62,10 @@ export class BattleState {
   toughRed = 0
   /** toughness damage of the current attack incl. already-Broken targets (Dahlia Super Break conversion) */
   attackToughRed = 0
+  /** per-target toughness damage accumulated during the current attack (incl. already-Broken targets) */
+  attackToughByTarget: Record<string, number> = {}
+  /** whether each attacked target was already Broken at the start of the current attack */
+  attackBrokenBefore: Record<string, boolean> = {}
   /** toughness key of the current attack; DamagePipeline resets attackToughRed on a new attack */
   toughKey = ''
   /** ally targeted by the current action ('team' = every-ally cast); reset per ultimate */

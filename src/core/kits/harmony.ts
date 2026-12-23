@@ -892,7 +892,7 @@ function applyZoneVuln(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const v = mult('tribbie', 'ult_a2', lv.ult)
   for (const e of sim.livingEnemiesOf(u)) {
     sim.removeBuff(e, 'tri_zone_vuln')
-    sim.addBuff(e, { id: 'tri_zone_vuln', name: 'Guess Who Lives Here DMG Taken+', mods: [{ stat: 'vulnAll', value: v }], turns: Infinity } as never)
+    sim.addBuff(e, { id: 'tri_zone_vuln', name: 'Guess Who Lives Here DMG Taken+', mods: [{ stat: 'vulnAll', value: v }], turns: Infinity, field: true } as never)
   }
   sim.log(`${u.name} Zone: enemies take +${(v * 100).toFixed(0)}% DMG`)
 }
@@ -1691,7 +1691,8 @@ export const cerydraKit: KitDef = {
     if (carrier) refreshOdeLawBuff(sim, u, carrier, rt)
   },
   onBeforeAction(sim, actor, action, ctx) {
-    if (action.kind !== 'skill') return false
+    if (action.kind !== 'skill' && action.kind !== 'assist') return false
+    const isAssist = action.kind === 'assist'
     const a = sim.rt(actor) as { extraRelease?: boolean; coupCopyAction?: boolean; coupOriginal?: boolean }
     if (a.extraRelease || a.coupCopyAction || a.coupOriginal) return false // never re-hijack the copy/original
     const u = unitOfKit(sim, 'cerydra')
@@ -1703,29 +1704,32 @@ export const cerydraKit: KitDef = {
     if (!sim.livingEnemiesOf(u).length) return false
     // Raw 141202: Coup triggers on a Skill used "on enemy targets". Reject ally/self support
     // Skills even when auto-targeting omitted an explicit targetId.
-    if (actor.kitId && (isAllyAction(actor.kitId, action) || isHealer(actor.kitId))) return false
+    if (!isAssist && actor.kitId && (isAllyAction(actor.kitId, action) || isHealer(actor.kitId))) return false
     // Raw 141202: Coup triggers on a Skill used "on enemy targets". Khaslana's
     // Calamity: Soulscorch Edict only opens the forced enemy-action/Counter state (it deals
     // no enemy-target attack), so it must not be copied; only Stardeath Verdict qualifies
     // (Phainon's Let There Be Light triggers as a normal char Skill).
-    if (actor.kind === 'transformed' && action.abilityName !== 'Foundation: Stardeath Verdict') return false
+    if (!isAssist && actor.kind === 'transformed' && action.abilityName !== 'Foundation: Stardeath Verdict') return false
     // Raw: Coup triggers on "using their Skill on enemy targets". A manual ally target is enough
     // to reject; auto skills without targetId are covered by profile ally-target checks above.
-    if (action.targetId) {
+    if (!isAssist && action.targetId) {
       const t = sim.find(action.targetId)
       if (t && t.side !== 'enemy') return false
     }
     const ext = sim as SimApi & {
-      performCoupOriginal?: (u: Unit, action: { kind: 'skill'; targetId?: string }) => void
-      performActionCopy?: (u: Unit, action: { kind: 'skill'; targetId?: string }, label: string) => void
+      performCoupOriginal?: (u: Unit, action: { kind: 'skill' | 'assist'; targetId?: string; abilityName?: string; abilityId?: string }) => void
+      performActionCopy?: (u: Unit, action: { kind: 'skill' | 'assist'; targetId?: string; abilityName?: string; abilityId?: string }, label: string) => void
     }
     if (!ext.performActionCopy || !ext.performCoupOriginal) return false
     rt.coupLock = true
     try {
       // Original resolves first with no SP/resource cost; the Coup copy follows and pays.
-      ext.performCoupOriginal(actor, action)
+      const coupAction = action.kind === 'assist'
+        ? { ...action, abilityName: action.abilityName ?? 'Trailblaze, By Your Side' }
+        : action
+      ext.performCoupOriginal(actor, coupAction)
       sim.log(`${u.name}: Coup de Main — original free, then the paid copy`)
-      ext.performActionCopy(actor, action, 'Coup de Main')
+      ext.performActionCopy(actor, coupAction, 'Coup de Main')
       revertPeerage(sim, u, ctx)
     } finally {
       rt.coupLock = false
@@ -1968,20 +1972,49 @@ function rmUnit(sim: SimApi): Unit | undefined {
 
 /** Skill "String Sings Slow Swirls" Overtone: all allies DMG + WBE for #3 turns.
  *  Also fired for free by the Technique Silken Serenade at battle start. */
+function markRebloom(ctx: KitRuntime, enemy: Unit): void {
+  const locked = (ctx.rebloomLocked as string[]) ?? []
+  if (locked.includes(enemy.id)) return
+  const set = (ctx.rebloom as string[]) ?? []
+  if (!set.includes(enemy.id)) ctx.rebloom = [...set, enemy.id]
+}
+
+function ruanmeiOvertoneDmg(u: Unit, lv: AbilityLevels): number {
+  // A4 Candle Lights on Still Waters: per 10% BE over 120% → +6% skill DMG (cap 36%), read live.
+  const be = eff(u).be
+  const a4Bonus = be > 1.2 ? Math.min(Math.floor((be - 1.2) / 0.1) * 0.06, 0.36) : 0
+  return mult(ID, 'skill', lv.skill) + a4Bonus
+}
+
+/** Refresh Overtone's all-ally DMG value when Ruan Mei's Break Effect changes (A4 is dynamic). */
+function refreshRuanmeiOvertone(sim: SimApi, u: Unit, ctx: KitRuntime): void {
+  if (ctx.rmRefreshing) return
+  const lv = levelsOf(ctx)
+  ctx.rmRefreshing = true
+  try {
+    for (const a of sim.allies('ally')) {
+      if (a.kind !== 'char' || a.dead) continue
+      const ex = a.buffs.find(b => b.id === 'rm_overtone_dmg')
+      if (!ex) continue
+      sim.addBuff(a, {
+        id: 'rm_overtone_dmg', name: 'String Sings Slow Swirls',
+        mods: [{ stat: 'dmgAll', value: ruanmeiOvertoneDmg(u, lv) }],
+        turns: ex.turns, tickOnSource: a.id !== u.id, sourceId: u.id,
+      })
+    }
+  } finally { ctx.rmRefreshing = false }
+}
+
 function applyOvertone(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const lv = levelsOf(ctx)
   const turns = mult(ID, 'skill_a3', lv.skill)
   ctx.overtoneTurns = turns
   const wbe = mult(ID, 'skill_a2', lv.skill)
-  const skillDmg = mult(ID, 'skill', lv.skill)
-  // A4 Candle Lights on Still Waters: per 10% BE over 120% → +6% skill DMG (cap 36%)
-  const be = eff(u).be
-  const a4Bonus = be > 1.2 ? Math.min(Math.floor((be - 1.2) / 0.1) * 0.06, 0.36) : 0
+  const dmg = ruanmeiOvertoneDmg(u, lv)
   for (const a of sim.allies('ally')) {
     if (a.kind !== 'char' || a.dead) continue
-    sim.addBuff(a, { id: 'rm_overtone_dmg', name: 'String Sings Slow Swirls', mods: [{ stat: 'dmgAll', value: skillDmg + a4Bonus }], turns })
-    sim.removeBuff(a, 'rm_overtone_wbe')
-    sim.addBuff(a, { id: 'rm_overtone_wbe', name: 'String Sings Slow Swirls', mods: [{ stat: 'wbe', value: wbe }], turns })
+    sim.addBuff(a, { id: 'rm_overtone_dmg', name: 'String Sings Slow Swirls', mods: [{ stat: 'dmgAll', value: dmg }], turns, tickOnSource: a.id !== u.id, sourceId: u.id })
+    sim.addBuff(a, { id: 'rm_overtone_wbe', name: 'String Sings Slow Swirls', mods: [{ stat: 'wbe', value: wbe }], turns, tickOnSource: a.id !== u.id, sourceId: u.id })
   }
 }
 
@@ -1991,12 +2024,12 @@ function applyZoneBuffs(sim: SimApi, u: Unit, ctx: KitRuntime): void {
   const resPen = mult(ID, 'ult', lv.ult)
   for (const a of sim.allies('ally')) {
     if (a.kind !== 'char' || a.dead) continue
-    sim.addBuff(a, { id: 'rm_field', name: 'Petals to Stream, Repose in Dream', mods: [{ stat: 'resPenAll', value: resPen }], turns: ctx.zoneTurns as number, provenance: { sourceKind: 'ability', abilityId: '130303', abilityName: 'Petals to Stream, Repose in Dream', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+    sim.addBuff(a, { id: 'rm_field', name: 'Petals to Stream, Repose in Dream', mods: [{ stat: 'resPenAll', value: resPen }], turns: ctx.zoneTurns as number, tickOnSource: a.id !== u.id, sourceId: u.id, provenance: { sourceKind: 'ability', abilityId: '130303', abilityName: 'Petals to Stream, Repose in Dream', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
   }
   if (eid >= 1)
     for (const a of sim.allies('ally')) {
       if (a.kind !== 'char' || a.dead) continue
-      sim.addBuff(a, { id: 'rm_e1', name: 'Neuronic Embroidery DEF ignore', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: ctx.zoneTurns as number, provenance: { sourceKind: 'passive', abilityId: 'rm_e1', abilityName: 'Neuronic Embroidery', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+      sim.addBuff(a, { id: 'rm_e1', name: 'Neuronic Embroidery DEF ignore', mods: [{ stat: 'defIgnore', value: 0.2 }], turns: ctx.zoneTurns as number, tickOnSource: a.id !== u.id, sourceId: u.id, provenance: { sourceKind: 'passive', abilityId: 'rm_e1', abilityName: 'Neuronic Embroidery', abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
     }
 }
 
@@ -2024,6 +2057,7 @@ export const ruanmeiKit: KitDef = {
     ctx.zoneTurns = 0
     ctx.fieldActive = false
     ctx.rebloom = []
+    ctx.rebloomLocked = []
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     // Talent Somatotypical Helix: SPD +10% for all teammates (excluding self)
@@ -2036,10 +2070,6 @@ export const ruanmeiKit: KitDef = {
       // E2 Reedside Promenade: while RM on field, allies +40% ATK vs Weakness-Broken enemies
       if (eid >= 2) sim.addBuff(a, { id: 'rm_e2', name: 'Reedside Promenade', mods: [{ stat: 'atkPctVsBroken', value: 0.4 }] })
     }
-  },
-
-  onWaveStart(sim, u, ctx) {
-    if (sim.wave > 1 && ctx.fieldActive) applyZoneBuffs(sim, u, ctx)
   },
 
   decide(sim, u, ctx) {
@@ -2092,8 +2122,8 @@ export const ruanmeiKit: KitDef = {
     }
   },
 
-  onBreak(sim, _breaker, victim, ctx) {
-    if (victim.side !== 'enemy') return
+  onBreak(sim, breaker, victim, ctx) {
+    if (breaker.side !== 'ally' || victim.side !== 'enemy') return
     const lv = levelsOf(ctx)
     const eid = (ctx.eidolon as number) ?? 0
     const rm = rmUnit(sim)
@@ -2102,21 +2132,40 @@ export const ruanmeiKit: KitDef = {
     sim.addBuff(rm, { id: 'rm_e4', name: 'Chatoyant Éclat', mods: [{ stat: 'be', value: 1.00 }], turns: 3 })
     // Talent: when an ally Breaks an enemy, RM deals Break DMG = #2% of her Ice Break DMG
     const baseBreakDmg = computeBreakDamage({ attacker: rm, target: victim, elem: 'Ice', kind: 'break' })
-    const e6Mult = eid >= 6 ? 3 : 1 // E6: Talent Break DMG multiplier +200%
-    const dmg = Math.floor(baseBreakDmg * mult(ID, 'talent_a2', lv.talent) * e6Mult)
+    const talentMult = mult(ID, 'talent_a2', lv.talent) + (eid >= 6 ? 2 : 0) // E6: +200 percentage points
+    const dmg = Math.floor(baseBreakDmg * talentMult)
     sim.applyTargetBreak(rm, victim, dmg, 'Somatotypical Helix (Break)')
     // Thanatoplum Rebloom: while inside the Zone, mark the Broken enemy to trigger on recovery
-    if (ctx.fieldActive) {
-      const set = (ctx.rebloom as string[]) ?? []
-      if (!set.includes(victim.id)) ctx.rebloom = [...set, victim.id]
-    }
+    if (ctx.fieldActive) markRebloom(ctx, victim)
+  },
+
+  /** A4 reads Ruan Mei's current Break Effect; refresh Overtone when a buff on her changes BE. */
+  onBuffApplied(sim, holder, b, ctx) {
+    if (holder.kitId !== ID || b.id === 'rm_overtone_dmg') return
+    if (!b.mods.some(m => m.stat === 'be')) return
+    const rm = rmUnit(sim)
+    if (rm) refreshRuanmeiOvertone(sim, rm, ctx)
+  },
+
+  /** Thanatoplum Rebloom: attacks inside the Zone mark any enemy they hit (already Broken or not;
+   *  it cannot be re-applied until the mark triggers on Weakness-Break recovery). */
+  onAfterAttack(sim, attacker, target, dmgType, ctx) {
+    if (!ctx.fieldActive || attacker.side !== 'ally' || target.side !== 'enemy' || target.dead) return
+    if (dmgType === 'add' || dmgType === 'dot' || dmgType === 'break' || dmgType === 'elation') return
+    markRebloom(ctx, target)
   },
 
   onEnemyBreakRecover(sim, u, e, ctx) {
     // Thanatoplum Rebloom: trigger before the enemy restores Toughness; true keeps it Broken.
     const set = (ctx.rebloom as string[]) ?? []
-    if (!set.includes(e.id)) return false
+    if (!set.includes(e.id)) {
+      const locked = (ctx.rebloomLocked as string[]) ?? []
+      if (locked.includes(e.id)) ctx.rebloomLocked = locked.filter(x => x !== e.id)
+      return false
+    }
     ctx.rebloom = set.filter(x => x !== e.id)
+    const locked = (ctx.rebloomLocked as string[]) ?? []
+    if (!locked.includes(e.id)) ctx.rebloomLocked = [...locked, e.id]
     const lv = levelsOf(ctx)
     // delay by #3% of RM's Break Effect + #4%; Break DMG = #5% of her Ice Break DMG
     sim.delay(e, mult(ID, 'ult_a3', lv.ult) * eff(u).be + mult(ID, 'ult_a4', lv.ult))
@@ -2126,11 +2175,21 @@ export const ruanmeiKit: KitDef = {
     return true
   },
 
+  /** Phase transition clears Thanatoplum Rebloom (attack-applied mark) on the transitioning enemy. */
+  onEnemyPhaseChange(_sim, enemy, ctx) {
+    const set = (ctx.rebloom as string[]) ?? []
+    if (set.includes(enemy.id)) ctx.rebloom = set.filter(x => x !== enemy.id)
+    const locked = (ctx.rebloomLocked as string[]) ?? []
+    if (locked.includes(enemy.id)) ctx.rebloomLocked = locked.filter(x => x !== enemy.id)
+  },
+
   onUnitDeath(sim, u, ctx) {
     // "while Ruan Mei is on the field" auras and the Zone end with her.
     ctx.fieldActive = false
+    ctx.rebloom = []
+    ctx.rebloomLocked = []
     for (const a of sim.allies('ally')) {
-      for (const id of ['rm_field', 'rm_e1', 'rm_talent_spd', 'rm_e2', 'rm_a2_be']) sim.removeBuff(a, id)
+      for (const id of ['rm_field', 'rm_e1', 'rm_overtone_dmg', 'rm_overtone_wbe', 'rm_talent_spd', 'rm_e2', 'rm_a2_be']) sim.removeBuff(a, id)
     }
     sim.log(`${u.name} leaves the field: Zone and auras removed`)
   },

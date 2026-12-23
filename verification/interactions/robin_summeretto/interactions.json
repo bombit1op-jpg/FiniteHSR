@@ -85,7 +85,7 @@
           "label": "True DMG"
         },
         "field": "amount",
-        "value": 13721.064,
+        "value": 20435.402,
         "tol": 0.5,
         "pick": "first"
       }
