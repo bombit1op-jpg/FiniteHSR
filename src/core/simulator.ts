@@ -1512,6 +1512,7 @@ immediateTurn(t: Unit): void {
     def?: number,
     sharedHp?: string | boolean,
     hpPhases?: number[],
+    stage?: number,
   }): Unit {
     const u: Unit = {
       id: `e${++this.uid}`, name: o.name, side: 'enemy', kind: 'enemy', elem: 'Physical',
@@ -1525,6 +1526,7 @@ immediateTurn(t: Unit): void {
       hpPhaseIndex: o.hpPhases && o.hpPhases.length > 1 ? 0 : undefined,
       // waves after the first spawn dormant (dead) and awaken on wave transition
       wave: o.wave ?? 1, dead: (o.wave ?? 1) > 1,
+      stage: o.stage,
     }
     ;(u as EnemyExt).atkPower = o.atk ?? 800
     ;(u as EnemyExt).rankExplicit = o.rank !== undefined

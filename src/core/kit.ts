@@ -563,6 +563,8 @@ export function decideByPattern(sim: SimApi, u: Unit, ctx: KitRuntime, allowUlt 
 }
 
 export interface HitOpts {  type: DmgType
+  /** Energy gained by hit ally character (enemy skill raw energy). Default 10. */
+  energyGain?: number
   /** follow-up rider that still resolves against targets killed earlier in the same action (overkill) */
   overkill?: boolean
   /** extra damage tags on a dual-typed hit (e.g. a Skill whose DMG also counts as a Follow-Up

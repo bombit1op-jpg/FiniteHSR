@@ -3,6 +3,7 @@ import { ENEMY_EFFECT_HANDLERS, type EnemyEffectContext } from './effects'
 import type { Mod } from '../effects/Buff'
 import type { SimApi } from '../kit'
 import { resetBlackTideDamage } from '../combat/BlackTide'
+import { enemySkillEnergy } from './parse'
 export { ENEMY_LOCK } from './abilityShared'
 
 /** §53 — an enemy ability is a declared list of effects, not a bespoke action method.
@@ -28,7 +29,7 @@ export type EnemyEffect =
   /** N individually-resolved hits, each on a RANDOM living target (canon [Bounce], e.g. Sky-Piercing
    *  Lance). Ignores the resolved `targets` and re-reads the live pool per hit; the character-side
    *  random multi-hit already carries this shape (no adjacent splash passed). */
-  | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem; dot?: { kind: 'Burn' | 'Bleed' | 'Shock' | 'WindShear'; mult?: number; fromMaxHp?: number; turns?: number; stacks?: number; stackAdd?: number; stackCap?: number; chance?: number } }
+  | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem; dot?: { kind: 'Burn' | 'Bleed' | 'Shock' | 'WindShear'; mult?: number; fromMaxHp?: number; turns?: number; stacks?: number; stackAdd?: number; stackCap?: number; chance?: number }; priorityEachTarget?: boolean; repeatBonusMult?: number; hitsWhenNoBuff?: { id: string; hits: number } }
   | { op: 'atrophy'; mult?: number; fromMaxHp?: number; hits?: number; to?: 'targets' | 'random' | 'all'; elem?: Elem; hpAbove?: number; fallbackMult?: number; fallbackShareAll?: boolean; ifBuff?: string; label?: string; nonFatal?: boolean }
   | { op: 'corrosion'; hpRatio: number; to?: 'targets' | 'all'; chance?: number }
   /** Action Delay on the resolved targets */
@@ -146,6 +147,8 @@ export interface EnemyAbilityDefinition {
   name: string
   targetRule?: EnemyTargetRule
   effects: EnemyEffect[]
+  /** Energy gained by a character hit by this skill (raw fandom). */
+  energy?: number
   /** SimpleAI picks the highest ready priority (ties → declaration order). */
   aiPriority?: number
   /** turns after use before the ability is ready again */
@@ -175,6 +178,11 @@ export function spawnEnemyCountdown(
  *  AoE ignores `targets` and re-reads the live ally list, so it never hits a stale snapshot. */
 export function executeEnemyAbility(sim: SimApi, actor: Unit, ability: EnemyAbilityDefinition, targets: Unit[]): void {
   resetBlackTideDamage(actor)
+  if (ability.energy === undefined) {
+    const base = actor.name.replace(/ #\d+$/, '')
+    const en = enemySkillEnergy(base, ability.name)
+    if (typeof en === 'number') ability.energy = en
+  }
   const hpBefore = new Map<string, number>()
   const snapshotHp = (): void => {
     for (const t of sim.livingEnemiesOf(actor)) if (!hpBefore.has(t.id)) hpBefore.set(t.id, t.hp)

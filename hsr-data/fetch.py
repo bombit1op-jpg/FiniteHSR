@@ -2176,13 +2176,86 @@ def _clean_enemy_desc(s):
     if not s:
         return s
     s = s.replace("'''", '')
-    s = re.sub(r'\{\{Extra Effect\|([^}]+)\}\}', r'\1', s)
+    s = re.sub(r'\{\{Extra Effect\|([^}|]+)(?:\|[^}]*)?\}\}', r'\1', s)
     s = re.sub(r'\{\{Color\|[^|]+\|([^}]+)\}\}', r'\1', s)
     s = re.sub(r'\{\{sic\|([^}]+)\}\}', r'\1', s)
     s = re.sub(r'\{\{[^{}]+\}\}', '', s)
     s = strip_html(s)
     s = re.sub(r'\s+', ' ', s).strip()
     return s
+
+def parse_enemy_unique_statuses_from_wikitext(wt):
+    m = re.search(r'==\s*Unique Status Effects\s*==\s*(.*?)(?=\n==[^=]|\Z)', wt, re.S)
+    if not m:
+        return []
+    sec = m.group(1)
+    out = []
+    for tm in re.finditer(r'\{\{(Unique Debuff|Unique Status Effect)\s*(.*?)\n\}\}', sec, re.S):
+        kind = 'debuff' if 'Debuff' in tm.group(1) else 'other'
+        # determine sub-section by looking backwards
+        before = sec[:tm.start()].lower()
+        sub = 'debuff' if before.rfind('===debuff') > before.rfind('===other') and '===debuff' in before else ('other' if '===other' in before else kind)
+        kv = {}
+        for line in tm.group(2).split('\n'):
+            line = line.strip()
+            if line.startswith('|') and '=' in line:
+                k, v = line[1:].split('=', 1)
+                kv[k.strip()] = v.strip()
+        groups = {}
+        for k, v in kv.items():
+            mm = re.match(r'([a-zA-Z_]+)(\d+)$', k)
+            if not mm:
+                continue
+            field, idx = mm.group(1), int(mm.group(2))
+            groups.setdefault(idx, {})[field] = v
+        for idx in sorted(groups.keys()):
+            g = groups[idx]
+            name = strip_html(g.get('name', '')).strip()
+            if not name:
+                continue
+            desc = g.get('desc', '')
+            desc = desc.replace("'''", '')
+            desc = re.sub(r'\{\{Color\|[^|]+\|([^}]+)\}\}', r'\1', desc)
+            desc = re.sub(r'\{\{Extra Effect\|([^}|]+)(?:\|[^}]*)?\}\}', r'\1', desc)
+            desc = re.sub(r'\{\{[^{}]+\}\}', '', desc)
+            desc = strip_html(desc)
+            desc = re.sub(r'\s+', ' ', desc).strip()
+            item = {'name': name, 'desc': desc, 'category': sub}
+            if g.get('filesuffix'):
+                item['variant'] = strip_html(g.get('filesuffix', '')).strip()
+            out.append(item)
+    return out
+
+def parse_enemy_gameplay_notes_from_wikitext(wt):
+    m = re.search(r'==\s*Gameplay Notes\s*==\s*(.*?)(?=\n==[^=]|\Z)', wt, re.S)
+    if not m:
+        return None
+    sec = m.group(1).strip()
+    if not sec:
+        return None
+    # keep bullet/structure as plain text
+    lines = []
+    for raw in sec.split('\n'):
+        line = raw.rstrip()
+        if not line.strip():
+            continue
+        if line.strip().startswith('{{') and line.strip().endswith('}}'):
+            # skip templates like Achievements etc accidentally captured? shouldn't happen due to section cut
+            continue
+        line = line.replace("'''", '')
+        line = re.sub(r'\{\{Enemy\|([^}|]+)(?:\|[^}]*)?\}\}', r'\1', line)
+        line = re.sub(r'\{\{Color\|[^|]+\|([^}]+)\}\}', r'\1', line)
+        line = re.sub(r'\{\{Extra Effect\|([^}|]+)(?:\|[^}]*)?\}\}', r'\1', line)
+        line = re.sub(r'\[\[([^\]|]+)\|([^\]]+)\]\]', r'\2', line)
+        line = re.sub(r'\[\[([^\]]+)\]\]', r'\1', line)
+        line = re.sub(r'\{\{verify\}\}', '[verification needed]', line, flags=re.I)
+        line = re.sub(r'\{\{[^{}]+\}\}', '', line)
+        line = strip_html(line)
+        line = re.sub(r'[ \t]+', ' ', line).strip()
+        if line:
+            lines.append(line)
+    text = '\n'.join(lines).strip()
+    return text or None
 
 def parse_enemy_skills_from_wikitext(wt):
     entries = _enemy_skill_entries(wt)
@@ -2315,7 +2388,7 @@ def merge_enemy_skills(fandom_skills, alioth_skills):
     order = [s.get('skillId') for s in alioth_skills if s.get('skillId')]
     return merged, order
 
-def _fetch_one_enemy(e, i, n):
+def _fetch_one_enemy(e, i, n, with_alioth=True):
     title = e.get('title') or e.get('baseName')
     if not title:
         return False
@@ -2326,34 +2399,41 @@ def _fetch_one_enemy(e, i, n):
         alioth_skills = []
         order = []
         aid = None
-        try:
-            base_aid = alioth_monster_id(e.get('baseName') or title)
-            if base_aid:
-                candidates = [base_aid, base_aid + 1, base_aid + 2]
-                best = []
-                best_id = None
-                for cand in candidates:
-                    try:
-                        got = fetch_alioth_monster_skills(cand)
-                        if len(got) > len(best):
-                            best, best_id = got, cand
-                        if len(best) >= 4:
-                            break
-                    except Exception:
-                        continue
-                alioth_skills, aid = best, best_id
-        except Exception:
-            alioth_skills = []
-        merged, order = merge_enemy_skills(fandom_skills, alioth_skills)
+        if with_alioth:
+            try:
+                base_aid = alioth_monster_id(e.get('baseName') or title)
+                if base_aid:
+                    candidates = [base_aid, base_aid + 1, base_aid + 2]
+                    best = []
+                    best_id = None
+                    for cand in candidates:
+                        try:
+                            got = fetch_alioth_monster_skills(cand)
+                            if len(got) > len(best):
+                                best, best_id = got, cand
+                            if len(best) >= 4:
+                                break
+                        except Exception:
+                            continue
+                    alioth_skills, aid = best, best_id
+            except Exception:
+                alioth_skills = []
+        merged, order = merge_enemy_skills(fandom_skills, alioth_skills) if with_alioth else (fandom_skills, e.get('actionOrder') or [])
         if merged:
             e['skills'] = merged
-        if alioth_skills:
+        if with_alioth and alioth_skills:
             e['aliothSkills'] = alioth_skills
-        if order:
+        if with_alioth and order:
             e['actionOrder'] = order
-        if aid:
+        if with_alioth and aid:
             e['aliothId'] = aid
-        print(f'  [{i+1}/{n}] {title}... ok skills={len(merged)} alioth={len(alioth_skills)} order={len(order)}', flush=True)
+        unique = parse_enemy_unique_statuses_from_wikitext(wt)
+        if unique:
+            e['uniqueStatusEffects'] = unique
+        notes = parse_enemy_gameplay_notes_from_wikitext(wt)
+        if notes:
+            e['gameplayNotes'] = notes
+        print(f'  [{i+1}/{n}] {title}... ok skills={len(merged)} alioth={len(alioth_skills)} order={len(order)} unique={len(unique)}', flush=True)
         return True
     except Exception as ex:
         print(f'  [{i+1}/{n}] {title}... FAIL: {ex}', flush=True)
@@ -2382,17 +2462,18 @@ def write_enemies_json(enemies):
     with open(ENEMY_PATH, 'w', encoding='utf-8', newline='\n') as f:
         f.write(_compact_json_text(text))
 
-def fetch_enemies(only=None, workers=20):
+def fetch_enemies(only=None, workers=20, with_alioth=True, save_every=25):
     if not os.path.exists(ENEMY_PATH):
         print(f'Error: {ENEMY_PATH} not found')
         sys.exit(1)
     enemies = json.load(open(ENEMY_PATH, encoding='utf8'))
-    print(f'fetching {len(enemies)} enemies with {workers} workers...', flush=True)
-    try:
-        alioth_monster_id('__prewarm__')
-        print('alioth index ready', flush=True)
-    except Exception as e:
-        print(f'alioth index unavailable: {e}', flush=True)
+    print(f'fetching {len(enemies)} enemies with {workers} workers (alioth={with_alioth})...', flush=True)
+    if with_alioth:
+        try:
+            alioth_monster_id('__prewarm__')
+            print('alioth index ready', flush=True)
+        except Exception as e:
+            print(f'alioth index unavailable: {e}', flush=True)
     jobs = []
     for i, e in enumerate(enemies):
         title = e.get('title') or e.get('baseName')
@@ -2409,12 +2490,13 @@ def fetch_enemies(only=None, workers=20):
     def run_one(job):
         nonlocal total, done
         i, e = job
-        ok = _fetch_one_enemy(e, i, len(enemies))
+        ok = _fetch_one_enemy(e, i, len(enemies), with_alioth=with_alioth)
         with lock:
             done += 1
             if ok:
                 total += 1
-            save()  # write immediately after each enemy
+            if done % max(1, save_every) == 0:
+                save()
     from concurrent.futures import ThreadPoolExecutor, as_completed
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
         futs = [ex.submit(run_one, job) for job in jobs]
@@ -2443,6 +2525,8 @@ def main():
     p = sub.add_parser('enemies', help='enemies.json (fandom skills/descs + alioth order/params)')
     p.add_argument('--only', default=None, help='comma-separated enemy titles/base names')
     p.add_argument('--workers', type=int, default=20, help='parallel fetch workers')
+    p.add_argument('--no-alioth', action='store_true', help='skip alioth requests (fandom only, faster)')
+    p.add_argument('--save-every', type=int, default=25, help='save every N enemies')
     sub.add_parser('combat', help='fandom combat mechanics + relic stats')
     sub.add_parser('hits', help='data/skill_hits.json (hit splits)')
 
@@ -2479,7 +2563,7 @@ def main():
     elif args.cmd == 'relicsets':
         fetch_relicsets()
     elif args.cmd == 'enemies':
-        fetch_enemies(only=_only_set(args.only), workers=getattr(args,'workers',20))
+        fetch_enemies(only=_only_set(args.only), workers=getattr(args,'workers',20), with_alioth=not getattr(args,'no_alioth', False), save_every=getattr(args,'save_every',25))
     elif args.cmd == 'combat':
         fetch_combat()
     elif args.cmd == 'hits':

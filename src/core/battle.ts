@@ -291,6 +291,8 @@ export interface EnemySpec {
   buff?: { id: string; name: string; mods: Array<{ stat: StatKey; value: number }>; turns?: number }
   /** "Shared HP" (tutorial): every unit in the group shares one HP pool. */
   sharedHp?: boolean
+  /** Optional encounter stage (MoC/etc) for stage-gated enemy mechanics. */
+  stage?: number
   /** archive per-phase Max HP values: one entry per boss HP bar (PhaseList ratios × base HP) */
   hpPhases?: number[]
 }
@@ -528,7 +530,7 @@ function setupSim(setup: BattleSetup): Simulator {
           hp: e.hp, spd: e.spd, level: e.level, toughness: e.toughness,
           weaknesses: e.weaknesses, res: e.res, atk: e.atk, effectRes: e.effectRes, effectHitRate: e.effectHitRate, debuffRes: e.debuffRes,
           rank: e.rank, wave, toughnessBars: e.toughnessBars, sharedHp: e.sharedHp ? e.name : undefined,
-          def: e.def, hpPhases: e.hpPhases,
+          def: e.def, hpPhases: e.hpPhases, stage: e.stage,
         })
         groupFirst ??= spawned
         // §57 enemy passive opening state (War Armor arming): the behavior is authored keyed by the

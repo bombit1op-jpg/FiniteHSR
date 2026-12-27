@@ -30,6 +30,8 @@ export interface EnemyPassive {
   /** after BATTLE_START AV seeding (action advances that must act before the first normal turn) */
   onBattleStart?(sim: SimApi, self: Unit): void
   onHitTaken?(sim: SimApi, self: Unit, attacker: Unit, ability?: AbilityType): void
+  /** a friendly (same-side) unit took a hit (after DamagePipeline applies HP loss). */
+  onAllyHitTaken?(sim: SimApi, self: Unit, ally: Unit, attacker: Unit, ability?: AbilityType): void
   /** a DoT just ticked on this unit (Beyond Overcooked's Stove Heating "attacked or takes DoT"). */
   onDotTaken?(sim: SimApi, self: Unit, attacker: Unit): void
   /** Aha Instant began (not Let There Be Laughter): Rocking Rebel reacts (Frenzy / interrupt Charge). */

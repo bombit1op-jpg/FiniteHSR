@@ -140,7 +140,7 @@ const data = {
 
 export { enemyAtLevel } from './enemy/level'
 
-export function buildEnemies(cards: EndgameCard[], level: number): EnemySpec[] {
+export function buildEnemies(cards: EndgameCard[], level: number, stage?: number): EnemySpec[] {
   const out: EnemySpec[] = []
   for (const c of cards) {
     const spec = enemyAtLevel(c.name, level, c.count ?? 1, (c.weaknesses?.length ? c.weaknesses : c.weakness))
@@ -154,6 +154,7 @@ export function buildEnemies(cards: EndgameCard[], level: number): EnemySpec[] {
       if (typeof c.invasionLevel === 'number') (spec as any).invasionLevel = c.invasionLevel
       if (typeof c.voracityHpRatio === 'number') (spec as any).voracityHpRatio = c.voracityHpRatio
       if (typeof c.voracityHp === 'number') (spec as any).voracityHp = c.voracityHp
+      if (stage !== undefined) spec.stage = stage
       out.push(spec)
       continue
     }
@@ -167,6 +168,7 @@ export function buildEnemies(cards: EndgameCard[], level: number): EnemySpec[] {
         def: typeof c.def === 'number' ? Math.round(c.def) : 200 + 10 * level,
         spd: typeof c.spd === 'number' ? Math.round(c.spd * 10) / 10 : 120,
         level,
+        ...(stage !== undefined ? { stage } : {}),
         toughness: typeof c.toughness === 'number' ? Math.round(c.toughness) : 30,
         weaknesses: (c.weaknesses?.length ? c.weaknesses : c.weakness) ?? [],
         ...(typeof c.invasionLevel === 'number' ? { invasionLevel: c.invasionLevel } : {}),

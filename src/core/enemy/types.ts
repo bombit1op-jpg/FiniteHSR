@@ -60,6 +60,21 @@ export interface EnemySkillData {
   name: string
   tag: string
   description: string
+  /** Fandom skill type tag (Single Target/AoE/Summon/Talent/...). */
+  type?: string
+  /** Energy gained by character hit by this skill (raw fandom value). */
+  energy?: number | string
+  /** Phase(s) where skill appears, as raw fandom string (e.g. "1,2"). */
+  phase?: string
+  /** Charging/cast marker from raw. */
+  cast?: boolean
+}
+
+export interface EnemyUniqueStatusEffect {
+  name: string
+  desc: string
+  category?: 'debuff' | 'other' | string
+  variant?: string
 }
 
 /** §51 — constant identity/properties of an enemy concept (grouped by `baseName`) */
@@ -94,6 +109,8 @@ export interface EnemyVariant {
   toughnessModel: ToughnessModel
   skills: EnemySkillData[]
   gameplayNotes: string
+  /** Fandom Unique Status Effects section. */
+  uniqueStatusEffects?: EnemyUniqueStatusEffect[]
   /** Alioth skill-id action order (e.g. ["Skill01","Skill03",...]) */
   actionOrder?: string[]
   /** Alioth skill metadata (name/skillId/params/type) for actionOrder mapping */

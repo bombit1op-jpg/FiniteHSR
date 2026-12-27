@@ -49,15 +49,40 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
     for (const t of pool) if (!t.dead) sim.hit(actor, t, hitOpts(per, ability, e.type, e.elem))
   },
   bounce: ({ sim, actor, ability }, e) => {
-    const hits = e.hitsFromBuff
+    let hits = e.hitsFromBuff
       ? (actor.buffs.find(b => b.id === e.hitsFromBuff)?.stacks ?? 0)
       : e.hits
+    if (e.hitsWhenNoBuff) {
+      const b = actor.buffs.find(x => x.id === e.hitsWhenNoBuff!.id)
+      if (!b || (b.stacks ?? 0) <= 0) hits = e.hitsWhenNoBuff.hits
+    }
+    const needsManual = !!(e.priorityEachTarget || e.repeatBonusMult)
+    const hitCounts = new Map<string, number>()
+    const pickTarget = (): Unit | undefined => {
+      const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
+      if (!pool.length) return undefined
+      if (e.priorityEachTarget) {
+        // first pass: one hit per target (stable pool order), then random
+        const unseen = pool.find(t => (hitCounts.get(t.id) ?? 0) === 0)
+        if (unseen) return unseen
+      }
+      return pool[sim.rngInt(pool.length)]!
+    }
+    const hitMult = (t: Unit): number => {
+      const n = hitCounts.get(t.id) ?? 0
+      return e.mult * (1 + n * (e.repeatBonusMult ?? 0))
+    }
+
     if (e.dot) {
       for (let i = 0; i < hits; i++) {
-        const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
-        if (!pool.length) break
-        const t = pool[sim.rngInt(pool.length)]!
-        sim.hit(actor, t, hitOpts(e.mult, ability, e.type, e.elem))
+        const t = needsManual ? pickTarget() : (() => {
+          const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
+          if (!pool.length) return undefined
+          return pool[sim.rngInt(pool.length)]!
+        })()
+        if (!t) break
+        sim.hit(actor, t, hitOpts(hitMult(t), ability, e.type, e.elem))
+        hitCounts.set(t.id, (hitCounts.get(t.id) ?? 0) + 1)
         if (t.dead) continue
         const dot = e.dot
         if (rollsResist(sim, actor, t, dot.chance ?? 1, dot.kind)) continue
@@ -69,7 +94,16 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
         })
       }
     } else if (hits > 0) {
-      sim.hitRandom(actor, hits, hitOpts(e.mult, ability, e.type, e.elem))
+      if (!needsManual) {
+        sim.hitRandom(actor, hits, hitOpts(e.mult, ability, e.type, e.elem))
+      } else {
+        for (let i = 0; i < hits; i++) {
+          const t = pickTarget()
+          if (!t) break
+          sim.hit(actor, t, hitOpts(hitMult(t), ability, e.type, e.elem))
+          hitCounts.set(t.id, (hitCounts.get(t.id) ?? 0) + 1)
+        }
+      }
     }
   },
   atrophy: ({ sim, actor, ability, targets }, e) => {

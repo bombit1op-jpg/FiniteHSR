@@ -102,6 +102,8 @@ export interface Unit {
   exoToughness?: { current: number; max: number }
   /** encounter rule that grants the exo bar (fraction of Max Toughness); absent = no exo bar */
   exoToughnessPct?: number
+  /** Optional encounter stage (MoC/etc), for stage-gated enemy mechanics. */
+  stage?: number
   /** start-HP fraction vs `maxHp` as the battle opens (default 1 = full). initBattle syncs hp to it,
    *  so HP-gated battle-start mechanics (Arlan A6 Repel at HP ≤ 50%) stay reachable from a fixture. */
   startHp?: number

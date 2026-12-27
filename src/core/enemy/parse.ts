@@ -39,6 +39,27 @@ export interface RawEnemy {
 
 const RAW = ENEMIES as RawEnemy[]
 
+let _energyMap: Map<string, number> | undefined
+export function enemySkillEnergy(baseName: string, skillName: string): number | undefined {
+  if (!_energyMap) {
+    _energyMap = new Map()
+    for (const e of RAW as any[]) {
+      const base = String(e.baseName ?? e.title ?? '')
+      for (const s of e.skills ?? []) {
+        const n = String((s as any).name ?? '')
+        const en = (s as any).energy
+        let num = typeof en === 'number' ? en : (typeof en === 'string' && en.trim() ? Number(en) : NaN)
+        if (!Number.isFinite(num) && typeof en === 'string') {
+          const m = en.match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+)/i)
+          if (m) num = Number(m[1]) // per-hit energy
+        }
+        if (base && n && Number.isFinite(num)) _energyMap.set(`${base}::${n}`, num)
+      }
+    }
+  }
+  return _energyMap.get(`${baseName}::${skillName}`)
+}
+
 export function parseNum(s: unknown): number {
   if (typeof s === 'number') return s
   const m = String(s ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/)
@@ -147,7 +168,15 @@ export function rankOf(tier0: string | undefined): EnemyRank {
 }
 
 function skillsOf(skills: RawEnemy['skills']): EnemySkillData[] {
-  return (skills ?? []).map(s => ({ name: s.name ?? '', tag: s.tag ?? '', description: s.description ?? '' }))
+  return (skills ?? []).map(s => ({
+    name: s.name ?? '',
+    tag: s.tag ?? '',
+    description: (s as any).desc ?? s.description ?? '',
+    ...(s as any).type ? { type: String((s as any).type) } : {},
+    ...((s as any).energy !== undefined && (s as any).energy !== null && (s as any).energy !== '') ? { energy: (s as any).energy as number | string } : {},
+    ...(s as any).phase ? { phase: String((s as any).phase) } : {},
+    ...((s as any).cast ? { cast: true } : {}),
+  }))
 }
 
 /** group the 379 raw variant rows into definitions (by `baseName`) + their variants */
@@ -188,6 +217,7 @@ export function buildCatalog(): EnemyDefinition[] {
       toughnessModel: parseToughness(e.infobox?.tough),
       skills: skillsOf(e.skills),
       gameplayNotes: e.gameplayNotes ?? '',
+      uniqueStatusEffects: Array.isArray((e as any).uniqueStatusEffects) ? (e as any).uniqueStatusEffects.filter((x: any) => x && typeof x.name === 'string').map((x: any) => ({ name: String(x.name), desc: String(x.desc ?? ''), ...(x.category ? { category: String(x.category) } : {}), ...(x.variant ? { variant: String(x.variant) } : {}) })) : undefined,
     actionOrder: Array.isArray(e.actionOrder) ? e.actionOrder.filter((x): x is string => typeof x === 'string') : undefined,
     aliothSkills: Array.isArray((e as any).aliothSkills) ? (e as any).aliothSkills.filter((x: any) => x && typeof x.name === 'string').map((x:any)=>({name:x.name, skillId:x.skillId, params:x.params, energy:x.energy, desc:x.desc, type:x.type, cast:x.cast===true||x.type==='Charging'||x.type==='Charge'})) : undefined,
     aliothId: typeof e.aliothId === 'number' ? e.aliothId : undefined,

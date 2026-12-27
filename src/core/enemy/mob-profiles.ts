@@ -16,7 +16,7 @@ function mirrorToAntiCreator(sim: SimApi, self: Unit, attacker: Unit): void {
   const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Anti-Creator, Hatred Inundate'))
   if (!boss) return
   sim.hpChange(boss, -dmg, 'true')
-  sim.log(`${boss.name}: Thirty Million Cycles of Sin — takes ${dmg} mirror DMG from ${self.name}`)
+  sim.log(`${boss.name}: Thirty Million Cycles of Sin - takes ${dmg} mirror DMG from ${self.name}`)
 }
 
 /** Mythos/Logos Grave Wound weakens (and jointly removes) their 50% damage reduction. */
@@ -47,7 +47,7 @@ function boneKilled(sim: SimApi, self: Unit, killer: Unit): void {
   self.untargetable = true
   sim.addBuff(self, { id: 'sublime_healing', name: 'Healing', mods: [], turns: 2, sourceId: boss.id })
   sim.rt(self).sublimeHealTurns = 2
-  sim.log(`${self.name}: killing blow — heals, becomes unselectable; ${boss.name} loses 40 Toughness`)
+  sim.log(`${self.name}: killing blow - heals, becomes unselectable; ${boss.name} loses 40 Toughness`)
 }
 
 /** Hundred Eyes (Sublime): a killing blow on Shoot/Twig is cancelled into healing/unselectable;
@@ -69,7 +69,7 @@ function eyeBoughKilled(sim: SimApi, self: Unit, killer: Unit): void {
   self.untargetable = true
   sim.addBuff(self, { id: 'sublime_healing', name: 'Healing', mods: [], turns: 2, sourceId: boss.id })
   sim.rt(self).sublimeHealTurns = 2
-  sim.log(`${self.name}: Hundred Eyes killing blow — heals, becomes unselectable; ${boss.name} loses 40 Toughness`)
+  sim.log(`${self.name}: Hundred Eyes killing blow - heals, becomes unselectable; ${boss.name} loses 40 Toughness`)
 }
 function eyeBoughTurnStart(sim: SimApi, self: Unit): void {
   if (!self.untargetable || !sim.hasBuff(self, 'sublime_healing')) return
@@ -80,7 +80,7 @@ function eyeBoughTurnStart(sim: SimApi, self: Unit): void {
   sim.removeBuff(self, 'sublime_healing')
   self.untargetable = false
   if (self.hp < self.maxHp) sim.heal(self, self.maxHp - self.hp, self)
-  sim.log(`${self.name}: healing complete — selectable again`)
+  sim.log(`${self.name}: healing complete - selectable again`)
 }
 
 /** Hundred Eyes / Remnants: damage dealt to this linked summon is mirrored to its boss. */
@@ -111,8 +111,8 @@ function mirrorLinkedDamage(sim: SimApi, self: Unit, attacker: Unit, bossPrefix:
  *    - Debuff RES (parser/model вЂ” `parse.ts` / `types.ts` / `resolve.ts`, every rank): the raw
  *      per-enemy `debuffRes` table is parsed into `effectResistanceProfile` and now flows into combat
  *      (`Unit.debuffRes` via `endgame.ts` в†’ `EnemySpec` в†’ `Simulator.addEnemy`), where `debuffResMult`
- *      (StatResolver) multiplies the landing chance of a rolled DoT/CC by (1в€’category RES) Г—
- *      (1в€’Control RES) before the cap: `Base Г— (1+EHR) Г— (1в€’Effect RES) Г— (1в€’Debuff RES)`. Raw columns
+ *      (StatResolver) multiplies the landing chance of a rolled DoT/CC by (1в€’category RES) Г-
+ *      (1в€’Control RES) before the cap: `Base Г- (1+EHR) Г- (1в€’Effect RES) Г- (1в€’Debuff RES)`. Raw columns
  *      (headers empty in the dataset) are the wiki order Bleed / Burn / Frozen / Shock / Wind Shear /
  *      Entanglement / Imprisonment / Control Effects RES (Control multiplies on top for
  *      action-preventing debuffs); 157 / 379 records carry non-zero values. Residual deviation: (a)
@@ -191,16 +191,15 @@ function mirrorLinkedDamage(sim: SimApi, self: Unit, attacker: Unit, bossPrefix:
  *      via `addTargetOverride`) and the `dispelSelf` op ("Thermal Barrier"). Voidranger:
  *      Distorter "Detonated" (75% debuff marker) and Voidranger: Eliminator "Detonated (3 uses)" are
  *      modelled as inert marker debuffs (no described effect). Commerce Trotter SPD boost magnitude
- *      is absent from the raw data в†’ authored 10% Г—1 turn; Automaton Beetle "Barrier to ANOTHER
+ *      is absent from the raw data в†’ authored 10% Г-1 turn; Automaton Beetle "Barrier to ANOTHER
  *      friendly" is approximated as a shield on the whole friendly side (the shared `shield` op has
  *      no single-friendly recipient); Furiae Archer has no multiplier in the data в†’ 100%/round stand-in
-*      and the "hit more than once в†’ +200% ATK" and "armor 0 в†’ next Weeping Arrow uses 1 round" branches
-*      are not modelled.
+*      (Weeping Arrow now uses bounce priority/repeat-bonus/hitsWhenNoBuff; "armor 0 в†’ 1 round" modeled).
 *    - Batch 9 (state/telegraph + death-shield family): Mara-Struck Warden "Maddening" starts the
 *      battle Maddened (infinite marker buff gating the Sever-only rotation); the Chop (200%) mode
 *      that returns after a dispel is not modelled (the revert needs a buff-removal hook). The
 *      Corrosion conversions ("Fated End" on Black Tide's Decrepit Bow and Tide-Eroded Blade) are
-*      not modelled. SD Civilian Mechatron "Boosting Strength" в†’ "Windmill Defacer" is modelled as
+*      modelled as on-attack passives (50% of reduced HP; raw omits %). SD Civilian Mechatron "Boosting Strength" в†’ "Windmill Defacer" is modelled as
 *      the В§55 cast telegraph; "IFF Systems Malfunction" (act immediately after being attacked) and
 *      the Punchline granted to the target team are not modelled. Comediologist "Tragic Core"
 *      (death-rattle shield for all allies) has no magnitude in the data в†’ authored 50% Max HP;
@@ -552,12 +551,26 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         id: 'furiae_collision', name: 'Collision of the Third Orbit', targetRule: 'single',
         effects: [
           { op: 'attack', mult: 3.0, elem: 'Physical' },
-          { op: 'debuff', chance: 0.40, buff: { id: 'reverberation', name: 'Reverberation', mods: [], turns: 2 } },
         ],
       },
     ],
     ai: new PatternAI(['furiae_collision']),
-    passive: warArmor({ stacks: 3, dmgReduction: 0.10, shatterPct: 0.30, brokenPct: 0.10, delayPct: 0.30, energyPct: 0.06 }),
+    passive: {
+      ...warArmor({ stacks: 3, dmgReduction: 0.10, shatterPct: 0.30, brokenPct: 0.10, delayPct: 0.30, energyPct: 0.06 }),
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id !== 'furiae_collision') return
+        const armor = self.buffs.find(b => b.id === 'warArmor')
+        const armorStacks = armor?.stacks ?? 0
+        if (armorStacks > 0) {
+          for (const t of targets) {
+            if (t.dead) continue
+            sim.applyDebuff(self, t, 0.40, () => sim.addBuff(t, { id: 'reverberation', name: 'Reverberation', mods: [], turns: 2, sourceId: self.id, debuff: true }), 'Reverberation')
+          }
+        } else {
+          sim.addBuff(self, { id: 'reverberation', name: 'Reverberation', mods: [], turns: 2, sourceId: self.id, debuff: true })
+        }
+      },
+    },
   },
 
   // ---- Batch 2 вЂ” element-specific strikers (plain single attack / delay / single DoT) --------
@@ -1127,6 +1140,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // "Throw Die" single Physical 250% with 100% Base Chance to reduce the target's Effect RES 20%.
   // The reduction is a `debuff` op on `effRes` (2 turns, the shared duration default), now that
   // `applyDebuff`/`effectResOf` resolve Effect RES from the static field PLUS `effRes` buff mods.
+  // duration not stated in raw
   "Dreamjolt Troupe's Spring Loader": {
     abilities: [{
       id: 'springloader_throwdie', name: 'Throw Die', targetRule: 'single',
@@ -1204,10 +1218,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           const tb = boss.buffs.find(b => b.id === 'sublime_temperature')
           if (tb) tb.stacks = Number(rt.sublimeTemp)
           if (!sim.hasBuff(boss, 'sublime_raven_guard')) sim.addBuff(boss, { id: 'sublime_raven_guard', name: 'Toughness Protection', mods: [], turns: Infinity, toughnessImmune: true, sourceId: boss.id } as never)
-          sim.log(`${self.name}: Heat It Up — Temperature ${rt.sublimeTemp}, Sublime gains Toughness Protection`)
+          sim.log(`${self.name}: Heat It Up - Temperature ${rt.sublimeTemp}, Sublime gains Toughness Protection`)
         } else if (ability?.id === 'raven_polarization') {
           rt.sublimeThunder = Math.max(0, Number(rt.sublimeThunder ?? 0) + 10)
-          sim.log(`${self.name}: Polarization — Thunderclouds ${rt.sublimeThunder}`)
+          sim.log(`${self.name}: Polarization - Thunderclouds ${rt.sublimeThunder}`)
         }
       },
       onBreak(sim, self) {
@@ -1217,7 +1231,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         rt.sublimeTemp = Math.max(1, Number(rt.sublimeTemp ?? 40) - 10)
         rt.sublimeThunder = Math.max(0, Number(rt.sublimeThunder ?? 0) - 10)
         sim.removeBuff(boss, 'sublime_raven_guard')
-        sim.log(`${self.name}: Weakness Break — Temperature ${rt.sublimeTemp}, Thunderclouds ${rt.sublimeThunder}`)
+        sim.log(`${self.name}: Weakness Break - Temperature ${rt.sublimeTemp}, Thunderclouds ${rt.sublimeThunder}`)
       },
       onKilled(sim, self) {
         const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Sublime, Radiant'))
@@ -1299,7 +1313,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       {
         id: 'eliminator_cannon', name: 'Void Cannon', targetRule: 'single', effects: [
           { op: 'attack', mult: 4.0, elem: 'Imaginary' },
-          { op: 'debuff', chance: 0.75, buff: { id: 'eliminator_detonated', name: 'Detonated (3 uses)', mods: [], turns: 3 } },
+          { op: 'debuff', chance: 0.75, buff: { id: 'eliminator_detonated', name: 'Detonated (3 uses)', mods: [], stacks: 3, maxStacks: 3, turns: Infinity } },
           { op: 'buff', to: 'self', buff: { id: 'eliminator_overloaded', name: 'Overloaded', mods: [], turns: Infinity } },
         ],
       },
@@ -1313,7 +1327,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       {
         id: 'beetle_forcefield', name: 'Unstable Forcefield', targetRule: 'single', effects: [
           { op: 'attack', mult: 3.0, elem: 'Physical' },
-          { op: 'barrier', to: 'allyRandomOther' },
+          // Raw note: wording says "another friendly unit" but barrier is always applied to the Automaton Beetle itself.
+          { op: 'barrier', to: 'self' },
         ],
       },
     ],
@@ -1321,7 +1336,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
   // Commerce Trotter: talent-only (no attack skill in raw data в†’ authored basic strike stands in for
   // the enemy default). "Entrepreneurial Spirit": every time the unit is attacked, a random OTHER
-  // friendly unit's SPD rises (magnitude not in data в†’ authored +10% Г— 1 turn, deviation).
+  // friendly unit's SPD rises (magnitude not in data в†’ authored +10% Г- 1 turn, deviation).
   'Commerce Trotter': {
     abilities: [{ id: 'commerce_basic', name: 'Jostle', targetRule: 'single', effects: [{ op: 'attack', mult: 1.0, elem: 'Physical' }] }],
     ai: new PatternAI(['commerce_basic']),
@@ -1330,16 +1345,27 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         const friends = sim.units().filter(u => u.side === self.side && !u.dead && u.id !== self.id)
         if (!friends.length) return
         sim.addBuff(sim.rngPick(friends), { id: 'commerce_spd', name: 'Entrepreneurial Spirit', mods: [{ stat: 'spdPct', value: 0.1 }], turns: 1, sourceId: self.id })
-        sim.log(`в—† ${self.name} boosts a friendly unit's SPD (Entrepreneurial Spirit)`)
+        sim.log(`в-† ${self.name} boosts a friendly unit's SPD (Entrepreneurial Spirit)`)
       },
     },
   },
   // Furiae Archer: "Weeping Arrow" Barrage (5 rounds, Lightning 100% ATK each). Canon splits into a
   // 1-per-target priority phase + random repeats and stacks +200% on repeat hits; no numbers are in
-  // the data, so it is modelled as a 5-hit shared `bounce` (deviation). "Polis Protector" = War
-  // Armor 3 exactly: 10% DR, 30% MaxHP shatter, 30% delay, 6% attacker energy, 10%/hit after broken.
+  // the data, so multiplier is a 100%/round stand-in. "Polis Protector" = War Armor 3 exactly:
+  // 10% DR, 30% MaxHP shatter, 30% delay, 6% attacker energy, 10%/hit after broken.
+  // Armor 0 -> next Weeping Arrow uses 1 round (modeled via hitsWhenNoBuff on warArmor counter).
   'Furiae Archer': {
-    abilities: [{ id: 'archer_weeping', name: 'Weeping Arrow', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.0, hits: 5, elem: 'Lightning' }] }],
+    abilities: [{
+      id: 'archer_weeping',
+      name: 'Weeping Arrow',
+      targetRule: 'random',
+      effects: [{
+        op: 'bounce', mult: 1.0, hits: 5, elem: 'Lightning',
+        priorityEachTarget: true,
+        repeatBonusMult: 2.0,
+        hitsWhenNoBuff: { id: 'warArmor', hits: 1 },
+      }],
+    }],
     ai: new PatternAI(['archer_weeping']),
     passive: warArmor({ stacks: 3, shatterPct: 0.30, delayPct: 0.30, energyPct: 0.06, brokenPct: 0.10 }),
   },
@@ -1361,13 +1387,25 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // "Arrow of the Foul Tide" AoE; "Fated End" (Corrosion conversion) is not modelled.
+  // "Arrow of the Foul Tide" AoE. "Fated End" (talent): when this unit's attack deals DMG to any
+  // target, converts a portion of the hit target's reduced HP to Corrosion. Raw omits %; use 50%
+  // of reduced HP, consistent with Black Tide's Tide-Eroded Blade / similar entries.
   "Black Tide's Decrepit Bow": {
-    abilities: [{ id: 'bow_foultide', name: 'Arrow of the Foul Tide', targetRule: 'aoe', effects: [
-      { op: 'aoe', mult: 2.5, elem: 'Physical' },
-      { op: 'corrosion', to: 'all', hpRatio: 0.5 },
-    ] }],
+    abilities: [{ id: 'bow_foultide', name: 'Arrow of the Foul Tide', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Physical' }] }],
     ai: new PatternAI(['bow_foultide']),
+    // Fated End: convert 50% of HP reduced by each hit target into Corrosion (raw omits %).
+    passive: {
+      onBeforeAttack(sim, self) { sim.rt(self).fatedMark = sim.logger.events.length },
+      onAfterAttack(sim, self, targets, ability) {
+        const from = Number(sim.rt(self).fatedMark ?? 0)
+        for (const t of targets) {
+          if (t.dead || t.side !== 'ally' || t.kind !== 'char') continue
+          const evs = sim.logger.events.slice(from).filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === self.id && e.targetId === t.id)
+          const dmg = evs.reduce((a, e) => a + Number((e.payload as { amount?: number } | undefined)?.amount ?? 0), 0)
+          if (dmg > 0) sim.applyCorrosion(self, t, Math.floor(dmg * 0.5), ability?.id ?? 'fated_end', ability?.name ?? 'Fated End')
+        }
+      },
+    },
   },
   // "Tip of Destruction" Blast; "Fated End" (Corrosion conversion) is not modelled.
   'Tide-Eroded Blade': {
@@ -1388,12 +1426,76 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // "Boosting Strength" (enter Strength Boost! в†’ Windmill Defacer next turn) is the В§55 cast
-  // telegraph: the charged hit resolves at release. "IFF Systems Malfunction" (act immediately when
-  // attacked) and the team Punchline gain are not modelled.
+  // "Boosting Strength" enters Strength Boost! (uses Windmill Defacer next turn).
+  // IFF Systems Malfunction: while Strength Boost! persists, on being attacked (max 1 time)
+  // immediately act: if taken hit was Elation DMG OR 50% Fixed Chance -> deal Physical DMG
+  // (25% Max HP, 10 Toughness) to a random adjacent friendly unit + grant team Punchline (5);
+  // else queue immediate Windmill Defacer on a random target. Windmill Defacer grants team
+  // Punchline (2) and has 50% Base Chance Strong Reverberation on the attacked target.
   'SD Civilian Mechatron': {
-    abilities: [{ id: 'mechatron_windmill', name: 'Windmill Defacer', targetRule: 'single', cast: 1, effects: [{ op: 'attack', mult: 3.5, elem: 'Physical' }] }],
-    ai: new PatternAI(['mechatron_windmill']),
+    abilities: [
+      { id: 'mechatron_boost', name: 'Boosting Strength', targetRule: 'self', effects: [] },
+      {
+        id: 'mechatron_windmill', name: 'Windmill Defacer', targetRule: 'single',
+        effects: [
+          { op: 'attack', mult: 3.5, elem: 'Physical' },
+          { op: 'debuff', chance: 0.5, buff: { id: 'reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } },
+        ],
+      },
+      {
+        id: 'mechatron_windmill_random', name: 'Windmill Defacer', targetRule: 'random',
+        effects: [
+          { op: 'attack', mult: 3.5, elem: 'Physical' },
+          { op: 'debuff', chance: 0.5, buff: { id: 'reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } },
+        ],
+      },
+    ],
+    ai: {
+      choose(sim, actor, _rt, behavior) {
+        const rt = sim.rt(actor)
+        if (rt.mechatronWindmillRandom === true) return behavior.abilities.find(a => a.id === 'mechatron_windmill_random')
+        if (sim.hasBuff(actor, 'mechatron_strength_boost')) return behavior.abilities.find(a => a.id === 'mechatron_windmill')
+        return behavior.abilities.find(a => a.id === 'mechatron_boost')
+      },
+    },
+    passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'mechatron_boost') {
+          sim.addBuff(self, { id: 'mechatron_strength_boost', name: 'Strength Boost!', mods: [], turns: Infinity, sourceId: self.id })
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.mechatronMalfunctionUsed = false
+          rt.mechatronWindmillRandom = false
+        } else if (ability?.id === 'mechatron_windmill' || ability?.id === 'mechatron_windmill_random') {
+          sim.gainPunchline?.(2, self)
+          if (sim.hasBuff(self, 'mechatron_strength_boost')) sim.removeBuff(self, 'mechatron_strength_boost')
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.mechatronMalfunctionUsed = false
+          rt.mechatronWindmillRandom = false
+        }
+      },
+      onHitTaken(sim, self, attacker) {
+        if (self.dead || !sim.hasBuff(self, 'mechatron_strength_boost')) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.mechatronMalfunctionUsed === true) return
+        rt.mechatronMalfunctionUsed = true
+        const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === self.id && e.sourceId === attacker?.id)
+        const elation = (last as { attackType?: string } | undefined)?.attackType === 'elation'
+        const friendlyFire = elation || sim.rng() < 0.5
+        if (friendlyFire) {
+          const adj = adjacentFriendlyUnits(sim, self).filter(u => !u.dead)
+          const victim = adj.length ? sim.rngPick(adj) : undefined
+          if (victim) {
+            sim.hit(self, victim, { type: 'basic', scaleStat: 'hp', mult: 0.25, elem: 'Physical', toughDmg: 10, canCrit: false, label: 'IFF Systems Malfunction' })
+          }
+          sim.gainPunchline?.(5, self)
+          sim.log(`${self.name}: IFF Systems Malfunction${elation ? ' (Elation DMG forced)' : ''} -> ${victim?.name ?? 'no adjacent friendly'}`)
+        } else {
+          rt.mechatronWindmillRandom = true
+          sim.queueEnemyExtra(self)
+          sim.log(`${self.name}: IFF Systems Malfunction -> immediate Windmill Defacer (random target)`)
+        }
+      },
+    },
   },
   // "Punchline Analysis" single Quantum; "Curtain Call" on a killing blow shields ALL friendly
   // units ("Tragic Core"). The shield magnitude is absent from the data в†’ authored 50% Max HP
@@ -1427,14 +1529,60 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         const team = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
         if (blow === 'basic' || blow === 'dot') {
           sim.gainSp(2)
-          sim.log("в—† Fortune Seller's Dreamjolt Prizepool: the team gains 2 Skill Points")
+          sim.log("в-† Fortune Seller's Dreamjolt Prizepool: the team gains 2 Skill Points")
         } else if (blow === 'ult') {
           sim.gainSp(2)
           for (const c of team) sim.gainEnergyFlat(c, 20)
-          sim.log("в—† Fortune Seller's Dreamjolt Prizepool: Jackpot - 2 Skill Points and 20 Energy for the team")
+          sim.log("в-† Fortune Seller's Dreamjolt Prizepool: Jackpot - 2 Skill Points and 20 Energy for the team")
         } else if (blow === 'skill' || blow === 'fua') {
           for (const c of team) sim.gainEnergyFlat(c, 20)
-          sim.log("в—† Fortune Seller's Dreamjolt Prizepool: the team regenerates 20 Energy")
+          sim.log("в-† Fortune Seller's Dreamjolt Prizepool: the team regenerates 20 Energy")
+        }
+      },
+    },
+  },
+  // Bug variant (raw): Limitless Free Drinks / Frenzied Free Drinks / SoulGlad Party.
+  // Frenzied Free Drinks: 4 hits to ONE random single target (300% ATK each). Per hit:
+  // no shield -> 120% base Freeze (100% ATK delayed DMG, 1 turn). Shield -> self takes 8% Max HP Ice DMG
+  // and 150% base DEF -20% (2 turns).
+  "Dreamjolt Troupe's Sweet Gorilla": {
+    abilities: [
+      {
+        id: 'gorilla_limitless', name: 'Limitless Free Drinks', targetRule: 'single',
+        effects: [
+          { op: 'attack', mult: 3.8, elem: 'Ice' },
+          { op: 'control', kind: 'Freeze', chance: 0.5, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
+        ],
+      },
+      {
+        id: 'gorilla_frenzied', name: 'Frenzied Free Drinks', targetRule: 'random',
+        effects: [
+          { op: 'attack', mult: 3.0, elem: 'Ice' },
+          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
+          { op: 'attack', mult: 3.0, elem: 'Ice' },
+          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
+          { op: 'attack', mult: 3.0, elem: 'Ice' },
+          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
+          { op: 'attack', mult: 3.0, elem: 'Ice' },
+          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
+        ],
+      },
+      {
+        id: 'gorilla_soulglad', name: 'SoulGlad Party', targetRule: 'self',
+        effects: [{ op: 'summon', names: ["Dreamjolt Troupe's Bubble Hound"], count: 2 }],
+      },
+    ],
+    ai: new PatternAI(['gorilla_limitless', 'gorilla_frenzied', 'gorilla_soulglad']),
+    passive: {
+      onAfterAttack(sim, self, targets, ability) {
+        if (ability?.id !== 'gorilla_frenzied') return
+        const t = targets[0]
+        if (!t || t.dead) return
+        if (!t.buffs.some(b => (b.shield ?? 0) > 0)) return
+        for (let i = 0; i < 4; i++) {
+          const dmg = Math.max(0, Math.floor(self.maxHp * 0.08))
+          if (dmg > 0 && !self.dead) sim.atrophyDamage(self, self, Math.min(dmg, Math.max(0, self.hp - 1)), { elem: 'Ice', label: "Frenzied Free Drinks (self)" })
+          if (!self.dead) sim.applyDebuff(self, self, 1.5, () => sim.addBuff(self, { id: 'gorilla_def_down', name: 'DEF Down', mods: [{ stat: 'defRed', value: 0.2 }], turns: 2, sourceId: self.id, debuff: true }), 'DEF Down')
         }
       },
     },
@@ -1495,20 +1643,32 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // "Plane Shred" Blast Wind; talent "Safeguard": в€’60% DMG taken while intact, delayed 75% and
   // +50% DMG taken once Weakness-Broken. The attributes are the В§57 `safeguard` passive.
   'Planeshred Claws': {
-    abilities: [{ id: 'claws_plane_shred', name: 'Plane Shred', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 2.4, elem: 'Wind' }] }],
-    ai: new PatternAI(['claws_plane_shred']),
+    abilities: [
+      { id: 'claws_plane_shred', name: 'Plane Shred', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 2.4, elem: 'Wind' }] },
+      // Raw: 480% ATK blast to target+adjacent (adj % omitted in raw desc); adj ratio mirrors Plane Shred.
+      { id: 'claws_firmament_divider', name: 'Firmament Divider', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.8, adjMult: 3.84, elem: 'Wind' }] },
+    ],
+    ai: { choose(sim, actor, _rt, behavior) { const id = sim.hasBuff(actor, 'feixiao_resonance') ? 'claws_firmament_divider' : 'claws_plane_shred'; return behavior.abilities.find(a => a.id === id) ?? behavior.abilities[0]! } },
     passive: safeguard(),
   },
   // "Nebula Eater" AoE Wind + the same Safeguard talent.
   'Nebula Devourer': {
-    abilities: [{ id: 'devourer_nebula', name: 'Nebula Eater', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Wind' }] }],
-    ai: new PatternAI(['devourer_nebula']),
+    abilities: [
+      { id: 'devourer_nebula', name: 'Nebula Eater', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Wind' }] },
+      // Raw: 360% ATK AoE, high chance to inflict Outrage (chance not quantified in raw).
+      { id: 'devourer_breathing_ether', name: 'Breathing Ether', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.6, elem: 'Wind' }, { op: 'control', kind: 'Outrage', chance: 0.5, turns: 1 }] },
+    ],
+    ai: { choose(sim, actor, _rt, behavior) { const id = sim.hasBuff(actor, 'feixiao_resonance') ? 'devourer_breathing_ether' : 'devourer_nebula'; return behavior.abilities.find(a => a.id === id) ?? behavior.abilities[0]! } },
     passive: safeguard(),
   },
   // "Worldpurge" AoE Wind + the same Safeguard talent.
   'Worldpurge Tail': {
-    abilities: [{ id: 'tail_worldpurge', name: 'Worldpurge', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Wind' }] }],
-    ai: new PatternAI(['tail_worldpurge']),
+    abilities: [
+      { id: 'tail_worldpurge', name: 'Worldpurge', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Wind' }] },
+      // Raw: 360% ATK AoE, high chance to inflict Weaken (chance not quantified in raw).
+      { id: 'tail_realm_exterminator', name: 'Realm Exterminator', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.6, elem: 'Wind' }, { op: 'debuff', chance: 0.5, buff: { id: 'weaken', name: 'Weaken', mods: [{ stat: 'weaken', value: 0.20 }], turns: 2 } }] },
+    ],
+    ai: { choose(sim, actor, _rt, behavior) { const id = sim.hasBuff(actor, 'feixiao_resonance') ? 'tail_realm_exterminator' : 'tail_worldpurge'; return behavior.abilities.find(a => a.id === id) ?? behavior.abilities[0]! } },
     passive: safeguard(),
   },
   // "Structural Deviation" single Physical + the same Safeguard talent (its raw text states the
@@ -1600,6 +1760,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // "Set Alarm" (Charge) is a telegraphed cast whose release, "Wake-Up Alarm", makes every OTHER
   // friendly unit act immediately вЂ” a real Extra Action for each ally except the actor
   // (`extraAction {to:'alliesOther'}`). "Wake-Up Punch" is the plain single physical attack.
+  // Raw: "If Wake-Up Alarm was used, the Winder Goon is granted an Extra Action following its alarm with the ability Wake-Up Punch."
   // Deviation: the charge/release pair shares one ability (shown as Wake-Up Alarm).
   "Dreamjolt Troupe's Winder Goon": {
     abilities: [
@@ -1609,6 +1770,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
+        if (sim.hasBuff(actor, 'winder_punch_next')) return behavior.abilities.find(a => a.id === 'winder_punch')
         if (sim.hasBuff(actor, 'winder_charging')) return behavior.abilities.find(a => a.id === 'winder_alarm')
         const seq = ['winder_setalarm', 'winder_punch']
         const id = seq[rt.patternIndex % seq.length]!
@@ -1620,9 +1782,14 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       onAfterAttack(sim, self, _targets, ability) {
         if (ability?.id === 'winder_setalarm') {
           sim.addBuff(self, { id: 'winder_charging', name: 'Charging', mods: [], turns: Infinity, sourceId: self.id })
-          sim.log(`${self.name}: Set Alarm — Charging (next action Wake-Up Alarm)`)
+          sim.log(`${self.name}: Set Alarm - Charging (next action Wake-Up Alarm)`)
         } else if (ability?.id === 'winder_alarm') {
           sim.removeBuff(self, 'winder_charging')
+          // Raw: after alarm, Winder Goon gets an Extra Action to use Wake-Up Punch.
+          sim.addBuff(self, { id: 'winder_punch_next', name: 'Wake-Up Punch Ready', mods: [], turns: 1, sourceId: self.id })
+          sim.queueEnemyExtra(self)
+        } else if (ability?.id === 'winder_punch') {
+          sim.removeBuff(self, 'winder_punch_next')
         }
       },
     },
@@ -1709,7 +1876,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (self.hp > 0 && self.hp <= self.maxHp * 0.5) {
           sim.rt(self).sorrowOverdue = true
           sim.addBuff(self, { id: 'overdue_obituary', name: 'Overdue Obituary', mods: [], turns: Infinity, unremovable: true, sourceId: self.id } as never)
-          sim.log(`${self.name}: enters Overdue Obituary — The Living Shan't Flee enhances to The Dead Shan't Avoid`)
+          sim.log(`${self.name}: enters Overdue Obituary - The Living Shan't Flee enhances to The Dead Shan't Avoid`)
         }
       },
       onAfterAttack(sim, self, targets) {
@@ -1722,14 +1889,17 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // "Prepare to Fight" (Charge) в†’ "Bursting Detonation". Modelled as one `cast:1` Wind strike (same
-  // pattern as SD Civilian Mechatron); the "Bursting Detonation" multiplier is absent from the data в†’
-  // authored 300%. Death-rattle "Entomon Eulogy": on a killing blow, Wind 60% of the caster's Max HP
-  // + 10 Toughness to all friendly units, plus 2 stacks of +10% DMG-taken (3 Turns, max 10).
+  // "Prepare to Fight" (Charge) -> "Bursting Detonation" (Impair): enters Charging, next action
+  // detonates self and deals Wind DMG 300% to target + adjacents, 100% base chance Outrage (2 Turns)
+  // on primary target. Death-rattle "Entomon Eulogy": on killing blow, Wind 60% caster Max HP + 10
+  // Toughness to all friendly units, 100% base chance 2 stacks DMG Taken +10% (3 Turns, max 10).
   'Lesser Sting': {
     abilities: [
       { id: 'lesser_prepare', name: 'Prepare to Fight', targetRule: 'self', effects: [] },
-      { id: 'lesser_detonation', name: 'Bursting Detonation', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }] },
+      { id: 'lesser_detonation', name: 'Bursting Detonation', targetRule: 'blast', effects: [
+        { op: 'blast', mult: 3.0, adjMult: 3.0, elem: 'Wind' },
+        { op: 'selfDestruct' },
+      ] },
     ],
     ai: {
       choose(sim, actor, _rt, behavior) {
@@ -1738,12 +1908,28 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
     passive: {
-      onAfterAttack(sim, self, _targets, ability) {
+      onAfterAttack(sim, self, targets, ability) {
         if (ability?.id === 'lesser_prepare') {
           sim.addBuff(self, { id: 'lesser_charging', name: 'Charging', mods: [], turns: Infinity, sourceId: self.id })
-          sim.log(`${self.name}: Prepare to Fight — Charging (next action Bursting Detonation)`)
+          sim.log(`${self.name}: Prepare to Fight - Charging (next action Bursting Detonation)`)
         } else if (ability?.id === 'lesser_detonation') {
           sim.removeBuff(self, 'lesser_charging')
+          const primary = targets[0]
+          if (primary && !primary.dead) {
+            sim.applyDebuff(self, primary, 1.0, () => {
+              sim.addBuff(primary, { id: 'outrage', name: 'Outrage', mods: [], turns: 2, debuff: true, sourceId: self.id })
+              sim.logger.emit({ type: 'CONTROL_APPLIED', source: self.name, target: primary.name, sourceId: self.id, targetId: primary.id, payload: { kind: 'Outrage', turns: 2 } })
+              sim.log(`${primary.name}: Outrage - will attack its own allies`)
+              return true
+            }, 'Outrage')
+          }
+        }
+      },
+      onBreak(sim, self) {
+        // Raw has no explicit break-cancel text; cancel manual charge to avoid a stuck forced-detonation state.
+        if (sim.hasBuff(self, 'lesser_charging')) {
+          sim.removeBuff(self, 'lesser_charging')
+          sim.log(`${self.name}: Weakness Break - Charging cancelled`)
         }
       },
       onKilled(sim, self) {
@@ -1916,7 +2102,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         rt.wandFirstHit = true
         rt.wandCharmReady = true
         sim.gainPunchline(3, self)
-        sim.log(`${self.name}: Magic of Smiles — team gains 3 Punchline; uses Happiness Charm`)
+        sim.log(`${self.name}: Magic of Smiles - team gains 3 Punchline; uses Happiness Charm`)
         sim.queueEnemyExtra(self)
       },
       onAfterAttack(sim, self, _targets, ability) {
@@ -1941,7 +2127,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (t.maxToughness > 0) sim.restoreToughness(t)
           for (const el of ['Physical', 'Fire'] as const) if (!t.weaknesses.includes(el)) t.weaknesses.push(el)
           sim.addBuff(t, { id: 'deception_crown_break', name: 'Deception: Break Vulnerable', mods: [{ stat: 'vulnType:break', value: 1.0 }], turns: Infinity, sourceId: self.id, debuff: true })
-          sim.log(`${t.name}: Deception's Crown — control dispelled, Toughness restored, Physical/Fire Weakness, +100% Break DMG taken`)
+          sim.log(`${t.name}: Deception's Crown - control dispelled, Toughness restored, Physical/Fire Weakness, +100% Break DMG taken`)
         }
       },
       onTargetAttacked(sim, self, attacker, target) {
@@ -1998,7 +2184,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         sim.removeBuff(self, 'btc_lurking')
         sim.delay(self, 0.50)
         sim.addBuff(self, { id: 'btc_flawed_vuln', name: 'Flawed', mods: [{ stat: 'vulnAll', value: 0.50 }], turns: 1, sourceId: self.id })
-        sim.log(`${self.name}: Flawed — Lurking dispelled by Weakness Break (+50% DMG taken, delayed 50%)`)
+        sim.log(`${self.name}: Flawed - Lurking dispelled by Weakness Break (+50% DMG taken, delayed 50%)`)
       },
       onTurnStart(sim, self) {
         if (sim.hasBuff(self, 'btc_flawed_vuln')) sim.removeBuff(self, 'btc_flawed_vuln')
@@ -2130,7 +2316,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
             if (u.hp <= 0) sim.kill(boss, u)
           }
           sim.gainPunchline(5, boss)
-          sim.log(`${boss.name}: Popularity Burst (Ally) — sub-field units lose 15% Max HP, +5 Punchline`)
+          sim.log(`${boss.name}: Popularity Burst (Ally) - sub-field units lose 15% Max HP, +5 Punchline`)
         }
       },
       onAfterAttack(sim, self) {
@@ -2151,7 +2337,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // Bleeding Followers [Impair] — reduces Enemy Gratuity on sub-field enemies based on Enemy
+  // Bleeding Followers [Impair] - reduces Enemy Gratuity on sub-field enemies based on Enemy
   // Popularity loss; Enemy Gratuity grants up to +60% DMG at max stacks (max 3/4 by phase).
   'Output Port 2': {
     abilities: [{ id: 'port2_bleed', name: 'Bleeding Followers', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'port2_bleed_marker', name: 'Bleeding Followers', mods: [], turns: 1 } }] }],
@@ -2180,7 +2366,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
             if (u.hp <= 0) sim.kill(boss, u)
           }
           sim.gainPunchline(5, boss)
-          sim.log(`${boss.name}: Popularity Burst (Enemy) — sub-field units lose 15% Max HP, +5 Punchline`)
+          sim.log(`${boss.name}: Popularity Burst (Enemy) - sub-field units lose 15% Max HP, +5 Punchline`)
         }
       },
       onAfterAttack(sim, self) {
@@ -2354,7 +2540,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         for (const t of sim.livingEnemiesOf(self)) sim.advance(t, 0.2)
         sim.revive(self, self.maxHp, self)
         sim.addBuff(self, { id: 'grave_wound', name: 'Grave Wound', mods: [], turns: 1, sourceId: self.id })
-        sim.log(`${self.name} enters Grave Wound — advances all targets 20% and revives`)
+        sim.log(`${self.name} enters Grave Wound - advances all targets 20% and revives`)
       },
     },
   },

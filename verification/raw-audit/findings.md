@@ -5179,3 +5179,46 @@ multi-body phase choreography/HP scaling outside hsr-data values, and a few
 unquantified status magnitudes (authored constants documented in comments). Separate
 working-tree UI edits in `enemyPicker.ts` / `simulationPanel.ts` (not part of this
 pass) still affect the UI suites noted above.
+
+### Arbiter qualitative pass (2026-12-27 22:31)
+
+- **Arbiter of the Lost Abyss** (profiles.ts, 	ests/regression/enemy-raw-gaps.ts):
+  - Raw Glower: "uses Hemotort Teethgrind and Hemotort Saw on the target within several turns (3)". AI now forces Teethgrind/Saw while rbiter_glower buff is active (step alternation), then resumes normal sequence.
+  - Raw Execution in Place: summoned Pheasants gain stage toughness bonus (+10/+20/+30 by stage 1-2/3/4). Runtime has no explicit stage field; level-band approximation used (>=95 => +30, >=86 => +20, else +10) with comment.
+  - Name the Culprit now applies visible Charging (Name the Culprit) marker (cleared on Decapitation).
+  - Regression: RAW.DEEP.004 (glower window + execution pheasant toughness bonus).
+- Checks: 
+ode node_modules/typescript/lib/tsc.js --noEmit clean; 
+pm test -- enemy-raw-gaps 31/31; nemy-moc-roster 6/6; ehavior-reachability 6/6; aw-values 6/6.
+
+**Still open (qualitative parity)**: stage field not modeled (Execution-in-Place toughness uses level proxy); Economies of Scale (stage 4) and Mutual Complement HP-scaling/shared-HP phase-2 details not modeled; some Elation/Live Showdown sub-field edge cases and unquantified raw constants remain approximated (documented in code/comments). Unrelated working-tree UI changes still outside this pass.
+
+### Arbiter tail pass 2 (2026-12-27 22:40)
+
+- **Arbiter of the Lost Abyss** (profiles.ts): added Economies of Scale (raw Stage 4) as dynamic aura on all enemies (mitigation + dmgAll +4% per qualifying non-feigned non-Arbiter enemy). No explicit stage field; gated by level proxy >=95 and recalculated on split start/merge, feigned death, turn start.
+- **Regression**: RAW.DEEP.005 (level-95 proxy case).
+- Checks: 	sc --noEmit clean; nemy-raw-gaps 32/32; nemy-moc-roster 6/6; ehavior-reachability 6/6.
+
+**Still open**: true stage field absent (Execution toughness/Economies use level proxy); Mutual Complement "increases Max HP" magnitude not in raw-data numbers and Phase-2 shared-HP for split memosprites not wired (dynamic memosprite names collide with other bosses; needs runtime shared-group API or per-summon hook); remaining Live Showdown/Asat/Sublime/Anti-Creator edge constants remain approximated.
+
+### Arbiter tail pass 3 (2026-12-27 22:43)
+
+- **Engine hook**: added EnemyPassive.onAllyHitTaken (passive.ts) and dispatch in EnemyMechanics.onHitTaken (mechanics.ts) after self hit. Generic, no-op for existing passives.
+- **Arbiter Mutual Complement (Stage 3+ / Phase 2, proxy)** (profiles.ts): on ally hit, if split active and hpBar>=2 and level proxy >=90, mirror DAMAGE_DEALT amount to other active split memosprites (linked mirror). Raw states "Shared HP in Phase 2"; exact HP-increase magnitude absent from raw notes/data, so not invented.
+- **Regression**: RAW.DEEP.006.
+- Checks: 	sc --noEmit clean; nemy-raw-gaps 33/33; ehavior-reachability 6/6; nemy-moc-roster 6/6.
+
+**Still open**: no runtime stage field => toughness/economies/mutual-complement gates are level proxies; Mutual Complement max-HP increase value not in raw; linked mirror is approximation of shared pool; remaining non-Arbiter qualitative tail (Live Showdown/Asat/Sublime/Anti-Creator/others) still has unquantified constants.
+
+### Arbiter tail pass 4 (2026-12-27 22:52)
+
+- **Runtime stage field**: added optional stage to EnemySpec, Unit, Simulator.addEnemy, battle spawn, and summon inheritance (mechanics.spawnSummon defaults to owner stage). No behavior change when absent.
+- **Arbiter stage gates now prefer explicit stage**: Execution toughness (+10/+20/+30 by stage 1-2/3/4), Economies of Scale (stage>=4), Mutual Complement phase-2 shared HP (stage>=3 + hpBar>=2). Level proxy remains only as fallback when stage missing.
+- **Mutual Complement shared HP**: phase-2 split memosprites now bound to real runtime linked shared-HP group via EnemyMechanics.bindSharedGroup (new small API). Replaces previous manual mirror approximation.
+- **Regressions**: RAW.DEEP.006 updated to real linked-group path; RAW.DEEP.007 proves explicit stage drives toughness+economies.
+- Checks: 	sc --noEmit clean; nemy-raw-gaps 34/34; nemy-moc-roster 6/6; ehavior-reachability 6/6.
+
+**Still open (true blocker, not guessed)**:
+- Mutual Complement "Increases the Max HP of these enemies" has no numeric value in raw hsr-data notes/desc checked; not modeled.
+- Stage is now representable, but MoC/encounter configs do not populate it yet (fallback proxy still used there).
+- Outside Arbiter: remaining qualitative gaps are unnamed/need specific raw numbers or mechanic evidence.

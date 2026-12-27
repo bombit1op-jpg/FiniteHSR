@@ -166,6 +166,10 @@ export class EnemyMechanics {
   onBattleStart(unit: Unit): void { this.passiveOf(unit)?.onBattleStart?.(this.sim, unit) }
   onHitTaken(unit: Unit, attacker: Unit, ability?: AbilityType): void {
     this.passiveOf(unit)?.onHitTaken?.(this.sim, unit, attacker, ability)
+    for (const ally of this.sim.allies(unit.side)) {
+      if (ally.id === unit.id || ally.dead) continue
+      this.passiveOf(ally)?.onAllyHitTaken?.(this.sim, ally, unit, attacker, ability)
+    }
   }
   onDotTaken(unit: Unit, attacker: Unit): void {
     this.passiveOf(unit)?.onDotTaken?.(this.sim, unit, attacker)
@@ -360,7 +364,7 @@ export class EnemyMechanics {
   /** Spawn an enemy-owned summon: joins the timeline at its own SPD, gets owner binding and
    *  exactly one complete SUMMON_CREATED event (same payload contract as registered summons). */
   spawnSummon(owner: Unit, spec: Parameters<Simulator['addEnemy']>[0], extraPayload: Record<string, unknown> = {}): Unit {
-    const spawned = this.spawn(spec)
+    const spawned = this.spawn({ ...spec, stage: spec.stage ?? owner.stage })
     this.sim.rt(spawned).ownerId = owner.id
     spawned.av = this.sim.baseAv(spawned)
     const payload = {
@@ -554,6 +558,13 @@ export class EnemyMechanics {
       for (const m of alive) if (m.hp !== state.hp) m.hp = state.hp
     }
     return state
+  }
+
+  /** Bind an ad-hoc runtime shared-HP group (for dynamic summons not covered by name registry). */
+  bindSharedGroup(id: string, members: Unit[], def?: Partial<SharedHpGroupDefinition>): void {
+    const full: SharedHpGroupDefinition = { id, mode: def?.mode ?? 'linked', label: def?.label, members: def?.members ?? /^$/ }
+    for (const m of members) m.sharedHp = id
+    this.ensurePool(id, members, full)
   }
 
   /** living (default) or all enemy members of the same shared-HP group */

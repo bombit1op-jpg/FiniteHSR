@@ -275,7 +275,7 @@ export default (): Case[] => {
     const eggsAfterTurn = Number(sim.rt(enemy).swarmEggs ?? 0)
     const hpBeforeBreak = sting?.hp ?? 0
     p.onBreak?.(sim, enemy, 'Quantum')
-    const stingBroken = !!sting && sting.broken && (sting.buffs.find(x => x.id === 'devoured_vuln')?.stacks ?? 0) === 1 && sting.hp < hpBeforeBreak
+    const stingBroken = !!sting && sting.broken && (sting.buffs.find(x => x.id === 'devoured_vuln')?.stacks ?? 0) === 3 && sting.hp < hpBeforeBreak
     const toughBeforeDeath = enemy.toughness
     if (sting) p.onAllyDeath?.(sim, enemy, sting)
     const toughAfterDeath = enemy.toughness
@@ -803,5 +803,618 @@ export default (): Case[] => {
       reviveOk && tides && armHastened && overdue && deadRaw && rattle && fatal,
       `revive=${reviveOk} tides=${tides} hastened=${armHastened} overdue=${overdue} deadRaw=${deadRaw} rattle=${rattle} fatal=${fatal}`))
   }
+  {
+    const { sim, enemy, heroes } = prep('Arbiter of the Lost Abyss')
+    const b = enemyBehavior(enemy.name)!
+    executeEnemyAbility(sim, enemy, ability(enemy, 'arbiter_glower'), [heroes[0]!])
+    const glower = sim.hasBuff(enemy, 'arbiter_glower')
+    const a1 = sim.mechanics.chooseAction(enemy, 2, b)?.ability.id
+    const a2 = sim.mechanics.chooseAction(enemy, 3, b)?.ability.id
+    // Split fills room; clear it to test Execution in Place summons.
+    const rt = sim.rt(enemy) as unknown as Record<string, unknown>
+    for (const id of ((rt.arbiterSplitIds as string[] | undefined) ?? [])) {
+      const u = sim.find(id)
+      if (u && !u.dead) { u.dead = true; sim.unregisterUnit(u.id) }
+    }
+    rt.arbiterSplitIds = []; rt.arbiterFeigned = []; rt.arbiterSplitActive = false
+    enemy.untargetable = false; enemy.av = 100
+    const exec = ability(enemy, 'arbiter_execution')
+    executeEnemyAbility(sim, enemy, exec, [heroes[0]!])
+    b.passive?.onAfterAttack?.(sim, enemy, [heroes[0]!], exec)
+    const pheasants = sim.allies('enemy').filter(u => !u.dead && u.name.startsWith('Ichor Memosprite: Pheasant') && !u.buffs.some(x => x.id === 'monoform_merger'))
+    const toughOk = pheasants.length >= 4 && pheasants.every(p => p.buffs.some(x => x.id === 'arbiter_execution_tough') && p.maxToughness > 30)
+    cases.push(case_('RAW.DEEP.004 Arbiter Glower forces Teethgrind/Saw; Execution in Place pheasants gain stage toughness bonus',
+      glower && a1 === 'arbiter_teethgrind' && a2 === 'arbiter_saw' && toughOk,
+      `glower=${glower} a1=${a1} a2=${a2} pheasants=${pheasants.length} toughOk=${toughOk}`))
+  }
+  {
+    const spec95 = { ...enemySpec('Arbiter of the Lost Abyss', ALL_WEAK), level: 95 }
+    const sim = prepareBattle({ team: TEAM, enemy: spec95, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const enemy = sim.roster.find(u => u.side === 'enemy' && u.name === 'Arbiter of the Lost Abyss')!
+    const rt = sim.rt(enemy) as unknown as Record<string, unknown>
+    const splitIds = ((rt.arbiterSplitIds as string[] | undefined) ?? [])
+    // mark one feigned to change qualifying count
+    if (splitIds[0]) {
+      const u = sim.find(splitIds[0]); if (u) { u.dead = true; sim.unregisterUnit(u.id) }
+      rt.arbiterFeigned = [splitIds[0]]
+      rt.arbiterSplitIds = splitIds.slice(1)
+      enemyBehavior(enemy.name)!.passive?.onTurnStart?.(sim, enemy)
+    }
+    const others = sim.allies('enemy').filter(u => !u.dead && u.id !== enemy.id && !u.name.startsWith('Arbiter of the Lost Abyss'))
+    const scaled = others.filter(u => u.buffs.some(b => b.id === 'economies_of_scale'))
+    cases.push(case_('RAW.DEEP.005 Arbiter Economies of Scale (stage-4 proxy) buffs non-feigned non-arbiter enemies',
+      scaled.length > 0 && scaled.every(u => (u.buffs.find(b => b.id === 'economies_of_scale')?.stacks ?? 0) === others.length),
+      `scaled=${scaled.length}/${others.length}`))
+  }
+  {
+    const spec95 = { ...enemySpec('Arbiter of the Lost Abyss', ALL_WEAK), level: 95 }
+    const sim = prepareBattle({ team: TEAM, enemy: spec95, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const enemy = sim.roster.find(u => u.side === 'enemy' && u.name === 'Arbiter of the Lost Abyss')!
+    const rt = sim.rt(enemy) as unknown as Record<string, unknown>
+    const ids = ((rt.arbiterSplitIds as string[] | undefined) ?? []).slice(0, 2)
+    const a = sim.find(ids[0]!)!
+    const b = sim.find(ids[1]!)!
+    sim.mechanics.bindSharedGroup(`arbiter_split_test_${enemy.id}`, [a, b], { mode: 'linked', label: 'Mutual Complement' })
+    const before = b.hp
+    sim.hpChange(a, -100, 'true')
+    const after = b.hp
+    cases.push(case_('RAW.DEEP.006 Arbiter Mutual Complement phase2 linked shared-HP group mirrors split HP loss',
+      after < before,
+      `before=${before} after=${after}`))
+  }
+  {
+    const specS4 = { ...enemySpec('Arbiter of the Lost Abyss', ALL_WEAK), level: 80, stage: 4 }
+    const sim = prepareBattle({ team: TEAM, enemy: specS4, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const enemy = sim.roster.find(u => u.side === 'enemy' && u.name === 'Arbiter of the Lost Abyss')!
+    const rt = sim.rt(enemy) as unknown as Record<string, unknown>
+    for (const id of ((rt.arbiterSplitIds as string[] | undefined) ?? [])) {
+      const u = sim.find(id); if (u && !u.dead) { u.dead = true; sim.unregisterUnit(u.id) }
+    }
+    rt.arbiterSplitIds = []; rt.arbiterFeigned = []; rt.arbiterSplitActive = false; enemy.untargetable = false; enemy.av = 100
+    const exec = ability(enemy, 'arbiter_execution')
+    executeEnemyAbility(sim, enemy, exec, [sim.allies('ally')[0]!])
+    enemyBehavior(enemy.name)!.passive?.onAfterAttack?.(sim, enemy, [sim.allies('ally')[0]!], exec)
+    const pheasants = sim.allies('enemy').filter(u => !u.dead && u.name.startsWith('Ichor Memosprite: Pheasant') && !u.buffs.some(x => x.id === 'monoform_merger'))
+    const toughOk = pheasants.length >= 4 && pheasants.every(p => p.maxToughness >= 60)
+    const hasScale = sim.allies('enemy').some(u => !u.dead && u.buffs.some(b => b.id === 'economies_of_scale'))
+    cases.push(case_('RAW.DEEP.007 Arbiter explicit stage drives Execution toughness (+30) and Economies of Scale',
+      toughOk && hasScale,
+      `pheasants=${pheasants.length} toughOk=${toughOk} hasScale=${hasScale} stage=${enemy.stage}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Ichor Memosprite: Judge of Oblivion')
+    const hero = heroes[0]!
+    hero.energy = 0
+    executeEnemyAbility(sim, enemy, ability(enemy, 'judge_saw'), [hero])
+    const e = hero.energy
+    cases.push(case_('RAW.ENERGY.001 Enemy skill energy uses raw value (Judge Saw = 15)',
+      e === 15,
+      `energy=${e}`))
+  }
+  {
+    const { sim, enemy } = prep('Nebula Devourer')
+    sim.addBuff(enemy, { id: 'feixiao_resonance', name: 'Resonate', mods: [], turns: 1, sourceId: enemy.id })
+    const b = enemyBehavior(enemy.name)!
+    const id = (b.ai as any).choose(sim, enemy, sim.rt(enemy), b)?.id
+    cases.push(case_('RAW.MISS.001 Sanerot resonance picks Breathing Ether (Nebula Devourer)', id === 'devourer_breathing_ether', `id=${id}`))
+  }
+  {
+    const { sim, enemy: goon } = prep("Dreamjolt Troupe's Winder Goon")
+    sim.mechanics.spawnSummon(goon, enemySpec('Lesser Sting'))
+    sim.mechanics.spawnSummon(goon, enemySpec('Lesser Sting'))
+    const b = enemyBehavior(goon.name)!
+    const setAlarm = ability(goon, 'winder_setalarm')
+    executeEnemyAbility(sim, goon, setAlarm, [])
+    b.passive?.onAfterAttack?.(sim, goon, [], setAlarm)
+    const charging = sim.hasBuff(goon, 'winder_charging')
+    const next = sim.mechanics.chooseAction(goon, 2, b)?.ability.id
+    const qBefore = sim.enemyExtraQueue.length
+    const wake = ability(goon, 'winder_alarm')
+    executeEnemyAbility(sim, goon, wake, [])
+    b.passive?.onAfterAttack?.(sim, goon, [], wake)
+    const qAfter = sim.enemyExtraQueue.length
+    const others = sim.allies('enemy').filter(u => !u.dead && u.id !== goon.id).length
+    const released = !sim.hasBuff(goon, 'winder_charging')
+    const punchNext = sim.hasBuff(goon, 'winder_punch_next')
+    const nextAfterAlarm = sim.mechanics.chooseAction(goon, 2, b)?.ability.id
+    cases.push(case_('RAW.WINDER.001 Winder Goon Set Alarm charges, Wake-Up Alarm queues immediate action for other allies and self Wake-Up Punch extra action',
+      !!charging && next === 'winder_alarm' && qAfter - qBefore === others + 1 && others > 0 && released && punchNext && nextAfterAlarm === 'winder_punch',
+      `charging=${charging} next=${next} queued=${qAfter - qBefore}/${others + 1} released=${released} punchNext=${punchNext} nextAfterAlarm=${nextAfterAlarm}`))
+  }
+  {
+    const { sim, enemy: sting, heroes } = prep('Lesser Sting')
+    const b = enemyBehavior(sting.name)!
+    const prepA = ability(sting, 'lesser_prepare')
+    executeEnemyAbility(sim, sting, prepA, [])
+    b.passive?.onAfterAttack?.(sim, sting, [], prepA)
+    const charging = sim.hasBuff(sting, 'lesser_charging')
+    const next = sim.mechanics.chooseAction(sting, heroes.length, b)?.ability.id
+    const primary = heroes[0]!
+    const adj = heroes[1]!
+    const hpP = primary.hp
+    const hpA = adj.hp
+    const det = ability(sting, 'lesser_detonation')
+    executeEnemyAbility(sim, sting, det, [primary, adj])
+    b.passive?.onAfterAttack?.(sim, sting, [primary, adj], det)
+    const dmgP = primary.hp < hpP
+    const dmgA = adj.hp < hpA
+    const outrage = sim.hasBuff(primary, 'outrage')
+    const adjOutrage = sim.hasBuff(adj, 'outrage')
+    cases.push(case_('RAW.STING.001 Lesser Sting charges then Bursting Detonation blast+primary Outrage+self-destruct',
+      !!charging && next === 'lesser_detonation' && dmgP && dmgA && !!outrage && !adjOutrage && !!sting.dead,
+      `charging=${charging} next=${next} dmgP=${dmgP} dmgA=${dmgA} outrage=${outrage} adjOutrage=${adjOutrage} dead=${sting.dead}`))
+  }
+  {
+    const { sim, enemy: sting, heroes } = prep('Lesser Sting')
+    const b = enemyBehavior(sting.name)!
+    executeEnemyAbility(sim, sting, ability(sting, 'lesser_prepare'), [])
+    b.passive?.onAfterAttack?.(sim, sting, [], ability(sting, 'lesser_prepare'))
+    const charged = sim.hasBuff(sting, 'lesser_charging')
+    b.passive?.onBreak?.(sim, sting, 'Wind')
+    const cleared = !sim.hasBuff(sting, 'lesser_charging')
+    const next = sim.mechanics.chooseAction(sting, heroes.length, b)?.ability.id
+    cases.push(case_('RAW.STING.002 Lesser Sting Weakness Break cancels manual Charging (no forced Bursting Detonation)',
+      charged && cleared && next === 'lesser_prepare',
+      `charged=${charged} cleared=${cleared} next=${next}`))
+  }
+  {
+    // Bug raw: Frenzied Free Drinks hits ONE random single target 4 times (300% ATK each).
+    // No-shield: 120% base Freeze (100% ATK delayed DMG, 1 turn) per hit. Shield: self 8% Max HP Ice DMG + 150% base DEF -20% (2 turns).
+    const { sim, enemy, heroes } = prep("Dreamjolt Troupe's Sweet Gorilla")
+    const b = enemyBehavior(enemy.name)!
+    const fr = ability(enemy, 'gorilla_frenzied')
+    const atkEffects = fr.effects.filter((e: any) => e.op === 'attack')
+    const freezeEffects = fr.effects.filter((e: any) => e.op === 'control' && e.kind === 'Freeze')
+    const noUnlimited = !b.abilities.some(a => a.id === 'gorilla_unlimited' || a.name === 'Unlimited Free Drinks')
+    const h0 = heroes[0]!, h1 = heroes[1]!
+    const hp0 = h0.hp, hp1 = h1.hp
+    // Execute with a fixed target to prove all 4 hits apply to that same target.
+    executeEnemyAbility(sim, enemy, fr, [h0])
+    const hit0 = h0.hp < hp0
+    const hit1 = h1.hp < hp1
+    const oneTargetOnly = (hit0 ? 1 : 0) + (hit1 ? 1 : 0) === 1
+    const freezeChanceOk = freezeEffects.length === 4 && freezeEffects.every((e: any) => e.chance === 1.2 && e.noShield === true && e.mult === 1.0 && e.turns === 1)
+    const atkOk = atkEffects.length === 4 && atkEffects.every((e: any) => e.mult === 3.0 && e.elem === 'Ice')
+    cases.push(case_('RAW.GORILLA.001 Bug Sweet Gorilla Frenzied Free Drinks: 4 hits same random target, 120% base Freeze no-shield, no phantom Unlimited Free Drinks',
+      fr.targetRule === 'random' && atkOk && freezeChanceOk && oneTargetOnly && hit0 && noUnlimited,
+      `targetRule=${fr.targetRule} atks=${atkEffects.length} freezes=${freezeEffects.length} chance=${(freezeEffects[0] as any)?.chance} noShield=${(freezeEffects[0] as any)?.noShield} hit0=${hit0} hit1=${hit1} oneTarget=${oneTargetOnly} noUnlimited=${noUnlimited}`))
+  }
+  {
+    const { enemy } = prep('Voidranger: Eliminator')
+    const cannon = ability(enemy, 'eliminator_cannon')
+    const det = cannon.effects.find((e: any) => e.op === 'debuff' && e.buff?.id === 'eliminator_detonated') as any
+    cases.push(case_('RAW.ELIMINATOR.001 Detonated is 3-use stack counter (not 3 turns)',
+      det?.buff?.stacks === 3 && det?.buff?.maxStacks === 3 && det?.buff?.turns === Infinity,
+      `stacks=${det?.buff?.stacks} maxStacks=${det?.buff?.maxStacks} turns=${det?.buff?.turns}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Daring Diceroller')
+    const b = enemyBehavior(enemy.name)!
+    const p = b.passive!
+    const bet = ability(enemy, 'dicer_betting')
+    executeEnemyAbility(sim, enemy, bet, [])
+    p.onAfterAttack?.(sim, enemy, [], bet)
+    const charging1 = sim.hasBuff(enemy, 'dicer_charging')
+    const next1 = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    if (next1 === 'dicer_daring') {
+      const dar = ability(enemy, 'dicer_daring')
+      executeEnemyAbility(sim, enemy, dar, [heroes[0]!])
+      p.onAfterAttack?.(sim, enemy, [heroes[0]!], dar)
+    }
+    const released1 = !sim.hasBuff(enemy, 'dicer_charging')
+    const go = ability(enemy, 'dicer_goallin')
+    executeEnemyAbility(sim, enemy, go, [])
+    p.onAfterAttack?.(sim, enemy, [], go)
+    const charging2 = sim.hasBuff(enemy, 'dicer_charging')
+    const next2 = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    cases.push(case_('RAW.DICER.001 Daring Diceroller Betting/Go All In charge then release to Daring Wager/Doomed to Lose',
+      charging1 && next1 === 'dicer_daring' && released1 && charging2 && next2 === 'dicer_doomed',
+      `charging1=${charging1} next1=${next1} released1=${released1} charging2=${charging2} next2=${next2}`))
+  }
+  {
+    // Arbiter: Name the Culprit enters Penance Prep and marks one target; Weakness Break dispels it and clears forced decapitation.
+    const { sim, enemy, heroes } = prep('Arbiter of the Lost Abyss')
+    const b = enemyBehavior(enemy.name)!
+    const culprit = ability(enemy, 'arbiter_culprit')
+    executeEnemyAbility(sim, enemy, culprit, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], culprit)
+    const hasPenance = sim.hasBuff(enemy, 'arbiter_penance_prep')
+    const marked = heroes.filter(h => h.buffs.some(x => x.id === 'arbiter_culprit_target')).length
+    const forced = (sim.rt(enemy) as any).arbiterForce
+    b.passive?.onBreak?.(sim, enemy, 'Imaginary')
+    const cleared = !sim.hasBuff(enemy, 'arbiter_penance_prep') && !(sim.rt(enemy) as any).arbiterForce
+      && heroes.every(h => !h.buffs.some(x => x.id === 'arbiter_culprit_target'))
+    cases.push(case_('RAW.FIX.001 Arbiter Name the Culprit gives Penance Prep + mark; Weakness Break dispels/cancels',
+      hasPenance && marked === 1 && forced === 'arbiter_decapitation' && cleared,
+      `penance=${hasPenance} marked=${marked} forced=${forced} cleared=${cleared}`))
+  }
+  {
+    // Arbiter: Hemotort Decapitation hits non-selected 400% and selected 1200% (+ corruption on selected).
+    const { sim, enemy, heroes } = prep('Arbiter of the Lost Abyss')
+    const b = enemyBehavior(enemy.name)!
+    const h0 = heroes[0]!, h1 = heroes[1]!
+    h0.maxHp = 100000; h0.hp = 100000; h1.maxHp = 100000; h1.hp = 100000
+    executeEnemyAbility(sim, enemy, ability(enemy, 'arbiter_culprit'), [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], ability(enemy, 'arbiter_culprit'))
+    const marked = [h0, h1].find(h => h.buffs.some(x => x.id === 'arbiter_culprit_target'))
+    const other = marked?.id === h0.id ? h1 : h0
+    const beforeMarked = marked!.hp
+    const beforeOther = other.hp
+    executeEnemyAbility(sim, enemy, ability(enemy, 'arbiter_decapitation'), sim.allies('ally').filter(u => !u.dead))
+    b.passive?.onAfterAttack?.(sim, enemy, sim.allies('ally').filter(u => !u.dead), ability(enemy, 'arbiter_decapitation'))
+    const markedLoss = beforeMarked - marked!.hp
+    const otherLoss = beforeOther - other.hp
+    cases.push(case_('RAW.FIX.002 Arbiter Decapitation: selected takes ~1200%, others ~400%',
+      markedLoss > otherLoss * 2 && otherLoss > 0,
+      `markedLoss=${markedLoss} otherLoss=${otherLoss} ratio=${otherLoss > 0 ? (markedLoss/otherLoss).toFixed(2) : 'inf'}`))
+  }
+  {
+    // Judge: Name the Culprit is charge with Penance Prep, break cancels, and previously-targeted rule applies.
+    const { sim, enemy, heroes } = prep('Ichor Memosprite: Judge of Oblivion')
+    const b = enemyBehavior(enemy.name)!
+    const culprit = ability(enemy, 'judge_culprit')
+    const decap = ability(enemy, 'judge_decapitation')
+    // 1st cycle
+    executeEnemyAbility(sim, enemy, culprit, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], culprit)
+    const first = heroes.find(h => h.buffs.some(x => x.id === 'named_culprit'))?.id
+    const hasPenance = sim.hasBuff(enemy, 'judge_penance_prep')
+    const before = Object.fromEntries(heroes.map(h => [h.id, h.hp]))
+    executeEnemyAbility(sim, enemy, decap, sim.allies('ally').filter(u => !u.dead))
+    b.passive?.onAfterAttack?.(sim, enemy, sim.allies('ally').filter(u => !u.dead), decap)
+    const firstMarkedLoss = first ? (before[first]! - sim.find(first)!.hp) : 0
+    const firstOther = heroes.find(h => h.id !== first)
+    const firstOtherLoss = firstOther ? (before[firstOther.id]! - sim.find(firstOther.id)!.hp) : 0
+    // 2nd cycle: should prefer not previously targeted
+    executeEnemyAbility(sim, enemy, culprit, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], culprit)
+    const second = heroes.find(h => h.buffs.some(x => x.id === 'named_culprit'))?.id
+    // break cancels
+    executeEnemyAbility(sim, enemy, culprit, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], culprit)
+    b.passive?.onBreak?.(sim, enemy, 'Imaginary')
+    const breakCleared = !sim.hasBuff(enemy, 'judge_penance_prep') && !(sim.rt(enemy) as any).judgeForce
+    cases.push(case_('RAW.FIX.003 Judge Culprit/Decapitation: 650/150 split, Penance Prep, break cancel, no-repeat target',
+      !!first && hasPenance && firstMarkedLoss > firstOtherLoss * 2 && firstOtherLoss > 0 && !!second && second !== first && breakCleared,
+      `first=${first} second=${second} markedLoss=${firstMarkedLoss} otherLoss=${firstOtherLoss} penance=${hasPenance} breakCleared=${breakCleared}`))
+  }
+  {
+    // Present Inebriated (Complete): Cup inflicts Wantonness or Revelry (one of), not both; max 1 stack.
+    const { sim, enemy, heroes } = prep('"Present Inebriated in Revelry" (Complete)')
+    for (const h of heroes) { (h as any).effectRes = 0 }
+    const b = enemyBehavior(enemy.name)!
+    const cup = ability(enemy, 'presentC_cup')
+    executeEnemyAbility(sim, enemy, cup, sim.allies('ally').filter(u => !u.dead))
+    b.passive?.onAfterAttack?.(sim, enemy, sim.allies('ally').filter(u => !u.dead), cup)
+    const per = heroes.map(h => h.dots.filter(d => d.kind === 'WindShear' || d.kind === 'Shock'))
+    const noneBoth = per.every(kinds => kinds.length <= 1)
+    const applied = per.filter(kinds => kinds.length === 1)
+    const stacksOk = applied.every(kinds => ((kinds[0] as any).stacks ?? 1) === 1)
+    const kindsSeen = per.map(kinds => kinds.map(d=>d.kind).join(','))
+    cases.push(case_('RAW.FIX.004 Present Revelry Complete Cup: one Carousal DoT (WindShear or Shock), max 1 stack',
+      noneBoth && applied.length > 0 && stacksOk,
+      `kinds=${kindsSeen.join('|')}`))
+  }
+  {
+    // Tomorrow in Harmonious Chords (Complete): Alien Dream uses 5% heal and 20% vuln per raw.
+    const { sim, enemy, heroes } = prep('"Tomorrow in Harmonious Chords" (Complete)')
+    const b = enemyBehavior(enemy.name)!
+    const sleep = ability(enemy, 'chordsC_sleep')
+    executeEnemyAbility(sim, enemy, sleep, sim.allies('ally').filter(u => !u.dead))
+    b.passive?.onAfterAttack?.(sim, enemy, sim.allies('ally').filter(u => !u.dead), sleep)
+    const h = heroes[0]!
+    const dream = h.buffs.find(x => x.id === 'alien_dream')
+    const vuln = dream?.mods?.find((m: any) => m.stat === 'vulnAll')?.value
+    const healPct = typeof (dream as any)?.payload === 'number' ? (dream as any).payload : undefined
+    cases.push(case_('RAW.FIX.005 Chords Complete Alien Dream uses 20% vuln and 5% heal (raw Complete)',
+      Math.abs((vuln ?? -1) - 0.2) < 0.001 && Math.abs((healPct ?? -1) - 0.05) < 0.001,
+      `vuln=${vuln} healPct=${healPct} hasDream=${!!dream}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Furiae Warrior')
+    const b = enemyBehavior(enemy.name)!
+    const atk = ability(enemy, 'furiae_collision')
+    // With War Armor stacks > 0: 40% base chance to Reverberation on target.
+    sim.addBuff(enemy, { id: 'test_ehr', name: 'EHR', mods: [{ stat: 'ehr', value: 10 }], turns: 1, sourceId: enemy.id })
+    executeEnemyAbility(sim, enemy, atk, [heroes[0]!])
+    b.passive?.onAfterAttack?.(sim, enemy, [heroes[0]!], atk)
+    const armorStacks = enemy.buffs.find(x => x.id === 'warArmor')?.stacks ?? 0
+    const targetReverb = sim.hasBuff(heroes[0]!, 'reverberation')
+    const selfReverbWhenArmored = sim.hasBuff(enemy, 'reverberation')
+    // With 0 War Armor stacks: inflict Reverberation on self.
+    sim.removeBuff(heroes[0]!, 'reverberation')
+    sim.removeBuff(enemy, 'warArmor')
+    executeEnemyAbility(sim, enemy, atk, [heroes[0]!])
+    b.passive?.onAfterAttack?.(sim, enemy, [heroes[0]!], atk)
+    const selfReverbNoArmor = sim.hasBuff(enemy, 'reverberation')
+    const targetReverbNoArmor = sim.hasBuff(heroes[0]!, 'reverberation')
+    cases.push(case_('RAW.FURIAE.001 Furiae Warrior Reverberation: target when War Armor > 0, self when War Armor == 0',
+      armorStacks > 0 && targetReverb && !selfReverbWhenArmored && selfReverbNoArmor && !targetReverbNoArmor,
+      `armorStacks=${armorStacks} targetReverb=${targetReverb} selfWhenArmored=${selfReverbWhenArmored} selfNoArmor=${selfReverbNoArmor} targetNoArmor=${targetReverbNoArmor}`))
+  }
+  {
+    // RAW: Kafka Cruelty triggers when friendly units (apart from Kafka) or Dominated targets attack Shocked primary target.
+    // Domination persists (3 turns) after forced immediate attack.
+    const { sim, enemy, heroes } = prep('Stellaron Hunter: Kafka')
+    const b = enemyBehavior(enemy.name)!
+    const whisper = ability(enemy, 'kafka_whisper')
+    const victim = heroes[0]!
+    const ally = heroes[1]!
+    // apply domination via whisper
+    executeEnemyAbility(sim, enemy, whisper, [victim])
+    b.passive?.onAfterAttack?.(sim, enemy, [victim], whisper)
+    const dominationPersists = victim.buffs.some(x => x.id === 'kafka_domination')
+    const domTurns = victim.buffs.find(x => x.id === 'kafka_domination')?.turns
+    // Cruelty: friendly enemy (not Kafka) attacks shocked primary target
+    sim.applyOrRefreshDot(victim, { kind: 'Shock', elem: 'Lightning', turns: 2, baseDmg: 1, sourceUnit: enemy })
+    const otherEnemy = { ...enemy, id: 99999, name: 'Other Enemy' } as any
+    const beforeFriendly = sim.logger.events.length
+    b.passive?.onTargetAttacked?.(sim, enemy, otherEnemy, victim)
+    const friendlyCruelty = sim.logger.events.slice(beforeFriendly).some((e: any) => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Cruelty' && e.targetId === victim.id)
+    // Dominated ally attacker triggers (separate action context for gate)
+    ;(sim.rt(enemy) as any).kafkaCrueltyAction = -1
+    const beforeDom = sim.logger.events.length
+    sim.addBuff(ally, { id: 'kafka_domination', name: 'Domination', mods: [], turns: 3, debuff: true, sourceId: enemy.id } as any)
+    b.passive?.onTargetAttacked?.(sim, enemy, ally, victim)
+    const dominatedCruelty = sim.logger.events.slice(beforeDom).some((e: any) => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Cruelty' && e.targetId === victim.id)
+    // Normal non-dominated player does NOT trigger
+    ;(sim.rt(enemy) as any).kafkaCrueltyAction = -2
+    sim.removeBuff(ally, 'kafka_domination')
+    const beforeNormal = sim.logger.events.length
+    b.passive?.onTargetAttacked?.(sim, enemy, ally, victim)
+    const normalNoCruelty = !sim.logger.events.slice(beforeNormal).some((e: any) => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Cruelty' && e.targetId === victim.id)
+    cases.push(case_('RAW.KAFKA.001 Kafka Cruelty triggers for friendly enemy / dominated target; Domination persists after forced attack',
+      dominationPersists && (domTurns ?? 0) >= 3 && friendlyCruelty && dominatedCruelty && normalNoCruelty,
+      `domPersists=${dominationPersists} domTurns=${domTurns} friendly=${friendlyCruelty} dominated=${dominatedCruelty} normalNo=${normalNoCruelty}`))
+  }
+  {
+    // RAW: Sam Secondary Combustion enter consumes 3% Max HP. Heavenly Fire primary 240% w/ Secondary Combustion, 220% w/o.
+    const { sim, enemy, heroes } = prep('Stellaron Hunter: Sam')
+    const b = enemyBehavior(enemy.name)!
+    // onSpawn enters Secondary Combustion; init may reset HP, onTurnStart enforces enter cost once.
+    b.passive?.onTurnStart?.(sim, enemy)
+    const expectedEnterLoss = Math.max(1, Math.floor(enemy.maxHp * 0.03))
+    const hpAfterEnter = enemy.hp
+    const inSecondary = enemy.buffs.some(x => x.id === 'sam_secondary')
+    // Heavenly Fire while in Secondary Combustion: base 220% + extra 20% primary = 240%
+    const target = heroes[0]!
+    const adj = heroes[1]!
+    target.hp = target.maxHp
+    adj.hp = adj.maxHp
+    const beforeSec = sim.logger.events.length
+    executeEnemyAbility(sim, enemy, ability(enemy, 'sam_heavenly'), [target])
+    b.passive?.onAfterAttack?.(sim, enemy, [target], ability(enemy, 'sam_heavenly'))
+    const secHits = sim.logger.events.slice(beforeSec).filter((e: any) => e.type === 'DAMAGE_DEALT' && e.sourceId === enemy.id && e.targetId === target.id)
+    const secPrimaryTotal = secHits.reduce((s: number, e: any) => s + Number(e.payload?.amount ?? 0), 0)
+    // Exit secondary then test non-secondary primary
+    sim.removeBuff(enemy, 'sam_secondary')
+    const t2 = heroes[0]!
+    const beforeNoSec = sim.logger.events.length
+    executeEnemyAbility(sim, enemy, ability(enemy, 'sam_heavenly'), [t2])
+    b.passive?.onAfterAttack?.(sim, enemy, [t2], ability(enemy, 'sam_heavenly'))
+    const noSecHits = sim.logger.events.slice(beforeNoSec).filter((e: any) => e.type === 'DAMAGE_DEALT' && e.sourceId === enemy.id && e.targetId === t2.id)
+    const noSecPrimaryTotal = noSecHits.reduce((s: number, e: any) => s + Number(e.payload?.amount ?? 0), 0)
+    cases.push(case_('RAW.SAM.001 Secondary Combustion enter consumes 3% Max HP; Heavenly Fire primary 240% w/ secondary vs 220% w/o',
+      inSecondary && (enemy.maxHp - hpAfterEnter) >= expectedEnterLoss && secPrimaryTotal > noSecPrimaryTotal,
+      `inSecondary=${inSecondary} hpLost=${enemy.maxHp - hpAfterEnter} expected=${expectedEnterLoss} secPrimary=${secPrimaryTotal} noSecPrimary=${noSecPrimaryTotal}`))
+  }
+  {
+    // RAW: Cocolia Complete/Illusion Intensifying Cold gives DMG to unit and all summoned objects per Frozen target.
+    const { sim, enemy, heroes } = prep('Cocolia (Complete)')
+    const b = enemyBehavior(enemy.name)!
+    // summon Ice Edges
+    executeEnemyAbility(sim, enemy, ability(enemy, 'cocoliaC_omen'), [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], ability(enemy, 'cocoliaC_omen'))
+    // freeze one ally
+    sim.applyDot(heroes[0]!, { kind: 'Freeze', elem: 'Ice', turns: 1, baseDmg: 0, sourceUnit: enemy })
+    // sync
+    b.passive?.onTurnStart?.(sim, enemy)
+    const edge = sim.allies('enemy').find(u => u.name.includes('Ice Edge'))
+    const edgeBuff = edge?.buffs.find(x => x.id === 'cocoliaC_intensifying_cold')
+    const edgeVal = edgeBuff?.mods?.find((m: any) => m.stat === 'dmgAll')?.value
+    cases.push(case_('RAW.COCOLIA.001 Intensifying Cold applies to summoned objects (Ice Edge) too',
+      !!edge && Math.abs((edgeVal ?? -1) - 0.10) < 0.001,
+      `edge=${edge?.name} edgeVal=${edgeVal}`))
+  }
+  {
+    // RAW: Decaying Shadow Fleeting Veil is Talent (not executable active). Imprisonment only (50% delay, 1 turn, 20% base chance), no extra SPD debuff.
+    const b = enemyBehavior('Decaying Shadow')!
+    const hasFleetingVeilAbility = b.abilities.some(a => a.id === 'decay_fleeting_veil')
+    const { sim, enemy, heroes } = prep('Decaying Shadow')
+    const beh = enemyBehavior(enemy.name)!
+    // force imprison by calling onAfterAttack with rng returning 0
+    const origRng = sim.rng.bind(sim)
+    ;(sim as any).rng = () => 0
+    beh.passive?.onAfterAttack?.(sim, enemy, [heroes[0]!], ability(enemy, 'decay_spikes'))
+    ;(sim as any).rng = origRng
+    const hasImprison = heroes[0]!.dots.some(d => d.kind === 'Imprisonment')
+    const hasSpdDebuff = heroes[0]!.buffs.some(x => x.id === 'imprisonSpd')
+    cases.push(case_('RAW.DECAY.001 Fleeting Veil not executable active; Imprisonment only, no extra SPD debuff',
+      !hasFleetingVeilAbility && hasImprison && !hasSpdDebuff,
+      `hasAbility=${hasFleetingVeilAbility} imprison=${hasImprison} spdDebuff=${hasSpdDebuff}`))
+  }
+  {
+    // RAW: Sky-Shrouding Stardevourer Swarm Devoured by the Swarm on Weakness Break -> 3 Vulnerability stacks to all other friendly units.
+    const { sim, enemy } = prep('Sky-Shrouding Stardevourer Swarm')
+    const b = enemyBehavior(enemy.name)!
+    // add a friendly swarm ally target
+    const spec = enemySpec('Lesser Sting')
+    const ally = { ...sim.roster[0]!, id: 'sting-ally', name: 'Lesser Sting', side: 'enemy' as const, kind: 'elite' as const, dead: false, hp: spec.hp, maxHp: spec.hp, base: { ...(sim.roster[0] as any).base, name: 'Lesser Sting' }, buffs: [], dots: [], broken: false, toughness: 30, maxToughness: 30 } as unknown as Unit
+    sim.roster.push(ally)
+    b.passive?.onBreak?.(sim, enemy, 'Quantum')
+    const stacks = ally.buffs.find(x => x.id === 'devoured_vuln')?.stacks ?? 0
+    cases.push(case_('RAW.SWARM.001 Devoured by the Swarm applies 3 Vulnerability stacks on break',
+      stacks === 3,
+      `stacks=${stacks} ally=${ally.name}`))
+  }
+  {
+    // RAW: Infinite Propagation loses 1 Insect Egg when attacked by Entomon Eulogy or Decay Eulogy.
+    const { sim, enemy } = prep('Sky-Shrouding Stardevourer Swarm')
+    const b = enemyBehavior(enemy.name)!
+    const rt = sim.rt(enemy) as Record<string, unknown>
+    rt.swarmEggs = 4
+    b.passive?.onHitTaken?.(sim, enemy, { name: 'Gnaw Sting', id: 'gnaw' } as unknown as Unit, undefined)
+    const afterGnaw = Number(rt.swarmEggs)
+    b.passive?.onHitTaken?.(sim, enemy, { name: 'Swarm: True Sting', id: 'true' } as unknown as Unit, undefined)
+    const afterTrue = Number(rt.swarmEggs)
+    b.passive?.onHitTaken?.(sim, enemy, { name: 'Gnaw Sting', id: 'gnaw2' } as unknown as Unit, { id: 'horn', name: 'Horn Clash' } as never)
+    const afterNormal = Number(rt.swarmEggs)
+    cases.push(case_('RAW.SWARM.002 Infinite Propagation loses 1 egg only on Entomon/Decay Eulogy hits',
+      afterGnaw === 3 && afterTrue === 2 && afterNormal === 2,
+      `gnaw=${afterGnaw} true=${afterTrue} normal=${afterNormal}`))
+  }
+  {
+    // RAW: Skaracabaz Carapace of Nurtured Disaster -> each attack taken summons Gnaw Sting and/or Lesser Sting. Begotten Spawn Gnaw-only.
+    const { sim, enemy } = prep('Starcrusher Swarm King: Skaracabaz')
+    const b = enemyBehavior(enemy.name)!
+    const dummy = { name: 'Dummy', id: 'dummy' } as unknown as Unit
+    executeEnemyAbility(sim, enemy, ability(enemy, 'skara_begotten'), [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], ability(enemy, 'skara_begotten'))
+    b.passive?.onHitTaken?.(sim, enemy, dummy, undefined)
+    b.passive?.onHitTaken?.(sim, enemy, dummy, undefined)
+    const begotten = sim.units().filter(u => u.side === 'enemy' && /^(?:Gnaw|Lesser) Sting/.test(u.name)).map(u => u.name)
+    for (const u of sim.units().filter(u => u.side === 'enemy' && /^(?:Gnaw|Lesser) Sting/.test(u.name))) { u.dead = true; u.hp = 0 }
+    sim.removeBuff(enemy, 'skara_multiply')
+    const rt = sim.rt(enemy) as Record<string, unknown>
+    rt.skaraForce = undefined
+    rt.skaraStingRoll = 0
+    executeEnemyAbility(sim, enemy, ability(enemy, 'skara_carapace'), [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], ability(enemy, 'skara_carapace'))
+    b.passive?.onHitTaken?.(sim, enemy, dummy, undefined)
+    b.passive?.onHitTaken?.(sim, enemy, dummy, undefined)
+    const nurtured = sim.units().filter(u => u.side === 'enemy' && !u.dead && /^(?:Gnaw|Lesser) Sting/.test(u.name)).map(u => u.name)
+    cases.push(case_('RAW.SWARM.003 Skaracabaz Nurtured summons Gnaw and/or Lesser Sting; Begotten Gnaw only',
+      begotten.length === 2 && begotten.every(n => n.startsWith('Gnaw Sting')) && nurtured.includes('Gnaw Sting') && nurtured.includes('Lesser Sting'),
+      `begotten=${begotten.join(',')} nurtured=${nurtured.join(',')}`))
+  }
+  {
+    // RAW: True Sting Swarm Onslaught dispels all Crowd Control debuffs and Weakness Breaks affecting True Stings.
+    const { sim, enemy, heroes } = prep('Swarm: True Sting')
+    const b = enemyBehavior(enemy.name)!
+    sim.addBuff(enemy, { id: 'test_outrage', name: 'Outrage', mods: [], turns: 2, debuff: true, sourceId: heroes[0]!.id })
+    enemy.broken = true
+    enemy.toughness = 0
+    executeEnemyAbility(sim, enemy, ability(enemy, 'sting_ready'), [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], ability(enemy, 'sting_ready'))
+    executeEnemyAbility(sim, enemy, ability(enemy, 'sting_onslaught'), heroes)
+    b.passive?.onAfterAttack?.(sim, enemy, heroes, ability(enemy, 'sting_onslaught'))
+    const outrageGone = !enemy.buffs.some(x => x.id === 'test_outrage')
+    const brokenGone = !enemy.broken && enemy.toughness > 0
+    cases.push(case_('RAW.SWARM.004 Swarm Onslaught dispels CC debuffs and Weakness Break on True Stings',
+      outrageGone && brokenGone,
+      `outrageGone=${outrageGone} brokenGone=${brokenGone} tough=${enemy.toughness}/${enemy.maxToughness}`))
+  }
+  {
+    // RAW: Starbane Doombringer cannot be directly attacked until its bodies destroyed; when dealing DMG to parts, Doombringer loses equal HP.
+    const { sim, enemy } = prep('Starbane Doombringer')
+    const b = enemyBehavior(enemy.name)!
+    const mk = (name: string, id: string) => {
+      const u = { ...enemy, id, name, hp: 1000, maxHp: 1000, dead: false, side: 'enemy' as const, kind: 'elite' as const, buffs: [], dots: [], weaknesses: ['Physical'], toughness: 30, maxToughness: 30, broken: false, untargetable: false, spd: 100, base: { ...(enemy as any).base, name } } as unknown as Unit
+      sim.roster.push(u)
+      return u
+    }
+    const engine = mk('Antimatter Engine', 'ae-1')
+    const hand = mk("Disaster's Right Hand", 'drh-1')
+    b.passive?.onSpawn?.(sim, enemy)
+    const gated = enemy.untargetable === true
+    const hp0 = enemy.hp
+    engine.hp = 700
+    b.passive?.onAllyHitTaken?.(sim, enemy, engine, {} as Unit, undefined)
+    const lost = hp0 - enemy.hp
+    engine.dead = true; engine.hp = 0
+    hand.dead = true; hand.hp = 0
+    b.passive?.onAllyDeath?.(sim, enemy, engine)
+    const ungated = enemy.untargetable === false
+    cases.push(case_('RAW.DOOMBRINGER.001 Leviathan\'s Vestige Valor gates targetability and links body HP loss',
+      gated && lost === 300 && ungated,
+      `gated=${gated} lost=${lost} ungated=${ungated}`))
+  }
+  {
+    // RAW: Cocolia, Mother of Deception Harbinger of Annihilation = lock on, next action uses Soulrend Coldstream (no immediate damage).
+    const { sim, enemy, heroes } = prep('Cocolia, Mother of Deception')
+    const b = enemyBehavior(enemy.name)!
+    const harb = ability(enemy, 'cocoliaM_harbinger')
+    const hasDmg = harb.effects.some(e => e.op === 'attack' || e.op === 'aoe' || e.op === 'blast' || e.op === 'bounce' || e.op === 'distribute')
+    const hpBefore = heroes[0]!.hp
+    executeEnemyAbility(sim, enemy, harb, [heroes[0]!])
+    sim.mechanics.onAfterAttack(enemy, [heroes[0]!], harb)
+    const dmg = hpBefore - heroes[0]!.hp
+    const locked = heroes[0]!.buffs.some(x => x.id === 'harbinger_lockon' && x.sourceId === enemy.id)
+    const next = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    cases.push(case_('RAW.COCOLIA_M.001 Harbinger locks on and forces next Soulrend Coldstream without immediate damage',
+      !hasDmg && dmg === 0 && locked && next === 'cocoliaM_soulrend',
+      `hasDmg=${hasDmg} dmg=${dmg} locked=${locked} next=${next}`))
+  }
+  {
+    // RAW: The Creation's Prelude enters Charging state; next action uses Last Choir of Genesis on all targets (no immediate damage).
+    const { sim, enemy, heroes } = prep('Cocolia, Mother of Deception')
+    const b = enemyBehavior(enemy.name)!
+    const prelude = ability(enemy, 'cocoliaM_prelude')
+    const hasDmg = prelude.effects.some(e => e.op === 'attack' || e.op === 'aoe' || e.op === 'blast' || e.op === 'bounce' || e.op === 'distribute')
+    const hpSumBefore = heroes.reduce((s, h) => s + h.hp, 0)
+    executeEnemyAbility(sim, enemy, prelude, [])
+    sim.mechanics.onAfterAttack(enemy, [], prelude)
+    const dmg = hpSumBefore - heroes.reduce((s, h) => s + h.hp, 0)
+    const marked = sim.hasBuff(enemy, 'creation_prelude')
+    const next = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    cases.push(case_('RAW.COCOLIA_M.002 Creation\'s Prelude charges and forces next Last Choir of Genesis without immediate damage',
+      !hasDmg && dmg === 0 && marked && next === 'cocoliaM_choir',
+      `hasDmg=${hasDmg} dmg=${dmg} marked=${marked} next=${next}`))
+  }
+  {
+    // RAW: Creator's Resolve = after changing phases, slightly increases SPD (40) and deals Imaginary DMG when attacking.
+    const { sim, enemy, heroes } = prep('Cocolia, Mother of Deception')
+    const b = enemyBehavior(enemy.name)!
+    // Phase 1: no resolve.
+    ;(sim.mechanics as unknown as { hpBar: (u: Unit) => number }).hpBar = () => 1
+    b.passive?.onTurnStart?.(sim, enemy)
+    const phase1 = sim.hasBuff(enemy, 'creator_resolve')
+    // Phase 2: triggers once.
+    ;(sim.mechanics as unknown as { hpBar: (u: Unit) => number }).hpBar = () => 2
+    b.passive?.onTurnStart?.(sim, enemy)
+    const buff = enemy.buffs.find(x => x.id === 'creator_resolve')
+    const spdFlat = buff?.mods.find(m => m.stat === 'spdFlat')?.value ?? 0
+    const hasSpdPct40 = buff?.mods.some(m => m.stat === 'spdPct' && m.value === 0.40) ?? false
+    const hasDmgAll = buff?.mods.some(m => m.stat === 'dmgAll') ?? false
+    // Deals Imaginary DMG when attacking.
+    const target = heroes[0]!
+    const hpBefore = target.hp
+    b.passive?.onAfterAttack?.(sim, enemy, [target], ability(enemy, 'cocoliaM_bone'))
+    const extra = hpBefore - target.hp
+    cases.push(case_('RAW.COCOLIA_M.003 Creator\'s Resolve phase-triggered: flat SPD +40, no invented dmgAll, extra Imaginary DMG on attack',
+      !phase1 && !!buff && spdFlat === 40 && !hasSpdPct40 && !hasDmgAll && extra > 0,
+      `phase1=${phase1} spdFlat=${spdFlat} spdPct40=${hasSpdPct40} dmgAll=${hasDmgAll} extra=${extra}`))
+  }
+  {
+    // RAW: Skaracabaz Multiply break (Begotten/Nurtured) reduces all friendly units' Toughness by self Max Toughness and
+    // increases DMG taken (100% base chance, 10% per stack, 5 stacks, 3 turns, max 10) by all other friendly units besides target themselves.
+    const { sim, enemy } = prep('Starcrusher Swarm King: Skaracabaz')
+    const b = enemyBehavior(enemy.name)!
+    const minion = { ...enemy, id: 'skara-minion', name: 'Gnaw Sting', hp: 1000, maxHp: 1000, dead: false, side: 'enemy' as const, kind: 'mob' as const, buffs: [], dots: [], weaknesses: ['Physical', 'Quantum'], toughness: 200, maxToughness: 200, broken: false, untargetable: false, spd: 80, base: { ...(enemy as any).base, name: 'Gnaw Sting', toughness: 200 } } as unknown as Unit
+    sim.roster.push(minion)
+    // Put Skaracabaz in Multiply and mark as broken context.
+    sim.addBuff(enemy, { id: 'skara_multiply', name: 'Multiply', mods: [{ stat: 'mitigation', value: 0.30 }], turns: 1, sourceId: enemy.id })
+    enemy.toughness = 0
+    enemy.broken = true
+    const hpEnemyBefore = enemy.hp
+    const hpMinionBefore = minion.hp
+    const toughMinionBefore = minion.toughness
+    b.passive?.onBreak?.(sim, enemy, 'Quantum')
+    const vuln = minion.buffs.find(x => x.id === 'skara_multiply_vuln')
+    const selfVuln = enemy.buffs.find(x => x.id === 'skara_multiply_vuln')
+    const minionToughCut = toughMinionBefore - minion.toughness
+    cases.push(case_('RAW.SKARA.001 Multiply break cuts friendly Toughness by Max Toughness and applies DMG Taken stacks to others (no HP damage)',
+      !sim.hasBuff(enemy, 'skara_multiply')
+      && enemy.hp === hpEnemyBefore && minion.hp === hpMinionBefore
+      && minionToughCut === enemy.maxToughness
+      && (vuln?.stacks ?? 0) === 5 && (vuln?.maxStacks ?? 0) === 10 && (vuln?.turns ?? 0) === 3
+      && (vuln?.mods.some(m => m.stat === 'vulnAll' && m.value === 0.10) ?? false)
+      && !selfVuln,
+      `enemyHp=${hpEnemyBefore}->${enemy.hp} minionHp=${hpMinionBefore}->${minion.hp} minionToughCut=${minionToughCut} maxT=${enemy.maxToughness} vulnStacks=${vuln?.stacks} selfVuln=${!!selfVuln}`))
+  }
+
   return cases
 }
