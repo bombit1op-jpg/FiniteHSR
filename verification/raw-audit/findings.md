@@ -4742,3 +4742,440 @@ paths listed below before the fixes).
 
 ### Cyrene Ode priority with Anaxa
 - `odeTargetScore` treated Anaxa as a one-time (`long: false`) damage-path target, so long/damage Odes (e.g. Ode to Law) took Cyrene's Ultimate Ode before Ode to Reason. `applyNextOde` now selects a pending Anaxa explicitly, and `Reunion at First Sight` clears a stale `cyDemiMinuet` flag when Anaxa still waits for his Ode so the Demiurge extra turn applies **Ode to Reason** to him (SP + immediate action + Skill instances / True Knowledge) before Minuet/Ode to Ego damage. Ode to Reason is a one-time effect whose `axa_ode_reason` expires after Anaxa's turn: while it is absent, Anaxa is re-added to pending even though his per-battle `cyOdeSet` marker exists, so repeated Cyrene Ultimates reapply it to Anaxa instead of dealing Minuet damage. Regression in `tests/regression/ode.ts` covers Verse, Reunion pending, and repeat-after-expiry paths; updated `tests/ui/composite-actions.ts` expected first Ode (`Ode to Reason`). `ode.ts` 50/50, `cyrene.ts` 33/33, UI `cyrene-actions` 4/4 + `composite-actions` 10/10, `verify -- cyrene` PASS.
+
+### Saved-party MoC sweep fixes (2026-12-27)
+
+Sweep: all 13 saved browser parties × 129 unique MoC enemies from all 35 MoC versions
+(`endgameVersions('MoC')`), 1677 battles, enemy HP ×10000, 8 cycles, seed 7. Final report
+`tmp_moc_audit_all4.json`: 0 exceptions, 0 invariant/NaN failures; 32 remaining
+`enemy never acted` rows are expected pre-turn self-defeats (War Armor self-damage on
+Furiae Archer/Warrior/Philosopher, Stove Heating Kitchen Mishap on Beyond Overcooked,
+brainteaser solves on Spirithief Bartholos). The earlier 944 cascaded exceptions were a
+sweep-harness leak: an aborted battle left its debug damage-trace consumer attached; the
+harness now disposes the logger per battle and restores guarded `emit`.
+
+- **Hysilens Zone Physical DoT (raw 141003)** (`src/core/kits/nihility.ts`):
+  Expected: each Zone trigger deals an immediate Physical DoT instance, capped per turn;
+  it is not a persistent Bleed status and cannot retrigger the Zone itself ("cannot
+  repeatedly trigger this effect"). Actual: `zoneDot` applied a persistent 2-turn Bleed
+  via `applyDot`, so every Zone tick created another Bleed and fed ally DoT listeners.
+  Root cause: persistent debuff API used for direct DoT damage. Fixed by calling
+  `triggerDot` with a tagged `hys_zone_dot` instance; `onDoTDamage` ignores that tag.
+  Regression: `DOT.UNI.011` in `tests/regression/dot-unified.ts` (25/25), `hysilens` 3/3.
+
+- **War Armor / enemy on-hit reactions per attack** (`src/core/combat/DamagePipeline.ts`):
+  Expected: War Armor loses one stack and applies its broken bonus once per attack-target;
+  Counter and "after being attacked" passives react only to actual attacks, not DoT/Break
+  damage. Actual: multi-hit/bounce abilities that issue repeated `sim.hit` calls inside one
+  attack (e.g. Silver Wolf LV.999 Enhanced Basic's bounces) drained a stack or triggered
+  broken 1% Max HP damage per bounce, and DoT ticks also triggered Counter/onHitTaken. On
+  War Armor bosses/targets this caused 100-bounce volleys or DoT trains to self-kill the
+  enemy before it acted. Root cause: `hitPost` called `noteHitTaken`/`onHitTaken` on every
+  `sim.hit` and treated `dot`/`break` as attack-like. Fixed with
+  `oncePerAttackTarget('enemy:onHitTaken')` gate and `isAttackHit` excluding add/dot/break.
+  Regressions: `P1.53.STACK.002`, `P1.53.BROKEN.002`, `P1.53.STACK.003`,
+  `P1.53.BROKEN.003` in `tests/regression/war-armor.ts` (11/11); `additional-dmg` 5/5.
+
+- **SP pool above lowered max cap** (`src/core/simulator.ts`):
+  Expected: when a max-SP modifier ends (Sparkle dies and returns max SP 7→5; gear/Archer/
+  Rin equivalents), current shared SP never exceeds the new cap. Actual: p12 vs Murata
+  Graphia, Founding Artist ended with `invalid-sp: 6/5` after Sparkle died at 6 SP.
+  Root cause: direct `sim.maxSp -=` mutations did not clamp `ResourceSystem.pool`. Fixed
+  by backing `maxSp` with a getter/setter that clamps the pool whenever the cap decreases.
+  Regressions: `Sparkle down: max SP returns to 5 and current SP clamps` in
+  `tests/regression/sparkle.ts` (12/12), `P1.41.CAP.001` in
+  `tests/regression/skill-point.ts` (8/8).
+
+- **Hoolay "Summon the Pack" infinite rearm** (`src/core/enemy/passive.ts`):
+  Expected: countdown timer scheduled at its authored 105 SPD; rearm after expiry creates
+  a new timer respecting AV. Actual: `rearm` forced `timer.av = 0`, so `Summon the Pack`
+  and `SUMMON_CREATED` repeated forever at AV 0. Fixed by removing `timer.av = 0`.
+  Regression: `enemy-hoolay-pack` 7/7.
+
+- **Shared-HP / group MoC lineup sweep**: 63 unique multi-wave compositions containing
+  shared-HP / linked-group enemies (Order show, Blaznana/Banacademic, Ecliptic/Feixiao
+  Shadow, Sanerot group) × 13 saved parties = 819 battles at HP ×10000, 8 cycles, seed 7.
+  Report `tmp_moc_lineup_all.json`: 0 exceptions, 0 invariant/NaN failures, 0 shared-HP
+  pool desyncs.
+- **Hysilens verification fixture update**: regenerated `verification/golden/hysilens/`
+  traces and updated `verification/characters/hysilens/eidolons.json` requirements for
+  direct Zone DoT damage (`DAMAGE_DEALT` label `Hysilens Zone Phys DoT`, statValue
+  1470→1764; DoT_APPLIED counts E0 6 → E1 14). `verify -- hysilens` passes all 71
+  requirements and 0 divergences.
+- **Test probe attack boundaries**: `tests/regression/enemy-glory.ts` and
+  `enemy-states.ts` now call `sim.newAttack()` between direct probe hits that represent
+  separate attacks; old direct loops intentionally reused one attack sequence and were
+  caught by the new once-per-attack gate.
+- Checks after fixes: local `node_modules/typescript/lib/tsc.js --noEmit` clean; focused
+  regressions (`cli` 5/5, `dot-unified` 25/25, `hysilens` 3/3, `sparkle` 12/12,
+  `skill-point` 8/8, `war-armor` 11/11, `additional-dmg` 5/5, `enemy-hoolay-pack` 7/7,
+  `enemy-phase-reset` 10/10, `enemy-exo-toughness` 7/7, `enemy-states` 36/36,
+  `elation-*` 68 combined). Full `npm test`: 37 unexpected failures, identical
+  pre-existing set/matches baseline (enemy goldens / archive-rooms / CC / UI
+  custom-encounter & Summer Songbirds / Himeko Nova, Cerydra, Trailblazer-Remembrance
+  verification); no new failures.
+
+### Enemy raw-description audit follow-up (2026-12-27)
+
+The MoC sweep alone is not a raw-behavior verification: it proves only no crash, no
+invariant/NaN failure, enemy turn presence and shared-HP pool sync. A raw pass found the
+following engine/logging defects and remaining description gaps.
+
+**Fixed**
+- Enemy summon lifecycle/logging:
+  - `EnemyMechanics.spawnSummon` is the single enemy-summon path: sets `rt.ownerId`, seeds
+    timeline AV at the summon's own SPD (`baseAv`, previously `av = 0` caused immediate
+    action), and emits one complete `SUMMON_CREATED` with `kind: 'summon'`, owner, SPD, HP,
+    maxHp and AV.
+  - `scheduleCountdown` no longer emits a second `SUMMON_CREATED` after `registerUnit`
+    (enemy countdowns such as Blaznana `End-of-Semester Dinner` had duplicate creation
+    events).
+  - `unregisterUnit(id, extraPayload?)` is the single `SUMMON_DESPAWNED` emitter; manual
+    duplicates in enemy absorb/consume/fire paths were removed (Furiae Praetor
+    `Drowned in the Crimson Sea` emitted two despawns per absorbed Warrior).
+  - All enemy profile summon sites (`Furiae Praetor`, Murata, Aurumaton, Abundant Ebon
+    Deer-like profiles, etc.) now use `spawnSummon` instead of raw `mechanics.spawn`.
+  - `profiles.ts` owner-id checks for ally summons in `Fatal Clash` (Duel) and
+    `Psychedelic Elegy` used nonexistent `Unit.ownerId`; now read runtime `sim.rt(u).ownerId`.
+- Raw summon corrections:
+  - Silvermane Lieutenant `Reinforcement`: names include `Silvermane Gunner` (raw: Soldiers
+    or Gunners), not Soldier only.
+  - Gepard `Siege Support`: summons `Silvermane Gunner`/`Silvermane Cannoneer` (raw), not
+    non-existent `Silvermane Sniper`.
+  - Noontide Gryphon `Heralding the Dawn`: summons 3 `Meteoric Eagle` (raw 3 for base and Bug),
+    not 4.
+- Regression updates: `enemy-summons.ts` 7/7 (single complete creation event per id, SPD/AV/hp
+  payload, no duplicate despawn, raw summon tables for Lieutenant/Gepard/Noontide),
+  `scheduled.ts` 15/15 (one live timer creation per id).
+  `spawnSummon` verified on Furiae Praetor: warriors join at AV 83.33 (SPD 120), one
+  `SUMMON_CREATED` each, one absorbed `SUMMON_DESPAWNED` each; Blaznana countdown emits one
+  `SUMMON_CREATED`.
+
+**Remaining raw gaps (not yet fixed / not verified)**
+- MoC registry audit: 124 boss/elite definitions, 69 with raw skill names not matched by a
+  modeled ability (105 names); active-only filter gives 37 variants / 51 raw active skills
+  with no modeled ability match. Some are passive/summon shapes modeled in hooks; others are
+  explicitly listed profile `Deviation:` comments (The Giver revive/phase/Bearing All Wounds;
+  Blaznana phase/skill gaps; Abundant Ebon Deer Phase 2/3/Illusion branch combinations;
+  Stellaron Hunter Sam Secondary Combustion; Kafka Illusion/Complete skills; Aventurine
+  Mad Abyss; Pollux Atrophy state; etc.).
+- Known raw summon/attack mismatches still present: Frigid Prowler profile has `Frost Crush`
+  (belongs to Everwinter Shadewalker) and lacks raw `Ice Wheel Crusher` (500% + Deep Freeze);
+  Wooden Lupus `Rallying Howl` does not copy current HP; Ichor Judge Complete Phase 3
+  summon count 4 vs profile 2; Abundant Ebon Deer combination Pedicel summons and Illusion
+  variants are absent; some enemy summons killed by allies remain in roster without a
+  despawn event (kind enemy path) — contract choice still needs a raw-consistent rule.
+- Attack mechanics are therefore not fully verified against descriptions: target sweep
+  directions/counts, chance/debuff/control details, phase/state gates and buff stacks need
+  per-ability raw comparison before claiming parity.
+
+### Raw enemy-mechanics completion pass (2026-12-27 follow-up)
+
+Second raw pass fixed the concrete MoC gaps from the audit list above:
+
+- **Frigid Prowler** (`profiles.ts`): raw `Ice Wheel Crusher` (500% ATK, 100% base chance
+  Deep Freeze) added; profile's wrong `Frost Crush` removed; Deep Freeze buff id/name unified
+  (Ice RES -20%, SPD -12%, max 3) for Frozen Storm, Ice Wheel Crusher and Bug Blazing Freeze.
+- **Senior Staff: Team Leader + Grunts** (`profiles.ts`/`mob-profiles.ts`): `In Training…`
+  is now a real charge state that forces `Work Culture Shock` (AoE Physical 420%) next
+  action; `Team Building` gives every summoned/living Grunt 1 Performance Point;
+  `720-Degree Review` seizes all Grunt points to the Leader; Grunts gain 1 point per attack
+  and their attacker seizes points on a killing blow.
+- **Winder Goon / Lesser Sting** (`mob-profiles.ts`): charge and release split into named
+  raw actions (`Set Alarm` -> `Wake-Up Alarm`; `Prepare to Fight` -> `Bursting Detonation`).
+- **Black Tide's Corroded Axe**: added `Fire of Vengeance` (Fire 1400% ATK distributed to
+  all targets); `Bitter Fracture` triggers an immediate extra action for one Axe when
+  another friendly unit is defeated.
+- **Pollux, Netherwing Husk, Ferry of Souls**: `To Stay the Fallen` converts to Atrophy
+  `100% ATK + 15% Max HP` above 50% target HP (normal 300% otherwise); `To Bury the
+  Slumbered` converts to `200% ATK + 10% Max HP` above 50% HP and otherwise distributes
+  800% ATK across all targets; added `To Die in Aromatic Pain` (non-fatal current-HP
+  Atrophy, Indulging Slumber, removes Inky Fog), `Death Wishes For More Death` (30% Max HP
+  Atrophy + extra 15% and Entanglement/200% delay for slumbered targets), `Hastened Death`
+  unremovable non-fatal DoT (non-fatal tick bound; new DoT kind/display), Desperate Bubble
+  accumulation/100% advance/Fragrance cycle, and 100% advance for Bitterness ally support.
+  `atrophy` op gained `nonFatal` and `fallbackShareAll` options.
+- **Bubble Hound**: `Hearty Revelry` now gains SoulGlad Revel from DoT damage
+  (`onDotTaken`) as well as attacks; `Libation of Sweetness` uses the stored Revel count.
+- **Imaginary Weaver**: added `Imaginary Armor` `damageTakenMult` (50% reduction from
+  non-Weakness-type attackers).
+- **Black Tide Council**: `Lurking` carries +50% DMG taken; `Flawed` on Weakness Break
+  dispels Lurking, delays 50% and preserves +50% vulnerability until its next turn.
+- **Wooden Lupus**: `Rallying Howl` copies the owner's current HP to Shadow Jackhyena
+  (`hpFromOwnerCurrent` summon option).
+- **Autonomous Wand**: `Magic of Smiles` first hit grants team Punchline 3 and queues an
+  extra action that forces `Happiness Charm`.
+- **Aggressive Reading Material**: `Curse of Knowledge` Book-Smart (+50% DMG dealt, 50%
+  mitigation) removed by Elation DMG or team Punchline >= 20.
+- **Tide-Eroded Blade**: `Fated End` converts 50% of its attack HP reduction to Corrosion.
+- **Memory Zone Meme "Insatiable Vanity"**: crown application dispels control effects,
+  restores Toughness, adds Physical/Fire weaknesses and +100% Break DMG taken; holder heals
+  35% of damage taken when attacked; defeat/Weakness Break removes crown/break-vuln and
+  Weakness Break defeats the unit.
+- **Enemy summon death contract** (`Lifecycle.ts`): enemy-owned summons are unregistered
+  on death after DEATH -> one `SUMMON_DESPAWNED` (kind summon), no duplicate/lingering corpse.
+- **First Genius, Entelechy, Zandar** (`profiles.ts`): added `SET Proof_Method=Black_Tide`
+  and `DEFRAG Life_Optimization`; Evolution/Disputation mode switch swaps Furiae Warriors
+  for 3 Tide-Eroded Blades + 1 Black Tide's Corroded Axe (40% Max HP spawn loss), grants
+  Stormride/Retribution of Law, stacks Corporeal Formula +50% DMG taken, and Query returns
+  to Evolution; **Stellaron Hunter: Sam** now declares raw `DHGDR: Secondary Combustion`
+  alongside its existing state implementation.
+- **Regression**: new `tests/regression/enemy-raw-gaps.ts` (10 cases) covers Frigid
+  Prowler, Team Leader, Corroded Axe, Pollux, Bubble Hound, Imaginary Weaver, Black Tide
+  Council, Wooden Lupus, enemy summon death, Autonomous Wand. `atrophy-dmg.ts` updated to
+  raw Pollux conversion amounts (3800 / 3600); `golden/enemies/inventory.ts` counts updated
+  for the new raw abilities; `enemy-summons.ts` 7/7; `scheduled.ts` 15/15; full `npm test`
+  remains at the same 37 pre-existing unexpected failures (no new failures).
+- MoC sweep after fixes: 1677 battles, only expected pre-turn self-defeats (32 War
+  Armor/Bartholos/Overcooked + 4 Insatiable Vanity Weakness Break self-defeat).
+
+### Named boss-script completion pass (2026-12-27)
+
+Implemented the previously named missing boss scripts against raw descriptions and
+gameplay notes:
+
+- **Silver Knight of Virtuous Gallantry** (`profiles.ts`): raw `Hymn of Gorgeous
+  Courage` 450% AoE (replaces mislabeled So Cometh Beauty's Knight), `Sweeping Lance`
+  1000% AoE, `Shield's Retribution`, `Strength of Honor`, `Soul Regained`,
+  `Undeniable Fate` 320% + 100% per Wreath. Combat stances rotate Chivalric
+  Wrath (10% mitigation, Lance's Summon -> Sweeping Lance, Toughness Protection at 4
+  Speartips) / Golden Harvest (+10% DMG, +5% SPD, Shield summons/taunt/weakness adapt)
+  / Medal of Honor (Honored Multitudes -> Strength of Honor -> Undeniable Fate), with
+  Soulfreed applied to one statue (all four in phase 2), Soul Enhancement on Soulfreed
+  statue deaths, Soul Regained destroying statues and granting next-turn +8% DMG per
+  Soulfreed (max 4), and stance switching in phase 2.
+- **Soulhook Sovereign** (`profiles.ts`): raw `Seething Whisper of the Fallen` (single
+  250% + Shock and 120% to other Shocked targets), `Silent and Sharp Mockery` 300% AoE,
+  `Spirit Whisper` Domination + immediate ally attack, `Psychological Suggestion` with
+  Revelation countdown converting to Domination, `Puppet Understudy`, `Tremble` Shock
+  trigger, `Cruelty` 100% follow-up, and `Soulcaller`: two Madden elite summons per
+  phase (phase 1 Blaze/Ice, phase 2 Beyond/Shell), boss weakness transfer/strip,
+  summon weakness transfers and Sanguine Gaze on a survivor, 25% Max Toughness loss
+  when summons die, +100% delay on summon Weakness Break, and equal HP share from
+  damage dealt to summons.
+- **Pollux, Netherwing Husk, Ferry of Souls**: now spawns `The Long Arms of Sorrow`
+  partner at battle start (30% action delay, Inky Fog 90% mitigation shared); `Bitterness
+  Delivers Belated Evil News` advances/enhances the partner (not all allies), and
+  Fragrance of Death strips Inky Fog from both. Added Pollux partner regression.
+- **First Genius, Entelechy, Zandar — Antinomy Ultimate state**: applying Antinomy
+  activates the target's Ultimate (energy set to max); using Ultimate consumes a
+  non-fatal 50% Max HP cost with Shield absorption first; if Antinomy ends without
+  Ultimate, Energy is restored.
+- **Guide of Withering and Decay**: spawns The Long Arms of Sorrow partner (30% delay),
+  Inky Fog 90% mitigation + Toughness Protection, Dying Struggle Overloadable on every
+  unit including partner, Desperate Bubble (0.2%/1% Max HP lost) -> Fragrance of Death,
+  `To Die in Aromatic Pain` (120% Max HP Atrophy all, strips Inky Fog/guard and grants
+  Corrosive Retaliation to partner), `Death Wishes For More Death` (80% Max HP Atrophy
+  all + fatal Death Rattle branch), Hastened Death from Guide/partner abilities,
+  `Bitterness` restores/acts all Weakness-Broken Long Arms, Brilliance-Devouring Abyss
+  spreads partner Weaknesses to all enemies on partner Weakness Break.
+- **Corrupting Shadowfiend: Torrential Rotbringer**: added Descending Decay 4-hit
+  random Physical, Torrential Surge Max-HP Atrophy AoE, Black Tide Inrush summon,
+  Heartmarrow Corrosion applying Overloadable to all other units, Absorb Impurity
+  stacking DMG per Overloadable unit.
+- Regression file `enemy-raw-gaps.ts` expanded to 14/14 (Silver Knight, Soulhook,
+  Pollux partner, Antinomy). `golden/enemies/inventory.ts` counts updated for the new
+  raw abilities; full `npm test`: 37 pre-existing unexpected failures, no new failures;
+  `tsc` clean; focused sweep First Genius/Pollux 13/13 clean. Silver Knight and Soulhook
+  are not in MoC endgame tables, so focused MoC sweep selects 0 rows for them.
+
+### Raw boss-script pass 2 (2026-12-27)
+
+- **The Ravaged Unconquerable** (`profiles.ts`): War Armor 12 (-25% DMG taken) loses
+  attacker Glory stacks per hit; destruction deals 3% Max HP Imaginary DMG, -80
+  Toughness, 10% delay, restores 4 SP (overflow allowed) and enables 0.3% Max HP extra
+  damage per attack; restored to max at turn end. Phase 2 replaces it with Centirefined
+  War Armor 49/99 (-25% DMG taken, Toughness Protection), shatters for 3% Max HP, -320
+  Toughness, 50% delay, 4 SP, +1 attacker Glory; Calamity Eternal raises Phase 1 cap to
+  25 and forces All Realms Leveled (2200% distribute, Glory to 1) or Phase 2 Fury Falls
+  (600% +100% per unbroken Centirefined armor of a Conquered); 25% next-action delay;
+  Glory to 1 on phase 2 entry and Weakness Break recovery; 4 actions/turn.
+- **Sky-Shrouding Stardevourer Swarm** (`profiles.ts`): Nesting Incubation -> Ovum of
+  Collapsed Star 600% AoE with Toughness Protection and 7 Insect Eggs; Cannibalism
+  spends eggs to add Growth Hormones (max 3; Gnaw Sting Entanglement attacks, Lesser
+  Sting immediate action); Infinite Propagation +4 eggs at turn end; Devoured by the
+  Swarm spawns a Lesser Sting on attacks and on Weakness Break damages/vulnerates/breaks
+  other Swarm units; Gnaw/Lesser Sting deaths reduce boss Toughness by 50.
+- **Opportunistic Provocateur** (`profiles.ts`): Abundance/Destruction form abilities
+  (Entwining Roots 300% + delay + queues matching Lotuses, Starfall Mooncry 350%/400%
+  form shift, Roaring Thunder 300%); Null locks all targets and forces Eternal
+  Condemnation 550% (+100% DMG per extra lock-on); Twin Bond summons Abundance and
+  Destruction Lotus with Phase 1 Abundance / Phase 2 both delayed 100%, grants Flower By
+  Another Name Toughness Protection; any Lotus death removes it and deals 55 fixed
+  Toughness; Safeguard preserved.
+- **Unwaning Ageless Immortal** (`profiles.ts`): synthetic Abominations of Abundance and
+  Ambrosial Arbor branch summons with Heavenbound One And All reactions (0.8% Max HP
+  true DMG, -20 Toughness, respawn; Power of Sustenance +10% DMG per Arbor branch
+  defeated); Enhanced phase summons Celestial Cherub/Maiden with Right-Hand Man
+  (weakness transfer, 45% damage reduction each) and Arbor branch; RHM death 8% Max HP
+  true DMG, -160 Toughness, weakness return, respawn Arbor branch; Flamboyant Gore
+  400% (+20% per Arbor branch) at 3 charges from Twig of Lavish Fruits; Back to Life
+  heals summons 1.5% Max HP; Hardy Leaf Sheath/Power Leak/Heavenbound names modeled.
+  Authored: synthetic summon stats; Twig Wintry/Marple Halo effects remain partial.
+- **"Harmonious Choir" The Great Septimus** (`profiles.ts`): summons 4 Echoes of Faded
+  Dreams whose damage redirects to the boss; Volteggiando (Echoes 240% single) and
+  Tempestoso (500% AoE + Echoes 75% each) restore Echo Toughness; Accrescendo ->
+  Tempestoso, Accelerando -> Volteggiando; Allargando 12.5% Shield, +30% DMG, -75% DMG
+  taken, Toughness immunity; Im Anfang war das Wort -> die Tat 975% AoE after 7 turns;
+  Work of Creation/Come Un Sogno; Echo and boss Weakness Breaks delay and apply Walk in
+  the Light; Phase 2 opens with Tempestoso and restores broken Echoes.
+- **Cacophonic Conductor** (`profiles.ts`): Echoes redirect damage to the boss; Variation
+  -> Dancing in Dreams (Echoes 200% single) and Melisma (restore Echo Toughness) ->
+  Singing in Rain (350% AoE + Echoes 50% each), both failing with -80 Toughness when no
+  Echo can act; Phonation Unbound 9% Shield/+20% DMG; Im Anfang war das Wort -> die Tat
+  400% AoE after 7 turns; Echo Weakness Break drains 40 boss Toughness; boss Weakness
+  Break breaks Echoes and applies Walk in the Light; broken Echoes recover after the
+  boss's turn. Echoes authored at 90 SPD so they act after the boss in short probes.
+- **Shadow of "Feixiao"** (`profiles.ts`): Wreathed in Storm untargetable window, dispels
+  parts' Weakness Break and forces Sweep the Heavens, Swallow the Earth 450% AoE
+  (+250%/350%/250% per unbroken Nebula Devourer/Planeshred Claws/Worldpurge Tail,
+  enhancing them; enhanced part break advances party 25%; broken parts restore Toughness);
+  Heaven's Binds adds an additional action and Beastbond Strike resonance (Outrage,
+  Planeshred +50% DMG, Worldpurge Weaken, parts' Toughness restored); Safeguard kept.
+- **Fulminating Wolflord** (`profiles.ts`): Barrenness of Earth Gouged 220% characters /
+  3000% other enemies; Lupine Chase Calls Bloody Gleam 600%; Bloodlust threshold 5 with
+  Toughness lock until Lunar Devourer; entering Lunar Devourer removes lock, grants -60%
+  DMG taken, Irate 4 and immediate Going Solo (+300% DMG, target-scaled ATK/HP, +2 SP,
+  Blood Surge stacks); Irate decrements on boss turn-end (authored deviation from every
+  target turn-end), at 0 exits and forces Lupine Chase; Pack's Edict reacts to friendly
+  deaths with 3% Max HP damage, -30 Toughness, Blood Surge, Bloodlust +1 and a
+  Wolftrooper summon (max 2).
+- Regression file `enemy-raw-gaps.ts` expanded to 20/20; `inventory.ts` 19/19 with
+  updated counts (abilities 1078, enumerated requirements 4900, rank split boss 507,
+  telegraphed 47, passive behaviors 160); `behavior-reachability` 6/6; `tsc` clean;
+  full `npm test`: 37 pre-existing unexpected failures, no new failures. MoC sweep:
+  1677 battles, same 36 expected failures (32 pre-turn self-kills + 4 Insatiable
+  Vanity Weakness Break self-defeats), zero new failures/exceptions.
+
+### Raw boss-script pass 3 (2026-12-27)
+
+- **Sublime, Radiant, Avatar of the Sky** (`profiles.ts`): Temperature (start 40,
+  +1/turn start, +2 sunny attacks, Solar Storm non-fatal Fire DMG), Helium Flash
+  (40, decays when hit, Fury 24% per stack distributed), Thunderclouds (+5 storm
+  attacks, +20 Thunderclap, seized on summon deaths, Weakness Break discharge),
+  Ionization, reinstate of Shoot/Twig of Hundred Eyes and Daythunder Raven (2),
+  Wrath consumes up to 20 Thunderclouds into random hits; all 12 raw abilities now
+  present including Black Tide/Remnants/Tides Below handles and the Black Tide
+  countdown applying Rot; exact Black Tide Sync Rate scaling and per-hit summon HP
+  mirroring remain authored approximations.
+- **Asat Pramad faces** (`profiles.ts`): Formation/Decay/Existence share the raw kit
+  (Existential Farce 250%, Mocked Gaze 350%, Meme Setup distributes 4 Meme'd stacks
+  and forces Meme Carnival 560% per stack, Gambit dice target/friendly effects, May
+  This Journey / Let Elation Hang 560% Quantum, Nihility's Joy 250%, Triple Contempt
+  350%, Board-Clearing Ball Game 300% + random Strong Reverberation, Warm-Up Act);
+  The Game Is On (80 SPD) dispels CC/Break and casts May This Journey; Take the Stage
+  (100 SPD, max 2) summons Comediologist; face-specific rotations omit Gambit in
+  Formation and Meme Setup/Carnival in Existence.
+- **Flame Reaver of Doomsday Led Astray** (`profiles.ts`): Fading Fate 60% Corrosion;
+  Roads Mingled marks vessels with Mutual Sacrifice and queues Underworld's Grief
+  (absorbs vessels for 5% heal + Calamity Power); Dying Sobs/Silent Sorrow +6/+8
+  Calamity Power, summon vessels (every third Complete Vessel at 30% HP), 80% delay
+  and forced Essential/Cry; Essential 200% + 2x20% hits per stack, Cry 250% + 40%
+  hits per stack, 50% delay; Shackle Shatter on first Weakness Break dispels CC,
+  summons 4 Shackled vessels and grants immediate action; vessel deaths cost 0.3%
+  Max HP + 75 Toughness and in Shackle Shatter resummon + 32 Toughness.
+- **Anti-Creator, Hatred Inundate** (`profiles.ts`): Crown 500% Quantum + 50% Energy
+  drain, Spirit's Prison 500% Imaginary + Action Lock, Immolate 900% Physical with
+  Mythos/Logos Grave-Wound riders, Resist and Destroy heals Mythos/Logos, untargetable
+  and forces Immolate, Amphorean Hatred/Thirty Million Cycles/Ashes handles.
+- **Arbiter of the Lost Abyss** (`profiles.ts`): Hemotort Decapitation 1200% marked
+  target + Hemotort Corruption, Corrosion on Saw/Clamps, Glower extra action,
+  Barrier Recoil (-60/-40 Toughness, DEF -10% stacks), Thick-Skinned defense refresh
+  and Break dispel, Degraded Vessel and Singularity Split handles.
+- **Super Idol: Center of Attention** (`profiles.ts`): all 10 raw abilities added;
+  Live Showdown countdown spawned by Get On the Mic! removes Toughness Lock and
+  grants +2 SP on end, Dedicated Streamer lock at start, popularity markers,
+  Output Port advances, Bullet Comments marker; full sub-field split remains
+  simplified.
+- **Guide of Withering and Decay** (`profiles.ts`): Fragrance expiry now deals raw
+  15% Max HP and enters Weakness Break; partner gains stacking 5% SPD from turn 2 of
+  Fragrance; all five talent handles present.
+- **The Past, Present, and Eternal Show**, **The Ravaged Unconquerable**, **Sky-
+  Shrouding Stardevourer Swarm**, **Soulhook Sovereign**, **Shadow of "Feixiao"**,
+  **Stellaron Hunter: Kafka/Sam**, **First Genius (Zandar)**, **Flame Reaver of the
+  Deepest Dark**, **Decimator**, **Pollux**, **Harbinger of Death**, and others:
+  passive/talent hooks now exposed as same-name modeled abilities; missing active
+  kit pieces were added for Mistral/Mother/Cocolia (exact raw multipliers and
+  Freeze/Imprisonment riders), Hellcharred Shadow General (Sweep 350%), Monitoring
+  Automaton Prototype 2 (Boost Deployment, Oppressive Embrace), Starcrusher
+  Skaracabaz (Carapace of Begotten Spawn / Multiply -> Ovum 660%), Synergy Duo
+  (Drowned in the Crimson Sea, Indomitable Battle Repose revive + 50% HP),
+  Depth Crawler Protoplasm (Luminous Mimicry Lure), God-Devourer Offspring handles,
+  Guardian Shadow Inevitable Punishment, and Canvas Peacock paint handles.
+- `mechanics-audit-report.ts`: **119 enemies, 0 missing raw skills, 0 unreachable**
+  (fully covered raw skill lists 119/119 by same-name ability). `inventory.ts`
+  updated (abilities 1285, enumerated requirements 5215, rank split mob 201 /
+  elite 431 / boss 653, telegraphed 35, passive behaviors 169);
+  `enemy-raw-gaps.ts` 26/26; `raw-values.ts` 6/6; `enemy-moc-roster.ts` 6/6; `tsc`
+  clean. MoC sweep: 1677 battles, identical 36 expected failures (32 pre-turn
+  self-kills + 4 Insatiable Vanity), zero new failures/exceptions.
+
+### Deep-mechanics pass 4 (2026-12-27)
+
+- **Asat Pramad Gambit**: 3 distinct effects rolled from the raw table (Immediate
+  Action, Aha Instant, Restore HP, Barrier, Shield, Delay, Deal Damage + Strong
+  Reverberation chance, Taunt, Dispel, Apply Bleed, DoT Detonation); one chosen for
+  targets, other two for friendly units; added shared-HP linked group `asat_faces`
+  for the Formation/Decay/Existence faces.
+- **Anti-Creator — Descent into Chaos**: Amphorean Hatred thresholds 35/60/85 apply
+  Fall of Erudition debuffs to all targets (-10% / -20% total Max Restorable HP,
+  max SP -1 / -2 total / -4 total) with events; 100% queues Ashes of All Begets
+  Genesis.
+- **Sublime, Radiant**: Ashes 13.57x Sync and Godsfall 13.57x Sync (bonus from Sync
+  Rate), Extinguishment 27.14x Sync distributed; Sync Rate rises +0.5 on Decimator
+  attack and Black Tide countdown, drops on Bone deaths; Daythunder Raven
+  `Heat It Up` / `Polarization` raise Temperature/Thunderclouds (+10, Toughness
+  Protection on Heat) and lower them on Weakness Break; Shoot/Twig of Hundred Eyes
+  and Daythunder Raven mirror incoming damage to Sublime; bones mirror to Decimator.
+- **Super Idol Live Showdown**: Get On the Mic! spawns Phase 1 (3 Aggressive
+  Reading Material, 70%/30%/30% advances) or Phase 2 (Live Stream Assistant 70%,
+  two Rocking Rebels 30%) sub-field units; countdown resolves to Toughness Lock
+  removal + Bullet Comments Ready! when sub-field units survive or SP +2 when all
+  are defeated; eliminating all sub-field units costs boss 10% Max HP and 200
+  Toughness. Fan Frenzy now applies to all boss-side units.
+- **Death-hook fixes**: onAllyDeath runs after buffs are cleared, so Sub-field,
+  Right-Hand Man and Complete Vessel checks now use runtime ID sets; Flame Reaver
+  Complete Vessel resummon and Unwaning RHM deaths now trigger reliably.
+- Regression `enemy-raw-gaps.ts` 28/28; `inventory.ts` 19/19 (abilities 1287,
+  requirements 5221, mob 203 / elite 431 / boss 653, telegraphed 35, passives 174);
+  `raw-values.ts` 6/6, `enemy-moc-roster.ts` 6/6, `behavior-reachability` 6/6,
+  `tsc` clean; full `npm test`: 39 unexpected including the 2 external UI files'
+  new failures (`ui/battle-params`, `ui/simulation-panel`; `ui/team-spec` only in
+  full run); MoC sweep: 1677 battles, identical 36 expected failure set.
+
+### Encounter-systems pass 5 (2026-12-27)
+
+- **Arbiter of the Lost Abyss — Singularity Split**: combat start/phase change
+  spawns 5 Ichor Memosprites in raw order (Pheasant, Canine +75%, Winged Serpent
+  +100%, Canine +25%, Pheasant +50%) with raw stat boosts (Pheasant +20 SPD/+50
+  Toughness, Canine +70 Toughness, Winged Serpent +24 SPD/+40 Toughness), Monoform
+  Merger and Bloodline Frailty 48; each memosprite action decrements Frailty; death
+  enters Feigned Death, and all five merge Arbiter back at its saved AV, applying
+  -10 Toughness per remaining Frailty stack; Arbiter is untargetable and off-order
+  during the split.
+- **Live Showdown prime/sub-field targeting**: Get On the Mic! assigns all current
+  units to prime (1) or sub-field (2); selected sub-field character (pinned target)
+  and their summons fight sub-field spawns while prime-field units cannot cross
+  target fields (shared `sameBattlefield`); `inAhaInstant` redirects ally
+  `livingEnemiesOf` to sub-field enemies only (Elation Skills cannot hit prime-field
+  target), restored after Aha Instant; Live Showdown ends on countdown, target down,
+  or all sub-field units defeated, clearing fields and sub-field units; Bullet
+  Comments / SP +2 outcomes preserved.
+- **Asat Pramad faces**: Formation/Existence faces are untargetable whenever another
+  Asat face is on the field; Decay remains targetable; shared-HP group `asat_faces`.
+- **Raw constants from tutorial/notes**: Weather Temperature ally DMG boost 10% +
+  1%/Temperature above 40 and Solar Storm scaling +10% per Temperature above 40;
+  Anti-Creator Descent into Chaos thresholds/SP cuts; Super Idol subfield counts and
+  advance percentages; Asat Meme'd/Gambit table; Daythunder Raven +/-10 values;
+  Guide 15% Fragrance expiry; Arbiter stat boosts and 10×Frailty toughness cut.
+- Regression `enemy-raw-gaps.ts` 29/29; `inventory.ts` 19/19; `raw-values.ts` 6/6;
+  `enemy-moc-roster.ts` 6/6; `behavior-reachability` 6/6; `enemy-dual-battlefield`
+  3/3; `tsc` clean; MoC sweep 1677 battles, identical 36-failure set; full `npm test`
+  39 unexpected (same pre-existing baseline + external UI working-tree failures).
+
+**Still open (qualitative parity)**: only edge sub-systems remain approximated:
+some Elation skill-specific targeting beyond the Aha Instant redirection, exact
+multi-body phase choreography/HP scaling outside hsr-data values, and a few
+unquantified status magnitudes (authored constants documented in comments). Separate
+working-tree UI edits in `enemyPicker.ts` / `simulationPanel.ts` (not part of this
+pass) still affect the UI suites noted above.

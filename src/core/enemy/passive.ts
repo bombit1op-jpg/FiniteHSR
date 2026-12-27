@@ -54,6 +54,8 @@ export interface EnemyPassive {
   onKilled?(sim: SimApi, self: Unit, killer: Unit): void
   /** another enemy went down while `self` is alive (escort-based targetability, Cirrus). */
   onAllyDeath?(sim: SimApi, self: Unit, dead: Unit): void
+  /** a player character was knocked down (Black Tide Tide-Corrosion etc.). */
+  onPlayerDeath?(sim: SimApi, self: Unit, dead: Unit): void
   /** once when this unit's Weakness is (first) Broken, from `BreakResolver.fullBreak` — the
    *  "on receiving Weakness Break" window (Safeguard's intact→broken transition). `elem` is the
    *  breaking element. Not fired for damage-only intermediate bars. */
@@ -426,7 +428,7 @@ export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
   const rearm = (sim: SimApi, self: Unit): void => {
     const seq = (((sim.rt(self).packSeq as number) ?? 0) + 1)
     sim.rt(self).packSeq = seq
-    const timer = sim.scheduleCountdown(self, {
+    sim.scheduleCountdown(self, {
       id: `pack_${self.id}_${seq}`,
       name: 'Summon the Pack',
       side: self.side,
@@ -449,21 +451,16 @@ export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
           const name = s.rng() < 0.5 ? 'Sableclaw Wolftrooper' : 'Eclipse Wolftrooper'
           const spec = enemyAtLevel(name, owner.base.level, 1)
           const troop = spec
-            ? s.mechanics.spawn({ ...spec, name: `${name} #${base + i + 1}`, wave })
-            : s.mechanics.spawn({ name: `${name} #${base + i + 1}`, hp: Math.round(owner.maxHp * 0.15), spd: 100, level: owner.base.level, toughness: 60, weaknesses: ['Physical'], atk: owner.base.atk, wave })
-          s.rt(troop).ownerId = owner.id
-          if (!(troop.av > 0)) troop.av = s.baseAv(troop)
+            ? s.mechanics.spawnSummon(owner, { ...spec, name: `${name} #${base + i + 1}`, wave })
+            : s.mechanics.spawnSummon(owner, { name: `${name} #${base + i + 1}`, hp: Math.round(owner.maxHp * 0.15), spd: 100, level: owner.base.level, toughness: 60, weaknesses: ['Physical'], atk: owner.base.atk, wave })
           if (i === 0) s.advance(troop, 0.85)
           else if (i === 1) s.advance(troop, 0.77)
           spawned++
-          s.logger.emit({ type: 'SUMMON_CREATED', source: owner.name, sourceId: owner.id, target: troop.name, targetId: troop.id, ownerId: owner.id, payload: { name: troop.name, ownerId: owner.id } })
-          s.log(`${owner.name}: Summon the Pack summons ${troop.name}`)
         }
         sim.rt(owner).packSpawn = ((sim.rt(owner).packSpawn as number) ?? 0) + spawned
         rearm(s, owner)
       },
     })
-    timer.av = 0
   }
 
   const chase = (sim: SimApi, self: Unit): void => {
@@ -551,16 +548,11 @@ export function sanctionSummon(opt: SanctionSummonOpts = {}): EnemyPassive {
       for (let i = 0; i < toSpawn; i++) {
         seq++
         const spec = enemyAtLevel(summonName, self.base.level, 1, opt.weaknesses)
-        const spawned = spec
-          ? sim.mechanics.spawn({ ...spec, name: `${summonName} #${seq}`, wave })
-          : sim.mechanics.spawn({
-              name: `${summonName} #${seq}`, hp: Math.round(self.maxHp * 0.25), spd: self.base.spd,
-              level: self.base.level, toughness: 30, weaknesses: opt.weaknesses ?? ['Physical'],
-              atk: self.base.atk, wave,
-            })
-        sim.log(`${self.name} summons ${spawned.name}`, {
-          type: 'SUMMON_CREATED', source: self.name, sourceId: self.id,
-          target: spawned.name, targetId: spawned.id, payload: { name: spawned.name },
+        if (spec) sim.mechanics.spawnSummon(self, { ...spec, name: `${summonName} #${seq}`, wave })
+        else sim.mechanics.spawnSummon(self, {
+          name: `${summonName} #${seq}`, hp: Math.round(self.maxHp * 0.25), spd: self.base.spd,
+          level: self.base.level, toughness: 30, weaknesses: opt.weaknesses ?? ['Physical'],
+          atk: self.base.atk, wave,
         })
       }
       rtSelf.sanctionSummonSeq = seq

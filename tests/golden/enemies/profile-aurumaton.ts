@@ -37,7 +37,7 @@ export default () => {
   const yinDeb = debuffOf(yin)
 
   const regCases = [
-    raw('envoyProfile: "Aurumaton Spectral Envoy" is registered in production', beh !== undefined && abs.length === 3, `abilities=${abs.length}`),
+    raw('envoyProfile: "Aurumaton Spectral Envoy" is registered in production', beh !== undefined && abs.length === 5, `abilities=${abs.length}`),
     raw('envoyProfile: Adjudicate — Single Target 300% Physical (data value)',
       adj?.targetRule === 'single' && adj?.name === 'Adjudicate'
         && (adj!.effects[0] as { op: string; mult: number }).op === 'attack'

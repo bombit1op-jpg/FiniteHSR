@@ -73,6 +73,8 @@ export interface SimApi {
   /** true while the engine resolves a Coup de Main free original / other cost-free action */
   inFreeAction(): boolean
   units(): Unit[]
+  /** Dual-battlefield assignment (Live Showdown / Dual Battlefield); 1 = prime, 2 = sub-field. */
+  battlefieldOf?: Map<string, number>
   allies(side: 'ally' | 'enemy' | 'neutral'): Unit[]
   livingEnemiesOf(u: Unit): Unit[]
   rng(): number
@@ -387,7 +389,7 @@ export interface SimApi {
 
   /** register extra timeline entity (Lightning-Lord, CC timer) */
   registerUnit(u: Unit): void
-  unregisterUnit(id: string): void
+  unregisterUnit(id: string, extraPayload?: Record<string, unknown>): void
   turnCount: Map<string, number>
   /** global monotonic turn counter (increments for every unit's turn incl. enemies) */
   battleTurn: number

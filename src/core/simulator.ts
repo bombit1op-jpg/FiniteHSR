@@ -403,6 +403,10 @@ cfg: SimConfig
   kitListeners(): Unit[] { return this.allies('ally').filter(u => u.kind === 'char' && !!u.kitId) }
   livingEnemiesOf(u: Unit): Unit[] {
     const pool = this.allies(u.side === 'ally' ? 'enemy' : 'ally')
+    // Live Showdown: during Aha Instants, Elation Skills can only attack sub-field enemies.
+    if (u.side === 'ally' && this.inAhaInstant && this.battlefieldOf.size > 0) {
+      return pool.filter(a => isFieldUnit(a) && this.battlefieldOf.get(a.id) === 2)
+    }
     return pool.filter(a => isFieldUnit(a) && this.sameBattlefield(u, a))
   }
   /** "Dual Battlefield" (tutorial): units on different battlefields cannot attack each other.
@@ -460,7 +464,14 @@ cfg: SimConfig
   find(id: string): Unit | undefined { return this.roster.find(x => x.id === id && !x.dead) }
   activeTechniques(): readonly string[] { return this.cfg.techniques ?? [] }
   sp(): number { return this.res.sp() }
-  maxSp = 5
+  private _maxSp = 5
+  get maxSp(): number { return this._maxSp }
+  /** Changing the cap (Sparkle / Rin / Archer / gear up or down) also clamps the shared pool. */
+  set maxSp(v: number) {
+    const next = Number.isFinite(v) ? Math.max(0, v) : 5
+    this._maxSp = next
+    if (this.res && this.res.pool > next) this.res.pool = next
+  }
   /** gain/spend shared Punchline (team resource) */
   gainPunchline(n: number, source?: Unit | string): void {
     if (!Number.isFinite(n) || n === 0) return
@@ -506,6 +517,8 @@ cfg: SimConfig
   /** the Aha battle-event unit (added when the team has an Elation char, or setup.aha) */
   aha?: Unit
   ahaFixedP?: number
+  /** true for the duration of an Aha Instant (Live Showdown Elation-Skill target rule). */
+  inAhaInstant = false
 
   /** Certified Banger total = sum of the character's cached-Punchline states */
   cbOf(u: Unit): number {
@@ -597,14 +610,15 @@ cfg: SimConfig
     this.mechanics.bindUnit(u)
     if (u.kind !== 'char') {
       const oid = this.runtimes.get(u.id)?.ownerId as string | undefined
-      this.logger.emit({ type: 'SUMMON_CREATED', source: this.summonerName(u) ?? u.name, target: u.name, sourceId: oid, targetId: u.id, ownerId: oid, payload: { id: u.id, ownerId: oid, kind: u.kind, side: u.side, spd: Math.round(u.base.spd * 10) / 10, hp: u.hp, maxHp: u.maxHp, av: u.av, element: u.elem } })
+      this.logger.emit({ type: 'SUMMON_CREATED', source: this.summonerName(u) ?? u.name, target: u.name, sourceId: oid, targetId: u.id, ownerId: oid, payload: { id: u.id, name: u.name, ownerId: oid, kind: u.kind, side: u.side, spd: Math.round(u.base.spd * 10) / 10, hp: u.hp, maxHp: u.maxHp, av: u.av, element: u.elem } })
     }
   }
-  unregisterUnit(id: string): void {
+  unregisterUnit(id: string, extraPayload?: Record<string, unknown>): void {
     const u = this.roster.find(x => x.id === id)
     if (u && u.kind !== 'char') {
       const oid = this.runtimes.get(u.id)?.ownerId as string | undefined
-      this.logger.emit({ type: 'SUMMON_DESPAWNED', source: this.summonerName(u) ?? u.name, target: u.name, sourceId: oid, targetId: u.id, ownerId: oid, payload: { kind: u.kind, side: u.side, hp: u.hp } })
+      const kind = u.side === 'enemy' && u.kind === 'enemy' && oid ? 'summon' : u.kind
+      this.logger.emit({ type: 'SUMMON_DESPAWNED', source: this.summonerName(u) ?? u.name, target: u.name, sourceId: oid, targetId: u.id, ownerId: oid, payload: { kind, side: u.side, hp: u.hp, ...(extraPayload ?? {}) } })
     }
     this.roster = this.roster.filter(u => u.id !== id)
   }

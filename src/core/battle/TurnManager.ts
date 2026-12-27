@@ -385,7 +385,11 @@ const p = this.turnPrologue(u)
       const lvlM = levelMultiplier(attacker.base.level)
       const maxToughM = 0.5 + u.maxToughness / 40
       let base: number
-      if (d.baseDmg) base = d.baseDmg
+      if (d.kind === 'HastenedDeath') {
+        // Pollux talent: non-fatal DoT scaling with the target's current HP percentage.
+        base = Math.max(1, Math.round(u.hp * 0.10))
+        base = Math.min(base, Math.max(0, u.hp - 1))
+      } else if (d.baseDmg) base = d.baseDmg
       else switch (d.kind) {
         case 'Bleed': base = Math.min((u.rank === 'elite' || u.rank === 'boss' ? 0.07 : 0.16) * u.maxHp, 2 * lvlM * maxToughM); break
 
@@ -1013,7 +1017,9 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   private ahaTurn(extra = false): void {
     const a = this.s.aha!
     const prevActor = this.s.currentActor
+    const prevInAha = this.s.inAhaInstant
     this.s.currentActor = a
+    this.s.inAhaInstant = true
     try {
       this.s.ahaSync(a)
       // Participant ID order: lower ID first (in-game "Participant ID" under the Elation Skill).
@@ -1078,6 +1084,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       this.s.logger.turnEnd('Aha', 'aha_instant', a.id)
     } finally {
       this.s.currentActor = prevActor
+      this.s.inAhaInstant = prevInAha
     }
   }
 

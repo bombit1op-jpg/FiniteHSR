@@ -29,7 +29,7 @@ export type EnemyEffect =
    *  Lance). Ignores the resolved `targets` and re-reads the live pool per hit; the character-side
    *  random multi-hit already carries this shape (no adjacent splash passed). */
   | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem; dot?: { kind: 'Burn' | 'Bleed' | 'Shock' | 'WindShear'; mult?: number; fromMaxHp?: number; turns?: number; stacks?: number; stackAdd?: number; stackCap?: number; chance?: number } }
-  | { op: 'atrophy'; mult?: number; fromMaxHp?: number; hits?: number; to?: 'targets' | 'random' | 'all'; elem?: Elem; hpAbove?: number; fallbackMult?: number; ifBuff?: string; label?: string }
+  | { op: 'atrophy'; mult?: number; fromMaxHp?: number; hits?: number; to?: 'targets' | 'random' | 'all'; elem?: Elem; hpAbove?: number; fallbackMult?: number; fallbackShareAll?: boolean; ifBuff?: string; label?: string; nonFatal?: boolean }
   | { op: 'corrosion'; hpRatio: number; to?: 'targets' | 'all'; chance?: number }
   /** Action Delay on the resolved targets */
   | { op: 'delay'; pct: number }
@@ -59,7 +59,7 @@ export type EnemyEffect =
    *  raw enemy catalog; the field cap is 5 enemy units. Canon: Gepard Siege Support, Cocolia Omen of
    *  Everlasting Freeze, Svarog Boost Deployment, Bronya Coordinated Reinforcement, Automaton
    *  Grizzly Detonation Order. A random name is chosen per summon when `names` has >1 entry. */
-  | { op: 'summon'; names: string[]; count?: number; weaknesses?: Elem[]; display?: string; initialBuff?: { id: string; name: string; mods?: Mod[]; turns?: number; stacks?: number; maxStacks?: number } }
+  | { op: 'summon'; names: string[]; count?: number; countIfLowHp?: { pct: number; count: number }; weaknesses?: Elem[]; display?: string; initialBuff?: { id: string; name: string; mods?: Mod[]; turns?: number; stacks?: number; maxStacks?: number }; hpFromOwnerCurrent?: boolean }
   /** heal a fraction of Max HP — the actor (`self`, default) or the actor's living allies. `of`
    *  picks the denominator: the recipient's Max HP (default) or the actor's (e.g. Automaton Hound's
    *  "25% of this unit's Max HP" team heal). */

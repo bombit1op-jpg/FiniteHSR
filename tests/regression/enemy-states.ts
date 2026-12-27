@@ -64,7 +64,9 @@ export default (): Case[] => {
     const dynamic = boss.buffs.find(b => b.id === 'state:dynamic')
     const dynamicOne = dynamic?.mods.some(m => m.stat === 'dmgAll' && Math.abs(m.value - 0.1) < 1e-9) === true
 
+    sim.newAttack()
     sim.hit(hero, boss, { type: 'basic', mult: 0.01, toughDmg: 0, canCrit: false, label: 'Hit 1' })
+    sim.newAttack()
     sim.hit(hero, boss, { type: 'basic', mult: 0.01, toughDmg: 0, canCrit: false, label: 'Hit 2' })
     sim.takeTurn(boss)
     const flippedTwo = rt.state === 'two' && boss.buffs.some(b => b.id === 'probe_state_two') && !boss.buffs.some(b => b.id === 'probe_state_one')
@@ -102,7 +104,10 @@ export default (): Case[] => {
 
     const spBefore = sim.sp()
     const mark = sim.logger.events.length
-    for (let i = 0; i < 6; i++) sim.hit(heroes[0]!, boss, { type: 'basic', mult: 0.01, toughDmg: 0, canCrit: false, label: `Class hit ${i}` })
+    for (let i = 0; i < 6; i++) {
+      sim.newAttack()
+      sim.hit(heroes[0]!, boss, { type: 'basic', mult: 0.01, toughDmg: 0, canCrit: false, label: `Class hit ${i}` })
+    }
     sim.takeTurn(boss)
     const evs = sim.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>
     const phaseEnd = evs.find(e => e.type === 'PHASE_END' && e.payload?.state === true && e.payload?.phase === 'classroom')
@@ -233,7 +238,10 @@ export default (): Case[] => {
 
     sim.takeTurn(boss)
     const mark = sim.logger.events.length
-    for (let i = 0; i < 6; i++) sim.hit(hero, boss, { type: 'basic', mult: 0.01, toughDmg: 0, canCrit: false, label: `Class hit ${i}` })
+    for (let i = 0; i < 6; i++) {
+      sim.newAttack()
+      sim.hit(hero, boss, { type: 'basic', mult: 0.01, toughDmg: 0, canCrit: false, label: `Class hit ${i}` })
+    }
     sim.takeTurn(boss)
     const evs = sim.logger.events.slice(mark) as Array<{ type: string; payload?: Record<string, unknown> }>
     const scripted = evs.find(e => e.type === 'WEAKNESS_BREAK' && e.payload?.scripted === true)

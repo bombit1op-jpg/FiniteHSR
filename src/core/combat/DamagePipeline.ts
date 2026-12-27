@@ -295,6 +295,8 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     }
 
     const attackLike = o.type !== 'add' && !o.noAfterAttack
+    // Counter / "after being attacked" enemy passives react to attacks only, never DoT or Break DMG.
+    const isAttackHit = attackLike && o.type !== 'dot' && o.type !== 'break'
     if (attackLike && target.hp > 0) dispelAlienDreamOnHit(this.s, attacker, target)
     if (attackLike && target.side === 'enemy') dispelTerrorGripOnAttack(this.s, attacker, target)
     if (attackLike) this.s.corrosion.restoreOnAttack(attacker, target)
@@ -322,14 +324,18 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     // §61 — enemy Counter state: a SINGLE-target ally-character attack on a countering enemy
     // makes it act immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect").
     // Blast/AoE/Random shapes are excluded (they are not "an attack by a single character").
-    if (attackLike && ctx.scope === 'single' && target.side === 'enemy' && attacker.side === 'ally' && attacker.kind === 'char' && !target.dead)
+    if (isAttackHit && ctx.scope === 'single' && target.side === 'enemy' && attacker.side === 'ally' && attacker.kind === 'char' && !target.dead)
       this.s.mechanics.fireCounter(target, attacker)
     // §57 enemy passive: a "reacts when attacked" status (War Armor). Once per attack-target, in the
     // same window as the Counter. Skipped when the attack is a unit hitting itself (no self-reaction).
-    if (attackLike && target.side === 'enemy' && !target.dead && attacker !== target) {
-      // §56c generalized hit counter for reversible state machines (Classroom channel tally).
-      this.s.mechanics.noteHitTaken(target)
-      this.s.mechanics.onHitTaken(target, attacker, ctx.ability)
+    if (isAttackHit && target.side === 'enemy' && !target.dead && attacker !== target) {
+      // Once per (attack, target): multi-hit abilities that issue several `sim.hit` calls inside
+      // one attack sequence (repeated hits, bounces) must not count each hit as a new attack.
+      if (this.s.oncePerAttackTarget('enemy:onHitTaken', target.id)) {
+        // §56c generalized hit counter for reversible state machines (Classroom channel tally).
+        this.s.mechanics.noteHitTaken(target)
+        this.s.mechanics.onHitTaken(target, attacker, ctx.ability)
+      }
     }
   }
 

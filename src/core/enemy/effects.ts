@@ -89,10 +89,16 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
     for (const t of victims) {
       if (t.dead) continue
       if (e.hpAbove !== undefined && t.hp <= t.maxHp * e.hpAbove) {
-        if (e.fallbackMult !== undefined) sim.hit(actor, t, hitOpts(e.fallbackMult, ability, 'basic', e.elem))
+        if (e.fallbackMult !== undefined) {
+          const share = e.fallbackShareAll
+            ? sim.livingEnemiesOf(actor).filter(x => !x.dead).length
+            : 1
+          sim.hit(actor, t, hitOpts(e.fallbackMult / Math.max(1, share), ability, 'basic', e.elem))
+        }
         continue
       }
-      const amount = Math.max(0, Math.floor(sim.effAtk(actor) * (e.mult ?? 0) + t.maxHp * (e.fromMaxHp ?? 0)))
+      const raw = Math.max(0, Math.floor(sim.effAtk(actor) * (e.mult ?? 0) + t.maxHp * (e.fromMaxHp ?? 0)))
+      const amount = e.nonFatal ? Math.min(raw, Math.max(0, t.hp - 1)) : raw
       sim.atrophyDamage(actor, t, amount, { elem: e.elem, label: e.label ?? ability.name })
     }
   },
@@ -131,7 +137,8 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
   summon: ({ sim, actor }, e) => {
     const alive = sim.allies(actor.side).filter(u => !u.dead)
     const room = Math.max(0, 5 - alive.length)
-    const count = Math.min(e.count ?? 1, room)
+    const rawCount = e.countIfLowHp && actor.hp <= actor.maxHp * e.countIfLowHp.pct ? e.countIfLowHp.count : (e.count ?? 1)
+    const count = Math.min(rawCount, room)
     const wave = (actor as Unit & { wave?: number }).wave ?? 1
     for (let i = 0; i < count; i++) {
       const name = e.names.length === 1 ? e.names[0]! : e.names[sim.rngInt(e.names.length)]!
@@ -143,14 +150,11 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
       const display = e.display
         ? (count > 1 ? `${e.display} #${i + 1}` : e.display)
         : (count > 1 ? `${name} #${i + 1}` : name)
-      const spawned = sim.mechanics.spawn({ ...spec, name: display, wave, rank: spec.rank })
-      sim.rt(spawned).ownerId = actor.id
+      const copyHp = e.hpFromOwnerCurrent ? Math.max(1, Math.min(Math.round(spec.hp), Math.round(actor.hp))) : undefined
+      const spawned = sim.mechanics.spawnSummon(actor, { ...spec, name: display, wave, rank: spec.rank },
+        copyHp !== undefined ? { hp: copyHp } : {})
+      if (copyHp !== undefined) spawned.hp = copyHp
       if (e.initialBuff) sim.addBuff(spawned, { ...e.initialBuff, mods: e.initialBuff.mods ?? [], sourceId: actor.id })
-      sim.log(`${actor.name} summons ${display}`, {
-        type: 'SUMMON_CREATED', source: actor.name, sourceId: actor.id,
-        target: display, targetId: spawned.id,
-        payload: { name: display, ownerId: actor.id, rank: spec.rank },
-      })
     }
   },
   heal: ({ sim, actor, targets }, e) => {
@@ -259,11 +263,7 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
     const victim = sim.allies(actor.side).find(u => !u.dead && u.id !== actor.id &&
       (u.name === e.name || u.name.startsWith(`${e.name} #`)))
     if (!victim) return
-    sim.unregisterUnit(victim.id)
-    sim.log(`${actor.name} devours ${victim.name}`, {
-      type: 'SUMMON_DESPAWNED', source: actor.name, sourceId: actor.id,
-      target: victim.name, targetId: victim.id, payload: { kind: 'summon', consumed: true, consumedBy: actor.id },
-    })
+    sim.unregisterUnit(victim.id, { consumed: true, consumedBy: actor.id })
   },
   dispelAllies: ({ sim, actor }, e) => {
     for (const a of sim.allies(actor.side)) {

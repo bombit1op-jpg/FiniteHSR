@@ -36,6 +36,11 @@ export default (): Case[] => {
   const ff = name(c, 'firefly')
   const created = c.nodes.find(n => n.type === 'SUMMON_CREATED' && n.target === 'CC Countdown')
   cases.push(raw('CC countdown is scheduled', !!created))
+  const ccEvs = c.sim.logger.events.filter(e => (e.type === 'SUMMON_CREATED' || e.type === 'SUMMON_DESPAWNED') && e.target === 'CC Countdown')
+  const createdCount = ccEvs.filter(e => e.type === 'SUMMON_CREATED').length
+  const despawnCount = ccEvs.filter(e => e.type === 'SUMMON_DESPAWNED').length
+  cases.push(raw('CC countdown never emits a duplicate live SUMMON_CREATED for one timer id',
+    createdCount > 0 && createdCount <= despawnCount + 1, `created=${createdCount} despawned=${despawnCount}`))
   cases.push(t.eq('countdown attributed to its owner', created?.source, ff))
   cases.push(t.eq('countdown kind is timer', created?.payload.kind, 'timer'))
   const gone = c.nodes.find(n => n.type === 'SUMMON_DESPAWNED' && n.target === 'CC Countdown')

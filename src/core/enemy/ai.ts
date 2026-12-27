@@ -35,6 +35,17 @@ export interface EnemyAI {
   choose(sim: SimApi, actor: Unit, rt: EnemyAIRuntime, behavior: EnemyBehavior, targetCount: number): EnemyAbilityDefinition | undefined
 }
 
+/** Static sequence AI for behaviors that also expose passive/talent marker abilities. */
+export function sequenceAI(seq: readonly string[]): EnemyAI {
+  return {
+    choose(_sim, _actor, rt, behavior) {
+      const idx = rt.patternIndex ?? 0
+      rt.patternIndex = idx + 1
+      return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+    },
+  }
+}
+
 /** per-battle mutable AI state (§9 lifetime = PER_BATTLE, stored off the Unit) */
 export interface EnemyAIRuntime {
   /** PatternAI cursor */

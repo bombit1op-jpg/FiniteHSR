@@ -4,6 +4,7 @@
  * gains Glory per Skill Point spent.
  */
 import '../../src/core/battle'
+import '../../src/core/enemy'
 import { prepareBattle } from '../../src/core/battle'
 import { gainGlory, gloryStacks } from '../../src/core/combat/Glory'
 import { TITANIC_CORPUS } from '../../src/core/enemy/passive'
@@ -36,6 +37,7 @@ export default (): Case[] => {
   // Enough Glory destroys the Corpus in one attack and deals its shatter damage.
   gainGlory(sim, bronya, 20)
   const hpBefore = boss.hp
+  sim.newAttack()
   sim.hit(bronya, boss, { type: 'basic', mult: 1, canCrit: false, toughDmg: 0, label: 'Corpus break' })
   const corpusGone = !boss.buffs.some(b => b.id === TITANIC_CORPUS)
   const shatter = hpBefore - boss.hp > 0

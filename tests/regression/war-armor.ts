@@ -45,7 +45,10 @@ function probe(name: string, hp = 1_000_000): { s: Sim; h: Unit; e: Unit } {
 const LABEL = 'P53 probe'
 function strike(s: Sim, h: Unit, e: Unit, extra: Record<string, unknown> = {}): number {
   const from = s.logger.events.length
-  s.hit(h, e, { type: 'skill', elem: 'Fire', mult: 1, statValue: 1000, canCrit: false, noSeq: true, label: LABEL, ...extra })
+  const { sameAttack, ...hitExtra } = extra
+  // direct probe hits use noSeq so each call must declare whether it shares the current attack
+  if (!sameAttack) s.attackSeq++
+  s.hit(h, e, { type: 'skill', elem: 'Fire', mult: 1, statValue: 1000, canCrit: false, noSeq: true, label: LABEL, ...hitExtra })
   return damageOf(s, from, LABEL)
 }
 
@@ -128,6 +131,42 @@ export default function (): Case[] {
       cases.push(t.ok('P1.53.BROKEN.001 destroyed armor adds minor Imaginary damage when attacked',
         extra === Math.floor(e.maxHp * 0.02) && stacksOf(e) === undefined,
         `extra=${extra} expected=${Math.floor(e.maxHp * 0.02)}`))
+    }
+    {
+      // repeated sim.hit calls inside ONE attack sequence (multi-hit/bounce) = one attack-target
+      const { s, h, e } = probe(STACKS)
+      const before = stacksOf(e)
+      strike(s, h, e)
+      strike(s, h, e, { sameAttack: true })
+      const after = stacksOf(e)
+      cases.push(t.ok('P1.53.STACK.002 multi-hit attacks lose only one War Armor stack per attack-target',
+        before === 3 && after === 2, `stacks=${before}→${after}`))
+    }
+    {
+      const { s, h, e } = probe(SHATTER)
+      strike(s, h, e)
+      const hpBefore = e.hp
+      const normal = strike(s, h, e, { sameAttack: true })
+      const extra = hpBefore - e.hp - normal
+      cases.push(t.ok('P1.53.BROKEN.002 multi-hit attacks do not repeat the broken bonus on every hit',
+        extra === 0, `extra=${extra}`))
+    }
+    {
+      const { s, h, e } = probe(STACKS)
+      const before = stacksOf(e)
+      strike(s, h, e, { type: 'dot' })
+      const after = stacksOf(e)
+      cases.push(t.ok('P1.53.STACK.003 DoT damage is not an attack and does not remove War Armor',
+        before === 3 && after === 3, `stacks=${before}→${after}`))
+    }
+    {
+      const { s, h, e } = probe(SHATTER)
+      strike(s, h, e)
+      const hpBefore = e.hp
+      const normal = strike(s, h, e, { type: 'dot' })
+      const extra = hpBefore - e.hp - normal
+      cases.push(t.ok('P1.53.BROKEN.003 DoT damage does not trigger the broken bonus',
+        extra === 0, `extra=${extra}`))
     }
     {
       const { s, h, e } = probe(SHATTER)

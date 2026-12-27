@@ -80,7 +80,7 @@ export default function (): Case[] {
   const stayLow = setup()
   stayLow.heroes[0]!.hp = 10_000
   executeEnemyAbility(stayLow.sim, stayLow.foe, ability(BOSS_BEHAVIORS, 'Pollux, Netherwing Husk, Ferry of Souls', 'pollux_stay'), [stayLow.heroes[0]!])
-  const convertOk = highEvents.length === 1 && amount(highEvents[0]!) === 2_400 && count(ev(stayHigh.sim), 'HIT_START') === 0 &&
+  const convertOk = highEvents.length === 1 && amount(highEvents[0]!) === 3_800 && count(ev(stayHigh.sim), 'HIT_START') === 0 &&
     atrophy(stayLow.sim).length === 0 && count(ev(stayLow.sim), 'HIT_START', e => e.element === 'Quantum') === 1
 
   const buryHigh = setup(3)
@@ -89,7 +89,7 @@ export default function (): Case[] {
   const buryLow = setup(3)
   for (const hero of buryLow.heroes) hero.hp = 10_000
   executeEnemyAbility(buryLow.sim, buryLow.foe, ability(BOSS_BEHAVIORS, 'Pollux, Netherwing Husk, Ferry of Souls', 'pollux_bury'), [])
-  const buryOk = buryHighEvents.length === 3 && buryHighEvents.every(e => e.element === 'Quantum' && amount(e) === 6_400) &&
+  const buryOk = buryHighEvents.length === 3 && buryHighEvents.every(e => e.element === 'Quantum' && amount(e) === 3_600) &&
     count(ev(buryHigh.sim), 'HIT_START') === 0 && atrophy(buryLow.sim).length === 0 &&
     count(ev(buryLow.sim), 'HIT_START', e => e.element === 'Quantum') === 3
 

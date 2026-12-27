@@ -1,8 +1,10 @@
-import { PatternAI, PrefixPatternAI, type EnemyBehavior } from './ai'
+import { PatternAI, PrefixPatternAI, sequenceAI, type EnemyBehavior } from './ai'
 import { warArmor, safeguard, moonRage, enterMoonRage, MOON_RAGE, titanicCorpus, switchToTitanicCorpus, resetTitanicCorpus, titanicCorpusActive, moonhowlLupus } from './passive'
 import { BANACADEMIC_CLASSROOM, BANACADEMIC_OFFCLASS, banacademicDisrupt } from './mob-profiles'
 import type { EnemyEffect } from './ability'
+import type { EnemyPassive } from './passive'
 import { enemyAtLevel } from './level'
+import { enemyDefenseOf } from './defense'
 import { applyRevel, applyBlackTideFever, REVEL_IN_DESTRUCTION } from '../combat/BlackTide'
 import { applyGlory } from '../combat/Glory'
 import { applyAlienDream, ALIEN_DREAM_NO_WAKE } from '../effects/AlienDream'
@@ -10,6 +12,210 @@ import { CORROSION_ID, corrosionAmount } from '../effects/Corrosion'
 import type { Elem, Unit, AbilityType } from '../entities/Unit'
 import type { SimApi } from '../kit'
 import type { EnemyStateMachineDefinition } from './state'
+
+/** Summon up to four Echoes of Faded Dreams and route all damage taken by them to `owner`. */
+function spawnDreamEchoes(sim: SimApi, owner: Unit): Unit[] {
+  const have = sim.allies(owner.side).filter(u => !u.dead && u.name.startsWith('Echo of Faded Dreams')).length
+  const out: Unit[] = []
+  for (let i = have; i < 4; i++) {
+    const spec = enemyAtLevel('Echo of Faded Dreams', owner.base.level, 1)
+    if (!spec) break
+    // Authored: Echoes act after the boss (their raw speed is not published; cap at 90 SPD so
+    // they do not pre-empt the boss's opening action in short verification probes).
+    out.push(sim.mechanics.spawnSummon(owner, { ...spec, name: 'Echo of Faded Dreams', spd: Math.min(spec.spd, 90), wave: (owner as Unit & { wave?: number }).wave ?? 1 }))
+  }
+  for (const e of sim.allies(owner.side)) {
+    if (e.dead || !e.name.startsWith('Echo of Faded Dreams')) continue
+    const rt = enemyDefenseOf(e)
+    if (!rt.links.some(l => l.target === owner.id && l.damageRouting === 'redirect_to')) {
+      rt.links.push({ relationship: 'DAMAGE_REDIRECT', target: owner.id, damageRouting: 'redirect_to' })
+    }
+  }
+  return out
+}
+
+/** Asat Pramad faces (Formation / Decay / Existence): shared dice, Meme'd, countdown and ally economy. */
+function asatPramadBehavior(prefix: string, face: 'formation' | 'decay' | 'existence'): EnemyBehavior {
+  const p = prefix
+  const isFormation = face === 'formation'
+  const isExistence = face === 'existence'
+  const abilities: EnemyBehavior['abilities'] = [
+    { id: `${p}_farce`, name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+    { id: `${p}_gaze`, name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
+    { id: `${p}_meme`, name: 'Meme Setup', targetRule: 'self', effects: [] },
+    { id: `${p}_carnival`, name: 'Meme Carnival', targetRule: 'aoe', effects: [] },
+    { id: `${p}_gambit`, name: 'Gambit of Converging Fates', targetRule: 'self', effects: [] },
+    { id: `${p}_may`, name: 'May This Journey Lead You to Destruction', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.6, elem: 'Quantum' }] },
+    { id: `${p}_let`, name: 'Let Elation Hang in Silence', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.6, elem: 'Quantum' }] },
+    { id: `${p}_nihility`, name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
+    { id: `${p}_triple`, name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
+    { id: `${p}_warmup`, name: 'Warm-Up Act', targetRule: 'self', effects: [] },
+    { id: `${p}_threeface`, name: 'Three-Faced Incarnation', targetRule: 'self', effects: [] },
+    { id: `${p}_jokes`, name: 'Jokes From Hell', targetRule: 'self', effects: [] },
+    { id: `${p}_threeasone`, name: 'Three Faces as One', targetRule: 'self', effects: [] },
+  ]
+  if (!isExistence) {
+    abilities.splice(9, 0, { id: `${p}_ballgame`, name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] })
+  }
+  const liveChars = (sim: SimApi, self: Unit): Unit[] =>
+    sim.allies(self.side === 'enemy' ? 'ally' : 'enemy').filter(u => !u.dead && u.kind === 'char')
+  const syncFaceTargetable = (sim: SimApi, self: Unit): void => {
+    const others = sim.allies(self.side).filter(u => u.id !== self.id && u.name.startsWith('Lord of Saṃvartasthāyi, Asat Pramad'))
+    const hidden = others.length > 0 && face !== 'decay'
+    if (hidden && !self.untargetable) {
+      self.untargetable = true
+      sim.log(`${self.name}: Three Faces as One — Formation/Existence face cannot be targeted`)
+    } else if (!hidden && self.untargetable) {
+      self.untargetable = false
+      sim.log(`${self.name}: Three Faces as One — face becomes targetable`)
+    }
+  }
+  const compList = (sim: SimApi, self: Unit): Unit[] => sim.allies(self.side).filter(u => !u.dead)
+  const detonateMeme = (sim: SimApi, self: Unit): void => {
+    for (const t of liveChars(sim, self)) {
+      const b = t.buffs.find(x => x.id === 'memed')
+      const stacks = b?.stacks ?? 0
+      if (!b || stacks <= 0) continue
+      sim.hit(self, t, { type: 'skill', mult: 5.6 * stacks, elem: 'Imaginary', canCrit: false, toughDmg: 0, label: 'Meme Carnival' })
+      sim.removeBuff(t, 'memed')
+    }
+    sim.log(`${self.name}: Meme Carnival detonates all Meme'd stacks`)
+  }
+  const gambitEffects = ['immediate', 'aha', 'restore', 'barrier', 'shield', 'delay', 'damage', 'taunt', 'dispel', 'dot', 'detonate'] as const
+  type GambitEffect = typeof gambitEffects[number]
+  const gambit = (sim: SimApi, self: Unit): void => {
+    const pool = [...gambitEffects]
+    const rolled: GambitEffect[] = []
+    for (let i = 0; i < 3 && pool.length; i++) rolled.push(pool.splice(sim.rngInt(pool.length), 1)[0]!)
+    const chosen = rolled[sim.rngInt(rolled.length)]!
+    const rest = rolled.filter(e => e !== chosen)
+    const apply = (units: Unit[], eff: GambitEffect): void => {
+      for (const u of units) {
+        if (u.dead) continue
+        if (eff === 'immediate' || eff === 'aha') sim.advance(u, 1.0)
+        else if (eff === 'restore') sim.heal(u, Math.max(1, Math.floor(u.maxHp * 0.10)), self)
+        else if (eff === 'barrier') sim.addBuff(u, { id: 'asat_barrier', name: 'Barrier', mods: [], turns: 2, shield: Math.max(1, Math.floor(u.maxHp * 0.20)), sourceId: self.id } as never)
+        else if (eff === 'shield') sim.addBuff(u, { id: 'asat_shield', name: 'Shield', mods: [], turns: 2, shield: Math.max(1, Math.floor(u.maxHp * 0.10)), sourceId: self.id } as never)
+        else if (eff === 'delay') sim.delay(u, 0.50)
+        else if (eff === 'damage') {
+          sim.hit(self, u, { type: 'skill', mult: 1.0, elem: 'Imaginary', canCrit: false, toughDmg: 0, label: 'Gambit of Converging Fates' })
+          if (!u.dead && sim.rng() < 0.50) sim.addBuff(u, { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2, sourceId: self.id, debuff: true } as never)
+        } else if (eff === 'taunt') sim.addBuff(u, { id: 'asat_taunt', name: 'Taunt', mods: [], turns: 1, sourceId: self.id } as never)
+        else if (eff === 'dispel') { sim.dispel(u) }
+        else if (eff === 'dot') sim.applyOrRefreshDot(u, { kind: 'Bleed', elem: 'Physical', turns: 2, baseDmg: Math.round(sim.effAtk(self) * 0.3), sourceUnit: self })
+        else if (eff === 'detonate') {
+          const dot = u.dots[0]
+          if (dot) sim.triggerDot(u, dot, { frac: 1, label: 'Gambit of Converging Fates', activator: self })
+        }
+      }
+    }
+    apply(liveChars(sim, self), chosen)
+    for (const eff of rest) apply(compList(sim, self), eff)
+    sim.log(`${self.name}: Gambit of Converging Fates — rolled ${rolled.join('/')}; targets: ${chosen}; friendly: ${rest.join(', ')}`)
+  }
+  const seq = isFormation
+    ? ['meme', 'farce', 'nihility', 'ballgame', 'triple', 'may', 'let', 'warmup']
+    : isExistence
+      ? ['gambit', 'farce', 'gaze', 'nihility', 'triple', 'may', 'let', 'warmup']
+      : ['meme', 'gambit', 'farce', 'gaze', 'ballgame', 'nihility', 'triple', 'may', 'let', 'warmup']
+  return {
+    abilities,
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.asatForce as string | undefined
+        if (forced) {
+          r.asatForce = undefined
+          const id = forced === 'carnival' ? `${p}_carnival` : forced
+          return behavior.abilities.find(a => a.id === id)
+        }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const choice = seq[idx % seq.length]!
+        if (choice === 'gambit' && isFormation) return behavior.abilities.find(a => a.id === `${p}_farce`)
+        return behavior.abilities.find(a => a.id === `${p}_${choice}`)
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.asatForce = undefined
+        syncFaceTargetable(sim, self)
+        // Jokes From Hell: The Game Is On countdown. On action it cleans CC/Break and uses May This
+        // Journey Lead You to Destruction; Three Faces as One is the formation's shared-HP face.
+        const armGame = (): void => {
+          if (self.dead) return
+          const seqNo = Number(rt.asatGameSeq ?? 0) + 1
+          rt.asatGameSeq = seqNo
+          sim.scheduleCountdown(self, {
+            id: `at_game_${self.id}_${seqNo}`, name: 'The Game Is On', side: self.side, elem: self.elem, spd: 80,
+            onEnd(sim2, owner) {
+              if (owner.dead) return
+              for (const b of [...owner.buffs]) if (b.debuff) sim2.dispel(owner, owner)
+              if (owner.broken) sim2.restoreToughness(owner)
+              sim2.hitAoe(owner, { type: 'skill', mult: 5.6, elem: 'Quantum', canCrit: false, toughDmg: 0, label: 'May This Journey Lead You to Destruction' })
+              armGame()
+            },
+          })
+        }
+        armGame()
+        // Warm-Up Act: Take the Stage countdown summons Comediologist.
+        const armStage = (): void => {
+          if (self.dead) return
+          const seqNo = Number(rt.asatStageSeq ?? 0) + 1
+          rt.asatStageSeq = seqNo
+          sim.scheduleCountdown(self, {
+            id: `at_stage_${self.id}_${seqNo}`, name: 'Take the Stage', side: self.side, elem: self.elem, spd: 100,
+            onEnd(sim2, owner) {
+              if (owner.dead) return
+              const count = sim2.allies(owner.side).filter(u => !u.dead && u.name.startsWith('Comediologist')).length
+              if (count < 2) {
+                const spec = enemyAtLevel('Comediologist', owner.base.level, 1)
+                if (spec) sim2.mechanics.spawnSummon(owner, { ...spec, name: 'Comediologist', wave: (owner as Unit & { wave?: number }).wave ?? 1 })
+              }
+              armStage()
+            },
+          })
+        }
+        armStage()
+        sim.log(`${self.name}: Three-Faced Incarnation (${face}) — The Game Is On and Take the Stage added to the Action Order`)
+      },
+      onBattleStart(sim, self) {
+        syncFaceTargetable(sim, self)
+      },
+      onTurnStart(sim, self) {
+        syncFaceTargetable(sim, self)
+      },
+      onAllyDeath(sim, self, _dead) {
+        syncFaceTargetable(sim, self)
+      },
+      onAfterAttack(sim, self, _targets, ability) {
+        if (!ability) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        const pfx = `${p}_`
+        if (ability.id === `${pfx}meme`) {
+          const chars = liveChars(sim, self)
+          for (let i = 0; i < 4 && chars.length; i++) {
+            const t = chars[sim.rngInt(chars.length)]!
+            sim.addBuff(t, { id: 'memed', name: "Meme'd", mods: [], turns: 3, stacks: 1, maxStacks: 4, sourceId: self.id, debuff: true } as never)
+          }
+          rt.asatForce = 'carnival'
+          sim.log(`${self.name}: Meme Setup — 4 Meme'd stacks distributed; Meme Carnival next`)
+          return
+        }
+        if (ability.id === `${pfx}carnival`) { detonateMeme(sim, self); return }
+        if (ability.id === `${pfx}gambit`) { gambit(sim, self); return }
+        if (ability.id === `${pfx}ballgame`) {
+          const chars = liveChars(sim, self)
+          if (chars.length) {
+            const pick = chars[sim.rngInt(chars.length)]!
+            sim.applyDebuff(self, pick, 0.6, () => sim.addBuff(pick, { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2, debuff: true, sourceId: self.id } as never), 'Strong Reverberation')
+          }
+        }
+      },
+    },
+  }
+}
 
 /** §54 — production enemy behaviors (authored data), keyed by the enemy's exact display name.
  *
@@ -351,6 +557,7 @@ function somethingUntoDeathBehavior(complete: boolean): EnemyBehavior {
       { id: `${prefix}losing`, name: 'Losing Eventide Light', targetRule: 'single', effects: [] },
       { id: `${prefix}toward`, name: towardName, targetRule: 'self', effects: [] },
       { id: `${prefix}watery`, name: 'Watery Dissolution', targetRule: 'aoe', effects: [] },
+      { id: `${prefix}desolation`, name: 'Desolation Without Lamentation', targetRule: 'self', effects: [] },
     ],
     ai: (() => {
       const base = new PatternAI([obitId, `${prefix}fading`, `${prefix}kiss`, `${prefix}toward`, `${prefix}rain`])
@@ -371,7 +578,7 @@ function somethingUntoDeathBehavior(complete: boolean): EnemyBehavior {
         const spec = enemyAtLevel('Sombrous Sepulcher', self.base.level)
         if (spec) {
           const hp = complete && bars > 0 ? Math.round(spec.hp * (1 + bars * 0.5)) : spec.hp
-          const sep = sim.mechanics.spawn({ ...spec, name: 'Sombrous Sepulcher', hp, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          const sep = sim.mechanics.spawnSummon(self, { ...spec, name: 'Sombrous Sepulcher', hp, wave: (self as Unit & { wave?: number }).wave ?? 1 })
           sim.rt(sep).morbidOwnerId = target.id
         }
         return true
@@ -504,6 +711,7 @@ function cookedBaseHeat(sim: SimApi, self: Unit): void {
     }
     sim.addBuff(self, { id: 'cooked_kitchen_def', name: 'Kitchen Mishap', mods: [{ stat: 'defPct', value: -0.50 }], turns: 1, sourceId: self.id })
     sim.removeBuff(self, 'cooked_high_heat')
+    sim.removeBuff(self, 'cooked_charging')
     sim.log(`${self.name}: Kitchen Mishap -> exits High Heat`)
     return
   }
@@ -557,6 +765,7 @@ function praetorAbilities(count: number, prefix = 'praetor'): EnemyBehavior['abi
     { id: `${prefix}_grave`, name: 'Rise from the Grave', targetRule: 'self', cooldown: 3, effects: [
       { op: 'summon', names: ['Furiae Warrior'], count },
     ] },
+    { id: `${prefix}_polis`, name: 'Polis Protector', targetRule: 'self', effects: [] },
   ]
 }
 
@@ -581,11 +790,7 @@ function praetorAbsorb(sim: SimApi, self: Unit, ability?: { id: string; name: st
     if (a.dead || a.id === self.id) continue
     if (!/^Furiae Warrior(?: #\d+)?$/.test(a.name)) continue
     absorbed++
-    sim.unregisterUnit(a.id)
-    sim.logger.emit({
-      type: 'SUMMON_DESPAWNED', source: self.name, sourceId: self.id, target: a.name, targetId: a.id,
-      payload: { kind: 'summon', absorbed: true, sourceId: self.id },
-    })
+    sim.unregisterUnit(a.id, { absorbed: true })
     sim.log(`${self.name}: absorbs ${a.name}`)
   }
   rt.praetorAbsorbed = absorbed
@@ -814,8 +1019,7 @@ function enterGatekeeperBugPunisher(sim: SimApi, self: Unit): boolean {
   for (let i = 0; i < 2; i++) {
     const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
     if (!spec) continue
-    const spawned = sim.mechanics.spawn({ ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-    sim.rt(spawned).ownerId = self.id
+    sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
   }
   const pool = sim.allies('ally').filter(u => !u.dead && u.kind === 'char')
   const copy = [...pool]
@@ -891,7 +1095,7 @@ function noontideGryphon(variant: 'base' | 'bug'): EnemyBehavior {
     { id: `${prefix}_dawn`, name: 'Heralding the Dawn', targetRule: 'sweepLeft', effects: [
       { op: 'sweep', mult: dawnMult, elem: 'Fire' },
       ...(variant === 'bug' ? [burn()] : []),
-      { op: 'summon', names: ['Meteoric Eagle'], count: 4 },
+      { op: 'summon', names: ['Meteoric Eagle'], count: 3 },
     ] },
     { id: `${prefix}_future`, name: 'Light the Future', targetRule: 'self', effects: [{ op: 'lockon' }] },
     { id: `${prefix}_praise`, name: 'Praise Aquila', targetRule: 'blast', effects: [
@@ -946,6 +1150,7 @@ function howlingCasket(variant: 'base' | 'bug'): EnemyBehavior {
       grip(1.0),
     ] },
     { id: `${prefix}_slaughter`, name: 'Slaughter Algorithm', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.2, adjMult: 1.8, elem: 'Physical' }] },
+    { id: `${prefix}_instinct`, name: 'Borisin Instinct', targetRule: 'self', effects: [] },
   ]
   return {
     abilities,
@@ -994,6 +1199,9 @@ function canvasPeacock(variant: 'base' | 'bug'): EnemyBehavior {
     { id: `${prefix}_sweep`, name: 'Sweeping Hues', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Physical' }] },
     { id: `${prefix}_splendor`, name: 'Dancing Splendor', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Physical' }] },
     { id: `${prefix}_meltdown`, name: 'Palette Meltdown', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }] },
+    { id: `${prefix}_hue`, name: 'Hue Overflow', targetRule: 'self', effects: [] },
+    { id: `${prefix}_threshold`, name: 'Chromatic Threshold', targetRule: 'self', effects: [] },
+    { id: `${prefix}_art`, name: 'The Art of Color', targetRule: 'self', effects: [] },
   ]
   const rainbowAi = (): EnemyBehavior['ai'] => ({
     choose(sim, actor, rt, behavior) {
@@ -1110,6 +1318,7 @@ function ladyCrashingWaves(variant: 'base' | 'bug'): EnemyBehavior {
       { op: 'buff', to: 'self', buff: { id: 'lady_dance', name: 'Yearning for a Shared Dance', mods: [], turns: Infinity } },
     ] },
     { id: `${prefix}_embrace`, name: 'Embrace From the Waves', targetRule: 'aoe', effects: [{ op: 'aoe', mult: bug ? 3.0 : 2.5, elem: 'Ice' }] },
+    { id: `${prefix}_respite`, name: 'Respite By The Waters', targetRule: 'self', effects: [] },
   ]
   return {
     abilities,
@@ -1177,6 +1386,8 @@ function godDevourer(variant: 'base' | 'bug'): EnemyBehavior {
       ] },
       { id: `${prefix}_feast`, name: 'Feast of the Living Offering', targetRule: 'single', effects: [] },
       { id: `${prefix}_banquet`, name: 'Banquet of Beasts', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.4, elem: 'Fire' }] },
+      { id: `${prefix}_expiation`, name: 'Rite of Expiation', targetRule: 'self', effects: [] },
+      { id: `${prefix}_regurgitation`, name: 'Sacred Regurgitation', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
@@ -1258,6 +1469,7 @@ function rockingRebel(variant: 'base' | 'bug'): EnemyBehavior {
     { id: `${prefix}_rehearsal`, name: 'Performance Rehearsal', targetRule: 'self', effects: [] },
     { id: `${prefix}_rock`, name: 'Time to Rock!', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Imaginary' }] },
     { id: `${prefix}_hype`, name: 'Get Hyped!', targetRule: 'self', effects: [] },
+    { id: `${prefix}_madness`, name: 'Music Madness', targetRule: 'self', effects: [] },
   ]
   const seq = [`${prefix}_right`, `${prefix}_rehearsal`, `${prefix}_left`, `${prefix}_hype`]
   return {
@@ -1431,10 +1643,7 @@ function yanqingBoss(variant: 'base' | 'complete'): EnemyBehavior {
               sim.hit(self, target, { type: 'skill', mult: 3.0, elem: 'Ice', label: 'Aethereal Dreamflux' })
             }
           }
-          for (const sw of swords) {
-            sim.unregisterUnit(sw.id)
-            sim.logger.emit({ type: 'SUMMON_DESPAWNED', source: self.name, sourceId: self.id, target: sw.name, targetId: sw.id, payload: { kind: 'summon', removedBy: 'Aethereal Dreamflux', sourceId: self.id } })
-          }
+          for (const sw of swords) sim.unregisterUnit(sw.id, { removedBy: 'Aethereal Dreamflux' })
           syncSwords(sim, self)
         }
       },
@@ -1470,6 +1679,7 @@ function blackTideChampion(variant: 'base' | 'bug'): EnemyBehavior {
       { op: 'aoe', mult: bug ? 6.0 : 5.0, elem: 'Physical' },
       { op: 'corrosion', to: 'all', hpRatio: 0.5 },
     ] },
+    { id: `${p}_fated`, name: 'Fated End', targetRule: 'self', effects: [] },
   ]
   const seq = [`${p}_dreadtide`, `${p}_clash`, `${p}_marble`]
   return {
@@ -1506,7 +1716,7 @@ function blackTideChampion(variant: 'base' | 'bug'): EnemyBehavior {
           sim.addBuff(self, { id: 'champion_duel', name: 'Duel', mods: [], turns: Infinity, sourceId: self.id })
           sim.addBuff(target, { id: 'champion_duel', name: 'Duel', mods: [], turns: Infinity, debuff: true, sourceId: self.id })
           for (const u of sim.allies('ally')) {
-            if (u.dead || u.id === target.id || (u as Unit & { ownerId?: string }).ownerId !== target.id) continue
+            if (u.dead || u.id === target.id || sim.rt(u).ownerId !== target.id) continue
             sim.addBuff(u, { id: 'champion_duel', name: 'Duel', mods: [], turns: Infinity, debuff: true, sourceId: self.id })
           }
           sim.log(`${self.name}: Fatal Clash — Duel with ${target.name} (${rt.duelTurns} turns)`)
@@ -1566,6 +1776,7 @@ function corrodedDaemon(): EnemyBehavior {
       { id: 'daemon_filtheater', name: 'Filth Eater', targetRule: 'self', effects: [] },
       { id: 'daemon_depravation', name: 'Depravation', targetRule: 'self', effects: [] },
       { id: 'daemon_surge', name: 'Torrential Surge', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.5, elem: 'Physical' }] },
+      { id: 'daemon_impurify', name: 'Impurify', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
@@ -1644,8 +1855,10 @@ function banacademicStaff(complete: boolean): EnemyBehavior {
         { op: 'debuff', chance: 0.50, buff: { id: `${p}_slow`, name: 'Slow', mods: [{ stat: 'spdPct', value: -0.20 }], turns: 2 } },
         { op: 'dot', kind: 'Burn', mult: 0.5, stacks: 3, turns: 3, chance: 1.0 },
       ] },
+      { id: `${p}_pride`, name: 'Pride of the Monkey Pack', targetRule: 'self', effects: [] },
+      { id: `${p}_curriculum`, name: 'Banacademic Curriculum', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI([reportId]),
+    ai: sequenceAI([reportId]),
     onCountdownEnd(sim, self) {
       for (const u of sim.allies(self.side)) {
         if (u.dead || !isPack(u.name)) continue
@@ -1788,8 +2001,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           { op: 'debuff', chance: 0.35, buff: { id: 'reverberation', name: 'Reverberation', mods: [], turns: 2 } },
         ],
       },
+      { id: 'envoy_soul', name: 'Soul Warrant', targetRule: 'self', effects: [] },
+      { id: 'envoy_heaven', name: "Heaven's Fall", targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['envoy_adjudicate', 'envoy_subdue', 'envoy_yin_yang']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['envoy_adjudicate', 'envoy_subdue', 'envoy_yin_yang']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onTargetAttacked(sim, self, _attacker, target) {
         if (target.side !== 'ally' || target.dead) return
@@ -1823,6 +2045,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'savage_ruination', name: 'Ruination of Night and Light', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.2, hits: 10, elem: 'Imaginary' }] },
       { id: 'savage_calamity', name: 'Calamity Eternal', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 0.8, elem: 'Imaginary' }] },
       { id: 'savage_realms', name: 'All Realms Leveled, All Legions to Dust', targetRule: 'aoe', effects: [{ op: 'distribute', mult: 22.0, elem: 'Imaginary' }] },
+      { id: 'savage_polis', name: 'Polis Protector', targetRule: 'self', effects: [] },
+      { id: 'savage_valorous', name: 'Valorous Death Before Glorious Return', targetRule: 'self', effects: [] },
     ],
     // md/data: Bar 1 odd turns single -> AoE; even turns bounce -> AoE. Bar 2 T1 single -> AoE,
     // T2 bounce -> AoE, T3 high-power AoE -> Blast.
@@ -1938,6 +2162,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           { op: 'extraAction', to: 'self' },
         ],
       },
+      { id: 'charm_disrupt', name: 'Disrupt Banasyllabus', targetRule: 'self', effects: [] },
+      { id: 'charm_banalesson', name: 'Teach Monkeys a Banalesson', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
@@ -2018,9 +2244,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         id: 'shell_bone', name: 'Bonepiercing Odium', targetRule: 'self',
         effects: [],
       },
+      { id: 'shell_disembodied', name: 'Disembodied Shell', targetRule: 'self', effects: [] },
     ],
     // T1: Courtesy(+1 stack) -> Bonepiercing Odium; T2: Tide(+1) -> Bonepiercing; T3: Roar(+3) -> Bonepiercing.
-    ai: new PatternAI(['shell_courtesy', 'shell_bone', 'shell_tide', 'shell_bone', 'shell_roar', 'shell_bone']),
+    ai: sequenceAI(['shell_courtesy', 'shell_bone', 'shell_tide', 'shell_bone', 'shell_roar', 'shell_bone']),
     passive: (() => {
       const base = safeguard()
       return {
@@ -2126,8 +2353,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'maiden_prana', name: "Black Prana's Snare", targetRule: 'aoe', effects: [
         { op: 'debuff', chance: 1.0, buff: { id: 'prana_siphon', name: 'Prana-Siphon', mods: [{ stat: 'maxRestorablePct', value: -0.20 }], turns: 2, stacks: 1, maxStacks: 5 } },
       ] },
+      { id: 'maiden_vitals', name: 'Vitals Drained', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['maiden_rite', 'maiden_vulturnus', 'maiden_thorns', 'maiden_prana']),
+    ai: sequenceAI(['maiden_rite', 'maiden_vulturnus', 'maiden_thorns', 'maiden_prana']),
     passive: {
       // Vitals Drained: enemy attacks on a Prana-Siphon target refresh the snare's 2-turn window.
       onAllyAttack(sim, _self, _attacker, targets) {
@@ -2159,8 +2387,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Imprison (50% delay) the target it attacks.
   'Decaying Shadow': {
     abilities: [
-      { id: 'decay_spikes', name: 'Fleeting Gilded Spikes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 0.5, turns: 1 }] },
-      { id: 'decay_punishment', name: 'Fleeting Punishment', targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 0.5, turns: 1 }] },
+      { id: 'decay_spikes', name: 'Fleeting Gilded Spikes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'decay_punishment', name: 'Fleeting Punishment', targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }] },
       { id: 'decay_binding', name: 'Binding of the Golden Age', targetRule: 'self', effects: [
         { op: 'buff', to: 'self', buff: { id: 'decay_gauge', name: 'Gauge Recollection', mods: [], turns: 2, stacks: 9, maxStacks: 9 } },
         { op: 'advanceSelf', pct: 1.0 },
@@ -2169,10 +2397,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'bounce', mult: 2.25, hits: 0, hitsFromBuff: 'decay_gauge', elem: 'Imaginary' },
         { op: 'dispelSelf', id: 'decay_gauge' },
       ] },
+      { id: 'decay_fleeting_veil', name: 'Fleeting Veil', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'decay_veil_marker', name: 'Fleeting Veil', mods: [], turns: 1 } }] },
     ],
     // T1 Fleeting Gilded Spikes; T2 Fleeting Punishment; T3 Binding (9 stacks, AV -100%);
     // T4 Liberation (hit count = stacks). One action per turn.
-    ai: new PatternAI(['decay_spikes', 'decay_punishment', 'decay_binding', 'decay_liberation']),
+    ai: sequenceAI(['decay_spikes', 'decay_punishment', 'decay_binding', 'decay_liberation']),
     actionsPerTurn: 1,
     passive: {
       onSpawn(sim, self) { sim.addBuff(self, { id: 'decay_veil', name: 'Fleeting Veil', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id }) },
@@ -2205,10 +2434,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'storm_willing', name: 'Willing Wind', targetRule: 'self', require: { buff: 'storm_bug' }, effects: [
         { op: 'summon', names: ['Windspawn'], count: 4 },
       ] },
+      { id: 'storm_cyclone_ability', name: 'Storm Cyclone', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'storm_cyclone_marker', name: 'Storm Cyclone', mods: [], turns: 1 } }] },
     ],
     // Normal: T1 Wind Walker(+Wind Shear)->Wind-Twisting Crossbow (locks Wind-Sheared targets);
     // T2 Windfall Storm; T3 Watchful Meteor(+Wind Shear)->Watchful Meteor(+Wind Shear).
-    ai: new PatternAI(['storm_walker', 'storm_crossbow', 'storm_windfall', 'storm_meteor', 'storm_meteor', 'storm_willing']),
+    ai: sequenceAI(['storm_walker', 'storm_crossbow', 'storm_windfall', 'storm_meteor', 'storm_meteor', 'storm_willing']),
     passive: {
       onSpawn(sim, self) {
         if (/\(Bug\)/.test(self.name)) sim.addBuff(self, { id: 'storm_bug', name: 'Willing Wind', mods: [], turns: Infinity, sourceId: self.id })
@@ -2237,6 +2467,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'sear_slash', name: 'Combustion Slash', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.0, adjMult: 2.5, elem: 'Fire' }] },
       { id: 'sear_hotop', name: 'High-Temperature Operation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sear_atkup', name: 'Ardor', mods: [{ stat: 'atkPct', value: 0.20 }, { stat: 'spdFlat', value: 100 }], turns: Infinity } }] },
       { id: 'sear_cinders', name: 'Dancing Cinders', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Fire' }] },
+      { id: 'sear_melt', name: 'Melt', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sear_melt_marker', name: 'Melt', mods: [], turns: 1 } }] },
     ],
     // T1 Crimson Blade; T2 Combustion Slash; T3 High-Temperature Operation (+ Ardor: ATK+20%, SPD+100, permanent).
     // Afterwards: even turns Crimson Blade, odd turns Dancing Cinders (extra Fire DMG, then Burn removed).
@@ -2324,7 +2555,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'lt_pierce', name: 'Pierce', targetRule: 'single', effects: [{ op: 'attack', mult: 6.5, elem: 'Physical' }] },
       { id: 'lt_reflect', name: 'Shield Reflect', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'lt_pierce', name: 'Pierce', targetRule: 'single', effects: [{ op: 'attack', mult: 6.5, elem: 'Physical' }] } }] },
       { id: 'lt_reinforcement', name: 'Reinforcement', targetRule: 'self', effects: [
-        { op: 'summon', names: ['Silvermane Soldier'], count: 2 },
+        { op: 'summon', names: ['Silvermane Soldier', 'Silvermane Gunner'], count: 2 },
       ] },
     ],
     ai: new PatternAI(['lt_assault', 'lt_reinforcement', 'lt_reflect', 'lt_pierce']),
@@ -2378,7 +2609,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
   },
   // Frigid Prowler (Elite, Ice): Ice Wheel Fist single 300%; Summon Otherling summons Everwinter
-  // Shadewalkers; Frozen Storm AoE 100% + Deep Freeze (Freeze); Frost Crush single 300% + 50% delay;
+  // Shadewalkers; Frozen Storm AoE 100% + Deep Freeze; Ice Wheel Crusher single 500% + Deep Freeze;
   // Devour Otherling consumes 1 Shadewalker for +50% ATK (1 turn) + Lock On, or falls back to
   // -50% DEF (1 turn) when none is on the field.
   'Frigid Prowler': {
@@ -2392,9 +2623,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'frigid_storm', name: 'Frozen Storm', targetRule: 'aoe', effects: [
         { op: 'aoe', mult: 1.0, elem: 'Ice' },
-        { op: 'debuff', chance: 1.0, buff: { id: 'frigid_chill', name: 'Chill', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3 } },
+        { op: 'debuff', chance: 1.0, buff: { id: 'deep_freeze', name: 'Deep Freeze', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3 } },
       ] },
-      { id: 'frigid_crush', name: 'Frost Crush', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }, { op: 'delay', pct: 0.5 }] },
+      { id: 'frigid_crusher', name: 'Ice Wheel Crusher', targetRule: 'single', effects: [
+        { op: 'attack', mult: 5.0, elem: 'Ice' },
+        { op: 'debuff', chance: 1.0, buff: { id: 'deep_freeze', name: 'Deep Freeze', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3 } },
+      ] },
       { id: 'frigid_devour', name: 'Devour Otherling', targetRule: 'single', require: { allyName: 'Everwinter Shadewalker' }, effects: [
         { op: 'consumeAlly', name: 'Everwinter Shadewalker' },
         { op: 'buff', to: 'self', buff: { id: 'frigid_devour_atk', name: 'Devoured Otherling', mods: [{ stat: 'atkPct', value: 0.50 }], turns: 1 } },
@@ -2406,7 +2640,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     // T1 Summon (Shadewalkers) -> Frozen Storm; T2 Ice Wheel Fist -> Devour Otherling;
     // T3 Ice Wheel Fist/Frost Crush -> Summon (Phantoms).
-    ai: new PatternAI(['frigid_summon', 'frigid_storm', 'frigid_fist', 'frigid_devour', 'frigid_fist', 'frigid_summon_phantom', 'frigid_crush', 'frigid_devour_empty']),
+    ai: new PatternAI(['frigid_summon', 'frigid_storm', 'frigid_fist', 'frigid_devour', 'frigid_fist', 'frigid_summon_phantom', 'frigid_crusher', 'frigid_devour_empty']),
   },
 
   // ---- Batch 22 — elite rank, part 2 (summoners / charge / support / duellists) ----------------
@@ -2454,6 +2688,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'attack', mult: 5.0, elem: 'Imaginary' },
         { op: 'control', kind: 'Imprisonment', chance: 1.0, turns: 1 },
       ] },
+      { id: 'gatekeeper_etiquette', name: 'Farewell Etiquette', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, _rt, behavior) {
@@ -2482,8 +2717,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         for (let i = 0; i < 2; i++) {
           const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
           if (!spec) continue
-          const spawned = sim.mechanics.spawn({ ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
-          sim.rt(spawned).ownerId = self.id
+          sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
         }
         sim.log(`${self.name}: Sanction Mode activated (turn)`)
       },
@@ -2502,8 +2736,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         for (let i = 0; i < 2; i++) {
           const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
           if (!spec) continue
-          const spawned = sim.mechanics.spawn({ ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
-          sim.rt(spawned).ownerId = self.id
+          sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
         }
         sim.advance(self, 1.0)
         sim.log(`${self.name}: Sanction Mode activated (attack)`)
@@ -2523,8 +2756,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         for (let i = 0; i < 2; i++) {
           const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
           if (!spec) continue
-          const spawned = sim.mechanics.spawn({ ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
-          sim.rt(spawned).ownerId = self.id
+          sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
         }
         sim.advance(self, 1.0)
         sim.log(`${self.name}: Sanction Mode activated (hit)`)
@@ -2643,8 +2875,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Herta ErrorModel': {
     abilities: [
       { id: 'error_strike', name: 'Error Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Imaginary' }] },
+      { id: 'error_duplication', name: 'Converted Duplication', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['error_strike']),
+    ai: sequenceAI(['error_strike']),
   },
   // Lighthouse (Elite, Physical): Radiant Sweep blast 200%/100%; Unyielding Justice charges into the
   // "Smite Evil" state (12 All Wishes stacks, Weakness Protected) then releases Smite All Evil on all
@@ -2661,10 +2894,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'aoe', mult: 3.6, elem: 'Physical' },
         { op: 'delay', pct: 0.50 },
       ] },
+      { id: 'lighthouse_navigation', name: 'Navigation Guide', targetRule: 'self', effects: [] },
     ],
     // T1 Righteous Frontline -> Unyielding Justice (charge); T2 release (12 All Wishes) -> Smite All Evil
     // (AoE 360% + 50% delay); T3 Radiant Sweep.
-    ai: new PatternAI(['lighthouse_frontline', 'lighthouse_justice', 'lighthouse_smite', 'lighthouse_sweep']),
+    ai: sequenceAI(['lighthouse_frontline', 'lighthouse_justice', 'lighthouse_smite', 'lighthouse_sweep']),
     // data Navigation Guide: Unyielding Justice grants All Wishes (12) + Weakness Protection to all
     // boss-side units and Inspire (5% DMG taken reduction per stack, equal to All Wishes). Each hit
     // on Lighthouse lowers All Wishes by 1; each player attack raises it by 1. At 0: dispel CC from
@@ -2743,20 +2977,67 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'leader_disciplined', name: 'Disciplined', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Physical' }] },
       { id: 'leader_cost', name: 'Cost Reduction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.8, elem: 'Physical' }] },
-      { id: 'leader_training', name: 'In Training…', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
+      { id: 'leader_training', name: 'In Training…', targetRule: 'self', effects: [] },
+      { id: 'leader_shock', name: 'Work Culture Shock', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.2, elem: 'Physical' }] },
       { id: 'leader_teambuild', name: 'Team Building', targetRule: 'self', effects: [
         { op: 'summon', names: ['Grunt: Field Personnel', 'Grunt: Security Personnel'], count: 1 },
-        { op: 'buff', to: 'self', buff: { id: 'leader_points', name: 'Performance Boost', mods: [], turns: Infinity, stacks: 1, maxStacks: 99 } },
       ] },
-      { id: 'leader_review', name: '720-Degree Review', targetRule: 'self', require: { allyName: 'Grunt: Field Personnel' }, effects: [
-        { op: 'buff', to: 'self', buff: { id: 'leader_points', name: 'Performance Boost', mods: [], turns: Infinity, stacks: 2, maxStacks: 99 } },
-      ] },
+      { id: 'leader_review', name: '720-Degree Review', targetRule: 'self', effects: [] },
+      { id: 'leader_performance', name: 'Performance Boost', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['leader_teambuild', 'leader_training', 'leader_cost', 'leader_disciplined', 'leader_review']),
-    // Performance Boost: gains 1 Performance Point after unleashing an attack.
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        if (sim.hasBuff(actor, 'leader_charging')) return behavior.abilities.find(a => a.id === 'leader_shock')
+        const seq = ['leader_teambuild', 'leader_training', 'leader_cost', 'leader_disciplined', 'leader_review']
+        const id = seq[rt.patternIndex % seq.length]!
+        rt.patternIndex++
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
+    // Performance Boost: gains 1 Performance Point after unleashing an attack; Team Building
+    // grants every Grunt 1 point; 720-Degree Review seizes all Grunt points.
     passive: {
-      onAfterAttack(sim, self) {
-        sim.addBuff(self, { id: 'leader_points', name: 'Performance Boost', mods: [], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'leader_training') {
+          sim.addBuff(self, { id: 'leader_charging', name: 'Charging', mods: [], turns: Infinity, sourceId: self.id })
+          sim.log(`${self.name}: In Training… — Charging (next action Work Culture Shock)`)
+          return
+        }
+        if (ability?.id === 'leader_shock') {
+          sim.removeBuff(self, 'leader_charging')
+          return
+        }
+        if (ability?.id === 'leader_teambuild') {
+          for (const u of sim.allies(self.side)) {
+            if (u.dead || !(u.name.startsWith('Grunt: Field Personnel') || u.name.startsWith('Grunt: Security Personnel'))) continue
+            sim.addBuff(u, { id: 'grunt_points', name: 'Performance Points', mods: [], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: u.id })
+          }
+          sim.log(`${self.name}: Team Building — all Grunts gain 1 Performance Point`)
+          return
+        }
+        if (ability?.id === 'leader_review') {
+          let seized = 0
+          for (const u of sim.allies(self.side)) {
+            if (u.dead || !(u.name.startsWith('Grunt: Field Personnel') || u.name.startsWith('Grunt: Security Personnel'))) continue
+            const b = u.buffs.find(x => x.id === 'grunt_points')
+            if (!b) continue
+            seized += b.stacks ?? 1
+            sim.removeBuff(u, 'grunt_points')
+          }
+          if (seized > 0) {
+            sim.addBuff(self, { id: 'leader_points', name: 'Performance Points', mods: [], turns: Infinity, stacks: seized, maxStacks: 99, sourceId: self.id })
+            sim.log(`${self.name}: 720-Degree Review seizes ${seized} Performance Point(s)`)
+          }
+          return
+        }
+        if (ability?.id === 'leader_disciplined' || ability?.id === 'leader_cost') {
+          sim.addBuff(self, { id: 'leader_points', name: 'Performance Points', mods: [], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+        }
+      },
+      onKilled(sim, self, killer) {
+        const b = self.buffs.find(x => x.id === 'leader_points')
+        if (!b || killer.dead || killer.side !== 'ally' || killer.kind !== 'char') return
+        sim.addBuff(killer, { id: 'performance_points', name: 'Performance Points', mods: [], turns: Infinity, stacks: b.stacks ?? 1, maxStacks: 99, sourceId: self.id })
       },
     },
   },
@@ -2787,6 +3068,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'bounce', mult: 1.0, hits: 8, elem: 'Lightning' },
         { op: 'dot', kind: 'Shock', mult: 1.0, turns: 2, chance: 0.5 },
       ] },
+      { id: 'guardian_inevitable', name: 'Inevitable Punishment', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Lightning' }] },
     ],
     // T1 single -> random Ban; T2 random Ban -> single; T3 Blast -> 8-hit bounce + Shock.
     ai: {
@@ -2836,6 +3118,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'swarm_parturition', name: 'Parturition of Tides', targetRule: 'self', effects: [
         { op: 'summon', names: ['Mirage Fizzle Kid'], count: 4 },
       ] },
+      { id: 'swarm_respite', name: 'Respite By The Waters', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
@@ -2930,9 +3213,43 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Corrupting Shadowfiend: Torrential Rotbringer': {
     abilities: [
       { id: 'rot_landslide', name: 'Shredding Landslide', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
-      { id: 'rot_corrosion', name: 'Heartmarrow Corrosion', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'rot_overload', name: 'Overloadable', mods: [], turns: Infinity } }] },
+      { id: 'rot_corrosion', name: 'Heartmarrow Corrosion', targetRule: 'self', effects: [] },
+      { id: 'rot_descending', name: 'Descending Decay', targetRule: 'random', effects: [{ op: 'bounce', mult: 2.4, hits: 4, elem: 'Physical' }] },
+      { id: 'rot_surge', name: 'Torrential Surge', targetRule: 'aoe', effects: [{ op: 'atrophy', fromMaxHp: 0.20, to: 'all', elem: 'Physical', label: 'Torrential Surge' }] },
+      { id: 'rot_inrush', name: 'Black Tide Inrush', targetRule: 'self', effects: [{ op: 'summon', names: ['Black Tide Creature'], count: 2 }] },
+      { id: 'rot_absorb', name: 'Absorb Impurity', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['rot_corrosion', 'rot_landslide']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['rot_corrosion', 'rot_landslide', 'rot_descending', 'rot_inrush', 'rot_surge']
+        const id = seq[(rt.patternIndex ?? 0) % seq.length]!
+        rt.patternIndex = (rt.patternIndex ?? 0) + 1
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
+    passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'rot_corrosion') {
+          self.overload = self.overload ?? 0
+          for (const u of sim.allies(self.side)) {
+            if (u.dead || u.id === self.id || u.kind === 'timer') continue
+            u.overload = u.overload ?? 0
+            sim.addBuff(u, { id: 'overloadable', name: 'Overloadable', mods: [], turns: Infinity, sourceId: self.id })
+          }
+          for (const u of sim.allies('ally')) {
+            if (u.dead || u.kind !== 'char') continue
+            u.overload = u.overload ?? 0
+            sim.addBuff(u, { id: 'overloadable', name: 'Overloadable', mods: [], turns: Infinity, sourceId: self.id })
+          }
+          sim.log(`${self.name}: Heartmarrow Corrosion — all other units become Overloadable`)
+          return
+        }
+        if (ability?.id === 'rot_landslide' || ability?.id === 'rot_descending') {
+          const over = sim.units().filter(u => !u.dead && u.buffs.some(b => b.id === 'overloadable')).length
+          if (over > 0) sim.addBuff(self, { id: 'rot_impurity', name: 'Absorb Impurity', mods: [{ stat: 'dmgAll', value: 0.10 * over }], turns: 2, sourceId: self.id })
+        }
+      },
+    },
   },
   // Disciples of Sanctus Medicus: Shape Shifter (Elite, Lightning): Thunder-Shock single 350%;
   // Punishing Bolts blast 300%. Deviation: Mara-Summon (10% Max-HP cost + summon Mara-Struck
@@ -2948,9 +3265,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'buff', to: 'self', buff: { id: 'shifter_vigor', name: 'Vigor Draining', mods: [], turns: Infinity } },
         { op: 'summon', names: ['Mara-Struck Soldier'], count: 2 },
       ] },
+      { id: 'shifter_vigor_drain', name: 'Vigor Draining', targetRule: 'self', effects: [] },
     ],
     // T1 Thunder-Shock -> Mara-Summon (10% Max HP, 2 Mara-Struck Soldiers). T2 Thunder-Shock -> Thudding Calamity.
-    ai: new PatternAI(['shifter_thunder', 'shifter_marasummon', 'shifter_thunder', 'shifter_calamity', 'shifter_bolts']),
+    ai: sequenceAI(['shifter_thunder', 'shifter_marasummon', 'shifter_thunder', 'shifter_calamity', 'shifter_bolts']),
     // Mara-Summon's HP cost + Vigor Draining: hits restore 2.5% Max HP while Mara allies are alive.
     passive: {
       onAfterAttack(sim, self, _targets, ability) {
@@ -2972,13 +3290,23 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'cooked_ladle', name: 'Ladle Swirl', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Fire' }] },
       { id: 'cooked_tornado', name: 'Tornado Toss', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.8, adjMult: 2.2, elem: 'Fire' }] },
+      { id: 'cooked_ignite', name: 'Ignite Stove', targetRule: 'self', effects: [] },
       { id: 'cooked_flame', name: 'Flaming Stir-Fry', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.2, elem: 'Fire' }] },
+      { id: 'cooked_mishap', name: 'Kitchen Mishap', targetRule: 'self', effects: [] },
+      { id: 'cooked_feast', name: 'Flame-Forged Feast', targetRule: 'self', effects: [] },
+      { id: 'cooked_inferno', name: 'Inferno Stove', targetRule: 'self', effects: [] },
     ],
-    // Low Heat: T1 Ladle->Tornado, T2 Tornado->Ladle. High Heat (6 hits taken): Flaming Stir-Fry then return to Low Heat.
+    // Low Heat: T1 Ladle->Tornado, T2 Tornado->Ladle. At 6 Stove Heating (Flame-Forged
+    // Feast) immediately enters High Heat (AV reset) and uses Ignite Stove; next action uses
+    // Flaming Stir-Fry if heating stayed below 6, then clears stacks; reaching 6 while
+    // charging triggers Kitchen Mishap (30% self / 5% allies, DEF -50%).
     ai: {
       choose(sim, actor, rt, behavior) {
-        const high = sim.hasBuff(actor, 'cooked_high_heat')
-        const seq = high ? ['cooked_flame'] : ['cooked_ladle', 'cooked_tornado', 'cooked_tornado', 'cooked_ladle']
+        if (sim.hasBuff(actor, 'cooked_high_heat')) {
+          if (!sim.hasBuff(actor, 'cooked_charging')) return behavior.abilities.find(a => a.id === 'cooked_ignite')
+          return behavior.abilities.find(a => a.id === 'cooked_flame')
+        }
+        const seq = ['cooked_ladle', 'cooked_tornado', 'cooked_tornado', 'cooked_ladle']
         const id = seq[rt.patternIndex % seq.length]!
         rt.patternIndex++
         return behavior.abilities.find(a => a.id === id)
@@ -2988,10 +3316,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       onHitTaken(sim, self) { cookedBaseHeat(sim, self) },
       onDotTaken(sim, self) { cookedBaseHeat(sim, self) },
       onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'cooked_ignite') {
+          sim.addBuff(self, { id: 'cooked_charging', name: 'Charging', mods: [], turns: Infinity, sourceId: self.id })
+          sim.log(`${self.name}: Ignite Stove — Charging, next action Flaming Stir-Fry`)
+          return
+        }
         if (ability?.id === 'cooked_flame') {
+          sim.removeBuff(self, 'cooked_charging')
           sim.removeBuff(self, 'cooked_high_heat')
           sim.removeBuff(self, 'cooked_heat')
         }
+        if (ability?.id !== 'cooked_ladle' && ability?.id !== 'cooked_tornado' && ability?.id !== 'cooked_flame') return
         for (const t of _targets) {
           if (t.dead || t.side !== 'ally') continue
           sim.applyDebuff(self, t, 0.5, () => sim.addBuff(t, {
@@ -2999,7 +3334,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           } as never), 'Slow', 'Control')
         }
       },
-      onBreak(sim, self) { sim.removeBuff(self, 'cooked_high_heat'); sim.removeBuff(self, 'cooked_heat') },
+      onBreak(sim, self) { sim.removeBuff(self, 'cooked_high_heat'); sim.removeBuff(self, 'cooked_charging'); sim.removeBuff(self, 'cooked_heat') },
     },
   },
   // Beyond Overcooked (Bug): 4 Stove Heating stacks while not charging trigger Stove Detonation
@@ -3124,10 +3459,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'leo_dawn', name: 'Heralding the Dawn', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 2.5, elem: 'Fire' }, { op: 'dot', kind: 'Burn', mult: 0.8, turns: 2, chance: 1.0 }] },
       { id: 'leo_future', name: 'Light the Future', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }] },
       { id: 'leo_praise', name: 'Praise Aquila', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Fire' }] },
+      { id: 'leo_macrocosm', name: 'Radiant Macrocosm', targetRule: 'self', effects: [] },
     ],
     // T1 Through the Darkness -> Heralding the Dawn; T2 Light the Future (Charge ends the turn);
     // T3 release Light the Future (lock-on) -> Praise Aquila.
-    ai: new PatternAI(['leo_darkness', 'leo_dawn', 'leo_future', 'leo_praise']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['leo_darkness', 'leo_dawn', 'leo_future', 'leo_praise']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
   },
   // Ecliptic Inner Beast & Shadow of "Feixiao" (Elite, composite): hsr-data carries no stats and only
   // the Talent "Seance" (Nebula Devourer / Planeshred Claws / Worldpurge Tail share HP with the
@@ -3157,12 +3500,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'leviathan_gift', name: "Heed The Ocean's Gift", targetRule: 'self', effects: [
         { op: 'buff', to: 'self', buff: { id: 'leviathan_dance', name: 'Yearning for a Shared Dance', mods: [], turns: Infinity } },
       ] },
+      { id: 'leviathan_revel', name: 'Revel in Destruction', targetRule: 'self', effects: [] },
+      { id: 'leviathan_respite', name: 'Respite By The Waters', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
-        const rrt = rt as unknown as Record<string, unknown>
-        if (rrt.leviathanRespite) {
-          rrt.leviathanRespite = false
+        const r = sim.rt(actor) as Record<string, unknown>
+        if (r.leviathanRespite === true) {
+          r.leviathanRespite = false
           return behavior.abilities.find(a => a.id === 'leviathan_elegy')
         }
         if (actor.buffs.some(b => b.id === 'leviathan_dance')) return behavior.abilities.find(a => a.id === 'leviathan_embrace')
@@ -3183,7 +3528,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             const summons: string[] = []
             for (const u of sim.allies('ally')) {
               if (u.dead || u.id === target.id) continue
-              if (u.kind === 'summon' && (u as Unit & { ownerId?: string }).ownerId === target.id) {
+              if (u.kind === 'summon' && sim.rt(u).ownerId === target.id) {
                 u.departedFlag = true
                 summons.push(u.id)
               }
@@ -3193,8 +3538,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             rt.leviathanPhantomSummons = summons
             const spec = enemyAtLevel('Hallucinogenic Mermaid', self.base.level, 1)
             if (spec) {
-              const m = sim.mechanics.spawn({ ...spec, name: 'Hallucinogenic Mermaid', wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-              sim.rt(m).ownerId = self.id
+              sim.mechanics.spawnSummon(self, { ...spec, name: 'Hallucinogenic Mermaid', wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
               sim.log(`${self.name}: Psychedelic Elegy — ${target.name} Departed; Hallucinogenic Mermaid summoned`)
             }
             return
@@ -3286,8 +3630,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'gguard_grave', name: 'Rise from the Grave', targetRule: 'self', cooldown: 3, effects: [
         { op: 'summon', names: ['Furiae Warrior'], count: 2 },
       ] },
+      { id: 'gguard_drowned', name: 'Drowned in the Crimson Sea', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Imaginary' }] },
     ],
-    ai: new PatternAI(['gguard_might', 'gguard_grave', 'gguard_lion', 'gguard_skyveil', 'gguard_dawn']),
+    ai: new PatternAI(['gguard_might', 'gguard_grave', 'gguard_lion', 'gguard_drowned', 'gguard_skyveil', 'gguard_dawn']),
   },
   // Howling Casket (base threshold 4 / Bug 6 with Lingering Fear; Slaughter Algorithm bonus).
   'Howling Casket': howlingCasket('base'),
@@ -3305,6 +3650,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'serpent_warning', name: 'Menacing Warning', targetRule: 'self', effects: [] },
       { id: 'serpent_vortex', name: 'Hemotort Vortex', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
       { id: 'serpent_counter', name: 'Torque Counter', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Imaginary' }] },
+      { id: 'serpent_corkscrew', name: 'Corkscrew Charge', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
@@ -3409,6 +3755,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'joy_smile', name: 'Blossoming Smile', targetRule: 'self', effects: [] },
       { id: 'joy_euphoric', name: 'Euphoric Spiral', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Wind' }] },
+      { id: 'joy_fission', name: 'Illwish Fission', targetRule: 'self', effects: [] },
     ],
     // T1 (first only): Exhalation -> Jubilation. Then loop T2/T3: Jubilation -> Smile;
     // Euphoric Spiral -> Exhalation.
@@ -3484,15 +3831,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         const spawned: Unit[] = []
         for (let i = 0; i < count; i++) {
           const name = count > 1 ? `${phaseName} #${i + 1}` : phaseName
-          const child = sim.mechanics.spawn({ ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-          child.maxHp = hp
-          child.hp = hp
-          child.maxToughness = tough
-          child.toughness = tough
+          const child = sim.mechanics.spawnSummon(self, { ...spec, name, hp, toughness: tough, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
           const crt = sim.rt(child) as Record<string, unknown>
           crt.joyRootMaxHp = rootHp
           crt.joyRootTough = rootTough
-          child.av = sim.baseAv(child)
           spawned.push(child)
         }
         if (spawned[0]) sim.advance(spawned[0], 0.60)
@@ -3585,8 +3927,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Sanerot Hearteater': {
     abilities: [
       { id: 'sanerot_seance', name: 'Seance', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'sanerot_seance', name: 'Seance', mods: [], turns: Infinity } }] },
+      { id: 'sanerot_sync', name: 'Synchronization', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['sanerot_seance']),
+    ai: sequenceAI(['sanerot_seance']),
   },
   // Synergy Duo: Bloodbound Dark Duelist (Elite, Physical): Dreadtide AoE 350%; Cast Marble single
   // 400%; Desperate Deathmatch enters the "split battlefield" state (marker). Deviation: the split
@@ -3610,8 +3953,31 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'duelist_alliance', name: 'Blood-Sworn Alliance', targetRule: 'self', effects: [
         { op: 'summon', names: ["Black Tide's Corroded Axe", "Black Tide's Decrepit Bow"], count: 2 },
       ] },
+      { id: 'duelist_fated', name: 'Fated End', targetRule: 'self', effects: [] },
+      { id: 'duelist_indomitable', name: 'Indomitable Battle', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['duelist_deathmatch', 'duelist_alliance', 'duelist_dreadtide', 'duelist_marble', 'duelist_breaker']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['duelist_deathmatch', 'duelist_alliance', 'duelist_dreadtide', 'duelist_marble', 'duelist_breaker']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        (sim.rt(self) as Record<string, unknown>).duelistReposeUsed = false
+      },
+      onKilled(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.duelistReposeUsed === true) return
+        rt.duelistReposeUsed = true
+        sim.addBuff(self, { id: 'duelist_repose', name: 'Repose', mods: [], turns: 2, sourceId: self.id })
+        sim.revive(self, Math.max(1, Math.floor(self.maxHp * 0.50)), self)
+        sim.delay(self, 1.0)
+        sim.log(`${self.name}: Indomitable Battle — knocked down into Repose, revives at 50% HP`)
+      },
+    },
   },
   // Synergy Duo: Ironclad White Guard (Elite, Imaginary): From Skyveil to Dawn sweep 3 consecutive
   // targets (authored as blast) 300%; Resembling Furious Lion charges then releases Drowned in the
@@ -3625,26 +3991,129 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'guard_grave', name: 'Rise from the Grave', targetRule: 'self', cooldown: 3, effects: [
         { op: 'summon', names: ['Furiae Warrior'], count: 2 },
       ] },
+      { id: 'guard_drowned', name: 'Drowned in the Crimson Sea', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Imaginary' }] },
+      { id: 'guard_polis', name: 'Polis Protector', targetRule: 'self', effects: [] },
+      { id: 'guard_indomitable', name: 'Indomitable Battle', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['guard_grave', 'guard_lion', 'guard_skyveil']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['guard_grave', 'guard_lion', 'guard_drowned', 'guard_skyveil']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: warArmor(),
   },
 
   // ── Batch 25 — bosses ───────────────────────────────────────────────────────────────────────
-  // "Harmonious Choir" The Great Septimus (Boss, Imaginary): Grazioso single 300%; Maestoso AoE
-  // 400%; Vaneggiando applies Alien Dream (impair); Accelerando charges then releases Volteggiando
-  // (absent → authored AoE Imaginary 400%). Deviation: the 4 Echoes of Faded Dreams summons and
-  // their DMG redistribution + break-delay, the phase machine (Accrescendo/Tempestoso, Allargando
-  // shield, "Im Anfang war das Wort", the Embryo of Philosophy Sunday body) are not modelled.
+  // "Harmonious Choir" The Great Septimus (Boss, Imaginary): Grazioso 300%; Maestoso 400%;
+  // Vaneggiando Alien Dream; Accelerando -> Volteggiando (all acting Echoes 240% single, restores
+  // their Toughness); Accrescendo -> Tempestoso (500% AoE + Echoes 75% each); Allargando (+30%
+  // DMG, -75% DMG taken, 12.5% Shield, Toughness immunity); Im Anfang war das Wort (7 turns) ->
+  // Im Anfang war die Tat 975% AoE; Come Un Sogno / Work of Creation summon 4 Echoes whose damage
+  // redirects to the boss; Echo/Boss Weakness Break delays action and applies Walk in the Light.
+  // Phase 2 opening Tempestoso restores broken Echoes' Toughness.
   '"Harmonious Choir" The Great Septimus': {
     abilities: [
       { id: 'septimus_grazioso', name: 'Grazioso', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'septimus_maestoso', name: 'Maestoso', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
       { id: 'septimus_vaneggiando', name: 'Vaneggiando', targetRule: 'single', effects: [{ op: 'alienDream', chance: 2.0, healPct: 0.05, vuln: 0.5 }] },
-      { id: 'septimus_accelerando', name: 'Accelerando', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
+      { id: 'septimus_accelerando', name: 'Accelerando', targetRule: 'self', effects: [] },
+      { id: 'septimus_accrescendo', name: 'Accrescendo', targetRule: 'self', effects: [] },
+      { id: 'septimus_volteggiando', name: 'Volteggiando', targetRule: 'single', effects: [] },
+      { id: 'septimus_tempestoso', name: 'Tempestoso', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Imaginary' }] },
+      { id: 'septimus_allargando', name: 'Allargando', targetRule: 'self', effects: [
+        { op: 'shield', frac: 0.125 },
+        { op: 'buff', to: 'self', buff: { id: 'septimus_light_state', name: 'If We Live In the Light', mods: [{ stat: 'dmgAll', value: 0.30 }, { stat: 'mitigation', value: 0.75 }], turns: Infinity } },
+        { op: 'guard', toughnessImmune: true },
+      ] },
+      { id: 'septimus_word', name: 'Im Anfang war das Wort', targetRule: 'self', effects: [] },
+      { id: 'septimus_tat', name: 'Im Anfang war die Tat', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 9.75, elem: 'Imaginary' }] },
       { id: 'septimus_sogno', name: 'Come Un Sogno', targetRule: 'self', effects: [{ op: 'summon', names: ['Echo of Faded Dreams'], count: 4 }] },
+      { id: 'septimus_work', name: 'Work of Creation', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['septimus_accelerando', 'septimus_maestoso', 'septimus_grazioso', 'septimus_vaneggiando', 'septimus_sogno']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.septimusForce as string | undefined
+        if (forced) { r.septimusForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const wordLeft = Number(r.septimusWordLeft ?? 0)
+        if (wordLeft > 0) {
+          r.septimusWordLeft = wordLeft - 1
+          if (wordLeft - 1 <= 0) return behavior.abilities.find(a => a.id === 'septimus_tat')
+        }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const cycle = ['septimus_accelerando', 'septimus_maestoso', 'septimus_accrescendo', 'septimus_grazioso', 'septimus_vaneggiando', 'septimus_allargando', 'septimus_word']
+        return behavior.abilities.find(a => a.id === cycle[idx % cycle.length])
+      },
+    },
+    passive: (() => {
+      const echoList = (sim: SimApi, self: Unit): Unit[] =>
+        sim.allies(self.side).filter(u => !u.dead && u.name.startsWith('Echo of Faded Dreams'))
+      const echoHitAoe = (sim: SimApi, echoes: Unit[], mult: number, label: string): void => {
+        for (const e of echoes) sim.hitAoe(e, { type: 'skill', mult, elem: 'Imaginary', canCrit: false, toughDmg: 0, label })
+      }
+      const walkInLight = (sim: SimApi, self: Unit): void => {
+        const shield = Math.max(1, Math.floor(self.maxHp * 0.05))
+        for (const t of sim.allies('ally')) {
+          if (t.dead || t.kind !== 'char') continue
+          sim.addBuff(t, { id: 'walk_in_light', name: 'Walk in the Light', mods: [], turns: 2, shield, sourceId: self.id } as never)
+        }
+        sim.log(`${self.name}: applies Walk in the Light to all targets`)
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.septimusForce = undefined
+          rt.septimusWordLeft = 0
+          rt.septimusP2 = false
+          spawnDreamEchoes(sim, self)
+          sim.log(`${self.name}: Come Un Sogno — summons 4 Echoes of Faded Dreams (damage redirected to boss)`)
+        },
+        onAfterAttack(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (ability.id === 'septimus_sogno') { spawnDreamEchoes(sim, self); return }
+          if (ability.id === 'septimus_accelerando') { rt.septimusForce = 'septimus_volteggiando'; sim.log(`${self.name}: Accelerando — next action Volteggiando`); return }
+          if (ability.id === 'septimus_accrescendo') { rt.septimusForce = 'septimus_tempestoso'; sim.log(`${self.name}: Accrescendo — next action Tempestoso`); return }
+          if (ability.id === 'septimus_word') { rt.septimusWordLeft = 7; sim.log(`${self.name}: Im Anfang war das Wort — Im Anfang war die Tat in 7 turns`); return }
+          if (ability.id === 'septimus_volteggiando') {
+            const echoes = echoList(sim, self)
+            if (!echoes.length) { sim.log(`${self.name}: Volteggiando failed — no Echo can act`); return }
+            const t = targets.find(x => x.side === 'ally' && !x.dead) ?? sim.allies('ally').find(x => x.kind === 'char' && !x.dead)
+            if (t) for (const e of echoes) sim.hit(e, t, { type: 'skill', mult: 2.4, elem: 'Imaginary', canCrit: false, toughDmg: 0, label: 'Volteggiando' })
+            for (const e of echoes) if (e.broken) sim.restoreToughness(e)
+            sim.log(`${self.name}: Volteggiando — ${echoes.length} Echo(es) attack`)
+            return
+          }
+          if (ability.id === 'septimus_tempestoso') {
+            const echoes = echoList(sim, self)
+            echoHitAoe(sim, echoes, 0.75, 'Tempestoso')
+            for (const e of echoes) if (e.broken) sim.restoreToughness(e)
+            sim.log(`${self.name}: Tempestoso — Echoes deal 75% AoE`)
+          }
+        },
+        onAllyBreak(sim: SimApi, self: Unit, ally: Unit) {
+          if (!ally.name.startsWith('Echo of Faded Dreams') || self.dead) return
+          sim.delay(self, 0.25)
+          sim.log(`${self.name}: Echo ${ally.name} Weakness Broken — action delayed`)
+        },
+        onBreak(sim: SimApi, self: Unit) {
+          sim.delay(self, 0.25)
+          walkInLight(sim, self)
+        },
+        onTurnStart(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (rt.septimusP2 === true || sim.mechanics.hpBar(self) < 2) return
+          rt.septimusP2 = true
+          rt.septimusForce = 'septimus_tempestoso'
+          for (const e of echoList(sim, self)) if (e.broken) sim.restoreToughness(e)
+          sim.log(`${self.name}: Phase 2 — tempestoso immediately, Echoes recover Toughness`)
+        },
+      }
+    })(),
   },
   // @SparxiConOfficial (Boss, Quantum): Net Battle! single 350%; Bring the Beat In! AoE 350%; Get On
   // the Mic! enters Live Showdown (marker); Stream Promo advances its allies' actions 25% and gives
@@ -3981,8 +4450,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             if (spec) {
               const room = Math.max(0, 5 - s.allies(owner.side).filter(u => !u.dead).length)
               if (room > 0) {
-                const spawned = s.mechanics.spawn({ ...spec, name: '"Alloy Pommy"', wave: (owner as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-                s.rt(spawned).ownerId = owner.id
+                s.mechanics.spawnSummon(owner, { ...spec, name: '"Alloy Pommy"', wave: (owner as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
                 s.log(`${owner.name}: Venue Protocol Enforcer summons "Alloy Pommy"`)
               }
             }
@@ -4037,8 +4505,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'mistral_titfortat', name: 'Tit for Tat', targetRule: 'self', effects: [{ op: 'counter', ability: { id: 'mistral_frost', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Ice' }] } }] },
       { id: 'mistral_omen', name: 'Omen of Everlasting Freeze', targetRule: 'self', effects: [{ op: 'summon', names: ['Ice Edge (1)'], count: 1 }, { op: 'summon', names: ['Ice Edge (2)'], count: 1 }] },
       { id: 'mistral_shield', name: 'Shield of the Winterlands', targetRule: 'self', effects: [{ op: 'summon', names: ['Gepard'], count: 1 }] },
+      { id: 'mistral_punishment', name: 'Punishment of Endless Winter', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.8, elem: 'Ice' }] },
+      { id: 'mistral_hoarfrost', name: 'Hoarfrost of Eternal Isolation', targetRule: 'single', effects: [{ op: 'attack', mult: 1.8, elem: 'Ice' }, { op: 'control', kind: 'Freeze', chance: 0.5, turns: 1 }] },
     ],
-    ai: new PatternAI(['mistral_wrath', 'mistral_chill', 'mistral_reverb', 'mistral_titfortat', 'mistral_omen', 'mistral_shield']),
+    ai: new PatternAI(['mistral_wrath', 'mistral_chill', 'mistral_reverb', 'mistral_titfortat', 'mistral_omen', 'mistral_shield', 'mistral_punishment', 'mistral_hoarfrost']),
   },
   // Annihilator of Desolation Mistral: Mother of Deception (Boss, Ice→Imaginary): Harbinger of
   // Annihilation locks on then uses Soulrend Coldstream (authored single Ice 350%); Creator's Resolve
@@ -4052,8 +4522,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'mother_prelude', name: "The Creation's Prelude", targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'mother_resolve', name: "Creator's Resolve", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'creator_resolve', name: "Creator's Resolve", mods: [{ stat: 'spdPct', value: 0.25 }, { stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
       { id: 'mother_lance', name: 'Heartless Annihilator Call', targetRule: 'self', effects: [{ op: 'summon', names: ['Lance of the Eternal Freeze (1)'], count: 1 }, { op: 'summon', names: ['Lance of the Eternal Freeze (2)'], count: 1 }] },
+      { id: 'mother_soulrend', name: 'Soulrend Coldstream', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Ice' }, { op: 'control', kind: 'Freeze', chance: 1.0, turns: 1 }] },
+      { id: 'mother_genesis', name: 'Genesis Chord', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 1.0, turns: 1 }] },
+      { id: 'mother_choir', name: 'Last Choir of Genesis', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Imaginary' }] },
     ],
-    ai: new PatternAI(['mother_resolve', 'mother_harbinger', 'mother_prelude', 'mother_lance']),
+    ai: new PatternAI(['mother_resolve', 'mother_harbinger', 'mother_soulrend', 'mother_genesis', 'mother_prelude', 'mother_choir', 'mother_lance']),
   },
   // Anti-Creator, Hatred Inundate (Boss, Physical/Quantum/Imaginary): Cast Down Blood and Scar single
   // Physical 450%; Weave Suffering and Death AoE Physical 450%; Yield Not to Tyranny single Quantum
@@ -4070,9 +4543,111 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'attack', mult: 5.0, elem: 'Imaginary' },
         { op: 'debuff', chance: 1.0, buff: { id: 'action_lock', name: 'Action Lock', mods: [], turns: 2 } },
       ] },
-      { id: 'anticreator_resist', name: 'Resist and Destroy', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.5, elem: 'Physical' }] },
+      { id: 'anticreator_crown', name: 'The Crown of Divinity Shall Shatter', targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 5.0, elem: 'Quantum' },
+        { op: 'drainEnergyPct', pct: 0.5 },
+      ] },
+      { id: 'anticreator_prison', name: "The Spirit's Prison Shall Burn", targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 5.0, elem: 'Imaginary' },
+        { op: 'debuff', chance: 1.0, buff: { id: 'action_lock', name: 'Action Lock', mods: [], turns: 2 } },
+      ] },
+      { id: 'anticreator_resist', name: 'Resist and Destroy', targetRule: 'self', effects: [] },
+      { id: 'anticreator_immolate', name: 'Immolate the Heavens, Abandon the World', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 9.0, elem: 'Physical' }] },
+      { id: 'anticreator_hatred', name: 'Amphorean Hatred', targetRule: 'self', effects: [] },
+      { id: 'anticreator_cycles', name: 'Thirty Million Cycles of Sin', targetRule: 'self', effects: [] },
+      { id: 'anticreator_ashes', name: 'Ashes of All Begets Genesis', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 9.99, elem: 'Physical' }] },
     ],
-    ai: new PatternAI(['anticreator_cast', 'anticreator_weave', 'anticreator_yield', 'anticreator_mire', 'anticreator_resist']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.anticreatorForce as string | undefined
+        if (forced) { r.anticreatorForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const mythos = sim.allies(actor.side).find(u => !u.dead && u.name.startsWith('Imprisoned Mythos'))
+        const logos = sim.allies(actor.side).find(u => !u.dead && u.name.startsWith('Manipulated Logos'))
+        const bothGrave = !!mythos && !!logos && sim.hasBuff(mythos, 'grave_wound') && sim.hasBuff(logos, 'grave_wound')
+        if (bothGrave && (actor.untargetable === true || (rt.patternIndex ?? 0) % 4 === 0)) {
+          rt.patternIndex = (rt.patternIndex ?? 0) + 1
+          return behavior.abilities.find(a => a.id === 'anticreator_resist')
+        }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['anticreator_cast', 'anticreator_weave', 'anticreator_yield', 'anticreator_mire', 'anticreator_resist']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.anticreatorHatred = 0
+        rt.anticreatorForce = undefined
+        rt.anticreatorDescent = 0
+        for (const u of [self, ...sim.allies(self.side).filter(a => !a.dead && /^(?:Imprisoned Mythos|Manipulated Logos)/.test(a.name))]) {
+          sim.addBuff(u, { id: 'anticreator_cycles', name: 'Thirty Million Cycles of Sin', mods: [{ stat: 'mitigation', value: 0.50 }], turns: Infinity, sourceId: self.id })
+        }
+        sim.log(`${self.name}: Thirty Million Cycles of Sin — Anti-Creator/Mythos/Logos take -50% DMG; Amphorean Hatred 0%`)
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        if (!ability) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (ability.id === 'anticreator_resist') {
+          for (const u of sim.allies(self.side)) {
+            if (u.dead || !/^(?:Imprisoned Mythos|Manipulated Logos)/.test(u.name)) continue
+            sim.heal(u, u.maxHp - u.hp, self)
+          }
+          self.untargetable = true
+          rt.anticreatorForce = 'anticreator_immolate'
+          sim.log(`${self.name}: Resist and Destroy — Mythos/Logos fully restored, untargetable; Immolate the Heavens next`)
+          return
+        }
+        if (ability.id === 'anticreator_immolate') {
+          self.untargetable = false
+          const chars = targets.filter(t => t.side === 'ally' && t.kind === 'char' && !t.dead)
+          const mythos = sim.allies(self.side).some(u => !u.dead && u.name.startsWith('Imprisoned Mythos'))
+          const logos = sim.allies(self.side).some(u => !u.dead && u.name.startsWith('Manipulated Logos'))
+          if (!mythos && chars.length) {
+            const pick = chars[sim.rngInt(chars.length)]!
+            sim.addBuff(pick, { id: 'action_lock', name: 'Action Lock', mods: [], turns: 2, debuff: true, sourceId: self.id } as never)
+          }
+          if (!logos) {
+            for (const c of chars) sim.loseEnergy(c, c.maxEnergy * 0.5)
+          }
+          sim.log(`${self.name}: Immolate the Heavens — ${!mythos ? 'Action Lock, ' : ''}${!logos ? 'Energy -50%' : ''}`)
+          return
+        }
+        if (ability.id === 'anticreator_hatred') return
+        if (ability.id === 'anticreator_ashes') return
+        // Attack abilities increase Amphorean Hatred (fewer ally characters -> less increase).
+        const allyChars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead).length
+        const gain = Math.max(1, Math.round(8 / Math.max(1, Math.min(4, allyChars))))
+        const next = Math.min(100, Number(rt.anticreatorHatred ?? 0) + gain)
+        rt.anticreatorHatred = next
+        const thresholds = [35, 60, 85] as const
+        let descent = Number(rt.anticreatorDescent ?? 0)
+        while (descent < thresholds.length && next >= thresholds[descent]!) {
+          descent++
+          rt.anticreatorDescent = descent
+          const hpCut = descent === 3 ? 0.20 : 0.10
+          const spCut = descent === 3 ? 2 : 1
+          sim.maxSp = Math.max(0, sim.maxSp - spCut)
+          for (const t of sim.allies('ally')) {
+            if (t.dead || t.kind !== 'char') continue
+            sim.addBuff(t, {
+              id: `descent_into_chaos_${descent}`, name: 'Descent into Chaos',
+              mods: [{ stat: 'maxRestorablePct', value: -hpCut }],
+              turns: Infinity, sourceId: self.id, debuff: true,
+            } as never)
+          }
+          sim.log(`${self.name}: The Fall of Erudition at ${thresholds[descent - 1]}% Hatred — targets -${hpCut * 100}% Max HP, max SP -${spCut}`)
+        }
+        if (next >= 100) {
+          rt.anticreatorHatred = 0
+          rt.anticreatorForce = 'anticreator_ashes'
+          sim.queueEnemyExtra(self)
+          sim.log(`${self.name}: Amphorean Hatred reaches 100% — Ashes of All Begets Genesis: combat ends in defeat`)
+          sim.forceDefeat('Amphorean Hatred — Ashes of All Begets Genesis')
+        }
+      },
+    },
   },
   // Arbiter of the Lost Abyss (Boss, Imaginary): Hemotort Teethgrind single 400%; Hemotort Saw single
   // 600%; Hemotort Clamps AoE 350%; Hemotort Glower locks on +50% SPD; Name the Culprit charges then
@@ -4083,17 +4658,176 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Arbiter of the Lost Abyss': {
     abilities: [
       { id: 'arbiter_teethgrind', name: 'Hemotort Teethgrind', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Imaginary' }] },
-      { id: 'arbiter_saw', name: 'Hemotort Saw', targetRule: 'single', effects: [{ op: 'attack', mult: 6.0, elem: 'Imaginary' }] },
-      { id: 'arbiter_clamps', name: 'Hemotort Clamps', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
+      { id: 'arbiter_saw', name: 'Hemotort Saw', targetRule: 'single', effects: [{ op: 'attack', mult: 6.0, elem: 'Imaginary' }, { op: 'corrosion', to: 'targets', hpRatio: 0.5 }] },
+      { id: 'arbiter_clamps', name: 'Hemotort Clamps', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }, { op: 'corrosion', to: 'all', hpRatio: 0.5 }] },
       { id: 'arbiter_glower', name: 'Hemotort Glower', targetRule: 'self', effects: [
         { op: 'lockon' },
         { op: 'buff', to: 'self', buff: { id: 'arbiter_glower', name: 'Hemotort Glower', mods: [{ stat: 'spdPct', value: 0.50 }], turns: 3 } },
+        { op: 'extraAction', to: 'self' },
       ] },
-      { id: 'arbiter_culprit', name: 'Name the Culprit', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
+      { id: 'arbiter_culprit', name: 'Name the Culprit', targetRule: 'self', effects: [] },
+      { id: 'arbiter_decapitation', name: 'Hemotort Decapitation', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
       { id: 'arbiter_execution', name: 'Execution in Place', targetRule: 'self', effects: [{ op: 'summon', names: ['Ichor Memosprite: Pheasant'], count: 4 }] },
+      { id: 'arbiter_thick', name: 'Thick-Skinned', targetRule: 'self', effects: [] },
+      { id: 'arbiter_recoil', name: 'Barrier Recoil', targetRule: 'self', effects: [] },
+      { id: 'arbiter_degraded', name: 'Degraded Vessel', targetRule: 'self', effects: [] },
+      { id: 'arbiter_split', name: 'Singularity Split', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['arbiter_culprit', 'arbiter_glower', 'arbiter_teethgrind', 'arbiter_saw', 'arbiter_clamps', 'arbiter_execution']),
-    passive: { onSpawn(sim, self) { sim.addBuff(self, { id: 'arbiter_enhanced_defense', name: 'Enhance Defense', mods: [{ stat: 'defPct', value: 1.5 }], turns: Infinity, sourceId: self.id }) } },
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.arbiterForce as string | undefined
+        if (forced) { r.arbiterForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['arbiter_culprit', 'arbiter_glower', 'arbiter_teethgrind', 'arbiter_saw', 'arbiter_clamps', 'arbiter_execution']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const SPLIT = [
+        { name: 'Ichor Memosprite: Pheasant', adv: 0, spd: 20, tough: 50 },
+        { name: 'Ichor Memosprite: Canine', adv: 0.75, spd: 0, tough: 70 },
+        { name: 'Ichor Memosprite: Winged Serpent', adv: 1.0, spd: 24, tough: 40 },
+        { name: 'Ichor Memosprite: Canine', adv: 0.25, spd: 0, tough: 70 },
+        { name: 'Ichor Memosprite: Pheasant', adv: 0.50, spd: 20, tough: 50 },
+      ] as const
+      const startSplit = (sim: SimApi, self: Unit): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.arbiterSplitActive === true) return
+        const ids: string[] = []
+        for (const m of SPLIT) {
+          const spec = enemyAtLevel(m.name, self.base.level, 1)
+          if (!spec) continue
+          const u = sim.mechanics.spawnSummon(self, {
+            ...spec, name: m.name,
+            spd: spec.spd + m.spd, toughness: spec.toughness + m.tough,
+            wave: (self as Unit & { wave?: number }).wave ?? 1,
+          })
+          sim.addBuff(u, { id: 'monoform_merger', name: 'Monoform Merger', mods: [], turns: Infinity, sourceId: self.id })
+          if (m.adv > 0) sim.advance(u, m.adv)
+          ids.push(u.id)
+        }
+        rt.arbiterSplitIds = ids
+        rt.arbiterSplitTotal = ids.length
+        rt.arbiterFeigned = []
+        rt.arbiterSplitActive = true
+        rt.arbiterSavedAv = self.av
+        self.untargetable = true
+        self.av = 1e9
+        const fb = self.buffs.find(b => b.id === 'bloodline_frailty')
+        if (fb) fb.stacks = 48
+        else sim.addBuff(self, { id: 'bloodline_frailty', name: 'Bloodline Frailty', mods: [], turns: Infinity, stacks: 48, maxStacks: 48, sourceId: self.id })
+        sim.log(`${self.name}: Singularity Split — ${ids.length} Ichor Memosprites, Bloodline Frailty 48`)
+      }
+      const mergeSplit = (sim: SimApi, self: Unit): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.arbiterSplitActive = false
+        self.untargetable = false
+        self.av = Number(rt.arbiterSavedAv ?? self.av)
+        rt.arbiterSplitIds = []
+        const fb = self.buffs.find(b => b.id === 'bloodline_frailty')
+        const frailty = fb?.stacks ?? 0
+        sim.removeBuff(self, 'bloodline_frailty')
+        sim.applyFixedToughness(self, self, 'Imaginary', Math.max(0, frailty * 10))
+        rt.arbiterPhase = sim.mechanics.hpBar(self)
+        if (!sim.hasBuff(self, 'arbiter_enhanced_defense')) sim.addBuff(self, { id: 'arbiter_enhanced_defense', name: 'Enhance Defense', mods: [{ stat: 'defPct', value: 1.5 }], turns: Infinity, sourceId: self.id })
+        sim.log(`${self.name}: Monoform Merger — Arbiter returns; Bloodline Frailty ${frailty} reduces Toughness by ${frailty * 10}`)
+      }
+      return {
+        onSpawn(sim, self) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.arbiterForce = undefined
+          rt.arbiterPhase = 1
+          sim.addBuff(self, { id: 'arbiter_enhanced_defense', name: 'Enhance Defense', mods: [{ stat: 'defPct', value: 1.5 }], turns: Infinity, sourceId: self.id })
+          sim.addBuff(self, { id: 'degraded_vessel', name: 'Degraded Vessel', mods: [], turns: Infinity, sourceId: self.id })
+          sim.addBuff(self, { id: 'bloodline_frailty', name: 'Bloodline Frailty', mods: [], turns: Infinity, stacks: 48, maxStacks: 48, sourceId: self.id })
+          startSplit(sim, self)
+        },
+        onTurnStart(sim, self) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          const phase = sim.mechanics.hpBar(self)
+          if (Number(rt.arbiterPhase ?? 1) !== phase) {
+            rt.arbiterPhase = phase
+            if (!sim.hasBuff(self, 'arbiter_enhanced_defense')) sim.addBuff(self, { id: 'arbiter_enhanced_defense', name: 'Enhance Defense', mods: [{ stat: 'defPct', value: 1.5 }], turns: Infinity, sourceId: self.id })
+            if (rt.arbiterSplitActive !== true) startSplit(sim, self)
+          }
+        },
+        onAllyAttack(sim, self, attacker) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (rt.arbiterSplitActive !== true) return
+          if (!((rt.arbiterSplitIds as string[] | undefined) ?? []).includes(attacker.id)) return
+          const fb = self.buffs.find(b => b.id === 'bloodline_frailty')
+          if (!fb) return
+          const before = fb.stacks ?? 0
+          fb.stacks = Math.max(0, before - 1)
+          sim.log(`${self.name}: Bloodline Frailty ${before} -> ${fb.stacks}`)
+        },
+        onBeforeAttack(sim, self, ability) {
+          if (ability?.id !== 'arbiter_decapitation') return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const before: Record<string, number> = {}
+          for (const t of sim.allies('ally')) if (t.kind === 'char' && !t.dead) before[t.id] = t.hp
+          rt.arbiterDecapBefore = before
+        },
+        onAfterAttack(sim, self, targets, ability) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const recoil = (tough: number): void => {
+            sim.applyFixedToughness(self, self, 'Imaginary', tough)
+            sim.addBuff(self, { id: 'arbiter_barrier_recoil_def', name: 'Barrier Recoil DEF Down', mods: [{ stat: 'defRed', value: 0.10 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+            sim.log(`${self.name}: Barrier Recoil — -${tough} Toughness, DEF -10% stack`)
+          }
+          if (ability.id === 'arbiter_teethgrind' || ability.id === 'arbiter_saw') {
+            const shielded = targets.some(t => t.buffs.some(b => (b.shield ?? 0) > 0) || t.buffs.some(b => b.id.includes('shield')))
+            if (shielded) recoil(60)
+          }
+          if (ability.id === 'arbiter_culprit') {
+            const pool = sim.allies('ally').filter(t => t.kind === 'char' && !t.dead)
+            if (pool.length) {
+              const pick = pool[sim.rngInt(pool.length)]!
+              sim.addBuff(pick, { id: 'arbiter_culprit_target', name: 'Name the Culprit', mods: [], turns: 2, debuff: true, sourceId: self.id } as never)
+            }
+            rt.arbiterForce = 'arbiter_decapitation'
+            sim.log(`${self.name}: Name the Culprit — Hemotort Decapitation next`)
+            return
+          }
+          if (ability.id === 'arbiter_decapitation') {
+            const marked = sim.allies('ally').find(t => t.kind === 'char' && !t.dead && t.buffs.some(b => b.id === 'arbiter_culprit_target'))
+            if (marked) {
+              sim.hit(self, marked, { type: 'skill', mult: 8.0, elem: 'Imaginary', label: 'Hemotort Decapitation' })
+              const before = (rt.arbiterDecapBefore as Record<string, number> | undefined)?.[marked.id] ?? marked.hp
+              const loss = Math.max(0, before - marked.hp)
+              if (loss > 0) {
+                sim.applyCorrosion(self, marked, loss, 'arbiter_corruption', 'Hemotort Corruption')
+              }
+              sim.removeBuff(marked, 'arbiter_culprit_target')
+              sim.log(`${self.name}: Hemotort Decapitation — selected target takes 1200% and Hemotort Corruption`)
+            }
+          }
+        },
+        onAllyDeath(sim, self, dead) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (rt.arbiterSplitActive === true && ((rt.arbiterSplitIds as string[] | undefined) ?? []).includes(dead.id)) {
+            const feigned = (rt.arbiterFeigned as string[] | undefined) ?? []
+            if (!feigned.includes(dead.id)) feigned.push(dead.id)
+            rt.arbiterFeigned = feigned
+            rt.arbiterSplitIds = ((rt.arbiterSplitIds as string[] | undefined) ?? []).filter(id => id !== dead.id)
+            sim.log(`${self.name}: ${dead.name} enters Feigned Death (${feigned.length}/${Number(rt.arbiterSplitTotal ?? 5)})`)
+            if (feigned.length >= Number(rt.arbiterSplitTotal ?? 5)) mergeSplit(sim, self)
+            return
+          }
+          if (!dead.name.startsWith('Ichor Memosprite')) return
+          sim.applyFixedToughness(dead, self, 'Imaginary', 40)
+          sim.addBuff(self, { id: 'arbiter_barrier_recoil_def', name: 'Barrier Recoil DEF Down', mods: [{ stat: 'defRed', value: 0.10 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+          sim.log(`${self.name}: Barrier Recoil — ${dead.name} defeated, -40 Toughness, DEF -10% stack`)
+        },
+        onBreak(sim, self) {
+          sim.removeBuff(self, 'arbiter_enhanced_defense')
+          sim.log(`${self.name}: Thick-Skinned — Enhanced Defense dispelled by Weakness Break`)
+        },
+      }
+    })(),
   },
   // Argenti (Boss, Physical): Piety single 400%; Imbue Devotion blast 360%/180%; So Cometh Beauty's
   // Knight AoE 240%. Deviation: Spear & Shield / Knights summons (Speartip/The Shield/The Honored),
@@ -4259,8 +4993,32 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'blaz_banascary', name: 'Banascary Semester', targetRule: 'aoe', require: { buff: BANACADEMIC_CLASSROOM }, effects: [{ op: 'aoe', mult: 1.0, elem: 'Quantum' }, { op: 'drainEnergyFlat', amount: 5 }] },
       { id: 'blaz_change', name: 'Change Banasyllabus', targetRule: 'self', require: { buff: BANACADEMIC_OFFCLASS }, effects: [] },
+      { id: 'blaz_report', name: 'To the Doctor: Banacademic Report', targetRule: 'aoe', effects: [
+        { op: 'buff', to: 'allies', buff: { id: 'blaz_report_atk', name: 'Report ATK Up', mods: [{ stat: 'atkPct', value: 0.20 }], turns: 1 } },
+        { op: 'drainEnergyPct', pct: 0.20 },
+        { op: 'sp', delta: -1 },
+        { op: 'aoe', mult: 2.0, elem: 'Quantum' },
+        { op: 'aoe', mult: 2.0, elem: 'Fire' },
+        { op: 'debuff', chance: 0.50, buff: { id: 'blaz_report_slow', name: 'Slow', mods: [{ stat: 'spdPct', value: -0.20 }], turns: 2 } },
+        { op: 'dot', kind: 'Burn', mult: 0.5, stacks: 3, turns: 3, chance: 1.0 },
+      ] },
+      { id: 'blaz_pride', name: 'Pride of the Monkey Pack', targetRule: 'self', effects: [] },
+      { id: 'blaz_curriculum', name: 'Banacademic Curriculum', targetRule: 'self', effects: [] },
+      { id: 'blaz_exam', name: 'Regular Examination', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['blaz_banash', 'blaz_rollcall', 'blaz_question', 'blaz_banascary', 'blaz_change']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        if (r.blazForceReport === true) {
+          r.blazForceReport = false
+          return behavior.abilities.find(a => a.id === 'blaz_report')
+        }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['blaz_banash', 'blaz_rollcall', 'blaz_question', 'blaz_banascary', 'blaz_change']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     states: {
       initial: 'classroom',
       states: [
@@ -4326,10 +5084,25 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           } as never), 'Slow', 'Control')
         }
       },
+      onAllyBreak(sim, self, ally) {
+        if (ally.id === self.id) return
+        if (!/^(?:Blaznana|Banacademic)/.test(ally.name)) return
+        sim.applyFixedToughness(ally, self, 'Imaginary', 19)
+        sim.log(`${self.name}: Regular Examination — ${ally.name} switched Off-Class, loses 19 Toughness`)
+      },
+      onBreak(sim, self) {
+        for (const a of sim.allies(self.side)) {
+          if (a.id === self.id || a.dead) continue
+          if (!/^(?:Blaznana|Banacademic)/.test(a.name)) continue
+          if (!a.broken) sim.scriptedBreak(a, 'Quantum')
+        }
+        sim.addBuff(self, { id: 'blaz_safeguard_breach', name: 'Safeguard Breach', mods: [], turns: 2, sourceId: self.id })
+        sim.log(`${self.name}: Regular Examination — all Banacademic targets Broken, Safeguard Breach`)
+      },
     },
     /** "End-of-Semester Dinner" resolution: dispel CC + Weakness Break on every Banacademic
      *  Office member, switch them back to the Classroom channel, then "To the Doctor: Banacademic
-     *  Report" (authored: no extra damage in the data). */
+     *  Report". */
     onCountdownEnd(sim, owner) {
       const machine = sim.mechanics.behaviorOf(owner)?.states
       for (const u of sim.allies('enemy')) {
@@ -4338,6 +5111,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         u.dots = u.dots.filter(d => d.kind !== 'Freeze' && d.kind !== 'Imprisonment' && d.kind !== 'Entanglement')
         if (u.broken) { sim.restoreToughness(u) }
         if (machine && /Blaznana/.test(u.name)) sim.mechanics.forceState(u, machine, 'classroom')
+      }
+      const report = (sim.mechanics.behaviorOf(owner)?.abilities ?? []).find(a => a.id === 'blaz_report')
+      if (report && !owner.dead) {
+        const targets = sim.allies('ally').filter(u => !u.dead)
+        sim.mechanics.executeAbility(owner, report, targets)
       }
       sim.log('To the Doctor: Banacademic Report — Banacademic Office cleaned and back in the Classroom')
       void machine
@@ -4362,6 +5140,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'attack', mult: 5.0, elem: 'Lightning' },
         { op: 'debuff', chance: 1.0, buff: { id: 'terror_grip', name: 'Terror Grip', mods: [], turns: 2 } },
       ] },
+      { id: 'hoolay_rage', name: 'Warhead Moon Rage', targetRule: 'self', effects: [] },
+      { id: 'hoolay_moonhowl', name: 'Moonhowl Lupus', targetRule: 'self', effects: [] },
+      { id: 'hoolay_howls', name: 'To My Howls the Pack Obeys', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
@@ -4562,23 +5343,114 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   },
 
   // ── Batch 26 — bosses, part 2 ────────────────────────────────────────────────────────────────
-  // Cacophonic Conductor (Boss, Imaginary): Grazioso single 300%; Maestoso AoE 400%; Vaneggiando
-  // applies Alien Dream; Variation charges then releases Dancing in Dreams (absent →
-  // authored AoE Imaginary 300%); Afflitto single 250% + 5% Action Delay; Phonation Unbound grants
-  // a 9% Max-HP Shield and +20% DMG. Deviation: the 4 Echoes of Faded Dreams summons + DMG
-  // redistribution, the phase machine (Resonant Projection / Im Anfang war das Wort / the body),
-  // Melisma's Toughness restore and Come In Incubo are not modelled.
+  // Cacophonic Conductor (Boss, Imaginary): Grazioso 300%; Maestoso 400%; Vaneggiando Alien Dream;
+  // Variation -> Dancing in Dreams (Echoes 200% single; no acting Echo -> fails and -80 Toughness);
+  // Melisma restores Echo Toughness -> Singing in Rain (350% AoE + Echoes 50% each; no Echo ->
+  // fails and -80 Toughness); Afflitto 250% + 5% delay; Phonation Unbound (9% Shield, +20% DMG);
+  // Im Anfang war das Wort (7 turns) -> Im Anfang war die Tat 400% AoE; Grand Dream's Awakening
+  // summons 4 Echoes redirecting their damage to the boss, restores broken Echoes' Toughness after
+  // its turn, and each Echo Weakness Break drains 40 boss Toughness; boss Weakness Break also
+  // breaks Echoes and applies Walk in the Light. Resonant Projection is a named marker/hook.
   'Cacophonic Conductor': {
     abilities: [
       { id: 'caco_grazioso', name: 'Grazioso', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'caco_maestoso', name: 'Maestoso', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
       { id: 'caco_vaneggiando', name: 'Vaneggiando', targetRule: 'single', effects: [{ op: 'alienDream', chance: 2.0, healPct: 0.05, vuln: 0.5 }] },
-      { id: 'caco_variation', name: 'Variation', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'caco_variation', name: 'Variation', targetRule: 'self', effects: [] },
+      { id: 'caco_melisma', name: 'Melisma', targetRule: 'self', effects: [] },
+      { id: 'caco_dancing', name: 'Dancing in Dreams', targetRule: 'single', effects: [] },
+      { id: 'caco_singing', name: 'Singing in Rain', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
       { id: 'caco_afflitto', name: 'Afflitto', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Imaginary' }, { op: 'delay', pct: 0.05 }] },
       { id: 'caco_phonation', name: 'Phonation Unbound', targetRule: 'self', effects: [{ op: 'shield', frac: 0.09 }, { op: 'buff', to: 'self', buff: { id: 'caco_one_with_light', name: 'One With the Light', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
+      { id: 'caco_word', name: 'Im Anfang war das Wort', targetRule: 'self', effects: [] },
+      { id: 'caco_tat', name: 'Im Anfang war die Tat', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
+      { id: 'caco_resonant', name: 'Resonant Projection', targetRule: 'self', effects: [] },
       { id: 'caco_awakening', name: "Grand Dream's Awakening", targetRule: 'self', effects: [{ op: 'summon', names: ['Echo of Faded Dreams'], count: 4 }] },
     ],
-    ai: new PatternAI(['caco_variation', 'caco_maestoso', 'caco_grazioso', 'caco_vaneggiando', 'caco_afflitto', 'caco_phonation', 'caco_awakening']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.cacoForce as string | undefined
+        if (forced) { r.cacoForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const wordLeft = Number(r.cacoWordLeft ?? 0)
+        if (wordLeft > 0) {
+          r.cacoWordLeft = wordLeft - 1
+          if (wordLeft - 1 <= 0) return behavior.abilities.find(a => a.id === 'caco_tat')
+        }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const cycle = ['caco_variation', 'caco_maestoso', 'caco_melisma', 'caco_grazioso', 'caco_vaneggiando', 'caco_afflitto', 'caco_phonation', 'caco_word', 'caco_awakening']
+        return behavior.abilities.find(a => a.id === cycle[idx % cycle.length])
+      },
+    },
+    passive: (() => {
+      const echoList = (sim: SimApi, self: Unit): Unit[] =>
+        sim.allies(self.side).filter(u => !u.dead && u.name.startsWith('Echo of Faded Dreams'))
+      const walkInLight = (sim: SimApi, self: Unit): void => {
+        const shield = Math.max(1, Math.floor(self.maxHp * 0.05))
+        for (const t of sim.allies('ally')) {
+          if (t.dead || t.kind !== 'char') continue
+          sim.addBuff(t, { id: 'walk_in_light', name: 'Walk in the Light', mods: [], turns: 2, shield, sourceId: self.id } as never)
+        }
+        sim.log(`${self.name}: applies Walk in the Light to all targets`)
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.cacoForce = undefined
+          rt.cacoWordLeft = 0
+          spawnDreamEchoes(sim, self)
+          sim.log(`${self.name}: Grand Dream's Awakening — summons 4 Echoes of Faded Dreams`)
+        },
+        onAfterAttack(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (ability.id === 'caco_awakening') { spawnDreamEchoes(sim, self); return }
+          if (ability.id === 'caco_variation') { rt.cacoForce = 'caco_dancing'; sim.log(`${self.name}: Variation — next action Dancing in Dreams`); return }
+          if (ability.id === 'caco_melisma') {
+            rt.cacoForce = 'caco_singing'
+            for (const e of echoList(sim, self)) if (e.broken) sim.restoreToughness(e)
+            sim.log(`${self.name}: Melisma — Echoes restore Toughness, next action Singing in Rain`)
+            return
+          }
+          if (ability.id === 'caco_word') { rt.cacoWordLeft = 7; sim.log(`${self.name}: Im Anfang war das Wort — Im Anfang war die Tat in 7 turns`); return }
+          if (ability.id === 'caco_dancing') {
+            const echoes = echoList(sim, self)
+            if (!echoes.length) {
+              sim.applyFixedToughness(self, self, 'Imaginary', 80)
+              sim.log(`${self.name}: Dancing in Dreams failed — no Echo can act, -80 Toughness`)
+              return
+            }
+            const t = targets.find(x => x.side === 'ally' && !x.dead) ?? sim.allies('ally').find(x => x.kind === 'char' && !x.dead)
+            if (t) for (const e of echoes) sim.hit(e, t, { type: 'skill', mult: 2.0, elem: 'Imaginary', canCrit: false, toughDmg: 0, label: 'Dancing in Dreams' })
+            sim.log(`${self.name}: Dancing in Dreams — ${echoes.length} Echo(es) attack`)
+            return
+          }
+          if (ability.id === 'caco_singing') {
+            const echoes = echoList(sim, self)
+            if (!echoes.length) {
+              sim.applyFixedToughness(self, self, 'Imaginary', 80)
+              sim.log(`${self.name}: Singing in Rain failed — no Echo can act, -80 Toughness`)
+              return
+            }
+            for (const e of echoes) sim.hitAoe(e, { type: 'skill', mult: 0.5, elem: 'Imaginary', canCrit: false, toughDmg: 0, label: 'Singing in Rain' })
+            sim.log(`${self.name}: Singing in Rain — ${echoes.length} Echo(es) deal 50% AoE`)
+          }
+        },
+        onTurnEnd(sim: SimApi, self: Unit) {
+          for (const e of echoList(sim, self)) if (e.broken) sim.restoreToughness(e)
+        },
+        onAllyBreak(sim: SimApi, self: Unit, ally: Unit) {
+          if (!ally.name.startsWith('Echo of Faded Dreams') || self.dead) return
+          sim.applyFixedToughness(ally, self, 'Imaginary', 40)
+          sim.log(`${self.name}: Echo ${ally.name} Weakness Broken — loses 40 Toughness`)
+        },
+        onBreak(sim: SimApi, self: Unit) {
+          for (const e of echoList(sim, self)) if (!e.broken) sim.scriptedBreak(e, 'Imaginary')
+          walkInLight(sim, self)
+        },
+      }
+    })(),
   },
   // Cirrus (Boss, Wind): Soulsplit makes it untargetable until its allies die; Rapid Gambit makes
   // every friendly unit act immediately (real Extra Actions); Hesitation is a stalled action
@@ -4588,8 +5460,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'cirrus_gambit', name: 'Rapid Gambit', targetRule: 'self', effects: [{ op: 'extraAction', to: 'allies' }] },
       { id: 'cirrus_hesitation', name: 'Hesitation', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'cirrus_hesitation', name: 'Hesitation', mods: [], turns: Infinity } }] },
+      { id: 'cirrus_soulsplit', name: 'Soulsplit', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['cirrus_gambit', 'cirrus_hesitation']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['cirrus_gambit', 'cirrus_hesitation']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onSpawn(sim, self) {
         if (sim.units().some(u => u.side === 'enemy' && !u.dead && u !== self)) {
@@ -4652,24 +5532,133 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'cocoliaM_reverb', name: 'Everwinter Reverberance', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Ice' }] },
       { id: 'cocoliaM_resolve', name: "Creator's Resolve", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'creator_resolve', name: "Creator's Resolve", mods: [{ stat: 'spdPct', value: 0.40 }, { stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
       { id: 'cocoliaM_lance', name: 'Heartless Annihilator Call', targetRule: 'self', effects: [{ op: 'summon', names: ['Lance of the Eternal Freeze (1)'], count: 1 }, { op: 'summon', names: ['Lance of the Eternal Freeze (2)'], count: 1 }] },
+      { id: 'cocoliaM_soulrend', name: 'Soulrend Coldstream', targetRule: 'single', effects: [{ op: 'attack', mult: 6.5, elem: 'Ice' }, { op: 'control', kind: 'Freeze', chance: 1.0, turns: 1, mult: 1.0 }] },
+      { id: 'cocoliaM_choir', name: 'Last Choir of Genesis', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.5, elem: 'Imaginary' }] },
     ],
-    ai: new PatternAI(['cocoliaM_resolve', 'cocoliaM_prelude', 'cocoliaM_harbinger', 'cocoliaM_genesis', 'cocoliaM_bone', 'cocoliaM_reverb', 'cocoliaM_lance']),
+    ai: new PatternAI(['cocoliaM_resolve', 'cocoliaM_prelude', 'cocoliaM_harbinger', 'cocoliaM_soulrend', 'cocoliaM_genesis', 'cocoliaM_bone', 'cocoliaM_reverb', 'cocoliaM_choir', 'cocoliaM_lance']),
   },
-  // Daring Diceroller (Boss, Imaginary): Heavy Stakes single 350%; Distributed Investment bounce
-  // 110%×5; Profit Cut AoE 250% + drains 10 Energy per target; Betting the Flop charges then locks on
-  // (Daring Wager absent → authored AoE Imaginary 300%); Go All In charges (Doomed to Lose absent →
-  // authored AoE Imaginary 300%). Deviation: the Points economy + Bet/Double Bet, the All or Nothing
-  // summons, Temporary Good Fortune and the phase machine are not modelled.
+  // Daring Diceroller (Boss, Imaginary): Heavy Stakes 350%; Distributed Investment 110%×5;
+  // Profit Cut 250% AoE + 10 Energy drain; Betting the Flop locks on, summons 2 All or Nothing and
+  // queues Daring Wager (300% single + 50% Imprisonment 20% delay) or, if all All or Nothing are
+  // defeated, activates one target's Ultimate; Go All In summons 2 All or Nothing and queues
+  // Doomed to Lose (150% AoE + 25% Imprisonment) or activates all targets' Ultimates when all are
+  // defeated; Call/Blind Bet summon All or Nothing at phase start and on summon deaths (field cap
+  // 2 in Phase 1 / 4 in Phase 2); Points buff (allies 8/9, boss 49/99) with friendly damage
+  // reduction + Toughness Protection while targets have fewer Points (authored 50%/floors).
   'Daring Diceroller': {
     abilities: [
       { id: 'dicer_heavy', name: 'Heavy Stakes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
       { id: 'dicer_invest', name: 'Distributed Investment', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.1, hits: 5, elem: 'Imaginary' }] },
       { id: 'dicer_profit', name: 'Profit Cut', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'drainEnergyFlat', amount: 10 }] },
-      { id: 'dicer_betting', name: 'Betting the Flop', targetRule: 'aoe', cast: 1, effects: [{ op: 'lockon' }, { op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
-      { id: 'dicer_goallin', name: 'Go All In', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
-      { id: 'dicer_call', name: 'Call', targetRule: 'self', effects: [{ op: 'summon', names: ['"All or Nothing"'], count: 4 }] },
+      { id: 'dicer_betting', name: 'Betting the Flop', targetRule: 'self', effects: [{ op: 'lockon' }, { op: 'summon', names: ['"All or Nothing"'], count: 2 }] },
+      { id: 'dicer_goallin', name: 'Go All In', targetRule: 'self', effects: [{ op: 'summon', names: ['"All or Nothing"'], count: 2 }] },
+      { id: 'dicer_call', name: 'Call', targetRule: 'self', effects: [{ op: 'summon', names: ['"All or Nothing"'], count: 2 }] },
+      { id: 'dicer_daring', name: 'Daring Wager', targetRule: 'single', effects: [
+        { op: 'attack', mult: 3.0, elem: 'Imaginary' },
+        { op: 'control', kind: 'Imprisonment', chance: 0.50, turns: 1, delayPct: 0.20 },
+      ] },
+      { id: 'dicer_doomed', name: 'Doomed to Lose', targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 1.5, elem: 'Imaginary' },
+        { op: 'control', kind: 'Imprisonment', chance: 0.25, turns: 1, delayPct: 0.20 },
+      ] },
+      { id: 'dicer_points', name: 'Points', targetRule: 'self', effects: [] },
+      { id: 'dicer_blind', name: 'Blind Bet', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['dicer_betting', 'dicer_goallin', 'dicer_heavy', 'dicer_invest', 'dicer_profit', 'dicer_call']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const pending = r.dicerPending as 'daring' | 'doomed' | undefined
+        const aon = sim.allies(actor.side).filter(u => !u.dead && /^"All or Nothing/.test(u.name)).length
+        if (pending) {
+          r.dicerPending = undefined
+          if (aon > 0) {
+            return behavior.abilities.find(a => a.id === (pending === 'daring' ? 'dicer_daring' : 'dicer_doomed'))
+          }
+          // All activated All or Nothing defeated: prevent the follow-up and activate Ultimates.
+          const pool = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead && u.maxEnergy > 0)
+          if (pending === 'daring') {
+            const one = pool.length ? pool[sim.rngInt(pool.length)] : undefined
+            if (one) sim.gainEnergy(one, one.maxEnergy)
+            sim.log(`${actor.name}: Daring Wager prevented — one target's Ultimate activated`)
+          } else {
+            for (const u of pool) sim.gainEnergy(u, u.maxEnergy)
+            sim.log(`${actor.name}: Doomed to Lose prevented — all targets' Ultimates activated`)
+          }
+        }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['dicer_betting', 'dicer_goallin', 'dicer_heavy', 'dicer_invest', 'dicer_profit', 'dicer_call']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const AON = '"All or Nothing"'
+      const phaseOf = (sim: SimApi, self: Unit): number => sim.mechanics.hpBar(self) >= 2 ? 2 : 1
+      const capOf = (phase: number): number => phase === 2 ? 4 : 2
+      const aonCount = (sim: SimApi, self: Unit): number =>
+        sim.allies(self.side).filter(u => !u.dead && /^"All or Nothing/.test(u.name)).length
+      const spawnAon = (sim: SimApi, self: Unit, n: number): void => {
+        const phase = phaseOf(sim, self)
+        let room = Math.max(0, capOf(phase) - aonCount(sim, self))
+        const count = Math.min(n, room)
+        for (let i = 0; i < count; i++) {
+          const spec = enemyAtLevel(AON, self.base.level, 1)
+          if (!spec) break
+          const u = sim.mechanics.spawnSummon(self, { ...spec, name: AON, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          sim.addBuff(u, { id: 'dicer_summon_points', name: 'Points', mods: [], turns: Infinity, stacks: phase === 2 ? 9 : 8, maxStacks: 999, sourceId: self.id })
+        }
+        room = 0
+        void room
+      }
+      const setPoints = (sim: SimApi, self: Unit, phase: number): void => {
+        const bossStacks = phase === 2 ? 99 : 49
+        const allyStacks = phase === 2 ? 9 : 8
+        const set = (u: Unit, stacks: number, ownerId: string): void => {
+          for (let i = 0; i < 200; i++) sim.removeBuff(u, 'dicer_points_buff')
+          sim.addBuff(u, { id: 'dicer_points_buff', name: 'Points', mods: [], turns: Infinity, stacks, maxStacks: 999, sourceId: ownerId } as never)
+        }
+        set(self, bossStacks, self.id)
+        for (const u of sim.allies('ally')) if (u.kind === 'char' && !u.dead) set(u, allyStacks, self.id)
+        if (!sim.hasBuff(self, 'dicer_points_guard')) {
+          sim.addBuff(self, { id: 'dicer_points_guard', name: 'Points Advantage', mods: [{ stat: 'mitigation', value: 0.50 }], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+        }
+        sim.log(`${self.name}: Points — boss ${bossStacks}, targets ${allyStacks} (friendly DMG taken reduced + Toughness Protection)`)
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.dicerPending = undefined
+          rt.dicerPhase = 1
+          setPoints(sim, self, 1)
+          spawnAon(sim, self, 2)
+        },
+        onTurnStart(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          const phase = phaseOf(sim, self)
+          if (Number(rt.dicerPhase ?? 1) !== phase) {
+            rt.dicerPhase = phase
+            setPoints(sim, self, phase)
+            spawnAon(sim, self, capOf(phase))
+          }
+        },
+        onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (ability.id === 'dicer_betting') {
+            rt.dicerPending = 'daring'
+            sim.log(`${self.name}: Betting the Flop — Daring Wager queued for next turn (defeat All or Nothing to prevent)`)
+          } else if (ability.id === 'dicer_goallin') {
+            rt.dicerPending = 'doomed'
+            sim.log(`${self.name}: Go All In — Doomed to Lose queued for next action (defeat All or Nothing to prevent)`)
+          }
+        },
+        onAllyDeath(sim: SimApi, self: Unit, dead: Unit) {
+          if (!/^"All or Nothing/.test(dead.name)) return
+          spawnAon(sim, self, 1)
+          sim.log(`${self.name}: Blind Bet — defeated ${dead.name}, summons replacement`)
+        },
+      }
+    })(),
   },
   // Decimator, Karma of Daythunder, Eye of Twilight (Boss, Lightning): Eye of Terror charges then
   // uses Unmaking Ashes: Godsfall (absent → authored AoE Lightning 300%); Extinguishment of the
@@ -4698,8 +5687,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'decimator_blacktide', name: 'Black Tide', targetRule: 'aoe', effects: [
         { op: 'debuff', chance: 1.0, buff: { id: 'rot', name: 'Rot', mods: [], turns: 2 } },
       ] },
+      { id: 'decimator_remnants', name: 'Remnants', targetRule: 'self', effects: [] },
+      { id: 'decimator_tides', name: 'Tides Below', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['decimator_ashes', 'decimator_extinguish', 'decimator_eye', 'decimator_godsfall', 'decimator_blacktide']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['decimator_ashes', 'decimator_extinguish', 'decimator_eye', 'decimator_godsfall', 'decimator_blacktide']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onAfterAttack(sim, self, _targets, ability) {
         if (ability?.id !== 'decimator_eye' && ability?.id !== 'decimator_godsfall') return
@@ -4713,8 +5711,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           }
           const spec = enemyAtLevel(name, self.base.level, 1)
           if (!spec) continue
-          const spawned = sim.mechanics.spawn({ ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-          sim.rt(spawned).ownerId = self.id
+          sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
         }
       },
     },
@@ -4732,8 +5729,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'doomsday_cataclysm', name: 'Cataclysm Precursor', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
       { id: 'doomsday_tear', name: 'Calamity Tear', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.35, elem: 'Imaginary' }] },
       { id: 'doomsday_toughcuts', name: 'Tough Cuts', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 0.2, turns: 1 }] },
+      { id: 'doomsday_leviathan', name: "Leviathan's Vestige Valor", targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['doomsday_boost', 'doomsday_cataclysm', 'doomsday_annihilation', 'doomsday_tear', 'doomsday_toughcuts']),
+    ai: sequenceAI(['doomsday_boost', 'doomsday_cataclysm', 'doomsday_annihilation', 'doomsday_tear', 'doomsday_toughcuts']),
     // "Leviathan's Vestige Valor": untargetable while its Antimatter Engine / Disaster's Right Hand /
     // Dawn's Left Hand bodies are on the field. If none are present the boss is targetable.
     passive: {
@@ -4786,63 +5784,297 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'advance', to: 'targets', pct: 1.0 },
       ] },
       { id: 'zandar_inference', name: 'Imaginary Geometric Inference Method', targetRule: 'random', effects: [{ op: 'bounce', mult: 0.48, hits: 10, elem: 'Quantum' }] },
+      { id: 'zandar_proof', name: 'SET Proof_Method=Black_Tide', targetRule: 'self', effects: [] },
       { id: 'zandar_del', name: 'DEL Invasion_Variable', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 2.0, elem: 'Quantum' }] },
+      { id: 'zandar_defrag', name: 'DEFRAG Life_Optimization', targetRule: 'self', effects: [] },
       { id: 'zandar_origination', name: 'Origination && Destruction', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Quantum' }, { op: 'advance', to: 'targets', pct: 1.0 }] },
       { id: 'zandar_format', name: 'FORMAT Malfunction_Zone', targetRule: 'random', effects: [{ op: 'bounce', mult: 0.60, hits: 10, elem: 'Quantum' }] },
       { id: 'zandar_query', name: "Query: Prime Mover's Outcome", targetRule: 'self', effects: [] },
+      { id: 'zandar_mythos', name: 'Mythos Axiom', targetRule: 'self', effects: [] },
+      { id: 'zandar_logos', name: 'Logos ALG', targetRule: 'self', effects: [] },
+      { id: 'zandar_corporeal', name: 'Corporeal Formula', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const force = r.zandarForce as string | undefined
+        if (force) { r.zandarForce = undefined; return behavior.abilities.find(a => a.id === force) }
+        const mode = (r.zandarMode as string | undefined) ?? 'evolution'
+        const seq = mode === 'disputation'
+          ? ['zandar_defrag', 'zandar_del', 'zandar_origination', 'zandar_format']
+          : ['zandar_celestial', 'zandar_realization', 'zandar_inference', 'zandar_antinomy']
         const idx = rt.patternIndex ?? 0
-        const bar = sim.mechanics.hpBar(actor)
-        const step = idx % 2
-        let id: string
-        if (bar === 1) {
-          const odd = Math.floor(idx / 2) % 2 === 0
-          id = odd
-            ? (step === 0 ? 'zandar_celestial' : 'zandar_realization')
-            : (step === 0 ? 'zandar_inference' : 'zandar_antinomy')
-        } else {
-          const t = Math.floor(idx / 2) % 3
-          if (t === 0) id = step === 0 ? 'zandar_realization' : 'zandar_format'
-          else if (t === 1) id = step === 0 ? 'zandar_celestial' : 'zandar_inference'
-          else id = step === 0 ? 'zandar_celestial' : 'zandar_realization'
-        }
         rt.patternIndex = idx + 1
-        return behavior.abilities.find(a => a.id === id)
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
       },
     },
     passive: {
-      onAfterAttack(sim, self, _targets, ability) {
-        if (ability?.id !== 'zandar_query') return
-        const targets = sim.allies('ally').filter(u => !u.dead && u.kind === 'char')
-        if (!targets.length) return
-        const per = 18.0 / targets.length
-        for (const t of targets) {
-          sim.hit(self, t, { type: 'skill', mult: per, elem: 'Quantum', label: "Query: Prime Mover's Outcome" })
-          if (!t.dead && sim.rng() < 0.5) {
-            sim.applyOrRefreshDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: 0, sourceUnit: self })
+      onSpawn(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.zandarMode = 'evolution'
+        rt.zandarActions = 0
+        rt.zandarDefragDone = false
+        rt.zandarEnhancements = 0
+        rt.zandarAntinomyEnergy = {}
+      },
+      onTurnStart(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const map = (rt.zandarAntinomyEnergy as Record<string, number> | undefined) ?? {}
+        for (const id of Object.keys(map)) {
+          const u = sim.units().find(x => x.id === id)
+          if (!u || u.dead || !u.buffs.some(b => b.id === 'antinomy')) {
+            if (u && !u.dead && u.maxEnergy > 0) {
+              u.energy = Math.min(u.maxEnergy, Math.max(u.energy, map[id] ?? u.energy))
+              sim.log(`${u.name}: Antinomy ended without Ultimate — Energy restored`)
+            }
+            delete map[id]
           }
+        }
+        rt.zandarAntinomyEnergy = map
+      },
+      onPlayerAbility(sim, _self, actor, kind) {
+        if (kind !== 'ult' || actor.side !== 'ally' || !actor.buffs.some(b => b.id === 'antinomy')) return
+        sim.removeBuff(actor, 'antinomy')
+        let loss = Math.min(Math.floor(actor.maxHp * 0.5), Math.max(0, actor.hp - 1))
+        for (const b of actor.buffs) {
+          if (loss <= 0) break
+          if ((b.shield ?? 0) > 0) {
+            const abs = Math.min(b.shield!, loss)
+            b.shield = b.shield! - abs
+            loss -= abs
+          }
+        }
+        if (loss > 0) sim.hpChange(actor, -loss, 'true')
+        sim.log(`${actor.name}: Antinomy — Ultimate consumes ${Math.floor(actor.maxHp * 0.5)} HP (non-fatal)`)
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        if (!ability) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (ability.id === 'zandar_antinomy') {
+          const map = (rt.zandarAntinomyEnergy as Record<string, number> | undefined) ?? {}
+          for (const t of targets) {
+            if (t.side !== 'ally' || t.dead || !t.buffs.some(b => b.id === 'antinomy')) continue
+            if (t.maxEnergy > 0 && map[t.id] === undefined) {
+              map[t.id] = t.energy
+              t.energy = t.maxEnergy
+            }
+          }
+          rt.zandarAntinomyEnergy = map
+        }
+        const switchMode = (to: 'evolution' | 'disputation'): void => {
+          if (rt.zandarMode === to) return
+          rt.zandarMode = to
+          rt.patternIndex = 0
+          rt.zandarActions = 0
+          rt.zandarDefragDone = false
+          sim.addBuff(self, { id: 'corporeal_formula', name: 'Corporeal Formula', mods: [{ stat: 'vulnAll', value: 0.50 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+          if (to === 'disputation') {
+            for (const u of sim.allies(self.side)) {
+              if (!u.dead && u.name.startsWith('Furiae Warrior')) sim.unregisterUnit(u.id)
+            }
+            const spawn = (name: string): void => {
+              const spec = enemyAtLevel(name, self.base.level, 1)
+              if (!spec) return
+              const u = sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+              u.hp = Math.max(1, Math.floor(u.maxHp * 0.60))
+            }
+            for (let i = 0; i < 3; i++) spawn('Tide-Eroded Blade')
+            spawn("Black Tide's Corroded Axe")
+            sim.log(`${self.name}: SET Proof_Method=Black_Tide — Disputation Mode`)
+          } else {
+            for (const u of sim.allies(self.side)) {
+              if (u.dead) continue
+              if (u.name.startsWith('Tide-Eroded Blade') || u.name.startsWith("Black Tide's Corroded Axe")) sim.unregisterUnit(u.id)
+            }
+            sim.log(`${self.name}: Query — returns to Evolution Mode`)
+          }
+        }
+        if (ability.id === 'zandar_proof') { switchMode('disputation'); return }
+        if (ability.id === 'zandar_defrag') {
+          if (rt.zandarMode === 'disputation' && rt.zandarDefragDone !== true) {
+            rt.zandarDefragDone = true
+            for (const a of sim.allies(self.side)) {
+              if (a.dead || a.id === self.id) continue
+              sim.addBuff(a, { id: 'stormride', name: 'Stormride', mods: [], turns: Infinity, sourceId: self.id })
+              sim.addBuff(a, { id: 'retribution_law', name: "Retribution of 'Law'", mods: [], turns: Infinity, sourceId: self.id })
+            }
+            sim.log(`${self.name}: DEFRAG Life_Optimization — allies gain Stormride and Retribution of Law`)
+          }
+          return
+        }
+        if (ability.id === 'zandar_query') {
+          const targets = sim.allies('ally').filter(u => !u.dead && u.kind === 'char')
+          if (targets.length) {
+            const per = 18.0 / targets.length
+            const entangleChance = Math.min(1, 0.5 + 0.1 * ((rt.zandarEnhancements as number) ?? 0))
+            for (const t of targets) {
+              sim.hit(self, t, { type: 'skill', mult: per, elem: 'Quantum', label: "Query: Prime Mover's Outcome" })
+              if (!t.dead && sim.rng() < entangleChance) {
+                sim.applyOrRefreshDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: 0, sourceUnit: self })
+              }
+            }
+          }
+          switchMode('evolution')
+          return
+        }
+        const actions = (((rt.zandarActions as number) ?? 0) + 1)
+        rt.zandarActions = actions
+        if (rt.zandarMode === 'evolution' && actions >= 4 && rt.zandarForce === undefined) {
+          rt.zandarForce = 'zandar_proof'
+          rt.zandarActions = 0
+        } else if (rt.zandarMode === 'disputation' && actions >= 4) {
+          rt.zandarForce = 'zandar_query'
+          rt.zandarActions = 0
         }
       },
     },
   },
-  // Flame Reaver of Doomsday Led Astray (Boss, Physical): Demise's Storm blast 300%/100%; Fading Fate
-  // AoE 200%; Dying Sobs charges then uses But Suffering is Essential (absent → authored AoE Physical
-  // 300%); Silent Sorrow charges then uses Cry Not (absent → authored AoE Physical 300%); Plummeting
-  // Strike single 300%. Deviation: the Long-Shattered Vessel summons + Mutual Sacrifice / absorb,
-  // Calamity Power, the Corrosion economy, Shackle Shatter, Heed My Chants and Share In My Ritual are
-  // not modelled.
+  // Flame Reaver of Doomsday Led Astray (Boss, Physical): Demise's Storm blast 300%/100%; Fading
+  // Fate 200% AoE + 60% reduced-HP Corrosion; Roads Mingled marks Long-Shattered Vessels for Mutual
+  // Sacrifice and queues Underworld's Grief (300% AoE, absorbs vessels: +5% heal and +1 Calamity
+  // Power each); Dying Sobs/Silent Sorrow charge (+6/+8 Calamity Power, summon vessels, 80% next
+  // action delay, every third vessel is a 30%-HP Complete Vessel), then But Suffering is Essential
+  // (200% + 2 instances of 20% per Calamity Power) or Cry Not For The Discarded (250% + 1 instance
+  // of 40% per stack), both clear stacks and delay 50%. Shackle Shatter enters on first Weakness
+  // Break: dispels CC, summons 4 Shackled vessels, immediate action; vessel deaths cost 0.3% Max HP
+  // + 75 Toughness (and in Shackle Shatter resummon + 32 Toughness); talents are named handles.
   'Flame Reaver of Doomsday Led Astray': {
     abilities: [
       { id: 'reaverA_storm', name: "Demise's Storm", targetRule: 'blast', effects: [{ op: 'blast', mult: 3.0, adjMult: 1.0, elem: 'Physical' }, { op: 'summon', names: ['Long-Shattered Vessel'], count: 2 }] },
-      { id: 'reaverA_fading', name: 'Fading Fate', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }, { op: 'summon', names: ['Long-Shattered Vessel'], count: 2 }] },
-      { id: 'reaverA_dying', name: 'Dying Sobs', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }, { op: 'summon', names: ['Long-Shattered Vessel'], count: 2 }] },
-      { id: 'reaverA_silent', name: 'Silent Sorrow', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }, { op: 'summon', names: ['Long-Shattered Vessel'], count: 2 }] },
+      { id: 'reaverA_fading', name: 'Fading Fate', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }, { op: 'corrosion', to: 'all', hpRatio: 0.6 }, { op: 'summon', names: ['Long-Shattered Vessel'], count: 2 }] },
+      { id: 'reaverA_roads', name: 'Roads Mingled', targetRule: 'self', effects: [] },
+      { id: 'reaverA_grief', name: "Underworld's Grief", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
+      { id: 'reaverA_dying', name: 'Dying Sobs', targetRule: 'self', effects: [] },
+      { id: 'reaverA_silent', name: 'Silent Sorrow', targetRule: 'self', effects: [] },
+      { id: 'reaverA_essential', name: 'But Suffering is Essential', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }] },
+      { id: 'reaverA_cry', name: 'Cry Not For The Discarded', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Physical' }] },
       { id: 'reaverA_plummet', name: 'Plummeting Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
-      { id: 'reaverA_shackle', name: 'Shackle Shatter', targetRule: 'self', effects: [{ op: 'summon', names: ['Long-Shattered Vessel'], count: 4 }] },
+      { id: 'reaverA_shackle', name: 'Shackle Shatter', targetRule: 'self', effects: [] },
+      { id: 'reaverA_pain', name: 'Pain of Parting', targetRule: 'self', effects: [] },
+      { id: 'reaverA_lost', name: 'Lost Sacrifice', targetRule: 'self', effects: [] },
+      { id: 'reaverA_resurrection', name: "Calamity's Resurrection", targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['reaverA_dying', 'reaverA_silent', 'reaverA_storm', 'reaverA_fading', 'reaverA_plummet', 'reaverA_shackle']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.reaverForce as string | undefined
+        if (forced) { r.reaverForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['reaverA_storm', 'reaverA_fading', 'reaverA_roads', 'reaverA_plummet', 'reaverA_shackle']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const vesselList = (sim: SimApi, self: Unit): Unit[] =>
+        sim.allies(self.side).filter(u => !u.dead && u.name.startsWith('Long-Shattered Vessel'))
+      const spawnVessel = (sim: SimApi, self: Unit, shackled = false): Unit | undefined => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const seq = Number(rt.reaverVesselSeq ?? 0) + 1
+        rt.reaverVesselSeq = seq
+        const spec = enemyAtLevel('Long-Shattered Vessel', self.base.level, 1)
+        if (!spec) return undefined
+        const complete = seq % 3 === 0
+        const hp = complete ? Math.max(1, Math.floor(spec.hp * 0.30)) : spec.hp
+        const u = sim.mechanics.spawnSummon(self, {
+          ...spec, name: `Long-Shattered Vessel${seq}`, hp,
+          weaknesses: spec.weaknesses?.length ? spec.weaknesses : [...self.weaknesses],
+          wave: (self as Unit & { wave?: number }).wave ?? 1,
+        })
+        if (complete) {
+          sim.addBuff(u, { id: 'complete_vessel', name: 'Complete Vessel', mods: [], turns: Infinity, sourceId: self.id })
+          const list = (rt.reaverCompleteIds as string[] | undefined) ?? []
+          list.push(u.id)
+          rt.reaverCompleteIds = list
+        }
+        if (shackled) sim.addBuff(u, { id: 'shackled', name: 'Shackled', mods: [], turns: Infinity, sourceId: self.id })
+        return u
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.reaverCalamity = 0
+          rt.reaverVesselSeq = 0
+          rt.reaverShackle = false
+          rt.reaverForce = undefined
+          rt.reaverCompleteIds = []
+          sim.log(`${self.name}: Pain of Parting / Lost Sacrifice / Calamity's Resurrection armed`)
+        },
+        onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const power = (): number => Number(rt.reaverCalamity ?? 0)
+          if (ability.id === 'reaverA_dying' || ability.id === 'reaverA_silent') {
+            const gain = ability.id === 'reaverA_dying' ? 6 : 8
+            rt.reaverCalamity = power() + gain
+            for (let i = 0; i < 2; i++) spawnVessel(sim, self)
+            sim.delay(self, 0.80)
+            rt.reaverForce = ability.id === 'reaverA_dying' ? 'reaverA_essential' : 'reaverA_cry'
+            sim.log(`${self.name}: ${ability.name} — Calamity Power ${rt.reaverCalamity}, 2 Long-Shattered Vessels, next action delayed 80%`)
+            return
+          }
+          if (ability.id === 'reaverA_shackle') {
+            for (let i = 0; i < 4; i++) spawnVessel(sim, self, true)
+            sim.addBuff(self, { id: 'shackle_shatter_state', name: 'Shackle Shatter', mods: [], turns: Infinity, sourceId: self.id })
+            sim.log(`${self.name}: Shackle Shatter — summons 4 Shackled Long-Shattered Vessels`)
+            return
+          }
+          if (ability.id === 'reaverA_roads') {
+            for (const v of vesselList(sim, self)) sim.addBuff(v, { id: 'mutual_sacrifice', name: 'Mutual Sacrifice', mods: [], turns: Infinity, sourceId: self.id })
+            for (let i = 0; i < 2; i++) spawnVessel(sim, self)
+            rt.reaverForce = 'reaverA_grief'
+            sim.log(`${self.name}: Roads Mingled — vessels enter Mutual Sacrifice; Underworld's Grief next`)
+            return
+          }
+          if (ability.id === 'reaverA_grief') {
+            const vs = vesselList(sim, self)
+            for (const v of vs) {
+              sim.unregisterUnit(v.id, { absorbed: true })
+              sim.heal(self, Math.max(1, Math.floor(self.maxHp * 0.05)), self)
+            }
+            rt.reaverCalamity = power() + vs.length
+            sim.log(`${self.name}: Underworld's Grief — absorbs ${vs.length} vessel(s), +${vs.length} Calamity Power`)
+            return
+          }
+          if (ability.id === 'reaverA_essential' || ability.id === 'reaverA_cry') {
+            const stacks = power()
+            const essential = ability.id === 'reaverA_essential'
+            const hits = essential ? stacks * 2 : stacks
+            for (let i = 0; i < hits; i++) {
+              sim.hitAoe(self, { type: 'skill', mult: essential ? 0.20 : 0.40, elem: 'Physical', canCrit: false, toughDmg: 0, label: ability.name })
+            }
+            rt.reaverCalamity = 0
+            sim.delay(self, 0.50)
+            sim.log(`${self.name}: ${ability.name} consumes ${stacks} Calamity Power; ${hits} extra hits, next action delayed 50%`)
+          }
+        },
+        onAllyDeath(sim: SimApi, self: Unit, dead: Unit) {
+          if (!dead.name.startsWith('Long-Shattered Vessel')) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const complete = ((rt.reaverCompleteIds as string[] | undefined) ?? []).includes(dead.id)
+          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.003)), 'true')
+          sim.applyFixedToughness(dead, self, 'Physical', 75)
+          if (rt.reaverShackle === true && !complete) {
+            spawnVessel(sim, self, true)
+            sim.applyFixedToughness(dead, self, 'Physical', 32)
+            sim.log(`${self.name}: Lost Sacrifice — vessel resummoned, -32 Toughness`)
+          }
+          sim.log(`${self.name}: Pain of Parting — vessel defeated, 0.3% Max HP and -75 Toughness`)
+        },
+        onBreak(sim: SimApi, self: Unit, elem: Elem) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (rt.reaverShackle === true) return
+          rt.reaverShackle = true
+          while (sim.dispel(self)) { /* dispel all control debuffs */ }
+          sim.removeBuff(self, 'reaverA_control')
+          if (!sim.hasBuff(self, 'shackle_shatter_state')) sim.addBuff(self, { id: 'shackle_shatter_state', name: 'Shackle Shatter', mods: [], turns: Infinity, sourceId: self.id })
+          for (let i = 0; i < 4; i++) spawnVessel(sim, self, true)
+          sim.queueEnemyExtra(self)
+          sim.log(`${self.name}: Calamity's Resurrection — dispelled CC, Shackle Shatter, 4 Shackled vessels, immediate action`)
+          void elem
+        },
+      }
+    })(),
   },
   // Flame Reaver of the Deepest Dark (data/md): Demise's Storm blast 400%/200%; Fading Fate AoE
   // 300% (+Corrosion); Roads Mingled -> Underworld's Grief (absorbs Long-Shattered Vessel to heal
@@ -4859,8 +6091,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'reaverB_silent', name: 'Silent Sorrow', targetRule: 'self', cast: 1, effects: [] },
       { id: 'reaverB_cry', name: 'Cry Not For The Discarded', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
       { id: 'reaverB_essential', name: 'But Suffering is Essential', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.0, elem: 'Physical' }] },
+      { id: 'reaverB_pain', name: 'Pain of Parting', targetRule: 'self', effects: [] },
+      { id: 'reaverB_lost', name: 'Lost Sacrifice', targetRule: 'self', effects: [] },
+      { id: 'reaverB_farewell', name: 'Resolute Farewell', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['reaverB_roads', 'reaverB_storm', 'reaverB_grief', 'reaverB_fading', 'reaverB_silent', 'reaverB_cry', 'reaverB_essential']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['reaverB_roads', 'reaverB_storm', 'reaverB_grief', 'reaverB_fading', 'reaverB_silent', 'reaverB_cry', 'reaverB_essential']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'resolute_farewell', name: 'Resolute Farewell', mods: [{ stat: 'mitigation', value: 0.05 }], turns: Infinity, stacks: 8, maxStacks: 8, sourceId: self.id })
@@ -4887,8 +6129,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
               const spec = enemyAtLevel('Long-Shattered Vessel', self.base.level, 1)
               if (!spec) continue
               const nm = `Long-Shattered Vessel${i + 1}`
-              const sp = sim.mechanics.spawn({ ...spec, name: nm, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-              sim.rt(sp).ownerId = self.id
+              sim.mechanics.spawnSummon(self, { ...spec, name: nm, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
             }
           }
         }
@@ -4912,8 +6153,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
               if (!spec) continue
               const nm = `Long-Shattered Vessel${((rt.reaverVesselSeq as number) ?? 0) + 1}`
               rt.reaverVesselSeq = ((rt.reaverVesselSeq as number) ?? 0) + 1
-              const sp = sim.mechanics.spawn({ ...spec, name: nm, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-              sim.rt(sp).ownerId = self.id
+              sim.mechanics.spawnSummon(self, { ...spec, name: nm, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
             }
           }
           sim.log(`${self.name}: Silent Sorrow — Calamity Power ${rt.calamityPower}, Lost Sacrifice summons ${count}`)
@@ -4935,21 +6175,140 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // Fulminating Wolflord (Boss, Lightning): Broken Blades as Fang single 320%; Severed Iron as Claws
-  // blast 240%/160%; Decimation of Roaring Storms AoE 260%; Going Solo single Lightning (300% DMG-up
-  // stance). Sanguine Hunger Howls (Bloodlust → Moon Rage) is modelled with the shared `moonRage`
-  // passive. Deviation: the Lunar Devourer state + Going Solo arena mechanic, Surrounded by Lupine
-  // Shrieks, Pack's Edict Followed by Lightning and the Toughness-lock before Lunar Devourer are not
-  // modelled.
+  // Fulminating Wolflord (Boss, Lightning): Broken Blades as Fang 320%; Severed Iron as Claws
+  // 240%/160%; Barrenness of Earth Gouged 220% to characters / 3000% to other enemies;
+  // Decimation of Roaring Storms 260%; Lupine Chase Calls Bloody Gleam 600%; Going Solo 300% +
+  // +300% DMG, +2 SP to targets, Blood Surge stacks. Sanguine Hunger Howls builds Bloodlust per
+  // capable ally action (threshold 5) but Toughness is locked until Lunar Devourer; entering
+  // Lunar Devourer (Surrounded by Lupine Shrieks) removes the lock, grants -60% DMG taken and
+  // Irate 4 decreasing each of the boss's turns, exits at 0 and forces Lupine Chase. Pack's Edict
+  // reacts to friendly deaths: 3% Max HP damage to characters, -30 Toughness, Blood Surge stack,
+  // Bloodlust +1 and a Wolftrooper summon (max 2). Author deviation: Irate is decremented on the
+  // boss's own turn-end rather than every target's turn-end.
   'Fulminating Wolflord': {
     abilities: [
       { id: 'wolflord_fang', name: 'Broken Blades as Fang', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Lightning' }] },
       { id: 'wolflord_claws', name: 'Severed Iron as Claws', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.4, adjMult: 1.6, elem: 'Lightning' }] },
+      { id: 'wolflord_barrenness', name: 'Barrenness of Earth Gouged', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.2, elem: 'Lightning' }] },
       { id: 'wolflord_decimation', name: 'Decimation of Roaring Storms', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.6, elem: 'Lightning' }] },
       { id: 'wolflord_going_solo', name: 'Going Solo', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Lightning' }] },
+      { id: 'wolflord_chase', name: 'Lupine Chase Calls Bloody Gleam', targetRule: 'single', effects: [{ op: 'attack', mult: 6.0, elem: 'Lightning' }] },
+      { id: 'wolflord_hunger', name: 'Sanguine Hunger Howls', targetRule: 'self', effects: [] },
+      { id: 'wolflord_shrieks', name: 'Surrounded by Lupine Shrieks', targetRule: 'self', effects: [] },
+      { id: 'wolflord_edict', name: "Pack's Edict, Followed by Lightning", targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['wolflord_decimation', 'wolflord_claws', 'wolflord_fang', 'wolflord_going_solo']),
-    passive: moonRage(),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.wolflordForce as string | undefined
+        if (forced) { r.wolflordForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['wolflord_decimation', 'wolflord_claws', 'wolflord_fang', 'wolflord_barrenness']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const mr = moonRage({ threshold: 5 })
+      const lock = (sim: SimApi, self: Unit): void => {
+        if (!sim.hasBuff(self, 'wolflord_toughness_lock')) {
+          sim.addBuff(self, { id: 'wolflord_toughness_lock', name: 'Toughness Lock', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+        }
+      }
+      const lunar = (sim: SimApi, self: Unit): boolean => sim.hasBuff(self, 'wolflord_lunar')
+      const enterLunar = (sim: SimApi, self: Unit): void => {
+        if (lunar(sim, self)) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        sim.removeBuff(self, 'wolflord_toughness_lock')
+        sim.addBuff(self, { id: 'wolflord_lunar', name: 'Lunar Devourer', mods: [], turns: Infinity, sourceId: self.id })
+        sim.addBuff(self, { id: 'wolflord_lunar_mit', name: 'Lunar Devourer (DMG taken -60%)', mods: [{ stat: 'mitigation', value: 0.60 }], turns: Infinity, sourceId: self.id })
+        rt.wolflordIrate = 4
+        rt.wolflordForce = 'wolflord_going_solo'
+        sim.queueEnemyExtra(self)
+        sim.log(`${self.name}: enters Lunar Devourer — Toughness unlock, -60% DMG taken, Irate 4; Going Solo`)
+      }
+      const exitLunar = (sim: SimApi, self: Unit): void => {
+        if (!lunar(sim, self)) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        sim.removeBuff(self, 'wolflord_lunar')
+        sim.removeBuff(self, 'wolflord_lunar_mit')
+        lock(sim, self)
+        for (const t of sim.allies('ally')) if (t.kind === 'char') sim.removeBuff(t, 'wolflord_blood_surge')
+        rt.wolflordForce = 'wolflord_chase'
+        sim.log(`${self.name}: Lunar Devourer ends — Irate 0, Lupine Chase Calls Bloody Gleam`)
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          mr.onSpawn?.(sim, self)
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.wolflordForce = undefined
+          rt.wolflordIrate = 0
+          lock(sim, self)
+          sim.log(`${self.name}: Sanguine Hunger Howls — Toughness locked until Lunar Devourer`)
+        },
+        onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (ability.id === 'wolflord_barrenness') {
+            for (const a of sim.allies(self.side)) {
+              if (a.dead || a.id === self.id) continue
+              sim.hit(self, a, { type: 'skill', mult: 30.0, elem: 'Lightning', canCrit: false, toughDmg: 0, label: 'Barrenness of Earth Gouged' })
+            }
+          }
+          if (ability.id === 'wolflord_going_solo') {
+            const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+            const totalAtk = chars.reduce((s, u) => s + sim.effAtk(u), 0)
+            const totalHp = chars.reduce((s, u) => s + u.maxHp, 0)
+            const atkBase = Math.max(1, sim.effAtk(self))
+            sim.addBuff(self, { id: 'wolflord_going_solo_buff', name: 'Going Solo', mods: [{ stat: 'dmgAll', value: 3.0 }, { stat: 'atkPct', value: totalAtk / atkBase }, { stat: 'hpPct', value: totalHp / Math.max(1, self.maxHp) }], turns: Infinity, sourceId: self.id })
+            sim.gainSp(2)
+            for (const t of chars) sim.addBuff(t, { id: 'wolflord_blood_surge', name: 'Blood Surge', mods: [], turns: Infinity, stacks: 1, maxStacks: 5, sourceId: self.id, debuff: true })
+            sim.log(`${self.name}: Going Solo — +300% DMG, stats from targets, targets +2 SP, Blood Surge applied`)
+            void rt
+          }
+        },
+        onTurnEnd(sim: SimApi, self: Unit) {
+          mr.onTurnEnd?.(sim, self)
+          if (lunar(sim, self)) {
+            const rt = sim.rt(self) as Record<string, unknown>
+            const n = Math.max(0, Number(rt.wolflordIrate ?? 4) - 1)
+            rt.wolflordIrate = n
+            if (n <= 0) exitLunar(sim, self)
+            else sim.log(`${self.name}: Irate ${n}`)
+          } else if (sim.hasBuff(self, 'moonRage')) {
+            enterLunar(sim, self)
+          }
+        },
+        onBreak(sim: SimApi, self: Unit, elem: Elem) {
+          mr.onBreak?.(sim, self, elem)
+          if (lunar(sim, self)) {
+            sim.removeBuff(self, 'wolflord_lunar')
+            sim.removeBuff(self, 'wolflord_lunar_mit')
+            for (const t of sim.allies('ally')) if (t.kind === 'char') sim.removeBuff(t, 'wolflord_blood_surge')
+            lock(sim, self)
+            sim.log(`${self.name}: Weakness Break ends Lunar Devourer`)
+          }
+        },
+        onAllyDeath(sim: SimApi, self: Unit, dead: Unit) {
+          if (dead.id === self.id) return
+          for (const t of sim.allies('ally')) {
+            if (t.dead || t.kind !== 'char') continue
+            sim.hpChange(t, -Math.max(1, Math.floor(t.maxHp * 0.03)), 'true')
+            sim.addBuff(t, { id: 'wolflord_blood_surge', name: 'Blood Surge', mods: [], turns: Infinity, stacks: 1, maxStacks: 5, sourceId: self.id, debuff: true })
+          }
+          sim.applyFixedToughness(dead, self, 'Lightning', 30)
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.bloodlust = Math.min(5, Number(rt.bloodlust ?? 0) + 1)
+          const troops = sim.allies(self.side).filter(u => !u.dead && /^(?:Sableclaw|Eclipse) Wolftrooper/.test(u.name)).length
+          if (troops < 2) {
+            const name = sim.rng() < 0.5 ? 'Sableclaw Wolftrooper' : 'Eclipse Wolftrooper'
+            const spec = enemyAtLevel(name, self.base.level, 1)
+            if (spec) sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          }
+          sim.log(`${self.name}: Pack's Edict — friendly death deals 3% Max HP DMG, -30 Toughness, Blood Surge, Bloodlust +1, summons Wolftrooper`)
+        },
+      }
+    })(),
   },
 
   // ── Batch 27 — bosses, part 3 ────────────────────────────────────────────────────────────────
@@ -4963,7 +6322,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'gepard_fist', name: 'Fist of Conviction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
       { id: 'gepard_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 4.5, elem: 'Ice' }] },
       { id: 'gepard_siege', name: 'Siege Support', targetRule: 'self', effects: [
-        { op: 'summon', names: ['Silvermane Sniper'], count: 2 },
+        { op: 'summon', names: ['Silvermane Gunner', 'Silvermane Cannoneer'], count: 2 },
         { op: 'lockon' },
       ] },
       { id: 'gepard_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [{ op: 'barrier', to: 'alliesOther' }] },
@@ -4999,8 +6358,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       onBattleStart(sim, self) {
         const spec = enemyAtLevel(sim.rng() < 0.5 ? 'Silvermane Soldier' : 'Silvermane Cannoneer', self.base.level, 1)
         if (!spec) return
-        const spawned = sim.mechanics.spawn({ ...spec, name: spec.name, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-        sim.rt(spawned).ownerId = self.id
+        const spawned = sim.mechanics.spawnSummon(self, { ...spec, name: spec.name, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
         sim.log(`${self.name}: Support summons ${spawned.name}`)
       },
       onAfterAttack(sim, self, _targets, ability) {
@@ -5031,18 +6389,161 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'guide_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Quantum' }, { op: 'atrophy', fromMaxHp: 0.15, to: 'targets', elem: 'Quantum', ifBuff: 'fragrance_of_death' }] },
       { id: 'guide_bury', name: 'To Bury the Slumbered', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.0, elem: 'Quantum' }, { op: 'atrophy', fromMaxHp: 0.15, to: 'all', elem: 'Quantum', ifBuff: 'fragrance_of_death' }] },
       { id: 'guide_mourn', name: 'To Mourn the Departing', targetRule: 'random', effects: [{ op: 'atrophy', fromMaxHp: 0.30, hits: 3, to: 'random', elem: 'Quantum' }] },
-      { id: 'guide_bitterness', name: 'Bitterness Delivers Belated Evil News', targetRule: 'self', effects: [{ op: 'advance', pct: 0.50, to: 'allies' }] },
+      { id: 'guide_bitterness', name: 'Bitterness Delivers Belated Evil News', targetRule: 'self', effects: [] },
+      { id: 'guide_aromatic', name: 'To Die in Aromatic Pain', targetRule: 'aoe', effects: [{ op: 'atrophy', fromMaxHp: 1.20, to: 'all', elem: 'Quantum', label: 'To Die in Aromatic Pain' }] },
+      { id: 'guide_deathwishes', name: 'Death Wishes For More Death', targetRule: 'aoe', effects: [{ op: 'atrophy', fromMaxHp: 0.80, to: 'all', elem: 'Quantum', label: 'Death Wishes For More Death' }] },
+      { id: 'guide_inky', name: 'Inky Fog of a Near-Death Dream', targetRule: 'self', effects: [] },
+      { id: 'guide_because', name: 'Because I Could Not Stop For Death', targetRule: 'self', effects: [] },
+      { id: 'guide_struggle', name: 'Dying Struggle', targetRule: 'self', effects: [] },
+      { id: 'guide_retaliation', name: 'Flesh-Corroding Retaliation', targetRule: 'self', effects: [] },
+      { id: 'guide_abyss', name: 'Brilliance-Devouring Abyss', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['guide_bury', 'guide_stay', 'guide_mourn', 'guide_bitterness']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        if (r.guideNextFragrance === true) { r.guideNextFragrance = false; return behavior.abilities.find(a => a.id === 'guide_aromatic') }
+        if (sim.hasBuff(actor, 'fragrance_of_death')) return behavior.abilities.find(a => a.id === 'guide_deathwishes')
+        const seq = ['guide_bury', 'guide_stay', 'guide_mourn', 'guide_bitterness']
+        const id = seq[(rt.patternIndex ?? 0) % seq.length]!
+        rt.patternIndex = (rt.patternIndex ?? 0) + 1
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
     passive: {
       onSpawn(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.guideBubble = 0
+        rt.guideAllyHp = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead).reduce((a, u) => a + u.hp, 0)
+        rt.guideNextFragrance = false
+        rt.guideFragranceActive = false
+        rt.guideFragranceTurns = 0
+        rt.guideDeathTurns = {}
+        self.weaknesses = []
         sim.addBuff(self, { id: 'inky_fog', name: 'Inky Fog of a Near-Death Dream', mods: [{ stat: 'mitigation', value: 0.90 }], turns: Infinity, sourceId: self.id })
+        sim.addBuff(self, { id: 'guide_toughness_guard', name: 'Toughness Protection', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
         for (const u of sim.units()) {
           if (u.dead || u.kind === 'timer') continue
           u.overload = u.overload ?? 0
           sim.addBuff(u, { id: 'overloadable', name: 'Overloadable', mods: [], turns: Infinity, sourceId: self.id })
         }
+        const armSpec = enemyAtLevel('The Long Arms of Sorrow', self.base.level, 1)
+        if (armSpec) {
+          const arm = sim.mechanics.spawnSummon(self, { ...armSpec, name: 'The Long Arms of Sorrow', wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          rt.guidePartnerId = arm.id
+          sim.delay(arm, 0.30)
+          arm.overload = arm.overload ?? 0
+          sim.addBuff(arm, { id: 'overloadable', name: 'Overloadable', mods: [], turns: Infinity, sourceId: self.id })
+        }
         sim.log(`${self.name}: Dying Struggle — every unit becomes Overloadable`)
+      },
+      onTurnStart(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.guideFragranceActive === true && !sim.hasBuff(self, 'fragrance_of_death')) {
+          rt.guideFragranceActive = false
+          rt.guideFragranceTurns = 0
+          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.15)), 'true')
+          if (!self.dead && !self.broken) sim.scriptedBreak(self, 'Quantum')
+          sim.log(`${self.name}: Fragrance of Death dispelled — 15% Max HP DMG and Weakness Break`)
+        }
+        if (sim.hasBuff(self, 'fragrance_of_death')) {
+          rt.guideFragranceTurns = Number(rt.guideFragranceTurns ?? 0) + 1
+          const pid = rt.guidePartnerId as string | undefined
+          const arm = pid ? sim.allies('enemy').find(u => u.id === pid && !u.dead) : undefined
+          if (arm && Number(rt.guideFragranceTurns) >= 2) {
+            sim.addBuff(arm, { id: 'fragrance_pollux_spd', name: 'Fragrance of Death SPD', mods: [{ stat: 'spdPct', value: 0.05 }], turns: Infinity, stacks: 1, maxStacks: 20, sourceId: self.id })
+          }
+        }
+        const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+        // Dying Struggle Death Rattle: Overloadable characters at 1 HP enter a fatal countdown
+        // (authored 3 turns; raw says "a certain number of turns"); reduced DMG dealt and WBE.
+        const deathTurns = (rt.guideDeathTurns as Record<string, number> | undefined) ?? {}
+        for (const t of chars) {
+          if (sim.hasBuff(t, 'death_rattle')) {
+            const left = Math.max(0, (deathTurns[t.id] ?? 3) - 1)
+            deathTurns[t.id] = left
+            if (left <= 0) {
+              sim.removeBuff(t, 'death_rattle')
+              sim.hpChange(t, -t.hp, 'true')
+              if (t.hp <= 0) sim.kill(self, t)
+              sim.log(`${self.name}: Death Rattle expires — ${t.name} receives fatal damage`)
+            }
+          } else if (t.hp <= 1) {
+            deathTurns[t.id] = 3
+            sim.addBuff(t, {
+              id: 'death_rattle', name: 'Death Rattle',
+              mods: [{ stat: 'dmgAll', value: -0.50 }, { stat: 'wbe', value: -0.50 }],
+              turns: 99, unremovable: true, debuff: true, sourceId: self.id,
+            } as never)
+            sim.log(`${t.name}: Death Rattle — DMG dealt and Weakness Break Efficiency greatly reduced; fatal in 3 turns`)
+          }
+        }
+        rt.guideDeathTurns = deathTurns
+        const cur = chars.reduce((s, u) => s + u.hp, 0)
+        const prev = (rt.guideAllyHp as number) ?? cur
+        const maxTotal = chars.reduce((s, u) => s + u.maxHp, 0) || 1
+        if (prev > cur) {
+          let charge = ((rt.guideBubble as number) ?? 0) + ((prev - cur) / maxTotal) * 100 * 0.2
+          if (charge >= 100 && !sim.hasBuff(self, 'fragrance_of_death')) {
+            charge = 0
+            rt.guideNextFragrance = true
+            sim.log(`${self.name}: Desperate Bubble full — enters Fragrance of Death next turn`)
+          }
+          rt.guideBubble = charge
+        }
+        rt.guideAllyHp = cur
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        if (!ability) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        const applyHastened = (t: Unit) => {
+          if (t.dead || t.side !== 'ally' || t.kind !== 'char') return
+          sim.applyOrRefreshDot(t, { kind: 'HastenedDeath', elem: 'Quantum', turns: 999, baseDmg: 0, sourceUnit: self })
+        }
+        if (ability.id === 'guide_aromatic') {
+          rt.guideNextFragrance = false
+          rt.guideFragranceActive = true
+          sim.removeBuff(self, 'inky_fog')
+          sim.removeBuff(self, 'guide_toughness_guard')
+          sim.addBuff(self, { id: 'fragrance_of_death', name: 'Fragrance of Death', mods: [], turns: 3, sourceId: self.id })
+          const pid = rt.guidePartnerId as string | undefined
+          const arm = pid ? sim.allies('enemy').find(u => u.id === pid) : undefined
+          if (arm && !arm.dead) sim.addBuff(arm, { id: 'corrosive_retaliation', name: 'Corrosive Retaliation', mods: [], turns: 3, sourceId: self.id })
+          for (const t of sim.allies('ally')) if (t.kind === 'char') applyHastened(t)
+          return
+        }
+        if (ability.id === 'guide_deathwishes') {
+          for (const t of sim.allies('ally')) {
+            if (t.kind !== 'char' || t.dead) continue
+            if (sim.hasBuff(t, 'death_rattle')) {
+              sim.removeBuff(t, 'death_rattle')
+              sim.hpChange(t, -t.hp, 'true')
+              if (t.hp <= 0) sim.kill(self, t)
+              continue
+            }
+            applyHastened(t)
+          }
+          return
+        }
+        if (ability.id === 'guide_bitterness') {
+          for (const a of sim.allies(self.side)) {
+            if (a.dead || !a.name.startsWith('The Long Arms of Sorrow') || !a.broken) continue
+            sim.restoreToughness(a)
+            sim.queueEnemyExtra(a)
+            sim.log(`${self.name}: Bitterness — ${a.name} recovers from Weakness Break and acts immediately`)
+          }
+          return
+        }
+        if (ability.id === 'guide_stay' || ability.id === 'guide_bury' || ability.id === 'guide_mourn') {
+          for (const t of targets) applyHastened(t)
+        }
+      },
+      onAllyBreak(_sim, _self, ally) {
+        if (!ally.name.startsWith('The Long Arms of Sorrow')) return
+        for (const u of _sim.allies('enemy')) {
+          if (u.id === ally.id || u.dead) continue
+          for (const el of ally.weaknesses) if (!u.weaknesses.includes(el)) u.weaknesses.push(el)
+        }
+        _sim.log(`${_self.name}: Brilliance-Devouring Abyss — ${ally.name}'s Weaknesses spread to all enemies`)
       },
     },
   },
@@ -5072,8 +6573,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'swarm_primal', name: 'Primal Hunger', targetRule: 'self', effects: [
         { op: 'buff', to: 'alliesOther', onlyName: 'Juvenile Sting', buff: { id: 'primal_hunger', name: 'Primal Hunger', mods: [{ stat: 'spdFlat', value: 20 }], turns: 2 } },
       ] },
+      { id: 'swarm_whirl', name: 'Whirling Carapace', targetRule: 'self', effects: [] },
+      { id: 'swarm_symbiosis', name: 'Symbiosis, Swarm, Gnaw', targetRule: 'self', effects: [] },
+      { id: 'swarm_blight', name: 'Universal Blight, Howl of the Life Eater', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['swarm_rend', 'swarm_encroach', 'swarm_tide', 'swarm_appendages', 'swarm_elytra', 'swarm_primal']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['swarm_rend', 'swarm_encroach', 'swarm_tide', 'swarm_appendages', 'swarm_elytra', 'swarm_primal']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onHitTaken(sim, self, _attacker, _ability) {
         // Whirling Carapace: 15% of HP lost is converted to Corrosion (stored on the boss runtime).
@@ -5114,8 +6625,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'shadow_binds', name: "Heaven's Binds", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'shadow_binds', name: "Heaven's Binds", mods: [{ stat: 'spdPct', value: 0.30 }], turns: 1 } }] },
       { id: 'shadow_wreathed', name: 'Wreathed in Storm', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Wind' }] },
       { id: 'shadow_malediction', name: 'Soul-Shattering Malediction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }, { op: 'debuff', chance: 1.0, buff: { id: 'malediction', name: 'Malediction', mods: [], turns: 2 } }] },
+      { id: 'shadow_sweep', name: 'Sweep the Heavens, Swallow the Earth', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Wind' }] },
+      { id: 'shadow_union', name: 'Union of Minds', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['shadow_wreathed', 'shadow_irontalon', 'shadow_swordfang', 'shadow_malediction', 'shadow_binds']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['shadow_wreathed', 'shadow_sweep', 'shadow_irontalon', 'shadow_swordfang', 'shadow_malediction', 'shadow_binds']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
   },
   // Ichor Memosprite: Judge of Oblivion (Boss, Imaginary): Hemotort Teethgrind single 450%; Hemotort
   // Glower Locks On + +50% SPD + extra action; Hemotort Saw single 600%; Hemotort Clamps AoE 400%;
@@ -5144,8 +6664,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'judge_culprit', name: 'Name the Culprit', targetRule: 'self', cast: 1, effects: [] },
       { id: 'judge_decapitation', name: 'Hemotort Decapitation', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.5, elem: 'Imaginary' }] },
+      { id: 'judge_expedite', name: 'Expedite Verdict', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['judge_execution', 'judge_glower', 'judge_saw', 'judge_teethgrind', 'judge_clamps', 'judge_culprit', 'judge_decapitation']),
+    ai: sequenceAI(['judge_execution', 'judge_glower', 'judge_saw', 'judge_teethgrind', 'judge_clamps', 'judge_culprit', 'judge_decapitation']),
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'expedite_verdict', name: 'Expedite Verdict', mods: [{ stat: 'mitigation', value: 0.50 }], turns: Infinity, sourceId: self.id })
@@ -5196,8 +6717,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Irontomb, Anti-Nous, Funeral of Gnosis': {
     abilities: [
       { id: 'irontomb_strike', name: 'Funeral of Gnosis', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
+      { id: 'irontomb_erudition', name: 'The Fall of Erudition', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['irontomb_strike']),
+    ai: sequenceAI(['irontomb_strike']),
   },
   // Live Stream Assistant (Boss, Quantum): Net Battle! single 250%; Bring the Beat In! AoE 350%. The
   // boss body has only these two authored attacks in the dataset.
@@ -5208,54 +6730,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['live_beat', 'live_net']),
   },
-  // Lord of Saṃvartasthāyi, Asat Pramad (Boss, Imaginary): Existential Farce AoE; Mocked Gaze
-  // single; Meme Setup charges then strikes (Meme'd); Nihility's Joy / Triple Contempt AoE; Board-
-  // Clearing Ball Game AoE + Strong Reverberation mark. The dataset gives no coefficients → authored
-  // values. Deviation: the Three-Faced Incarnation (three faces sharing HP, Formation/Existence
-  // untargetable), the Take the Stage / The Game Is On Action-Order actors, Comediologist summons,
-  // the Meme'd / Prana-Siphon marks, Strong Reverberation and the dice Gambit of Converging Fates
-  // are not modelled.
-  'Lord of Saṃvartasthāyi, Asat Pramad': {
-    abilities: [
-      { id: 'asat_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'asat_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
-      { id: 'asat_meme', name: 'Meme Setup', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'memed', name: "Meme'd", mods: [], turns: 3 } }] },
-      { id: 'asat_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'asat_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
-      { id: 'asat_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }, { op: 'debuff', chance: 0.6, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
-      { id: 'asat_warmup', name: 'Warm-Up Act', targetRule: 'self', effects: [{ op: 'summon', names: ['Comediologist'], count: 1 }] },
-    ],
-    ai: new PatternAI(['asat_warmup', 'asat_meme', 'asat_ballgame', 'asat_triple', 'asat_farce', 'asat_gaze', 'asat_nihility']),
-  },
-  // Lord of Saṃvartasthāyi, Asat Pramad: "Decay" (Boss, Imaginary): the Decay face — Existential
-  // Farce / Mocked Gaze / Meme Setup / Nihility's Joy / Triple Contempt / Board-Clearing Ball Game.
-  // Dataset gives no coefficients → authored values. Same face-machine deviation as the base Lord.
-  'Lord of Saṃvartasthāyi, Asat Pramad: "Decay"': {
-    abilities: [
-      { id: 'decay_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'decay_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
-      { id: 'decay_meme', name: 'Meme Setup', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'memed', name: "Meme'd", mods: [], turns: 3 } }] },
-      { id: 'decay_ballgame', name: 'Board-Clearing Ball Game', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }, { op: 'debuff', chance: 0.6, buff: { id: 'strong_reverberation', name: 'Strong Reverberation', mods: [], turns: 2 } }] },
-      { id: 'decay_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'decay_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
-      { id: 'decay_warmup', name: 'Warm-Up Act', targetRule: 'self', effects: [{ op: 'summon', names: ['Comediologist'], count: 1 }] },
-    ],
-    ai: new PatternAI(['decay_warmup', 'decay_meme', 'decay_ballgame', 'decay_triple', 'decay_farce', 'decay_gaze', 'decay_nihility']),
-  },
-  // Lord of Saṃvartasthāyi, Asat Pramad: "Existence" (Boss, Imaginary): the Existence face —
-  // Existential Farce / Mocked Gaze / Meme Setup / Nihility's Joy / Triple Contempt. Dataset gives no
-  // coefficients → authored values. Same face-machine deviation as the base Lord.
-  'Lord of Saṃvartasthāyi, Asat Pramad: "Existence"': {
-    abilities: [
-      { id: 'exist_farce', name: 'Existential Farce', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'exist_gaze', name: 'Mocked Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },
-      { id: 'exist_meme', name: 'Meme Setup', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'debuff', chance: 1.0, buff: { id: 'memed', name: "Meme'd", mods: [], turns: 3 } }] },
-      { id: 'exist_nihility', name: "Nihility's Joy", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
-      { id: 'exist_triple', name: 'Triple Contempt', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Imaginary' }] },
-      { id: 'exist_warmup', name: 'Warm-Up Act', targetRule: 'self', effects: [{ op: 'summon', names: ['Comediologist'], count: 1 }] },
-    ],
-    ai: new PatternAI(['exist_warmup', 'exist_meme', 'exist_triple', 'exist_farce', 'exist_gaze', 'exist_nihility']),
-  },
+  // Lord of Saṃvartasthāyi, Asat Pramad faces (Boss, Imaginary): Existential Farce 250%; Mocked
+  // Gaze 350%; Meme Setup distributes 4 Meme'd stacks and forces Meme Carnival (560% per stack);
+  // Gambit of Converging Fates rolls target/friendly effects; May This Journey / Let Elation Hang
+  // 560% Quantum; Nihility's Joy 250%; Triple Contempt 350%; Board-Clearing Ball Game 300% +
+  // random Strong Reverberation; Warm-Up Act / Three-Faced Incarnation / Jokes From Hell / Three
+  // Faces as One; The Game Is On (80 SPD) dispels CC/Break and casts May This Journey; Take the
+  // Stage (100 SPD, max 2) summons Comediologist.
+  'Lord of Saṃvartasthāyi, Asat Pramad': asatPramadBehavior('asat', 'formation'),
+  'Lord of Saṃvartasthāyi, Asat Pramad: "Decay"': asatPramadBehavior('decay', 'decay'),
+  'Lord of Saṃvartasthāyi, Asat Pramad: "Existence"': asatPramadBehavior('exist', 'existence'),
   // Maddened Feixiao (Boss, Wind): Gunblade: Swordfang single 350%; Great Ax: Irontalon single 400%
   // + Weaken; Heaven's Binds enhances self (modelled as a +30% SPD state). Safeguard talent is
   // modelled with the shared `safeguard` passive (DMG reduction while intact, delay + vulnerability
@@ -5265,8 +6749,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'feixiao_swordfang', name: 'Gunblade: Swordfang', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Wind' }] },
       { id: 'feixiao_irontalon', name: 'Great Ax: Irontalon', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Wind' }, { op: 'debuff', chance: 1.0, buff: { id: 'feixiao_weaken', name: 'Weaken', mods: [{ stat: 'weaken', value: 0.20 }], turns: 2 } }] },
       { id: 'feixiao_binds', name: "Heaven's Binds", targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'feixiao_binds', name: "Heaven's Binds", mods: [{ stat: 'spdPct', value: 0.30 }], turns: 1 } }] },
+      { id: 'feixiao_tempest', name: 'Passing Tempest', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.6, elem: 'Wind' }] },
+      { id: 'feixiao_safeguard', name: 'Safeguard', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['feixiao_irontalon', 'feixiao_swordfang', 'feixiao_binds']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['feixiao_irontalon', 'feixiao_swordfang', 'feixiao_binds', 'feixiao_tempest']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: safeguard(),
   },
   // Memory Zone Meme "Something Unto Death" (Boss, Physical): Funereal Kiss single 400%; Sunken
@@ -5291,8 +6784,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'monitor_beam', name: 'Burning Beam', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }, { op: 'delay', pct: 0.30 }] },
       { id: 'monitor_field', name: 'Disabling Field', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Physical' }] },
       { id: 'monitor_overload', name: 'Overload Warning', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Physical' }] },
+      { id: 'monitor_boost', name: 'Boost Deployment', targetRule: 'self', effects: [{ op: 'summon', names: ['Auxiliary Robot Arm Unit'], count: 1 }] },
+      { id: 'monitor_embrace', name: 'Oppressive Embrace', targetRule: 'single', effects: [
+        { op: 'attack', mult: 3.0, elem: 'Physical' },
+        { op: 'debuff', chance: 1.0, buff: { id: 'svarog_restrain', name: 'Restrain', mods: [], turns: 2 } },
+      ] },
     ],
-    ai: new PatternAI(['monitor_overload', 'monitor_beam', 'monitor_punch', 'monitor_field']),
+    ai: new PatternAI(['monitor_overload', 'monitor_boost', 'monitor_beam', 'monitor_embrace', 'monitor_punch', 'monitor_field']),
   },
   // Murata Graphia, Founding Artist (Boss, Fire): Cinder Crimson Blockprint single 300%; Infernal
   // Gory Blockprint single 400% + Grudge Ablaze (modelled as Burn DoT); Phantasmal Fiend-Sketch
@@ -5323,8 +6821,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'aoe', mult: 4.0, elem: 'Fire' },
         { op: 'debuff', chance: 2.0, buff: { id: 'grudge_ablaze', name: 'Grudge Ablaze', mods: [], turns: 1 } },
       ] },
+      { id: 'murata_grudge', name: 'Everburning Grudge', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['murata_sketch', 'murata_cinder', 'murata_gory', 'murata_grand', 'murata_ink']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['murata_sketch', 'murata_cinder', 'murata_gory', 'murata_grand', 'murata_ink']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onAfterAttack(sim, self, _targets, ability) {
         if (ability?.id !== 'murata_sketch') return
@@ -5336,27 +6842,133 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // Opportunistic Provocateur (Boss, Wind/Imaginary): Acchata: Forming Winds single Wind 300%;
-  // Cleansing Sweep AoE Wind 150%; Furor blast Imaginary 250%/150%; Arbor Apotheosis AoE Imaginary
-  // 250%; Entwining Roots: Paramount Writhe AoE Imaginary 250% + Action Delay; Null lock-on;
-  // Black Prana's Snare Prana-Siphon marker; Non-Living drains 5 Energy. Safeguard talent uses the
-  // shared passive. Deviation: Abundance/Destruction Lotus summons, Non-Destructing / Black Prana's
-  // Return talents, Form switching, Toughness Protection, and the Abundance/Destruction buffs are
-  // not modelled.
+  // Opportunistic Provocateur (Boss, Wind/Lightning/Imaginary): Forming Winds 300%; Cleansing
+  // Sweep 150%; Abundance/Destruction form abilities (Entwining Roots 300% + delay + all matching
+  // Lotus attack; Starfall Mooncry 350%/400% shifts form; Roaring Thunder 300%); Furor 250%/150%;
+  // Arbor Apotheosis 250%; Paramount Writhe 250% + delay + all Lotuses attack; Null locks all
+  // targets and queues Eternal Condemnation 550% (higher with more lock-ons); Twin Bond summons
+  // Abundance/Destruction Lotus with summon delays (Phase 1 Abundance; Phase 2 both) and grants
+  // Toughness Protection (Flower By Another Name) removed with 55 Toughness Reduction on any Lotus
+  // death; Safeguard via shared passive. Deviation: exact Phase 2 lock-on targeting order and
+  // unspecified Lotus buff values are authored.
   'Opportunistic Provocateur': {
     abilities: [
       { id: 'prov_acchata', name: 'Acchata: Forming Winds', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }] },
       { id: 'prov_sweep', name: 'Cleansing Sweep', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Wind' }] },
+      { id: 'prov_roots_abundance', name: "Entwining Roots: Abundance's Might", targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Wind' }, { op: 'delay', pct: 0.30 }] },
+      { id: 'prov_roots_havoc', name: "Entwining Roots: Havoc's Might", targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Lightning' }, { op: 'delay', pct: 0.30 }] },
+      { id: 'prov_acchata_thunder', name: 'Acchata: Roaring Thunder', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Lightning' }] },
+      { id: 'prov_starfall_abundance', name: "Starfall, Mooncry: Abundance's Might", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.5, elem: 'Wind' }] },
+      { id: 'prov_starfall_destruction', name: "Starfall, Mooncry: Destruction's Might", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Lightning' }] },
       { id: 'prov_furor', name: 'Furor', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 1.5, elem: 'Imaginary' }] },
       { id: 'prov_arbor', name: 'Arbor Apotheosis', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }] },
       { id: 'prov_writhe', name: 'Entwining Roots: Paramount Writhe', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'delay', pct: 0.30 }] },
       { id: 'prov_null', name: 'Null', targetRule: 'random', effects: [{ op: 'lockon' }] },
+      { id: 'prov_condemnation', name: 'Eternal Condemnation', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.5, elem: 'Imaginary' }] },
       { id: 'prov_snare', name: "Black Prana's Snare", targetRule: 'single', effects: [{ op: 'debuff', chance: 1.5, buff: { id: 'prana_siphon', name: 'Prana-Siphon', mods: [], turns: 2 } }] },
       { id: 'prov_nonliving', name: 'Non-Living', targetRule: 'single', effects: [{ op: 'drainEnergyFlat', amount: 5 }] },
       { id: 'prov_twin', name: 'Twin Bond', targetRule: 'self', effects: [{ op: 'summon', names: ['Abundance Lotus', 'Destruction Lotus'], count: 2 }] },
     ],
-    ai: new PatternAI(['prov_writhe', 'prov_furor', 'prov_arbor', 'prov_acchata', 'prov_sweep', 'prov_null', 'prov_nonliving', 'prov_snare', 'prov_twin']),
-    passive: safeguard(),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.provForce as string | undefined
+        if (forced) { r.provForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const form = String(r.provForm ?? 'abundance')
+        const lotuses = sim.allies(actor.side).filter(u => !u.dead && /^(?:Abundance|Destruction) Lotus/.test(u.name))
+        if (lotuses.length < 2 && (rt.patternIndex ?? 0) % 4 === 0) {
+          rt.patternIndex = (rt.patternIndex ?? 0) + 1
+          return behavior.abilities.find(a => a.id === 'prov_twin')
+        }
+        const seq = form === 'abundance'
+          ? ['prov_roots_abundance', 'prov_sweep', 'prov_acchata', 'prov_starfall_destruction', 'prov_null']
+          : ['prov_roots_havoc', 'prov_acchata_thunder', 'prov_furor', 'prov_starfall_abundance', 'prov_writhe', 'prov_null']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const sg = safeguard()
+      return {
+        ...sg,
+        onSpawn(sim, self) {
+          sg.onSpawn?.(sim, self)
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.provForm = 'abundance'
+          rt.provLotusIds = []
+          sim.log(`${self.name}: Twin Bond — Abundance Form`)
+        },
+        onBeforeAttack(sim, self, ability) {
+          if (ability?.id !== 'prov_condemnation') return
+          const locked = sim.allies('ally').filter(u => !u.dead && u.kind === 'char' && u.buffs.some(b => b.id === 'enemy_lockon' || b.id === 'lockon')).length
+          if (locked > 1) sim.addBuff(self, { id: 'prov_condemn_bonus', name: 'Eternal Condemnation (lock-ons)', mods: [{ stat: 'dmgAll', value: locked - 1 }], turns: 1, sourceId: self.id })
+        },
+        onAfterAttack(sim, self, targets, ability) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const ids = (rt.provLotusIds as string[] | undefined) ?? []
+          const lotuses = sim.allies(self.side).filter(u => !u.dead && /^(?:Abundance|Destruction) Lotus/.test(u.name))
+          const queue = (re: RegExp) => {
+            for (const u of lotuses) {
+              if (re.test(u.name)) sim.queueEnemyExtra(u)
+            }
+          }
+          if (ability.id === 'prov_twin') {
+            const phase2 = sim.mechanics.hpBar(self) >= 2
+            for (const u of lotuses) {
+              if (ids.includes(u.id)) continue
+              ids.push(u.id)
+              const isAbundance = u.name.startsWith('Abundance Lotus')
+              if (phase2 || isAbundance) sim.delay(u, 1.0)
+              sim.log(`${self.name}: Twin Bond — ${u.name} summoned${(phase2 || isAbundance) ? ' (Action delayed 100%)' : ''}`)
+            }
+            rt.provLotusIds = ids
+            if (!sim.hasBuff(self, 'prov_lotus_guard')) {
+              sim.addBuff(self, { id: 'prov_lotus_guard', name: 'Toughness Protection', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+              sim.log(`${self.name}: Flower By Another Name — Toughness Protection`)
+            }
+            return
+          }
+          if (ability.id === 'prov_roots_abundance') { queue(/^Abundance Lotus/); return }
+          if (ability.id === 'prov_roots_havoc') { queue(/^Destruction Lotus/); return }
+          if (ability.id === 'prov_writhe') { queue(/^(?:Abundance|Destruction) Lotus/); return }
+          if (ability.id === 'prov_starfall_abundance') {
+            rt.provForm = 'abundance'
+            sim.log(`${self.name}: shifts to Abundance Form`)
+            return
+          }
+          if (ability.id === 'prov_starfall_destruction') {
+            rt.provForm = 'destruction'
+            sim.log(`${self.name}: shifts to Destruction Form`)
+            return
+          }
+          if (ability.id === 'prov_null') {
+            for (const t of sim.livingEnemiesOf(self)) {
+              if (t.kind !== 'char' || t.dead) continue
+              sim.addBuff(t, { id: 'enemy_lockon', name: 'Lock-On', mods: [], turns: 4, sourceId: self.id, debuff: true } as never)
+            }
+            rt.provForce = 'prov_condemnation'
+            sim.log(`${self.name}: Null — locks onto all targets; next action Eternal Condemnation`)
+            return
+          }
+          if (ability.id === 'prov_condemnation') {
+            sim.removeBuff(self, 'prov_condemn_bonus')
+            for (const t of sim.allies('ally')) if (t.kind === 'char') sim.removeBuff(t, 'enemy_lockon')
+            void targets
+          }
+        },
+        onAllyDeath(sim, self, dead) {
+          if (!/^(?:Abundance|Destruction) Lotus/.test(dead.name)) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const ids = ((rt.provLotusIds as string[] | undefined) ?? []).filter(id => id !== dead.id)
+          rt.provLotusIds = ids
+          sim.removeBuff(self, 'prov_lotus_guard')
+          sim.applyFixedToughness(dead, self, 'Imaginary', 55)
+          sim.log(`${self.name}: lotus ${dead.name} defeated — Toughness Protection dispelled, loses 55 Toughness`)
+        },
+      }
+    })(),
   },
   // Paramount Bliss Inverted: Illwish Archlotus (Boss, Lightning): Rift Pistil single 400%; Siphon
   // Woe AoE (authored 200% Lightning); Incipient Bloom charge -> Euphoric Embrace (authored AoE
@@ -5379,10 +6991,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'aoe', mult: 6.0, elem: 'Lightning' },
       ] },
       { id: 'illwish_wicked', name: 'Wicked Grin', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'wicked_grin', name: 'Wicked Grin', mods: [{ stat: 'dmgAll', value: 0.10 }], stacks: 1, maxStacks: 10 } }] },
+      { id: 'illwish_laughter', name: "Laughter's End", targetRule: 'self', effects: [] },
     ],
     // Rift Pistil -> Illwish Spray -> Siphon Woe -> Incipient Bloom (charge) -> Euphoric Embrace;
     // Euphoric Embrace applies Happiness Puppet to everyone while Wicked Grin is active.
-    ai: new PatternAI(['illwish_rift', 'illwish_spray', 'illwish_siphon', 'illwish_bloom', 'illwish_embrace', 'illwish_wicked']),
+    ai: sequenceAI(['illwish_rift', 'illwish_spray', 'illwish_siphon', 'illwish_bloom', 'illwish_embrace', 'illwish_wicked']),
     passive: {
       onTurnStart(sim, self) {
         // Bliss: at the start of a Bliss-afflicted character's turn, 2 Illwish Lotus spawn.
@@ -5392,8 +7005,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (room <= 0) break
           const spec = enemyAtLevel('Illwish Lotus', self.base.level, 1)
           if (!spec) break
-          const spawned = sim.mechanics.spawn({ ...spec, name: `Illwish Lotus${i > 0 ? ` #${i + 1}` : ''}`, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-          sim.rt(spawned).ownerId = self.id
+          sim.mechanics.spawnSummon(self, { ...spec, name: `Illwish Lotus${i > 0 ? ` #${i + 1}` : ''}`, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
         }
       },
       onAfterAttack(sim, self, targets, ability) {
@@ -5447,8 +7059,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'phantylia_snare', name: "Black Prana's Snare", targetRule: 'single', effects: [{ op: 'debuff', chance: 1.0, buff: { id: 'prana_siphon', name: 'Prana-Siphon', mods: [], turns: 2 } }] },
       { id: 'phantylia_mend', name: 'Mend', targetRule: 'self', effects: [{ op: 'heal', frac: 0.50 }] },
       { id: 'phantylia_bloom', name: 'Burgeoning Bloom', targetRule: 'self', effects: [{ op: 'summon', names: ['Abundance Lotus', 'Destruction Lotus'], count: 2 }] },
+      { id: 'phantylia_starfall', name: 'Starfall, Mooncry', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.5, elem: 'Lightning' }] },
+      { id: 'phantylia_arbor', name: 'Arbor Apotheosis', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.6, elem: 'Imaginary' }] },
     ],
-    ai: new PatternAI(['phantylia_furor', 'phantylia_thunder', 'phantylia_sweep', 'phantylia_roots', 'phantylia_kalpa', 'phantylia_winds', 'phantylia_snare', 'phantylia_samsara', 'phantylia_mend', 'phantylia_bloom']),
+    ai: new PatternAI(['phantylia_furor', 'phantylia_thunder', 'phantylia_starfall', 'phantylia_sweep', 'phantylia_roots', 'phantylia_arbor', 'phantylia_kalpa', 'phantylia_winds', 'phantylia_snare', 'phantylia_samsara', 'phantylia_mend', 'phantylia_bloom']),
   },
   // Pollux, Netherwing Husk, Ferry of Souls (Boss, Quantum): To Stay the Fallen single 300% converts
   // to Atrophy above 50% HP; To Bury the Slumbered AoE 800% converts to Atrophy above 50% HP; To
@@ -5459,34 +7073,255 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // not modelled.
   'Pollux, Netherwing Husk, Ferry of Souls': {
     abilities: [
-      { id: 'pollux_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [{ op: 'atrophy', mult: 3.0, to: 'targets', elem: 'Quantum', hpAbove: 0.5, fallbackMult: 3.0 }] },
-      { id: 'pollux_bury', name: 'To Bury the Slumbered', targetRule: 'aoe', effects: [{ op: 'atrophy', mult: 8.0, to: 'all', elem: 'Quantum', hpAbove: 0.5, fallbackMult: 8.0 }] },
+      { id: 'pollux_stay', name: 'To Stay the Fallen', targetRule: 'single', effects: [
+        { op: 'atrophy', mult: 1.0, fromMaxHp: 0.15, to: 'targets', elem: 'Quantum', hpAbove: 0.5, fallbackMult: 3.0, label: 'To Stay the Fallen' },
+      ] },
+      { id: 'pollux_bury', name: 'To Bury the Slumbered', targetRule: 'aoe', effects: [
+        { op: 'atrophy', mult: 2.0, fromMaxHp: 0.10, to: 'all', elem: 'Quantum', hpAbove: 0.5, fallbackMult: 8.0, fallbackShareAll: true, label: 'To Bury the Slumbered' },
+      ] },
       { id: 'pollux_mourn', name: 'To Mourn the Departing', targetRule: 'random', effects: [{ op: 'atrophy', fromMaxHp: 0.30, hits: 3, to: 'random', elem: 'Quantum' }] },
-      { id: 'pollux_bitterness', name: 'Bitterness Delivers Belated Evil News', targetRule: 'self', effects: [{ op: 'advance', pct: 0.50, to: 'allies' }] },
+      { id: 'pollux_bitterness', name: 'Bitterness Delivers Belated Evil News', targetRule: 'self', effects: [] },
+      { id: 'pollux_aromatic', name: 'To Die in Aromatic Pain', targetRule: 'self', effects: [] },
+      { id: 'pollux_deathwishes', name: 'Death Wishes For More Death', targetRule: 'self', effects: [] },
+      { id: 'pollux_inky', name: 'Inky Fog of a Near-Death Dream', targetRule: 'self', effects: [] },
+      { id: 'pollux_because', name: 'Because I Could Not Stop For Death', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['pollux_bury', 'pollux_stay', 'pollux_mourn', 'pollux_bitterness']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const rrt = sim.rt(actor) as Record<string, unknown>
+        if (rrt.polluxNextFragrance === true) return behavior.abilities.find(a => a.id === 'pollux_aromatic')
+        if (sim.hasBuff(actor, 'pollux_fragrance')) return behavior.abilities.find(a => a.id === 'pollux_deathwishes')
+        const seq = ['pollux_bury', 'pollux_stay', 'pollux_mourn', 'pollux_bitterness']
+        const id = seq[rt.patternIndex % seq.length]!
+        rt.patternIndex++
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'inky_fog', name: 'Inky Fog of a Near-Death Dream', mods: [{ stat: 'mitigation', value: 0.90 }], turns: Infinity, sourceId: self.id })
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.polluxBubble = 0
+        rt.polluxAllyHp = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead).reduce((a, u) => a + u.hp, 0)
+        rt.polluxNextFragrance = false
+        rt.polluxFragranceActive = false
+        const armSpec = enemyAtLevel('The Long Arms of Sorrow', self.base.level, 1)
+        if (armSpec) {
+          const arm = sim.mechanics.spawnSummon(self, { ...armSpec, name: 'The Long Arms of Sorrow', wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          rt.polluxPartnerId = arm.id
+          sim.delay(arm, 0.30)
+          sim.addBuff(arm, { id: 'inky_fog', name: 'Inky Fog of a Near-Death Dream', mods: [{ stat: 'mitigation', value: 0.90 }], turns: Infinity, sourceId: self.id })
+        }
         sim.log(`${self.name} shrouds itself in Inky Fog (DMG taken -90%)`)
+      },
+      onTurnStart(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.polluxFragranceActive === true && !sim.hasBuff(self, 'pollux_fragrance')) {
+          rt.polluxFragranceActive = false
+          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.12)), 'true')
+          for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, a.maxHp, self)
+          sim.log(`${self.name}: Fragrance of Death dispelled — 12% Max HP DMG, targets restored to full HP`)
+        }
+        const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+        const cur = chars.reduce((s, u) => s + u.hp, 0)
+        const prev = (rt.polluxAllyHp as number) ?? cur
+        const maxTotal = chars.reduce((s, u) => s + u.maxHp, 0) || 1
+        if (prev > cur) {
+          let charge = ((rt.polluxBubble as number) ?? 0) + ((prev - cur) / maxTotal) * 100 * 0.45
+          if (charge >= 100 && !sim.hasBuff(self, 'pollux_fragrance')) {
+            charge = 0
+            rt.polluxNextFragrance = true
+            sim.advance(self, 1.0)
+            sim.log(`${self.name}: Desperate Bubble reaches the limit — advances 100%, enters Fragrance of Death next turn`)
+          }
+          rt.polluxBubble = charge
+        }
+        rt.polluxAllyHp = cur
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        if (!ability) return
+        const id = ability.id
+        const rt = sim.rt(self) as Record<string, unknown>
+        const applyHastened = (t: Unit) => {
+          if (t.dead || t.side !== 'ally' || t.kind !== 'char') return
+          sim.applyOrRefreshDot(t, { kind: 'HastenedDeath', elem: 'Quantum', turns: 999, baseDmg: 0, sourceUnit: self })
+        }
+        if (id === 'pollux_stay') {
+          const t = targets.find(x => x.side === 'ally' && x.kind === 'char' && !x.dead)
+          if (t) applyHastened(t)
+          return
+        }
+        if (id === 'pollux_bury') {
+          for (const t of sim.allies('ally')) if (t.kind === 'char') applyHastened(t)
+          return
+        }
+        if (id === 'pollux_bitterness') {
+          const pid = rt.polluxPartnerId as string | undefined
+          const arm = pid ? sim.allies('enemy').find(u => u.id === pid && !u.dead) : undefined
+          if (arm) {
+            sim.advance(arm, 1.0)
+            sim.addBuff(arm, { id: 'pollux_enhanced', name: 'Enhanced', mods: [{ stat: 'dmgAll', value: 0.30 }], turns: 3, sourceId: self.id })
+            sim.log(`${self.name}: The Long Arms of Sorrow enhanced and advanced 100%`)
+          }
+          return
+        }
+        if (id === 'pollux_aromatic') {
+          rt.polluxNextFragrance = false
+          sim.removeBuff(self, 'pollux_next_fragrance')
+          sim.removeBuff(self, 'inky_fog')
+          const pid = rt.polluxPartnerId as string | undefined
+          const arm = pid ? sim.allies('enemy').find(u => u.id === pid) : undefined
+          if (arm && !arm.dead) sim.removeBuff(arm, 'inky_fog')
+          sim.addBuff(self, { id: 'pollux_fragrance', name: 'Fragrance of Death', mods: [], turns: 3, sourceId: self.id })
+          rt.polluxFragranceActive = true
+          for (const t of sim.allies('ally')) {
+            if (t.kind !== 'char' || t.dead) continue
+            sim.atrophyDamage(self, t, Math.max(0, t.hp - 1), { elem: 'Quantum', label: 'To Die in Aromatic Pain' })
+            if (t.dead) continue
+            sim.addBuff(t, { id: 'indulging_slumber', name: 'Indulging Slumber', mods: [{ stat: 'dmgAll', value: -0.90 }], turns: 3, sourceId: self.id, debuff: true })
+            applyHastened(t)
+          }
+          return
+        }
+        if (id === 'pollux_deathwishes') {
+          for (const t of sim.allies('ally')) {
+            if (t.kind !== 'char' || t.dead) continue
+            sim.atrophyDamage(self, t, Math.floor(t.maxHp * 0.30), { elem: 'Quantum', label: 'Death Wishes For More Death' })
+            if (t.dead) continue
+            if (sim.hasBuff(t, 'indulging_slumber')) {
+              sim.atrophyDamage(self, t, Math.floor(t.maxHp * 0.15), { elem: 'Quantum', label: 'Death Wishes For More Death' })
+              if (t.dead) continue
+              sim.applyDebuff(self, t, 1.0, () => {
+                sim.applyOrRefreshDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: Math.round(sim.effAtk(self) * 1.0), stackAdd: 1, stackCap: 5, sourceUnit: self })
+                sim.delay(t, 2.0)
+              }, 'Entanglement', 'Control')
+            }
+            applyHastened(t)
+          }
+          return
+        }
+        if (id === 'pollux_mourn') {
+          const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+          for (let i = 0; i < Math.min(3, chars.length); i++) {
+            const idx = sim.rngInt(chars.length - i)
+            const t = chars.splice(idx, 1)[0]!
+            applyHastened(t)
+          }
+        }
       },
     },
   },
-  // Shadow of "Feixiao" (Boss, Wind): Gunblade: Swordfang single 350%; Great Ax: Irontalon single
-  // 400% + Weaken; Passing Tempest AoE 360%; Wreathed in Storm charge -> Sweep the Heavens,
-  // Swallow the Earth (authored AoE 360%). Safeguard talent uses the shared passive. Deviation:
-  // the shared-HP parts (Nebula Devourer / Planeshred Claws / Worldpurge Tail), Seance, Heaven's
-  // Binds' true extra action, and Wreathed in Storm's untargetable + Ecliptic resonance are not
-  // modelled.
+  // Shadow of "Feixiao" (Boss, Wind): Gunblade: Swordfang 350%; Great Ax: Irontalon 400% +
+  // Weaken (-20% DMG dealt 2t); Heaven's Binds grants an additional action and resonates with
+  // living Ecliptic parts (Nebula Devourer Outrage, Planeshred Claws +50% DMG, Worldpurge Tail
+  // Weaken, restores their Toughness); Wreathed in Storm makes the boss untargetable, dispels the
+  // parts' Weakness Break, and forces next action Sweep the Heavens, Swallow the Earth (450% AoE
+  // +250%/350%/250% per unbroken Nebula/Planeshred/Worldpurge part, enhancing those parts; when
+  // an enhanced part is Weakness Broken the whole party advances 25%; already-broken parts restore
+  // Toughness); Passing Tempest 360% AoE; Safeguard shared passive. Deviation: Seance shared-HP
+  // routing with the parts and exact Surging Gale identity stay as authored approximations.
   'Shadow of "Feixiao"': {
     abilities: [
       { id: 'feixiaoS_swordfang', name: 'Gunblade: Swordfang', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Wind' }] },
       { id: 'feixiaoS_irontalon', name: 'Great Ax: Irontalon', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Wind' }, { op: 'debuff', chance: 1.0, buff: { id: 'feixiaoS_weaken', name: 'Weaken', mods: [{ stat: 'weaken', value: 0.20 }], turns: 2 } }] },
       { id: 'feixiaoS_tempest', name: 'Passing Tempest', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.6, elem: 'Wind' }] },
-      { id: 'feixiaoS_wreathed', name: 'Wreathed in Storm', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.6, elem: 'Wind' }] },
+      { id: 'feixiaoS_wreathed', name: 'Wreathed in Storm', targetRule: 'self', effects: [] },
+      { id: 'feixiaoS_sweep', name: 'Sweep the Heavens, Swallow the Earth', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.5, elem: 'Wind' }] },
+      { id: 'feixiaoS_heavenbinds', name: "Heaven's Binds", targetRule: 'self', effects: [{ op: 'extraAction', to: 'self' }] },
+      { id: 'feixiaoS_beastbond', name: 'Beastbond Strike', targetRule: 'self', effects: [] },
+      { id: 'feixiaoS_safeguard', name: 'Safeguard', targetRule: 'self', effects: [] },
+      { id: 'feixiaoS_seance', name: 'Seance', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['feixiaoS_wreathed', 'feixiaoS_tempest', 'feixiaoS_irontalon', 'feixiaoS_swordfang']),
-    passive: safeguard(),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.feixiaoForce as string | undefined
+        if (forced) { r.feixiaoForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['feixiaoS_wreathed', 'feixiaoS_tempest', 'feixiaoS_irontalon', 'feixiaoS_swordfang', 'feixiaoS_heavenbinds']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const sg = safeguard()
+      const PART_NAMES = ['Nebula Devourer', 'Planeshred Claws', 'Worldpurge Tail'] as const
+      const parts = (sim: SimApi, self: Unit): Array<{ u: Unit; name: typeof PART_NAMES[number] }> => {
+        const out: Array<{ u: Unit; name: typeof PART_NAMES[number] }> = []
+        for (const n of PART_NAMES) {
+          const u = sim.allies(self.side).find(x => !x.dead && x.name.startsWith(n))
+          if (u) out.push({ u, name: n })
+        }
+        return out
+      }
+      return {
+        ...sg,
+        onSpawn(sim: SimApi, self: Unit) {
+          sg.onSpawn?.(sim, self)
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.feixiaoForce = undefined
+          self.untargetable = false
+          sim.log(`${self.name}: Safeguard; Ecliptic Inner Beast resonance standby`)
+        },
+        onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const live = parts(sim, self)
+          if (ability.id === 'feixiaoS_wreathed') {
+            self.untargetable = true
+            rt.feixiaoForce = 'feixiaoS_sweep'
+            for (const { u } of live) if (u.broken) sim.restoreToughness(u)
+            sim.log(`${self.name}: Wreathed in Storm — untargetable until next action, parts' Weakness Break dispelled; Sweep the Heavens, Swallow the Earth next`)
+            return
+          }
+          if (ability.id === 'feixiaoS_sweep') {
+            self.untargetable = false
+            let bonus = 0
+            for (const { u, name } of live) {
+              if (u.broken) { sim.restoreToughness(u); continue }
+              const b = name === 'Nebula Devourer' ? 2.5 : name === 'Planeshred Claws' ? 3.5 : 2.5
+              bonus += b
+              sim.addBuff(u, { id: 'beastbond_enhanced', name: 'Enhanced', mods: [], turns: Infinity, sourceId: self.id })
+            }
+            for (let i = 0; i < live.filter(x => !x.u.broken).length; i++) {
+              const b = live.filter(x => !x.u.broken)[i]!
+              const mult = b.name === 'Planeshred Claws' ? 3.5 : 2.5
+              sim.hitAoe(self, { type: 'skill', mult, elem: 'Wind', canCrit: false, toughDmg: 0, label: 'Sweep the Heavens, Swallow the Earth' })
+            }
+            void bonus
+            sim.log(`${self.name}: Sweep the Heavens, Swallow the Earth — enhanced unbroken parts; broken parts restore Toughness`)
+            return
+          }
+          if (ability.id === 'feixiaoS_heavenbinds') {
+            const names = new Set(live.map(x => x.name))
+            if (names.has('Planeshred Claws')) sim.addBuff(self, { id: 'beastbond_resonance', name: 'Beastbond Resonance (Planeshred)', mods: [{ stat: 'dmgAll', value: 0.50 }], turns: 1, sourceId: self.id })
+            for (const { u } of live) if (u.broken) sim.restoreToughness(u)
+            for (const t of sim.allies('ally')) {
+              if (t.dead || t.kind !== 'char') continue
+              if (names.has('Nebula Devourer')) sim.addBuff(t, { id: 'outrage', name: 'Outrage', mods: [], turns: 2, sourceId: self.id, debuff: true })
+              if (names.has('Worldpurge Tail')) sim.addBuff(t, { id: 'feixiaoS_weaken', name: 'Weaken', mods: [{ stat: 'weaken', value: 0.20 }], turns: 2, sourceId: self.id, debuff: true })
+            }
+            sim.log(`${self.name}: Heaven's Binds — additional action; Beastbond Strike resonance (${[...names].join(', ') || 'no parts'})`)
+          }
+        },
+        onAllyBreak(sim: SimApi, self: Unit, ally: Unit) {
+          if (!PART_NAMES.some(n => ally.name.startsWith(n)) || !ally.buffs.some(b => b.id === 'beastbond_enhanced')) return
+          sim.removeBuff(ally, 'beastbond_enhanced')
+          for (const t of sim.allies('ally')) if (t.kind === 'char' && !t.dead) sim.advance(t, 0.25)
+          sim.log(`${self.name}: enhanced ${ally.name} Weakness Broken — whole party advances 25%`)
+        },
+        onBreak(sim: SimApi, self: Unit, elem: Elem) {
+          sg.onBreak?.(sim, self, elem)
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.feixiaoForce = undefined
+          self.untargetable = false
+          sim.log(`${self.name}: Weakness Break removes additional actions / untargetable window`)
+        },
+        onRecover(sim: SimApi, self: Unit) {
+          sg.onRecover?.(sim, self)
+        },
+      }
+    })(),
   },
   // Silver Knight of Virtuous Gallantry (Boss, Physical): Piety single 360%; Imbue Devotion blast
   // 350%/250%; So Cometh Beauty's Knight AoE 120%; Diadem of the Stale self Shield 15% Max HP.
@@ -5497,27 +7332,273 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [
       { id: 'knight_piety', name: 'Piety', targetRule: 'single', effects: [{ op: 'attack', mult: 3.6, elem: 'Physical' }] },
       { id: 'knight_imbue', name: 'Imbue Devotion', targetRule: 'blast', effects: [{ op: 'blast', mult: 3.5, adjMult: 2.5, elem: 'Physical' }] },
-      { id: 'knight_beauty', name: "So Cometh Beauty's Knight", targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.2, elem: 'Physical' }] },
+      { id: 'knight_hymn', name: 'Hymn of Gorgeous Courage', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.5, elem: 'Physical' }] },
       { id: 'knight_diadem', name: 'Diadem of the Stale', targetRule: 'self', effects: [{ op: 'shield', frac: 0.15 }] },
       { id: 'knight_lance', name: "Lance's Summon", targetRule: 'self', effects: [{ op: 'summon', names: ['"Speartip"'], count: 4 }] },
+      { id: 'knight_sweeping', name: 'Sweeping Lance', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 10.0, elem: 'Physical' }] },
       { id: 'knight_shield', name: "Shield's Summon", targetRule: 'self', effects: [{ op: 'summon', names: ['"The Shield"'], count: 4 }] },
+      { id: 'knight_retribution', name: "Shield's Retribution", targetRule: 'self', effects: [] },
       { id: 'knight_honored', name: 'Honored Multitudes', targetRule: 'self', effects: [{ op: 'summon', names: ['"The Honored"'], count: 4 }] },
+      { id: 'knight_strength', name: 'Strength of Honor', targetRule: 'self', effects: [] },
+      { id: 'knight_soulregain', name: 'Soul Regained', targetRule: 'self', effects: [] },
+      { id: 'knight_fate', name: 'Undeniable Fate', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.2, elem: 'Physical' }] },
+      { id: 'knight_soulfreed', name: 'Soulfreed', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['knight_beauty', 'knight_imbue', 'knight_piety', 'knight_diadem', 'knight_lance', 'knight_shield', 'knight_honored']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        if (r.knightForceFate === true) {
+          r.knightForceFate = false
+          return behavior.abilities.find(a => a.id === 'knight_fate')
+        }
+        const stance = String(r.knightStance ?? 'wrath')
+        const count = (prefix: string) => sim.allies(actor.side).filter(u => !u.dead && u.name.startsWith(prefix)).length
+        if (stance === 'wrath') {
+          if (count('"Speartip"') < 4) return behavior.abilities.find(a => a.id === 'knight_lance')
+          return behavior.abilities.find(a => a.id === 'knight_sweeping')
+        }
+        if (stance === 'harvest') {
+          if (count('"The Shield"') < 4) return behavior.abilities.find(a => a.id === 'knight_shield')
+          if (r.knightRetributionPending !== false) return behavior.abilities.find(a => a.id === 'knight_retribution')
+          return behavior.abilities.find(a => a.id === (r.patternIndex as number % 2 === 0 ? 'knight_hymn' : 'knight_imbue'))
+        }
+        if (count('"The Honored"') < 4) return behavior.abilities.find(a => a.id === 'knight_honored')
+        if (r.knightStrengthUsed !== true) return behavior.abilities.find(a => a.id === 'knight_strength')
+        return behavior.abilities.find(a => a.id === 'knight_piety')
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.knightStance = 'wrath'
+        rt.knightStanceTurns = 3
+        rt.knightSoulIds = [] as string[]
+        rt.knightSoulPower = 0
+        sim.addBuff(self, { id: 'knight_wrath', name: 'Chivalric Wrath', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id })
+      },
+      onTurnStart(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const turns = Number(rt.knightStanceTurns ?? 0) - 1
+        rt.knightStanceTurns = turns
+        if (turns > 0) return
+        // Soul Regained: destroy remaining statues, reclaim Soulfreed, rotate stance.
+        const ids = (rt.knightSoulIds as string[] | undefined) ?? []
+        let reclaimed = 0
+        for (const u of [...sim.allies(self.side)]) {
+          if (u.dead || u.id === self.id) continue
+          if (!/^"(?:Speartip|The Shield|The Honored)"/.test(u.name)) continue
+          if (ids.includes(u.id)) { reclaimed++; ids.splice(ids.indexOf(u.id), 1) }
+          sim.unregisterUnit(u.id, { reclaimed: true })
+        }
+        rt.knightSoulIds = ids
+        if (reclaimed > 0) {
+          rt.knightSoulPower = Math.min(4, reclaimed)
+          const mods = [{ stat: 'dmgAll' as const, value: 0.08 * Math.min(4, reclaimed) }]
+          sim.addBuff(self, { id: 'knight_soul_power', name: 'Soul Enhancement', mods, turns: 1, sourceId: self.id })
+          sim.log(`${self.name}: Soul Regained — reclaimed ${reclaimed} Soulfreed (+${Math.round(8 * Math.min(4, reclaimed))}% DMG next turn)`)
+        }
+        const phase2 = (self.hpPhaseIndex ?? 0) >= 1 || sim.mechanics.hpBar(self) >= 3
+        const cur = String(rt.knightStance ?? 'wrath')
+        const next = phase2
+          ? (cur === 'honor' ? 'harvest' : cur === 'harvest' ? 'wrath' : 'honor')
+          : (cur === 'wrath' ? 'harvest' : 'wrath')
+        rt.knightStance = next
+        rt.knightStanceTurns = 3
+        rt.knightRetributionPending = next === 'harvest'
+        rt.knightStrengthUsed = false
+        sim.removeBuff(self, 'knight_wrath')
+        sim.removeBuff(self, 'knight_harvest')
+        sim.removeBuff(self, 'knight_honor')
+        if (next === 'wrath') sim.addBuff(self, { id: 'knight_wrath', name: 'Chivalric Wrath', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id })
+        else if (next === 'harvest') sim.addBuff(self, { id: 'knight_harvest', name: 'Golden Harvest', mods: [{ stat: 'dmgAll', value: 0.10 }, { stat: 'spdPct', value: 0.05 }], turns: Infinity, sourceId: self.id })
+        else sim.addBuff(self, { id: 'knight_honor', name: 'Medal of Honor', mods: [], turns: Infinity, sourceId: self.id })
+        sim.log(`${self.name}: switches combat stance to ${next}`)
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        if (!ability) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        const ids = (rt.knightSoulIds as string[] | undefined) ?? []
+        if (ability.id === 'knight_lance' || ability.id === 'knight_shield' || ability.id === 'knight_honored') {
+          const prefix = ability.id === 'knight_lance' ? '"Speartip"' : ability.id === 'knight_shield' ? '"The Shield"' : '"The Honored"'
+          const fresh = sim.allies(self.side).filter(u => !u.dead && u.name.startsWith(prefix) && !ids.includes(u.id))
+          const phase2 = (self.hpPhaseIndex ?? 0) >= 1 || sim.mechanics.hpBar(self) >= 3
+          for (const u of phase2 ? fresh : fresh.slice(0, 1)) {
+            ids.push(u.id)
+            sim.addBuff(u, { id: 'soulfreed', name: 'Soulfreed', mods: [], turns: Infinity, sourceId: self.id })
+          }
+          rt.knightSoulIds = ids
+          const spears = sim.allies(self.side).filter(u => !u.dead && u.name.startsWith('"Speartip"')).length
+          if (spears >= 4) {
+            if (!sim.hasBuff(self, 'knight_spear_guard')) sim.addBuff(self, { id: 'knight_spear_guard', name: 'Toughness Protection', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+          } else sim.removeBuff(self, 'knight_spear_guard')
+          return
+        }
+        if (ability.id === 'knight_retribution') {
+          rt.knightRetributionPending = false
+          const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+          const shields = sim.allies(self.side).filter(u => !u.dead && u.name.startsWith('"The Shield"'))
+          for (let i = 0; i < shields.length && i < chars.length; i++) {
+            const sh = shields[shields.length - 1 - i]!
+            const ch = chars[i]!
+            sim.addTargetOverride(ch, sh, 1)
+            if (!sh.weaknesses.includes(ch.elem)) sh.weaknesses.push(ch.elem)
+          }
+          sim.log(`${self.name}: Shield's Retribution — Shields taunt the corresponding targets`)
+          return
+        }
+        if (ability.id === 'knight_strength') {
+          rt.knightStrengthUsed = true
+          rt.knightForceFate = true
+          sim.addBuff(self, { id: 'knight_unselectable', name: 'Strength of Honor', mods: [], turns: 1, sourceId: self.id })
+          sim.log(`${self.name}: Strength of Honor — Undeniable Fate next turn`)
+          return
+        }
+        if (ability.id === 'knight_soulregain') {
+          for (const u of sim.allies(self.side)) {
+            if (u.dead || !ids.includes(u.id)) continue
+            ids.splice(ids.indexOf(u.id), 1)
+            sim.unregisterUnit(u.id, { reclaimed: true })
+          }
+          rt.knightSoulIds = ids
+          return
+        }
+        if (ability.id === 'knight_fate') {
+          const wreath = self.buffs.find(b => b.id === 'knight_wreath')?.stacks ?? 0
+          for (let i = 0; i < wreath; i++) sim.hitAoe(self, { type: 'skill', mult: 1.0, elem: 'Physical', toughDmg: 0, label: 'Undeniable Fate' })
+          void targets
+        }
+      },
+      onAllyDeath(sim, self, dead) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const ids = (rt.knightSoulIds as string[] | undefined) ?? []
+        if (!ids.includes(dead.id)) return
+        ids.splice(ids.indexOf(dead.id), 1)
+        rt.knightSoulIds = ids
+        // Soul Enhancement to all targets (player characters): +5% DMG per Soulfreed death.
+        for (const c of sim.allies('ally')) {
+          if (c.kind !== 'char' || c.dead) continue
+          sim.addBuff(c, { id: 'soul_enhancement', name: 'Soul Enhancement', mods: [{ stat: 'dmgAll', value: 0.05 }], turns: 3, stacks: 1, maxStacks: 20, sourceId: self.id })
+        }
+        sim.log(`${self.name}: Soulfreed statue defeated — Soul Enhancement (+5% DMG)`)
+      },
+    },
   },
-  // Sky-Shrouding Stardevourer Swarm (Boss, Quantum): Swarm King Cannon single 350%; Radiating
-  // Venom single 300% + Entanglement; Pyrolysis Death Beam blast 450%/350%; Nesting Incubation
-  // charge -> Ovum of Collapsed Star (authored AoE 400%). Deviation: Gnaw Sting / Lesser Sting
-  // summons, the Insect Egg economy, Growth Hormones, Devoured by the Swarm, and the toughness
-  // reduction triggers are not modelled.
+  // Sky-Shrouding Stardevourer Swarm (Boss, Quantum): Swarm King Cannon 350%; Radiating Venom 300%
+  // + Entanglement + Gnaw Sting; Pyrolysis Death Beam 450%/350%; Cannibalism spends Insect Eggs to
+  // add Growth Hormones; Nesting Incubation charges (Toughness Protection + 7 eggs) into Ovum of
+  // Collapsed Star 600%; Devoured by the Swarm spawns a Lesser Sting per attack and on Weakness
+  // Break damages/vulnerates/breaks other Swarm units; Infinite Propagation gains 4 eggs at turn
+  // end; Gnaw/Lesser Sting deaths reduce boss Toughness by 50 (ignores protection).
   'Sky-Shrouding Stardevourer Swarm': {
     abilities: [
       { id: 'swarmK_cannon', name: 'Swarm King Cannon', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Quantum' }] },
       { id: 'swarmK_venom', name: 'Radiating Venom', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.0, mult: 0.6, delayPct: 0.50 }, { op: 'summon', names: ['Gnaw Sting'], count: 1 }] },
       { id: 'swarmK_beam', name: 'Pyrolysis Death Beam', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.5, adjMult: 3.5, elem: 'Quantum' }] },
-      { id: 'swarmK_nesting', name: 'Nesting Incubation', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Quantum' }] },
+      { id: 'swarmK_nesting', name: 'Nesting Incubation', targetRule: 'self', effects: [] },
+      { id: 'swarmK_ovum', name: 'Ovum of Collapsed Star', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.0, elem: 'Quantum' }] },
+      { id: 'swarmK_cannibalism', name: 'Cannibalism', targetRule: 'self', effects: [] },
+      { id: 'swarmK_devoured', name: 'Devoured by the Swarm', targetRule: 'self', effects: [] },
+      { id: 'swarmK_propagation', name: 'Infinite Propagation', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['swarmK_nesting', 'swarmK_beam', 'swarmK_venom', 'swarmK_cannon']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        if (r.swarmForce === 'swarmK_ovum') {
+          r.swarmForce = undefined
+          return behavior.abilities.find(a => a.id === 'swarmK_ovum')
+        }
+        const summons = sim.allies(actor.side).filter(u => !u.dead && /^(?:Gnaw|Lesser) Sting/.test(u.name))
+        const eggs = Number(r.swarmEggs ?? 0)
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        if (idx % 5 === 0) return behavior.abilities.find(a => a.id === 'swarmK_nesting')
+        if (idx % 5 === 3 && eggs > 0 && summons.some(u => (u.buffs.find(b => b.id === 'swarm_growth')?.stacks ?? 0) < 3)) {
+          return behavior.abilities.find(a => a.id === 'swarmK_cannibalism')
+        }
+        const seq = ['swarmK_beam', 'swarmK_venom', 'swarmK_cannon']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        sim.rt(self).swarmEggs = 0
+        sim.log(`${self.name}: Devoured by the Swarm / Infinite Propagation active`)
+      },
+      onHitTaken(sim, self) {
+        if (self.dead) return
+        const stings = sim.allies(self.side).filter(u => !u.dead && /^(?:Gnaw|Lesser) Sting/.test(u.name))
+        if (stings.length >= 4) return
+        const spec = enemyAtLevel('Lesser Sting', self.base.level, 1)
+        if (!spec) return
+        const u = sim.mechanics.spawnSummon(self, { ...spec, name: 'Lesser Sting', wave: (self as Unit & { wave?: number }).wave ?? 1 })
+        if (!u.weaknesses.length) u.weaknesses = [...self.weaknesses]
+        sim.log(`${self.name}: Devoured by the Swarm — summons Lesser Sting`)
+      },
+      onAfterAttack(sim, self, _targets, ability) {
+        if (!ability) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (ability.id === 'swarmK_nesting') {
+          rt.swarmEggs = Math.max(0, Number(rt.swarmEggs ?? 0)) + 7
+          rt.swarmForce = 'swarmK_ovum'
+          sim.addBuff(self, { id: 'swarm_nesting_guard', name: 'Toughness Protection', mods: [], turns: 2, toughnessImmune: true, sourceId: self.id } as never)
+          sim.log(`${self.name}: Nesting Incubation — Insect Eggs ${rt.swarmEggs}, Toughness Protection; next action Ovum of Collapsed Star`)
+          return
+        }
+        if (ability.id === 'swarmK_ovum') {
+          sim.removeBuff(self, 'swarm_nesting_guard')
+          rt.swarmForce = undefined
+          return
+        }
+        if (ability.id === 'swarmK_cannibalism') {
+          let eggs = Number(rt.swarmEggs ?? 0)
+          for (const u of sim.allies(self.side)) {
+            if (u.dead || !/^(?:Gnaw|Lesser) Sting/.test(u.name)) continue
+            if (eggs <= 0) break
+            const cur = u.buffs.find(b => b.id === 'swarm_growth')?.stacks ?? 0
+            if (cur >= 3) continue
+            eggs--
+            sim.addBuff(u, { id: 'swarm_growth', name: 'Growth Hormones', mods: [], turns: Infinity, stacks: 1, maxStacks: 3, sourceId: self.id })
+            const after = u.buffs.find(b => b.id === 'swarm_growth')?.stacks ?? cur + 1
+            if (after >= 3) {
+              if (u.name.startsWith('Lesser Sting')) sim.queueEnemyExtra(u)
+              else sim.addBuff(u, { id: 'swarm_growth_ready', name: 'Growth Hormones (3)', mods: [], turns: Infinity, sourceId: self.id })
+              sim.log(`${u.name}: Growth Hormones 3 — ${u.name.startsWith('Lesser Sting') ? 'immediate action' : 'attacks may inflict Entanglement'}`)
+            }
+          }
+          rt.swarmEggs = eggs
+          sim.log(`${self.name}: Cannibalism — enhances Swarm summons (Insect Eggs left ${eggs})`)
+        }
+      },
+      onAllyAttack(sim, self, attacker, targets) {
+        if (!attacker.name.startsWith('Gnaw Sting') || !attacker.buffs.some(b => b.id === 'swarm_growth_ready')) return
+        for (const t of targets) {
+          if (t.dead || t.side !== 'ally' || t.kind !== 'char') continue
+          if (sim.rng() > 1.0) continue
+          sim.applyOrRefreshDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, sourceUnit: attacker, stackAdd: 1, stackCap: 5, turnsMode: 'replace', baseDmg: Math.round(sim.effAtk(attacker) * 0.6) })
+          sim.delay(t, 0.50)
+        }
+      },
+      onTurnEnd(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.swarmEggs = Math.max(0, Number(rt.swarmEggs ?? 0)) + 4
+        sim.log(`${self.name}: Infinite Propagation — Insect Eggs ${rt.swarmEggs}`)
+      },
+      onBreak(sim, self) {
+        for (const a of [...sim.allies(self.side)]) {
+          if (a.dead || a.id === self.id) continue
+          const amt = Math.max(1, Math.floor(a.maxHp * 0.05))
+          sim.hpChange(a, -amt, 'true')
+          sim.addBuff(a, { id: 'devoured_vuln', name: 'Devoured Vulnerability', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: 3, stacks: 1, maxStacks: 10, sourceId: self.id, debuff: true })
+          if (!a.broken) sim.scriptedBreak(a, 'Quantum')
+        }
+        sim.log(`${self.name}: Devoured by the Swarm — Weakness Break damages/vulnerates/breaks Swarm summons`)
+      },
+      onAllyDeath(sim, self, dead) {
+        if (dead.id === self.id || !/^(?:Gnaw|Lesser) Sting/.test(dead.name)) return
+        sim.applyFixedToughness(dead, self, 'Quantum', 50)
+        sim.log(`${self.name}: ${dead.name} defeated — loses 50 Toughness (ignores Toughness Protection)`)
+      },
+    },
   },
   // Soulhook Sovereign (Boss, Lightning): Midnight Tumult single 250% + Shock; Caressing Moonlight
   // blast 250%/175%; Seething Whisper of the Fallen AoE 250% + Shock. Deviation: the Soulcaller
@@ -5526,11 +7607,198 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // modelled.
   'Soulhook Sovereign': {
     abilities: [
-      { id: 'soulhook_whisper', name: 'Seething Whisper of the Fallen', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }, { op: 'dot', kind: 'Shock', mult: 0.5, turns: 3, chance: 1.0 }] },
+      { id: 'soulhook_whisper', name: 'Seething Whisper of the Fallen', targetRule: 'single', effects: [
+        { op: 'attack', mult: 2.5, elem: 'Lightning' },
+        { op: 'dot', kind: 'Shock', mult: 0.5, turns: 3, chance: 1.0 },
+      ] },
       { id: 'soulhook_moonlight', name: 'Caressing Moonlight', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.5, adjMult: 1.75, elem: 'Lightning' }] },
       { id: 'soulhook_tumult', name: 'Midnight Tumult', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Lightning' }, { op: 'dot', kind: 'Shock', mult: 0.5, turns: 3, chance: 1.0 }] },
+      { id: 'soulhook_mockery', name: 'Silent and Sharp Mockery', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Lightning' }] },
+      { id: 'soulhook_spirit', name: 'Spirit Whisper', targetRule: 'single', effects: [
+        { op: 'debuff', chance: 1.2, buff: { id: 'soulhook_domination', name: 'Dominated', mods: [], turns: 3 } },
+        { op: 'advance', to: 'targets', pct: 1.0 },
+      ] },
+      { id: 'soulhook_psych', name: 'Psychological Suggestion', targetRule: 'aoe', effects: [
+        { op: 'debuff', chance: 1.2, buff: { id: 'soulhook_psych_suggestion', name: 'Psychological Suggestion', mods: [], turns: 3 } },
+        { op: 'countdown', name: 'Revelation', spd: 100 },
+      ] },
+      { id: 'soulhook_understudy', name: 'Puppet Understudy', targetRule: 'self', effects: [] },
+      { id: 'soulhook_tremble', name: 'Tremble', targetRule: 'self', effects: [] },
+      { id: 'soulhook_cruelty', name: 'Cruelty', targetRule: 'self', effects: [] },
+      { id: 'soulhook_soulcaller', name: 'Soulcaller', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['soulhook_whisper', 'soulhook_moonlight', 'soulhook_tumult']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const seq = ['soulhook_whisper', 'soulhook_moonlight', 'soulhook_tumult', 'soulhook_mockery', 'soulhook_spirit', 'soulhook_psych', 'soulhook_understudy']
+        const r = sim.rt(actor) as Record<string, unknown>
+        if (r.soulhookForceWhisper === true) { r.soulhookForceWhisper = false; return behavior.abilities.find(a => a.id === 'soulhook_tumult') }
+        const id = seq[(rt.patternIndex ?? 0) % seq.length]!
+        rt.patternIndex = (rt.patternIndex ?? 0) + 1
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
+    passive: ((): EnemyPassive => {
+      const summonPair = (sim: SimApi, self: Unit, phase: number): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const specs = phase === 1
+          ? [{ name: 'Blaze Out of Space', weak: ['Physical', 'Imaginary'] as Elem[] }, { name: 'Ice Out of Space', weak: ['Fire', 'Wind'] as Elem[] }]
+          : [{ name: 'Dreamjolt Troupe\'s Beyond Overcooked', weak: ['Physical', 'Imaginary'] as Elem[] }, { name: 'Memory Zone Meme "Shell of Faded Rage"', weak: ['Fire', 'Wind'] as Elem[] }]
+        const ids: string[] = []
+        for (let i = 0; i < specs.length; i++) {
+          const sp = specs[i]!
+          const spec = enemyAtLevel(sp.name, self.base.level, 1)
+          if (!spec) continue
+          const u = sim.mechanics.spawnSummon(self, { ...spec, name: sp.name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          u.weaknesses = [...new Set([...u.weaknesses, ...sp.weak, ...soulWeak])]
+          sim.addBuff(u, { id: 'madden', name: 'Madden', mods: [], turns: Infinity, sourceId: self.id })
+          ids.push(u.id)
+          if (phase === 1) {
+            if (i === 0) sim.advance(u, 0.25)
+            else sim.delay(u, 0.25)
+          } else {
+            if (i === 0) sim.advance(u, 1.0)
+            else sim.advance(u, 0.25)
+          }
+        }
+        rt.soulSummonIds = ids
+        if (phase === 1) sim.delay(self, 0.50)
+        sim.log(`${self.name}: Soulcaller summons ${specs.map(s => s.name).join(' and ')}`)
+      }
+      let soulWeak: Elem[] = []
+      const dominate = (sim: SimApi, self: Unit, t: Unit): void => {
+        if (t.dead || t.side !== 'ally' || t.kind !== 'char') return
+        sim.removeBuff(t, 'soulhook_psych_suggestion')
+        sim.addBuff(t, { id: 'soulhook_domination', name: 'Dominated', mods: [], turns: 3, sourceId: self.id, debuff: true } as never)
+        const pool = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== t.id)
+        if (pool.length) {
+          const victim = pool[sim.rngInt(pool.length)]!
+          sim.hit(t, victim, { type: 'basic', mult: 1.0, elem: t.elem ?? 'Physical', label: 'Dominated' })
+        }
+        sim.removeBuff(t, 'soulhook_domination')
+      }
+      return {
+        onSpawn(sim, self) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          soulWeak = [...self.weaknesses]
+          rt.soulPhase = 1
+          rt.soulSummonIds = []
+          self.weaknesses = []
+          summonPair(sim, self, 1)
+        },
+        onTurnStart(sim, self) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          const phase = ((self.hpPhaseIndex ?? 0) >= 1 || sim.mechanics.hpBar(self) >= 2) ? 2 : 1
+          if (phase === 2 && rt.soulPhase === 1) {
+            rt.soulPhase = 2
+            const old = (rt.soulSummonIds as string[] | undefined) ?? []
+            for (const u of [...sim.allies(self.side)]) if (old.includes(u.id)) sim.unregisterUnit(u.id)
+            summonPair(sim, self, 2)
+          }
+        },
+        onAfterAttack(sim, self, targets, ability) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (ability.id === 'soulhook_understudy') {
+            const ids = (rt.soulSummonIds as string[] | undefined) ?? []
+            for (const u of sim.allies(self.side)) {
+              if (u.dead || !ids.includes(u.id)) continue
+              sim.addBuff(u, { id: 'madden', name: 'Madden', mods: [], turns: Infinity, sourceId: self.id })
+            }
+            return
+          }
+          if (ability.id === 'soulhook_spirit') {
+            for (const t of targets) if (t.buffs.some(b => b.id === 'soulhook_domination')) dominate(sim, self, t)
+            return
+          }
+          if (ability.id === 'soulhook_moonlight') {
+            const main = targets[0]
+            if (main && main.side === 'ally' && main.dots.some(d => d.kind === 'Shock')) {
+              const chars = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead)
+              const idx = chars.findIndex(a => a.id === main.id)
+              for (const off of [idx - 1, idx + 1]) {
+                const a = chars[off]
+                if (!a || a.dots.some(d => d.kind === 'Shock')) continue
+                sim.applyOrRefreshDot(a, { kind: 'Shock', elem: 'Lightning', turns: 3, baseDmg: Math.round(sim.effAtk(self) * 0.5), sourceUnit: self })
+              }
+            }
+          }
+          if (ability.id === 'soulhook_whisper') {
+            for (const t of sim.allies('ally')) {
+              if (t.dead || t.kind !== 'char' || t.dots.some(d => d.kind === 'Shock')) continue
+              // Seething Whisper hits only already-Shocked targets other than the primary.
+            }
+            const primary = targets[0]
+            if (primary && primary.side === 'ally') {
+              const others = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== primary.id && a.dots.some(d => d.kind === 'Shock'))
+              for (const a of others) sim.hit(self, a, { type: 'skill', mult: 1.2, elem: 'Lightning', label: 'Seething Whisper of the Fallen' })
+            }
+          }
+          for (const t of targets) {
+            if (t.dead || t.side !== 'ally' || !t.dots.some(d => d.kind === 'Shock')) continue
+            const shock = t.dots.find(d => d.kind === 'Shock')!
+            sim.triggerDot(t, shock, { frac: 1, label: 'Tremble', activator: self })
+          }
+        },
+        onAllyBreak(sim, _self, ally) {
+          if (!ally.dead && sim.hasBuff(ally, 'madden')) sim.delay(ally, 1.0)
+        },
+        onAllyDeath(sim, self, dead) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          const ids = (rt.soulSummonIds as string[] | undefined) ?? []
+          if (!ids.includes(dead.id)) return
+          const idx = ids.indexOf(dead.id)
+          ids.splice(idx, 1)
+          rt.soulSummonIds = ids
+          const remaining = sim.allies(self.side).find(u => !u.dead && ids.includes(u.id))
+          self.maxToughness = Math.max(1, Math.floor(self.maxToughness * 0.75))
+          self.toughness = Math.min(self.toughness, self.maxToughness)
+          if (remaining) {
+            for (const el of dead.weaknesses) if (!remaining.weaknesses.includes(el)) remaining.weaknesses.push(el)
+            sim.addBuff(remaining, { id: 'sanguine_gaze', name: 'Sanguine Gaze', mods: [], turns: Infinity, sourceId: self.id })
+            sim.log(`${self.name}: Soulcaller summon defeated — weaknesses transferred to remaining summon, Sanguine Gaze`)
+          } else {
+            const restored = [...new Set([...soulWeak, ...dead.weaknesses])]
+            self.weaknesses = restored
+            sim.log(`${self.name}: all Soulcaller summons defeated — weaknesses return to Soulhook Sovereign`)
+          }
+        },
+        onTargetAttacked(sim, self, attacker, target) {
+          if (!attacker || attacker.dead || !target || target.dead) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === target.id && e.sourceId === attacker.id)
+          const dmg = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+          const ids = (rt.soulSummonIds as string[] | undefined) ?? []
+          if (target.side === 'enemy' && ids.includes(target.id) && attacker.side === 'ally' && dmg > 0 && !self.dead) {
+            const loss = Math.min(dmg, Math.max(0, self.hp - 1))
+            if (loss > 0) sim.hpChange(self, -loss, 'true')
+          }
+          if (target.side === 'ally' && target.kind === 'char' && target.dots.some(d => d.kind === 'Shock')) {
+            const friendlyEnemy = attacker.side === 'enemy' && attacker.id !== self.id
+            const dominatedAlly = attacker.side === 'ally' && attacker.buffs.some(b => b.id === 'soulhook_domination')
+            if (!friendlyEnemy && !dominatedAlly) return
+            const actionId = sim.logger.getActionContext()?.actionId ?? 0
+            if (rt.soulhookCrueltyAction === actionId) return
+            rt.soulhookCrueltyAction = actionId
+            sim.hit(self, target, { type: 'fua', mult: 1.0, elem: 'Lightning', canCrit: false, label: 'Cruelty' })
+          }
+        },
+      }
+    })(),
+    onCountdownEnd(sim, self) {
+      if (self.dead) return
+      for (const t of [...sim.allies('ally')]) {
+        if (t.dead || t.kind !== 'char' || !t.buffs.some(b => b.id === 'soulhook_psych_suggestion')) continue
+        sim.removeBuff(t, 'soulhook_psych_suggestion')
+        sim.addBuff(t, { id: 'soulhook_domination', name: 'Dominated', mods: [], turns: 3, sourceId: self.id, debuff: true } as never)
+        const pool = sim.allies('ally').filter(a => a.kind === 'char' && !a.dead && a.id !== t.id)
+        if (pool.length) {
+          const victim = pool[sim.rngInt(pool.length)]!
+          sim.hit(t, victim, { type: 'basic', mult: 1.0, elem: t.elem ?? 'Physical', label: 'Dominated' })
+        }
+        sim.removeBuff(t, 'soulhook_domination')
+      }
+      sim.log(`${self.name}: Revelation — Psychological Suggestion becomes Dominated`)
+    },
   },
   // Starbane Doombringer (Boss, Quantum/Imaginary): Total Annihilation single Quantum 220% +
   // Imaginary 220%; Mass Infection AoE Quantum 180% + Imaginary 180%; Calamity Tear AoE Imaginary
@@ -5546,8 +7814,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'doombringer_tear', name: 'Calamity Tear', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.6, elem: 'Imaginary' }] },
       { id: 'doombringer_breakdown', name: 'The Breakdown of Tyranny', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
       { id: 'doombringer_cataclysm', name: 'Cataclysm Precursor', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'doombringer_leviathan', name: "Leviathan's Vestige Valor", targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['doombringer_cataclysm', 'doombringer_breakdown', 'doombringer_infection', 'doombringer_total', 'doombringer_tear']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['doombringer_cataclysm', 'doombringer_breakdown', 'doombringer_infection', 'doombringer_total', 'doombringer_tear']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: safeguard(),
   },
   // Starcrusher Swarm King: Skaracabaz (Boss, Quantum): Swarm King Cannon single 350%; Radiating
@@ -5561,9 +7837,59 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'skara_venom', name: 'Radiating Venom', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.2 }, { op: 'summon', names: ['Gnaw Sting'], count: 1 }] },
       { id: 'skara_beam', name: 'Pyrolysis Death Beam', targetRule: 'blast', effects: [{ op: 'blast', mult: 4.8, adjMult: 4.0, elem: 'Quantum' }] },
       { id: 'skara_horn', name: 'Horn Clash', targetRule: 'single', effects: [{ op: 'attack', mult: 3.2, elem: 'Quantum' }, { op: 'control', kind: 'Entanglement', chance: 1.0 }] },
-      { id: 'skara_carapace', name: 'Carapace of Nurtured Disaster', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Quantum' }] },
+      { id: 'skara_begotten', name: 'Carapace of Begotten Spawn', targetRule: 'self', effects: [] },
+      { id: 'skara_carapace', name: 'Carapace of Nurtured Disaster', targetRule: 'self', effects: [] },
+      { id: 'skara_ovum', name: 'Ovum of Collapsed Star', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.6, elem: 'Quantum' }] },
     ],
-    ai: new PatternAI(['skara_carapace', 'skara_beam', 'skara_horn', 'skara_venom', 'skara_cannon']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.skaraForce as string | undefined
+        if (forced) { r.skaraForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const seq = ['skara_carapace', 'skara_beam', 'skara_begotten', 'skara_horn', 'skara_venom', 'skara_cannon']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        (sim.rt(self) as Record<string, unknown>).skaraForce = undefined
+      },
+      onHitTaken(sim, self) {
+        if (!sim.hasBuff(self, 'skara_multiply')) return
+        const count = sim.allies(self.side).filter(u => !u.dead && u.name.startsWith('Gnaw Sting')).length
+        if (count >= 4) return
+        const spec = enemyAtLevel('Gnaw Sting', self.base.level, 1)
+        if (spec) sim.mechanics.spawnSummon(self, { ...spec, name: 'Gnaw Sting', wave: (self as Unit & { wave?: number }).wave ?? 1 })
+      },
+      onAfterAttack(sim, self, _targets, ability) {
+        if (!ability) return
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (ability.id === 'skara_begotten') {
+          sim.addBuff(self, { id: 'skara_multiply', name: 'Multiply', mods: [{ stat: 'mitigation', value: 0.30 }], turns: 1, sourceId: self.id })
+          sim.log(`${self.name}: Carapace of Begotten Spawn — Multiply (-30% DMG taken, attacks summon Gnaw Sting)`)
+          return
+        }
+        if (ability.id === 'skara_carapace') {
+          sim.addBuff(self, { id: 'skara_multiply', name: 'Multiply', mods: [{ stat: 'mitigation', value: 0.30 }], turns: Infinity, sourceId: self.id })
+          rt.skaraForce = 'skara_ovum'
+          sim.log(`${self.name}: Carapace of Nurtured Disaster — Multiply; Ovum of Collapsed Star next`)
+          return
+        }
+        if (ability.id === 'skara_ovum') sim.removeBuff(self, 'skara_multiply')
+      },
+      onBreak(sim, self) {
+        if (!sim.hasBuff(self, 'skara_multiply')) return
+        sim.removeBuff(self, 'skara_multiply')
+        const pct = sim.mechanics.hpBar(self) >= 2 ? 0.025 : 0.035
+        for (const t of sim.allies(self.side)) {
+          if (t.dead || t.id === self.id) continue
+          sim.hit(self, t, { type: 'skill', scaleStat: 'hp', mult: pct, elem: 'Quantum', canCrit: false, toughDmg: 0, label: 'Multiply Break' })
+        }
+        sim.log(`${self.name}: Multiply broken — Weakness Break damage to Swarm units`)
+      },
+    },
   },
   // ============================================================================================
   // Batch 29 — Bosses (part 4, FINAL). Closes the boss rank. All reuse existing primitives; no
@@ -5582,10 +7908,19 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'debuff', chance: 1.2, buff: { id: 'kafka_domination', name: 'Domination', mods: [], turns: 3 } },
         { op: 'advance', to: 'targets', pct: 1.0 },
       ] },
+      { id: 'kafka_tremble', name: 'Tremble', targetRule: 'self', effects: [] },
+      { id: 'kafka_cruelty', name: 'Cruelty', targetRule: 'self', effects: [] },
     ],
     // T1 Midnight Tumult -> Spirit Whisper; T2 Caressing Moonlight -> Midnight Tumult;
     // T3 Caressing Moonlight -> Silent and Sharp Mockery.
-    ai: new PatternAI(['kafka_tumult', 'kafka_whisper', 'kafka_moonlight', 'kafka_tumult', 'kafka_moonlight', 'kafka_mockery']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['kafka_tumult', 'kafka_whisper', 'kafka_moonlight', 'kafka_tumult', 'kafka_moonlight', 'kafka_mockery']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onAfterAttack(sim, self, targets, ability) {
         if (ability?.id === 'kafka_moonlight') {
@@ -5740,16 +8075,36 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'sam_fiery', name: 'BHF: Fiery Advance', targetRule: 'single', effects: [{ op: 'attack', mult: 2.0, elem: 'Fire' }] },
       { id: 'sam_heavenly', name: 'BHF: Heavenly Fire', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.2, adjMult: 1.6, elem: 'Fire' }] },
       { id: 'sam_scorched', name: 'BBHF: Scorched Earth', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.8, elem: 'Fire' }] },
+      { id: 'sam_secondary', name: 'DHGDR: Secondary Combustion', targetRule: 'self', effects: [] },
       { id: 'sam_supernova', name: 'DHGDR: Supernova Overload', targetRule: 'aoe', effects: [
         { op: 'aoe', mult: 2.7, elem: 'Fire' },
         { op: 'dot', kind: 'Burn', mult: 0.8, turns: 3, chance: 1.2 },
       ] },
+      { id: 'sam_molten_core', name: 'SGE: Molten Core', targetRule: 'self', effects: [] },
+      { id: 'sam_molten_engine', name: 'SGE: Molten Engine', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['sam_fiery', 'sam_heavenly', 'sam_scorched', 'sam_supernova', 'sam_heavenly']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['sam_heavenly', 'sam_secondary', 'sam_heavenly', 'sam_scorched', 'sam_supernova', 'sam_heavenly', 'sam_fiery']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: (() => {
       const SECONDARY = 'sam_secondary'
       const MOLTEN = 'sam_molten_energy'
       const COMBUST = 'sam_combusted_sp'
+      const enter = (sim: SimApi, self: Unit): void => {
+        if (self.buffs.some(b => b.id === SECONDARY)) return
+        sim.addBuff(self, { id: SECONDARY, name: 'Secondary Combustion', mods: [{ stat: 'spdPct', value: 0.5 }], turns: Infinity, sourceId: self.id })
+        sim.addBuff(self, { id: MOLTEN, name: 'Molten Energy', mods: [], stacks: 5, maxStacks: 5, turns: Infinity, sourceId: self.id })
+        for (const a of sim.allies('ally')) {
+          if (a.kind !== 'char') continue
+          sim.addBuff(a, { id: COMBUST, name: 'Combusted Skill Points', mods: [{ stat: 'inHeal', value: -0.9 }], turns: Infinity, sourceId: self.id, debuff: true })
+        }
+        sim.log(`${self.name} enters Secondary Combustion`)
+      }
       const exit = (sim: SimApi, self: Unit, reason: string): void => {
         if (!self.buffs.some(b => b.id === SECONDARY)) return
         sim.removeBuff(self, SECONDARY)
@@ -5761,18 +8116,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         sim.log(`${self.name} exits Secondary Combustion (${reason})`)
       }
       return {
-        onSpawn(sim, self) {
-          sim.addBuff(self, { id: SECONDARY, name: 'Secondary Combustion', mods: [{ stat: 'spdPct', value: 0.5 }], turns: Infinity, sourceId: self.id })
-          sim.addBuff(self, { id: MOLTEN, name: 'Molten Energy', mods: [], stacks: 5, maxStacks: 5, turns: Infinity, sourceId: self.id })
-          for (const a of sim.allies('ally')) {
-            if (a.kind !== 'char') continue
-            sim.addBuff(a, { id: COMBUST, name: 'Combusted Skill Points', mods: [{ stat: 'inHeal', value: -0.9 }], turns: Infinity, sourceId: self.id, debuff: true })
+        onSpawn(sim, self) { enter(sim, self) },
+        onAfterAttack(sim, self, _targets, ability) {
+          if (ability?.id === 'sam_secondary') {
+            if (!self.buffs.some(b => b.id === SECONDARY)) {
+              enter(sim, self)
+              sim.queueEnemyExtra(self)
+            }
+            return
           }
-        },
-        onAfterAttack(sim, self, _targets, _ability) {
           if (!self.buffs.some(b => b.id === SECONDARY)) return
-          // Secondary Combustion: loses a small amount of HP each action.
-          const loss = Math.max(1, Math.floor(self.maxHp * 0.02))
+          // Secondary Combustion: all attacks consume 1% Max HP.
+          const loss = Math.max(1, Math.floor(self.maxHp * 0.01))
           sim.hpChange(self, -loss, 'true')
         },
         onPlayerAbility(sim, self, actor, kind) {
@@ -5807,14 +8162,346 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'sublime_three', name: 'Three Thousand Leagues Ablaze', targetRule: 'random', effects: [{ op: 'bounce', mult: 2.0, hits: 6, elem: 'Fire' }] },
       { id: 'sublime_flame', name: 'Flame Beyond the Horizon', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Fire' }] },
       { id: 'sublime_exhalation', name: 'Exhalation of the Month of Everday', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Fire' }, { op: 'delay', pct: 0.30 }] },
-      { id: 'sublime_splendor', name: 'Splendor, Like Clouds Cresting the Sky', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Fire' }, { op: 'summon', names: ['Daythunder Raven'], count: 2 }] },
+      { id: 'sublime_splendor', name: 'Splendor, Like Clouds Cresting the Sky', targetRule: 'self', effects: [] },
+      { id: 'sublime_fury', name: 'Fury, Incineration of Dawn and Dusk', targetRule: 'self', effects: [
+        { op: 'distribute', elem: 'Fire', mult: (sim, actor) => 0.24 * Number((sim.rt(actor) as Record<string, unknown>).sublimeHelium ?? 40) },
+      ] },
       { id: 'sublime_thunder', name: 'Thunder From the Distance', targetRule: 'random', effects: [{ op: 'bounce', mult: 2.0, hits: 6, elem: 'Lightning' }] },
       { id: 'sublime_surge', name: 'Surge Across the Leagues', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }] },
       { id: 'sublime_illumination', name: 'Illumination of the Month of Fortune', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }] },
-      { id: 'sublime_thunderclap', name: 'Thunderclap, Quake of Mount and Seas', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 2.5, elem: 'Lightning' }, { op: 'summon', names: ['Daythunder Raven'], count: 2 }] },
+      { id: 'sublime_thunderclap', name: 'Thunderclap, Quake of Mount and Seas', targetRule: 'self', effects: [] },
+      { id: 'sublime_wrath', name: 'Wrath, Rend of Eternal Sky', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.0, elem: 'Lightning' }] },
       { id: 'sublime_discharge', name: 'Discharge', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Lightning' }] },
+      { id: 'sublime_ashes', name: 'Ashes to the Distant Shore', targetRule: 'single', effects: [
+        { op: 'attack', mult: 13.57, elem: 'Imaginary' },
+        { op: 'debuff', chance: 1.0, buff: { id: 'sublime_rot', name: 'Rot', mods: [], turns: 3, stacks: 1, maxStacks: 10 } },
+      ] },
+      { id: 'sublime_extinguish', name: 'Extinguishment of the Savaged Star', targetRule: 'aoe', effects: [
+        { op: 'distribute', elem: 'Imaginary', mult: (sim, actor) => 27.14 * Number((sim.rt(actor) as Record<string, unknown>).sublimeSyncRate ?? 1) },
+      ] },
+      { id: 'sublime_eye', name: 'Eye of Terror', targetRule: 'self', effects: [] },
+      { id: 'sublime_godsfall', name: 'Unmaking Ashes: Godsfall', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 13.57, elem: 'Imaginary' }] },
+      { id: 'sublime_hundred', name: 'Hundred Eyes', targetRule: 'self', effects: [] },
+      { id: 'sublime_stormfall', name: 'Stormfall', targetRule: 'self', effects: [] },
+      { id: 'sublime_sun', name: 'The Sun Unyielding', targetRule: 'self', effects: [] },
+      { id: 'sublime_remnants', name: 'Remnants', targetRule: 'self', effects: [] },
+      { id: 'sublime_blacktide', name: 'Black Tide', targetRule: 'self', effects: [] },
+      { id: 'sublime_tides', name: 'Tides Below', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['sublime_three', 'sublime_flame', 'sublime_exhalation', 'sublime_splendor', 'sublime_thunder', 'sublime_surge', 'sublime_illumination', 'sublime_thunderclap', 'sublime_discharge']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.sublimeForce as string | undefined
+        if (forced) { r.sublimeForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['sublime_three', 'sublime_flame', 'sublime_exhalation', 'sublime_thunder', 'sublime_surge', 'sublime_illumination', 'sublime_splendor', 'sublime_thunderclap', 'sublime_ashes', 'sublime_extinguish', 'sublime_eye', 'sublime_discharge']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const SUMMONS = ['Daythunder Raven', 'Shoot of Hundred Eyes', 'Twig of Hundred Eyes'] as const
+      const golds = ['Languid Ethmoid Bone', 'Dried Lacrimal Bone'] as const
+      const reinstate = (sim: SimApi, self: Unit, name: string): void => {
+        const live = sim.allies(self.side).find(u => !u.dead && u.name.startsWith(name))
+        if (live) {
+          while (sim.dispel(live)) { /* dispel control debuffs */ }
+          if (live.broken) sim.restoreToughness(live)
+          live.untargetable = false
+          sim.removeBuff(live, 'sublime_healing')
+          sim.rt(live).sublimeHealTurns = 0
+          return
+        }
+        const spec = enemyAtLevel(name, self.base.level, 1)
+        if (!spec) return
+        sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+      }
+      const spawnExtra = (sim: SimApi, self: Unit, name: string): void => {
+        const spec = enemyAtLevel(name, self.base.level, 1)
+        if (spec) sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+      }
+      // Weather (tutorial + raw notes): while sunny, target-team DMG boost starts at 10% and
+      // gains +1% per Temperature above 40; it disappears when the storm phase starts.
+      const syncWeather = (sim: SimApi, self: Unit): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (sim.mechanics.hpBar(self) >= 2) {
+          for (const t of sim.allies('ally')) if (t.kind === 'char') sim.removeBuff(t, 'solar_weather_boost')
+          return
+        }
+        const boost = 0.10 + Math.max(0, Number(rt.sublimeTemp ?? 40) - 40) * 0.01
+        for (const t of sim.allies('ally')) {
+          if (t.dead || t.kind !== 'char') continue
+          const b = t.buffs.find(x => x.id === 'solar_weather_boost')
+          if (b) b.mods = [{ stat: 'dmgAll', value: boost }]
+          else sim.addBuff(t, { id: 'solar_weather_boost', name: 'Temperature DMG Boost', mods: [{ stat: 'dmgAll', value: boost }], turns: Infinity, sourceId: self.id })
+        }
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.sublimeTemp = 40
+          rt.sublimeThunder = 0
+          rt.sublimeHelium = 0
+          rt.sublimeIonization = false
+          rt.sublimeForce = undefined
+          rt.sublimeSyncRate = 1
+          rt.sublimeSyncBonus = false
+          rt.sublimeTargetIds = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead).map(u => u.id)
+          rt.sublimeTideCorroded = []
+          rt.sublimeRainbow = 0
+          sim.advance(self, 0.50)
+          sim.addBuff(self, { id: 'sublime_temperature', name: 'Temperature', mods: [], turns: Infinity, stacks: 40, maxStacks: 999, sourceId: self.id })
+          for (const t of sim.allies('ally')) {
+            if (t.kind === 'char' && !t.dead) sim.addBuff(t, { id: 'solar_storm', name: 'Solar Storm', mods: [], turns: Infinity, sourceId: self.id, debuff: true })
+          }
+          syncWeather(sim, self)
+          const armTide = (): void => {
+            if (self.dead) return
+            const seqNo = Number(rt.sublimeTideSeq ?? 0) + 1
+            rt.sublimeTideSeq = seqNo
+            sim.scheduleCountdown(self, {
+              id: `sublime_tide_${self.id}_${seqNo}`, name: 'Black Tide', side: self.side, elem: self.elem, spd: 100,
+              onEnd(sim2, owner) {
+                if (owner.dead) return
+                const r2 = sim2.rt(owner) as Record<string, unknown>
+                r2.sublimeSyncRate = Math.min(5, Number(r2.sublimeSyncRate ?? 1) + 0.5)
+                for (const t of sim2.allies('ally')) {
+                  if (t.dead || t.kind !== 'char') continue
+                  sim2.addBuff(t, { id: 'sublime_rot', name: 'Rot', mods: [], turns: 3, stacks: 1, maxStacks: 10, sourceId: owner.id, debuff: true } as never)
+                }
+                armTide()
+              },
+            })
+          }
+          armTide()
+          sim.log(`${self.name}: The Sun Unyielding — Temperature 40, Solar Storm; Black Tide added to Action Order`)
+        },
+        onTurnStart(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          const mode = sim.mechanics.hpBar(self)
+          if (mode >= 2 && rt.sublimeMode !== 2) { rt.sublimeMode = 2; sim.log(`${self.name}: Stormfall phase — Thunderclouds active`) }
+          if (mode >= 3 && rt.sublimeMode !== 3) { rt.sublimeMode = 3; sim.log(`${self.name}: The Dark Tides Cometh phase — Black Tide active`) }
+          const temp = Number(rt.sublimeTemp ?? 40) + 1
+          rt.sublimeTemp = temp
+          const tb = self.buffs.find(b => b.id === 'sublime_temperature')
+          if (tb) tb.stacks = temp
+          // Solar Storm: non-fatal Fire DMG based on Temperature (+10% per point above 40).
+          if (mode < 2) {
+            for (const t of sim.allies('ally')) {
+              if (t.dead || t.kind !== 'char') continue
+              const amt = Math.floor(sim.effAtk(self) * 0.40 * (1 + Math.max(0, temp - 40) * 0.10))
+              const loss = Math.min(amt, Math.max(0, t.hp - 1))
+              if (loss > 0) sim.hpChange(t, -loss, 'true')
+            }
+          }
+          syncWeather(sim, self)
+        },
+        onHitTaken(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (Number(rt.sublimeHelium ?? 0) > 0) {
+            rt.sublimeHelium = Math.max(12, Number(rt.sublimeHelium) - 1)
+            sim.log(`${self.name}: Helium Flash reduces to ${rt.sublimeHelium}`)
+          }
+        },
+        onBeforeAttack(sim: SimApi, self: Unit, ability?: { id: string; name: string }) {
+          if (ability?.id !== 'sublime_ashes' && ability?.id !== 'sublime_godsfall') return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const sync = Math.max(0, Number(rt.sublimeSyncRate ?? 1) - 1)
+          if (sync > 0) {
+            rt.sublimeSyncBonus = true
+            sim.addBuff(self, { id: 'sublime_sync_bonus', name: 'Black Tide Sync Rate', mods: [{ stat: 'dmgAll', value: sync }], turns: 1, sourceId: self.id })
+          }
+        },
+        onAllyAttack(sim: SimApi, self: Unit, attacker: Unit) {
+          if (!attacker.name.startsWith('Decimator, Karma')) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.sublimeSyncRate = Math.min(5, Number(rt.sublimeSyncRate ?? 1) + 0.5)
+          sim.log(`${self.name}: Black Tide Sync Rate ${rt.sublimeSyncRate}`)
+        },
+        onPlayerAbility(sim: SimApi, self: Unit, actor: Unit, kind: string) {
+          if (!actor || actor.dead || actor.side !== 'ally' || actor.kind !== 'char') return
+          if (kind !== 'basic' && kind !== 'skill' && kind !== 'ult') return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const sync = Number(rt.sublimeSyncRate ?? 1)
+          // Tides Below: after a target attacks, non-fatal True DMG based on Sync Rate.
+          const amt = Math.max(1, Math.floor(sim.effAtk(self) * 0.20 * sync))
+          const loss = Math.min(amt, Math.max(0, actor.hp - 1))
+          if (loss > 0) {
+            sim.hpChange(actor, -loss, 'true')
+            sim.log(`${self.name}: Tides Below — ${actor.name} takes ${loss} non-fatal True DMG (Sync ${sync})`)
+          }
+        },
+        onPlayerDeath(sim: SimApi, self: Unit, dead: Unit) {
+          if (!dead || dead.side !== 'ally' || dead.kind !== 'char') return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const corr = (rt.sublimeTideCorroded as string[] | undefined) ?? []
+          if (!corr.includes(dead.id)) corr.push(dead.id)
+          rt.sublimeTideCorroded = corr
+          rt.sublimeRainbow = Number(rt.sublimeRainbow ?? 0) + 1
+          sim.log(`${self.name}: Tide-Corrosion on ${dead.name}; Healing Rainbow ${rt.sublimeRainbow}`)
+          const targets = (rt.sublimeTargetIds as string[] | undefined) ?? []
+          const allDown = targets.length > 0 && targets.every(id => {
+            const u = sim.units().find(x => x.id === id)
+            return !u || u.dead || corr.includes(id)
+          })
+          if (allDown) sim.forceDefeat('Black Tide — Tide-Corrosion')
+        },
+        onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const addTemp = (n: number): void => {
+            const next = Math.min(999, Number(rt.sublimeTemp ?? 40) + n)
+            rt.sublimeTemp = next
+            const tb = self.buffs.find(b => b.id === 'sublime_temperature')
+            if (tb) tb.stacks = next
+            syncWeather(sim, self)
+          }
+          const addThunder = (n: number): void => {
+            rt.sublimeThunder = Math.max(0, Number(rt.sublimeThunder ?? 0) + n)
+            sim.log(`${self.name}: Thunderclouds ${rt.sublimeThunder}`)
+          }
+          if (ability.id === 'sublime_three' || ability.id === 'sublime_flame') {
+            addTemp(2)
+            reinstate(sim, self, 'Shoot of Hundred Eyes')
+            if (ability.id === 'sublime_flame') reinstate(sim, self, 'Twig of Hundred Eyes')
+            return
+          }
+          if (ability.id === 'sublime_exhalation') {
+            addTemp(2)
+            return
+          }
+          if (ability.id === 'sublime_splendor') {
+            rt.sublimeHelium = 40
+            spawnExtra(sim, self, 'Daythunder Raven')
+            spawnExtra(sim, self, 'Daythunder Raven')
+            rt.sublimeForce = 'sublime_fury'
+            sim.log(`${self.name}: Splendor — Helium Flash 40, Daythunder Ravens summoned; Fury next`)
+            return
+          }
+          if (ability.id === 'sublime_fury') {
+            const helium = Number(rt.sublimeHelium ?? 40)
+            addTemp(Math.max(1, Math.floor(helium / 10)))
+            reinstate(sim, self, 'Shoot of Hundred Eyes')
+            reinstate(sim, self, 'Twig of Hundred Eyes')
+            rt.sublimeHelium = 0
+            return
+          }
+          if (ability.id === 'sublime_thunder') {
+            addThunder(5)
+            reinstate(sim, self, 'Shoot of Hundred Eyes')
+            return
+          }
+          if (ability.id === 'sublime_surge') {
+            addThunder(5)
+            reinstate(sim, self, 'Twig of Hundred Eyes')
+            return
+          }
+          if (ability.id === 'sublime_illumination') {
+            addThunder(5)
+            reinstate(sim, self, 'Shoot of Hundred Eyes')
+            reinstate(sim, self, 'Twig of Hundred Eyes')
+            return
+          }
+          if (ability.id === 'sublime_thunderclap') {
+            addThunder(20)
+            rt.sublimeIonization = true
+            spawnExtra(sim, self, 'Daythunder Raven')
+            spawnExtra(sim, self, 'Daythunder Raven')
+            rt.sublimeForce = 'sublime_wrath'
+            sim.log(`${self.name}: Thunderclap — Ionization, Thunderclouds +20; Wrath next`)
+            return
+          }
+          if (ability.id === 'sublime_wrath') {
+            const stacks = Math.min(20, Number(rt.sublimeThunder ?? 0))
+            const allies = sim.allies('ally').filter(u => !u.dead && u.kind === 'char')
+            for (let i = 0; i < stacks && allies.length; i++) {
+              const t = allies[sim.rngInt(allies.length)]!
+              sim.hit(self, t, { type: 'skill', mult: 0.20, elem: 'Lightning', canCrit: false, toughDmg: 0, label: 'Wrath, Rend of Eternal Sky' })
+            }
+            rt.sublimeThunder = Math.max(0, Number(rt.sublimeThunder ?? 0) - stacks)
+            // Raw notes: Thundercloud DMG to Sublime reduces its HP by 0.5% Max HP per stack consumed.
+            const selfLoss = Math.min(Math.floor(self.maxHp * 0.005 * stacks), Math.max(0, self.hp - 1))
+            if (selfLoss > 0) {
+              sim.hpChange(self, -selfLoss, 'true')
+              sim.log(`${self.name}: Thundercloud feedback — ${selfLoss} HP lost (${stacks} stacks × 0.5% Max HP)`)
+            }
+            rt.sublimeIonization = false
+            reinstate(sim, self, 'Shoot of Hundred Eyes')
+            reinstate(sim, self, 'Twig of Hundred Eyes')
+            sim.log(`${self.name}: Wrath consumes ${stacks} Thunderclouds`)
+            return
+          }
+          if (ability.id === 'sublime_ashes') {
+            if (rt.sublimeSyncBonus === true) { rt.sublimeSyncBonus = false; sim.removeBuff(self, 'sublime_sync_bonus') }
+            reinstate(sim, self, 'Languid Ethmoid Bone')
+            for (const t of _targets) if (t.side === 'ally' && t.kind === 'char' && !t.dead) sim.addBuff(t, { id: 'sublime_rot', name: 'Rot', mods: [], turns: 3, stacks: 1, maxStacks: 10, sourceId: self.id, debuff: true } as never)
+            return
+          }
+          if (ability.id === 'sublime_extinguish') {
+            reinstate(sim, self, 'Dried Lacrimal Bone')
+            return
+          }
+          if (ability.id === 'sublime_eye') {
+            reinstate(sim, self, 'Languid Ethmoid Bone')
+            reinstate(sim, self, 'Dried Lacrimal Bone')
+            rt.sublimeForce = 'sublime_godsfall'
+            sim.log(`${self.name}: Eye of Terror — The Dark Tides Cometh; Godsfall next`)
+            return
+          }
+          if (ability.id === 'sublime_godsfall') {
+            if (rt.sublimeSyncBonus === true) { rt.sublimeSyncBonus = false; sim.removeBuff(self, 'sublime_sync_bonus') }
+            reinstate(sim, self, 'Languid Ethmoid Bone')
+            reinstate(sim, self, 'Dried Lacrimal Bone')
+            return
+          }
+          void golds
+        },
+        onAllyDeath(sim: SimApi, self: Unit, dead: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (dead.name.startsWith('Languid Ethmoid Bone') || dead.name.startsWith('Dried Lacrimal Bone')) {
+            rt.sublimeSyncRate = Math.max(0.5, Number(rt.sublimeSyncRate ?? 1) - 0.5)
+            sim.log(`${self.name}: Bone defeated — Black Tide Sync Rate ${rt.sublimeSyncRate}`)
+            return
+          }
+          if (!SUMMONS.some(n => dead.name.startsWith(n))) return
+          sim.applyFixedToughness(dead, self, 'Imaginary', 40)
+          if (rt.sublimeIonization === true) {
+            rt.sublimeThunder = Math.max(0, Number(rt.sublimeThunder ?? 0) - 5)
+            if (Number(rt.sublimeThunder) <= 0) {
+              rt.sublimeIonization = false
+              if (!self.broken) sim.scriptedBreak(self, 'Lightning')
+              sim.hit(self, self, { type: 'skill', mult: 1.0, elem: 'Lightning', canCrit: false, toughDmg: 0, label: 'Thundercloud Discharge' })
+              sim.log(`${self.name}: Thunderclouds seized — Weakness Break`)
+            } else {
+              addThunderLog()
+            }
+          } else {
+            rt.sublimeThunder = Math.max(0, Number(rt.sublimeThunder ?? 0) - 5)
+            sim.hit(self, self, { type: 'skill', mult: 0.5, elem: 'Lightning', canCrit: false, toughDmg: 0, label: 'Stormfall' })
+            if (Number(rt.sublimeTemp ?? 40) > 0) {
+              const temp = Math.max(1, Math.floor(Number(rt.sublimeTemp) * 0.8))
+              rt.sublimeTemp = temp
+              const tb = self.buffs.find(b => b.id === 'sublime_temperature')
+              if (tb) tb.stacks = temp
+              syncWeather(sim, self)
+            }
+          }
+          sim.log(`${self.name}: ${dead.name} defeated — -40 Toughness, Stormfall/Hundred Eyes reaction`)
+          function addThunderLog(): void { sim.log(`${self.name}: Thunderclouds ${rt.sublimeThunder} seized by targets`) }
+        },
+        onBreak(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          const stacks = Number(rt.sublimeThunder ?? 0)
+          if (stacks > 0) {
+            sim.hit(self, self, { type: 'skill', mult: 0.2 * stacks, elem: 'Lightning', canCrit: false, toughDmg: 0, label: 'Thundercloud Weakness Break' })
+            rt.sublimeThunder = 0
+          }
+          rt.sublimeIonization = false
+          reinstate(sim, self, 'Shoot of Hundred Eyes')
+          reinstate(sim, self, 'Twig of Hundred Eyes')
+        },
+      }
+    })(),
   },
   // Super Idol: Center of Attention (Boss, Quantum): Net Battle! single 350%; Bring the Beat In!
   // AoE 350%; Get On the Mic! lock-on. Deviation: the Live Showdown sub-field split (prime/sub-field
@@ -5830,17 +8517,201 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'advance', pct: 0.25, to: 'alliesOther' },
       ] },
       { id: 'idol_frenzy', name: 'Fan Frenzy', targetRule: 'self', effects: [
-        { op: 'buff', to: 'self', buff: { id: 'fan_frenzy', name: 'Fan Frenzy', mods: [{ stat: 'mitigation', value: 0.20 }], turns: 1 } },
+        { op: 'buff', to: 'allies', buff: { id: 'fan_frenzy', name: 'Fan Frenzy', mods: [{ stat: 'mitigation', value: 0.20 }], turns: 1 } },
       ] },
+      { id: 'idol_commence', name: 'Commence Chat Bombing!', targetRule: 'self', effects: [] },
+      { id: 'idol_bullet', name: 'Bullet Comments Ready!', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Quantum' }] },
+      { id: 'idol_friendship', name: 'Friendship Level Adjustment', targetRule: 'self', effects: [] },
+      { id: 'idol_super', name: 'Super Idol', targetRule: 'self', effects: [] },
+      { id: 'idol_streamer', name: 'Dedicated Streamer', targetRule: 'self', effects: [] },
     ],
-    // Live Showdown: Get On the Mic! locks a target; Stream Promo advances allies and raises CRIT;
-    // Fan Frenzy shields the prime-field units; Dedicated Streamer gives Toughness Lock at battle start.
-    ai: new PatternAI(['idol_mic', 'idol_net', 'idol_beat', 'idol_promo', 'idol_frenzy']),
-    passive: {
-      onSpawn(sim, self) {
-        sim.addBuff(self, { id: 'toughness_lock', name: 'Toughness Lock', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+    // Live Showdown: Get On the Mic! locks a target and opens the Live Showdown countdown;
+    // Stream Promo advances allies and raises CRIT; Fan Frenzy shields prime-field units;
+    // Dedicated Streamer locks Toughness at combat start and dispels it when Live Showdown ends.
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['idol_mic', 'idol_net', 'idol_beat', 'idol_promo', 'idol_frenzy']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
       },
     },
+    passive: (() => {
+      const endShowdown = (
+        sim: SimApi, self: Unit, reason: string, outcome: 'cleared' | 'bullet' | 'none',
+        removeTimer = true,
+      ): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.idolShowdownActive !== true) return
+        rt.idolShowdownActive = false
+        if (removeTimer) {
+          const tid = rt.idolShowdownTimerId as string | undefined
+          const timer = tid ? sim.units().find(u => u.id === tid) : undefined
+          if (timer) sim.unregisterUnit(timer.id, { liveShowdownEnd: true })
+        }
+        rt.idolShowdownTimerId = undefined
+        const subs = ((rt.idolSubfield as string[] | undefined) ?? []).filter(id => sim.find(id))
+        for (const id of subs) {
+          const u = sim.find(id)
+          if (u) sim.unregisterUnit(u.id, { liveShowdownEnd: true })
+        }
+        rt.idolSubfield = []
+        const subCharId = rt.idolShowdownCharId as string | undefined
+        rt.idolShowdownCharId = undefined
+        sim.battlefieldOf?.clear()
+        for (const u of sim.allies('ally')) {
+          if (u.kind === 'char') {
+            sim.removeBuff(u, 'live_subfield')
+            sim.removeBuff(u, 'ally_gratuity')
+          }
+        }
+        sim.removeBuff(self, 'toughness_lock')
+        if (outcome === 'cleared') {
+          sim.gainSp(2)
+          sim.log(`${self.name}: Live Showdown dispelled (${reason}) — all sub-field units defeated, SP +2`)
+        } else if (outcome === 'bullet') {
+          sim.hitAoe(self, { type: 'skill', mult: 5.0, elem: 'Quantum', label: 'Bullet Comments Ready!' })
+          for (const t of sim.allies('ally')) {
+            if (t.dead || t.kind !== 'char') continue
+            sim.addBuff(t, { id: 'idol_bullet_comment', name: 'Bullet Comment', mods: [], turns: 2, debuff: true, sourceId: self.id } as never)
+          }
+          sim.log(`${self.name}: Live Showdown dispelled (${reason}) — Bullet Comments Ready!`)
+        } else {
+          sim.log(`${self.name}: Live Showdown dispelled (${reason})${subCharId ? '' : ', sub-field target unavailable'}`)
+        }
+      }
+      const startShowdown = (sim: SimApi, self: Unit): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.idolShowdownActive === true) endShowdown(sim, self, 'restarted', 'none')
+        if (!sim.hasBuff(self, 'toughness_lock')) sim.addBuff(self, { id: 'toughness_lock', name: 'Toughness Lock', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+        const seqNo = Number(rt.idolShowdownSeq ?? 0) + 1
+        rt.idolShowdownSeq = seqNo
+        const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+        if (!chars.length) return
+        const pinned = chars.find(c => c.buffs.some(b => b.id === 'enemy_lockon'))
+        const subChar = pinned ?? chars[sim.rngInt(chars.length)]!
+        if (!sim.battlefieldOf) (sim as unknown as { battlefieldOf: Map<string, number> }).battlefieldOf = new Map()
+        const fields = sim.battlefieldOf!
+        for (const u of sim.units()) {
+          if (u.dead) continue
+          let field = 1
+          if (u.id === subChar.id) field = 2
+          else if (u.side === 'ally' && u.kind === 'summon' && sim.rt(u).ownerId === subChar.id) field = 2
+          fields.set(u.id, field)
+        }
+        sim.addBuff(subChar, { id: 'live_subfield', name: 'Sub-field', mods: [], turns: Infinity, sourceId: self.id })
+        rt.idolShowdownCharId = subChar.id
+        const phase = sim.mechanics.hpBar(self) >= 2 ? 2 : 1
+        const maxPop = phase === 1 ? 3 : 4
+        rt.idolMaxPopularity = maxPop
+        rt.idolAllyPopularity = 0
+        rt.idolEnemyPopularity = maxPop
+        rt.idolDurability = 1
+        const subIds: string[] = []
+        const addSub = (name: string, advancePct: number): void => {
+          const spec = enemyAtLevel(name, self.base.level, 1)
+          if (!spec) return
+          const u = sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          sim.addBuff(u, { id: 'idol_subfield', name: 'Sub-field Unit', mods: [], turns: Infinity, sourceId: self.id })
+          sim.addBuff(u, {
+            id: 'enemy_gratuity', name: 'Enemy Gratuity',
+            mods: [{ stat: 'dmgAll', value: 0.60 / maxPop }], turns: Infinity,
+            stacks: maxPop, maxStacks: maxPop, sourceId: self.id,
+          } as never)
+          fields.set(u.id, 2)
+          if (advancePct > 0) sim.advance(u, advancePct)
+          subIds.push(u.id)
+        }
+        if (phase === 1) {
+          addSub('Aggressive Reading Material', 0.70)
+          addSub('Aggressive Reading Material', 0.30)
+          addSub('Aggressive Reading Material', 0.30)
+        } else {
+          addSub('Live Stream Assistant', 0.70)
+          addSub('Rocking Rebel', 0.30)
+          addSub('Rocking Rebel', 0.30)
+        }
+        rt.idolSubfield = subIds
+        rt.idolShowdownActive = true
+        const timer = sim.scheduleCountdown(self, {
+          id: `idol_showdown_${self.id}_${seqNo}`, name: 'Live Showdown', side: self.side, elem: self.elem, spd: 100,
+          onEnd(sim2, owner) {
+            if (owner.dead) return
+            const r2 = sim2.rt(owner) as Record<string, unknown>
+            r2.idolShowdownTimerId = undefined
+            const aliveSubs = ((r2.idolSubfield as string[] | undefined) ?? []).filter(id => sim2.find(id))
+            endShowdown(sim2, owner, 'countdown', aliveSubs.length > 0 ? 'bullet' : 'cleared', false)
+          },
+        })
+        rt.idolShowdownTimerId = timer.id
+        sim.log(`${self.name}: Get On the Mic! — Live Showdown initiated (Phase ${phase}; sub-field ${subChar.name}; popularity 0/${maxPop})`)
+      }
+      return {
+        onSpawn(sim, self) {
+          sim.addBuff(self, { id: 'toughness_lock', name: 'Toughness Lock', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+          sim.addBuff(self, { id: 'idol_ally_popularity', name: 'Ally Popularity', mods: [], turns: Infinity, stacks: 0, maxStacks: 100, sourceId: self.id })
+          sim.addBuff(self, { id: 'idol_enemy_popularity', name: 'Enemy Popularity', mods: [], turns: Infinity, stacks: 0, maxStacks: 100, sourceId: self.id })
+          sim.advance(self, 0.50)
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.idolShowdownActive = false
+          rt.idolSubfield = []
+          rt.idolMaxPopularity = 3
+          rt.idolAllyPopularity = 0
+          rt.idolEnemyPopularity = 3
+          rt.idolDurability = 1
+        },
+        onAfterAttack(sim, self, targets, ability) {
+          if (!ability) return
+          if (ability.id === 'idol_mic') {
+            startShowdown(sim, self)
+            return
+          }
+          if (ability.id === 'idol_friendship') {
+            for (const t of targets) {
+              if (t.name === 'Output Port 1') {
+                sim.advance(t, 0.25)
+                sim.addBuff(self, { id: 'idol_ally_popularity', name: 'Ally Popularity', mods: [], turns: Infinity, stacks: 1, maxStacks: 100, sourceId: self.id })
+              } else if (t.name === 'Output Port 2') {
+                sim.advance(t, 0.25)
+                sim.log(`${self.name}: Enemy Popularity decreased — Output Port 2 advances 25%`)
+              }
+            }
+          }
+          if (ability.id === 'idol_bullet') {
+            for (const t of sim.allies('ally')) {
+              if (t.dead || t.kind !== 'char') continue
+              sim.addBuff(t, { id: 'idol_bullet_comment', name: 'Bullet Comment', mods: [], turns: 2, debuff: true, sourceId: self.id } as never)
+            }
+          }
+        },
+        onAllyDeath(sim, self, dead) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (!((rt.idolSubfield as string[] | undefined) ?? []).includes(dead.id)) return
+          const ids = ((rt.idolSubfield as string[] | undefined) ?? []).filter(id => id !== dead.id && sim.find(id))
+          rt.idolSubfield = ids
+          if (ids.length > 0) return
+          const loss = Math.max(1, Math.floor(self.maxHp * 0.10))
+          sim.hpChange(self, -loss, 'true')
+          sim.applyFixedToughness(dead, self, 'Quantum', 200)
+          sim.log(`${self.name}: all sub-field units eliminated — loses 10% Max HP and 200 Toughness`)
+          endShowdown(sim, self, 'subfield_cleared', 'cleared')
+        },
+        onTurnStart(sim, self) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (rt.idolShowdownActive === true) {
+            const cid = rt.idolShowdownCharId as string | undefined
+            if (!cid || !sim.find(cid)) endShowdown(sim, self, 'subfield_target_down', 'none')
+          }
+          for (const id of ['idol_ally_popularity', 'idol_enemy_popularity']) {
+            const b = self.buffs.find(x => x.id === id)
+            if (b) b.stacks = 0
+          }
+          rt.idolAllyPopularity = 0
+          rt.idolEnemyPopularity = Number(rt.idolMaxPopularity ?? 3)
+          sim.log(`${self.name}: Super Idol — popularity reset; Dedicated Streamer toughness lock ${sim.hasBuff(self, 'toughness_lock') ? 'active' : 'dispelled'}`)
+        },
+      }
+    })(),
   },
   // Svarog (Boss, Physical): Banishing Punch single 300%; Burning Beam single 300% + 30% Delay;
   // Boost Deployment summons the Auxiliary Robot Arm Unit; Oppressive Embrace restrains and deals
@@ -5947,6 +8818,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'sting_meiotic', name: 'Meiotic Division', targetRule: 'self', cooldown: 2, effects: [
         { op: 'summon', names: ['Juvenile Sting'], count: 2 },
       ] },
+      { id: 'sting_eulogy', name: 'Entomon Eulogy', targetRule: 'self', effects: [] },
     ],
     ai: (() => {
       const seq = ['sting_propagation', 'sting_battle', 'sting_wargear', 'sting_cyclonic', 'sting_ready', 'sting_meiotic', 'sting_wingflap']
@@ -6037,6 +8909,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'avent_loser', name: "The Loser's Time Is Over", targetRule: 'single', effects: [{ op: 'attack', mult: 5.7, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 }] },
       { id: 'avent_winner', name: 'The Winner Takes It All', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.7, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 }] },
+      { id: 'avent_wagering', name: "Stratagems' Wagering", targetRule: 'self', effects: [] },
     ],
     // md bar 1: odd turns Heavy Stakes -> Points Fountain (energy -10); even turns
     // Distributed Investment (5 hit) -> Time For A Bet (Gamble Time).
@@ -6176,7 +9049,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             sim.addBuff(u, { id: 'strife_fear', name: 'Strife-Granted Fear', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: Infinity, sourceId: self.id, debuff: true })
             const spec = enemyAtLevel('Conquer or Be Conquered', self.base.level)
             if (spec) {
-              const add = sim.mechanics.spawn({ ...spec, name: 'Conquer or Be Conquered', wave: (self as Unit & { wave?: number }).wave ?? 1 })
+              const add = sim.mechanics.spawnSummon(self, { ...spec, name: 'Conquer or Be Conquered', wave: (self as Unit & { wave?: number }).wave ?? 1 })
               sim.rt(add).giverOwnerId = u.id
             }
           }
@@ -6194,7 +9067,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
               if (!hasAdd) {
                 const spec = enemyAtLevel('Conquer or Be Conquered', self.base.level)
                 if (spec) {
-                  const add = sim.mechanics.spawn({ ...spec, name: 'Conquer or Be Conquered', wave: (self as Unit & { wave?: number }).wave ?? 1 })
+                  const add = sim.mechanics.spawnSummon(self, { ...spec, name: 'Conquer or Be Conquered', wave: (self as Unit & { wave?: number }).wave ?? 1 })
                   sim.rt(add).giverOwnerId = u.id
                 }
               }
@@ -6275,8 +9148,20 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'show_grace', name: 'Redeeming Grace', targetRule: 'single', effects: [{ op: 'attack', mult: 3.6, elem: 'Imaginary' }] },
       { id: 'show_cup', name: 'A Cup Runneth Over For You', targetRule: 'aoe', cast: 1, effects: [{ op: 'dot', kind: 'WindShear', mult: 0.5, turns: 3, chance: 1.0 }] },
       { id: 'show_holy', name: 'Holy Night', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 3.0, elem: 'Imaginary' }] },
+      { id: 'show_dance', name: 'Dance for Synchrony', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Physical' }] },
+      { id: 'show_hearing', name: 'Hearing, Together As One', targetRule: 'self', effects: [] },
+      { id: 'show_appeal', name: 'Appeal, Singular Grace', targetRule: 'self', effects: [] },
+      { id: 'show_decree', name: 'Decree, Unified with Divine', targetRule: 'self', effects: [] },
+      { id: 'show_enact', name: 'Enact, Heed Thy Command', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['show_holy', 'show_grace', 'show_admonishment', 'show_bright', 'show_flagellation', 'show_cup', 'show_calm']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['show_holy', 'show_grace', 'show_admonishment', 'show_bright', 'show_flagellation', 'show_cup', 'show_calm']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     onCountdownEnd(sim, self) {
       for (const puppet of sim.allies(self.side)) {
         if (puppet.dead || !/^(?:"Past Confined and Caged"|"Present Inebriated in Revelry"|"Tomorrow in Harmonious Chords")/.test(puppet.name)) continue
@@ -6384,30 +9269,199 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'ravaged_spear', name: 'Lightning Spear of the Firmament', targetRule: 'single', effects: [{ op: 'attack', mult: 2.4, elem: 'Imaginary' }] },
       { id: 'ravaged_hewing', name: 'Hewing of the River of Souls', targetRule: 'single', effects: [{ op: 'attack', mult: 3.6, elem: 'Imaginary' }] },
       { id: 'ravaged_flames', name: 'Unceasing Flames of War', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.8, elem: 'Imaginary' }] },
-      { id: 'ravaged_lance', name: 'Sky-Piercing Lance', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.2, hits: 4, elem: 'Imaginary' }] },
-      { id: 'ravaged_spine', name: 'Worldsplitting Spine', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.2, adjMult: 1.8, elem: 'Imaginary' }] },
-      { id: 'ravaged_survivors', name: 'Survivors Unto Dead Waters', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Imaginary' }] },
-      { id: 'ravaged_pyre', name: 'Pyre of High Graves', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.2, elem: 'Imaginary' }] },
-      { id: 'ravaged_ruination', name: 'Ruination of Night and Light', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.2, hits: 4, elem: 'Imaginary' }] },
+      { id: 'ravaged_lance', name: 'Sky-Piercing Lance', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.2, hits: 5, elem: 'Imaginary' }] },
+      { id: 'ravaged_spine', name: 'Worldsplitting Spine', targetRule: 'blast', effects: [{ op: 'blast', mult: 2.2, adjMult: 1.8, elem: 'Imaginary' }, { op: 'delay', pct: 0.10 }] },
+      { id: 'ravaged_survivors', name: 'Survivors Unto Dead Waters', targetRule: 'single', effects: [{ op: 'attack', mult: 4.0, elem: 'Imaginary' }, { op: 'delay', pct: 0.15 }] },
+      { id: 'ravaged_pyre', name: 'Pyre of High Graves', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 3.2, elem: 'Imaginary' }, { op: 'delay', pct: 0.10 }] },
+      { id: 'ravaged_ruination', name: 'Ruination of Night and Light', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.2, hits: 10, elem: 'Imaginary' }] },
+      { id: 'ravaged_calamity', name: 'Calamity Eternal', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 0.8, elem: 'Imaginary' }] },
+      { id: 'ravaged_realms', name: 'All Realms Leveled, All Legions to Dust', targetRule: 'self', effects: [{ op: 'distribute', mult: 22.0, elem: 'Imaginary' }] },
+      { id: 'ravaged_fury', name: 'Fury Falls, and All Bows to Strife', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 6.0, elem: 'Imaginary' }] },
+      { id: 'ravaged_solitary', name: 'The Solitary Throne', targetRule: 'self', effects: [] },
+      { id: 'ravaged_lastmonarch', name: 'The Last Monarch', targetRule: 'self', effects: [] },
+      { id: 'ravaged_sever', name: 'Sever the Path Homeward', targetRule: 'self', effects: [] },
+      { id: 'ravaged_deathglory', name: 'Death Brings Glory', targetRule: 'self', effects: [] },
+      { id: 'ravaged_will', name: 'Will of Strife', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['ravaged_flames', 'ravaged_survivors', 'ravaged_pyre', 'ravaged_hewing', 'ravaged_spine', 'ravaged_spear', 'ravaged_lance', 'ravaged_ruination']),
-    passive: {
-      onSpawn(sim, self) {
-        for (const u of sim.units()) {
-          if (u.side !== 'ally' || u.kind !== 'char' || u.dead) continue
-          applyGlory(sim, [u], { critDmg: 0.02, perSp: true })
+    actionsPerTurn: 4,
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        if (r.ravagedForce) {
+          const id = r.ravagedForce as string
+          r.ravagedForce = undefined
+          return behavior.abilities.find(a => a.id === id)
         }
-        sim.log(`${self.name}: Glory applied (+2% CRIT DMG per stack, +1 per Skill Point)`)
+        const phase2 = (actor.hpPhaseIndex ?? 0) >= 1 || sim.mechanics.hpBar(actor) >= 2
+        const seq = phase2
+          ? ['ravaged_flames', 'ravaged_ruination', 'ravaged_fury', 'ravaged_calamity']
+          : ['ravaged_spine', 'ravaged_flames', 'ravaged_survivors', 'ravaged_pyre', 'ravaged_hewing', 'ravaged_spear', 'ravaged_lance', 'ravaged_calamity']
+        const id = seq[(rt.patternIndex ?? 0) % seq.length]!
+        rt.patternIndex = (rt.patternIndex ?? 0) + 1
+        return behavior.abilities.find(a => a.id === id)
       },
     },
+    passive: (() => {
+      const isP2 = (sim: SimApi, self: Unit): boolean =>
+        (self.hpPhaseIndex ?? 0) >= 1 || sim.mechanics.hpBar(self) >= 2
+      const gloryOf = (u: Unit): number => { const g = u.buffs.find(b => b.id === 'glory' || b.id === 'glory_sp'); return g ? (g.stacks ?? 1) : 0 }
+      const reduceGlory = (sim: SimApi, self: Unit, reason: string): void => {
+        for (const u of sim.allies('ally')) {
+          if (u.kind !== 'char' || u.dead) continue
+          const g = u.buffs.find(b => b.id === 'glory' || b.id === 'glory_sp')
+          if (!g || (g.stacks ?? 1) <= 1) continue
+          const before = g.stacks ?? 1
+          g.stacks = 1
+          sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: u.name, sourceId: self.id, targetId: u.id, payload: { stat: 'glory', before, after: 1, reason } })
+        }
+      }
+      const restoreSp = (sim: SimApi, n: number): void => {
+        // Sever the Path Homeward / Death Brings Glory: targets' SP may exceed the normal limit.
+        if (sim.sp() + n > sim.maxSp) sim.maxSp = sim.sp() + n
+        sim.gainSp(n)
+      }
+      const grantGlory = (sim: SimApi, attacker: Unit): void => {
+        if (attacker.side !== 'ally' || attacker.kind !== 'char' || attacker.dead) return
+        const g = attacker.buffs.find(b => b.id === 'glory' || b.id === 'glory_sp')
+        if (!g) return
+        const before = g.stacks ?? 1
+        sim.addBuff(attacker, { id: g.id, name: 'Glory', mods: g.mods.map(m => ({ ...m })), turns: Infinity, maxStacks: 99, sourceId: attacker.id })
+        const after = attacker.buffs.find(b => b.id === g.id)?.stacks ?? before
+        sim.logger.emit({ type: 'STAT_CHANGED', source: attacker.name, target: attacker.name, sourceId: attacker.id, targetId: attacker.id, payload: { stat: 'glory', before, after, gained: after - before } })
+      }
+      const selfDmg = (sim: SimApi, self: Unit, pct: number, why: string): void => {
+        const amt = Math.max(0, Math.floor(self.maxHp * pct))
+        if (amt <= 0 || self.dead) return
+        sim.hpChange(self, -amt, 'true')
+        sim.log(`${self.name} takes ${amt} Imaginary DMG (${why})`)
+        if (self.hp <= 0) sim.kill(self, self)
+      }
+      const enterP2 = (sim: SimApi, self: Unit): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.ravagedP2 === true || !isP2(sim, self)) return
+        rt.ravagedP2 = true
+        sim.removeBuff(self, 'ravaged_armor')
+        sim.removeBuff(self, 'ravaged_armor_mit')
+        sim.removeBuff(self, 'ravaged_armor_broken')
+        sim.addBuff(self, { id: 'ravaged_centi', name: 'Centirefined War Armor', mods: [], turns: Infinity, stacks: 49, maxStacks: 99, sourceId: self.id })
+        sim.addBuff(self, { id: 'ravaged_centi_mit', name: 'Centirefined War Armor (DMG taken -25%)', mods: [{ stat: 'mitigation', value: 0.25 }], turns: Infinity, sourceId: self.id })
+        sim.addBuff(self, { id: 'ravaged_centi_guard', name: 'Toughness Protection', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+        reduceGlory(sim, self, 'Death Brings Glory')
+        sim.log(`${self.name}: The Last Monarch — Centirefined War Armor 49, Toughness Protection; all targets' Glory reduced to 1`)
+      }
+      const shatter = (sim: SimApi, self: Unit, attacker: Unit, centi: boolean): void => {
+        if (centi) {
+          sim.removeBuff(self, 'ravaged_centi')
+          sim.removeBuff(self, 'ravaged_centi_mit')
+          sim.removeBuff(self, 'ravaged_centi_guard')
+          sim.addBuff(self, { id: 'ravaged_centi_broken', name: 'Centirefined War Armor destroyed', mods: [], turns: Infinity, sourceId: self.id })
+          selfDmg(sim, self, 0.03, 'Centirefined War Armor destroyed')
+          sim.applyFixedToughness(attacker, self, 'Imaginary', 320)
+          sim.delay(self, 0.50)
+          restoreSp(sim, 4)
+          grantGlory(sim, attacker)
+          sim.log(`${self.name}: Centirefined War Armor destroyed — 3% Max HP DMG, -320 Toughness, delay 50%, SP +4, attacker Glory +1`)
+          return
+        }
+        sim.removeBuff(self, 'ravaged_armor')
+        sim.removeBuff(self, 'ravaged_armor_mit')
+        sim.addBuff(self, { id: 'ravaged_armor_broken', name: 'War Armor destroyed', mods: [], turns: Infinity, sourceId: self.id })
+        selfDmg(sim, self, 0.03, 'War Armor destroyed')
+        sim.applyFixedToughness(attacker, self, 'Imaginary', 80)
+        sim.delay(self, 0.10)
+        restoreSp(sim, 4)
+        sim.log(`${self.name}: War Armor destroyed — 3% Max HP DMG, -80 Toughness, delay 10%, SP +4`)
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          sim.rt(self).ravagedP2 = false
+          sim.rt(self).ravagedArmorMax = 12
+          for (const u of sim.units()) {
+            if (u.side !== 'ally' || u.kind !== 'char' || u.dead) continue
+            applyGlory(sim, [u], { critDmg: 0.02, perSp: true })
+          }
+          sim.addBuff(self, { id: 'ravaged_armor', name: 'War Armor', mods: [], turns: Infinity, stacks: 12, maxStacks: 12, sourceId: self.id })
+          sim.addBuff(self, { id: 'ravaged_armor_mit', name: 'War Armor (DMG taken -25%)', mods: [{ stat: 'mitigation', value: 0.25 }], turns: Infinity, sourceId: self.id })
+          sim.log(`${self.name}: Glory applied (+2% CRIT DMG per stack, +1 per SP); War Armor 12 (-25% DMG taken)`)
+        },
+        onHitTaken(sim: SimApi, self: Unit, attacker: Unit) {
+          const loss = Math.max(1, gloryOf(attacker))
+          const armor = self.buffs.find(b => b.id === 'ravaged_armor')
+          const centi = self.buffs.find(b => b.id === 'ravaged_centi')
+          if (armor) {
+            const before = armor.stacks ?? 1
+            armor.stacks = Math.max(0, before - loss)
+            sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { stat: 'warArmor', before, after: armor.stacks } })
+            if ((armor.stacks ?? 0) <= 0) shatter(sim, self, attacker, false)
+          } else if (centi) {
+            const before = centi.stacks ?? 1
+            centi.stacks = Math.max(0, before - loss)
+            sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { stat: 'centirefinedWarArmor', before, after: centi.stacks } })
+            if ((centi.stacks ?? 0) <= 0) shatter(sim, self, attacker, true)
+          } else if (self.buffs.some(b => b.id === 'ravaged_armor_broken' || b.id === 'ravaged_centi_broken')) {
+            selfDmg(sim, self, 0.003, 'Armor destroyed — extra DMG on attack')
+          }
+          enterP2(sim, self)
+        },
+        onBeforeAttack(sim: SimApi, self: Unit, ability?: { id: string; name: string }) {
+          if (ability?.id !== 'ravaged_fury') return
+          const count = sim.allies(self.side).filter(u => !u.dead && u.name === 'The Conquered' && u.buffs.some(b => b.id === 'ravaged_centi' || b.id === 'centi_armor')).length
+          if (count > 0) sim.addBuff(self, { id: 'ravaged_fury_bonus', name: 'Fury Falls (Centirefined War Armor)', mods: [{ stat: 'dmgAll', value: count }], turns: 1, sourceId: self.id })
+        },
+        onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          enterP2(sim, self)
+          if (ability.id === 'ravaged_fury') sim.removeBuff(self, 'ravaged_fury_bonus')
+          if (ability.id === 'ravaged_calamity') {
+            if (isP2(sim, self)) {
+              rt.ravagedForce = 'ravaged_fury'
+              sim.log(`${self.name}: Calamity Eternal — next action uses Fury Falls together with The Giver, Master of Legions, Lance of Fury`)
+            } else {
+              rt.ravagedArmorMax = 25
+              const a = self.buffs.find(b => b.id === 'ravaged_armor')
+              if (a) { a.maxStacks = 25; a.stacks = 25 }
+              rt.ravagedForce = 'ravaged_realms'
+              sim.log(`${self.name}: Calamity Eternal — War Armor stack limit 25; next action uses All Realms Leveled, All Legions to Dust`)
+            }
+            sim.delay(self, 0.25)
+            return
+          }
+          if (ability.id === 'ravaged_realms') {
+            reduceGlory(sim, self, 'All Realms Leveled, All Legions to Dust')
+          }
+        },
+        onRecover(sim: SimApi, self: Unit) {
+          reduceGlory(sim, self, 'recovered from Weakness Break')
+        },
+        onTurnStart(sim: SimApi, self: Unit) {
+          enterP2(sim, self)
+        },
+        onTurnEnd(sim: SimApi, self: Unit) {
+          if (isP2(sim, self)) return
+          sim.removeBuff(self, 'ravaged_armor_broken')
+          const max = Number((sim.rt(self).ravagedArmorMax as number | undefined) ?? 12)
+          const a = self.buffs.find(b => b.id === 'ravaged_armor')
+          if (a) { a.maxStacks = max; a.stacks = max }
+          else sim.addBuff(self, { id: 'ravaged_armor', name: 'War Armor', mods: [], turns: Infinity, stacks: max, maxStacks: max, sourceId: self.id })
+          if (!sim.hasBuff(self, 'ravaged_armor_mit')) sim.addBuff(self, { id: 'ravaged_armor_mit', name: 'War Armor (DMG taken -25%)', mods: [{ stat: 'mitigation', value: 0.25 }], turns: Infinity, sourceId: self.id })
+          sim.log(`${self.name}: War Armor restored to ${max}`)
+        },
+      }
+    })(),
   },
-  // Unwaning Ageless Immortal (Boss, Lightning/Wind): the Abundant Ebon Deer kit re-skinned plus the
-  // Celestial Arbor family. Wavering Bleat / Thunder-Shock single Lightning 350%; Caress of Wind AoE
-  // Wind 280%; Punishing Bolts blast Lightning 300%/300%; Rite of Great Arbor Metamorphosis bounce
-  // Wind 100%×3 + WindShear 100%; Guiding Vulturnus blast 150%/100% + WindShear 100%; Arboreal
-  // Thorns single 100% + WindShear 100%; Hardy Leaf Sheath self DEF +200% + Toughness Protection. Deviation: the Pedicel
-  // summons (Wintry Wind / Marple Leaf / Glorious Blooms / Lavish Fruits), Back to Life, Power of
-  // Ascension/Sustenance/Leak and Heavenbound One And All are not modelled.
+  // Unwaning Ageless Immortal (Boss, Lightning/Wind): Wavering Bleat 350%; Caress of Wind 280%;
+  // Punishing Bolts 300%/300%; Rite of Great Arbor Metamorphosis bounce 100%×3 + WindShear 100%;
+  // Guiding Vulturnus 150%/100% + WindShear; Arboreal Thorns 100% + WindShear; Hardy Leaf Sheath
+  // DEF +200% + 1-turn Toughness immunity; Flamboyant Gore 400% (+20% per Ambrosial Arbor branch)
+  // at 3 charges from Twig of Lavish Fruits actions; Back to Life heals summons 1.5% boss Max HP.
+  // Heavenbound One And All spawns Abominations of Abundance + Ambrosial Arbor branch; summon
+  // deaths deal 0.8% Max HP true DMG, -20 Toughness and respawn. Enhanced phase spawns Celestial
+  // Cherub, Celestial Maiden, Arbor branch with Right-Hand Man (-45% DMG taken each), RHM deaths
+  // deal 8% Max HP, -160 Toughness, respawn an Arbor branch; Power Leak transfers weaknesses to
+  // RHMs and back; Power of Sustenance gives the killer +10% DMG per Arbor branch defeated.
+  // Authored: synthetic Abomination/Arbor-branch stats (not present in enemies.json), Twig Halo
+  // values from raw (Wintry/Marple halos are not fully enforceable from this hook set).
   'Unwaning Ageless Immortal': {
     abilities: [
       { id: 'immortal_bleat', name: 'Wavering Bleat', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Lightning' }] },
@@ -6418,8 +9472,147 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'immortal_vulturnus', name: 'Guiding Vulturnus', targetRule: 'blast', effects: [{ op: 'blast', mult: 1.5, adjMult: 1.0, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 1.0, turns: 3, chance: 1.0 }] },
       { id: 'immortal_thorns', name: 'Arboreal Thorns', targetRule: 'single', effects: [{ op: 'attack', mult: 1.0, elem: 'Wind' }, { op: 'dot', kind: 'WindShear', mult: 1.0, turns: 3, chance: 1.0 }] },
       { id: 'immortal_sheath', name: 'Hardy Leaf Sheath', targetRule: 'self', effects: [{ op: 'buff', to: 'self', buff: { id: 'immortal_sheath_buff', name: 'Hardy Leaf Sheath', mods: [{ stat: 'defPct', value: 2.0 }], turns: 1 } }, { op: 'guard', toughnessImmune: true }] },
+      { id: 'immortal_flamboyant', name: 'Flamboyant Gore', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Lightning' }] },
+      { id: 'immortal_back', name: 'Back to Life', targetRule: 'self', effects: [] },
+      { id: 'immortal_heavenbound', name: 'Heavenbound One And All', targetRule: 'self', effects: [] },
+      { id: 'immortal_heavenbound_enh', name: 'Heavenbound One And All: Enhanced', targetRule: 'self', effects: [] },
+      { id: 'immortal_ascension', name: 'Power of Ascension', targetRule: 'self', effects: [] },
+      { id: 'immortal_sustenance', name: 'Power of Sustenance', targetRule: 'self', effects: [] },
+      { id: 'immortal_leak', name: 'Power Leak', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['immortal_caress', 'immortal_punishing', 'immortal_bleat', 'immortal_thunder', 'immortal_vulturnus', 'immortal_rite', 'immortal_thorns', 'immortal_sheath']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const r = sim.rt(actor) as Record<string, unknown>
+        const forced = r.immortalForce as string | undefined
+        if (forced) { r.immortalForce = undefined; return behavior.abilities.find(a => a.id === forced) }
+        const summons = sim.allies(actor.side).filter(u => !u.dead && u.id !== actor.id)
+        if (summons.some(u => u.hp < u.maxHp * 0.7) && !r.immortalBackThisTurn) {
+          r.immortalBackThisTurn = true
+          return behavior.abilities.find(a => a.id === 'immortal_back')
+        }
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        const seq = ['immortal_caress', 'immortal_punishing', 'immortal_bleat', 'immortal_thunder', 'immortal_vulturnus', 'immortal_rite', 'immortal_thorns', 'immortal_sheath']
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
+    passive: (() => {
+      const PART = 'Ambrosial Arbor branch'
+      const spawnPart = (sim: SimApi, self: Unit, name: string): Unit => {
+        const hp = Math.max(1, Math.floor(self.maxHp * (name.startsWith('Abominations') ? 0.10 : name === PART ? 0.06 : 0.12)))
+        const spd = name === PART ? 90 : 100
+        const rank: 'elite' | 'mob' = name === PART ? 'mob' : 'elite'
+        const spec = { name, hp, spd, level: self.base.level, toughness: 60, weaknesses: [...self.weaknesses], atk: Math.round(sim.effAtk(self) * 0.5), rank, wave: (self as Unit & { wave?: number }).wave ?? 1 }
+        const u = sim.mechanics.spawnSummon(self, spec)
+        return u
+      }
+      const countPart = (sim: SimApi, self: Unit, name: string): number =>
+        sim.allies(self.side).filter(u => !u.dead && u.name.startsWith(name)).length
+      const rhmCount = (sim: SimApi, self: Unit): number =>
+        sim.allies(self.side).filter(u => !u.dead && u.buffs.some(b => b.id === 'right_hand_man')).length
+      const enhanced = (sim: SimApi, self: Unit): void => {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.immortalEnhanced === true || sim.mechanics.hpBar(self) < 2) return
+        rt.immortalEnhanced = true
+        const weak = [...self.weaknesses]
+        const rhmIds = ((rt.immortalRhmIds as string[] | undefined) ?? [])
+        const spawnRhm = (name: string): void => {
+          const spec = enemyAtLevel(name, self.base.level, 1)
+          if (!spec) return
+          const u = sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          sim.addBuff(u, { id: 'right_hand_man', name: 'Right-Hand Man', mods: [], turns: Infinity, sourceId: self.id })
+          u.weaknesses = [...new Set([...u.weaknesses, ...weak])]
+          rhmIds.push(u.id)
+          rt.immortalRhmIds = rhmIds
+        }
+        spawnRhm('Celestial Cherub')
+        spawnRhm('Celestial Maiden')
+        const arbor = spawnPart(sim, self, PART)
+        self.weaknesses = []
+        sim.addBuff(self, { id: 'immortal_enhanced', name: 'Heavenbound One And All: Enhanced', mods: [], turns: Infinity, sourceId: self.id })
+        sim.log(`${self.name}: Heavenbound One And All: Enhanced — Cherub/Maiden (Right-Hand Man) + Arbor branch${arbor ? '' : ''}; weaknesses transferred`)
+      }
+      return {
+        onSpawn(sim: SimApi, self: Unit) {
+          for (const n of ['immortalForce', 'immortalCharge', 'immortalEnhanced']) (sim.rt(self) as Record<string, unknown>)[n] = n === 'immortalCharge' ? 0 : n === 'immortalEnhanced' ? false : undefined
+          spawnPart(sim, self, 'Abominations of Abundance')
+          spawnPart(sim, self, PART)
+          sim.log(`${self.name}: Heavenbound One And All — summons Abominations of Abundance and Ambrosial Arbor branch`)
+        },
+        onTurnStart(sim: SimApi, self: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          rt.immortalBackThisTurn = false
+          enhanced(sim, self)
+        },
+        onBeforeAttack(sim: SimApi, self: Unit, ability?: { id: string; name: string }) {
+          if (ability?.id !== 'immortal_flamboyant') return
+          const branches = countPart(sim, self, PART)
+          if (branches > 0) sim.addBuff(self, { id: 'immortal_gore_bonus', name: 'Flamboyant Gore (Arbor branches)', mods: [{ stat: 'dmgAll', value: 0.20 * branches }], turns: 1, sourceId: self.id })
+        },
+        onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
+          if (!ability) return
+          if (ability.id === 'immortal_flamboyant') sim.removeBuff(self, 'immortal_gore_bonus')
+          if (ability.id === 'immortal_back') {
+            const heal = Math.max(1, Math.floor(self.maxHp * 0.015))
+            for (const u of sim.allies(self.side)) {
+              if (u.dead || u.id === self.id) continue
+              sim.heal(u, heal, self)
+            }
+            sim.log(`${self.name}: Back to Life — all summons restore ${heal} HP (1.5% Max HP)`)
+          }
+        },
+        onAllyAttack(sim: SimApi, self: Unit, attacker: Unit) {
+          if (!attacker.name.startsWith('Twig of Lavish Fruits') || attacker.side !== self.side) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const n = Number(rt.immortalCharge ?? 0) + 1
+          if (n >= 3) {
+            rt.immortalCharge = 0
+            rt.immortalForce = 'immortal_flamboyant'
+            sim.queueEnemyExtra(self)
+            sim.log(`${self.name}: Flamboyant Gore — 3 charges, immediately uses Flamboyant Gore`)
+          } else {
+            rt.immortalCharge = n
+            sim.log(`${self.name}: Flamboyant Gore charge ${n}/3`)
+          }
+        },
+        damageTakenMult(sim: SimApi, self: Unit) {
+          const n = rhmCount(sim, self)
+          return n > 0 ? Math.max(0.1, 1 - 0.45 * n) : 1
+        },
+        onAllyDeath(sim: SimApi, self: Unit, dead: Unit) {
+          if (dead.id === self.id) return
+          const rt = sim.rt(self) as Record<string, unknown>
+          const rhmIds = (rt.immortalRhmIds as string[] | undefined) ?? []
+          const isRhm = rhmIds.includes(dead.id)
+          if (isRhm) {
+            rt.immortalRhmIds = rhmIds.filter(id => id !== dead.id)
+            sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.08)), 'true')
+            sim.applyFixedToughness(dead, self, 'Imaginary', 160)
+            for (const u of [self, ...sim.allies(self.side).filter(u => !u.dead && u.buffs.some(b => b.id === 'right_hand_man'))]) {
+              for (const el of dead.weaknesses) if (!u.weaknesses.includes(el)) u.weaknesses.push(el)
+            }
+            spawnPart(sim, self, PART)
+            sim.log(`${self.name}: Right-Hand Man ${dead.name} defeated — 8% Max HP true DMG, -160 Toughness, weaknesses returned, new ${PART}`)
+            void rt
+            return
+          }
+          if (!dead.name.startsWith(PART) && !dead.name.startsWith('Abominations of Abundance')) return
+          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.008)), 'true')
+          sim.applyFixedToughness(dead, self, 'Imaginary', 20)
+          if (dead.name.startsWith(PART)) {
+            const ev = [...sim.logger.events].reverse().find(e => e.type === 'DEATH' && e.targetId === dead.id)
+            const killer = ev?.sourceId ? sim.units().find(u => u.id === ev.sourceId) : undefined
+            if (killer && killer.side === 'ally' && killer.kind === 'char' && !killer.dead) {
+              sim.addBuff(killer, { id: 'power_of_sustenance', name: 'Power of Sustenance', mods: [{ stat: 'dmgAll', value: 0.10 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+              sim.log(`${killer.name}: Power of Sustenance (+10% DMG)`)
+            }
+          }
+          const rep = dead.name.startsWith('Abominations') ? 'Abominations of Abundance' : PART
+          spawnPart(sim, self, rep)
+          sim.log(`${self.name}: ${dead.name} defeated — 0.8% Max HP true DMG, -20 Toughness, summons ${rep}`)
+        },
+      }
+    })(),
   },
   // Vessel of the Destruction, Khaslana (Boss, Physical): the dataset carries only the Talent
   // "Destined Casket" with no stats or coefficients. Covered by a single authored AoE strike for the
@@ -6465,10 +9658,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'aoe', mult: 5.0, elem: 'Quantum' },
         { op: 'debuff', chance: 1.0, buff: { id: 'essence_devour', name: 'Essence Devour', mods: [{ stat: 'maxRestorablePct', value: -0.10 }], turns: 99, stacks: 1, maxStacks: 5 } },
       ] },
+      { id: 'yabuli_linked', name: 'Linked Cluster Stress Response', targetRule: 'self', effects: [] },
+      { id: 'yabuli_myriad', name: 'Myriad Aspects of the Beast Eye', targetRule: 'self', effects: [] },
+      { id: 'yabuli_dream', name: 'Dream of Embryos', targetRule: 'self', effects: [] },
+      { id: 'yabuli_barrier', name: 'Blood-Brain Barrier', targetRule: 'self', effects: [] },
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
-        const r = rt as unknown as Record<string, unknown>
+        const r = sim.rt(actor) as Record<string, unknown>
         if (r.yabuliForceAll) {
           r.yabuliForceAll = false
           return behavior.abilities.find(a => a.id === 'yabuli_all')
@@ -6489,7 +9686,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (self.dead) return
           sim.scheduleCountdown(self, {
             id: `lysis_${self.id}_${String(((sim.rt(self).lysisSeq as number) ?? 0) + 1)}`,
-            name: 'Lysisgenesis', side: self.side, elem: self.elem, spd: 100,
+            name: 'Lysisgenesis', side: self.side, elem: self.elem, spd: self.base.spd * (5 / 9),
             onEnd(sim2, owner) {
               if (owner.dead) return
               sim2.rt(owner).lysisSeq = ((sim2.rt(owner).lysisSeq as number) ?? 0) + 1
@@ -6498,8 +9695,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
               for (let i = 0; i < Math.min(2, room); i++) {
                 if (!spec) break
                 const nm = `Frenzied Beast's Seed Germ${i > 0 ? ` #${i + 1}` : ''}`
-                const g = sim2.mechanics.spawn({ ...spec, name: nm, wave: (owner as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
-                sim2.rt(g).ownerId = owner.id
+                sim2.mechanics.spawnSummon(owner, { ...spec, name: nm, wave: (owner as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
               }
               arm()
             },
@@ -6540,6 +9736,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             },
           })
           sim.log(`${self.name}: Blood-Brain Barrier active (75% mitigation, +50% SPD)`)
+        }
+        // Yabuli cannot be reduced below 30% Max HP until Blood-Brain Barrier is dispelled.
+        if (sim.hasBuff(self, 'blood_brain_barrier')) {
+          const floor = Math.max(1, Math.floor(self.maxHp * 0.30))
+          if (self.hp > 0 && self.hp < floor) {
+            sim.heal(self, floor - self.hp, self)
+            sim.log(`${self.name}: Blood-Brain Barrier clamps HP at 30% Max HP (${floor})`)
+          }
         }
       },
       onAfterAttack(sim, self, _targets, ability) {
@@ -6790,7 +9994,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       ] },
       { id: 'frigid_bug_storm', name: 'Frozen Storm', targetRule: 'aoe', effects: [
         { op: 'aoe', mult: 1.0, elem: 'Ice' },
-        { op: 'debuff', chance: 1.0, buff: { id: 'frigid_chill', name: 'Chill', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3 } },
+        { op: 'debuff', chance: 1.0, buff: { id: 'deep_freeze', name: 'Deep Freeze', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3 } },
       ] },
       { id: 'frigid_bug_devour', name: 'Devour Otherling', targetRule: 'self', effects: [] },
       { id: 'frigid_bug_blaze', name: 'Blazing Freeze', targetRule: 'self', effects: [] },
@@ -6805,10 +10009,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (ability?.id === 'frigid_bug_devour') {
           const wave = sim.allies(self.side).filter(u => !u.dead && u.id !== self.id && u.name.startsWith('Everwinter Shadewalker'))
           if (wave.length) {
-            for (const u of wave) {
-              sim.unregisterUnit(u.id)
-              sim.logger.emit({ type: 'SUMMON_DESPAWNED', source: self.name, sourceId: self.id, target: u.name, targetId: u.id, payload: { kind: 'summon', consumed: true, consumedBy: self.id } })
-            }
+            for (const u of wave) sim.unregisterUnit(u.id, { consumed: true, consumedBy: self.id })
             sim.addBuff(self, { id: 'frigid_bug_atk', name: 'Devoured Otherlings', mods: [{ stat: 'atkPct', value: 0.50 }], turns: 1 } as never)
             rt.frigidBugHits = wave.length
             sim.log(`${self.name} devours ${wave.length} Everwinter Shadewalker(s)`)
@@ -6825,7 +10026,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             }
             for (const t of sim.allies('ally')) {
               if (t.dead || t.kind !== 'char') continue
-              sim.applyDebuff(self, t, 1.0, () => sim.addBuff(t, { id: 'frigid_chill', name: 'Chill', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3, sourceId: self.id, debuff: true } as never), 'Chill')
+              sim.applyDebuff(self, t, 1.0, () => sim.addBuff(t, { id: 'deep_freeze', name: 'Deep Freeze', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3, sourceId: self.id, debuff: true } as never), 'Deep Freeze')
             }
           } else {
             sim.log(`${self.name} Blazing Freeze has no devoured Otherlings`)
@@ -7213,8 +10414,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           && (u.name.startsWith('Grunt: Field Personnel') || u.name.startsWith('Grunt: Security Personnel')))
         const noPoint = grunts.find(g => !sim.hasBuff(g, 'leader_points'))
         if (noPoint) {
-          sim.unregisterUnit(noPoint.id)
-          sim.logger.emit({ type: 'SUMMON_DESPAWNED', source: self.name, sourceId: self.id, target: noPoint.name, targetId: noPoint.id, payload: { kind: 'summon', fired: true, sourceId: self.id } })
+          sim.unregisterUnit(noPoint.id, { fired: true })
           sim.log(`${self.name}: Worst Performer Is Fired — ${noPoint.name} eliminated`)
         }
       },
@@ -7322,8 +10522,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'crawl_communion', name: 'Primordial Communion', targetRule: 'aoe', cast: 1, effects: [
         { op: 'aoe', mult: 4.0, elem: 'Wind' },
       ] },
+      { id: 'crawl_lure', name: 'Luminous Mimicry Lure', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['crawl_breath', 'crawl_communion', 'crawl_intercept']),
+    ai: {
+      choose(_sim, _actor, rt, behavior) {
+        const seq = ['crawl_lure', 'crawl_communion', 'crawl_breath', 'crawl_intercept']
+        const idx = rt.patternIndex ?? 0
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === seq[idx % seq.length])
+      },
+    },
     passive: {
       onAfterAttack(sim, self, targets, ability) {
         if (ability?.id !== 'crawl_communion') return

@@ -173,6 +173,9 @@ export class Lifecycle {
         const ag = this.s.gearMap.get(a.id)
         ag?.cone?.onAllyDeath?.(this.s, a, victim, ag.coneSi)
       }
+      for (const e of this.s.allies('enemy')) {
+        if (e.kind === 'enemy') this.s.mechanics.onPlayerDeath(e, victim)
+      }
     }
     this.s.fireGear('onKill', killer, victim)
     this.s.gearMap.get(killer.id)?.planar?.onKill?.(this.s, killer, victim)
@@ -180,7 +183,8 @@ export class Lifecycle {
     // a kit that already unregistered in onUnitDeath above leaves nothing to do). Enemies keep
     // their corpses (wave/accounting); 'transformed' is a self-form with kit-defined death
     // semantics and is not a field entity, so it stays roster-mutable.
-    if (victim.kind === 'summon' || victim.kind === 'timer') this.s.unregisterUnit(victim.id)
+    const enemySummon = victim.side === 'enemy' && victim.kind === 'enemy' && !!this.s.rt(victim).ownerId
+    if (victim.kind === 'summon' || victim.kind === 'timer' || enemySummon) this.s.unregisterUnit(victim.id)
     // Shared-HP partners die together through the normal kill pipeline (own DEATH cards/hooks).
     // The guard on `victim.dead` above makes the recursion visit each member exactly once.
     for (const m of sharedGroup) {

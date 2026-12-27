@@ -87,7 +87,7 @@ export interface DotApplySpec {
 }
 
 export interface DoT {
-  kind: 'Bleed' | 'Burn' | 'Freeze' | 'Shock' | 'WindShear' | 'Entanglement' | 'Imprisonment' | 'Arcana'
+  kind: 'Bleed' | 'Burn' | 'Freeze' | 'Shock' | 'WindShear' | 'Entanglement' | 'Imprisonment' | 'Arcana' | 'HastenedDeath'
   elem: Elem
   /** pre-multiplier "Base DMG" per stack */
   baseDmg: number
@@ -118,6 +118,7 @@ export const DOT_DISPLAY_NAMES: Record<DoT['kind'], string> = {
   Entanglement: 'Entanglement',
   Imprisonment: 'Imprisonment',
   Arcana: 'Arcana',
+  HastenedDeath: 'Hastened Death',
 }
 
 export function dotDisplayName(kind: DoT['kind']): string {

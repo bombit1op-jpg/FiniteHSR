@@ -58,6 +58,7 @@ export const ENEMY_SHARED_HP_GROUPS: readonly SharedHpGroupDefinition[] = [
   { id: 'blaznana_pack', mode: 'linked', members: /Blaznana|Banacademic/ },
   { id: 'ecliptic_inner_shadow', mode: 'linked', members: /Ecliptic Inner Beast|Shadow of "Feixiao"/ },
   { id: 'sanerot_composite', mode: 'linked', members: /Nebula Devourer|Planeshred Claws|Worldpurge Tail|Hellcharred Shadow General|Sanerot Hearteater/ },
+  { id: 'asat_faces', mode: 'linked', members: /^Lord of Saṃvartasthāyi, Asat Pramad/ },
 ]
 
 export interface SharedHpPoolState {
@@ -192,6 +193,7 @@ export class EnemyMechanics {
   onTurnEnd(unit: Unit): void { this.passiveOf(unit)?.onTurnEnd?.(this.sim, unit) }
   onKilled(unit: Unit, killer: Unit): void { this.passiveOf(unit)?.onKilled?.(this.sim, unit, killer) }
   onAllyDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onAllyDeath?.(this.sim, unit, dead) }
+  onPlayerDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onPlayerDeath?.(this.sim, unit, dead) }
   onBreak(unit: Unit, elem: Elem): void { this.passiveOf(unit)?.onBreak?.(this.sim, unit, elem) }
   onAllyBreak(unit: Unit, ally: Unit, elem: Elem): void {
     this.passiveOf(unit)?.onAllyBreak?.(this.sim, unit, ally, elem)
@@ -355,6 +357,25 @@ export class EnemyMechanics {
     return this.sim.addEnemy(spec)
   }
 
+  /** Spawn an enemy-owned summon: joins the timeline at its own SPD, gets owner binding and
+   *  exactly one complete SUMMON_CREATED event (same payload contract as registered summons). */
+  spawnSummon(owner: Unit, spec: Parameters<Simulator['addEnemy']>[0], extraPayload: Record<string, unknown> = {}): Unit {
+    const spawned = this.spawn(spec)
+    this.sim.rt(spawned).ownerId = owner.id
+    spawned.av = this.sim.baseAv(spawned)
+    const payload = {
+      id: spawned.id, name: spawned.name, ownerId: owner.id, kind: 'summon', side: spawned.side,
+      spd: Math.round(spawned.base.spd * 10) / 10, hp: spawned.hp, maxHp: spawned.maxHp,
+      av: spawned.av, element: spawned.elem, rank: spec.rank ?? spawned.rank, ...extraPayload,
+    }
+    this.sim.logger.emit({
+      type: 'SUMMON_CREATED', source: owner.name, sourceId: owner.id,
+      target: spawned.name, targetId: spawned.id, ownerId: owner.id, payload,
+    })
+    this.sim.logLines.push(`[${this.sim.avElapsed.toFixed(1)}] ${owner.name} summons ${spawned.name}`)
+    return spawned
+  }
+
   aiRuntimeOf(unit: Unit): EnemyAIRuntime {
     return enemyRuntimeOf(unit, this.runtime)
   }
@@ -374,11 +395,8 @@ export class EnemyMechanics {
     const trt = sim.rt(timer)
     trt.ownerId = owner.id
     trt.countdownOnEnd = (s: SimApi, o: Unit) => s.mechanics.countdownEndOf(o)?.(s, o)
+    // registerUnit emits the single complete SUMMON_CREATED event for this timer.
     sim.registerUnit(timer)
-    sim.log(`${owner.name} adds "${name}" to the Action Order`, {
-      type: 'SUMMON_CREATED', source: owner.name, sourceId: owner.id, target: name, targetId: timer.id,
-      payload: { name, ownerId: owner.id, kind: 'timer', spd },
-    })
     if (firstAdvancePct > 0) {
       if (!(timer.av > 0)) timer.av = sim.baseAv(timer)
       sim.advance(timer, firstAdvancePct)
