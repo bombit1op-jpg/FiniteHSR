@@ -126,7 +126,7 @@ export function dealDamage(ctx: DmgContext, rng: () => number): DmgResult {
   const defM = defMultiplier(attacker.base.level, target.base.level, target, totalDefIgnore, attacker.buffs)
   const resM = resFactor(target, attacker.buffs, ctx.elem)
   const vulnM = vulnMult(target, ctx.elem, ctx.type, ctx.also)
-  const mitM = mitigationMult(target)
+  const mitM = mitigationMult(target, ctx.type, ctx.also)
   const brokenM = target.maxToughness > 0 ? (target.broken ? 1.0 : 0.9) : 1.0
   const finalM = finalMult(attacker.buffs)
 
@@ -179,7 +179,7 @@ export function computeBreakDamage(opts: {
   const defM = defMultiplier(attacker.base.level, target.base.level, target, 0, attacker.buffs)
   const resM = resFactor(target, attacker.buffs, elem)
   const vulnM = vulnMult(target, elem, opts.kind === 'break' ? 'break' : 'dot')
-  const mitM = mitigationMult(target)
+  const mitM = mitigationMult(target, opts.kind === 'break' ? 'break' : 'dot')
   const brokenM = opts.kind === 'break' && !target.broken && target.maxToughness > 0 ? 0.9 : 1.0
   const finalM = finalMult(attacker.buffs)
 
@@ -210,7 +210,7 @@ export function dealElationDamage(ctx: DmgContext, rng: () => number): DmgResult
   const defM = defMultiplier(attacker.base.level, target.base.level, target, (ctx.defIgnore ?? 0) + elationDefIgnore, attacker.buffs)
   const resM = resFactor(target, attacker.buffs, ctx.elem)
   const vulnM = vulnFactor(sumMods(target.buffs, 'vulnAll') + sumMods(target.buffs, 'vulnElation'))
-  const mitM = mitigationMult(target)
+  const mitM = mitigationMult(target, 'elation')
   const brokenM = target.maxToughness > 0 ? (target.broken ? 1.0 : 0.9) : 1.0
   const finalM = finalMult(attacker.buffs)
 
@@ -245,7 +245,7 @@ export function computeDotDamage(attacker: Unit, target: Unit, dot: DoT, extraMu
   const defM = defMultiplier(attacker.base.level, target.base.level, target, dot.defIgnore ?? 0, attacker.buffs)
   const resM = resFactor(target, attacker.buffs, dot.elem)
   const vulnM = vulnMult(target, dot.elem, 'dot')
-  const mitM = mitigationMult(target)
+  const mitM = mitigationMult(target, 'dot')
   const dotResM = Math.max(0, 1 - buffSum(target.buffs, 'dotRes'))
   const brokenM = target.maxToughness > 0 ? (target.broken ? 1.0 : 0.9) : 1.0
   const finalM = finalMult(attacker.buffs)

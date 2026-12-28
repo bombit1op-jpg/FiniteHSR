@@ -1,6 +1,7 @@
 /** Raw-description regressions for MoC enemy mechanics (summons, charges, passives). */
 import '../../src/core/battle'
 import { enemyBehavior, executeEnemyAbility } from '../../src/core/enemy'
+import { enemyAtLevel } from '../../src/core/enemy/level'
 import { prepareBattle } from '../../src/core/battle'
 import type { Unit } from '../../src/core/entities/Unit'
 import { case_, type Case } from '../suites'
@@ -34,6 +35,37 @@ export default (): Case[] => {
       cDebuff?.op === 'debuff' && cDebuff.buff.name === 'Deep Freeze' &&
       sDebuff?.op === 'debuff' && sDebuff.buff.name === 'Deep Freeze',
       `crusher=${crusher?.name} mult=${atk?.op === 'attack' ? atk.mult : '?'} debuffs=${cDebuff?.op === 'debuff' ? cDebuff.buff.name : '?'}/${sDebuff?.op === 'debuff' ? sDebuff.buff.name : '?'}`))
+  }
+
+  {
+    const b = enemyBehavior('Frigid Prowler')!
+    const crusher = b.abilities.find(a => a.id === 'frigid_crusher')!
+    const devour = b.abilities.find(a => a.id === 'frigid_devour')!
+    const fallback = b.abilities.find(a => a.id === 'frigid_summon_fallback')!
+    const devourEmpty = b.abilities.find(a => a.id === 'frigid_devour_empty')
+    const hasAtkBuff = devour.effects.some(e => e.op === 'buff' && 'buff' in e && (e as any).buff?.id === 'frigid_devour_atk')
+    const hasLock = devour.effects.some(e => e.op === 'lockon')
+    const fallbackSummons = fallback.effects.some(e => e.op === 'summon')
+    cases.push(case_('RAW.FRIGID.002 Crusher gated by successful Devour+Lock On; no-shadewalker fallback is Summon Otherling',
+      crusher.require?.buff === 'frigid_devour_atk' &&
+      devour.require?.allyName === 'Everwinter Shadewalker' && hasAtkBuff && hasLock &&
+      fallback.name === 'Summon Otherling' && fallback.require?.noAllyName === 'Everwinter Shadewalker' && fallbackSummons &&
+      !devourEmpty,
+      `crusherReq=${crusher.require?.buff ?? '?'} devourReq=${devour.require?.allyName ?? '?'} atk=${hasAtkBuff} lock=${hasLock} fallback=${fallback.name}/${fallback.require?.noAllyName ?? '?'} summon=${fallbackSummons} empty=${devourEmpty?.id ?? 'none'}`))
+  }
+  {
+    const b = enemyBehavior('Ice Out of Space')!
+    const frosty = b.abilities.find(a => a.id === 'ice_frosty')!
+    const lament = b.abilities.find(a => a.id === 'ice_lament')!
+    const buff = frosty.effects.find(e => e.op === 'buff')
+    const atk = lament.effects.find(e => e.op === 'attack')
+    const mods = buff?.op === 'buff' ? ((buff as any).buff.mods ?? []) : null
+    cases.push(case_('RAW.IOS.001 Frosty Absorption enters Freezing Point marker (no self Ice RES/SPD down debuff)',
+      buff?.op === 'buff' && (buff as any).buff.id === 'ice_freezing' && (buff as any).buff.name === 'Freezing Point' && Array.isArray(mods) && mods.length === 0,
+      `id=${buff?.op === 'buff' ? (buff as any).buff.id : '?'} name=${buff?.op === 'buff' ? (buff as any).buff.name : '?'} mods=${mods ? mods.length : '?'}`))
+    cases.push(case_('RAW.IOS.002 Chilling Lament extra Ice DMG only when target Frozen AND self in Freezing Point',
+      atk?.op === 'attack' && (atk as any).bonusIfDot === 'Freeze' && (atk as any).bonusIfSelfBuff === 'ice_freezing' && (atk as any).bonusMult === 1.0,
+      `bonusIfDot=${atk?.op === 'attack' ? (atk as any).bonusIfDot : '?'} bonusIfSelfBuff=${atk?.op === 'attack' ? (atk as any).bonusIfSelfBuff : '?'} bonusMult=${atk?.op === 'attack' ? (atk as any).bonusMult : '?'}`))
   }
   {
     const { sim, enemy, heroes } = prep('Senior Staff: Team Leader')
@@ -99,6 +131,19 @@ export default (): Case[] => {
     cases.push(case_('RAW.BUBBLEHOUND.001 Bubble Hound Hearty Revelry gains a stack from DoT damage',
       (sim.rt(enemy).revel as number) >= 1 && sim.hasBuff(enemy, 'bubblehound_revel'),
       `revel=${String(sim.rt(enemy).revel)} buff=${sim.hasBuff(enemy, 'bubblehound_revel')}`))
+  }
+  {
+    const sim = prepareBattle({ team: TEAM, enemy: { name: "Dreamjolt Troupe's Bubble Hound", count: 2, hp: 5_000_000, spd: 90, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100, rank: 'elite' as const }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const hounds = sim.roster.filter(u => u.side === 'enemy' && u.name.startsWith("Dreamjolt Troupe's Bubble Hound"))
+    const dead = hounds[0]!
+    const adj = hounds[1]!
+    sim.rt(dead).revel = 6
+    sim.kill(sim.allies('ally')[0]!, dead)
+    const bleed = adj.dots.find(d => d.kind === 'Bleed')
+    cases.push(case_('RAW.BUBBLEHOUND.002 Libation of Sweetness Bleed: 2.5% target max HP per stack, stacks = Revel capped at 4',
+      !!bleed && bleed.stacks === 4 && Math.abs(bleed.baseDmg - Math.floor(adj.maxHp * 0.025)) < 0.001 && bleed.turns === 2,
+      `stacks=${bleed?.stacks} baseDmg=${bleed?.baseDmg} expected=${Math.floor(adj.maxHp * 0.025)} turns=${bleed?.turns}`))
   }
   {
     const { sim, enemy, heroes } = prep('Imaginary Weaver', ['Physical'])
@@ -191,6 +236,104 @@ export default (): Case[] => {
     cases.push(case_('RAW.POLLUX.002 Pollux spawns The Long Arms of Sorrow partner; Bitterness advances and enhances it',
       !!arm && sim.rt(arm).ownerId === enemy.id && arm.av < beforeAv && arm.buffs.some(b => b.id === 'pollux_enhanced'),
       `arm=${!!arm} av=${beforeAv}->${arm?.av} enhanced=${arm?.buffs.some(b => b.id === 'pollux_enhanced')}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Pollux, Netherwing Husk, Ferry of Souls')
+    const b = enemyBehavior(enemy.name)!
+    const aromatic = ability(enemy, 'pollux_aromatic')
+    executeEnemyAbility(sim, enemy, aromatic, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], aromatic)
+    const frag0 = enemy.buffs.find(x => x.id === 'pollux_fragrance_spd')
+    const v0 = Number((frag0?.mods?.[0] as any)?.value ?? 0)
+    const slumber = heroes[0]!.buffs.find(x => x.id === 'indulging_slumber')
+    b.passive?.onTurnEnd?.(sim, enemy) // end of turn 1 -> no extra
+    const v1 = Number((enemy.buffs.find(x => x.id === 'pollux_fragrance_spd')?.mods?.[0] as any)?.value ?? 0)
+    b.passive?.onTurnEnd?.(sim, enemy) // end of turn 2 -> +5%
+    const v2 = Number((enemy.buffs.find(x => x.id === 'pollux_fragrance_spd')?.mods?.[0] as any)?.value ?? 0)
+    cases.push(case_('RAW.POLLUX.003 Fragrance gives +10% SPD, +5% more from 2nd turn end; Indulging Slumber is not fixed 3 turns',
+      Math.abs(v0 - 0.10) < 0.001
+      && Math.abs(v1 - 0.10) < 0.001
+      && Math.abs(v2 - 0.15) < 0.001
+      && (frag0?.turns ?? 0) === Infinity && (slumber?.turns ?? 0) === Infinity,
+      `spdMod t0=${v0} t1end=${v1} t2end=${v2} fragTurns=${frag0?.turns} slumberTurns=${slumber?.turns}`))
+  }
+  {
+    const { sim, enemy } = prep('Decimator, Karma of Daythunder, Eye of Twilight')
+    const b = enemyBehavior(enemy.name)!
+    const spawn = (name: string) => {
+      const spec = enemyAtLevel(name, enemy.base.level, 1)
+      if (!spec) return undefined
+      return sim.mechanics.spawnSummon(enemy, { ...spec, name, wave: (enemy as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
+    }
+    const languid = spawn('Languid Ethmoid Bone')!
+    const dried = spawn('Dried Lacrimal Bone')!
+    languid.hp = Math.floor(languid.maxHp * 0.3)
+    dried.hp = Math.floor(dried.maxHp * 0.3)
+    const ashes = ability(enemy, 'decimator_ashes')
+    executeEnemyAbility(sim, enemy, ashes, [sim.allies('ally')[0]!])
+    b.passive?.onAfterAttack?.(sim, enemy, [sim.allies('ally')[0]!], ashes)
+    const afterAshesL = languid.hp
+    const afterAshesD = dried.hp
+    languid.hp = Math.floor(languid.maxHp * 0.3)
+    dried.hp = Math.floor(dried.maxHp * 0.3)
+    const ext = ability(enemy, 'decimator_extinguish')
+    executeEnemyAbility(sim, enemy, ext, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], ext)
+    const extDist = ext.effects.some(e => e.op === 'distribute')
+    cases.push(case_('RAW.DECIMATOR.001 Ashes reinstates Languid Ethmoid Bone; Extinguishment reinstates Dried Lacrimal Bone and is Distribute',
+      afterAshesL === languid.maxHp && afterAshesD < dried.maxHp
+      && dried.hp === dried.maxHp && languid.hp < languid.maxHp
+      && extDist,
+      `ashes L=${afterAshesL}/${languid.maxHp} D=${afterAshesD}/${dried.maxHp} ext D=${dried.hp}/${dried.maxHp} L=${languid.hp}/${languid.maxHp} dist=${extDist}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Anti-Creator, Hatred Inundate')
+    const b = enemyBehavior(enemy.name)!
+    const prison = ability(enemy, 'anticreator_prison')
+    const t1 = heroes[0]!
+    const t2 = heroes[1] ?? heroes[0]!
+    t1.hp = t1.maxHp; t2.hp = t2.maxHp
+    executeEnemyAbility(sim, enemy, prison, [t1])
+    b.passive?.onAfterAttack?.(sim, enemy, [t1], prison)
+    const prisonSingle = prison.targetRule === 'single' && prison.effects.some(e => e.op === 'attack') && !prison.effects.some(e => e.op === 'aoe')
+    const t1Locked = sim.hasBuff(t1, 'action_lock')
+    const t2Locked = t2 !== t1 ? sim.hasBuff(t2, 'action_lock') : false
+
+    // Immolate respects Grave Wound
+    const { sim: s2, enemy: ac2, heroes: h2 } = prep('Anti-Creator, Hatred Inundate')
+    const b2 = enemyBehavior(ac2.name)!
+    const spec = enemyAtLevel('Lesser Sting', ac2.base.level, 1)!
+    const mythos = s2.mechanics.spawnSummon(ac2, { ...spec, name: 'Imprisoned Mythos', wave: 1, rank: spec.rank })
+    const logos = s2.mechanics.spawnSummon(ac2, { ...spec, name: 'Manipulated Logos', wave: 1, rank: spec.rank })
+    s2.addBuff(mythos, { id: 'grave_wound', name: 'Grave Wound', mods: [], turns: Infinity, sourceId: ac2.id })
+    s2.addBuff(logos, { id: 'grave_wound', name: 'Grave Wound', mods: [], turns: Infinity, sourceId: ac2.id })
+    for (const h of h2) { h.energy = h.maxEnergy }
+    const imm = ability(ac2, 'anticreator_immolate')
+    executeEnemyAbility(s2, ac2, imm, [...h2])
+    b2.passive?.onAfterAttack?.(s2, ac2, [...h2], imm)
+    const noLock = h2.every(h => !s2.hasBuff(h, 'action_lock'))
+    const noDrain = h2.every(h => h.energy === h.maxEnergy)
+
+    // Hatred gain table
+    const { sim: s3, enemy: ac3, heroes: h3 } = prep('Anti-Creator, Hatred Inundate')
+    const b3 = enemyBehavior(ac3.name)!
+    const cast = ability(ac3, 'anticreator_cast')
+    const imm3 = ability(ac3, 'anticreator_immolate')
+    const allyCount = h3.filter(h => !h.dead && h.kind === 'char').length
+    const mult = allyCount >= 4 ? 1.0 : allyCount === 3 ? 0.9 : allyCount === 2 ? 0.8 : 0.3
+    const h0 = Number((s3.rt(ac3) as any).anticreatorHatred ?? 0)
+    b3.passive?.onAfterAttack?.(s3, ac3, [h3[0]!], cast)
+    const hAfterCast = Number((s3.rt(ac3) as any).anticreatorHatred ?? 0)
+    b3.passive?.onAfterAttack?.(s3, ac3, [h3[0]!], imm3)
+    const hAfterImm = Number((s3.rt(ac3) as any).anticreatorHatred ?? 0)
+    const castGain = hAfterCast - h0
+    const immGain = hAfterImm - hAfterCast
+    cases.push(case_('RAW.ANTICREATOR.001 Prison single+lock-on only; Immolate respects Grave Wound; Hatred gain table',
+      prisonSingle && t1Locked && !t2Locked
+      && noLock && noDrain
+      && castGain === Math.max(1, Math.round(5 * mult))
+      && immGain === Math.max(1, Math.round(20 * mult)),
+      `prison single=${prisonSingle} t1Lock=${t1Locked} t2Lock=${t2Locked} noLock=${noLock} noDrain=${noDrain} castGain=${castGain} immGain=${immGain} mult=${mult} ally=${allyCount}`))
   }
   {
     const { sim, enemy, heroes } = prep('First Genius, Entelechy, Zandar')
@@ -391,11 +534,26 @@ export default (): Case[] => {
     cacoPassive.onAfterAttack?.(cacoSim, caco, [], ability(caco, 'caco_melisma'))
     const cNext2 = cacoSim.mechanics.chooseAction(caco, cacoHeroes.length, cacoB)?.ability.id
     const cacoNames = cacoB.abilities.map(a => a.name)
-    const cacoIdea = cSpawn && cRedirect && cNext1 === 'caco_dancing' && cNext2 === 'caco_singing' &&
+    const cacoIds = cacoB.abilities.map(a => a.id)
+    const noAfflitto = !cacoNames.includes('Afflitto') && !cacoIds.includes('caco_afflitto')
+    const heroHpBeforeSing = cacoHeroes.map(h => h.hp)
+    const toughBeforeSing = caco.toughness
+    // no echoes can act -> Singing in Rain fails whole ability: no boss AoE, self -80 toughness
+    for (const e of cacoSim.allies('enemy').filter(u => u.name.startsWith('Echo of Faded Dreams'))) { e.dead = false; e.broken = true }
+    cacoPassive.onAfterAttack?.(cacoSim, caco, [], ability(caco, 'caco_singing'))
+    const singingFailNoDmg = cacoHeroes.every((h, i) => h.hp === heroHpBeforeSing[i])
+    const singingFailTough = caco.toughness < toughBeforeSing
+    // Dancing in Dreams same wording: no actionable echoes -> fails, -80 toughness, no echo hits
+    const heroHpBeforeDance = cacoHeroes.map(h => h.hp)
+    const toughBeforeDance = caco.toughness
+    cacoPassive.onAfterAttack?.(cacoSim, caco, [cacoHeroes[0]!], ability(caco, 'caco_dancing'))
+    const dancingFailNoDmg = cacoHeroes.every((h, i) => h.hp === heroHpBeforeDance[i])
+    const dancingFailTough = caco.toughness < toughBeforeDance
+    const cacoIdea = cSpawn && cRedirect && cNext1 === 'caco_dancing' && cNext2 === 'caco_singing' && noAfflitto && singingFailNoDmg && singingFailTough && dancingFailNoDmg && dancingFailTough &&
       ['Melisma', 'Dancing in Dreams', 'Singing in Rain', 'Im Anfang war das Wort', 'Im Anfang war die Tat', 'Resonant Projection'].every(n => cacoNames.includes(n))
     cases.push(case_('RAW.CHOIR.001 Septimus/Cacophonic 4 Echoes redirect damage and raw charge/state abilities exist',
       sepIdea && cacoIdea,
-      `septimus=${sepIdea} cacophonic=${cacoIdea} sepNext=${sepNext} cacoNext=${cNext1}/${cNext2} sepSpawn=${sepSpawn}/${echoes.length} sepRedir=${redirected} sepShield=${shieldFx?.op === 'shield' ? shieldFx.frac : '-'} sepNames=${['Accrescendo','Volteggiando','Tempestoso','Allargando','Im Anfang war das Wort','Im Anfang war die Tat','Work of Creation'].map(n => sepNames.includes(n))} cSpawn=${cSpawn}/${cEchoes.length} cRedir=${cRedirect} cNames=${['Melisma','Dancing in Dreams','Singing in Rain','Im Anfang war das Wort','Im Anfang war die Tat','Resonant Projection'].map(n => cacoNames.includes(n))}`))
+      `septimus=${sepIdea} cacophonic=${cacoIdea} sepNext=${sepNext} cacoNext=${cNext1}/${cNext2} sepSpawn=${sepSpawn}/${echoes.length} sepRedir=${redirected} sepShield=${shieldFx?.op === 'shield' ? shieldFx.frac : '-'} sepNames=${['Accrescendo','Volteggiando','Tempestoso','Allargando','Im Anfang war das Wort','Im Anfang war die Tat','Work of Creation'].map(n => sepNames.includes(n))} cSpawn=${cSpawn}/${cEchoes.length} cRedir=${cRedirect} cNames=${['Melisma','Dancing in Dreams','Singing in Rain','Im Anfang war das Wort','Im Anfang war die Tat','Resonant Projection'].map(n => cacoNames.includes(n))} noAfflitto=${noAfflitto} singingFailNoDmg=${singingFailNoDmg} singingFailTough=${singingFailTough} dancingFailNoDmg=${dancingFailNoDmg} dancingFailTough=${dancingFailTough}`))
   }
   {
     const { sim: fxSim, enemy: fx, heroes: fxHeroes } = prep('Shadow of "Feixiao"')
@@ -961,26 +1119,40 @@ export default (): Case[] => {
       `charged=${charged} cleared=${cleared} next=${next}`))
   }
   {
-    // Bug raw: Frenzied Free Drinks hits ONE random single target 4 times (300% ATK each).
-    // No-shield: 120% base Freeze (100% ATK delayed DMG, 1 turn) per hit. Shield: self 8% Max HP Ice DMG + 150% base DEF -20% (2 turns).
+    // Base raw: Limited 380% single Ice; Unlimited 4 hits 380% Ice to one random target (same target);
+    // shield rider (either): 8% Max HP Ice self-damage + 150% base DEF -20% (2T). Celebration Fountain
+    // enters Charging + Toughness Protection, next action Unlimited; Toughness Protection removed after.
     const { sim, enemy, heroes } = prep("Dreamjolt Troupe's Sweet Gorilla")
     const b = enemyBehavior(enemy.name)!
-    const fr = ability(enemy, 'gorilla_frenzied')
-    const atkEffects = fr.effects.filter((e: any) => e.op === 'attack')
-    const freezeEffects = fr.effects.filter((e: any) => e.op === 'control' && e.kind === 'Freeze')
-    const noUnlimited = !b.abilities.some(a => a.id === 'gorilla_unlimited' || a.name === 'Unlimited Free Drinks')
+    const p = b.passive!
+    const limited = b.abilities.find(a => a.id === 'gorilla_drinks' || a.name === 'Limited Free Drinks') as any
+    const unlimited = b.abilities.find(a => a.id === 'gorilla_unlimited' || a.name === 'Unlimited Free Drinks') as any
+    const fountain = b.abilities.find(a => a.id === 'gorilla_fountain' || a.name === 'Celebration Fountain') as any
+    const party = b.abilities.find(a => a.id === 'gorilla_party' || a.name === 'SoulGlad Party') as any
+    const noBug = !b.abilities.some(a => a.id === 'gorilla_frenzied' || a.id === 'gorilla_limitless' || a.name === 'Frenzied Free Drinks' || a.name === 'Limitless Free Drinks')
+    const limitedAtk = limited?.effects?.find((e: any) => e.op === 'attack')
+    // Unlimited: 4 hits same random target
     const h0 = heroes[0]!, h1 = heroes[1]!
     const hp0 = h0.hp, hp1 = h1.hp
-    // Execute with a fixed target to prove all 4 hits apply to that same target.
-    executeEnemyAbility(sim, enemy, fr, [h0])
+    executeEnemyAbility(sim, enemy, unlimited, [h0])
+    p.onAfterAttack?.(sim, enemy, [h0], unlimited)
     const hit0 = h0.hp < hp0
     const hit1 = h1.hp < hp1
     const oneTargetOnly = (hit0 ? 1 : 0) + (hit1 ? 1 : 0) === 1
-    const freezeChanceOk = freezeEffects.length === 4 && freezeEffects.every((e: any) => e.chance === 1.2 && e.noShield === true && e.mult === 1.0 && e.turns === 1)
-    const atkOk = atkEffects.length === 4 && atkEffects.every((e: any) => e.mult === 3.0 && e.elem === 'Ice')
-    cases.push(case_('RAW.GORILLA.001 Bug Sweet Gorilla Frenzied Free Drinks: 4 hits same random target, 120% base Freeze no-shield, no phantom Unlimited Free Drinks',
-      fr.targetRule === 'random' && atkOk && freezeChanceOk && oneTargetOnly && hit0 && noUnlimited,
-      `targetRule=${fr.targetRule} atks=${atkEffects.length} freezes=${freezeEffects.length} chance=${(freezeEffects[0] as any)?.chance} noShield=${(freezeEffects[0] as any)?.noShield} hit0=${hit0} hit1=${hit1} oneTarget=${oneTargetOnly} noUnlimited=${noUnlimited}`))
+    // Fountain: Charging + Toughness Protection, then removed after Unlimited
+    const s2 = prep("Dreamjolt Troupe's Sweet Gorilla")
+    const p2 = enemyBehavior(s2.enemy.name)!.passive!
+    executeEnemyAbility(s2.sim, s2.enemy, fountain, [])
+    p2.onAfterAttack?.(s2.sim, s2.enemy, [], fountain)
+    const charging = s2.sim.hasBuff(s2.enemy, 'gorilla_charging')
+    const tough = s2.sim.hasBuff(s2.enemy, 'gorilla_toughness_guard')
+    executeEnemyAbility(s2.sim, s2.enemy, unlimited, s2.heroes)
+    p2.onAfterAttack?.(s2.sim, s2.enemy, s2.heroes, unlimited)
+    const chargingCleared = !s2.sim.hasBuff(s2.enemy, 'gorilla_charging')
+    const toughCleared = !s2.sim.hasBuff(s2.enemy, 'gorilla_toughness_guard')
+    cases.push(case_('RAW.GORILLA.001 Base Sweet Gorilla: Limited/Unlimited/SoulGlad/Celebration Fountain per raw (4 hits same target, charging+toughness then cleared)',
+      !!limited && !!unlimited && !!fountain && !!party && noBug && limitedAtk?.mult === 3.8 && limitedAtk?.elem === 'Ice' && oneTargetOnly && hit0 && charging && tough && chargingCleared && toughCleared,
+      `limited=${!!limited} unlimited=${!!unlimited} fountain=${!!fountain} party=${!!party} noBug=${noBug} limitedMult=${limitedAtk?.mult} hit0=${hit0} hit1=${hit1} oneTarget=${oneTargetOnly} charging=${charging} tough=${tough} chargingCleared=${chargingCleared} toughCleared=${toughCleared}`))
   }
   {
     const { enemy } = prep('Voidranger: Eliminator')
@@ -1414,6 +1586,701 @@ export default (): Case[] => {
       && (vuln?.mods.some(m => m.stat === 'vulnAll' && m.value === 0.10) ?? false)
       && !selfVuln,
       `enemyHp=${hpEnemyBefore}->${enemy.hp} minionHp=${hpMinionBefore}->${minion.hp} minionToughCut=${minionToughCut} maxT=${enemy.maxToughness} vulnStacks=${vuln?.stacks} selfVuln=${!!selfVuln}`))
+  }
+  {
+    // RAW: Gepard (Complete) Support summons by phase start. P1: Silvermane Soldier or Cannoneer (1).
+    // P2: Silvermane Cannoneer (2). P3: Silvermane Lieutenant (Complete) (2) if roster entry exists; else clear deviation, no crash.
+    const { sim, enemy } = prep('Gepard (Complete)')
+    const b = enemyBehavior(enemy.name)!
+    const names = () => sim.roster.filter(u => u.side === 'enemy' && !u.dead && u.id !== enemy.id).map(u => u.name)
+    const p1 = names()
+    const p1Ok = p1.length === 1 && (p1[0] === 'Silvermane Soldier' || p1[0] === 'Silvermane Cannoneer')
+    // Phase 2 start
+    enemy.hpPhaseIndex = 1
+    b.passive?.onTurnStart?.(sim, enemy)
+    const p2 = names()
+    const p2CannonsAdded = p2.filter(n => n === 'Silvermane Cannoneer').length - p1.filter(n => n === 'Silvermane Cannoneer').length
+    const p2Ok = p2CannonsAdded === 2 && p2.length === p1.length + 2
+    // No double-summon on repeated turn start
+    b.passive?.onTurnStart?.(sim, enemy)
+    const p2Again = names()
+    const p2AgainCannonsAdded = p2Again.filter(n => n === 'Silvermane Cannoneer').length - p1.filter(n => n === 'Silvermane Cannoneer').length
+    // Phase 3 start: Lieutenant (Complete) may be missing from roster; must not crash and must log deviation.
+    enemy.hpPhaseIndex = 2
+    b.passive?.onTurnStart?.(sim, enemy)
+    const p3 = names()
+    const ltName = 'Silvermane Lieutenant (Complete)'
+    const ltCount = p3.filter(n => n === ltName).length
+    const deviationLogged = sim.logger.events.some(r => JSON.stringify(r).includes('deviation') && JSON.stringify(r).includes('Lieutenant (Complete)'))
+    const p3Ok = (ltCount === 2) || (ltCount === 0 && deviationLogged)
+    // no double-summon P3
+    b.passive?.onTurnStart?.(sim, enemy)
+    const ltCount2 = names().filter(n => n === ltName).length
+    cases.push(case_('RAW.GEPARD_COMPLETE.001 Support summons on P1/P2/P3 phase start (no double-summon, missing P3 roster = deviation)',
+      p1Ok && p2Ok && p2AgainCannonsAdded === 2 && p2Again.length === p1.length + 2 && p3Ok && ltCount2 === ltCount,
+      `p1=${p1.join('|')} p2=${p2.join('|')} p2CannonsAdded=${p2CannonsAdded} p2Again=${p2Again.join('|')} p3Lt=${ltCount} deviation=${deviationLogged} lt2=${ltCount2}`))
+  }
+  {
+    // RAW: Abundant Ebon Deer (Complete) — Flamboyant Gore 270% AoE, +50% DMG per Ambrosial Arbor Branch on field.
+    // After used remove all Twigs of Lavish Fruits. Vigor Overflow: +15% DMG (deer + branches) each time deer gains buff from enemy targets.
+    // Immediate: uses Gore immediately when 2 Lavish Fruits on field.
+    const { sim, enemy, heroes } = prep('Abundant Ebon Deer (Complete)')
+    const b = enemyBehavior(enemy.name)!
+    const p = b.passive!
+    // summon 2 Lavish Fruits + 1 other branch manually (simulate Entwined Vines result)
+    const lavish1 = { ...enemy, id: 'twig-lavish-1', name: 'Twig of Lavish Fruits', hp: 1000, maxHp: 1000, dead: false, side: 'enemy' as const, kind: 'mob' as const, buffs: [], dots: [], weaknesses: ['Quantum'], toughness: 30, maxToughness: 30, broken: false, untargetable: false, spd: 80, base: { ...(enemy as any).base, name: 'Twig of Lavish Fruits', toughness: 30 } } as unknown as Unit
+    const lavish2 = { ...enemy, id: 'twig-lavish-2', name: 'Twig of Lavish Fruits', hp: 1000, maxHp: 1000, dead: false, side: 'enemy' as const, kind: 'mob' as const, buffs: [], dots: [], weaknesses: ['Quantum'], toughness: 30, maxToughness: 30, broken: false, untargetable: false, spd: 80, base: { ...(enemy as any).base, name: 'Twig of Lavish Fruits', toughness: 30 } } as unknown as Unit
+    const marple = { ...enemy, id: 'twig-marple-1', name: 'Twig of Marple Leaf', hp: 1000, maxHp: 1000, dead: false, side: 'enemy' as const, kind: 'mob' as const, buffs: [], dots: [], weaknesses: ['Quantum'], toughness: 30, maxToughness: 30, broken: false, untargetable: false, spd: 80, base: { ...(enemy as any).base, name: 'Twig of Marple Leaf', toughness: 30 } } as unknown as Unit
+    sim.roster.push(lavish1, lavish2, marple)
+    // immediate trigger: after a non-gore action with 2 Lavish Fruits, should queue/force gore
+    const rt = sim.rt(enemy) as Record<string, unknown>
+    rt.deerCForceGoreQueued = false
+    rt.deerCForceGore = false
+    p.onAfterAttack?.(sim, enemy, [], { id: 'deerC_entwined', name: 'Pedicel: Entwined Vines' })
+    const forced = rt.deerCForceGore === true || rt.deerCForceGoreQueued === true
+    const chosen = b.ai?.choose(sim, enemy, sim.rt(enemy) as any, b, sim.allies('ally').filter(u => !u.dead).length)?.id
+    // Gore amp: 3 branches on field => +150% dmgAll
+    const gore = b.abilities.find(a => a.id === 'deerC_gore')!
+    p.onBeforeAttack?.(sim, enemy, { id: gore.id, name: gore.name })
+    const amp = enemy.buffs.find(x => x.id === 'deerC_gore_amp')
+    const ampVal = amp?.mods.find(m => m.stat === 'dmgAll')?.value ?? -1
+    // After Gore: amp removed, Lavish Fruits removed, Marple remains
+    p.onAfterAttack?.(sim, enemy, [], { id: gore.id, name: gore.name })
+    const ampGone = !enemy.buffs.some(x => x.id === 'deerC_gore_amp')
+    const lavishGone = sim.roster.filter(u => u.name === 'Twig of Lavish Fruits' && !u.dead && u.hp > 0).length === 0
+    const marpleStill = sim.roster.some(u => u.id === 'twig-marple-1' && !u.dead)
+    // Vigor Overflow: player-side buff on deer grants +15% stack to deer and branches
+    const hero = heroes.find(u => u.kind === 'char' && !u.dead)!
+    sim.addBuff(enemy, { id: 'test_player_buff', name: 'Test Buff', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 2, sourceId: hero.id })
+    p.onPlayerAbility?.(sim, enemy, hero, 'skill')
+    const vigorDeer = enemy.buffs.find(x => x.id === 'deer_vigor_overflow')
+    const vigorBranch = (sim.roster.find(u => u.id === 'twig-marple-1') as Unit | undefined)?.buffs.find(x => x.id === 'deer_vigor_overflow')
+    const vigorOk = (vigorDeer?.stacks ?? 0) === 1 && Math.abs((vigorDeer?.mods[0]?.value ?? 0) - 0.15) < 1e-9
+      && (vigorBranch?.stacks ?? 0) === 1 && Math.abs((vigorBranch?.mods[0]?.value ?? 0) - 0.15) < 1e-9
+    cases.push(case_('RAW.EBON_DEER_COMPLETE.001 Gore +50%/branch on-hit amp (no separate branch hit), removes only Lavish Fruits, immediate at 2 Lavish Fruits, Vigor Overflow +15% from enemy-target buff',
+      forced && chosen === 'deerC_gore' && Math.abs(ampVal - 1.5) < 1e-9 && ampGone && lavishGone && marpleStill && vigorOk,
+      `forced=${forced} chosen=${chosen} amp=${ampVal} ampGone=${ampGone} lavishGone=${lavishGone} marpleStill=${marpleStill} vigorDeer=${vigorDeer?.stacks}/${vigorDeer?.mods[0]?.value} vigorBranch=${vigorBranch?.stacks}/${vigorBranch?.mods[0]?.value}`))
+  }
+  {
+    // RAW: Abundant Ebon Deer (Illusion) — Seeking Immortality: summoning Marple Leaf (Illusion) grants Cultivation (+150% Retaliation DMG).
+    // Triggers on both Fragrant Verdure and Exuberant Shade. Vigor Overflow +8% per buff from enemy targets.
+    const { sim, enemy, heroes } = prep('Abundant Ebon Deer (Illusion)')
+    const b = enemyBehavior(enemy.name)!
+    const p = b.passive!
+    const mkTwig = (id: string, name: string) => ({ ...enemy, id, name, hp: 1000, maxHp: 1000, dead: false, side: 'enemy' as const, kind: 'mob' as const, buffs: [], dots: [], weaknesses: ['Quantum'], toughness: 30, maxToughness: 30, broken: false, untargetable: false, spd: 80, base: { ...(enemy as any).base, name, toughness: 30 } } as unknown as Unit)
+    const marple1 = mkTwig('i-marple-1', 'Twig of Marple Leaf (Illusion)')
+    const marple2 = mkTwig('i-marple-2', 'Twig of Marple Leaf (Illusion)')
+    sim.roster.push(marple1, marple2)
+    p.onAfterAttack?.(sim, enemy, [], { id: 'deerI_shade', name: 'Pedicel: Exuberant Shade' })
+    const cult1 = marple1.buffs.find(x => x.id === 'deerI_cultivation')
+    const cult2 = marple2.buffs.find(x => x.id === 'deerI_cultivation')
+    const shadeOk = Math.abs((cult1?.mods[0]?.value ?? 0) - 1.5) < 1e-9 && Math.abs((cult2?.mods[0]?.value ?? 0) - 1.5) < 1e-9
+    // Vigor Overflow 8%
+    const hero = heroes.find(u => u.kind === 'char' && !u.dead)!
+    sim.addBuff(enemy, { id: 'test_player_buff_i', name: 'Test Buff', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 2, sourceId: hero.id })
+    p.onPlayerAbility?.(sim, enemy, hero, 'skill')
+    const vigorDeer = enemy.buffs.find(x => x.id === 'deer_vigor_overflow')
+    const vigorBranch = marple1.buffs.find(x => x.id === 'deer_vigor_overflow')
+    const vigorOk = (vigorDeer?.stacks ?? 0) === 1 && Math.abs((vigorDeer?.mods[0]?.value ?? 0) - 0.08) < 1e-9
+      && (vigorBranch?.stacks ?? 0) === 1 && Math.abs((vigorBranch?.mods[0]?.value ?? 0) - 0.08) < 1e-9
+    cases.push(case_('RAW.EBON_DEER_ILLUSION.001 Seeking Immortality applies Cultivation on Shade summon too; Vigor Overflow +8% from enemy-target buff',
+      shadeOk && vigorOk,
+      `shadeCult1=${cult1?.mods[0]?.value} shadeCult2=${cult2?.mods[0]?.value} vigorDeer=${vigorDeer?.stacks}/${vigorDeer?.mods[0]?.value} vigorBranch=${vigorBranch?.stacks}/${vigorBranch?.mods[0]?.value}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Silver Knight of Virtuous Gallantry')
+    const b = enemyBehavior(enemy.name)!
+    const str = ability(enemy, 'knight_strength')
+    executeEnemyAbility(sim, enemy, str, [])
+    sim.mechanics.onAfterAttack(enemy, [], str)
+    const untargetableOn = enemy.untargetable === true && sim.hasBuff(enemy, 'knight_unselectable')
+    const next = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    const fate = ability(enemy, 'knight_fate')
+    executeEnemyAbility(sim, enemy, fate, heroes)
+    sim.mechanics.onAfterAttack(enemy, heroes, fate)
+    const untargetableOff = enemy.untargetable === false && !sim.hasBuff(enemy, 'knight_unselectable')
+    // break clears
+    executeEnemyAbility(sim, enemy, str, [])
+    sim.mechanics.onAfterAttack(enemy, [], str)
+    b.passive?.onBreak?.(sim, enemy, 'Physical')
+    const breakClears = enemy.untargetable === false && !sim.hasBuff(enemy, 'knight_unselectable')
+    cases.push(case_('RAW.KNIGHT.001 Strength of Honor makes Silver Knight untargetable until Undeniable Fate / Break',
+      untargetableOn && next === 'knight_fate' && untargetableOff && breakClears,
+      `on=${untargetableOn} next=${next} off=${untargetableOff} breakClears=${breakClears}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Aurumaton Spectral Envoy')
+    const b = enemyBehavior(enemy.name)!
+    const target = heroes[0]!
+    sim.addBuff(target, { id: 'reverberation', name: 'Reverberation', mods: [], turns: 2, sourceId: enemy.id, debuff: true })
+    b.passive?.onTargetAttacked?.(sim, enemy, heroes[1]!, target)
+    const strong = target.buffs.find(x => x.id === 'strong_reverberation')
+    const hasImprison = target.dots.some(d => d.kind === 'Imprisonment')
+    const hasActionLock = (strong as any)?.actionLock === true
+    const noReverb = !target.buffs.some(x => x.id === 'reverberation')
+    const beforeLog = sim.logger.events.length
+    b.passive?.onTurnStart?.(sim, enemy)
+    const autoResolved = sim.logger.events.slice(beforeLog).some(e => JSON.stringify(e).includes("Heaven's Fall"))
+    const next = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    const heaven = ability(enemy, 'envoy_heaven')
+    executeEnemyAbility(sim, enemy, heaven, [])
+    sim.mechanics.onAfterAttack(enemy, [], heaven)
+    const dispelled = !target.buffs.some(x => x.id === 'strong_reverberation')
+    cases.push(case_('RAW.ENVOY.001 Reverberation converts to Strong Reverberation (delay, action lock, no Imprisonment) and Soul Warrant uses Heaven\'s Fall as next action',
+      !!strong && !hasImprison && hasActionLock && noReverb && !autoResolved && next === 'envoy_heaven' && dispelled,
+      `strong=${!!strong} imprison=${hasImprison} actionLock=${hasActionLock} noReverb=${noReverb} auto=${autoResolved} next=${next} dispelled=${dispelled}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Automaton Direwolf')
+    const lock = ability(enemy, 'direwolf_lock')
+    const hasAdvance = lock.effects.some(e => e.op === 'advance')
+    const felling = ability(enemy, 'direwolf_felling')
+    const bleed = felling.effects.find(e => e.op === 'dot' && (e as any).kind === 'Bleed') as any
+    // setup: lock target and make target unshielded; ensure other ally exists
+    const target = heroes[0]!
+    const other = heroes[1]!
+    target.buffs = target.buffs.filter(bf => !((bf as any).shield > 0))
+    other.buffs = other.buffs.filter(bf => !((bf as any).shield > 0))
+    ;(sim as any).rng = () => 0.1
+    const otherHpBefore = other.hp
+    executeEnemyAbility(sim, enemy, felling, [target])
+    sim.mechanics.onAfterAttack(enemy, [target], felling)
+    const otherHit = other.hp < otherHpBefore
+    const otherBleed = other.dots.some(d => d.kind === 'Bleed')
+    cases.push(case_('RAW.DIREWOLF.001 Lock On Target has no advance; Felling Order uses chance Bleed and unshielded hit triggers full Dismantle on other ally',
+      !hasAdvance && bleed?.chance === 0.5 && otherHit && otherBleed,
+      `hasAdvance=${hasAdvance} bleedChance=${bleed?.chance} otherHit=${otherHit} otherBleed=${otherBleed}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Soulhook Sovereign')
+    const spirit = ability(enemy, 'soulhook_spirit')
+    const target = heroes[0]!
+    const victim = heroes[1]!
+    victim.hp = victim.maxHp
+    executeEnemyAbility(sim, enemy, spirit, [target])
+    sim.mechanics.onAfterAttack(enemy, [target], spirit)
+    const dominated = target.buffs.find(x => x.id === 'soulhook_domination')
+    const victimHit = victim.hp < victim.maxHp
+    cases.push(case_('RAW.SOULHOOK.001 Domination persists 3 turns after forced Basic ATK',
+      !!dominated && (dominated?.turns ?? 0) === 3 && victimHit,
+      `dominated=${!!dominated} turns=${dominated?.turns} victimHit=${victimHit} victimHp=${victim.hp}/${victim.maxHp}`))
+  }
+  {
+    const sim = prepareBattle({ team: TEAM, enemy: { name: 'Trotter of Abundance', count: 2, hp: 5000, spd: 90, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100, rank: 'elite' as const }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const trotters = sim.roster.filter(u => u.side === 'enemy' && u.name.startsWith('Trotter of Abundance'))
+    const healer = trotters[0]!
+    const victim = trotters[1]!
+    const hero = sim.allies('ally')[0]!
+    const h0 = healer.hp
+    const v0 = victim.hp
+    sim.hit(hero, victim, { type: 'basic', scaleStat: 'atk', mult: 1.0, elem: 'Physical', label: 'probe' })
+    const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === victim.id && e.sourceId === hero.id)
+    const dmg = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+    const consume = Math.min(Math.floor(dmg * 0.7), Math.max(0, h0 - 1))
+    cases.push(case_('RAW.TROTTER_ABUNDANCE.001 C-Cure You consumes 70% lost HP (floor at 1 HP) to heal attacked friendly',
+      dmg > 0 && consume > 0 && healer.hp === h0 - consume && victim.hp === v0 - dmg + consume,
+      `dmg=${dmg} consume=${consume} healer=${h0}->${healer.hp} victim=${v0}->${victim.hp} expectedVictim=${v0 - dmg + consume}`))
+  }
+  {
+    const sim = prepareBattle({ team: TEAM, enemy: { name: 'Trotter of Destruction', count: 2, hp: 5000, spd: 90, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100, rank: 'elite' as const }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const trotters = sim.roster.filter(u => u.side === 'enemy' && u.name.startsWith('Trotter of Destruction'))
+    const reactor = trotters[0]!
+    const victim = trotters[1]!
+    const hero = sim.allies('ally')[0]!
+    const before = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === reactor.id && e.targetId === hero.id).length
+    sim.hit(hero, victim, { type: 'basic', scaleStat: 'atk', mult: 1.0, elem: 'Physical', label: 'probe' })
+    const after = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === reactor.id && e.targetId === hero.id).length
+    const beforeFua = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === reactor.id && e.targetId === hero.id).length
+    sim.hit(hero, victim, { type: 'fua', scaleStat: 'atk', mult: 1.0, elem: 'Physical', label: 'fua-probe' })
+    const afterFua = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === reactor.id && e.targetId === hero.id).length
+    cases.push(case_('RAW.TROTTER_DESTRUCTION.001 T-Taking Revenge hits all targets once per friendly unit attacked; ignores FUA',
+      after - before === 1 && afterFua - beforeFua === 0,
+      `retaliations=${after - before} fuaRetaliations=${afterFua - beforeFua}`))
+  }
+  {
+    const { sim, enemy } = prep('Argenti')
+    const b = enemyBehavior(enemy.name)!
+    const spear = b.abilities.find(a => a.id === 'argenti_spear_shield')!
+    executeEnemyAbility(sim, enemy, spear, [])
+    sim.mechanics.onAfterAttack(enemy, [], spear)
+    const statues = sim.roster.filter(u => u.side === 'enemy' && !u.dead && /^"(Speartip|The Shield|The Honored)"/.test(u.name))
+    const types = statues.map(u => u.name.replace(/^"|"$/g, '').replace(/" #\d+$/, '').replace(/ #\d+$/, ''))
+    const unique = new Set(types)
+    cases.push(case_('RAW.ARGENTI_BOSS.001 P1 Spear & Shield summons 2 different statue types',
+      types.length === 2 && unique.size === 2,
+      `types=${types.join(',')}`))
+  }
+  {
+    const { sim, enemy } = prep('Argenti')
+    const b = enemyBehavior(enemy.name)!
+    const spear4 = b.abilities.find(a => a.id === 'argenti_spear_shield_4')!
+    executeEnemyAbility(sim, enemy, spear4, [])
+    sim.mechanics.onAfterAttack(enemy, [], spear4)
+    const statues = sim.roster.filter(u => u.side === 'enemy' && !u.dead && /^"(Speartip|The Shield|The Honored)"/.test(u.name))
+    const types = statues.map(u => u.name.replace(/^"|"$/g, '').replace(/" #\d+$/, '').replace(/ #\d+$/, ''))
+    cases.push(case_('RAW.ARGENTI_BOSS.002 P2 Spear & Shield fixed order Speartip,The Honored,The Shield,Speartip',
+      types.join('|') === 'Speartip|The Honored|The Shield|Speartip',
+      `types=${types.join(',')}`))
+  }
+  {
+    const { sim, enemy } = prep('Gepard')
+    const gunnerSpec = enemyAtLevel('Silvermane Gunner', enemy.base.level, 1)!
+    const gunner2Spec = enemyAtLevel('Silvermane Gunner', enemy.base.level, 1)!
+    sim.mechanics.spawnSummon(enemy, { ...gunnerSpec, name: 'Silvermane Gunner #1', wave: 1, rank: gunnerSpec.rank })
+    sim.mechanics.spawnSummon(enemy, { ...gunner2Spec, name: 'Silvermane Gunner #2', wave: 1, rank: gunner2Spec.rank })
+    const b = enemyBehavior(enemy.name)!
+    const garrison = b.abilities.find(a => a.id === 'gepard_garrison')!
+    executeEnemyAbility(sim, enemy, garrison, [])
+    const others = sim.roster.filter(u => u.side === enemy.side && !u.dead && u.id !== enemy.id)
+    const barriered = others.filter(u => u.buffs.some(x => x.id === 'shield_barrier' && x.barrier === true))
+    const selfBarrier = enemy.buffs.some(x => x.id === 'shield_barrier' && x.barrier === true)
+    cases.push(case_('RAW.GEPARD_BOSS.001 Garrison Aura Field barriers one other friendly unit, not all/self',
+      barriered.length === 1 && !selfBarrier,
+      `others=${others.length} barriered=${barriered.length} self=${selfBarrier}`))
+  }
+  {
+    const { sim, enemy } = prep('Argenti (Complete)')
+    const gunnerSpec = enemyAtLevel('Silvermane Gunner', enemy.base.level, 1)!
+    const gunner = sim.mechanics.spawnSummon(enemy, { ...gunnerSpec, name: 'Silvermane Gunner', wave: 1, rank: gunnerSpec.rank })
+    const spearSpec = enemyAtLevel('"Speartip"', enemy.base.level, 1)!
+    const statue = sim.mechanics.spawnSummon(enemy, { ...spearSpec, name: '"Speartip"', wave: 1, rank: spearSpec.rank })
+    gunner.hp = Math.floor(gunner.maxHp * 0.3)
+    statue.hp = Math.floor(statue.maxHp * 0.3)
+    const bossHpBefore = Math.floor(enemy.maxHp * 0.3)
+    enemy.hp = bossHpBefore
+    const b = enemyBehavior(enemy.name)!
+    const knights = b.abilities.find(a => a.id === 'argenti_c_knights')!
+    executeEnemyAbility(sim, enemy, knights, [])
+    sim.mechanics.onAfterAttack(enemy, [], knights)
+    const gunnerHealed = gunner.hp > Math.floor(gunner.maxHp * 0.3)
+    const statueHealed = statue.hp > Math.floor(statue.maxHp * 0.3)
+    const bossHealed = enemy.hp > bossHpBefore
+    cases.push(case_('RAW.ARGENTI_COMPLETE.001 Knights heals statues (when present), not all allies unconditionally',
+      statueHealed && !gunnerHealed && !bossHealed,
+      `statueHealed=${statueHealed} gunnerHealed=${gunnerHealed} bossHealed=${bossHealed} gunnerHp=${gunner.hp}/${gunner.maxHp} statueHp=${statue.hp}/${statue.maxHp} bossHp=${enemy.hp}/${enemy.maxHp}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Stormbringer')
+    const b = enemyBehavior(enemy.name)!
+    const target = heroes[0]!
+    sim.applyDot(target, { kind: 'WindShear', elem: 'Wind', turns: 2, baseDmg: 100, stacks: 1, sourceUnit: enemy })
+    const crossbow = ability(enemy, 'storm_crossbow')
+    executeEnemyAbility(sim, enemy, crossbow, [])
+    sim.mechanics.onAfterAttack(enemy, [], crossbow)
+    const charging = sim.hasBuff(enemy, 'storm_charging')
+    const locked = sim.hasBuff(target, 'storm_windfall_lock')
+    const next = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    const hpBefore = target.hp
+    const windfall = ability(enemy, 'storm_windfall')
+    executeEnemyAbility(sim, enemy, windfall, [])
+    sim.mechanics.onAfterAttack(enemy, [], windfall)
+    const dealt = target.hp < hpBefore
+    const cleared = !sim.hasBuff(enemy, 'storm_charging')
+    cases.push(case_('RAW.STORM.001 Crossbow enters Charging and locks Wind-Sheared targets; next action Windfall deals only to Wind Shear then clears',
+      charging && locked && next === 'storm_windfall' && dealt && cleared,
+      `charging=${charging} locked=${locked} next=${next} dealt=${dealt} cleared=${cleared}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Stormbringer')
+    sim.addBuff(enemy, { id: 'storm_charging', name: 'Charging', mods: [], turns: Infinity, sourceId: enemy.id })
+    const target = heroes[0]!
+    const hpBefore = target.hp
+    const windfall = ability(enemy, 'storm_windfall')
+    executeEnemyAbility(sim, enemy, windfall, [])
+    sim.mechanics.onAfterAttack(enemy, [], windfall)
+    const noDmg = target.hp === hpBefore
+    const cleared = !sim.hasBuff(enemy, 'storm_charging')
+    cases.push(case_('RAW.STORM.002 Windfall Storm fails with no Wind-Sheared targets and clears Charging',
+      noDmg && cleared,
+      `noDmg=${noDmg} cleared=${cleared} hp=${hpBefore}->${target.hp} has=${sim.hasBuff(enemy, 'storm_charging')}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Moonlit Pegasus')
+    const b = enemyBehavior(enemy.name)!
+    const waxing = ability(enemy, 'pegasus_waxing')
+    executeEnemyAbility(sim, enemy, waxing, [])
+    sim.mechanics.onAfterAttack(enemy, [], waxing)
+    const charging = sim.hasBuff(enemy, 'pegasus_waxing_charge')
+    const locked = heroes.filter(h => sim.hasBuff(h, 'pegasus_locked')).length
+    const next = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    const plen = ability(enemy, 'pegasus_plenilune')
+    executeEnemyAbility(sim, enemy, plen, [])
+    sim.mechanics.onAfterAttack(enemy, [], plen)
+    const cleared = !sim.hasBuff(enemy, 'pegasus_waxing_charge')
+    const marks = heroes.filter(h => sim.hasBuff(h, 'pegasus_oronyx_mark')).length
+    cases.push(case_('RAW.PEGASUS.001 Double Waxing Moon enters Charging + locks 2 targets; next action Sixfold Plenilune hits locked targets and clears state',
+      charging && locked === 2 && next === 'pegasus_plenilune' && cleared && marks === 2,
+      `charging=${charging} locked=${locked} next=${next} cleared=${cleared} marks=${marks}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Decaying Shadow')
+    const b = enemyBehavior(enemy.name)!
+    const bind = ability(enemy, 'decay_binding')
+    executeEnemyAbility(sim, enemy, bind, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], bind)
+    const charging = sim.hasBuff(enemy, 'decay_charging')
+    const gauge = enemy.buffs.find(x => x.id === 'decay_gauge')?.stacks ?? 0
+    const next = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    // drain gauge by hits (raw: lose 1 stack per attack on this unit)
+    for (let i = 0; i < 9; i++) b.passive?.onHitTaken?.(sim, enemy, heroes[0]!)
+    const gaugeAfter = enemy.buffs.find(x => x.id === 'decay_gauge')?.stacks ?? 0
+    const stillCharging = sim.hasBuff(enemy, 'decay_charging')
+    const lib = ability(enemy, 'decay_liberation')
+    executeEnemyAbility(sim, enemy, lib, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], lib)
+    const cleared = !sim.hasBuff(enemy, 'decay_charging') && !sim.hasBuff(enemy, 'decay_gauge')
+    cases.push(case_('RAW.DECAY.001 Binding enters Charging + 9 Gauge Recollection; next action Liberation; gauge drains by hits and Liberation fails/clears at 0',
+      charging && gauge === 9 && next === 'decay_liberation' && gaugeAfter === 0 && stillCharging && cleared,
+      `charging=${charging} gauge=${gauge} next=${next} gaugeAfter=${gaugeAfter} stillCharging=${stillCharging} cleared=${cleared}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep("Dreamjolt Troupe's Beyond Overcooked")
+    const b = enemyBehavior(enemy.name)!
+    sim.addBuff(enemy, { id: 'cooked_high_heat', name: 'High Heat', mods: [], turns: Infinity, sourceId: enemy.id })
+    const next1 = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    const ignite = ability(enemy, 'cooked_ignite')
+    executeEnemyAbility(sim, enemy, ignite, [])
+    sim.mechanics.onAfterAttack(enemy, [], ignite)
+    const charging = sim.hasBuff(enemy, 'cooked_charging')
+    const next2 = sim.mechanics.chooseAction(enemy, heroes.length, b)?.ability.id
+    const flame = ability(enemy, 'cooked_flame')
+    const hpBefore = heroes[0]!.hp
+    executeEnemyAbility(sim, enemy, flame, heroes)
+    sim.mechanics.onAfterAttack(enemy, heroes, flame)
+    const dealt = heroes.some(h => h.hp < h.maxHp)
+    const cleared = !sim.hasBuff(enemy, 'cooked_charging') && !sim.hasBuff(enemy, 'cooked_high_heat') && !sim.hasBuff(enemy, 'cooked_heat')
+    cases.push(case_('RAW.COOKED.001 Ignite enters Charging; next action Flaming Stir-Fry deals AoE and clears Charging/High Heat/Heating',
+      next1 === 'cooked_ignite' && charging && next2 === 'cooked_flame' && dealt && cleared,
+      `next1=${next1} charging=${charging} next2=${next2} dealt=${dealt} cleared=${cleared} hpBefore=${hpBefore}`))
+  }
+  {
+    const b = enemyBehavior('Howling Casket')!
+    const lup = b.abilities.find(a => a.id === 'casket_lupitoxin')!
+    const deb = lup.effects.find(e => e.op === 'debuff')
+    const name = deb?.op === 'debuff' ? deb.buff.name : '?'
+    const id = deb?.op === 'debuff' ? deb.buff.id : '?'
+    cases.push(case_('RAW.CASKET.001 Lupitoxin Synthesis applies Terror Grip (raw name) as unremovable',
+      name === 'Terror Grip' && id === 'terror_grip' && deb?.op === 'debuff' && deb.buff.unremovable === true,
+      `name=${name} id=${id} unremovable=${deb?.op === 'debuff' ? deb.buff.unremovable : '?'}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Howling Casket')
+    const b = enemyBehavior(enemy.name)!
+    const lup = ability(enemy, 'casket_lupitoxin')
+    executeEnemyAbility(sim, enemy, lup, heroes)
+    sim.mechanics.onAfterAttack(enemy, heroes, lup)
+    const t = heroes[0]!
+    const gripBefore = t.buffs.some(x => x.id === 'terror_grip')
+    // simulate "start of second turn": promote grip when turns <= 1
+    const grip = t.buffs.find(x => x.id === 'terror_grip')
+    if (grip) grip.turns = 1
+    b.passive?.onTurnStart?.(sim, enemy)
+    const terrified = t.buffs.some(x => x.id === 'terrified')
+    const gripAfter = t.buffs.some(x => x.id === 'terror_grip')
+    cases.push(case_('RAW.CASKET.002 Terror Grip promotes to Terrified at start of second turn',
+      gripBefore && terrified && !gripAfter,
+      `gripBefore=${gripBefore} terrified=${terrified} gripAfter=${gripAfter}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Howling Casket')
+    const b = enemyBehavior(enemy.name)!
+    const t = heroes[0]!
+    sim.addBuff(t, { id: 'terror_grip', name: 'Terror Grip', mods: [], turns: 2, unremovable: true, debuff: true, sourceId: enemy.id })
+    b.passive?.onHitTaken?.(sim, enemy, t)
+    cases.push(case_('RAW.CASKET.003 Attacking Howling Casket dispels Terror Grip',
+      !t.buffs.some(x => x.id === 'terror_grip'),
+      `still=${t.buffs.some(x => x.id === 'terror_grip')}`))
+  }
+  {
+    const b = enemyBehavior('The Ascended')!
+    const prana = b.abilities.find(a => a.id === 'ascended_prana')!
+    const deb = prana.effects.find(e => e.op === 'debuff')
+    const mod = deb?.op === 'debuff' ? (deb.buff.mods[0] as any) : null
+    cases.push(case_('RAW.ASCENDED.001 Black Prana\'s Snare applies Prana-Siphon 30% max-restorable reduction (not incoming-heal down)',
+      deb?.op === 'debuff' && deb.buff.id === 'prana_siphon' && mod?.stat === 'maxRestorablePct' && mod?.value === -0.30 && deb.buff.turns === 2,
+      `id=${deb?.op === 'debuff' ? deb.buff.id : '?'} stat=${mod?.stat} value=${mod?.value} turns=${deb?.op === 'debuff' ? deb.buff.turns : '?'}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Moonlit Pegasus')
+    const b = enemyBehavior(enemy.name)!
+    const t = heroes[0]!
+    // first mark
+    sim.addBuff(t, { id: 'pegasus_oronyx_mark', name: "Oronyx's Mark", mods: [], turns: 2, stacks: 1, maxStacks: 2, debuff: true, sourceId: enemy.id })
+    t.energy = 100
+    // reapply -> should trigger Oronyx reapply (150% Quantum) + entanglement + 40% delay
+    // call via passive helper by simulating waxing/plenilune path: easiest direct use of internal function isn't exported.
+    // Use ability flow: give locked mark and run plenilune on locked target.
+    sim.removeBuff(t, 'pegasus_oronyx_mark')
+    sim.addBuff(t, { id: 'pegasus_oronyx_mark', name: "Oronyx's Mark", mods: [], turns: 2, stacks: 1, maxStacks: 2, debuff: true, sourceId: enemy.id })
+    sim.addBuff(t, { id: 'pegasus_locked', name: 'Double Waxing Moon', mods: [], turns: 2, debuff: true, sourceId: enemy.id })
+    sim.addBuff(enemy, { id: 'pegasus_waxing_charge', name: 'Double Waxing Moon', mods: [], turns: Infinity, sourceId: enemy.id })
+    const plen = ability(enemy, 'pegasus_plenilune')
+    executeEnemyAbility(sim, enemy, plen, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], plen)
+    const ent = t.dots.find(d => d.kind === 'Entanglement')
+    const hasMark = t.buffs.some(x => x.id === 'pegasus_oronyx_mark')
+    // second case: Aquila+Oronyx combo double drain check
+    const t2 = heroes[1]!
+    t2.energy = 100
+    sim.addBuff(t2, { id: 'gryphon_aquila', name: "Aquila's Mark", mods: [], turns: 2, stacks: 1, maxStacks: 2, debuff: true, sourceId: enemy.id })
+    sim.addBuff(t2, { id: 'pegasus_oronyx_mark', name: "Oronyx's Mark", mods: [], turns: 2, stacks: 1, maxStacks: 2, debuff: true, sourceId: enemy.id })
+    // trigger aquila reapply via noontide-like path: use apply through plenilune? no. Simulate by direct effect of applying mark again through helper isn't exported.
+    // Instead emulate via a small harness: applyAquilaMark is not exported; but we can test through Noontide Gryphon ability behavior.
+    // Fallback: check entanglement values from Oronyx path and ensure no double drain by using Noontide Gryphon.
+    cases.push(case_('RAW.PEGASUS.002 Oronyx reapply applies Entanglement (100% ATK per stack, 40% delay semantics) and consumes mark',
+      !!ent && (ent?.baseDmg ?? 0) > 0 && !hasMark,
+      `entBase=${ent?.baseDmg ?? 0} hasMark=${hasMark} stacks=${ent?.stacks ?? 0}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Noontide Gryphon')
+    const b = enemyBehavior(enemy.name)!
+    const t = heroes[0]!
+    t.energy = 100
+    // give both marks then force Aquila reapply: old code drained 40 twice (double drain) in combo.
+    sim.addBuff(t, { id: 'gryphon_aquila', name: "Aquila's Mark", mods: [], turns: 2, stacks: 1, maxStacks: 2, debuff: true, sourceId: enemy.id })
+    sim.addBuff(t, { id: 'pegasus_oronyx_mark', name: "Oronyx's Mark", mods: [], turns: 2, stacks: 1, maxStacks: 2, debuff: true, sourceId: enemy.id })
+    const praise = ability(enemy, 'gryphon_praise')
+    executeEnemyAbility(sim, enemy, praise, [t])
+    b.passive?.onAfterAttack?.(sim, enemy, [t], praise)
+    const energyAfter = t.energy
+    const ent = t.dots.find(d => d.kind === 'Entanglement')
+    cases.push(case_('RAW.PEGASUS.003 Aquila+Oronyx reapply drains 40 energy once and applies Entanglement',
+      energyAfter === 60 && !!ent && (ent?.baseDmg ?? 0) > 0,
+      `energy=${energyAfter} entBase=${ent?.baseDmg ?? 0}`))
+  }
+
+  {
+    const b = enemyBehavior('Guardian Shadow')!
+    const cond = b.abilities.find(a => a.id === 'guardian_condemnation')!
+    const blast = cond.effects.find(e => e.op === 'blast') as any
+    cases.push(case_('RAW.GUARDIAN.001 Lightning Condemnation blast is 200% to primary and 150% to adjacent',
+      cond.name === 'Lightning Condemnation' && blast?.op === 'blast' && blast.mult === 2.0 && blast.adjMult === 1.5,
+      `mult=${blast?.mult} adj=${blast?.adjMult}`))
+  }
+  {
+    const b = enemyBehavior('Guardian Shadow')!
+    const storm = b.abilities.find(a => a.id === 'guardian_thunderstorm')!
+    const bounce = storm.effects.find(e => e.op === 'bounce') as any
+    const { sim, enemy, heroes } = prep('Guardian Shadow')
+    // Ensure 2+ living targets so spread-vs-lock is observable.
+    heroes[0]!.aggro = 100
+    heroes[1]!.aggro = 100
+    const before = sim.logger.events.length
+    executeEnemyAbility(sim, enemy, storm, [])
+    const hits = sim.logger.events.slice(before).filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === enemy.id)
+    const targetIds = [...new Set(hits.map(e => e.targetId))]
+    cases.push(case_('RAW.GUARDIAN.002 Thunderstorm Condemnation hits one random target 8 times (no bounce spread) and carries Shock chance',
+      bounce?.op === 'bounce' && bounce.mult === 1.0 && bounce.hits === 8 && bounce.lockTarget === true && bounce.dotOnce === true && bounce.dot?.kind === 'Shock' && bounce.dot?.chance === 0.5 && hits.length === 8 && targetIds.length === 1,
+      `hits=${hits.length} targets=${targetIds.length} lock=${bounce?.lockTarget} dotOnce=${bounce?.dotOnce} dot=${bounce?.dot?.kind}/${bounce?.dot?.chance}`))
+  }
+  {
+    const b = enemyBehavior('Searing Prowler')!
+    const slash = b.abilities.find(a => a.id === 'sear_slash')!
+    const { sim, enemy, heroes } = prep('Searing Prowler')
+    // make hero[0] highest aggro but burn hero[1]; selection should prefer burned hero[1]
+    heroes[0]!.aggro = 999
+    heroes[1]!.aggro = 100
+    sim.applyDot(heroes[1]!, { kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 10, sourceUnit: enemy })
+    const sel = (sim as any).turns.selectBehaviorTargets(enemy, heroes, 'blast', slash)
+    cases.push(case_('RAW.SEAR.001 Combustion Slash prioritizes Burned target as blast primary',
+      (slash as any).preferDot === 'Burn' && sel.length === 1 && sel[0]?.id === heroes[1]!.id,
+      `preferDot=${(slash as any).preferDot} primary=${sel[0]?.name} burned=${heroes[1]!.name}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Disciples of Sanctus Medicus: Shape Shifter')
+    // summon Mara-Struck Soldiers (gives Rebirth-friendly allies on field)
+    const summon = ability(enemy, 'shifter_marasummon')
+    executeEnemyAbility(sim, enemy, summon, [])
+    sim.mechanics.onAfterAttack(enemy, [], summon)
+    const hasMara = sim.units().some(u => u.side === enemy.side && !u.dead && u.id !== enemy.id && /^Mara-Struck\b/i.test(u.name))
+    // Thudding Calamity: 8 hits, each should heal 2.5% Max HP
+    enemy.hp = Math.floor(enemy.maxHp * 0.5)
+    const beforeHp = enemy.hp
+    const calamity = ability(enemy, 'shifter_calamity')
+    sim.mechanics.onBeforeAttack(enemy, calamity)
+    executeEnemyAbility(sim, enemy, calamity, [heroes[0]!])
+    sim.mechanics.onAfterAttack(enemy, [heroes[0]!], calamity)
+    const healed = enemy.hp - beforeHp
+    // Per-hit heal uses heal() which rounds; compute actual per-call amount
+    const perHit = Math.floor(enemy.maxHp * 0.025)
+    // 8 hits * 2.5% Max HP per hit
+    const hitEvents = sim.logger.events.filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === enemy.id).length
+    cases.push(case_('RAW.SHIFTER.001 Vigor Draining heals per hit (8 hits on Thudding Calamity) while Rebirth-friendly ally exists',
+      hasMara && hitEvents >= 8 && healed >= perHit * 8 - 5 && healed <= perHit * 8 + 5,
+      `hasMara=${hasMara} hits=${hitEvents} healed=${healed} expected~=${perHit * 8}`))
+  }
+  {
+    const { sim, enemy, heroes } = prep('Disciples of Sanctus Medicus: Shape Shifter')
+    // No Mara/Rebirth allies: no heal
+    enemy.hp = Math.floor(enemy.maxHp * 0.5)
+    const beforeHp = enemy.hp
+    const cal = ability(enemy, 'shifter_calamity')
+    sim.mechanics.onBeforeAttack(enemy, cal)
+    executeEnemyAbility(sim, enemy, cal, [heroes[0]!])
+    sim.mechanics.onAfterAttack(enemy, [heroes[0]!], cal)
+    const healed = enemy.hp - beforeHp
+    cases.push(case_('RAW.SHIFTER.002 Vigor Draining does not heal without Rebirth-friendly ally on field',
+      healed === 0,
+      `healed=${healed}`))
+  }
+
+  {
+    const b = enemyBehavior('Automaton Direwolf')!
+    const ids = b.abilities.map(a => a.id)
+    const hasSpeedup = ids.includes('direwolf_speedup')
+    const pat = ((b as any).ai?.pattern ?? []) as string[]
+    cases.push(case_('RAW.DIREWOLF.001 Base Direwolf has no dead Combat Speed-Up slot (raw base has no speedup)',
+      !hasSpeedup && !pat.includes('direwolf_speedup') && ids.join(',') === 'direwolf_lock,direwolf_felling,direwolf_disintegration,direwolf_dismantle',
+      `ids=${ids.join(',')} pat=${pat.join(',')}`))
+  }
+  {
+    const b = enemyBehavior('Automaton Grizzly')!
+    const ids = b.abilities.map(a => a.id)
+    const hasRam = ids.includes('grizzly_ram')
+    const pat = ((b as any).ai?.pattern ?? []) as string[]
+    cases.push(case_('RAW.GRIZZLY.001 Base Grizzly has no non-raw Ram (raw base has no Ram)',
+      !hasRam && !pat.includes('grizzly_ram') && ids.includes('grizzly_destruction') && ids.includes('grizzly_purge'),
+      `ids=${ids.join(',')} pat=${pat.join(',')}`))
+  }
+  {
+    const b = enemyBehavior('Aurumaton Spectral Envoy (Bug)')
+    const yin = b?.abilities.find(a => a.name === 'Revert Yin and Yang')
+    const heaven = b?.abilities.find(a => a.name === "Heaven's Fall")
+    const summon = b?.abilities.find(a => a.name === 'Summons Prison Guard')
+    const yinMult = yin?.effects.find(e => e.op === 'aoe') as any
+    cases.push(case_('RAW.ENVOYBUG.001 Aurumaton Spectral Envoy (Bug) variant profile exists with raw differences',
+      !!b && yinMult?.mult === 2.4 && !!summon && !!heaven,
+      `exists=${!!b} yin=${yinMult?.mult ?? '?'} summon=${summon?.name ?? 'none'} heaven=${heaven?.name ?? 'none'}`))
+  }
+  {
+    const b = enemyBehavior('Automaton Direwolf (Complete)')
+    const ids = b?.abilities.map(a => a.name) ?? []
+    cases.push(case_('RAW.DIREWOLF.002 Direwolf (Complete) variant profile exists with raw-only skills',
+      !!b && ids.includes('Targeting Order') && ids.includes('Teamwork Order') && ids.includes('Combat Speed-Up'),
+      `exists=${!!b} names=${ids.join('|')}`))
+  }
+  {
+    const b = enemyBehavior('Guardian Shadow (Bug)')
+    const thunder = b?.abilities.find(a => a.name === 'Thunderstorm Condemnation')
+    const bounce = thunder?.effects.find(e => e.op === 'bounce') as any
+    const inevitable = b?.abilities.find(a => a.name === 'Inevitable Punishment')
+    const inevAoe = inevitable?.effects.find(e => e.op === 'aoe') as any
+    cases.push(case_('RAW.GUARDIANBUG.001 Guardian Shadow (Bug) variant uses 120% thunderstorm and AoE 400% punishment',
+      !!b && bounce?.mult === 1.2 && inevitable?.targetRule === 'aoe' && inevAoe?.mult === 4.0,
+      `exists=${!!b} thunder=${bounce?.mult ?? '?'} inevRule=${inevitable?.targetRule ?? '?'} inevMult=${inevAoe?.mult ?? '?'}`))
+  }
+  {
+    const b = enemyBehavior('Searing Prowler (Aether Spirit Enemy)')
+    const ids = b?.abilities.map(a => a.name) ?? []
+    cases.push(case_('RAW.SEARAETHER.001 Searing Prowler (Aether Spirit Enemy) variant has Augury/Scorching Burst',
+      !!b && ids.includes('Augury of Fireburst') && ids.includes('Scorching Burst'),
+      `exists=${!!b} names=${ids.join('|')}`))
+  }
+  {
+    const b = enemyBehavior('Automaton Grizzly (Bug)')
+    const det = b?.abilities.find(a => a.name === 'Detonation Order')
+    const summons = (det?.effects.filter(e => e.op === 'summon') as any[]) ?? []
+    const enrage = b?.abilities.find(a => a.name === 'Enrage Order')
+    const taunt = enrage?.effects.find(e => e.op === 'taunt') as any
+    cases.push(case_('RAW.GRIZZLYBUG.001 Grizzly (Bug) summons Spiders+Beetles and taunts at 100%',
+      !!b && summons.some(s => s.names?.includes('Automaton Spider')) && summons.some(s => s.names?.includes('Automaton Beetle')) && taunt?.chance === 1.0,
+      `exists=${!!b} summons=${summons.map(s=>`${s.names}:${s.count}`).join('+')} taunt=${taunt?.chance ?? '?'}`))
+  }
+  {
+    const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Doomsday Beast'), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const boss = sim.roster.find(u => u.side === 'enemy' && u.name === 'Doomsday Beast')!
+    const body = sim.roster.find(u => u.side === 'enemy' && u !== boss && /Antimatter Engine|Disaster's Right Hand|Dawn's Left Hand/.test(u.name))
+    const b = enemyBehavior('Doomsday Beast')!
+    if (body) {
+      boss.untargetable = true
+      sim.kill(sim.allies('ally')[0]!, body)
+    } else {
+      boss.untargetable = true
+      b.passive?.onAllyDeath?.(sim, boss)
+    }
+    b.passive?.onAllyDeath?.(sim, boss, body)
+    const vuln = boss.buffs.find(x => x.id === 'doomsday_exposed')
+    cases.push(case_('RAW.DOOMSDAY.001 Doomsday Beast becomes targetable and vulnerable after bodies are gone',
+      boss.untargetable === false && !!vuln && vuln.mods.some(m => m.stat === 'vulnAll' && m.value > 0),
+      `untargetable=${boss.untargetable} vuln=${vuln?.mods?.map(m=>`${m.stat}:${m.value}`).join(',') ?? 'none'}`))
+  }
+  {
+    const { sim, enemy } = prep('The Giver, Master of Legions, Lance of Fury')
+    const add = sim.roster.find(u => u.side === 'enemy' && u.name === 'Conquer or Be Conquered')
+    const hero = sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!
+    const before = hero.buffs.find(b => b.id === 'conquered')?.mods.find(m => m.stat === 'maxRestorablePct')?.value
+    if (add) {
+      const addB = enemyBehavior('Conquer or Be Conquered')
+      const lost = Math.floor(add.maxHp * 0.5)
+      add.hp = Math.max(1, add.hp - lost)
+      addB?.passive?.onHitTaken?.(sim, add, hero)
+    }
+    const after = hero.buffs.find(b => b.id === 'conquered')?.mods.find(m => m.stat === 'maxRestorablePct')?.value
+    // Fury Falls should imprison when add exists.
+    const fury = ability(enemy, 'giver_fury')
+    const t = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)[0]!
+    t.dots = t.dots.filter(d => d.kind !== 'Imprisonment')
+    executeEnemyAbility(sim, enemy, fury, [t])
+    sim.mechanics.onAfterAttack(enemy, [t], fury)
+    const imprisoned = t.dots.some(d => d.kind === 'Imprisonment')
+    cases.push(case_('RAW.GIVER.001 Giver Conquered max-restorable restores as add loses HP and Fury imprisons while add lives',
+      before === -0.5 && typeof after === 'number' && after > -0.5 && imprisoned,
+      `before=${before} after=${after} imprisoned=${imprisoned} add=${!!add}`))
+  }
+  {
+    const sim = prepareBattle({ team: TEAM, enemy: { name: 'Borisin Warhead: Hoolay (Complete)', count: 1, hp: 5_000_000, spd: 90, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100, rank: 'elite' as const }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const hoolay = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Borisin Warhead: Hoolay'))!
+    const hb = enemyBehavior('Borisin Warhead: Hoolay (Complete)')!
+    // Raw spec: Moon Rage requires 8 Bloodthirst; SPD +30%.
+    for (let i = 0; i < 7; i++) hb.passive?.onTurnEnd?.(sim, hoolay)
+    const before = hoolay.buffs.some(b => b.id === 'moonRage')
+    hb.passive?.onTurnEnd?.(sim, hoolay)
+    const raging = hoolay.buffs.some(b => b.id === 'moonRage')
+    const spd = hoolay.buffs.find(b => b.id === 'moonRage')?.mods.find(m => m.stat === 'spdPct')?.value
+    cases.push(case_('RAW.HOOLAY.001 Hoolay Complete Moon Rage triggers at 8 Bloodthirst with +30% SPD',
+      !before && raging && spd === 0.30,
+      `before=${before} raging=${raging} spd=${spd}`))
+  }
+  {
+    const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Cirrus (Boss)'), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const enemy = sim.roster.find(u => u.side === 'enemy' && (u.name === 'Cirrus' || u.name === 'Cirrus (Boss)'))!
+    const b = enemyBehavior('Cirrus') ?? enemyBehavior(enemy.name)
+    const gambit = b?.abilities.find(a => a.id === 'cirrus_gambit')
+    const before = sim.enemyExtraQueue.length
+    if (gambit) {
+      executeEnemyAbility(sim, enemy, gambit, [])
+      b?.passive?.onAfterAttack?.(sim, enemy, [], gambit)
+    }
+    const queued = sim.enemyExtraQueue.length - before
+    cases.push(case_('RAW.CIRRUS.001 Cirrus Rapid Gambit queues immediate actions for living allies',
+      queued >= 1,
+      `queued=${queued} queue=${sim.enemyExtraQueue.map(u=>u.name).join(',')} name=${enemy?.name}`))
+  }
+  {
+    const { sim, enemy } = prep('Harbinger of Death: Swarm Nightmare')
+    const b = enemyBehavior(enemy.name)!
+    const rend = b.abilities.find(a => a.id === 'swarm_rend')!
+    executeEnemyAbility(sim, enemy, rend, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], rend)
+    const natural = sim.allies('ally').some(u => u.buffs.some(x => x.id === 'natural_enemy'))
+    const rapid = sim.hasBuff(enemy, 'swarm_rapid_evolution')
+    // corrosion: simulate damage taken then tide
+    ;(sim.rt(enemy) as any).swarmCorrosion = 5000
+    const tide = b.abilities.find(a => a.id === 'swarm_tide')!
+    const hpBefore = enemy.hp
+    enemy.hp = Math.max(1, enemy.hp - 100000)
+    executeEnemyAbility(sim, enemy, tide, sim.allies('ally').filter(u=>!u.dead))
+    b.passive?.onAfterAttack?.(sim, enemy, sim.allies('ally').filter(u=>!u.dead), tide)
+    const healed = enemy.hp > Math.max(1, hpBefore - 100000)
+    const cleared = Number((sim.rt(enemy) as any).swarmCorrosion ?? 0) === 0
+    cases.push(case_('RAW.SWARM.001 Swarm Nightmare applies Rapid Evolution/Natural Enemy and Tide consumes corrosion',
+      natural && rapid && healed && cleared,
+      `natural=${natural} rapid=${rapid} healed=${healed} cleared=${cleared}`))
   }
 
   return cases

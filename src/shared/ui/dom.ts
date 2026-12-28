@@ -15,9 +15,13 @@ export const STAT_LABELS: Record<string, string> = {
   'dmg:Imaginary': 'Imaginary DMG',
 }
 
+let _fieldSeq = 0
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag)
   if (cls) e.className = cls
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') {
+    ;(e as HTMLInputElement).name = `f-${++_fieldSeq}`
+  }
   return e
 }
 

@@ -1,10 +1,12 @@
 import styles from './Page.module.css'
 import type { PartyStore } from '@/entities/party'
 import { initSimulationPanel, type SimPanelHandle } from '@/widgets/simulation'
+import { ensureEndgameData } from '@/core/endgame'
 
 export type SimulationPageHandle = SimPanelHandle
 
-export function mountEncounterPage(host: HTMLElement, store: PartyStore): SimPanelHandle {
+export async function mountEncounterPage(host: HTMLElement, store: PartyStore): Promise<SimPanelHandle> {
   host.classList.add(styles.page)
+  await ensureEndgameData()
   return initSimulationPanel(host, store)
 }

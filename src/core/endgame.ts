@@ -1,6 +1,4 @@
 import ENDGAME from '../../hsr-data/data/endgame-slim.json'
-import MOC_ARCHIVE from '../../hsr-data/endgame-moc.json'
-import NANOKA from '../../hsr-data/endgame-nanoka.json'
 import { ELEMS } from './enemy'
 import { enemyAtLevel } from './enemy/level'
 import { ENEMY_FORMATIONS } from './enemy/mechanics'
@@ -125,15 +123,38 @@ function plainText(html: string): string {
 
 // ---------------------------------------------------------------- sources
 
-const nanoka = ((NANOKA as any).modes ?? {}) as Record<string, any[]>
-const moc = nanoka.MoC?.length ? nanoka.MoC : ((MOC_ARCHIVE as any).modes?.MoC ?? (ENDGAME as any).modes?.MoC)
-const data = {
-  ...(ENDGAME as any).modes,
-  ...(nanoka.PF?.length ? { PF: nanoka.PF } : {}),
-  ...(nanoka.AS?.length ? { AS: nanoka.AS } : {}),
-  ...(nanoka.AA?.length ? { AA: nanoka.AA } : {}),
-  MoC: moc,
-} as Record<EndgameMode, any[]>
+let NANOKA: any = null
+let MOC_ARCHIVE: any = null
+let endgameDataPromise: Promise<void> | null = null
+
+function buildEndgameData(): Record<EndgameMode, any[]> {
+  const nanoka = ((NANOKA as any)?.modes ?? {}) as Record<string, any[]>
+  const moc = nanoka.MoC?.length ? nanoka.MoC : ((MOC_ARCHIVE as any)?.modes?.MoC ?? (ENDGAME as any).modes?.MoC)
+  return {
+    ...(ENDGAME as any).modes,
+    ...(nanoka.PF?.length ? { PF: nanoka.PF } : {}),
+    ...(nanoka.AS?.length ? { AS: nanoka.AS } : {}),
+    ...(nanoka.AA?.length ? { AA: nanoka.AA } : {}),
+    MoC: moc,
+  } as Record<EndgameMode, any[]>
+}
+
+let data = buildEndgameData()
+
+export async function ensureEndgameData(): Promise<void> {
+  if (NANOKA && MOC_ARCHIVE) return
+  if (!endgameDataPromise) {
+    endgameDataPromise = Promise.all([
+      import('../../hsr-data/endgame-nanoka.json'),
+      import('../../hsr-data/endgame-moc.json'),
+    ]).then(([nanokaMod, mocMod]) => {
+      NANOKA = (nanokaMod as any).default ?? nanokaMod
+      MOC_ARCHIVE = (mocMod as any).default ?? mocMod
+      data = buildEndgameData()
+    })
+  }
+  return endgameDataPromise
+}
 
 // ---------------------------------------------------------------- level curves / enemy specs
 // Live in `enemy/level.ts` so the battle engine does not bundle the archive JSON.
@@ -468,6 +489,25 @@ function parseCycles(gi: string[], mode: EndgameMode): number | number[] {
 /** assemble a runnable BattleSetup from an endgame stage: one stage → one fight.
  *  `battle` selects which of the stage's independent fights (PF/AS Node) to run;
  *  MoC/AA have a single fight (all waves sequential). */
+export function endgameHpPhasesForName(name: string): number[] | undefined {
+  const modes = (ENDGAME as any).modes ?? {}
+  for (const mode of Object.values(modes) as any[]) {
+    for (const v of (mode?.versions ?? []) as any[]) {
+      for (const sec of (v?.sections ?? []) as any[]) {
+        for (const card of (sec?.cards ?? []) as any[]) {
+          if (card?.name === name && Array.isArray(card?.hpPhases) && card.hpPhases.length > 1) return card.hpPhases as number[]
+        }
+        for (const wave of (sec?.waves ?? []) as any[]) {
+          for (const card of (wave ?? []) as any[]) {
+            if (card?.name === name && Array.isArray(card?.hpPhases) && card.hpPhases.length > 1) return card.hpPhases as number[]
+          }
+        }
+      }
+    }
+  }
+  return undefined
+}
+
 export function endgameSetup(
   mode: EndgameMode, version: string, secId: string,
   team: TeamSpec[], opts?: { battle?: number; stage?: number; room?: number; seed?: number }

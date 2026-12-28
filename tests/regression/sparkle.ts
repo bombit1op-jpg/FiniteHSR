@@ -61,6 +61,12 @@ export default (): Case[] => {
   cases.push(t.ok('Figment/Purely expire after two of Sparkle\'s own turn ends',
     mod(foe, 'figment', 'vulnAll') === undefined && mod(foe, 'sparkle_e2', 'defRed') === undefined))
 
+  // Losing Red Herring lowers max SP; the current pool must not stay above the new cap.
+  sim.res.pool = sim.maxSp
+  kit.onUnitDeath?.(sim, sparkle, sim.rt(sparkle))
+  cases.push(t.ok('Sparkle down: max SP returns to 5 and current SP clamps to the new cap',
+    sim.maxSp === 5 && sim.sp() === 5, `maxSp=${sim.maxSp} sp=${sim.sp()}`))
+
   // E2 + Figment actually change damage taken, and off-field Sparkle still runs her talent.
   const off = prepareBattle({
     team: [

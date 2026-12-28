@@ -84,6 +84,11 @@ export default function (): Case[] {
   counter.sim.res.spHigh = true
   counter.sim.turns.turnPrologue(counter.u)
 
+  const lowered = mk()
+  lowered.sim.res.pool = 5
+  lowered.sim.maxSp = 3
+  const loweredOk = lowered.sim.maxSp === 3 && lowered.sim.sp() === 3
+
   return [
     raw('P1.41.DATA.001', schemaOk, `sp=${schema.sim.sp()} gains=${gains.length} losses=${losses.length}`),
     raw('P1.41.STAT.001', capOk, `sp=${cap.sim.sp()} gains=${capGains} first=${JSON.stringify(payload(spEvents(cap.sim, 'SP_GAIN')[0]))}`),
@@ -92,5 +97,6 @@ export default function (): Case[] {
     raw('P1.41.EXEC.003', figmentStacks === 3, `figment=${figmentStacks}`),
     raw('P1.41.EXEC.004', eqOk, `sp=${equivalent.sim.sp()} hits=${eqHits} loss=${JSON.stringify(payload(eqLoss))}`),
     raw('P1.41.EXEC.005', counter.sim.res.spThisTurn === 0 && !counter.sim.res.spHigh, `spThisTurn=${counter.sim.res.spThisTurn} spHigh=${counter.sim.res.spHigh}`),
+    raw('P1.41.CAP.001 lowered maxSp clamps the pool', loweredOk, `maxSp=${lowered.sim.maxSp} sp=${lowered.sim.sp()}`),
   ]
 }

@@ -54,6 +54,10 @@ export interface Buff {
   /** remaining damage absorbed by this shield buff (March 7th Skill) */
   shield?: number
   barrier?: boolean
+  /** shared barrier: stack consumption syncs across same-side units carrying same barrier id */
+  sharedBarrier?: boolean
+  /** barrier does not nullify/consume on DoT hits */
+  barrierIgnoreDot?: boolean
   /** provenance information for effect tracking */
   provenance?: BuffProvenance
 }

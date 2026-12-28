@@ -21,13 +21,6 @@ import { enemyIconUrl, elemIconUrl } from '@/entities/icon'
 import { openOverlay, RANK_LABELS } from '@/features/party-editor'
 import { endgameStage, endgameSections, endgameVersions, ENDGAME_MODES } from '@/core/endgame'
 
-const ENDGAME_MODE_LABELS: Record<string, string> = {
-  MoC: 'Memory of Chaos',
-  PF: 'Pure Fiction',
-  AS: 'Apocalyptic Shadow',
-  AA: 'Anomaly Arbitration',
-}
-const ENDGAME_MODE_SHORT: Record<string, string> = { MoC: 'MoC', PF: 'PF', AS: 'AS', AA: 'AA' }
 
 let endgameEnemyModes: Map<string, Set<string>> | undefined
 /** enemy name (base or variant title) → endgame modes where it appears */
@@ -63,16 +56,10 @@ function getEndgameEnemyModes(): Map<string, Set<string>> {
   return map
 }
 
-function modeBadge(mode: string, preview = false): HTMLElement {
-  const b = el('span', 'enemyModeBadge') as HTMLElement
-  b.textContent = preview ? ENDGAME_MODE_LABELS[mode] ?? mode : ENDGAME_MODE_SHORT[mode] ?? mode
-  b.title = ENDGAME_MODE_LABELS[mode] ?? mode
-  b.style.cssText = 'display:inline-block;font-size:10px;line-height:14px;padding:0 5px;border-radius:999px;border:1px solid #60a5fa;color:#bfdbfe;background:rgba(37,99,235,.18);margin-left:4px'
-  return b
-}
 
 interface EnemyPickerOptions {
   current?: string
+  mode?: 'all' | 'MoC' | 'PF' | 'AS' | 'AA'
   onSelect: (variant: any, definition: any) => void
 }
 
@@ -177,6 +164,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
   let curFaction = 'all'
   let curElement = 'all'
   let curAI = 'all'
+  let curMode: 'all' | 'MoC' | 'PF' | 'AS' | 'AA' = opts.mode ?? 'all'
   let curSource: 'endgame' | 'all' = 'endgame'
   let selectedVariant: any = null
   let selectedDefinition: any = null
@@ -207,6 +195,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       const modesMap = getEndgameEnemyModes()
       const modesSet = modesMap.get(variant.title) ?? modesMap.get(definition.baseName)
       const modes = modesSet ? [...modesSet] : []
+      if (curMode !== 'all' && !modesSet?.has(curMode)) continue
       if (curSource === 'endgame' && !modes.length) continue
       if (q && !variant.title.toLowerCase().includes(q)) continue
       if (curRank !== 'all' && variant.rank !== curRank) continue
@@ -222,7 +211,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       btn.type = 'button'
       btn.dataset.variantId = variant.variantId
       if (variant.variantId === opts.current) btn.classList.add('current')
-      btn.title = `${variant.title} (${definition.baseName})${modes.length ? ' · ' + modes.map(m => ENDGAME_MODE_LABELS[m] ?? m).join(', ') : ''}`
+      btn.title = `${variant.title} (${definition.baseName})`
 
       const iconUrl = enemyIconUrl(variant.title)
       const art = iconNode(iconUrl, variant.title, {
@@ -243,7 +232,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       const rankBadge = el('span', `enemyRankBadge rank-${variant.rank}`)
       rankBadge.textContent = RANK_LABELS[variant.rank]
       meta.append(rankBadge)
-      for (const m of modes) meta.append(modeBadge(m))
+
       info.append(name, meta)
 
       const preview = el('div', 'enemyPickPreview')
@@ -252,7 +241,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
       const factionText = el('span', 'enemyFactionText')
       factionText.textContent = definition.faction.join(', ')
       preview.append(rankText, factionText)
-      for (const m of modes) preview.append(modeBadge(m, true))
+
 
       btn.append(art, info, preview)
 
@@ -303,8 +292,7 @@ export function openEnemyPicker(opts: EnemyPickerOptions): { close: () => void }
     const factionText = el('span', 'enemyFactionText')
     factionText.textContent = definition.faction.join(', ')
     meta.append(rankBadge, factionText)
-    const previewModes = getEndgameEnemyModes().get(variant.title) ?? getEndgameEnemyModes().get(definition.baseName)
-    for (const m of previewModes ?? []) meta.append(modeBadge(m, true))
+
     nameWrap.append(meta)
     header.append(nameWrap)
     previewPanel.append(header)

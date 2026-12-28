@@ -78,12 +78,36 @@ export function enemyDefenseOf(u: Unit): EnemyDefenseRuntime {
 /** wipe the runtime (wave revive): shield accrual must not survive a respawn */
 export function resetEnemyDefense(u: Unit): void { enemyRuntimeTableOfUnit(u).defenses.delete(u) }
 
-export function consumeEnemyBarrier(sim: Simulator, unit: Unit): void {
+export function consumeEnemyBarrier(sim: Simulator, unit: Unit, opts?: { dot?: boolean }): void {
   const rt = enemyDefenseOf(unit)
   if (!rt.barrierPending) return
   rt.barrierPending = false
   const b = unit.buffs.find(x => x.id === ENEMY_BARRIER_BUFF_ID && x.barrier === true)
-  if (b) sim.removeBuff(unit, b.id)
+  if (!b) return
+  if (opts?.dot && b.barrierIgnoreDot) return
+  const stacks = b.stacks ?? 1
+  if (stacks > 1) {
+    const next = stacks - 1
+    if (b.sharedBarrier) {
+      for (const u of sim.roster) {
+        if (u.side !== unit.side) continue
+        const bb = u.buffs.find(x => x.id === b.id && x.barrier === true)
+        if (bb) bb.stacks = next
+      }
+    } else {
+      b.stacks = next
+    }
+    return
+  }
+  if (b.sharedBarrier) {
+    for (const u of [...sim.roster]) {
+      if (u.side !== unit.side) continue
+      const bb = u.buffs.find(x => x.id === b.id && x.barrier === true)
+      if (bb) sim.removeBuff(u, bb.id)
+    }
+  } else {
+    sim.removeBuff(unit, b.id)
+  }
 }
 
 export function enemyInvulnerable(u: Unit): boolean { return enemyDefenseOf(u).defense.invulnerable === true }
@@ -104,7 +128,7 @@ function resolveLink(sim: Simulator, l: EnemyLinkDef): Unit | undefined {
 /** §57/§58 applied amount: how much incoming HP damage actually lands on `unit`'s HP. Emits
  *  HP_INTERCEPT (invulnerable / partial), SHIELD_ABSORBED/SHIELD_BROKEN (shield) and HP_REDIRECT
  *  (redirect_to / redistribute). Default (no profile / no gates): returns `incoming` untouched. */
-export function routeEnemyDamage(sim: Simulator, unit: Unit, incoming: number, seen?: Set<Unit>): number {
+export function routeEnemyDamage(sim: Simulator, unit: Unit, incoming: number, seen?: Set<Unit>, opts?: { dot?: boolean }): number {
   const rt = enemyDefenseOf(unit)
   const guard = seen ?? new Set<Unit>()
   if (guard.has(unit)) return incoming // §57 cycle guard: a redirect loop collapses on the original target
@@ -114,12 +138,12 @@ export function routeEnemyDamage(sim: Simulator, unit: Unit, incoming: number, s
     return 0
   }
   const barrier = unit.buffs.find(b => b.barrier === true)
-  if (barrier && incoming > 0) {
+  if (barrier && incoming > 0 && !(opts?.dot && barrier.barrierIgnoreDot)) {
     rt.barrierPending = true
     sim.logger.emit({ type: 'HP_INTERCEPT', target: unit.name, targetId: unit.id, payload: { amount: incoming, remaining: 0, incoming, by: 'defense', reason: 'barrier', id: barrier.id, name: barrier.name } })
     return 0
   }
-  const routed = routeLinks(sim, unit, rt, guard, incoming)
+  const routed = routeLinks(sim, unit, rt, guard, incoming, opts)
   if (routed !== undefined) return routed
   let remaining = incoming
   if (rt.shield > 0) {
@@ -144,7 +168,7 @@ export function routeEnemyDamage(sim: Simulator, unit: Unit, incoming: number, s
 }
 
 /** returns 0 when the link set absorbed the hit (target takes none); undefined when nothing routes */
-function routeLinks(sim: Simulator, from: Unit, rt: EnemyDefenseRuntime, guard: Set<Unit>, incoming: number): number | undefined {
+function routeLinks(sim: Simulator, from: Unit, rt: EnemyDefenseRuntime, guard: Set<Unit>, incoming: number, opts?: { dot?: boolean }): number | undefined {
   const routed = rt.links.filter(l => l.damageRouting)
   if (!routed.length) return undefined
   const recv = routed
@@ -153,7 +177,7 @@ function routeLinks(sim: Simulator, from: Unit, rt: EnemyDefenseRuntime, guard: 
   if (!recv.length) return undefined
   if (routed[0]!.damageRouting === 'redirect_to') {
     const r = recv[0]!
-    const applied = applyRouted(sim, r, incoming, guard)
+    const applied = applyRouted(sim, r, incoming, guard, opts)
     emitRedirect(sim, from, routed[0]!, [r], [applied], incoming, 'redirect_to')
     return 0
   }
@@ -161,7 +185,7 @@ function routeLinks(sim: Simulator, from: Unit, rt: EnemyDefenseRuntime, guard: 
   const applied: number[] = []
   let rem = incoming
   for (const r of recv) {
-    const amt = applyRouted(sim, r, Math.min(rem, split), guard)
+    const amt = applyRouted(sim, r, Math.min(rem, split), guard, opts)
     applied.push(amt)
     rem -= split
   }
@@ -169,9 +193,9 @@ function routeLinks(sim: Simulator, from: Unit, rt: EnemyDefenseRuntime, guard: 
   return 0
 }
 
-function applyRouted(sim: Simulator, r: Unit, amount: number, guard: Set<Unit>): number {
-  const applied = routeEnemyDamage(sim, r, amount, guard)
-  consumeEnemyBarrier(sim, r)
+function applyRouted(sim: Simulator, r: Unit, amount: number, guard: Set<Unit>, opts?: { dot?: boolean }): number {
+  const applied = routeEnemyDamage(sim, r, amount, guard, opts)
+  consumeEnemyBarrier(sim, r, opts)
   r.hp = Math.max(0, r.hp - applied)
   sim.mechanics.syncSharedHp(r, -applied)
   if (r.side === 'enemy' && (r.elationDebt ?? 0) > 0 && r.hp > 0) sim.claimElationDebt(r)

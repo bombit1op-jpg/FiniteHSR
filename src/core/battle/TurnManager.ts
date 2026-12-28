@@ -446,7 +446,7 @@ const p = this.turnPrologue(u)
     const defM = defMultiplier(attacker.base.level, u.base.level, u, 0, attacker.buffs)
     const resM = resFactor(u, attacker.buffs, ent.elem)
     const vulnM = vulnMult(u, ent.elem, 'add')
-    const mitM = mitigationMult(u)
+    const mitM = mitigationMult(u, 'add')
     const brokenM = u.maxToughness > 0 ? (u.broken ? 1.0 : 0.9) : 1.0
     const dmg = Math.floor(baseDmg * (1 + be) * boostM * defM * resM * vulnM * mitM * brokenM)
     const applied = resolveIncoming(this.s, u, {
@@ -921,11 +921,11 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       return [...pool]
     }
     if (rule === 'blast') {
-      const sel = this.enemyTarget(e, pool, 'blast')
+      const sel = this.enemyTarget(e, pool, 'blast', ability)
       this.emitTargetSelected(e, sel, 'blast')
       return sel.targets
     }
-    const sel = this.enemyTarget(e, pool, 'single')
+    const sel = this.enemyTarget(e, pool, 'single', ability)
     this.emitTargetSelected(e, sel, sel.rule === 'forced' ? 'forced' : 'single')
     return sel.targets
   }
@@ -933,15 +933,19 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   /** §62 — run the targeting pipeline for one enemy action. `aoe`/`self` ignore Taunt; single-target
    *  rules consult the forced-target mark first (which ticks on use), then fall to the weighted draw.
    *  `blast` selects a primary via forced/aggro and returns all other candidates as adjacent targets. */
-  private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast' | 'sweepLeft' | 'sweepRight'): TargetSelection {
+  private enemyTarget(e: Unit, pool: Unit[], rule: 'single' | 'aoe' | 'self' | 'blast' | 'sweepLeft' | 'sweepRight', ability?: EnemyAbilityDefinition): TargetSelection {
     // Netherwing (1140703, "Backup") is not a valid enemy target at all: no active targeting and no
     // area selection. Its HP only changes through Breath's own cost, Mooncocoon bearing, and the
     // talent's HP conversion — never through enemy damage.
     if (rule !== 'self') {
       const candidates = pool.filter(t => !t.backup)
       const forced = this.forcedTargetFor(e, candidates)
-      const weights = candidates.map(t => aggroWeight(t))
-      return resolveTargets({ actorId: e.id, rule, candidates, weights, forcedTarget: forced, rng: () => this.s.rng() })
+      const preferred = !forced && ability?.preferDot
+        ? candidates.filter(t => t.dots.some(d => d.kind === ability.preferDot))
+        : []
+      const primaryPool = preferred.length ? preferred : candidates
+      const weights = primaryPool.map(t => aggroWeight(t))
+      return resolveTargets({ actorId: e.id, rule, candidates: primaryPool, weights, forcedTarget: forced, rng: () => this.s.rng() })
     }
     return resolveTargets({ actorId: e.id, rule, candidates: pool.filter(t => !t.backup), rng: () => this.s.rng() })
   }
@@ -992,7 +996,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     const defM = defMultiplier(src.base.level, target.base.level, target, 0, src.buffs)
     const resM = resFactor(target, src.buffs, src.elem)
     const vulnM = vulnMult(target, src.elem, 'skill')
-    const mitM = mitigationMult(target)
+    const mitM = mitigationMult(target, 'skill')
     let dmg = Math.floor(baseDmg * weakenM * defM * resM * vulnM * mitM)
     const applied = resolveIncoming(this.s, target, {
       kind: 'attack', source: src, elem: src.elem, base: dmg, label: 'Enemy Attack', reportedIncoming: baseDmg,

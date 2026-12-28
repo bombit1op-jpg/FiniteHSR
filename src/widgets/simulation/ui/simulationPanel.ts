@@ -19,7 +19,7 @@ import { aggregateCombatActions, collectSnapshots, type CombatActionRecord, type
 import type { DebugLevel, EventType, StateSnapshot } from '@/core/battlelog'
 import type { Party } from '@/core/party'
 import type { Simulator } from '@/core/simulator'
-import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endgameStage, endgameEffects } from '@/core/endgame'
+import { type EndgameMode, endgameVersions, endgameSetup, endgameSections, endgameStage, endgameEffects, endgameHpPhasesForName } from '@/core/endgame'
 import { getEnemyStatRow, getVariant, type EnemyVariant, type EnemyDefinition } from '@/core/enemy'
 import { openEndgameVersionPicker, nodesPreview, versionPeriod, paintNumbers } from './endgamePicker'
 import { loadSimulationState, saveEncounterPrefs, saveLastLog, type EncounterPrefs, type LastLog } from '@/entities/simulation'
@@ -955,7 +955,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
   // Endgame mode: four mode buttons (MoC live; PF/AS/AA reserved until their data lands).
   const modeGroup = el('div', 'toolbar-group')
-  modeGroup.dataset.when = 'endgame'
   const endgameModeSel = el('select') as HTMLSelectElement
   for (const mode of ['MoC', 'PF', 'AS', 'AA']) {
     const opt = el('option')
@@ -1198,15 +1197,24 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         pickBtn.textContent = group.name || 'Выбрать врага...'
         pickBtn.onclick = () => {
           openEnemyPicker({
+            mode: (endgameModeSel.value as any) || 'all',
             onSelect: (variant: EnemyVariant, _definition: EnemyDefinition) => {
               const level = group.level ?? 80
               const statRow = getEnemyStatRow(variant, level)
+              const tm: any = (variant as any).toughnessModel
+              const segs = tm?.segments as Array<{ value?: number; count?: number }> | undefined
+              const toughnessBars = segs && segs.length > 0 && (segs.length > 1 || (segs[0]?.count ?? 1) > 1)
+                ? segs.flatMap(seg => Array(Math.max(1, seg.count ?? 1)).fill(seg.value ?? tm?.primary ?? 30))
+                : undefined
               group.name = variant.title
               group.count = 1
               group.hp = statRow?.hp ?? 25000
               group.spd = statRow?.spd ?? 132
               group.level = level
-              group.toughness = variant.toughnessModel?.primary ?? 30
+              group.toughness = toughnessBars ? toughnessBars[0]! : (tm?.primary ?? 30)
+              ;(group as any).toughnessBars = toughnessBars
+              const hpPhases = endgameHpPhasesForName(variant.title) ?? endgameHpPhasesForName(variant.baseName)
+              ;(group as any).hpPhases = hpPhases ?? undefined
               group.weaknesses = [...(variant.weaknesses ?? ['Fire', 'Lightning'])]
               group.res = variant.resistanceProfile
               group.effectRes = statRow?.effectRes ?? 0
@@ -1225,7 +1233,18 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         hpInp.min = '1'
         hpInp.value = String(group.hp)
         hpInp.style.width = '80px'
-        hpInp.onchange = () => { group.hp = Math.max(1, parseInt(hpInp.value) || 1); commitCustom() }
+        hpInp.onchange = () => {
+          group.hp = Math.max(1, parseInt(hpInp.value) || 1)
+          const phases = (group as any).hpPhases as number[] | undefined
+          if (Array.isArray(phases) && phases.length > 1) {
+            const n = phases.length
+            const per = Math.floor(group.hp / n)
+            const next = Array(n).fill(per)
+            next[0] = group.hp - per * (n - 1)
+            ;(group as any).hpPhases = next
+          }
+          commitCustom()
+        }
         const hpLabel = el('label')
         hpLabel.textContent = ' HP'
         hpLabel.prepend(hpInp)
@@ -1243,12 +1262,20 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           const variant = group.name ? getVariant(group.name) : undefined
           const row = variant ? getEnemyStatRow(variant, group.level) : undefined
           if (variant && row) {
+            const tm: any = (variant as any).toughnessModel
+            const segs = tm?.segments as Array<{ value?: number; count?: number }> | undefined
+            const toughnessBars = segs && segs.length > 0 && (segs.length > 1 || (segs[0]?.count ?? 1) > 1)
+              ? segs.flatMap(seg => Array(Math.max(1, seg.count ?? 1)).fill(seg.value ?? tm?.primary ?? 30))
+              : undefined
             group.hp = row.hp
             group.spd = row.spd
             group.atk = row.atk
             group.def = row.def
             group.effectRes = row.effectRes
-            group.toughness = variant.toughnessModel?.primary ?? group.toughness
+            group.toughness = toughnessBars ? toughnessBars[0]! : (tm?.primary ?? group.toughness)
+            ;(group as any).toughnessBars = toughnessBars
+            const hpPhases = endgameHpPhasesForName(variant.title) ?? endgameHpPhasesForName(variant.baseName)
+            ;(group as any).hpPhases = hpPhases ?? undefined
             _renderBuilder()
             return
           }
@@ -1281,6 +1308,32 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
           touLabel.append(barsNote)
         }
         groupDiv.append(touLabel)
+
+        // HP Phases
+        const hpPhases = (group as any).hpPhases as number[] | undefined
+        const phaseInp = el('input') as HTMLInputElement
+        phaseInp.type = 'number'
+        phaseInp.min = '1'
+        phaseInp.max = '6'
+        phaseInp.value = String(Array.isArray(hpPhases) && hpPhases.length > 0 ? hpPhases.length : 1)
+        phaseInp.style.width = '48px'
+        phaseInp.onchange = () => {
+          const n = Math.max(1, Math.min(6, parseInt(phaseInp.value) || 1))
+          phaseInp.value = String(n)
+          if (n <= 1) (group as any).hpPhases = undefined
+          else {
+            const total = Math.max(1, group.hp)
+            const per = Math.floor(total / n)
+            const phases = Array(n).fill(per)
+            phases[0] = total - per * (n - 1)
+            ;(group as any).hpPhases = phases
+          }
+          commitCustom()
+        }
+        const phaseLabel = el('label')
+        phaseLabel.textContent = ' Phases'
+        phaseLabel.prepend(phaseInp)
+        groupDiv.append(phaseLabel)
 
         // DEF
         const defInp = el('input') as HTMLInputElement
@@ -1932,11 +1985,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       ['DMG / AV', Math.round(dmgPerAv).toLocaleString()],
       ['Длительность (AV)', sim.totalAv.toFixed(1)],
       ['Циклы', String(sim.cycle)],
-      ['Действий', combatActions.length.toString()],
-      ['Ходов', sim.logger.turn.toString()],
-      ['Пробитий', sim.logger.events.filter(e => e.type === 'WEAKNESS_BREAK').length.toString()],
-      ['Смертей', sim.logger.events.filter(e => e.type === 'DEATH').length.toString()],
-      ['Остаток SP', sim.sp().toString()],
     ]
     for (const [label, value] of statsData) {
       const row = el('div', 'simStatRow')

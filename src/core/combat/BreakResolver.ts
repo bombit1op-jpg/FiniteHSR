@@ -103,7 +103,7 @@ if (target.toughness <= 0) {
         target.toughBarIndex = next
         target.maxToughness = bars[next]!
         target.toughness = bars[next]!
-        this.s.log(`>> ${target.name} layer ${next}/${bars.length} depleted — Break DMG ${bdmg}`)
+        this.s.log(`>> ${target.name} toughness bar ${next}/${bars.length} depleted (not Weakness Broken) — Break DMG ${bdmg}`)
         this.s.logger.emit({ type: 'TOUGHNESS_BAR_DEPLETED', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { bar: next, bars: bars.length, maxToughness: bars[next]!, breakDamage: bdmg, hpAfter: target.hp } })
         return
       }

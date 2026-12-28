@@ -49,7 +49,7 @@ export type StatKey =
   | 'vulnAll' | `vuln:${Elem}` | `vulnType:${DmgType}` | 'dotVuln'
   | `resRed:${Elem}` // target-side element RES reduction (opposite of attacker `resPen:${Elem}`); lowers the target's own `res[elem]`
   | 'resAll' // target-side All-Type RES modifier (signed): positive raises the target's All-Type RES (Day One), negative lowers it (All-Type RES shred — Silver Wolf Skill, Welt E4, Acheron Ult, Mortenax E1, ...)
-  | 'defRed' | 'defBonus' | 'spdDown' | 'mitigation'
+  | 'defRed' | 'defBonus' | 'spdDown' | 'mitigation' | `mitigationType:${DmgType}`
   | 'dotRes' // generic DoT damage taken reduction, fraction (Arlan A4 uses dotDebuffRes)
   | 'aggro' // fractional aggro modifier for enemy targeting (`+500%` → `5`)
 

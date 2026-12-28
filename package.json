@@ -1,12 +1,14 @@
 {
   "name": "FiniteHSR",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "cli": "tsx src/core/cli.ts",
+    "trace": "tsx src/core/cli.ts trace",
     "check": "tsx src/core/check.ts",
     "lab": "tsx debug/lab/all.ts",
     "lab:damage": "tsx debug/lab/damage.ts",

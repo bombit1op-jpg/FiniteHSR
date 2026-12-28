@@ -221,7 +221,8 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     // actually takes — invulnerable→0, shield/partial absorb the rest). Character targets instead run
     // the shared shield hull, so a data-driven enemy ability/counter hitting an ally is absorbed by
     // March 7th-style shields exactly like a basic attack (TurnManager.enemyHit).
-    const applied = target.side === 'enemy' ? this.s.mechanics.routeDamage(target, r.dmg) : absorbWithShields(this.s, target, r.dmg)
+    const isDot = o.type === 'dot'
+    const applied = target.side === 'enemy' ? this.s.mechanics.routeDamage(target, r.dmg, undefined, { dot: isDot }) : absorbWithShields(this.s, target, r.dmg)
     const hpBefore = target.hp
     // HP Count is removed by the attack itself (shields/healing do not prevent it), so any
     // positive resolved damage consumes one count even when the whole hit was shielded.
@@ -285,7 +286,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
   /** once-per-attack effects run once after the (possibly multi-digit) hit resolves. */
   private hitPost(ctx: AttackContext, dmg: number, crit: boolean, appliedDmg?: number, preHitHp?: number): void {
     const { attacker, target, o, multi } = ctx
-    if (target.side === 'enemy') this.s.mechanics.consumeBarrier(target)
+    if (target.side === 'enemy') this.s.mechanics.consumeBarrier(target, { dot: o.type === 'dot' })
     const ent = target.dots.find(d => d.kind === 'Entanglement')
     if (ent && !target.dead) {
       this.s.applyOrRefreshDot(target, {
@@ -389,7 +390,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       for (const [j, e] of after.entries()) {
         if (Math.abs(j - idx) !== 1) continue
         const subRaw = Math.floor(dmg * adjacentRatio)
-        const sub = e.side === 'enemy' ? this.s.mechanics.routeDamage(e, subRaw) : subRaw
+        const sub = e.side === 'enemy' ? this.s.mechanics.routeDamage(e, subRaw, undefined, { dot: o.type === 'dot' }) : subRaw
         e.hp -= sub
         this.s.mechanics.syncSharedHp(e, -sub, attacker)
         total += sub

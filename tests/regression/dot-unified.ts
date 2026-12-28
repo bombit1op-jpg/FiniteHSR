@@ -196,9 +196,11 @@ export default (): Case[] => {
     sim.applyDot(foe, { kind: 'Shock', elem: 'Lightning', turns: 2, baseDmg: 100, sourceUnit: other })
     const shock = foe.dots.find(d => d.kind === 'Shock')!
     sim.triggerDot(foe, shock, { frac: 1, label: 'DoT Detonation', activator: other })
-    out.push(t.ok('DOT.UNI.011 Hysilens Zone applies its Physical DoT on triggered DoT damage',
-      foe.dots.some(d => d.kind === 'Bleed' && d.sourceUnit?.id === hys.id),
-      foe.dots.map(d => `${d.kind}:${d.sourceUnit?.name ?? '?'}`).join(',')))
+    const zoneHit = detonation(sim, 'Hysilens Zone Phys DoT')
+    out.push(t.ok('DOT.UNI.011 Hysilens Zone deals an immediate Physical DoT on triggered DoT damage without adding a Bleed status',
+      !!zoneHit && zoneHit.sourceId === hys.id && Number(zoneHit.payload?.amount ?? 0) > 0
+        && !foe.dots.some(d => d.kind === 'Bleed' && d.sourceUnit?.id === hys.id),
+      `hit=${zoneHit?.sourceId}/${zoneHit?.payload?.amount} dots=${foe.dots.map(d => `${d.kind}:${d.sourceUnit?.name ?? '?'}`).join(',')}`))
   }
 
   // Kafka E4 gains energy from Shock damage triggered by a detonation, not only ticks.

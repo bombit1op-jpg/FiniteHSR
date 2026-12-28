@@ -2544,8 +2544,12 @@ function zoneDot(sim: SimApi, hys: Unit, target: Unit, ctx: KitRuntime, lv: { ul
   ctx.hysTrig = trig
   // E6: multiplier of the DMG dealt +20% (canon: relative, ×1.2)
   const dotMult = mult('hysilens', 'ult_a4', lv.ult) * (1 + (eid >= 6 ? 0.2 : 0))
-  const dmg = sim.effAtk(hys) * dotMult
-  sim.applyDot(target, { kind: 'Bleed', elem: 'Physical', turns: 2, baseDmg: dmg, sourceUnit: hys })
+  const baseDmg = sim.effAtk(hys) * dotMult
+  // Raw 141003: Hysilens directly deals a Physical DoT instance (no persistent Bleed debuff is
+  // applied). The marker tag keeps this instance from re-triggering its own Zone ("cannot
+  // repeatedly trigger this effect") while other kits still see DoT damage.
+  const zoneDotInst: DoT = { kind: 'Bleed', elem: 'Physical', turns: 0, baseDmg, sourceUnit: hys, sourceId: hys.id, tag: 'hys_zone_dot' }
+  sim.triggerDot(target, zoneDotInst, { frac: 1, label: 'Hysilens Zone Phys DoT', activator: hys })
   sim.log(`Hysilens Zone Phys DoT on ${target.name} (+1)`)
 }
 
@@ -2787,6 +2791,7 @@ export const hysilensKit: KitDef = {
   // scale from `owner` (Hysilens), not the tick's own source.
   onDoTDamage(sim, attacker, target, dot, ctx, owner) {
     if (target.side !== 'enemy' || target.dead) return
+    if (dot.tag === 'hys_zone_dot') return
     if (!ctx.zoneActive || !sim.hasBuff(target, 'hys_zone')) return
     zoneDot(sim, owner, target, ctx, { ult: levelsOf(ctx).ult })
   },

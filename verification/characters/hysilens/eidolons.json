@@ -5,7 +5,7 @@
     "source": "dataset",
     "ref": "characters.json#/Hysilens/ranks/1..6",
     "confidence": "verified",
-    "note": "Eidolon ladder is cumulative: rank E_n grants E_1..E_n. E1 'You Ask Why Hearts Cry' = ally DoT x1.16 (hys_e1 boost:dot 0.16) + a coexisting second DoT instance on Talent inflict. E2 'Tell Me Why Waves Roar High' spreads the Fiddle of Pearls DMG Boost to all allies while the Zone is active (hys_fiddle2) — unobservable here because the fixture's Hysilens has EHR below the Fiddle threshold, pinned by a custom placeholder. E3 raises Maelstrom Rhapsody 2 -> 2.16, Aeolian Mode 0.5 -> 0.55 and Zone DEF down 0.25 -> 0.27 (Ult+2 / Basic+1). E4 'Lo, How Time Flows By' = Zone All-Type RES -20% (hys_e4 resAll -0.2). E5 raises Overtone Hum 1.4 -> 1.54, skill vuln 0.2 -> 0.22 and Talent DoT 418 -> 459 (Skill+2 / Talent+2). E6 'When to Return From Where You Lie' = Zone Phys DoT cap 12 and multiplier x1.2 (observed Bleed base 1470 -> 1764). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
+    "note": "Eidolon ladder is cumulative: rank E_n grants E_1..E_n. E1 'You Ask Why Hearts Cry' = ally DoT x1.16 (hys_e1 boost:dot 0.16) + a coexisting second DoT instance on Talent inflict. E2 'Tell Me Why Waves Roar High' spreads the Fiddle of Pearls DMG Boost to all allies while the Zone is active (hys_fiddle2) — unobservable here because the fixture's Hysilens has EHR below the Fiddle threshold, pinned by a custom placeholder. E3 raises Maelstrom Rhapsody 2 -> 2.16, Aeolian Mode 0.5 -> 0.55 and Zone DEF down 0.25 -> 0.27 (Ult+2 / Basic+1). E4 'Lo, How Time Flows By' = Zone All-Type RES -20% (hys_e4 resAll -0.2). E5 raises Overtone Hum 1.4 -> 1.54, skill vuln 0.2 -> 0.22 and Talent DoT 418 -> 459 (Skill+2 / Talent+2). E6 'When to Return From Where You Lie' = Zone Phys DoT cap 12 and multiplier x1.2 (observed Zone DoT statValue 1470 -> 1764; raw 141003 deals direct Physical DoT damage, not a persistent Bleed). Fixtures run one battle per rank e0..e6; each requirement pins the ranks where its effect must be present or absent."
   },
   "fixtures": [
     {
@@ -315,7 +315,7 @@
     {
       "id": "hys_e1_extra_dot",
       "layer": "interactions",
-      "claim": "E1 adds the second coexisting DoT instance: 18 (E0, once per attack) → 29 DoT_APPLIED.",
+      "claim": "E1 adds the second coexisting DoT instance: 6 (E0, once per attack) → 14 DoT_APPLIED.",
       "fixtures": [
         "e1"
       ],
@@ -324,13 +324,13 @@
         "of": {
           "type": "DOT_APPLIED"
         },
-        "value": 29
+        "value": 14
       }
     },
     {
       "id": "hys_e1_extra_dot_locked",
       "layer": "interactions",
-      "claim": "Below E1, once-per-attack Talent yields 18 DoT_APPLIED in the fixture.",
+      "claim": "Below E1, once-per-attack Talent yields 6 DoT_APPLIED in the fixture (Zone DoT is direct damage, not a persistent Bleed).",
       "fixtures": [
         "e0"
       ],
@@ -339,7 +339,7 @@
         "of": {
           "type": "DOT_APPLIED"
         },
-        "value": 18
+        "value": 6
       }
     },
     {
@@ -597,19 +597,17 @@
     {
       "id": "hys_e6_zone_dot",
       "layer": "parameters",
-      "claim": "E6 'When to Return From Where You Lie': Zone Phys DoT multiplier +20%; the applied Bleed baseDmg rises 1470 -> 1764 (x1.2) and the per-turn trigger cap becomes 12.",
+      "claim": "E6 'When to Return From Where You Lie': Zone Phys DoT multiplier +20%; the direct Zone DoT statValue rises 1470 -> 1764 (x1.2) and the per-turn trigger cap becomes 12.",
       "fixtures": [
         "e6"
       ],
       "assertion": {
         "assert": "payload",
         "of": {
-          "type": "DOT_APPLIED",
-          "payload": {
-            "kind": "Bleed"
-          }
+          "type": "DAMAGE_DEALT",
+          "label": "Hysilens Zone Phys DoT"
         },
-        "field": "baseDmg",
+        "field": "statValue",
         "value": 1764,
         "tol": 1,
         "pick": "first"
@@ -618,19 +616,17 @@
     {
       "id": "hys_e6_zone_dot_locked",
       "layer": "parameters",
-      "claim": "Below E6 the Zone Bleed stays at 1470 (E5 Ultimate Lv. cap).",
+      "claim": "Below E6 the direct Zone DoT statValue stays at 1470 (E5 Ultimate Lv. cap).",
       "fixtures": [
         "e5"
       ],
       "assertion": {
         "assert": "payload",
         "of": {
-          "type": "DOT_APPLIED",
-          "payload": {
-            "kind": "Bleed"
-          }
+          "type": "DAMAGE_DEALT",
+          "label": "Hysilens Zone Phys DoT"
         },
-        "field": "baseDmg",
+        "field": "statValue",
         "value": 1470,
         "tol": 1,
         "pick": "first"

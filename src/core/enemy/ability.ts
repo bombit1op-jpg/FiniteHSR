@@ -17,7 +17,7 @@ export type EnemyTargetRule = 'single' | 'aoe' | 'blast' | 'self' | 'random' | '
 
 export type EnemyEffect =
   /** one direct hit on a resolved single target (uses the shared damage pipeline) */
-  | { op: 'attack'; mult: number; hits?: number; type?: DmgType; elem?: Elem; bonusMult?: number; bonusIfDot?: string }
+  | { op: 'attack'; mult: number; hits?: number; type?: DmgType; elem?: Elem; bonusMult?: number; bonusIfDot?: string; bonusIfSelfBuff?: string }
   /** primary + neighbouring targets (Blast shape), all through the shared pipeline */
   | { op: 'blast'; mult: number; adjMult: number; type?: DmgType; elem?: Elem }
   /** every living ally of the actor (AoE shape) */
@@ -29,7 +29,7 @@ export type EnemyEffect =
   /** N individually-resolved hits, each on a RANDOM living target (canon [Bounce], e.g. Sky-Piercing
    *  Lance). Ignores the resolved `targets` and re-reads the live pool per hit; the character-side
    *  random multi-hit already carries this shape (no adjacent splash passed). */
-  | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem; dot?: { kind: 'Burn' | 'Bleed' | 'Shock' | 'WindShear'; mult?: number; fromMaxHp?: number; turns?: number; stacks?: number; stackAdd?: number; stackCap?: number; chance?: number }; priorityEachTarget?: boolean; repeatBonusMult?: number; hitsWhenNoBuff?: { id: string; hits: number } }
+  | { op: 'bounce'; mult: number; hits: number; hitsFromBuff?: string; type?: DmgType; elem?: Elem; dot?: { kind: 'Burn' | 'Bleed' | 'Shock' | 'WindShear'; mult?: number; fromMaxHp?: number; turns?: number; stacks?: number; stackAdd?: number; stackCap?: number; chance?: number }; priorityEachTarget?: boolean; repeatBonusMult?: number; hitsWhenNoBuff?: { id: string; hits: number }; /** pick one random target and hit it for every bounce (no spread) */ lockTarget?: boolean; /** apply dot once after all hits (default: per hit when dot present) */ dotOnce?: boolean }
   | { op: 'atrophy'; mult?: number; fromMaxHp?: number; hits?: number; to?: 'targets' | 'random' | 'all'; elem?: Elem; hpAbove?: number; fallbackMult?: number; fallbackShareAll?: boolean; ifBuff?: string; label?: string; nonFatal?: boolean }
   | { op: 'corrosion'; hpRatio: number; to?: 'targets' | 'all'; chance?: number }
   /** Action Delay on the resolved targets */
@@ -164,6 +164,10 @@ export interface EnemyAbilityDefinition {
   /** §62 target mark: when a living target carries this buff id, the ability hits that unit
    *  instead of the aggro draw (Svarog "Disabling Field" only hits the Restrained target). */
   targetBuff?: string
+  /** Soft target preference: when any living candidate has this DoT, prefer one of those
+   *  candidates as primary (aggro-weighted inside the preferred subset). Falls back to all
+   *  candidates when none match. Used by e.g. Searing Prowler "Combustion Slash". */
+  preferDot?: 'Burn' | 'Bleed' | 'Shock' | 'WindShear' | 'Frozen'
 }
 
 /** put an enemy-owned countdown on the Action Order (Banacademic "End-of-Semester Dinner").

@@ -24,7 +24,10 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
   attack: ({ sim, actor, ability, targets }, e) => {
     const t = targets[0]
     if (!t) return
-    const bonus = e.bonusIfDot && t.dots.some(d => d.kind === e.bonusIfDot) ? (e.bonusMult ?? 0) : 0
+    const hasCond = !!(e.bonusIfDot || e.bonusIfSelfBuff)
+    const dotOk = !e.bonusIfDot || t.dots.some(d => d.kind === e.bonusIfDot)
+    const selfOk = !e.bonusIfSelfBuff || sim.hasBuff(actor, e.bonusIfSelfBuff)
+    const bonus = hasCond && dotOk && selfOk ? (e.bonusMult ?? 0) : 0
     for (let i = 0; i < (e.hits ?? 1); i++) sim.hit(actor, t, hitOpts(e.mult + bonus, ability, e.type, e.elem))
   },
   blast: ({ sim, actor, ability, targets }, e) => {
@@ -56,9 +59,14 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
       const b = actor.buffs.find(x => x.id === e.hitsWhenNoBuff!.id)
       if (!b || (b.stacks ?? 0) <= 0) hits = e.hitsWhenNoBuff.hits
     }
-    const needsManual = !!(e.priorityEachTarget || e.repeatBonusMult)
+    const needsManual = !!(e.priorityEachTarget || e.repeatBonusMult || e.lockTarget)
     const hitCounts = new Map<string, number>()
+    const locked = e.lockTarget ? (() => {
+      const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
+      return pool.length ? pool[sim.rngInt(pool.length)]! : undefined
+    })() : undefined
     const pickTarget = (): Unit | undefined => {
+      if (locked) return locked.dead ? undefined : locked
       const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
       if (!pool.length) return undefined
       if (e.priorityEachTarget) {
@@ -74,18 +82,9 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
     }
 
     if (e.dot) {
-      for (let i = 0; i < hits; i++) {
-        const t = needsManual ? pickTarget() : (() => {
-          const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
-          if (!pool.length) return undefined
-          return pool[sim.rngInt(pool.length)]!
-        })()
-        if (!t) break
-        sim.hit(actor, t, hitOpts(hitMult(t), ability, e.type, e.elem))
-        hitCounts.set(t.id, (hitCounts.get(t.id) ?? 0) + 1)
-        if (t.dead) continue
-        const dot = e.dot
-        if (rollsResist(sim, actor, t, dot.chance ?? 1, dot.kind)) continue
+      const applyDot = (t: Unit): void => {
+        const dot = e.dot!
+        if (rollsResist(sim, actor, t, dot.chance ?? 1, dot.kind)) return
         const baseDmg = Math.max(0, Math.floor(sim.effAtk(actor) * (dot.mult ?? 0) + t.maxHp * (dot.fromMaxHp ?? 0)))
         sim.applyOrRefreshDot(t, {
           kind: dot.kind, elem: DOT_ELEM[dot.kind], turns: dot.turns ?? 2, baseDmg,
@@ -93,6 +92,21 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
           ...(dot.stackAdd !== undefined ? { stackAdd: dot.stackAdd, stackCap: dot.stackCap ?? 5 } : {}),
         })
       }
+      let lastHitTarget: Unit | undefined
+      for (let i = 0; i < hits; i++) {
+        const t = (needsManual || e.dotOnce) ? pickTarget() : (() => {
+          const pool = sim.livingEnemiesOf(actor).filter(t => !t.dead)
+          if (!pool.length) return undefined
+          return pool[sim.rngInt(pool.length)]!
+        })()
+        if (!t) break
+        sim.hit(actor, t, hitOpts(hitMult(t), ability, e.type, e.elem))
+        hitCounts.set(t.id, (hitCounts.get(t.id) ?? 0) + 1)
+        lastHitTarget = t
+        if (t.dead) continue
+        if (!e.dotOnce) applyDot(t)
+      }
+      if (e.dotOnce && lastHitTarget && !lastHitTarget.dead) applyDot(lastHitTarget)
     } else if (hits > 0) {
       if (!needsManual) {
         sim.hitRandom(actor, hits, hitOpts(e.mult, ability, e.type, e.elem))

@@ -38,6 +38,44 @@ function antiCreatorGraveWound(sim: SimApi, self: Unit): void {
   }
 }
 
+/** Mythos/Logos attacks contribute to Anti-Creator Amphorean Hatred (raw base gains). */
+function antiCreatorHatredGain(sim: SimApi, self: Unit, ability: { id: string; name: string } | undefined, baseGain: number): void {
+  if (!ability || baseGain <= 0) return
+  const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Anti-Creator, Hatred Inundate'))
+  if (!boss) return
+  const allyChars = Math.max(1, Math.min(4, sim.allies('ally').filter(u => u.kind === 'char' && !u.dead).length))
+  const allyMult = allyChars >= 4 ? 1.0 : allyChars === 3 ? 0.9 : allyChars === 2 ? 0.8 : 0.3
+  const gain = Math.max(1, Math.round(baseGain * allyMult))
+  const rt = sim.rt(boss) as Record<string, unknown>
+  const next = Math.min(100, Number(rt.anticreatorHatred ?? 0) + gain)
+  rt.anticreatorHatred = next
+  const thresholds = [35, 60, 85] as const
+  let descent = Number(rt.anticreatorDescent ?? 0)
+  while (descent < thresholds.length && next >= thresholds[descent]!) {
+    descent++
+    rt.anticreatorDescent = descent
+    const hpCut = descent === 3 ? 0.20 : 0.10
+    const spCut = descent === 3 ? 2 : 1
+    sim.maxSp = Math.max(0, sim.maxSp - spCut)
+    for (const t of sim.allies('ally')) {
+      if (t.dead || t.kind !== 'char') continue
+      sim.addBuff(t, {
+        id: `descent_into_chaos_${descent}`, name: 'Descent into Chaos',
+        mods: [{ stat: 'maxRestorablePct', value: -hpCut }],
+        turns: Infinity, sourceId: boss.id, debuff: true,
+      } as never)
+    }
+    sim.log(`${boss.name}: The Fall of Erudition at ${thresholds[descent - 1]}% Hatred — targets -${hpCut * 100}% Max HP, max SP -${spCut}`)
+  }
+  if (next >= 100) {
+    rt.anticreatorHatred = 0
+    rt.anticreatorForce = 'anticreator_ashes'
+    sim.queueEnemyExtra(boss)
+    sim.log(`${boss.name}: Amphorean Hatred reaches 100% — Ashes of All Begets Genesis: combat ends in defeat`)
+    sim.forceDefeat('Amphorean Hatred — Ashes of All Begets Genesis')
+  }
+}
+
 /** Decimator bones: killing blow is cancelled into healing/unselectable; Decimator loses 40 Toughness. */
 function boneKilled(sim: SimApi, self: Unit, killer: Unit): void {
   const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Decimator, Karma'))
@@ -396,6 +434,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     // В§57 onKilled hook revives the unit, so Lifecycle.kill sees it survive and grants no kill
     // credit (the flag lives in the per-battle runtime bag, which survives the death/revive).
     passive: {
+      onSpawn(sim, self) {
+        sim.addBuff(self, { id: 'rebirth', name: 'Rebirth', mods: [], turns: Infinity, sourceId: self.id })
+      },
       onKilled(sim, self) {
         const bag = sim.rt(self)
         if (bag.rejuvenated) return
@@ -991,12 +1032,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       onHitTaken(sim, self) { gainRevel(sim, self) },
       onDotTaken(sim, self) { gainRevel(sim, self) },
       onKilled(sim, self) {
-        const stacks = Math.max(1, (sim.rt(self).revel as number) ?? 1)
+        const stacks = Math.min(4, Math.max(1, (sim.rt(self).revel as number) ?? 1))
         for (const t of adjacentFriendlyUnits(sim, self)) {
           sim.hit(self, t, { type: 'basic', scaleStat: 'hp', mult: 0.01, elem: 'Physical', toughDmg: 10, canCrit: false, fromDeadAttacker: true, label: 'Libation of Sweetness' })
           if (t.dead) continue
           sim.addBuff(t, { id: 'bubblehound_spdup', name: 'SPD Up', mods: [{ stat: 'spdPct', value: 0.30 }], turns: 2, sourceId: self.id })
-          sim.applyDot(t, { kind: 'Bleed', elem: 'Physical', turns: 2, baseDmg: Math.floor(t.maxHp * 0.025 * stacks), stacks, sourceUnit: self })
+          sim.applyDot(t, { kind: 'Bleed', elem: 'Physical', turns: 2, baseDmg: Math.floor(t.maxHp * 0.025), stacks, sourceUnit: self })
         }
       },
     },
@@ -1246,11 +1287,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // decrements one count per OWN turn and calls the new `sim.flee` (a leave-battle that is NOT a
   // kill вЂ” no DEATH, no killer energy, no death-rattle). A Frozen trotter skips its turn before
   // `onTurnStart` runs, so its timer stalls вЂ” freezing genuinely stops the escape.
-  // Flavor talents need team-reaction infra and are NOT modelled: Trotter of Abundance "CвЂ”Cure You"
-  // (consume own HP to heal an attacked friendly), Trotter of Destruction "TвЂ”Taking Revenge" (AoE
-  // 55% ATK counter per friendly unit attacked, max 5), Trotter of Preservation "PвЂ”Protect You"
-  // (team-wide damage-nullifying stacks on battle start). Deviation: the panic-turn "Toughness
-  // cannot be reduced + CC immune" hardening is dropped вЂ” the trotter flees on that very turn.
+  // Flavor talents: Trotter of Abundance "CвЂ”Cure You" and Trotter of Destruction "TвЂ”Taking Revenge"
+  // are modelled below. Trotter of Preservation "PвЂ”Protect You" (team-wide damage-nullifying stacks
+  // on battle start) is NOT modelled. Deviation: the panic-turn "Toughness cannot be reduced + CC
+  // immune" hardening is dropped вЂ” the trotter flees on that very turn.
   'Sequence Trotter': {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
@@ -1269,17 +1309,107 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Trotter of Abundance': {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
-    passive: fleeCountdown(2),
+    passive: (() => {
+      const flee = fleeCountdown(2)
+      return {
+        ...flee,
+        onAllyHitTaken(sim, self, ally, attacker) {
+          if (self.dead || ally.dead || ally.id === self.id || self.hp <= 1) return
+          const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === ally.id && e.sourceId === attacker?.id)
+          const lost = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+          if (lost <= 0) return
+          const consume = Math.min(Math.floor(lost * 0.7), Math.max(0, self.hp - 1))
+          if (consume <= 0) return
+          sim.loseHp(self, consume, 'cost')
+          sim.heal(ally, consume, self)
+          sim.log(`${self.name}: C—Cure You consumes ${consume} HP to heal ${ally.name}`)
+        },
+      }
+    })(),
   },
   'Trotter of Destruction': {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
-    passive: fleeCountdown(2),
+    passive: (() => {
+      const flee = fleeCountdown(2)
+      const trigger = (sim: any, self: any, _attacker: any, ability?: string) => {
+        if (self.dead || ability === 'fua') return
+        const seq = sim.attackNo()
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.destructionSeq !== seq) {
+          rt.destructionSeq = seq
+          rt.destructionCount = 0
+        }
+        const n = Number(rt.destructionCount ?? 0)
+        if (n >= 5) return
+        rt.destructionCount = n + 1
+        for (const t of sim.livingEnemiesOf(self)) {
+          if (t.dead) continue
+          sim.hit(self, t, { type: 'talent', scaleStat: 'atk', mult: 0.55, elem: self.elem ?? 'Physical', label: 'T—Taking Revenge' })
+        }
+      }
+      return {
+        ...flee,
+        onHitTaken(sim, self, attacker, ability) { trigger(sim, self, attacker, ability) },
+        onAllyHitTaken(sim, self, _ally, attacker, ability) { trigger(sim, self, attacker, ability) },
+      }
+    })(),
   },
   'Trotter of Preservation': {
-    abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
+    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
     ai: new PatternAI(['trotter_scared']),
-    passive: fleeCountdown(2),
+    passive: (() => {
+      const flee = fleeCountdown(2)
+      return {
+        ...flee,
+        onSpawn(sim: SimApi, self: Unit) {
+          flee.onSpawn?.(sim, self)
+          for (const u of sim.units()) {
+            if (u.side !== self.side || u.dead) continue
+            sim.addBuff(u, {
+              id: ENEMY_BARRIER_BUFF_ID,
+              name: 'P-Protect You',
+              mods: [],
+              stacks: 30,
+              maxStacks: 30,
+              barrier: true,
+              sharedBarrier: true,
+              barrierIgnoreDot: true,
+              sourceId: self.id,
+              appliedById: self.id,
+            })
+          }
+        },
+      }
+    })(),
+  },
+  'Trotter of Preservation (Giant)': {
+    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    ai: new PatternAI(['trotter_scared']),
+    passive: (() => {
+      const flee = fleeCountdown(2)
+      return {
+        ...flee,
+        onSpawn(sim: SimApi, self: Unit) {
+          flee.onSpawn?.(sim, self)
+          for (const u of sim.units()) {
+            if (u.side !== self.side || u.dead) continue
+            sim.addBuff(u, {
+              id: ENEMY_BARRIER_BUFF_ID,
+              name: 'P-Protect You',
+              mods: [],
+              stacks: 40,
+              maxStacks: 40,
+              barrier: true,
+              sharedBarrier: true,
+              barrierIgnoreDot: true,
+              sourceId: self.id,
+              appliedById: self.id,
+            })
+          }
+        },
+      }
+    })(),
   },
   // enters battle already panicking (Run... Run! state) вЂ” flees on its first own turn
   'Trot Deuce': {
@@ -1383,6 +1513,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'mara_maddening', name: 'Maddening', mods: [], turns: Infinity, sourceId: self.id })
+        sim.addBuff(self, { id: 'rebirth', name: 'Rebirth', mods: [], turns: Infinity, sourceId: self.id })
         sim.log(`${self.name} enters the Maddened state вЂ” will use Sawing Evil: Sever`)
       },
     },
@@ -1541,49 +1672,54 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // Bug variant (raw): Limitless Free Drinks / Frenzied Free Drinks / SoulGlad Party.
-  // Frenzied Free Drinks: 4 hits to ONE random single target (300% ATK each). Per hit:
-  // no shield -> 120% base Freeze (100% ATK delayed DMG, 1 turn). Shield -> self takes 8% Max HP Ice DMG
-  // and 150% base DEF -20% (2 turns).
+  // Base raw: Limited 380% single Ice; Unlimited 4 hits 380% Ice to one random target (same target);
+  // shield rider (either): 8% Max HP Ice self-damage + 150% base DEF -20% (2T). Celebration Fountain
+  // enters Charging + Toughness Protection, next action Unlimited; Toughness Protection removed after.
   "Dreamjolt Troupe's Sweet Gorilla": {
     abilities: [
-      {
-        id: 'gorilla_limitless', name: 'Limitless Free Drinks', targetRule: 'single',
-        effects: [
-          { op: 'attack', mult: 3.8, elem: 'Ice' },
-          { op: 'control', kind: 'Freeze', chance: 0.5, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
-        ],
-      },
-      {
-        id: 'gorilla_frenzied', name: 'Frenzied Free Drinks', targetRule: 'random',
-        effects: [
-          { op: 'attack', mult: 3.0, elem: 'Ice' },
-          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
-          { op: 'attack', mult: 3.0, elem: 'Ice' },
-          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
-          { op: 'attack', mult: 3.0, elem: 'Ice' },
-          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
-          { op: 'attack', mult: 3.0, elem: 'Ice' },
-          { op: 'control', kind: 'Freeze', chance: 1.2, noShield: true, mult: 1.0, turns: 1, elem: 'Ice' },
-        ],
-      },
-      {
-        id: 'gorilla_soulglad', name: 'SoulGlad Party', targetRule: 'self',
-        effects: [{ op: 'summon', names: ["Dreamjolt Troupe's Bubble Hound"], count: 2 }],
-      },
+      { id: 'gorilla_drinks', name: 'Limited Free Drinks', targetRule: 'single', effects: [{ op: 'attack', mult: 3.8, elem: 'Ice' }] },
+      { id: 'gorilla_party', name: 'SoulGlad Party', targetRule: 'self', effects: [{ op: 'summon', names: ["Dreamjolt Troupe's Bubble Hound"], count: 2 }] },
+      { id: 'gorilla_fountain', name: 'Celebration Fountain', targetRule: 'self', effects: [
+        { op: 'buff', to: 'self', toughnessImmune: true, buff: { id: 'gorilla_toughness_guard', name: 'Toughness Protection', mods: [], turns: 2 } },
+      ] },
+      { id: 'gorilla_unlimited', name: 'Unlimited Free Drinks', targetRule: 'self', effects: [] },
     ],
-    ai: new PatternAI(['gorilla_limitless', 'gorilla_frenzied', 'gorilla_soulglad']),
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        if (sim.hasBuff(actor, 'gorilla_charging')) return behavior.abilities.find(a => a.id === 'gorilla_unlimited')
+        const seq = ['gorilla_drinks', 'gorilla_party', 'gorilla_drinks', 'gorilla_fountain']
+        const id = seq[rt.patternIndex % seq.length]!
+        rt.patternIndex++
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
     passive: {
       onAfterAttack(sim, self, targets, ability) {
-        if (ability?.id !== 'gorilla_frenzied') return
-        const t = targets[0]
-        if (!t || t.dead) return
-        if (!t.buffs.some(b => (b.shield ?? 0) > 0)) return
-        for (let i = 0; i < 4; i++) {
-          const dmg = Math.max(0, Math.floor(self.maxHp * 0.08))
-          if (dmg > 0 && !self.dead) sim.atrophyDamage(self, self, Math.min(dmg, Math.max(0, self.hp - 1)), { elem: 'Ice', label: "Frenzied Free Drinks (self)" })
-          if (!self.dead) sim.applyDebuff(self, self, 1.5, () => sim.addBuff(self, { id: 'gorilla_def_down', name: 'DEF Down', mods: [{ stat: 'defRed', value: 0.2 }], turns: 2, sourceId: self.id, debuff: true }), 'DEF Down')
+        const rider = () => {
+          if (self.dead) return
+          sim.hpChange(self, -Math.round(self.maxHp * 0.08), 'true')
+          sim.applyDebuff(self, self, 1.5, () => sim.addBuff(self, { id: 'gorilla_def_down', name: 'DEF Down', mods: [{ stat: 'defRed', value: 0.2 }], turns: 2, sourceId: self.id, debuff: true }), 'DEF Down')
         }
+        if (ability?.id === 'gorilla_fountain') {
+          sim.addBuff(self, { id: 'gorilla_charging', name: 'Charging', mods: [], turns: Infinity, sourceId: self.id })
+          sim.log(`${self.name}: Celebration Fountain - Charging (next action Unlimited Free Drinks)`)
+          return
+        }
+        if (ability?.id === 'gorilla_drinks') {
+          if (targets.some(t => t && t.buffs.some(b => (b.shield ?? 0) > 0))) rider()
+          return
+        }
+        if (ability?.id !== 'gorilla_unlimited') return
+        sim.removeBuff(self, 'gorilla_charging')
+        sim.removeBuff(self, 'gorilla_toughness_guard')
+        const pool = sim.livingEnemiesOf(self).filter(u => !u.dead && u.kind === 'char')
+        if (!pool.length) return
+        const t = pool[sim.rngInt(pool.length)]!
+        for (let i = 0; i < 4; i++) {
+          if (t.dead) break
+          sim.hit(self, t, { type: 'skill', mult: 3.8, elem: 'Ice', label: 'Unlimited Free Drinks' })
+        }
+        if (t.buffs.some(b => (b.shield ?? 0) > 0)) rider()
       },
     },
   },
@@ -1946,8 +2082,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   // "Hemotort Corruption on hit (based on DMG not offset by a Shield)" and the Stain's own on-attack
   // corruption are not modelled вЂ” the Stain is a marker only.
   'Ichor Memosprite: Canine': {
-    abilities: [{ id: 'canine_gnaw', name: 'Hemotort Gnaw', targetRule: 'single', effects: [{ op: 'attack', mult: 2.6, elem: 'Imaginary' }] }],
-    ai: new PatternAI(['canine_gnaw']),
+    abilities: [
+      { id: 'canine_gnaw', name: 'Hemotort Gnaw', targetRule: 'single', effects: [{ op: 'attack', mult: 2.6, elem: 'Imaginary' }] },
+      { id: 'canine_stain_talent', name: 'Hemotort Stain', targetRule: 'self', require: { buff: '__never__' }, effects: [] },
+      { id: 'canine_entrustment', name: 'Hemotort Entrustment', targetRule: 'self', require: { buff: '__never__' }, effects: [] },
+    ],
+    ai: new PatternAI(['canine_gnaw', 'canine_stain_talent', 'canine_entrustment']),
     passive: {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'canine_stain', name: 'Hemotort Stain', mods: [], turns: Infinity, sourceId: self.id })
@@ -2492,6 +2632,16 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         const restorable = owner.buffs.some(b => b.id === 'conquered') ? 0.5 : 1
         const amount = Math.round(owner.maxHp * restorable * pct)
         if (amount > 0) sim.heal(owner, amount, self)
+        // Raw: when Conquer or Be Conquered HP decreases, paired character's Max HP reduction decreases.
+        const conquered = owner.buffs.find(b => b.id === 'conquered')
+        if (conquered) {
+          const ratio = Math.max(0, Math.min(1, after / Math.max(1, self.maxHp)))
+          const next = -0.5 * ratio
+          const mod = conquered.mods.find(m => m.stat === 'maxRestorablePct')
+          if (mod) mod.value = next
+          else conquered.mods.push({ stat: 'maxRestorablePct', value: next })
+          sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: owner.name, sourceId: self.id, targetId: owner.id, payload: { stat: 'maxRestorablePct', before: -0.5, after: next, from: 'Conquer or Be Conquered' } })
+        }
         sim.log(`${owner.name} restores ${amount} HP from Conquer or Be Conquered (${Math.round(pct * 100)}%)`)
       },
       onKilled(sim, self) {
@@ -2534,6 +2684,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
     passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (!ability) return
+        if (ability.id === 'mythos_induce' || ability.id === 'mythos_echoes') {
+          antiCreatorHatredGain(sim, self, ability, 5)
+        }
+      },
       onHitTaken(sim, self, attacker) { mirrorToAntiCreator(sim, self, attacker) },
       onKilled(sim, self) {
         antiCreatorGraveWound(sim, self)
@@ -2566,6 +2722,11 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
     passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (!ability) return
+        if (ability.id === 'logos_break') antiCreatorHatredGain(sim, self, ability, 8)
+        else if (ability.id === 'logos_hail' || ability.id === 'logos_eradicate') antiCreatorHatredGain(sim, self, ability, 5)
+      },
       onHitTaken(sim, self, attacker) { mirrorToAntiCreator(sim, self, attacker) },
       onKilled(sim, self) {
         antiCreatorGraveWound(sim, self)

@@ -154,11 +154,28 @@ export function vulnMult(target: Unit, elem: Elem, type: DmgType, also?: DmgType
   return vulnFactor(v)
 }
 
-export function mitigationMult(target: Unit): number {
+export function mitigationMult(target: Unit, type?: DmgType, also?: DmgType[]): number {
   let mult = 1
   for (const b of target.buffs) {
     const stacks = b.stacks ?? 1
-    for (const m of b.mods) if (m.stat === 'mitigation') mult *= Math.max(0, 1 - m.value * stacks)
+    for (const m of b.mods) {
+      if (m.stat === 'mitigation') {
+        mult *= Math.max(0, 1 - m.value * stacks)
+        continue
+      }
+      if (type && m.stat === `mitigationType:${type}`) {
+        mult *= Math.max(0, 1 - m.value * stacks)
+        continue
+      }
+      if (also) {
+        for (const t of also) {
+          if (m.stat === `mitigationType:${t}`) {
+            mult *= Math.max(0, 1 - m.value * stacks)
+            break
+          }
+        }
+      }
+    }
   }
   return mult
 }
@@ -169,7 +186,7 @@ export function stdMultipliers(attacker: Unit, target: Unit, elem: Elem, type: D
   return defMultiplier(attacker.base.level, target.base.level, target, skillDefIgnore, attacker.buffs)
     * resFactor(target, attacker.buffs, elem)
     * vulnMult(target, elem, type, also)
-    * mitigationMult(target)
+    * mitigationMult(target, type, also)
 }
 
 function harmfulMod(m: Mod): boolean {

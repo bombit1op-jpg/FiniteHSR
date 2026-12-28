@@ -56,6 +56,76 @@ npm run ci            # типы + lint + тесты + lab
 npx tsc --noEmit      # только типы
 ```
 
+## CLI
+
+Единая точка входа для всех возможностей проекта: `npm run cli -- <command>` (или `npm run trace -- ...` для боя).
+
+```bash
+npm run cli -- --help
+npm run cli -- list kits
+npm run cli -- list enemies "Dark Sun Gryphon"
+npm run cli -- list presets castorice
+npm run cli -- list endgame MoC 4.8
+
+# Тот же бой у разных врагов; Trace — по умолчанию
+npm run trace -- --team castorice@2,evernight@2,robin_summeretto@1,hyacine@1 \
+  --enemy "Dark Sun Gryphon" --seed 7 --cycles 4 --show trace
+npm run trace -- --preset castorice --enemy boss --seed 7 --show summary,trace,damage
+npm run trace -- --team-json team.json --enemy-json enemy.json --seed 7 --show json --out result.json
+npm run trace -- --preset castorice --encounter mob --show summary-json
+npm run trace -- --preset castorice --endgame MoC:4.8:Stage_12 --seed 7 --show trace
+
+# Сохранённые отряды: экспортируйте значение localStorage['FiniteHSR.parties'] в файл
+npm run cli -- parties list --file parties.json
+npm run cli -- trace --party-file parties.json --party "Мой отряд" --enemy boss --show trace
+
+# Настройки браузера (settings + simulation prefs + active party)
+# В DevTools Console:
+#   copy(JSON.stringify(Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))))
+# Сохраните результат как finitehsr-storage.json в корне проекта (CLI подхватит его сам),
+# либо передайте путь/FINITEHSR_STORAGE/--browser-storage:
+npm run cli -- storage show --browser-storage finitehsr-storage.json
+npm run trace -- --browser-storage finitehsr-storage.json --show trace
+npm run trace -- --browser-storage finitehsr-storage.json --enemy "Dark Sun Gryphon" --show summary
+npm run trace -- --browser-storage - --show summary < storage.json
+
+# Аудит/анализ одного боя
+npm run cli -- audit --team castorice --enemy boss --seed 7
+npm run cli -- analyze --team castorice --enemy boss --seed 7 --json
+npm run cli -- attribution --team castorice --enemy boss --json
+npm run cli -- profile --team castorice --enemy boss
+
+# Валидация конфигов / каталог возможностей
+npm run cli -- validate encounter --file encounter.json
+npm run cli -- build resolve --file build.json
+npm run cli -- capabilities
+
+# Любая экспортируемая функция проекта
+npm run cli -- api src/analysis/audit.ts --list
+npm run cli -- api src/core/combat/LevelMultiplier.ts levelMultiplier 80
+npm run cli -- api src/analysis/run.ts analyzeRun --args-file input.json
+
+# Проброс существующих entrypoint'ов
+npm run cli -- verify cyrene
+npm run cli -- test cli.ts
+npm run cli -- check
+npm run cli -- lab damage
+npm run cli -- sweep
+npm run cli -- debug-kits
+npm run cli -- data moc
+```
+
+Полезные параметры `trace`:
+- `--show summary|trace|trace-full|combat|damage|events-jsonl|states-jsonl|damage-jsonl|summary-json|replay|context|json|all`
+- `--out result.txt` или `--out-dir result-dir/` (context, summary, combat.log, trace, events/damage)
+- `--techniques kit1,kit2`, `--manual-mod stat:side:value`, `--exo-toughness 0.4`, `--aha`, `--battlefield-split`
+- `--enemy-count/level/hp/spd/toughness/atk/effect-res`, `--weakness Fire,Quantum`, `--enemy-hp-mult 50` (HP и HP-фазы ×50)
+- `--browser-storage <file|json|->` / `FINITEHSR_STORAGE` / `finitehsr-storage.json` — применяет:
+  - `FiniteHSR.settings`: `defaultSeed`, `debugLevel` как дефолты;
+  - `FiniteHSR.simulation.prefs`: последний `mode` (`custom` encounter или `endgame` выбор), `cycles`, `seed`, `debug`;
+  - `FiniteHSR.parties`: активный сохранённый отряд + его техники (или `--party <name|id|index>`).
+  Явные флаги CLI (`--seed`, `--debug`, `--cycles`, `--team`, `--enemy`, `--endgame`, ...) всегда перекрывают сохранённые значения. `--no-browser-storage` отключает авто-подхват файла.
+
 ## Структура проекта
 
 ```text

@@ -67,6 +67,9 @@ export class HealingPipeline {
     this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: applied, requested, applied, hp: u.hp, maxHp: u.maxHp, ohb, ihb, ...(u.overload !== undefined ? { overloadRestored, overload: u.overload } : {}) } })
     dispelBlackTideOnFullHp(this.s, u)
     this.s.corrosion.onHeal(u, healer)
+    if (this.s.hasBuff(u, 'indulging_slumber') && u.hp >= Math.ceil(u.maxHp * 0.5)) {
+      this.s.removeBuff(u, 'indulging_slumber')
+    }
     // the acting ally healed someone else -> fire their gear hook (Goddess Gentle Rain)
     if (healer && healer.side === 'ally' && healer !== u) {
       const gearOwner = isMemosprite(healer)

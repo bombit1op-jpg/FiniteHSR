@@ -256,8 +256,8 @@ export class EnemyMechanics {
     resetEnemyDefense(unit)
   }
 
-  consumeBarrier(unit: Unit): void {
-    consumeEnemyBarrier(this.sim, unit)
+  consumeBarrier(unit: Unit, opts?: { dot?: boolean }): void {
+    consumeEnemyBarrier(this.sim, unit, opts)
   }
 
   invulnerable(unit: Unit): boolean {
@@ -277,8 +277,8 @@ export class EnemyMechanics {
   }
 
   /** Route incoming enemy HP damage through the unit's defense profile/links. */
-  routeDamage(unit: Unit, incoming: number, seen?: Set<Unit>): number {
-    return routeEnemyDamage(this.sim, unit, incoming, seen)
+  routeDamage(unit: Unit, incoming: number, seen?: Set<Unit>, opts?: { dot?: boolean }): number {
+    return routeEnemyDamage(this.sim, unit, incoming, seen, opts)
   }
 
   /** Advance per-unit hit counters for state machines (called once per hit target). */
