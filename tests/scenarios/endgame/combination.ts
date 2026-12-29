@@ -33,7 +33,7 @@ export default () => {
   } satisfies EnemyBehavior)
   const chargeRun = run({ team: [{ kitId: 'gepard' }, { kitId: 'natasha' }], enemy: { name: 'Combo Charger', count: 1, hp: 5_000_000, spd: 200, level: 80, toughness: 0, weaknesses: ['Fire'], atk: 50 } satisfies EnemySpec, cycles: 5 })
   unregisterEnemyBehavior('Combo Charger')
-  const ccPhases = new Set(all(chargeRun, 'ACTION_START').filter(n => n.source === 'Combo Charger' && n.payload?.action === 'cc_nova').map(n => String(n.payload?.phase)))
+  const ccPhases = new Set(all(chargeRun, 'ACTION_START').filter(n => n.source === 'Combo Charger' && String(n.payload?.abilityId ?? n.payload?.action) === 'cc_nova').map(n => String(n.payload?.phase)))
   const ccReleaseHits = all(chargeRun, 'HIT_START').filter(n => n.source === 'Combo Charger' && n.label === 'Nova Burst')
 
   // ---- 2. multi-phase boss: ability set + stats switch on transition -----------------------
@@ -48,7 +48,7 @@ export default () => {
   const phaseRun = run({ team: [{ kitId: 'gepard' }, { kitId: 'natasha' }], enemy: { name: 'Combo Warden', count: 1, hp: 300_000, spd: 170, level: 80, toughness: 0, weaknesses: ['Fire'], atk: 40 } satisfies EnemySpec, cycles: 8 })
   unregisterEnemyBehavior('Combo Warden')
   const cwPhases = new Set(all(phaseRun, 'PHASE_START').filter(n => n.source === 'Combo Warden').map(n => String(n.payload?.phase)))
-  const cwActs = new Set(all(phaseRun, 'ABILITY_USED').filter(n => n.source === 'Combo Warden').map(n => String(n.payload?.action)))
+  const cwActs = new Set(all(phaseRun, 'ABILITY_USED').filter(n => n.source === 'Combo Warden').map(n => String(n.payload?.abilityId ?? n.payload?.action)))
 
   // ---- 3. multiple toughness bars: model carries N bars, runtime breaks the primary --------
   const cac = getVariant('Cacophonic Conductor')!

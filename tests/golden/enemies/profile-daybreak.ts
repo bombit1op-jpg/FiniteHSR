@@ -31,7 +31,7 @@ const MEMBERS: Record<string, Elem> = {
 const spec = (name: string): EnemySpec =>
   ({ name, count: 1, hp: 3_000_000, spd: 150, level: 80, toughness: 120, weaknesses: ['Physical', 'Lightning', 'Imaginary'], atk: 300 })
 
-const actsOf = (b: Ctx, name: string) => all(b, 'ABILITY_USED').filter(n => n.source === name).map(n => String(n.payload?.action))
+const actsOf = (b: Ctx, name: string) => all(b, 'ABILITY_USED').filter(n => n.source === name).map(n => String(n.payload?.abilityId ?? n.payload?.action))
 const notes = (b: Ctx) => b.sim.logger.events.filter(e => e.type === 'NOTE').map(e => String(e.raw ?? ''))
 
 export default () => {

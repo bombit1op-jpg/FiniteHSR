@@ -121,14 +121,18 @@ export function enemyAbilityInventory(): EnemyAbilityRow[] {
   // coverage cross-checks keep counting definitions, not registry keys.
   const baseOfVariant = new Map(DEFINITIONS.flatMap(d => d.variants.map(v => [v.variantId, d.baseName] as const)))
   const rows: EnemyAbilityRow[] = []
+  const seen = new Set<string>()
   for (const { source, name, behavior } of registry()) {
     const enemy = baseOfVariant.get(name) ?? name
     const rank = rankOfBase.get(enemy) ?? 'mob'
     const phases = !!behavior.phases?.length
     const passive = !!behavior.passive
     for (const a of behavior.abilities) {
+      const id = `enemy/${slug(enemy)}/${a.id}`
+      if (seen.has(id)) continue
+      seen.add(id)
       rows.push({
-        id: `enemy/${slug(enemy)}/${a.id}`,
+        id,
         enemy,
         rank,
         abilityId: a.id,

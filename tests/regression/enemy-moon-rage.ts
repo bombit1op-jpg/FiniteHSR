@@ -17,7 +17,7 @@ export default (): Case[] => {
   sim.initBattle()
   const pack = sim.roster.filter(u => u.side === 'enemy')
   const passive = enemyBehavior('Sableclaw Wolftrooper')!.passive!
-  for (let i = 0; i < 6; i++) passive.onTurnEnd!(sim, pack[0]!)
+  for (let i = 0; i < 6; i++) passive.onAllyAttack!(sim, pack[0]!, pack[0]!, [], undefined)
   const raging = pack.filter(u => u.buffs.some(b => b.id === 'moonRage')).length
   const timer = sim.roster.find(u => u.kind === 'timer' && u.name === 'Moon Rage')
   if (timer) sim.takeTurn(timer)

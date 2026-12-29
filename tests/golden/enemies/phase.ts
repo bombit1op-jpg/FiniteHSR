@@ -147,7 +147,7 @@ export default () => {
 
   const phaseStarts = new Set(all(c, 'PHASE_START').filter(n => n.source === 'Phase Warden').map(n => String(n.payload?.phase)))
   const phaseBuff = all(c, 'BUFF_APPLIED').some(n => n.payload?.id === 'phase:enraged')
-  const actIds = new Set(all(c, 'ABILITY_USED').filter(n => n.source === 'Phase Warden').map(n => String(n.payload?.action)))
+  const actIds = new Set(all(c, 'ABILITY_USED').filter(n => n.source === 'Phase Warden').map(n => String(n.payload?.abilityId ?? n.payload?.action)))
 
   return [
     ...hpCases,

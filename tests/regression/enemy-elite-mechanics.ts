@@ -26,7 +26,7 @@ export default (): Case[] => {
     team: [{ kitId: 'gepard', energyStartFrac: 1 }, { kitId: 'natasha', energyStartFrac: 1 }],
     enemy: weaver, cycles: 4, seed: 7,
   })
-  const weaverActs = all(weaverBattle, 'ABILITY_USED').filter(n => n.source === 'Imaginary Weaver').map(n => String(n.payload?.action))
+  const weaverActs = all(weaverBattle, 'ABILITY_USED').filter(n => n.source === 'Imaginary Weaver').map(n => String(n.payload?.abilityId ?? n.payload?.action))
   const defensive = weaverBattle.sim.buffLog.filter(b => b.name === 'Defensive Position')
 
   // Direct Enrage Order: the target-override map is the observable forced-target state.

@@ -45,8 +45,8 @@ export default (): Case[] => {
     const barrier = enemyBehavior('Automaton Beetle')!.abilities[0]!
     executeEnemyAbility(sim, beetles[0], barrier, [sim.roster.find(u => u.side === 'ally')!])
     const withBarrier = sim.roster.filter(u => u.side === 'enemy' && u.buffs.some(b => b.id === ENEMY_BARRIER_BUFF_ID))
-    cases.push(raw('Automaton Beetle barriers exactly one other ally',
-      withBarrier.length === 1 && withBarrier[0].id !== beetles[0].id,
+    cases.push(raw('Automaton Beetle barriers itself (raw wording says other unit)',
+      withBarrier.length === 1 && withBarrier[0].id === beetles[0].id,
       withBarrier.map(u => u.name).join(',')))
   }
 

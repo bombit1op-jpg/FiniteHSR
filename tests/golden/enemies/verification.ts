@@ -72,9 +72,9 @@ export default () => {
   })
   unregisterEnemyBehavior('Verifier Node')
 
-  const vActs = new Set(all(abBattle, 'ABILITY_USED').filter(n => n.source === 'Verifier Node').map(n => String(n.payload?.action)))
+  const vActs = new Set(all(abBattle, 'ABILITY_USED').filter(n => n.source === 'Verifier Node').map(n => String(n.payload?.abilityId ?? n.payload?.action)))
   const vElems = new Set(all(abBattle, 'HIT_START').filter(n => n.source === 'Verifier Node').map(n => String(n.element)))
-  const vPhases = new Set(all(abBattle, 'ACTION_START').filter(n => n.source === 'Verifier Node' && n.payload?.action === 'verifier_charge').map(n => String(n.payload?.phase)))
+  const vPhases = new Set(all(abBattle, 'ACTION_START').filter(n => n.source === 'Verifier Node' && String(n.payload?.abilityId ?? n.payload?.action) === 'verifier_charge').map(n => String(n.payload?.phase)))
 
   const abilityCases = [
     raw('63.2 ability: target rule round-trips', ab[0]!.targetRule === 'single' && ab[1]!.targetRule === 'aoe', ab.map(a => a.targetRule).join(',')),

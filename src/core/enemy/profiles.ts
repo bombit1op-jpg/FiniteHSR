@@ -606,6 +606,8 @@ function somethingUntoDeathBehavior(complete: boolean): EnemyBehavior {
           const sep = sim.mechanics.spawnSummon(self, { ...spec, name: 'Sombrous Sepulcher', hp, wave: (self as Unit & { wave?: number }).wave ?? 1 })
           sim.rt(sep).morbidOwnerId = target.id
         }
+        const chars = sim.allies('ally').filter(u => u.kind === 'char')
+        if (chars.length > 0 && chars.every(u => u.dead || u.buffs.some(b => b.id === 'morbid_dream'))) sim.forceDefeat('All characters trapped in Morbid Dream')
         return true
       }
       return {

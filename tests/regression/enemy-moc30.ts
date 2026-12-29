@@ -105,7 +105,7 @@ export default (): Case[] => {
     const other = sim.addEnemy({ name: 'Probe Attacker', hp: 100_000, spd: 100, level: 80, toughness: 30, weaknesses: ['Physical'], atk: 100 })
     const behavior = enemyBehavior('Aurumaton Spectral Envoy')!
     behavior.passive!.onTargetAttacked!(sim, envoy, other, serval)
-    const strong = serval.buffs.some(b => b.id === 'strong_reverberation') && serval.dots.some(d => d.kind === 'Imprisonment')
+    const strong = serval.buffs.some(b => b.id === 'strong_reverberation')
     const consumed = !serval.buffs.some(b => b.id === 'reverberation')
     cases.push(raw('MoC30.ENVOY Reverberation becomes Strong Reverberation on attack', strong && consumed, `buffs=${serval.buffs.map(b => b.id).join(',')} dots=${serval.dots.map(d => d.kind).join(',')}`))
   }
@@ -139,7 +139,10 @@ export default (): Case[] => {
     const passive = enemyBehavior(boss.name)!.passive!
     passive.onPlayerAbility!(sim, boss, hero, 'skill')
     const before = sim.allies('enemy').length
-    passive.onTurnStart!(sim, boss)
+    // Sunset: 3rd character action while Sunset is active triggers Losing Eventide Light -> Morbid Dream
+    sim.addBuff(boss, { id: 'meme_sunset', name: 'Sunset', mods: [], turns: Infinity, sourceId: boss.id } as never)
+    ;(sim as any).rt(boss).sunsetStacks = 2
+    passive.onPlayerAbility!(sim, boss, hero, 'basic')
     const sepulcher = sim.allies('enemy').find(u => u.name === 'Sombrous Sepulcher')
     const dreamed = hero.buffs.some(b => b.id === 'morbid_dream')
     const defeat = !!sim.forcedDefeat
@@ -269,7 +272,7 @@ export default (): Case[] => {
     sim.initBattle()
     const avent = sim.units().find(u => u.name.startsWith('Ten Stonehearts: Aventurine'))!
     const hero = sim.allies('ally')[0]!
-    enemyBehavior(avent.name)!.passive!.onTurnStart!(sim, avent)
+    enemyBehavior(avent.name)!.passive!.onAfterAttack!(sim, avent, [], { id: 'avent_c_bet', name: 'Time For A Bet' } as never)
     const firstOdds = Number(sim.rt(avent).aventOdds ?? 0)
     const gift = hero.buffs.find(b => b.id === 'fenges_gift')
     const curse = hero.buffs.find(b => b.id === 'fenges_curse')

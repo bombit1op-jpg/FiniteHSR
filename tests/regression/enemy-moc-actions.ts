@@ -30,7 +30,7 @@ const gunner: EnemySpec = {
   toughness: 60, weaknesses: ['Physical', 'Ice'], atk: 300,
 }
 
-const actionOf = (n: Node): string => String(n.payload?.action ?? '')
+const actionOf = (n: Node): string => String(n.payload?.abilityId ?? n.payload?.action ?? '')
 const isBronyaOrGunner = (n: Node): boolean =>
   String(n.source ?? '').startsWith('Bronya') || String(n.source ?? '').startsWith('Silvermane')
 
@@ -59,12 +59,12 @@ export default (): Case[] => {
 
   // ---- raw MoC 1.0 boss values (not the Complete/Illusion kits) -----------------------------
   const cocolia = enemyBehavior('Cocolia (Boss)')
-  const icyWind = cocolia?.abilities.find(a => a.id === 'cocolia_icywind')
+  const chill = cocolia?.abilities.find(a => a.id === 'cocolia_chill')
   const hasReverb = cocolia?.abilities.some(a => a.id === 'cocolia_reverb')
   cases.push(raw(
-    'Cocolia (Boss) uses raw Boss values: Icy Wind 200%, no Complete-only Reverberating Ice',
-    (icyWind?.effects[0] as { mult?: number } | undefined)?.mult === 2.0 && !hasReverb,
-    `icy=${(icyWind?.effects[0] as { mult?: number } | undefined)?.mult} reverb=${!!hasReverb}`,
+    'Cocolia (Boss) uses raw Boss values: Chill 300%, no Complete-only Reverberating Ice',
+    (chill?.effects[0] as { mult?: number } | undefined)?.mult === 3.0 && !hasReverb,
+    `chill=${(chill?.effects[0] as { mult?: number } | undefined)?.mult} reverb=${!!hasReverb}`,
   ))
 
   const svarog = enemyBehavior('Svarog (Boss)')

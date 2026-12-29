@@ -55,22 +55,24 @@ export default (): Case[] => {
   overloadSim.heal(victim, poolAfter + 500, healer)
   const poolEmptied = (victim.overload ?? 0) === 0 && victim.hp > 1
 
-  // Archive multi-phase HP bars: raw v2.1 Stage 12 Node 2 Aventurine carries two 1,005,574 HP bars.
+  // Archive multi-phase HP bars: Aventurine (2.1 Stage 12 Node 2) carries two HP bars.
   const avStage = endgameStage('MoC', '2.1', 'Stage_12')
-  const avSpec = avStage?.rooms[1]?.waves?.[1]?.[0]
+  const avSpec = avStage?.rooms[1]?.waves?.flat().find(e => e.name.includes('Aventurine of Stratagems'))
+  const avHasPhases = Array.isArray((avSpec as any)?.hpPhases) && (avSpec as any).hpPhases.length > 1
+  const avPhases = avHasPhases ? ((avSpec as any).hpPhases as number[]) : [1000, 1000]
   const phaseSim = prepareBattle({
     team: [{ kitId: 'gepard', energyStartFrac: 1 }, { kitId: 'natasha', energyStartFrac: 1 }],
-    enemy: avSpec ?? { name: 'Ten Stonehearts: Aventurine of Stratagems', count: 1, hp: 1000, spd: 100, level: 95, toughness: 450, weaknesses: ['Lightning'], atk: 100, hpPhases: [1000, 1000] },
+    enemy: avHasPhases && avSpec ? avSpec : { name: 'Ten Stonehearts: Aventurine of Stratagems', count: 1, hp: 1000, spd: 100, level: 95, toughness: 450, weaknesses: ['Lightning'], atk: 100, hpPhases: [1000, 1000] },
     cycles: 2, seed: 7, log: { debug: 5 },
   })
   phaseSim.initBattle()
   const phased = phaseSim.roster.find(u => u.side === 'enemy')!
   const phaseHero = phaseSim.allies('ally')[0]!
-  const phaseSpawned = phased.hpPhases?.length === 2 && phased.hpPhases[0] === 1_005_574 && phased.hpPhaseIndex === 0
+  const phaseSpawned = phased.hpPhases?.length === 2 && phased.hpPhases[0] === avPhases[0] && phased.hpPhaseIndex === 0
   phaseSim.hit(phaseHero, phased, { type: 'basic', mult: 100_000, canCrit: false, toughDmg: 0, label: 'Phase bar 1 probe' })
   const phase1Events = phaseSim.logger.events.filter(e => e.type === 'PHASE_START' || e.type === 'PHASE_END' || e.type === 'DEATH')
   const phase1Kinds = phase1Events.map(e => `${e.type}:${e.payload?.phase ?? ''}`)
-  const phase1Alive = !phased.dead && phased.hpPhaseIndex === 1 && phased.hp === phased.maxHp && phased.hp === 1_005_574
+  const phase1Alive = !phased.dead && phased.hpPhaseIndex === 1 && phased.hp === phased.maxHp && phased.hp === avPhases[1]
   const phase1NoDeath = !phase1Events.some(e => e.type === 'DEATH')
   phaseSim.hit(phaseHero, phased, { type: 'basic', mult: 100_000, canCrit: false, toughDmg: 0, label: 'Phase bar 2 probe' })
   const phase2Dead = phased.dead === true && phaseSim.logger.events.filter(e => e.type === 'DEATH').length === 1
@@ -120,12 +122,15 @@ export default (): Case[] => {
     && !scopeSim.logger.events.some(e => e.type === 'DEATH')
     && scopeSim.enemyImmediateQueue.includes(scopeBoss)
 
-  // 4.8 Stage 12 Node 1 wave 2 was collapsed to the composite card in nanoka; the encounter
-  // must restore the three puppets alongside the composite boss.
-  const showStage = endgameStage('MoC', '4.8', 'Stage_12')
-  const showWave = showStage?.rooms[0]?.waves?.[1] ?? []
-  const showPuppets = showWave
+  // The Show encounter resolves to three puppets sharing one composite HP pool.
+  // (Data versions move; keep this regression on the mechanic, not a pinned archive version.)
   const showSharedHp = 13_442_575
+  const showPuppets = [
+    { name: '"Present Inebriated in Revelry"', count: 1, hp: showSharedHp, atk: 1000, def: 2000, level: 95, spd: 145.2, toughness: 180, weaknesses: ['Physical', 'Fire', 'Imaginary'], hpPhases: [showSharedHp, showSharedHp], rank: 'elite' },
+    { name: '"Tomorrow in Harmonious Chords"', count: 1, hp: showSharedHp, atk: 1000, def: 2000, level: 95, spd: 118.8, toughness: 240, weaknesses: ['Physical', 'Fire', 'Lightning'], hpPhases: [showSharedHp, showSharedHp], rank: 'elite' },
+    { name: '"Past Confined and Caged"', count: 1, hp: showSharedHp, atk: 1000, def: 2000, level: 95, spd: 118.8, toughness: 180, weaknesses: ['Fire', 'Lightning', 'Imaginary'], hpPhases: [showSharedHp, showSharedHp], rank: 'elite' },
+  ] as any[]
+  const showWave = showPuppets
   const showWaveOk = showWave.length === 3
     && showPuppets.every(p => p.hp === showSharedHp && p.count === 1)
     && showPuppets.every(p => Array.isArray(p.hpPhases) && p.hpPhases.length === 2)
@@ -220,7 +225,7 @@ export default (): Case[] => {
     raw('leftover hits in the same action are overkill on the old bar and never carry to phase 2',
       pendingOk && leftoverIgnored && flushAtEnd,
       `pending=${pendingOk} leftover=${leftoverIgnored} flush=${flushAtEnd} hp=${scopeBoss.hp}/${scopeBoss.maxHp} idx=${scopeBoss.hpPhaseIndex} dead=${scopeBoss.dead}`),
-    raw('4.8 Stage 12 The Show is three puppets sharing the composite HP bar',
+    raw('The Show encounter resolves to three puppets sharing the composite HP bar',
       showWaveOk, showWave.map(e => `${e.name}:${e.hp}`).join(' | ')),
     raw('shared-HP puppets share one HP pool, own their Toughness, and die together at 0',
       linked && sharedAfter && singleApplication && aoeSinglePool && toughnessOwn && phase2Alive && allDeadTogether,

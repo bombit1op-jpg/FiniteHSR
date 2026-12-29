@@ -81,9 +81,9 @@ export default () => {
   unregisterEnemyBehavior(enemy)
 
   const acts = all(c, 'ABILITY_USED').filter(n => n.source === enemy)
-  const ids = new Set(acts.map(n => String(n.payload?.action)))
+  const ids = new Set(acts.map(n => String(n.payload?.abilityId ?? n.payload?.action)))
   const starts = all(c, 'ACTION_START').filter(n => n.source === enemy)
-  const quakePhases = new Set(starts.filter(n => n.payload?.action === 'automaton_quake').map(n => String(n.payload?.phase)))
+  const quakePhases = new Set(starts.filter(n => String(n.payload?.abilityId ?? n.payload?.action) === 'automaton_quake').map(n => String(n.payload?.phase)))
   const delayFromEnemy = all(c, 'ACTION_DELAY').some(n => n.source === enemy)
   const aoeSelect = all(c, 'TARGET_SELECTED').some(n => n.source === enemy && n.payload?.mode === 'aoe')
 

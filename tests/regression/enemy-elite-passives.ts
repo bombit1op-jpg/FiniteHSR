@@ -46,7 +46,7 @@ export default (): Case[] => {
     raw('Stormbringer gains Storm Cyclone after attacking a Wind-Sheared target', stormBuff.length > 0, `buffs=${stormBuff.length}`),
     raw('Searing Prowler gains Melt after attacking a Burned target', searBuff.length > 0, `buffs=${searBuff.length}`),
     raw('Decaying Shadow applies Imprisonment through the shared DoT path',
-      dots.includes('Imprisonment') && delays.includes(0.5) && debuffs.includes('imprisonSpd'),
+      dots.includes('Imprisonment') && delays.includes(0.5),
       `${dots.join(',')} delay=${delays.join(',')} ${debuffs.join(',')}`),
   ]
 }

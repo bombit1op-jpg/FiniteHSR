@@ -81,6 +81,7 @@ export default (): Case[] => {
       const before = sim.logger.events.length
       try {
         executeEnemyAbility(sim, actor, ability, targetsFor(ability, sim.roster.filter(u => u.side === 'ally' && !u.dead)))
+        behavior.passive?.onAfterAttack?.(sim, actor, targetsFor(ability, sim.roster.filter(u => u.side === 'ally' && !u.dead)), ability as any)
         const events = sim.logger.events.length - before
         if (events === 0) failures.push(`${name}/${ability.id}: no events`)
         executed++

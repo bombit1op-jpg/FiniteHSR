@@ -510,7 +510,7 @@ export class BattleLogger {
     })
 
     this.emit({ type: 'ACTION_START', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra, ...payload } })
-    this.emit({ type: 'ABILITY_USED', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra } })
+    this.emit({ type: 'ABILITY_USED', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra, abilityId: payload?.abilityId, abilityName: payload?.abilityName } })
   }
   /** Pop the current action context and flush deferred phase transitions at the top-level end. */
   private flushEnemyPhaseTransitions(): void {

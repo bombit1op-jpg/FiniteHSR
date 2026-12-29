@@ -43,8 +43,8 @@ export default () => {
   const battle = run({ team: [{ kitId: 'gepard' }, { kitId: 'natasha' }], enemy: SPEC, cycles: 6 })
 
   const acts = all(battle, 'ABILITY_USED').filter(n => n.source === NAME)
-  const actIds = acts.map(n => String(n.payload?.action))
-  const carolPhases = new Set(all(battle, 'ACTION_START').filter(n => n.source === NAME && n.payload?.action === 'gryphon_prophecy').map(n => String(n.payload?.phase)))
+  const actIds = acts.map(n => String(n.payload?.abilityId ?? n.payload?.action))
+  const carolPhases = new Set(all(battle, 'ACTION_START').filter(n => n.source === NAME && String(n.payload?.abilityId ?? n.payload?.action) === 'gryphon_prophecy').map(n => String(n.payload?.phase)))
   const hits = all(battle, 'HIT_START').filter(n => n.source === NAME)
   const hitLabels = new Set(hits.map(n => String(n.label)))
   const hitElems = new Set(hits.map(n => String(n.element)))
@@ -66,7 +66,7 @@ export default () => {
 
   // ---- determinism: same seed → same enemy action/phase trace ------------------------------
   const sig = (c: ReturnType<typeof run>): string =>
-    all(c, 'ACTION_START').filter(n => n.source === NAME).map(n => `${n.payload?.action}:${String(n.payload?.phase ?? '')}`).join('|')
+    all(c, 'ACTION_START').filter(n => n.source === NAME).map(n => `${String(n.payload?.abilityId ?? n.payload?.action)}:${String(n.payload?.phase ?? '')}`).join('|')
   const battle2 = run({ team: [{ kitId: 'gepard' }, { kitId: 'natasha' }], enemy: SPEC, cycles: 6 })
   const detCases = [
     raw('bossProfile: deterministic across runs (same seed → same enemy trace)', sig(battle) === sig(battle2) && sig(battle).length > 0, sig(battle).slice(0, 40)),
@@ -80,7 +80,7 @@ export default () => {
   }
   const encBattle = run({ team: [{ kitId: 'gepard' }, { kitId: 'natasha' }], encounter: enc })
   const encState = encounterStateOf(encBattle.sim)
-  const encActs = all(encBattle, 'ABILITY_USED').filter(n => n.source === NAME).map(n => String(n.payload?.action))
+  const encActs = all(encBattle, 'ABILITY_USED').filter(n => n.source === NAME).map(n => String(n.payload?.abilityId ?? n.payload?.action))
   const encCases = [
     raw('bossProfile: boss spawns + acts inside a real encounter', encActs.includes('gryphon_blacklight') && encActs.includes('gryphon_carol'), `${encActs.length} acts`),
     raw('bossProfile: encounter state tracks the wave', encState.currentWave >= 1, `wave=${encState.currentWave}`),
