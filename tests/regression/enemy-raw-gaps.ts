@@ -2197,14 +2197,14 @@ export default (): Case[] => {
     if (body) {
       boss.untargetable = true
       sim.kill(sim.allies('ally')[0]!, body)
+      b.passive?.onAllyDeath?.(sim, boss, body)
     } else {
       boss.untargetable = true
-      b.passive?.onAllyDeath?.(sim, boss)
+      b.passive?.onAllyDeath?.(sim, boss, boss)
     }
-    b.passive?.onAllyDeath?.(sim, boss, body)
     const vuln = boss.buffs.find(x => x.id === 'doomsday_exposed')
     cases.push(case_('RAW.DOOMSDAY.001 Doomsday Beast becomes targetable and vulnerable after bodies are gone',
-      boss.untargetable === false && !!vuln && vuln.mods.some(m => m.stat === 'vulnAll' && m.value > 0),
+      !boss.untargetable && !!vuln && vuln.mods.some(m => m.stat === 'vulnAll' && m.value > 0),
       `untargetable=${boss.untargetable} vuln=${vuln?.mods?.map(m=>`${m.stat}:${m.value}`).join(',') ?? 'none'}`))
   }
   {
@@ -2235,10 +2235,10 @@ export default (): Case[] => {
     sim.initBattle()
     const hoolay = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Borisin Warhead: Hoolay'))!
     const hb = enemyBehavior('Borisin Warhead: Hoolay (Complete)')!
-    // Raw spec: Moon Rage requires 8 Bloodthirst; SPD +30%.
-    for (let i = 0; i < 7; i++) hb.passive?.onTurnEnd?.(sim, hoolay)
+    // Raw: Bloodlust stacks after a friendly unit launches an attack; Moon Rage at 8; SPD +30%.
+    for (let i = 0; i < 7; i++) hb.passive?.onAllyAttack?.(sim, hoolay, hoolay, [], { id: 'atk', name: 'atk' })
     const before = hoolay.buffs.some(b => b.id === 'moonRage')
-    hb.passive?.onTurnEnd?.(sim, hoolay)
+    hb.passive?.onAllyAttack?.(sim, hoolay, hoolay, [], { id: 'atk', name: 'atk' })
     const raging = hoolay.buffs.some(b => b.id === 'moonRage')
     const spd = hoolay.buffs.find(b => b.id === 'moonRage')?.mods.find(m => m.stat === 'spdPct')?.value
     cases.push(case_('RAW.HOOLAY.001 Hoolay Complete Moon Rage triggers at 8 Bloodthirst with +30% SPD',
@@ -2267,8 +2267,9 @@ export default (): Case[] => {
     const rend = b.abilities.find(a => a.id === 'swarm_rend')!
     executeEnemyAbility(sim, enemy, rend, [])
     b.passive?.onAfterAttack?.(sim, enemy, [], rend)
-    const natural = sim.allies('ally').some(u => u.buffs.some(x => x.id === 'natural_enemy'))
-    const rapid = sim.hasBuff(enemy, 'swarm_rapid_evolution')
+    const nemesis = sim.allies('ally').some(u => u.buffs.some(x => x.id === 'nemesis' || x.id === 'natural_enemy'))
+    const stings = sim.allies(enemy.side).filter(u => !u.dead && u.name.startsWith('Juvenile Sting'))
+    const rapidOnStings = stings.length > 0 && stings.every(u => u.buffs.some(x => x.id === 'swarm_rapid_evolution'))
     // corrosion: simulate damage taken then tide
     ;(sim.rt(enemy) as any).swarmCorrosion = 5000
     const tide = b.abilities.find(a => a.id === 'swarm_tide')!
@@ -2278,9 +2279,152 @@ export default (): Case[] => {
     b.passive?.onAfterAttack?.(sim, enemy, sim.allies('ally').filter(u=>!u.dead), tide)
     const healed = enemy.hp > Math.max(1, hpBefore - 100000)
     const cleared = Number((sim.rt(enemy) as any).swarmCorrosion ?? 0) === 0
-    cases.push(case_('RAW.SWARM.001 Swarm Nightmare applies Rapid Evolution/Natural Enemy and Tide consumes corrosion',
-      natural && rapid && healed && cleared,
-      `natural=${natural} rapid=${rapid} healed=${healed} cleared=${cleared}`))
+    cases.push(case_('RAW.SWARM.001 Swarm Nightmare applies Rapid Evolution to Juvenile Stings/Nemesis and Tide consumes corrosion',
+      nemesis && rapidOnStings && healed && cleared,
+      `nemesis=${nemesis} rapidOnStings=${rapidOnStings} stings=${stings.length} healed=${healed} cleared=${cleared}`))
+
+    // RAW: Rapid Evolution blocks CRIT from non-Nemesis attackers; Nemesis bypasses.
+    const sting = stings[0]!
+    const attacker = sim.allies('ally').find(u => !u.dead && u.kind === 'char')!
+    sim.addBuff(attacker, { id: 'test_crit100', name: 'Test Crit', mods: [{ stat: 'critRate', value: 1 }, { stat: 'critDmg', value: 2 }], turns: Infinity, sourceId: attacker.id })
+    sim.removeBuff(attacker, 'nemesis'); sim.removeBuff(attacker, 'natural_enemy')
+    const dmgNoNem = sim.hit(attacker, sting, { type: 'basic', mult: 0.5, elem: 'Physical' })
+    sim.addBuff(attacker, { id: 'nemesis', name: 'Nemesis', mods: [{ stat: 'be', value: 2.0 }], turns: Infinity, debuff: false, sourceId: attacker.id })
+    const dmgNem = sim.hit(attacker, sting, { type: 'basic', mult: 0.5, elem: 'Physical' })
+    // Gene Duplication dispel clears corrosion and nemesis/rapid, applies delay+vuln.
+    for (const s of stings) { s.hp = 0; s.dead = true }
+    ;(sim.rt(enemy) as any).swarmCorrosion = 999
+    b.passive?.onTurnStart?.(sim, enemy)
+    const corrosionCleared = Number((sim.rt(enemy) as any).swarmCorrosion ?? 0) === 0
+    const nemesisCleared = !sim.allies('ally').some(u => u.buffs.some(x => x.id === 'nemesis' || x.id === 'natural_enemy'))
+    const vuln = enemy.buffs.find(x => x.id === 'swarm_symbiosis_vuln')
+    cases.push(case_('RAW.SWARM.002 Rapid Evolution blocks non-Nemesis crit; Gene Duplication dispel clears states',
+      dmgNem > dmgNoNem && corrosionCleared && nemesisCleared && !!vuln,
+      `dmgNoNem=${dmgNoNem} dmgNem=${dmgNem} corrosionCleared=${corrosionCleared} nemesisCleared=${nemesisCleared} vuln=${!!vuln}`))
+  }
+
+  {
+    const { sim, enemy } = prep('Automaton Direwolf (Complete)')
+    const gSpec = enemyAtLevel('Automaton Grizzly (Complete)', 80, 1)
+    const grizzly = sim.mechanics.spawnSummon(enemy, { ...(gSpec ?? { name: 'Automaton Grizzly (Complete)', hp: 500000, spd: 100, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100 }), side: 'enemy' } as any)
+    const b = enemyBehavior(enemy.name)!
+    const teamwork = b.abilities.find(a => a.id === 'direwolf_c_teamwork')!
+    executeEnemyAbility(sim, enemy, teamwork, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], teamwork)
+    const forced = (sim.rt(grizzly) as any).grizzlyForce
+    cases.push(case_('RAW.DIREWOLF.002 Teamwork Order forces Grizzly next action (charging into Purge)',
+      forced === 'grizzly_c_overcombust',
+      `forced=${forced} grizzly=${grizzly?.name}`))
+  }
+
+  {
+    // RAW: Aventurine (Complete) gamble initiates on gamble abilities (not every turn).
+    // Deep in Debt: +20% DMG per Gamble initiation. Eyes Once/Twice/Thrice Closed: odds double per Gamble (cap 4/8/16 by HP phase), Fenge stacks = current odds.
+    const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Ten Stonehearts: Aventurine of Stratagems (Complete)'), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const enemy = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Ten Stonehearts: Aventurine of Stratagems'))!
+    const b = enemyBehavior(enemy.name)!
+    const beforeDebt = enemy.buffs.find(x => x.id === 'deep_in_debt')?.stacks ?? 0
+    const bet = b.abilities.find(a => a.id === 'avent_c_bet')!
+    executeEnemyAbility(sim, enemy, bet, [sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!])
+    b.passive?.onAfterAttack?.(sim, enemy, [sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!], bet)
+    const debtAfter = enemy.buffs.find(x => x.id === 'deep_in_debt')?.stacks ?? 0
+    const oddsAfter = Number((sim.rt(enemy) as any).aventOdds ?? 0)
+    const fenge = sim.allies('ally').filter(u => u.kind === 'char').some(u => u.buffs.some(x => x.id === 'fenges_gift' || x.id === 'fenges_curse'))
+    cases.push(case_('RAW.AVENTURINE.001 Complete gamble triggers on initiation (Deep in Debt + odds double + Fenge stacks)',
+      debtAfter === beforeDebt + 1 && oddsAfter === 2 && fenge,
+      `debtBefore=${beforeDebt} debtAfter=${debtAfter} oddsAfter=${oddsAfter} fenge=${fenge}`))
+  }
+  {
+    // RAW: Aventurine (Boss) Time For A Bet makes single target enter Gamble; non-gamblers get Look, Don't Speak.
+    const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Ten Stonehearts: Aventurine of Stratagems'), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const enemy = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Ten Stonehearts: Aventurine of Stratagems'))!
+    const b = enemyBehavior(enemy.name)!
+    const bet = b.abilities.find(a => a.id === 'avent_bet')!
+    const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+    const target = chars[0]!
+    executeEnemyAbility(sim, enemy, bet, [target])
+    b.passive?.onAfterAttack?.(sim, enemy, [target], bet)
+    const gamblerMarked = target.buffs.some(x => x.id === 'gamble_in')
+    const othersSilenced = chars.filter(c => c.id !== target.id).every(c => c.buffs.some(x => x.id === 'look_dont_speak'))
+    const resolved = chars.some(c => c.buffs.some(x => x.id === 'favored_by_fortune' || x.id === 'down_on_your_luck'))
+    cases.push(case_('RAW.AVENTURINE.002 Boss bet marks gambler, silences non-gamblers, resolves Fortune/Luck',
+      gamblerMarked && othersSilenced && resolved,
+      `gamblerMarked=${gamblerMarked} othersSilenced=${othersSilenced} resolved=${resolved}`))
+  }
+  {
+    // RAW: Gepard (Complete) Garrison Aura Field: Collective Shield 40% Gepard Max HP × number of friendly units, toughness protected for all friendly units.
+    const { sim, enemy } = prep('Gepard (Complete)')
+    const b = enemyBehavior(enemy.name)!
+    const garrison = b.abilities.find(a => a.id === 'gepCmp_garrison')!
+    const allies = sim.allies(enemy.side).filter(u => !u.dead && u.kind !== 'timer')
+    const expectedPerAlly = Math.round(0.4 * enemy.maxHp)
+    executeEnemyAbility(sim, enemy, garrison, [])
+    const shieldedAll = allies.every(u => (sim.mechanics.defenseOf(u).shield ?? 0) === expectedPerAlly)
+    const toughImmuneAll = allies.every(u => u.buffs.some(x => x.id === 'gepCmp_collective_guard' && x.toughnessImmune === true))
+    cases.push(case_('RAW.GEPARD_COMPLETE.002 Garrison applies per-ally share (total matches raw) + toughness protection to all friendly units',
+      shieldedAll && toughImmuneAll,
+      `expectedPerAlly=${expectedPerAlly} shields=${allies.map(u=>sim.mechanics.defenseOf(u).shield).join(',')} toughImmune=${toughImmuneAll}`))
+  }
+  {
+    // RAW: Gepard (Complete) Besiege locks on and causes other friendly units to immediately launch coordinated attacks on target.
+    const { sim, enemy } = prep('Gepard (Complete)')
+    const b = enemyBehavior(enemy.name)!
+    const minionSpec = enemyAtLevel('Silvermane Soldier', 80, 1)!
+    const minion = sim.mechanics.spawnSummon(enemy, { ...minionSpec, name: minionSpec.name, wave: (enemy as any).wave ?? 1, rank: minionSpec.rank })
+    const target = sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!
+    sim.addBuff(target, { id: 'enemy_lockon', name: 'Lock On', mods: [], turns: 1, sourceId: enemy.id } as any)
+    const hpBefore = target.hp
+    const besiege = b.abilities.find(a => a.id === 'gepCmp_besiege')!
+    executeEnemyAbility(sim, enemy, besiege, [])
+    b.passive?.onAfterAttack?.(sim, enemy, [], besiege)
+    cases.push(case_('RAW.GEPARD_COMPLETE.003 Besiege triggers coordinated ally attack on locked target',
+      target.hp < hpBefore && !!minion,
+      `hpBefore=${hpBefore} hpAfter=${target.hp} minion=${minion?.name}`))
+  }
+  {
+    // RAW: Trotter of Destruction (Giant) T—Taking Revenge deals 50% ATK to all targets when friendly attacked (max 5 per attack sequence).
+    const sim = prepareBattle({ team: TEAM, enemy: { name: 'Trotter of Destruction (Giant)', count: 1, hp: 5000, spd: 90, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100, rank: 'elite' as const }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const trotter = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Trotter of Destruction'))!
+    const b = enemyBehavior(trotter.name)!
+    const hero = sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!
+    const hpBefore = hero.hp
+    b.passive?.onAllyHitTaken?.(sim, trotter, trotter, hero, 'basic')
+    cases.push(case_('RAW.TROTTER.001 Giant Destruction Taking Revenge triggers on friendly hit',
+      hero.hp < hpBefore,
+      `hpBefore=${hpBefore} hpAfter=${hero.hp}`))
+  }
+  {
+    // RAW: Trotter of Abundance (Giant) C—Cure You consumes own HP to heal attacked friendly.
+    const sim = prepareBattle({ team: TEAM, enemy: { name: 'Trotter of Abundance (Giant)', count: 2, hp: 5000, spd: 90, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100, rank: 'elite' as const }, cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const trotters = sim.roster.filter(u => u.side === 'enemy' && u.name.startsWith('Trotter of Abundance'))
+    const trotter = trotters[0]!
+    const other = trotters[1]!
+    const b = enemyBehavior(trotter.name)!
+    other.hp = 1000
+    sim.logger.events.push({ type: 'DAMAGE_DEALT', sourceId: 'attacker', targetId: other.id, payload: { amount: 500 } } as any)
+    const trotterHpBefore = trotter.hp
+    const otherHpBefore = other.hp
+    b.passive?.onAllyHitTaken?.(sim, trotter, other, { id: 'attacker', name: 'Atk' } as any)
+    cases.push(case_('RAW.TROTTER.002 Giant Abundance Cure You consumes HP and heals attacked ally',
+      trotter.hp < trotterHpBefore && other.hp > otherHpBefore,
+      `trotterHp=${trotterHpBefore}->${trotter.hp} otherHp=${otherHpBefore}->${other.hp}`))
+  }
+  {
+    // RAW: Cacophonic Conductor "Im Anfang war die Tat" ignores targets' DEF; "each stack of this unit Toughness is depleted" applies Walk in the Light.
+    const { sim, enemy } = prep('Cacophonic Conductor')
+    const b = enemyBehavior(enemy.name)!
+    const tat = b.abilities.find(a => a.id === 'caco_tat')!
+    const hasDefIgnore = tat.effects.some((e: any) => e.op === 'aoe' && e.defIgnore === 1)
+    // toughness-stack hook
+    b.passive?.onToughnessBarDepleted?.(sim, enemy, 'Imaginary', 1, 2)
+    const walk = sim.allies('ally').some(u => u.buffs.some(x => x.id === 'walk_in_light'))
+    cases.push(case_('RAW.CACO.001 Tat ignores DEF and toughness-stack depletion applies Walk in the Light',
+      hasDefIgnore && walk,
+      `hasDefIgnore=${hasDefIgnore} walk=${walk}`))
   }
 
   return cases

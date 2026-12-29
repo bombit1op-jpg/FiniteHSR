@@ -940,9 +940,12 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     if (rule !== 'self') {
       const candidates = pool.filter(t => !t.backup)
       const forced = this.forcedTargetFor(e, candidates)
-      const preferred = !forced && ability?.preferDot
-        ? candidates.filter(t => t.dots.some(d => d.kind === ability.preferDot))
+      // Swarm Nightmare: Juvenile Sting prioritizes ally characters in Nemesis state (raw USE).
+      const nemesisPref = !forced && e.name.startsWith('Juvenile Sting')
+        ? candidates.filter(t => t.buffs.some(b => b.id === 'nemesis' || b.id === 'natural_enemy'))
         : []
+      const preferred = nemesisPref.length ? nemesisPref
+        : (!forced && ability?.preferDot ? candidates.filter(t => t.dots.some(d => d.kind === ability.preferDot)) : [])
       const primaryPool = preferred.length ? preferred : candidates
       const weights = primaryPool.map(t => aggroWeight(t))
       return resolveTargets({ actorId: e.id, rule, candidates: primaryPool, weights, forcedTarget: forced, rng: () => this.s.rng() })

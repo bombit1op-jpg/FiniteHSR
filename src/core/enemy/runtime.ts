@@ -28,8 +28,14 @@ export const DEFAULT_ENEMY_RUNTIME = new EnemyRuntimeTable()
 
 const UNIT_RUNTIME = new WeakMap<Unit, EnemyRuntimeTable>()
 
-/** Attach a unit to its simulator's runtime table. */
+/** Attach a unit to its simulator's runtime table. Migrates pre-bind runtime entries
+ *  (e.g. memosprite CC immunity set before registerUnit) so they survive the bind. */
 export function bindEnemyRuntime(unit: Unit, table: EnemyRuntimeTable): void {
+  const prev = UNIT_RUNTIME.get(unit) ?? DEFAULT_ENEMY_RUNTIME
+  if (prev !== table) {
+    const def = prev.defenses.get(unit)
+    if (def !== undefined && !table.defenses.has(unit)) table.defenses.set(unit, def)
+  }
   UNIT_RUNTIME.set(unit, table)
 }
 

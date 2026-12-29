@@ -493,15 +493,15 @@ export default (): Case[] => {
     cases.push(raw('Devour Otherling consumes a Shadewalker for +50% ATK',
       before > 0 && after === before - 1 && buffed, `before=${before} after=${after} atk=${buffed}`))
 
-    const empty = enemyBehavior('Frigid Prowler')!.abilities.find(a => a.id === 'frigid_devour_empty')!
-    executeEnemyAbility(frigid, prowler, empty, [frigid.allies('ally')[0]!])
-    cases.push(raw('Devour with no Otherling falls back to -50% DEF',
-      prowler.buffs.some(b => b.id === 'frigid_devour_def'), prowler.buffs.map(b => b.id).join(',')))
+    // no-shadewalker branch: fallback summons Otherlings instead of devouring
+    for (const sw of frigid.units().filter(u => u.name.startsWith('Everwinter Shadewalker') && !u.dead)) sw.dead = true
+    const beforeSummon = frigid.units().filter(u => u.name.startsWith('Everwinter Shadewalker') && !u.dead).length
+    const fallback = enemyBehavior('Frigid Prowler')!.abilities.find(a => a.id === 'frigid_summon_fallback')!
+    executeEnemyAbility(frigid, prowler, fallback, [frigid.allies('ally')[0]!])
+    const afterSummon = frigid.units().filter(u => u.name.startsWith('Everwinter Shadewalker') && !u.dead).length
+    cases.push(raw('Devour with no Otherling falls back to Summon Otherling',
+      beforeSummon === 0 && afterSummon === 2, `before=${beforeSummon} after=${afterSummon}`))
   }
 
   return cases
 }
-
-
-
-

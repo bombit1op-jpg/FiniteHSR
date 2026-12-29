@@ -199,6 +199,9 @@ export class EnemyMechanics {
   onAllyDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onAllyDeath?.(this.sim, unit, dead) }
   onPlayerDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onPlayerDeath?.(this.sim, unit, dead) }
   onBreak(unit: Unit, elem: Elem): void { this.passiveOf(unit)?.onBreak?.(this.sim, unit, elem) }
+  onToughnessBarDepleted(unit: Unit, elem: Elem, barIndex: number, bars: number): void {
+    this.passiveOf(unit)?.onToughnessBarDepleted?.(this.sim, unit, elem, barIndex, bars)
+  }
   onAllyBreak(unit: Unit, ally: Unit, elem: Elem): void {
     this.passiveOf(unit)?.onAllyBreak?.(this.sim, unit, ally, elem)
   }

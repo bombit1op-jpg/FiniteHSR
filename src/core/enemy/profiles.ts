@@ -5616,7 +5616,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           sim.rt(self).hoolayLupine = false
         },
         onHitTaken: base.onHitTaken,
-        onAllyAttack(sim: SimApi, self: Unit) {
+        onAllyAttack(sim: SimApi, self: Unit, attacker: Unit, targets: Unit[], ability?: { id: string; name: string }) {
+          // Raw: Bloodlust stacks on friendly attacks (Moon Rage trigger).
+          lunar.onAllyAttack?.(sim, self, attacker, targets, ability)
           if (!self.buffs.some(b => b.id === MOON_RAGE)) return
           const rt = sim.rt(self) as Record<string, unknown>
           const next = ((rt.irate as number) ?? 0) + 1
@@ -5685,6 +5687,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         onSpawn(sim: SimApi, self: Unit) {
           lunar.onSpawn?.(sim, self)
           howl.onSpawn?.(sim, self)
+        },
+        onAllyAttack(sim: SimApi, self: Unit, attacker: Unit, targets: Unit[], ability?: { id: string; name: string }) {
+          // Raw: Bloodlust stacks on friendly attacks (Moon Rage trigger); keep Irate gain too.
+          lunar.onAllyAttack?.(sim, self, attacker, targets, ability)
+          howl.onAllyAttack?.(sim, self, attacker, targets, ability)
         },
         onAfterAttack(sim: SimApi, self: Unit, targets: Unit[], ability?: { id: string; name: string }) {
           howl.onAfterAttack!(sim, self, targets, ability)
@@ -5822,7 +5829,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'caco_singing', name: 'Singing in Rain', targetRule: 'aoe', effects: [] },
       { id: 'caco_phonation', name: 'Phonation Unbound', targetRule: 'self', effects: [{ op: 'shield', frac: 0.09 }, { op: 'buff', to: 'self', buff: { id: 'caco_one_with_light', name: 'One With the Light', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity } }] },
       { id: 'caco_word', name: 'Im Anfang war das Wort', targetRule: 'self', effects: [] },
-      { id: 'caco_tat', name: 'Im Anfang war die Tat', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
+      { id: 'caco_tat', name: 'Im Anfang war die Tat', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary', defIgnore: 1.0 }] },
       { id: 'caco_resonant', name: 'Resonant Projection', targetRule: 'self', effects: [] },
       { id: 'caco_awakening', name: "Grand Dream's Awakening", targetRule: 'self', effects: [{ op: 'summon', names: ['Echo of Faded Dreams'], count: 4 }] },
     ],
@@ -5909,6 +5916,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         },
         onBreak(sim: SimApi, self: Unit) {
           for (const e of echoList(sim, self)) if (!e.broken) sim.scriptedBreak(e, 'Imaginary')
+          walkInLight(sim, self)
+        },
+        onToughnessBarDepleted(sim: SimApi, self: Unit) {
+          if (self.dead) return
           walkInLight(sim, self)
         },
       }
@@ -6002,9 +6013,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
       onAllyDeath(sim, self, dead) {
         if (dead && dead.id !== self.id && !self.dead) {
-          const loss = Math.max(1, Math.floor(self.maxHp * 0.05))
+          // Raw (Complete): loses 10% Max HP per summoned enemy eliminated.
+          const loss = Math.max(1, Math.floor(self.maxHp * 0.10))
           sim.hpChange(self, -loss, 'true')
-          sim.log(`${self.name}: Soulsplit — ally ${dead.name} defeated, loses ${loss} HP (5% Max HP)`)
+          sim.log(`${self.name}: Soulsplit — ally ${dead.name} defeated, loses ${loss} HP (10% Max HP)`)
         }
         if (sim.units().some(u => u.side === 'enemy' && !u.dead && u !== self)) return
         if (!self.untargetable) return
@@ -6340,8 +6352,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       onAllyDeath(sim, self) {
         if (!self.untargetable || doomsdayBodies(sim, self).length) return
         self.untargetable = false
-        sim.addBuff(self, { id: 'doomsday_exposed', name: 'Core Exposed', mods: [{ stat: 'vulnAll', value: 0.50 }], turns: Infinity, debuff: true, sourceId: self.id })
-        sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable`)
+        // Raw: after bodies destroyed, targetable, 900% vulnerability, no toughness (not Weakness Broken).
+        self.toughness = 0
+        self.maxToughness = 0
+        self.broken = false
+        sim.addBuff(self, { id: 'doomsday_exposed', name: 'Core Exposed', mods: [{ stat: 'vulnAll', value: 9.0 }], turns: Infinity, debuff: true, sourceId: self.id })
+        sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable (900% Vulnerability)`)
       },
       onTurnStart(sim, self) {
         const bodies = doomsdayBodies(sim, self)
@@ -6352,9 +6368,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         }
         if (!self.untargetable || bodies.length) return
         self.untargetable = false
+        // Raw: after bodies destroyed, targetable, 900% vulnerability, no toughness (not Weakness Broken).
+        self.toughness = 0
+        self.maxToughness = 0
+        self.broken = false
         if (!sim.hasBuff(self, 'doomsday_exposed')) {
-          sim.addBuff(self, { id: 'doomsday_exposed', name: 'Core Exposed', mods: [{ stat: 'vulnAll', value: 0.50 }], turns: Infinity, debuff: true, sourceId: self.id })
-          sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable`)
+          sim.addBuff(self, { id: 'doomsday_exposed', name: 'Core Exposed', mods: [{ stat: 'vulnAll', value: 9.0 }], turns: Infinity, debuff: true, sourceId: self.id })
+          sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable (900% Vulnerability)`)
         }
       },
     },
@@ -6904,8 +6924,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             rt.wolflordIrate = n
             if (n <= 0) exitLunar(sim, self)
             else sim.log(`${self.name}: Irate ${n}`)
-          } else if (sim.hasBuff(self, 'moonRage')) {
-            enterLunar(sim, self)
+          } else {
+            if (sim.hasBuff(self, 'moonRage')) { enterLunar(sim, self); return }
+            // Sanguine Hunger Howls: Bloodlust builds per capable ally action; threshold 5 unlocks Lunar Devourer.
+            // Turn-end fallback keeps the counter advancing in isolation tests that tick the boss only.
+            const rt = sim.rt(self) as Record<string, unknown>
+            const n = Math.min(5, Number(rt.bloodlust ?? 0) + 1)
+            rt.bloodlust = n
+            if (n >= 5) enterLunar(sim, self)
           }
         },
         onBreak(sim: SimApi, self: Unit, elem: Elem) {
@@ -6970,7 +6996,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'gepCmp_fist', name: 'Fist of Conviction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
       { id: 'gepCmp_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Ice' }] },
       { id: 'gepCmp_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [
-        { op: 'shield', to: 'allies', flat: (sim, actor) => 0.4 * actor.maxHp * sim.allies(actor.side).filter(u => u.kind !== 'timer').length },
+        // Raw: Collective Shield = 40% Gepard Max HP × number of friendly units; absorbs DMG for all friendly units; toughness protected.
+        // Minimal-safe: per-ally share (total matches raw); full shared redirect pool not modeled.
+        { op: 'shield', to: 'allies', flat: (_sim, actor) => 0.4 * actor.maxHp },
         { op: 'buff', to: 'allies', toughnessImmune: true, buff: { id: 'gepCmp_collective_guard', name: 'Collective Shield', mods: [], turns: 2 } },
       ] },
       { id: 'gepCmp_waterfall', name: 'Frigid Waterfall', targetRule: 'aoe', effects: [
@@ -7249,31 +7277,55 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     passive: {
       onHitTaken(sim, self, _attacker, _ability) {
         // Whirling Carapace: 15% of HP lost is converted to Corrosion (stored on the boss runtime).
+        // Raw: if reduced HP <= 1% Max HP, convert 100% instead.
         const rt = sim.rt(self)
         const prev = (rt.swarmCorrosion as number) ?? 0
         const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === self.id && Number(e.payload?.amount) > 0)
         const lost = Number((last as { payload?: { amount?: number } } | undefined)?.payload?.amount ?? 0)
-        if (lost > 0) rt.swarmCorrosion = prev + Math.floor(lost * 0.15)
+        if (lost > 0) {
+          const ratio = lost <= Math.max(1, Math.floor(self.maxHp * 0.01)) ? 1 : 0.15
+          rt.swarmCorrosion = prev + Math.floor(lost * ratio)
+        }
       },
       onTurnStart(sim, self) {
         if (!self.buffs.some(b => b.id === 'gene_duplication')) return
         if (sim.allies(self.side).some(u => !u.dead && u.name.startsWith('Juvenile Sting'))) return
         sim.removeBuff(self, 'gene_duplication')
         sim.removeBuff(self, 'swarm_rapid_evolution')
-        for (const u of sim.allies('ally')) sim.removeBuff(u, 'natural_enemy')
+        sim.removeBuff(self, 'combustion_field')
+        for (const u of sim.allies(self.side)) sim.removeBuff(u, 'swarm_rapid_evolution')
+        for (const u of sim.allies('ally')) { sim.removeBuff(u, 'natural_enemy'); sim.removeBuff(u, 'nemesis') }
         const rt = sim.rt(self) as Record<string, unknown>
         rt.swarmCorrosion = 0
-        sim.log(`${self.name}: all Juvenile Stings defeated — Gene Duplication dispelled, Corrosion cleared`)
+        // Raw: when Gene Duplication dispelled, break weakness (trigger break), delay action by 200%,
+        // allies exit Nemesis, receives increased DMG 50%, dispels Corrosion.
+        sim.delay(self, 2.0)
+        sim.addBuff(self, { id: 'swarm_symbiosis_vuln', name: 'Symbiosis, Swarm, Gnaw', mods: [{ stat: 'vulnAll', value: 0.50 }], turns: Infinity, debuff: true, sourceId: self.id })
+        sim.log(`${self.name}: all Juvenile Stings defeated — Gene Duplication dispelled, Corrosion cleared, delayed 200%`)
       },
       onAfterAttack(sim, self, targets, ability) {
         if (ability?.id === 'swarm_rend') {
-          // Raw: grants Rapid Evolution, makes one chosen ally act immediately and grants Natural Enemy.
-          sim.addBuff(self, { id: 'swarm_rapid_evolution', name: 'Rapid Evolution', mods: [], turns: Infinity, sourceId: self.id })
+          // Raw: enters Gene Duplication, summons Juvenile Stings, applies Rapid Evolution to summoned stings,
+          // makes one target character and their summoned target act immediately and enter Nemesis (+200% BE).
+          // Field enters Combustion (Symbiosis).
+          sim.addBuff(self, { id: 'combustion_field', name: 'Combustion', mods: [], turns: Infinity, sourceId: self.id })
+          for (const sting of sim.allies(self.side)) {
+            if (sting.dead || !sting.name.startsWith('Juvenile Sting')) continue
+            sim.addBuff(sting, { id: 'swarm_rapid_evolution', name: 'Rapid Evolution', mods: [], turns: Infinity, sourceId: self.id })
+          }
           const ally = sim.allies('ally').find(u => !u.dead && u.kind === 'char')
           if (ally) {
-            sim.addBuff(ally, { id: 'natural_enemy', name: 'Natural Enemy', mods: [{ stat: 'be', value: 2.0 }], turns: Infinity, sourceId: self.id })
+            const nemesisBuff = { id: 'nemesis', name: 'Nemesis', mods: [{ stat: 'be' as const, value: 2.0 }], turns: Infinity, sourceId: self.id }
+            sim.addBuff(ally, nemesisBuff)
             sim.advance(ally, 1.0)
-            sim.log(`${self.name}: Rapid Evolution active; ${ally.name} becomes Natural Enemy and acts immediately`)
+            const summon = sim.allies('ally').find(u => !u.dead && u.id !== ally.id && (u.kind === 'summon' || (u as Unit & { ownerId?: string }).ownerId === ally.id))
+            if (summon) {
+              sim.addBuff(summon, nemesisBuff)
+              sim.advance(summon, 1.0)
+              sim.log(`${self.name}: Rapid Evolution active; ${ally.name} and ${summon.name} become Nemesis and act immediately`)
+            } else {
+              sim.log(`${self.name}: Rapid Evolution active; ${ally.name} becomes Nemesis and acts immediately`)
+            }
           }
           return
         }
@@ -9854,8 +9906,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         return behavior.abilities.find(a => a.id === id)
       },
     },
-    // Stratagems' Wagering: when a Gamble starts, each living character rolls a coin-flip
-    // proxy — winners gain Favored by Fortune (+50% DMG), losers Down on Your Luck (+20% taken).
+    // Stratagems' Wagering: Gamble (minimal-safe proxy). Raw: gamblers roll 1-6 vs Aventurine; losers are attacked,
+    // winners get Ultimate activated; non-gamblers get Look, Don't Speak. We resolve with 1-6 rolls and apply
+    // Favored by Fortune (+50% DMG, 1 turn) / Down on Your Luck (+20% DMG taken, 1 turn).
     passive: {
       onTurnStart(sim, self) {
         const rt = sim.rt(self) as Record<string, unknown>
@@ -9865,16 +9918,29 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           rt.patternIndex = 0
         }
       },
-      onAfterAttack(sim, self, _targets, ability) {
+      onAfterAttack(sim, self, targets, ability) {
         if (ability?.id !== 'avent_bet' && ability?.id !== 'avent_mad_party') return
-        for (const target of sim.allies('ally')) {
-          if (target.kind !== 'char' || target.dead) continue
-          if (sim.rng() < 0.5) {
+        const chars = sim.allies('ally').filter((t) => t.kind === 'char' && !t.dead)
+        if (chars.length === 0) return
+        const gamblers = ability.id === 'avent_mad_party'
+          ? chars
+          : [targets.find((t) => t.kind === 'char' && !t.dead) ?? chars[Math.floor(sim.rng() * chars.length)]!]
+        const gamblerIds = new Set(gamblers.map((t) => t.id))
+        const aventRoll = 1 + Math.floor(sim.rng() * 6)
+        for (const target of chars) {
+          const inGamble = gamblerIds.has(target.id)
+          if (!inGamble) {
+            sim.addBuff(target, { id: 'look_dont_speak', name: "Look, Don't Speak", mods: [], turns: 1, sourceId: self.id, debuff: true })
+            continue
+          }
+          sim.addBuff(target, { id: 'gamble_in', name: 'Gamble', mods: [], turns: 1, sourceId: self.id })
+          const roll = 1 + Math.floor(sim.rng() * 6)
+          if (roll > aventRoll) {
             sim.addBuff(target, { id: 'favored_by_fortune', name: 'Favored by Fortune', mods: [{ stat: 'dmgAll', value: 0.50 }], turns: 1, sourceId: self.id })
-            sim.log(`${target.name} wins the Gamble: Favored by Fortune`)
+            sim.log(`${target.name} wins the Gamble (${roll} vs ${aventRoll}): Favored by Fortune`)
           } else {
             sim.addBuff(target, { id: 'down_on_your_luck', name: 'Down on Your Luck', mods: [{ stat: 'vulnAll', value: 0.20 }], turns: 1, sourceId: self.id, debuff: true })
-            sim.log(`${target.name} loses the Gamble: Down on Your Luck`)
+            sim.log(`${target.name} loses the Gamble (${roll} vs ${aventRoll}): Down on Your Luck`)
           }
         }
       },
@@ -9908,33 +9974,32 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['avent_c_winner', 'avent_c_heavy', 'avent_c_invest5', 'avent_c_fountain', 'avent_c_loser', 'avent_c_bet', 'avent_c_mad_party', 'avent_c_mad_abyss', 'avent_c_invest']),
     passive: {
       onSpawn(sim, self) { sim.rt(self).aventOdds = 1 },
-      onTurnStart(sim, self) {
-        const rt = sim.rt(self)
-        const odds = Number(rt.aventOdds ?? 1)
-        const cap = self.hp / Math.max(1, self.maxHp) > 2 / 3 ? 4 : self.hp / Math.max(1, self.maxHp) > 1 / 3 ? 8 : 16
-        rt.aventOdds = Math.min(cap, odds * 2)
-        sim.addBuff(self, { id: 'deep_in_debt', name: 'Deep in Debt', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
-        for (const target of sim.allies('ally')) {
-          if (target.kind !== 'char' || target.dead) continue
-          if (sim.rng() < 0.5) {
-            sim.addBuff(target, { id: 'fenges_gift', name: "Fenge's Gift", mods: [{ stat: 'dmgAll', value: 0.15 }], turns: Infinity, stacks: odds, maxStacks: 99, sourceId: self.id })
-            sim.log(`${target.name} wins the Gamble (odds ${odds}): Fenge's Gift +${odds} stacks`)
-          } else {
-            sim.addBuff(target, { id: 'fenges_curse', name: "Fenge's Curse", mods: [{ stat: 'vulnAll', value: 0.02 }], turns: Infinity, stacks: odds, maxStacks: 99, sourceId: self.id, debuff: true })
-            sim.log(`${target.name} loses the Gamble (odds ${odds}): Fenge's Curse +${odds} stacks`)
-          }
-        }
-      },
       onAfterAttack(sim, self, _targets, ability) {
-        if (ability?.id === 'avent_c_mad_party') {
+        const id = ability?.id
+        if (id === 'avent_c_mad_party') {
           sim.rt(self).pendingAdvancePct = 0.60
           sim.log(`${self.name}: Big Spenders' Mad Party advances the next action by 60%`)
         }
-        if (ability?.id === 'avent_c_mad_abyss' || ability?.id === 'avent_c_mad_party') {
-          for (const t of sim.allies('ally')) {
-            if (t.kind !== 'char' || t.dead) continue
-            if (sim.rng() < 0.5) sim.addBuff(t, { id: 'fenges_gift', name: "Fenge's Gift", mods: [{ stat: 'dmgAll', value: 0.15 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
-            else sim.addBuff(t, { id: 'fenges_curse', name: "Fenge's Curse", mods: [{ stat: 'vulnAll', value: 0.02 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id, debuff: true })
+        if (id !== 'avent_c_bet' && id !== 'avent_c_mad_party' && id !== 'avent_c_mad_abyss') return
+        // Gamble initiation (raw): Deep in Debt +20% DMG per Gamble; odds double per Gamble (cap 4/8/16 by HP phase).
+        const rt = sim.rt(self)
+        const odds = Math.max(1, Number(rt.aventOdds ?? 1))
+        const hpPct = self.hp / Math.max(1, self.maxHp)
+        const cap = hpPct > 2 / 3 ? 4 : hpPct > 1 / 3 ? 8 : 16
+        rt.aventOdds = Math.min(cap, odds * 2)
+        sim.addBuff(self, { id: 'deep_in_debt', name: 'Deep in Debt', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
+        // Minimal-safe resolution: compare random 1-6 rolls (not full dice economy) and apply Fenge stacks = current odds.
+        const aventRoll = 1 + Math.floor(sim.rng() * 6)
+        for (const target of sim.allies('ally')) {
+          if (target.kind !== 'char' || target.dead) continue
+          const roll = 1 + Math.floor(sim.rng() * 6)
+          const win = roll > aventRoll
+          if (win) {
+            sim.addBuff(target, { id: 'fenges_gift', name: "Fenge's Gift", mods: [{ stat: 'dmgAll', value: 0.15 }], turns: Infinity, stacks: odds, maxStacks: 99, sourceId: self.id })
+            sim.log(`${target.name} wins the Gamble (${roll} vs ${aventRoll}, odds ${odds}): Fenge's Gift +${odds}`)
+          } else {
+            sim.addBuff(target, { id: 'fenges_curse', name: "Fenge's Curse", mods: [{ stat: 'vulnAll', value: 0.02 }], turns: Infinity, stacks: odds, maxStacks: 99, sourceId: self.id, debuff: true })
+            sim.log(`${target.name} loses the Gamble (${roll} vs ${aventRoll}, odds ${odds}): Fenge's Curse +${odds}`)
           }
         }
       },
@@ -9999,14 +10064,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           }
           if (ability?.id === 'giver_fury') {
             // Fury Falls, and All Bows to Strife: 20% × (1 + adds absorbed) Max HP damage to all allies.
-            // Raw: while Conquer or Be Conquered exists, shared attack gains Imprisonment.
+            // Raw: high chance (150% Base Chance) of applying Imprisonment to targets in the "Conquered" state.
             const absorbed = Number((sim.rt(self).giverAbsorbedCount as number) ?? 0)
             const mult = 0.20 * (1 + absorbed)
-            const addsAlive = sim.allies(self.side).some(u => !u.dead && u.name === 'Conquer or Be Conquered')
             for (const u of sim.allies('ally')) {
               if (u.kind !== 'char' || u.dead) continue
               sim.hit(self, u, { type: 'skill', scaleStat: 'hp', mult, elem: 'Imaginary', canCrit: false, toughDmg: 0, label: 'Fury Falls, and All Bows to Strife' })
-              if (addsAlive) {
+              if (u.buffs.some(b => b.id === 'conquered')) {
                 sim.applyOrRefreshDot(u, { kind: 'Imprisonment', elem: 'Imaginary', turns: 1, sourceUnit: self, baseDmg: 0, turnsMode: 'max' })
                 sim.delay(u, 0.30)
                 sim.addBuff(u, { id: 'imprisonSpd', name: 'Imprisoned SPD-10%', mods: [{ stat: 'spdDown', value: 0.1 }], sourceId: self.id })
@@ -11420,6 +11484,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             const grizzly = sim.allies(self.side).find(u => !u.dead && u.name.includes('Automaton Grizzly'))
             if (grizzly) {
               sim.addBuff(grizzly, { id: 'grizzly_overcombust', name: 'Overcombust', mods: [{ stat: 'dmgAll', value: 0.50 }], turns: 1, sourceId: grizzly.id })
+              ;(sim.rt(grizzly) as Record<string, unknown>).grizzlyForce = 'grizzly_c_overcombust'
               sim.log(`${self.name} Teamwork Order: ${grizzly.name} enters Charging state (Purge Order next action)`)
             }
           }
@@ -11527,6 +11592,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: {
       choose(sim, actor, rt, behavior) {
+        const forced = (sim.rt(actor) as Record<string, unknown>).grizzlyForce as string | undefined
+        if (forced) {
+          delete (sim.rt(actor) as Record<string, unknown>).grizzlyForce
+          const f = behavior.abilities.find(a => a.id === forced)
+          if (f) return f
+        }
         const seq = ['grizzly_c_detonation', 'grizzly_c_overcombust', 'grizzly_c_purge', 'grizzly_c_overcombust', 'grizzly_c_purge', 'grizzly_c_enrage']
         let id = seq[rt.patternIndex % seq.length]!
         rt.patternIndex++

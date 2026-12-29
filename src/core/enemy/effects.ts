@@ -28,7 +28,7 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
     const dotOk = !e.bonusIfDot || t.dots.some(d => d.kind === e.bonusIfDot)
     const selfOk = !e.bonusIfSelfBuff || sim.hasBuff(actor, e.bonusIfSelfBuff)
     const bonus = hasCond && dotOk && selfOk ? (e.bonusMult ?? 0) : 0
-    for (let i = 0; i < (e.hits ?? 1); i++) sim.hit(actor, t, hitOpts(e.mult + bonus, ability, e.type, e.elem))
+    for (let i = 0; i < (e.hits ?? 1); i++) sim.hit(actor, t, hitOpts(e.mult + bonus, ability, e.type, e.elem, e.defIgnore))
   },
   blast: ({ sim, actor, ability, targets }, e) => {
     const t = targets[0]
@@ -36,7 +36,7 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
     sim.hitBlast(actor, t, hitOpts(e.mult, ability, e.type, e.elem), hitOpts(e.adjMult, ability, e.type, e.elem))
   },
   aoe: ({ sim, actor, ability }, e) => {
-    sim.hitAoe(actor, hitOpts(e.mult, ability, e.type, e.elem))
+    sim.hitAoe(actor, hitOpts(e.mult, ability, e.type, e.elem, e.defIgnore))
   },
   sweep: ({ sim, actor, ability, targets }, e) => {
     for (const t of targets) {

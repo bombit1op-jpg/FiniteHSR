@@ -17,11 +17,11 @@ export type EnemyTargetRule = 'single' | 'aoe' | 'blast' | 'self' | 'random' | '
 
 export type EnemyEffect =
   /** one direct hit on a resolved single target (uses the shared damage pipeline) */
-  | { op: 'attack'; mult: number; hits?: number; type?: DmgType; elem?: Elem; bonusMult?: number; bonusIfDot?: string; bonusIfSelfBuff?: string }
+  | { op: 'attack'; mult: number; hits?: number; type?: DmgType; elem?: Elem; bonusMult?: number; bonusIfDot?: string; bonusIfSelfBuff?: string; defIgnore?: number }
   /** primary + neighbouring targets (Blast shape), all through the shared pipeline */
   | { op: 'blast'; mult: number; adjMult: number; type?: DmgType; elem?: Elem }
   /** every living ally of the actor (AoE shape) */
-  | { op: 'aoe'; mult: number; type?: DmgType; elem?: Elem }
+  | { op: 'aoe'; mult: number; type?: DmgType; elem?: Elem; defIgnore?: number }
   /** one hit per RESOLVED target (sweep shape: 3 consecutive targets, each taking `mult`) */
   | { op: 'sweep'; mult: number; type?: DmgType; elem?: Elem }
   /** total `mult` split evenly among every living ally target (Distribute shape) */

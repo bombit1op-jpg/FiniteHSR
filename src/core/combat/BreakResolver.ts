@@ -105,6 +105,7 @@ if (target.toughness <= 0) {
         target.toughness = bars[next]!
         this.s.log(`>> ${target.name} toughness bar ${next}/${bars.length} depleted (not Weakness Broken) — Break DMG ${bdmg}`)
         this.s.logger.emit({ type: 'TOUGHNESS_BAR_DEPLETED', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { bar: next, bars: bars.length, maxToughness: bars[next]!, breakDamage: bdmg, hpAfter: target.hp } })
+        if (target.side === 'enemy') this.s.mechanics.onToughnessBarDepleted(target, elem, next, bars.length)
         return
       }
       this.fullBreak(attacker, target, elem, 'Weakness Break')

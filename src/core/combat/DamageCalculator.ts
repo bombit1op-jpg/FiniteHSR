@@ -109,7 +109,10 @@ export function dealDamage(ctx: DmgContext, rng: () => number): DmgResult {
 
   let critMult = 1
   let isCrit = false
-  if (ctx.canCrit !== false) {
+  // Swarm Nightmare: Rapid Evolution prevents CRIT hits from attackers not in Nemesis state (raw).
+  const rapidBlocked = target.buffs.some(b => b.id === 'swarm_rapid_evolution' || b.id === 'rapid_evolution')
+    && !attacker.buffs.some(b => b.id === 'nemesis' || b.id === 'natural_enemy')
+  if (!rapidBlocked && ctx.canCrit !== false) {
     if (ctx.forceCrit || (() => { const cr = eff(attacker).critRate + critRateBonus; return rng() < Math.min(1, Math.max(0, cr)) })()) {
       isCrit = true
       critMult = 1 + eff(attacker).critDmg // critDmg stored as 1.0 = +100%
@@ -197,7 +200,9 @@ export function dealElationDamage(ctx: DmgContext, rng: () => number): DmgResult
 
   let critMult = 1
   let isCrit = false
-  if (ctx.canCrit !== false) {
+  const rapidBlocked = target.buffs.some(b => b.id === 'swarm_rapid_evolution' || b.id === 'rapid_evolution')
+    && !attacker.buffs.some(b => b.id === 'nemesis' || b.id === 'natural_enemy')
+  if (!rapidBlocked && ctx.canCrit !== false) {
     if (ctx.forceCrit || (() => { const cr = eff(attacker).critRate + critRateBonus; return rng() < Math.min(1, Math.max(0, cr)) })()) {
       isCrit = true
       critMult = 1 + eff(attacker).critDmg

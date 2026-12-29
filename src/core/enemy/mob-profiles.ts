@@ -1411,6 +1411,55 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       }
     })(),
   },
+  'Trotter of Abundance (Giant)': {
+    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    ai: new PatternAI(['trotter_scared']),
+    passive: (() => {
+      const flee = fleeCountdown(2)
+      return {
+        ...flee,
+        onAllyHitTaken(sim, self, ally, attacker) {
+          if (self.dead || ally.dead || ally.id === self.id || self.hp <= 1) return
+          const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === ally.id && e.sourceId === attacker?.id)
+          const lost = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+          if (lost <= 0) return
+          const consume = Math.min(Math.floor(lost * 0.7), Math.max(0, self.hp - 1))
+          if (consume <= 0) return
+          sim.loseHp(self, consume, 'cost')
+          sim.heal(ally, consume, self)
+          sim.log(`${self.name}: C—Cure You consumes ${consume} HP to heal ${ally.name}`)
+        },
+      }
+    })(),
+  },
+  'Trotter of Destruction (Giant)': {
+    abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
+    ai: new PatternAI(['trotter_scared']),
+    passive: (() => {
+      const flee = fleeCountdown(2)
+      const trigger = (sim: any, self: any, _attacker: any, ability?: string) => {
+        if (self.dead || ability === 'fua') return
+        const seq = sim.attackNo()
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.destructionSeq !== seq) {
+          rt.destructionSeq = seq
+          rt.destructionCount = 0
+        }
+        const n = Number(rt.destructionCount ?? 0)
+        if (n >= 5) return
+        rt.destructionCount = n + 1
+        for (const t of sim.livingEnemiesOf(self)) {
+          if (t.dead) continue
+          sim.hit(self, t, { type: 'talent', scaleStat: 'atk', mult: 0.5, elem: self.elem ?? 'Physical', label: 'T—Taking Revenge' })
+        }
+      }
+      return {
+        ...flee,
+        onHitTaken(sim, self, attacker, ability) { trigger(sim, self, attacker, ability) },
+        onAllyHitTaken(sim, self, _ally, attacker, ability) { trigger(sim, self, attacker, ability) },
+      }
+    })(),
+  },
   // enters battle already panicking (Run... Run! state) вЂ” flees on its first own turn
   'Trot Deuce': {
     abilities: [trotterPanic('trotter_run', 'Run... Run!')],

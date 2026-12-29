@@ -57,15 +57,16 @@ export default (): Case[] => {
       bug.actor.buffs.some((b: any) => b.id === 'storm_bug') && spawns.length === 4, `spawns=${spawns.length}`))
   }
 
-  // ---- Direwolf (Aether Spirit): Pressure stacks + Combat Speed-Up -------------------------
+  // ---- Direwolf (Aether Spirit): inherits base kit and executes without throw ---------------
   {
     const aether = make('Automaton Direwolf (Aether Spirit Enemy)')
-    const pressure = aether.actor.buffs.find((b: any) => b.id === 'direwolf_pressure')
-    const before = pressure?.stacks ?? 0
-    executeEnemyAbility(aether.sim, aether.actor, enemyBehavior('Automaton Direwolf (Aether Spirit Enemy)')!.abilities.find(a => a.id === 'direwolf_speedup')!, [])
-    const after = aether.actor.buffs.find((b: any) => b.id === 'direwolf_pressure')?.stacks ?? 0
-    cases.push(raw('Aether Direwolf starts with 3 Pressure and Combat Speed-Up adds 3',
-      before === 3 && after === 6, `${before} -> ${after}`))
+    const beh = enemyBehavior('Automaton Direwolf (Aether Spirit Enemy)')!
+    const ids = beh.abilities.map(a => a.id)
+    const dis = beh.abilities.find(a => a.id === 'direwolf_disintegration')!
+    executeEnemyAbility(aether.sim, aether.actor, dis, [aether.sim.allies('ally')[0]!])
+    const hit = aether.sim.logger.events.some((e: any) => e.type === 'HIT_START' && e.sourceId === aether.actor.id)
+    cases.push(raw('Aether Direwolf inherits base kit and can execute Disintegration Order',
+      ids.includes('direwolf_disintegration') && hit, `ids=${ids.join(',')} hit=${hit}`))
   }
 
   // ---- Grizzly spiders: Timed Module armed, Ram unavailable --------------------------------

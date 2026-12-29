@@ -12,8 +12,8 @@ export function rollsResist(sim: SimApi, actor: Unit, target: Unit, baseChance: 
   return p < 1 && sim.rng() >= p
 }
 
-export function hitOpts(mult: number, ability: EnemyAbilityDefinition, type?: DmgType, elem?: Elem) {
-  return { type: type ?? 'basic', mult, scaleStat: 'atk' as const, elem, canCrit: false, label: ability.name, energyGain: ability.energy }
+export function hitOpts(mult: number, ability: EnemyAbilityDefinition, type?: DmgType, elem?: Elem, defIgnore?: number) {
+  return { type: type ?? 'basic', mult, scaleStat: 'atk' as const, elem, canCrit: false, label: ability.name, energyGain: ability.energy, ...(defIgnore ? { defIgnore } : {}) }
 }
 
 export const DOT_ELEM: Record<'Burn' | 'Bleed' | 'Shock' | 'WindShear', Elem> = {

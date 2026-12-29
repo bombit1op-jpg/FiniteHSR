@@ -62,6 +62,8 @@ export interface EnemyPassive {
    *  "on receiving Weakness Break" window (Safeguard's intact→broken transition). `elem` is the
    *  breaking element. Not fired for damage-only intermediate bars. */
   onBreak?(sim: SimApi, self: Unit, elem: Elem): void
+  /** a non-final toughness bar/stack was depleted (not full Weakness Break). */
+  onToughnessBarDepleted?(sim: SimApi, self: Unit, elem: Elem, barIndex: number, bars: number): void
   /** another enemy on the same side was Weakness Broken (The Past/Present/Show Impresario). */
   onAllyBreak?(sim: SimApi, self: Unit, ally: Unit, elem: Elem): void
   /** another enemy on the same side recovered from Weakness Break. */
@@ -325,8 +327,10 @@ export function moonRage(opt: MoonRageOpts = {}): EnemyPassive {
       sim.rt(self)[BLOODLUST] = packMax
       if (opt.countdownSpd !== undefined) sim.rt(self).moonRageCountdownSpd = opt.countdownSpd
     },
-    onTurnEnd(sim, self) {
+    onAllyAttack(sim, self, _attacker) {
+      // Raw: "After a friendly unit launches an attack, apply 1 stack of Bloodlust..."
       const pack = moonRageCapablePack(sim, self)
+      if (!pack.length) return
       for (const u of pack) sim.rt(u)[BLOODLUST] = ((sim.rt(u)[BLOODLUST] as number) ?? 0) + 1
       const count = Math.max(0, ...pack.map(u => (sim.rt(u)[BLOODLUST] as number) ?? 0))
       if (count < threshold) return
