@@ -2886,17 +2886,38 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['mirror_cognition']),
   },
   // "Slumber Awakening" / "Eternal Continuation" [Talents]: a fixed 5-HP-bar entity that cannot act.
-  // Deviation: the multi-bar lifecycle and the Morbid-Dream heal/Energy restoration are not modelled
-  // (modelled as a no-op turn).
+  // 1 bar depletes on attack (hpCount), Weakness Broken, or DoT DMG. Killing blow dispels Morbid
+  // Dream from the corresponding target and restores 50% Max HP + 100% Max Energy.
   'Sombrous Sepulcher': {
     abilities: [trotterPanic('sepulcher_wait', 'Slumber Awakening')],
     ai: new PatternAI(['sepulcher_wait']),
     passive: {
+      onSpawn(sim, self) {
+        (self as any).hpCount = 5
+      },
+      onBreak(sim, self) {
+        const c = (self as any).hpCount
+        if (typeof c !== 'number' || c <= 0 || self.dead) return
+        ;(self as any).hpCount = Math.max(0, c - 1)
+        sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { stat: 'hpCount', value: (self as any).hpCount, action: 'weakness_break' } })
+        if ((self as any).hpCount === 0) sim.kill(self, self)
+      },
+      onDotTaken(sim, self) {
+        const c = (self as any).hpCount
+        if (typeof c !== 'number' || c <= 0 || self.dead) return
+        ;(self as any).hpCount = Math.max(0, c - 1)
+        sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { stat: 'hpCount', value: (self as any).hpCount, action: 'dot' } })
+        if ((self as any).hpCount === 0) sim.kill(self, self)
+      },
       onKilled(sim, self) {
         const ownerId = sim.rt(self).morbidOwnerId as string | undefined
         if (!ownerId) return
         const owner = sim.units().find(u => u.id === ownerId)
-        if (owner) sim.removeBuff(owner, 'morbid_dream')
+        if (!owner || owner.dead) return
+        sim.removeBuff(owner, 'morbid_dream')
+        const hpRestore = Math.max(0, Math.floor(owner.maxHp * 0.5))
+        if (hpRestore > 0) sim.heal(owner, hpRestore, self)
+        if (owner.maxEnergy > 0) sim.gainEnergyRaw(owner, owner.maxEnergy - (owner.energy ?? 0))
       },
     },
   },

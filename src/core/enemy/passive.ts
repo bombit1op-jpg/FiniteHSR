@@ -520,11 +520,13 @@ export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
       sim.log(`${self.name}: Irate ${cur} -> ${next}`)
       if (next <= 0) {
         // Raw: when Irate reduced to 0 by player attacks, reduce Hoolay Toughness by 60 and reset Irate to 4.
+        // JP raw also states slight action delay on Irate depletion; 10% is a small heuristic.
         sim.rt(self)[IRATE] = 4
         if ((self.maxToughness ?? 0) > 0 && !self.broken) {
           sim.applyToughness(attacker, self, (attacker.elem ?? 'Physical') as any, 60, 0, 1)
         }
-        sim.log(`${self.name}: Irate depleted by player attack — Toughness -60, Irate reset to 4`)
+        sim.delay(self, 0.10)
+        sim.log(`${self.name}: Irate depleted by player attack — Toughness -60, action delay, Irate reset to 4`)
       }
     },
   }
