@@ -10162,6 +10162,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     })(),
     passive: {
       onSpawn(sim, self) { (sim.rt(self) as Record<string, unknown>).stingIndex = 0 },
+      onTargetAttacked(sim, self, _attacker, target) {
+        if (self.dead || target.dead || target.side !== 'ally' || target.kind !== 'char') return
+        if (!target.buffs.some(b => b.id === 'stingc_onslaught_mark')) return
+        const baseDmg = Math.max(0, Math.floor((sim.effAtk(self) as number) * 0.5))
+        sim.applyOrRefreshDot(target, { kind: 'WindShear', elem: 'Wind', turns: 3, baseDmg, stacks: 1, stackAdd: 1, stackCap: 5, sourceUnit: self } as any)
+      },
       onAfterAttack(sim, self, targets, ability) {
         const id = ability?.id
         if (id === 'stingc_ready') {
