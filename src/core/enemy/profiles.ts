@@ -6415,9 +6415,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         let room = Math.max(0, capOf(phase) - aonCount(sim, self))
         const count = Math.min(n, room)
         for (let i = 0; i < count; i++) {
-          const spec = enemyAtLevel(AON, self.base.level, 1)
+          const name = (phase === 2 && sim.rng() < 0.5) ? '"All or Nothing: Double Fortune"' : AON
+          const spec = enemyAtLevel(name, self.base.level, 1)
           if (!spec) break
-          const u = sim.mechanics.spawnSummon(self, { ...spec, name: AON, wave: (self as Unit & { wave?: number }).wave ?? 1 })
+          const u = sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
           sim.addBuff(u, { id: 'dicer_summon_points', name: 'Points', mods: [], turns: Infinity, stacks: phase === 2 ? 9 : 8, maxStacks: 999, sourceId: self.id })
         }
         room = 0
