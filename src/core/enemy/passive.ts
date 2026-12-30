@@ -2,6 +2,7 @@ import type { AbilityType, Elem, Unit } from '../entities/Unit'
 import type { SimApi } from '../kit'
 import { enemyAtLevel } from './level'
 import { gloryStacks } from '../combat/Glory'
+import { enemyDefenseOf } from './defense'
 
 /** §57 — optional per-enemy reaction hooks, attached to an `EnemyBehavior`.
  *
@@ -115,6 +116,8 @@ export function fleeCountdown(turns: number): EnemyPassive {
       sim.rt(self).fleeTurns = next
       if (next === 1) {
         sim.addBuff(self, { id: 'trotter_panic_guard', name: 'Run... Run!', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as any)
+        const def = enemyDefenseOf(self)
+        def.defense.controlImmune = true
       }
       sim.log(`${self.name} is panicking - will flee in ${next} turn${next === 1 ? '' : 's'} (${next > 1 ? 'S-S-S-Scared' : 'Run... Run!'} state)`)
     },
