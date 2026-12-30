@@ -2318,25 +2318,35 @@ export default (): Case[] => {
   }
 
   {
-    // RAW: Aventurine (Complete) gamble initiates on gamble abilities (not every turn).
-    // Deep in Debt: +20% DMG per Gamble initiation. Eyes Once/Twice/Thrice Closed: odds double per Gamble (cap 4/8/16 by HP phase), Fenge stacks = current odds.
+    // RAW: Aventurine (Complete) gamble initiation: Deep in Debt +20% per Gamble, initial odds 1
+    // (cap 4/8/16 by phase), odds double on leftmost die hit, Fenge stacks = odds on resolution.
     const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Ten Stonehearts: Aventurine of Stratagems (Complete)'), cycles: 1, seed: 7, log: { debug: 5 } })
     sim.initBattle()
     const enemy = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Ten Stonehearts: Aventurine of Stratagems'))!
     const b = enemyBehavior(enemy.name)!
+    const chars = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead)
+    const target = chars[0]!
     const beforeDebt = enemy.buffs.find(x => x.id === 'deep_in_debt')?.stacks ?? 0
     const bet = b.abilities.find(a => a.id === 'avent_c_bet')!
-    executeEnemyAbility(sim, enemy, bet, [sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!])
-    b.passive?.onAfterAttack?.(sim, enemy, [sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!], bet)
+    executeEnemyAbility(sim, enemy, bet, [target])
+    b.passive?.onAfterAttack?.(sim, enemy, [target], bet)
     const debtAfter = enemy.buffs.find(x => x.id === 'deep_in_debt')?.stacks ?? 0
-    const oddsAfter = Number((sim.rt(enemy) as any).aventOdds ?? 0)
-    const fenge = sim.allies('ally').filter(u => u.kind === 'char').some(u => u.buffs.some(x => x.id === 'fenges_gift' || x.id === 'fenges_curse'))
-    cases.push(case_('RAW.AVENTURINE.001 Complete gamble triggers on initiation (Deep in Debt + odds double + Fenge stacks)',
-      debtAfter === beforeDebt + 1 && oddsAfter === 2 && fenge,
-      `debtBefore=${beforeDebt} debtAfter=${debtAfter} oddsAfter=${oddsAfter} fenge=${fenge}`))
+    const g = (sim.rt(enemy) as any).aventGamble
+    const oddsInit = g?.odds
+    const dice = sim.allies('enemy').filter(u => (u.name === '"All or Nothing"' || u.name.startsWith('"All or Nothing" #')) && !u.dead)
+    // Hit leftmost die -> odds double (1 -> 2).
+    if (dice[0]) sim.hit(target, dice[0], { type: 'basic', elem: target.elem, mult: 0.1, toughnessReduction: 0, label: 'test hit' } as any)
+    const oddsAfterHit = ((sim.rt(enemy) as any).aventGamble?.odds) ?? 0
+    // Resolve by gambler action end.
+    b.passive?.onAnyActionEnd?.(sim, enemy, target)
+    const fenge = chars.some(u => u.buffs.some(x => x.id === 'fenges_gift' || x.id === 'fenges_curse'))
+    cases.push(case_('RAW.AVENTURINE.001 Complete gamble initiation (Deep in Debt + odds double on leftmost die + Fenge on resolve)',
+      debtAfter === beforeDebt + 1 && oddsInit === 1 && oddsAfterHit >= 2 && fenge && !!g && g.mode === 'complete',
+      `debtBefore=${beforeDebt} debtAfter=${debtAfter} oddsInit=${oddsInit} oddsAfterHit=${oddsAfterHit} fenge=${fenge} dice=${dice.length}`))
   }
   {
-    // RAW: Aventurine (Boss) Time For A Bet makes single target enter Gamble; non-gamblers get Look, Don't Speak.
+    // RAW: Aventurine (Boss) Time For A Bet: 1 target enters Gamble (Immediately Takes Action),
+    // others get Look, Don't Speak until Gamble ends; resolve after gambler's turn end.
     const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Ten Stonehearts: Aventurine of Stratagems'), cycles: 1, seed: 7, log: { debug: 5 } })
     sim.initBattle()
     const enemy = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Ten Stonehearts: Aventurine of Stratagems'))!
@@ -2348,10 +2358,13 @@ export default (): Case[] => {
     b.passive?.onAfterAttack?.(sim, enemy, [target], bet)
     const gamblerMarked = target.buffs.some(x => x.id === 'gamble_in')
     const othersSilenced = chars.filter(c => c.id !== target.id).every(c => c.buffs.some(x => x.id === 'look_dont_speak'))
+    const beforeResolve = chars.some(c => c.buffs.some(x => x.id === 'favored_by_fortune' || x.id === 'down_on_your_luck'))
+    // Resolve after gambler's turn end.
+    b.passive?.onAnyActionEnd?.(sim, enemy, target)
     const resolved = chars.some(c => c.buffs.some(x => x.id === 'favored_by_fortune' || x.id === 'down_on_your_luck'))
-    cases.push(case_('RAW.AVENTURINE.002 Boss bet marks gambler, silences non-gamblers, resolves Fortune/Luck',
-      gamblerMarked && othersSilenced && resolved,
-      `gamblerMarked=${gamblerMarked} othersSilenced=${othersSilenced} resolved=${resolved}`))
+    cases.push(case_('RAW.AVENTURINE.002 Boss bet marks gambler, silences others, resolves after gambler turn end',
+      gamblerMarked && othersSilenced && !beforeResolve && resolved && enemy.untargetable === false,
+      `gamblerMarked=${gamblerMarked} othersSilenced=${othersSilenced} beforeResolve=${beforeResolve} resolved=${resolved} untargetable=${enemy.untargetable}`))
   }
   {
     // RAW: Gepard (Complete) Garrison Aura Field: Collective Shield 40% Gepard Max HP × number of friendly units, toughness protected for all friendly units.

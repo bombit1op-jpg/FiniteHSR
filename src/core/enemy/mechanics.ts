@@ -195,6 +195,12 @@ export class EnemyMechanics {
   }
   onTurnStart(unit: Unit): void { this.passiveOf(unit)?.onTurnStart?.(this.sim, unit) }
   onTurnEnd(unit: Unit): void { this.passiveOf(unit)?.onTurnEnd?.(this.sim, unit) }
+  onAnyActionEnd(actor: Unit): void {
+    for (const u of this.sim.allies('enemy')) {
+      if (u.dead) continue
+      this.passiveOf(u)?.onAnyActionEnd?.(this.sim, u, actor)
+    }
+  }
   onKilled(unit: Unit, killer: Unit): void { this.passiveOf(unit)?.onKilled?.(this.sim, unit, killer) }
   onAllyDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onAllyDeath?.(this.sim, unit, dead) }
   onPlayerDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onPlayerDeath?.(this.sim, unit, dead) }

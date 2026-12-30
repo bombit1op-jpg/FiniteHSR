@@ -2010,6 +2010,161 @@ function applyDeerVigorOverflow(sim: SimApi, self: Unit, pct: number): void {
   }
 }
 
+// ---- Aventurine (base/Complete) gamble helpers ----
+// Raw: dice hits give 1-6 points (gem cap 10). Base Bet resolves after gambler's turn end;
+// Base Mad Party / Complete gambles resolve on Aventurine's next turn (Complete also keeps
+// points/odds model). Winner: full Energy + Ultimate activated + Favored by Fortune / Fenge Gift.
+// Loser: Down on Your Luck / Fenge Curse and attacked by Loser's Time Is Over / Winner Takes It All.
+function resolveAventurineGamble(sim: any, self: Unit): void {
+  const rt = sim.rt(self) as Record<string, unknown>
+  const g = rt.aventGamble as {
+    kind: 'bet' | 'mad_party' | 'mad_abyss'
+    mode: 'base' | 'complete'
+    gamblerIds: string[]
+    dieIds: string[]
+    points: Record<string, number>
+    ownerRoll: number
+    odds: number
+    oddsCap: number
+    resolved?: boolean
+  } | undefined
+  if (!g || g.resolved) return
+  g.resolved = true
+
+  const chars = sim.allies('ally').filter((t: Unit) => t.kind === 'char' && !t.dead)
+  const gamblerSet = new Set(g.gamblerIds)
+  const gamblers = chars.filter((t: Unit) => gamblerSet.has(t.id))
+  const losers: Unit[] = []
+  const winners: Unit[] = []
+
+  if (g.kind === 'mad_abyss') {
+    // Complete Bar 3: compare sum of all targets' numbers vs Aventurine's number.
+    const sum = gamblers.reduce((n: number, t: Unit) => n + (g.points[t.id] ?? 0), 0)
+    const owner = g.ownerRoll
+    sim.log(`${self.name}: Mad Abyss resolve (sum ${sum} vs ${owner}, odds ${g.odds})`)
+    if (sum > owner) winners.push(...gamblers)
+    else if (sum < owner) losers.push(...gamblers)
+    // tie -> no effect
+  } else {
+    for (const t of gamblers) {
+      const p = g.points[t.id] ?? 0
+      if (p > g.ownerRoll) winners.push(t)
+      else if (p < g.ownerRoll) losers.push(t)
+      // tie: no effect
+    }
+    sim.log(`${self.name}: Gamble resolve (${g.kind}, owner ${g.ownerRoll}, odds ${g.odds})`)
+  }
+
+  // Apply outcome buffs and actions.
+  const allTargets = chars
+  const applyWin = (t: Unit) => {
+    if (g.mode === 'complete') {
+      // Eyes Thrice (phase 3): all targets receive stacks per winner.
+      const recipients = g.kind === 'mad_abyss' ? allTargets : [t]
+      for (const r of recipients) {
+        const prev = r.buffs.find((b: any) => b.id === 'fenges_gift')
+        const stacks = Math.min(99, (prev?.stacks ?? 0) + g.odds)
+        if (prev) prev.stacks = stacks
+        else sim.addBuff(r, { id: 'fenges_gift', name: "Fenge's Gift", mods: [{ stat: 'dmgAll', value: 0.15 }], turns: Infinity, stacks, maxStacks: 99, sourceId: self.id })
+        sim.logger.emit({ type: 'BUFF_APPLIED', source: self.name, target: r.name, sourceId: self.id, targetId: r.id, payload: { id: 'fenges_gift', name: "Fenge's Gift", stacks, reason: 'gamble_win' } })
+      }
+    } else {
+      sim.addBuff(t, { id: 'favored_by_fortune', name: 'Favored by Fortune', mods: [{ stat: 'dmgAll', value: 0.50 }], turns: 1, sourceId: self.id })
+    }
+    // Full Energy + Ultimate activated (raw: "Ultimate activated").
+    const maxE = (t.maxEnergy ?? 0)
+    if (maxE > 0 && (t.energy ?? 0) < maxE) {
+      // gainEnergyRaw avoids ERR scaling ambiguity for forced-full reward.
+      (sim as any).gainEnergyRaw?.(t, maxE - (t.energy ?? 0))
+      if ((t.energy ?? 0) < maxE) (sim as any).gainEnergyFlat?.(t, maxE - (t.energy ?? 0))
+      if ((t.energy ?? 0) < maxE) (t as any).energy = maxE
+    }
+    sim.activateAllyUlt(t)
+    sim.log(`${t.name} wins the Gamble: Ultimate activated${g.mode === 'base' ? ' + Favored by Fortune' : ` + Fenge's Gift (+${g.odds})`}`)
+  }
+  const applyLose = (t: Unit) => {
+    if (g.mode === 'complete') {
+      const recipients = g.kind === 'mad_abyss' ? allTargets : [t]
+      for (const r of recipients) {
+        const prev = r.buffs.find((b: any) => b.id === 'fenges_curse')
+        const stacks = Math.min(99, (prev?.stacks ?? 0) + g.odds)
+        if (prev) prev.stacks = stacks
+        else sim.addBuff(r, { id: 'fenges_curse', name: "Fenge's Curse", mods: [{ stat: 'vulnAll', value: 0.02 }], turns: Infinity, stacks, maxStacks: 99, sourceId: self.id, debuff: true })
+        sim.logger.emit({ type: 'DEBUFF_APPLIED', source: self.name, target: r.name, sourceId: self.id, targetId: r.id, payload: { id: 'fenges_curse', name: "Fenge's Curse", stacks, reason: 'gamble_lose' } })
+      }
+    } else {
+      sim.addBuff(t, { id: 'down_on_your_luck', name: 'Down on Your Luck', mods: [{ stat: 'vulnAll', value: 0.20 }], turns: 1, sourceId: self.id, debuff: true })
+    }
+    sim.log(`${t.name} loses the Gamble${g.mode === 'base' ? ': Down on Your Luck' : `: Fenge's Curse (+${g.odds})`}`)
+  }
+
+  for (const t of winners) applyWin(t)
+  for (const t of losers) applyLose(t)
+
+  // Base bar2: lock on to previous Gamble Banquet loser for T3 high-power single.
+  if (g.mode === 'base' && g.kind === 'mad_party') {
+    rt.aventLockLoserId = losers[0]?.id
+  }
+
+  // Attack losers.
+  if (losers.length > 0) {
+    if (g.mode === 'base' && g.kind === 'bet') {
+      for (const t of losers) {
+        sim.hit(self, t, { type: 'skill', elem: 'Imaginary', mult: 5.7, toughnessReduction: 30, label: "The Loser's Time Is Over" })
+        sim.applyDebuff(self, t, 1.0, () => sim.addBuff(t, { id: 'imprisonment', name: 'Imprisonment', mods: [], turns: 1, sourceId: self.id, debuff: true }), 'Imprisonment')
+        sim.delay(t, 0.30)
+      }
+    } else if (g.mode === 'base' && g.kind === 'mad_party') {
+      for (const t of losers) {
+        sim.hit(self, t, { type: 'skill', elem: 'Imaginary', mult: 5.7, toughnessReduction: 30, label: 'The Winner Takes It All' })
+        sim.applyDebuff(self, t, 1.0, () => sim.addBuff(t, { id: 'imprisonment', name: 'Imprisonment', mods: [], turns: 1, sourceId: self.id, debuff: true }), 'Imprisonment')
+        sim.delay(t, 0.30)
+      }
+    } else {
+      // Complete: Loser's Time Is Over (single, bet) or Winner Takes It All (losers only, mad party/abyss).
+      const mult = 5.0
+      for (const t of losers) {
+        sim.hit(self, t, { type: 'skill', elem: 'Imaginary', mult, toughnessReduction: 30, label: g.kind === 'bet' ? "The Loser's Time Is Over" : 'The Winner Takes It All' })
+        sim.applyDebuff(self, t, 1.5, () => sim.addBuff(t, { id: 'imprisonment', name: 'Imprisonment', mods: [], turns: 1, sourceId: self.id, debuff: true }), 'Imprisonment')
+        sim.delay(t, 0.50)
+      }
+    }
+  }
+
+  // Exploded dice damage to Aventurine after Gamble (Complete raw). Exact % unknown locally; use 3% Max HP per exploded die (authored, documented).
+  if (g.mode === 'complete') {
+    const exploded = ((rt.aventExplodedDice as string[] | undefined) ?? []).length
+    if (exploded > 0 && !self.dead) {
+      const dmg = Math.max(1, Math.round(self.maxHp * 0.03 * exploded))
+      sim.loseHp(self, dmg, 'damage')
+      sim.log(`${self.name} takes ${dmg} self-damage from ${exploded} exploded die/dice (Influx of Fortuity)`)
+      sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { stat: 'hp', reason: 'influx_exploded_dice', dice: exploded, amount: dmg, hp: self.hp } })
+    }
+    rt.aventExplodedDice = []
+  }
+
+  // Cleanup.
+  self.untargetable = false
+  sim.removeBuff(self, 'avent_gamble_host')
+  for (const t of chars) {
+    sim.removeBuff(t, 'look_dont_speak')
+    sim.removeBuff(t, 'gamble_in')
+    sim.removeBuff(t, 'aon_points')
+  }
+  // Remove spawned dice.
+  for (const id of g.dieIds) {
+    const d = sim.find(id)
+    if (!d || d.dead) continue
+    d.dead = true
+    d.hp = 0
+    d.untargetable = true
+    sim.logger.emit({ type: 'SUMMON_DESPAWNED', source: self.name, target: d.name, sourceId: self.id, targetId: d.id, payload: { reason: 'gamble_end' } })
+  }
+  // Reset action order after gamble to keep deterministic next pick? no.
+  rt.aventGamble = undefined
+}
+
+
 export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Dark Sun Gryphon': {
     abilities: [
@@ -9872,20 +10027,20 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'avent_invest', name: 'Distributed Investment', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.1, hits: 5, elem: 'Imaginary' }] },
       { id: 'avent_invest_bar2', name: 'Distributed Investment', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.1, hits: 8, elem: 'Imaginary' }] },
       { id: 'avent_fountain', name: 'Points Fountain', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.5, elem: 'Imaginary' }, { op: 'drainEnergyFlat', amount: 10 }] },
-      { id: 'avent_bet', name: 'Time For A Bet', targetRule: 'self', effects: [
+      { id: 'avent_bet', name: 'Time For A Bet', targetRule: 'single', effects: [
         { op: 'summon', names: ['"All or Nothing"'], count: 2 },
       ] },
       { id: 'avent_mad_party', name: "Big Spenders' Mad Party", targetRule: 'self', effects: [
         { op: 'summon', names: ['"All or Nothing"'], count: 4 },
       ] },
       { id: 'avent_loser', name: "The Loser's Time Is Over", targetRule: 'single', effects: [{ op: 'attack', mult: 5.7, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 }] },
-      { id: 'avent_winner', name: 'The Winner Takes It All', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.7, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 }] },
+      { id: 'avent_winner', name: 'The Winner Takes It All', targetRule: 'aoe', effects: [{ op: 'sweep', mult: 5.7, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 }] },
       { id: 'avent_wagering', name: "Stratagems' Wagering", targetRule: 'self', effects: [] },
     ],
-    // md bar 1: odd turns Heavy Stakes -> Points Fountain (energy -10); even turns
-    // Distributed Investment (5 hit) -> Time For A Bet (Gamble Time).
-    // Bar 2 (HP below 50%): T1 8-hit investment -> Heavy Stakes; T2 Points Fountain ->
-    // Big Spenders' Mad Party (Gamble Banquet); T3 Heavy Stakes -> investment (loops to T2).
+    // Bar 1: odd Heavy Stakes -> Points Fountain; even Distributed Investment (5) -> Time For A Bet.
+    // Bar 2: T1 8-hit investment -> Heavy Stakes; T2 Points Fountain -> Big Spenders' Mad Party;
+    // T3 Heavy Stakes -> 8-hit investment (loops to T2). If a target lost the previous Gamble Banquet,
+    // lock on to that target and use The Loser's Time Is Over instead of Heavy Stakes (raw).
     ai: {
       choose(sim, actor, rt, behavior) {
         const idx = rt.patternIndex ?? 0
@@ -9902,15 +10057,24 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const step = idx % 2
           if (t === 0) id = step === 0 ? 'avent_invest_bar2' : 'avent_heavy'
           else if (t === 1) id = step === 0 ? 'avent_fountain' : 'avent_mad_party'
-          else id = step === 0 ? 'avent_heavy' : 'avent_invest'
+          else {
+            const lockLoser = typeof (rt as any).aventLockLoserId === 'string' ? sim.find((rt as any).aventLockLoserId) : undefined
+            if (step === 0 && lockLoser && !lockLoser.dead && lockLoser.side === 'ally') {
+              sim.addTargetOverride(actor, lockLoser, 1)
+              id = 'avent_loser'
+            } else {
+              id = step === 0 ? 'avent_heavy' : 'avent_invest_bar2'
+            }
+          }
         }
         rt.patternIndex = idx + 1
         return behavior.abilities.find(a => a.id === id)
       },
     },
-    // Stratagems' Wagering: Gamble (minimal-safe proxy). Raw: gamblers roll 1-6 vs Aventurine; losers are attacked,
-    // winners get Ultimate activated; non-gamblers get Look, Don't Speak. We resolve with 1-6 rolls and apply
-    // Favored by Fortune (+50% DMG, 1 turn) / Down on Your Luck (+20% DMG taken, 1 turn).
+    // Base Gamble (raw): Bet (1 gambler, immediately takes action, resolve on gambler turn end),
+    // Mad Party (all gamblers, immediately take action, resolve on Aventurine next turn, +60% advance).
+    // Dice give 1-6 points per hit; gem at 10+. Winner: full Energy + Ultimate activated + Favored by Fortune (+50% DMG).
+    // Loser: Down on Your Luck (+20% taken) and attacked (Loser's Time Is Over / Winner Takes It All).
     passive: {
       onTurnStart(sim, self) {
         const rt = sim.rt(self) as Record<string, unknown>
@@ -9919,32 +10083,82 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           rt.aventBar = bar
           rt.patternIndex = 0
         }
+        const g = rt.aventGamble as { kind: string; mode: string; resolved?: boolean } | undefined
+        if (g && g.mode === 'base' && g.kind === 'mad_party' && !g.resolved) {
+          resolveAventurineGamble(sim as any, self)
+        }
       },
       onAfterAttack(sim, self, targets, ability) {
         if (ability?.id !== 'avent_bet' && ability?.id !== 'avent_mad_party') return
+        const rt = sim.rt(self) as Record<string, unknown>
+        // Prevent stale unresolved gamble from leaking.
+        if (rt.aventGamble && !(rt.aventGamble as { resolved?: boolean }).resolved) {
+          resolveAventurineGamble(sim as any, self)
+        }
         const chars = sim.allies('ally').filter((t) => t.kind === 'char' && !t.dead)
         if (chars.length === 0) return
         const gamblers = ability.id === 'avent_mad_party'
           ? chars
           : [targets.find((t) => t.kind === 'char' && !t.dead) ?? chars[Math.floor(sim.rng() * chars.length)]!]
-        const gamblerIds = new Set(gamblers.map((t) => t.id))
-        const aventRoll = 1 + Math.floor(sim.rng() * 6)
-        for (const target of chars) {
-          const inGamble = gamblerIds.has(target.id)
-          if (!inGamble) {
-            sim.addBuff(target, { id: 'look_dont_speak', name: "Look, Don't Speak", mods: [], turns: 1, sourceId: self.id, debuff: true })
-            continue
-          }
-          sim.addBuff(target, { id: 'gamble_in', name: 'Gamble', mods: [], turns: 1, sourceId: self.id })
-          const roll = 1 + Math.floor(sim.rng() * 6)
-          if (roll > aventRoll) {
-            sim.addBuff(target, { id: 'favored_by_fortune', name: 'Favored by Fortune', mods: [{ stat: 'dmgAll', value: 0.50 }], turns: 1, sourceId: self.id })
-            sim.log(`${target.name} wins the Gamble (${roll} vs ${aventRoll}): Favored by Fortune`)
-          } else {
-            sim.addBuff(target, { id: 'down_on_your_luck', name: 'Down on Your Luck', mods: [{ stat: 'vulnAll', value: 0.20 }], turns: 1, sourceId: self.id, debuff: true })
-            sim.log(`${target.name} loses the Gamble (${roll} vs ${aventRoll}): Down on Your Luck`)
+        const gamblerIds = gamblers.map((t) => t.id)
+        // Mark spawned dice (latest All or Nothing units owned by no one yet / newly spawned).
+        const dice = sim.allies('enemy').filter((u) => !u.dead && (u.name === '"All or Nothing"' || u.name.startsWith('"All or Nothing" #')))
+        const dieIds: string[] = []
+        for (const d of dice) {
+          const drt = sim.rt(d) as Record<string, unknown>
+          if (drt.aventGambleOwnerId) continue
+          drt.aventGambleOwnerId = self.id
+          drt.aventGambleMode = 'base'
+          dieIds.push(d.id)
+        }
+        // Ensure base dice are immune (spawn hook may have run before mark in some cases).
+        for (const id of dieIds) {
+          const d = sim.find(id)
+          if (!d) continue
+          if (!d.buffs.some((b) => b.id === 'aon_immune')) {
+            sim.addBuff(d, { id: 'aon_immune', name: 'Fickle Fortune (immune to DMG)', mods: [{ stat: 'mitigation', value: 1.0 }], turns: Infinity, sourceId: d.id })
           }
         }
+        const ownerRoll = ability.id === 'avent_mad_party'
+          ? 4 + Math.floor(sim.rng() * 6) // 4..9
+          : 2 + Math.floor(sim.rng() * 5) // 2..6
+        rt.aventGamble = {
+          kind: ability.id === 'avent_mad_party' ? 'mad_party' : 'bet',
+          mode: 'base',
+          gamblerIds,
+          dieIds,
+          points: {},
+          ownerRoll,
+          odds: 1,
+          oddsCap: 1,
+          resolved: false,
+        }
+        self.untargetable = true
+        sim.addBuff(self, { id: 'avent_gamble_host', name: 'Gamble Host', mods: [], turns: Infinity, sourceId: self.id, unremovable: true })
+        for (const t of chars) {
+          const inGamble = gamblerIds.includes(t.id)
+          sim.removeBuff(t, 'aon_points')
+          if (inGamble) {
+            sim.addBuff(t, { id: 'gamble_in', name: 'Gamble', mods: [], turns: Infinity, sourceId: self.id, unremovable: true })
+            // Immediately Takes Action.
+            sim.immediateAction(t)
+          } else {
+            sim.addBuff(t, { id: 'look_dont_speak', name: "Look, Don't Speak", mods: [], turns: Infinity, sourceId: self.id, debuff: true, unremovable: true, actionLock: true })
+          }
+        }
+        if (ability.id === 'avent_mad_party') {
+          (sim.rt(self) as Record<string, unknown>).pendingAdvancePct = 0.60
+          sim.log(`${self.name}: Big Spenders' Mad Party advances the next action by 60%`)
+        }
+        sim.log(`${self.name}: ${ability.name} — Gamble started (${gamblerIds.length} gambler(s), owner roll ${ownerRoll})`)
+      },
+      onAnyActionEnd(sim, self, actor) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const g = rt.aventGamble as { kind: string; mode: string; gamblerIds: string[]; resolved?: boolean } | undefined
+        if (!g || g.resolved || g.mode !== 'base' || g.kind !== 'bet') return
+        if (actor.side !== 'ally' || actor.kind !== 'char') return
+        if (!g.gamblerIds.includes(actor.id)) return
+        resolveAventurineGamble(sim as any, self)
       },
     },
   },
@@ -9959,51 +10173,148 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'avent_c_invest', name: 'Distributed Investment', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.1, hits: 8, elem: 'Imaginary' }] },
       { id: 'avent_c_invest5', name: 'Distributed Investment', targetRule: 'random', effects: [{ op: 'bounce', mult: 1.1, hits: 5, elem: 'Imaginary' }] },
       { id: 'avent_c_fountain', name: 'Points Fountain', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 2.0, elem: 'Imaginary' }, { op: 'drainEnergyFlat', amount: 20 }] },
-      { id: 'avent_c_loser', name: "The Loser's Time Is Over", targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 }, { op: 'delay', pct: 0.20 }] },
-      { id: 'avent_c_winner', name: 'The Winner Takes It All', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 5.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.0 }, { op: 'delay', pct: 0.20 }] },
+      { id: 'avent_c_loser', name: "The Loser's Time Is Over", targetRule: 'single', effects: [{ op: 'attack', mult: 5.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.5, delayPct: 0.50 }] },
+      { id: 'avent_c_winner', name: 'The Winner Takes It All', targetRule: 'aoe', effects: [{ op: 'sweep', mult: 5.0, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', turns: 1, chance: 1.5, delayPct: 0.50 }] },
       { id: 'avent_c_bet', name: 'Time For A Bet', targetRule: 'single', effects: [
         { op: 'summon', names: ['"All or Nothing"'], count: 2 },
       ] },
-      { id: 'avent_c_mad_party', name: "Big Spenders' Mad Party", targetRule: 'self', cooldown: 3, effects: [
+      { id: 'avent_c_mad_party', name: "Big Spenders' Mad Party", targetRule: 'self', effects: [
         { op: 'summon', names: ['"All or Nothing"'], count: 4 },
-        { op: 'buff', to: 'self', buff: { id: 'avent_mad_party', name: "Big Spenders' Mad Party", mods: [], turns: 1 } },
       ] },
-      { id: 'avent_c_mad_abyss', name: 'The Mad Abyss', targetRule: 'self', cooldown: 3, effects: [
+      { id: 'avent_c_mad_abyss', name: 'The Mad Abyss', targetRule: 'self', effects: [
         { op: 'summon', names: ['"All or Nothing"'], count: 4 },
-        { op: 'buff', to: 'self', buff: { id: 'avent_mad_abyss', name: 'The Mad Abyss', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: 1 } },
       ] },
     ],
-    ai: new PatternAI(['avent_c_winner', 'avent_c_heavy', 'avent_c_invest5', 'avent_c_fountain', 'avent_c_loser', 'avent_c_bet', 'avent_c_mad_party', 'avent_c_mad_abyss', 'avent_c_invest']),
-    passive: {
-      onSpawn(sim, self) { sim.rt(self).aventOdds = 1 },
-      onAfterAttack(sim, self, _targets, ability) {
-        const id = ability?.id
-        if (id === 'avent_c_mad_party') {
-          sim.rt(self).pendingAdvancePct = 0.60
-          sim.log(`${self.name}: Big Spenders' Mad Party advances the next action by 60%`)
+    // Complete (Enemies.md): Bar 1 odd single -> AoE -20; even bounce -> Gamble Time.
+    // Bar 2 odd bounce -> single; even AoE -20 -> Gamble Banquet.
+    // Bar 3 odd bounce -> single; even AoE -20 -> Mad Abyss. Weakness Break returns to Turn 1.
+    ai: {
+      choose(sim, actor, rt, behavior) {
+        const idx = rt.patternIndex ?? 0
+        const bar = Math.max(1, Math.min(3, sim.mechanics.hpBar(actor) || 1))
+        const step = idx % 2
+        const odd = Math.floor(idx / 2) % 2 === 0
+        let id: string
+        if (bar === 1) {
+          id = odd ? (step === 0 ? 'avent_c_heavy' : 'avent_c_fountain') : (step === 0 ? 'avent_c_invest5' : 'avent_c_bet')
+        } else if (bar === 2) {
+          id = odd ? (step === 0 ? 'avent_c_invest' : 'avent_c_heavy') : (step === 0 ? 'avent_c_fountain' : 'avent_c_mad_party')
+        } else {
+          id = odd ? (step === 0 ? 'avent_c_invest' : 'avent_c_heavy') : (step === 0 ? 'avent_c_fountain' : 'avent_c_mad_abyss')
         }
+        rt.patternIndex = idx + 1
+        return behavior.abilities.find(a => a.id === id)
+      },
+    },
+    passive: {
+      onSpawn(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.aventOdds = 1
+        rt.aventBar = 1
+      },
+      onTurnStart(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const bar = Math.max(1, Math.min(3, sim.mechanics.hpBar(self) || 1))
+        if (rt.aventBar !== bar) {
+          rt.aventBar = bar
+          rt.patternIndex = 0
+        }
+        const g = rt.aventGamble as { kind: string; mode: string; resolved?: boolean } | undefined
+        if (g && g.mode === 'complete' && !g.resolved && (g.kind === 'mad_party' || g.kind === 'mad_abyss')) {
+          resolveAventurineGamble(sim as any, self)
+        }
+      },
+      onBreak(sim, self) {
+        // Weakness Break returns to Turn 1 (raw).
+        const rt = sim.rt(self) as Record<string, unknown>
+        rt.patternIndex = 0
+      },
+      onAfterAttack(sim, self, targets, ability) {
+        const id = ability?.id
         if (id !== 'avent_c_bet' && id !== 'avent_c_mad_party' && id !== 'avent_c_mad_abyss') return
-        // Gamble initiation (raw): Deep in Debt +20% DMG per Gamble; odds double per Gamble (cap 4/8/16 by HP phase).
-        const rt = sim.rt(self)
-        const odds = Math.max(1, Number(rt.aventOdds ?? 1))
-        const hpPct = self.hp / Math.max(1, self.maxHp)
-        const cap = hpPct > 2 / 3 ? 4 : hpPct > 1 / 3 ? 8 : 16
-        rt.aventOdds = Math.min(cap, odds * 2)
-        sim.addBuff(self, { id: 'deep_in_debt', name: 'Deep in Debt', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
-        // Minimal-safe resolution: compare random 1-6 rolls (not full dice economy) and apply Fenge stacks = current odds.
-        const aventRoll = 1 + Math.floor(sim.rng() * 6)
-        for (const target of sim.allies('ally')) {
-          if (target.kind !== 'char' || target.dead) continue
-          const roll = 1 + Math.floor(sim.rng() * 6)
-          const win = roll > aventRoll
-          if (win) {
-            sim.addBuff(target, { id: 'fenges_gift', name: "Fenge's Gift", mods: [{ stat: 'dmgAll', value: 0.15 }], turns: Infinity, stacks: odds, maxStacks: 99, sourceId: self.id })
-            sim.log(`${target.name} wins the Gamble (${roll} vs ${aventRoll}, odds ${odds}): Fenge's Gift +${odds}`)
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (rt.aventGamble && !(rt.aventGamble as { resolved?: boolean }).resolved) {
+          resolveAventurineGamble(sim as any, self)
+        }
+        const chars = sim.allies('ally').filter((t) => t.kind === 'char' && !t.dead)
+        if (chars.length === 0) return
+        const gamblers = id === 'avent_c_bet'
+          ? [targets.find((t) => t.kind === 'char' && !t.dead) ?? chars[Math.floor(sim.rng() * chars.length)]!]
+          : chars
+        const gamblerIds = gamblers.map((t) => t.id)
+        const bar = Math.max(1, Math.min(3, sim.mechanics.hpBar(self) || 1))
+        const oddsCap = bar <= 1 ? 4 : bar === 2 ? 8 : 16
+        const odds = 1 // initial odds for the gamble is 1
+        rt.aventOdds = odds
+        rt.aventBar = bar
+        // Deep in Debt: +20% DMG per gamble initiation.
+        sim.addBuff(self, { id: 'deep_in_debt', name: 'Deep in Debt', mods: [{ stat: 'dmgAll', value: 0.20 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id, unremovable: true })
+
+        // Mark spawned dice.
+        const dice = sim.allies('enemy').filter((u) => !u.dead && (u.name === '"All or Nothing"' || u.name.startsWith('"All or Nothing" #')))
+        const dieIds: string[] = []
+        for (const d of dice) {
+          const drt = sim.rt(d) as Record<string, unknown>
+          if (drt.aventGambleOwnerId) continue
+          drt.aventGambleOwnerId = self.id
+          drt.aventGambleMode = 'complete'
+          drt.aventCompleteDie = true
+          drt.influxOfFortuity = false
+          // Complete dice can be reduced to 1 HP (Overloadable) then explode.
+          if (d.maxHp <= 0) { d.maxHp = 1000; d.base.hp = 1000; d.hp = 1000 }
+          ;(d as any).overload = (d as any).overload ?? 0
+          sim.removeBuff(d, 'aon_immune')
+          dieIds.push(d.id)
+        }
+
+        // Aventurine's number: base ranges for bet/banquet; Abyss uses 3 dice * 2 (Enemies.md, authored mapping).
+        let ownerRoll = 0
+        if (id === 'avent_c_mad_abyss') {
+          const d1 = 1 + Math.floor(sim.rng() * 6)
+          const d2 = 1 + Math.floor(sim.rng() * 6)
+          const d3 = 1 + Math.floor(sim.rng() * 6)
+          ownerRoll = (d1 + d2 + d3) * 2
+          sim.log(`${self.name}: Mad Abyss owner roll (${d1}+${d2}+${d3})*2=${ownerRoll}`)
+        } else if (id === 'avent_c_mad_party') {
+          ownerRoll = 4 + Math.floor(sim.rng() * 6) // 4..9
+        } else {
+          ownerRoll = 2 + Math.floor(sim.rng() * 5) // 2..6
+        }
+
+        rt.aventGamble = {
+          kind: id === 'avent_c_bet' ? 'bet' : id === 'avent_c_mad_party' ? 'mad_party' : 'mad_abyss',
+          mode: 'complete',
+          gamblerIds,
+          dieIds,
+          points: {},
+          ownerRoll,
+          odds,
+          oddsCap,
+          resolved: false,
+        }
+        rt.aventExplodedDice = []
+        for (const t of chars) {
+          sim.removeBuff(t, 'aon_points')
+          if (gamblerIds.includes(t.id)) {
+            sim.addBuff(t, { id: 'gamble_in', name: 'Gamble', mods: [], turns: Infinity, sourceId: self.id, unremovable: true })
           } else {
-            sim.addBuff(target, { id: 'fenges_curse', name: "Fenge's Curse", mods: [{ stat: 'vulnAll', value: 0.02 }], turns: Infinity, stacks: odds, maxStacks: 99, sourceId: self.id, debuff: true })
-            sim.log(`${target.name} loses the Gamble (${roll} vs ${aventRoll}, odds ${odds}): Fenge's Curse +${odds}`)
+            // Complete: targets not in Gamble are afflicted with Look, Don't Speak until Gamble ends.
+            sim.addBuff(t, { id: 'look_dont_speak', name: "Look, Don't Speak", mods: [], turns: Infinity, sourceId: self.id, debuff: true, unremovable: true, actionLock: true })
           }
         }
+        if (id === 'avent_c_mad_party') {
+          (sim.rt(self) as Record<string, unknown>).pendingAdvancePct = 0.60
+          sim.log(`${self.name}: Big Spenders' Mad Party advances the next action by 60%`)
+        }
+        sim.log(`${self.name}: ${ability?.name ?? 'Gamble'} - Gamble started (${gamblerIds.length} gambler(s), odds ${odds}/${oddsCap}, owner ${ownerRoll})`)
+      },
+      onAnyActionEnd(sim, self, actor) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        const g = rt.aventGamble as { kind: string; mode: string; gamblerIds: string[]; resolved?: boolean } | undefined
+        if (!g || g.resolved || g.mode !== 'complete' || g.kind !== 'bet') return
+        if (actor.side !== 'ally' || actor.kind !== 'char') return
+        if (!g.gamblerIds.includes(actor.id)) return
+        resolveAventurineGamble(sim as any, self)
       },
     },
   },

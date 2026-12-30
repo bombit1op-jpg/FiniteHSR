@@ -53,6 +53,8 @@ export interface EnemyPassive {
   onAllyAttack?(sim: SimApi, self: Unit, attacker: Unit, targets: Unit[], ability?: { id: string; name: string }): void
   onTurnStart?(sim: SimApi, self: Unit): void
   onTurnEnd?(sim: SimApi, self: Unit): void
+  /** after ANY unit finished acting (ally/enemy/summon/timer). Use for "after a target's turn/action ends". */
+  onAnyActionEnd?(sim: SimApi, self: Unit, actor: Unit): void
   onKilled?(sim: SimApi, self: Unit, killer: Unit): void
   /** another enemy went down while `self` is alive (escort-based targetability, Cirrus). */
   onAllyDeath?(sim: SimApi, self: Unit, dead: Unit): void

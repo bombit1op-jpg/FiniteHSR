@@ -332,6 +332,7 @@ const p = this.turnPrologue(u)
       eg?.cone?.onTurnEnd?.(this.s, u, eg.coneSi)
     }
     this.s.fireAllyActionEnd(u)
+    this.s.mechanics.onAnyActionEnd(u)
     // tick Weakness timers before buff expiry: a buff-expire hook that implants Weakness must not
     // immediately lose a turn of its stated duration.
     if (!morbidTrapped) {
@@ -568,13 +569,12 @@ const p = this.turnPrologue(u)
       if (ultThisTurn && chosen.kind === 'ult' && !kit.allowSecondUlt?.(this.s, u, ctx))
         chosen = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
       const targeted = autoTargetAction(this.s, u, chosen)
-      // §P4: a granted Assist Skill replaces the actor's own ability for this turn (Himeko • Nova
+      // §P4: a granted Assist Skill replaces another ally's action for this turn (Himeko • Nova
       // Talent 151004 — an ally may spend its turn using the Assist Skill instead of acting).
-      // A provider entering her OWN turn only yields to an explicit Skill maintenance decision
-      // (Nova's Skill refreshes Semaphore/Assist uses); when she would Basic, her stronger self
-      // Assist branch is used.
+      // The provider's own turn follows its AI decision (Skill upkeep / Enkindle Basic — aiProfiles);
+      // Nova's own Assist branch remains available via explicit { kind: 'assist' }.
       const assist = targeted.kind !== 'ult' ? this.s.events.assistAction(u) : undefined
-      const useAssist = assist && (assist.provider.id !== u.id || targeted.kind !== 'skill')
+      const useAssist = assist && assist.provider.id !== u.id
       const action: Action = useAssist ? assist!.action : targeted
       if (action.kind === 'ult') {
         // ready-but-not-auto window (isExtra/holdUlt): decide picked the Ult itself — route

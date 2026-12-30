@@ -152,7 +152,8 @@ export default (): Case[] => {
     cases.push(raw('MoC30.SUD killing the Sepulcher clears Morbid Dream', freed, `dream=${!freed}`))
   }
 
-  // Aventurine: Stratagems' Wagering hands every character a Gamble result; Points Fountain drains 10 Energy.
+  // Aventurine: Time For A Bet makes gambler enter Gamble (immediately takes action) and non-gamblers
+  // get Look, Don't Speak until Gamble ends; resolution happens after gambler turn end.
   {
     const sim = prepareBattle({
       team: [{ kitId: 'gepard', stats: { hp: 9000, atk: 1200, def: 900, spd: 100 }, energyStartFrac: 1 }],
@@ -162,10 +163,11 @@ export default (): Case[] => {
     sim.initBattle()
     const avent = sim.units().find(u => u.name === 'Ten Stonehearts: Aventurine of Stratagems')!
     const hero = sim.allies('ally')[0]!
-    enemyBehavior(avent.name)!.passive!.onAfterAttack!(sim, avent, [], { id: 'avent_bet', name: 'Time For A Bet' } as never)
-    const gamble = hero.buffs.some(b => b.id === 'favored_by_fortune' || b.id === 'down_on_your_luck')
-    cases.push(raw('MoC30.AVENTURINE Gamble grants Favored by Fortune or Down on Your Luck', gamble, `buffs=${hero.buffs.map(b => b.id).join(',')}`))
-    // Bar 2: T1 opens with the 8-hit Distributed Investment, T2 with Points Fountain, T3 cycles.
+    enemyBehavior(avent.name)!.passive!.onAfterAttack!(sim, avent, [hero], { id: 'avent_bet', name: 'Time For A Bet' } as never)
+    const inGamble = hero.buffs.some(b => b.id === 'gamble_in')
+    const lockedOut = hero.buffs.some(b => b.id === 'look_dont_speak')
+    cases.push(raw('MoC30.AVENTURINE Time For A Bet puts selected target into Gamble (no immediate outcome)', inGamble && !lockedOut && avent.untargetable === true, `inGamble=${inGamble} lock=${lockedOut} untargetable=${avent.untargetable} buffs=${hero.buffs.map(b => b.id).join(',')}`))
+    // Bar 2: T1 opens with 8-hit Distributed Investment, T2 with Points Fountain, T3 cycles (raw bounce is 8-hit).
     const beh = enemyBehavior(avent.name)!
     const ai = beh.ai as { choose: (s: typeof sim, a: typeof avent, rt: { patternIndex: number }, b: typeof beh) => { id: string } | undefined }
     const rt = { patternIndex: 0 }
@@ -173,7 +175,7 @@ export default (): Case[] => {
     const seq: string[] = []
     for (let i = 0; i < 6; i++) seq.push(ai.choose(sim, avent, rt, beh)?.id ?? '')
     cases.push(raw('MoC30.AVENTURINE bar 2 opens with 8-hit Distributed Investment then Points Fountain',
-      seq[0] === 'avent_invest_bar2' && seq[1] === 'avent_heavy' && seq[2] === 'avent_fountain' && seq[3] === 'avent_mad_party' && seq[4] === 'avent_heavy' && seq[5] === 'avent_invest',
+      seq[0] === 'avent_invest_bar2' && seq[1] === 'avent_heavy' && seq[2] === 'avent_fountain' && seq[3] === 'avent_mad_party' && seq[4] === 'avent_heavy' && seq[5] === 'avent_invest_bar2',
       `seq=${seq.join(',')}`))
   }
 
@@ -262,7 +264,8 @@ export default (): Case[] => {
     cases.push(raw('MoC30.ARGENTI (Complete) Knights summons four Speartips', knights && spears >= 4, `spears=${spears}`))
   }
 
-  // Aventurine (Complete): odds double 1 -> 2, Fenge stacks equal odds, Deep in Debt stacks.
+  // Aventurine (Complete): initial odds 1, double on leftmost die hit, Deep in Debt stacks on initiation,
+  // Fenge stacks applied on resolution with current odds.
   {
     const sim = prepareBattle({
       team: [{ kitId: 'gepard', stats: { hp: 9000, atk: 1200, def: 900, spd: 100 }, skillPriority: 1 }],
@@ -272,13 +275,20 @@ export default (): Case[] => {
     sim.initBattle()
     const avent = sim.units().find(u => u.name.startsWith('Ten Stonehearts: Aventurine'))!
     const hero = sim.allies('ally')[0]!
-    enemyBehavior(avent.name)!.passive!.onAfterAttack!(sim, avent, [], { id: 'avent_c_bet', name: 'Time For A Bet' } as never)
-    const firstOdds = Number(sim.rt(avent).aventOdds ?? 0)
-    const gift = hero.buffs.find(b => b.id === 'fenges_gift')
-    const curse = hero.buffs.find(b => b.id === 'fenges_curse')
-    const stacksOk = (gift?.stacks ?? curse?.stacks ?? 0) === 1
-    const debt = avent.buffs.some(b => b.id === 'deep_in_debt')
-    cases.push(raw('MoC30.AVENTURINE-COMPLETE Gamble odds, Fenge stacks and Deep in Debt', firstOdds === 2 && stacksOk && debt, `odds=${firstOdds} gift=${gift?.stacks} curse=${curse?.stacks} debt=${debt}`))
+    const b = enemyBehavior(avent.name)!
+    const bet = b.abilities.find(a => a.id === 'avent_c_bet')!
+    executeEnemyAbility(sim as any, avent, bet!, [hero])
+    b.passive!.onAfterAttack!(sim, avent, [hero], { id: 'avent_c_bet', name: 'Time For A Bet' } as never)
+    const oddsInit = Number((sim.rt(avent) as any).aventGamble?.odds ?? 0)
+    const dice = sim.allies('enemy').filter(u => (u.name === '"All or Nothing"' || u.name.startsWith('"All or Nothing" #')) && !u.dead)
+    if (dice[0]) sim.hit(hero, dice[0], { type: 'basic', elem: hero.elem, mult: 0.1, toughnessReduction: 0, label: 'test hit' } as any)
+    const oddsAfterHit = Number((sim.rt(avent) as any).aventGamble?.odds ?? 0)
+    b.passive!.onAnyActionEnd!(sim, avent, hero)
+    const gift = hero.buffs.find(x => x.id === 'fenges_gift')
+    const curse = hero.buffs.find(x => x.id === 'fenges_curse')
+    const stacks = gift?.stacks ?? curse?.stacks ?? 0
+    const debt = avent.buffs.some(x => x.id === 'deep_in_debt')
+    cases.push(raw('MoC30.AVENTURINE-COMPLETE Gamble odds, Fenge stacks and Deep in Debt', oddsInit === 1 && oddsAfterHit === 2 && stacks === oddsAfterHit && debt, `oddsInit=${oddsInit} oddsAfterHit=${oddsAfterHit} gift=${gift?.stacks} curse=${curse?.stacks} debt=${debt} dice=${dice.length}`))
   }
 
   // Ebon Deer / Argenti per-bar scripts (Enemies.md boss pattern).

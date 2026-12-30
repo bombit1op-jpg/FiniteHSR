@@ -2033,10 +2033,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     })(),
   },
   // ---- Batch 16: two-ability rotation, charge death-rattle, spawn/adjacent marker, elite Safeguard
-  // "The Living Shan't Flee" single Quantum 150% and (Apocalyptic Shadow) "The Dead Shan't Avoid"
-  // Blast Quantum 300%/300% + 8% Max HP Atrophy to each target. Deviation: the "Overdue Obituary"
-  // state that upgrades Living в†’ Dead is not modelled (both rotate), and the 100% Blast conversion
-  // variant (target HP > 50%) is not modelled.
+  // "The Living Shan't Flee" single Quantum 150%. "The Dead Shan't Avoid" (under Overdue Obituary)
+  // is Blast Quantum 100% to primary + adjacent; targets above 50% HP instead take Quantum Atrophy DMG
+  // of 50% ATK + 5% target Max HP. `sorrowOverdue` switches Living -> Dead (see ai/passive below).
   'The Long Arms of Sorrow': {
     abilities: [
       { id: 'sorrow_living', name: "The Living Shan't Flee", targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Quantum' }] },
@@ -2579,24 +2578,91 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
   },
-  // ---- Batch 20 вЂ” Talent-only / special-state residuals (final ordinary mobs) -------------------
-  // "Fickle Fortune" [Talent]: Immune to DMG (self `mitigation` 1.0). Deviation: the Gamble / random
-  // 1вЂ“6 number and "Bet" (Points on defeat) interactions are not modelled.
+  // ---- Batch 20 — Talent-only / special-state residuals (final ordinary mobs) -------------------
+  // "Fickle Fortune" [Talent]: Immune to DMG. In Aventurine Gamble the dice are attackable
+  // point-objects (base: immune; Complete: HP can drop to 1 -> Influx of Fortuity, guaranteed 6,
+  // then explode on next hit). Gamble bookkeeping lives on the Aventurine owner runtime.
   '"All or Nothing"': {
     abilities: [{ id: 'aon_fickle', name: 'Fickle Fortune', targetRule: 'self', effects: [{ op: 'buff', buff: { id: 'aon_immune', name: 'Fickle Fortune (immune to DMG)', mods: [{ stat: 'mitigation', value: 1.0 }], turns: Infinity } }] }],
     ai: new PatternAI(['aon_fickle']),
     passive: {
       onSpawn(sim, self) {
-        sim.addBuff(self, { id: 'aon_immune', name: 'Fickle Fortune (immune to DMG)', mods: [{ stat: 'mitigation', value: 1.0 }], turns: Infinity, sourceId: self.id })
+        const rt = sim.rt(self) as Record<string, unknown>
+        // Aventurine Complete gamble marks dice after spawn; default is immune (base/Diceroller-safe).
+        if (rt.aventCompleteDie !== true) {
+          sim.addBuff(self, { id: 'aon_immune', name: 'Fickle Fortune (immune to DMG)', mods: [{ stat: 'mitigation', value: 1.0 }], turns: Infinity, sourceId: self.id })
+        }
+      },
+      damageTakenMult(sim, self, _attacker) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        // Complete gamble dice can be reduced to 1 HP; before that they take normal damage.
+        if (rt.aventCompleteDie === true && rt.influxOfFortuity !== true) return 1
+        return 1
       },
       onHitTaken(sim, self, attacker) {
         if (attacker.side !== 'ally' || attacker.kind !== 'char') return
-        const gambled = attacker.buffs.some(b => b.id === 'favored_by_fortune' || b.id === 'down_on_your_luck' || b.id === 'fenges_gift' || b.id === 'fenges_curse')
-        if (!gambled) return
-        const roll = 1 + Math.floor(sim.rng() * 6)
-        sim.removeBuff(attacker, 'aon_roll')
-        sim.addBuff(attacker, { id: 'aon_roll', name: `All or Nothing: ${roll}`, mods: [], turns: Infinity, stacks: roll, maxStacks: 6, sourceId: self.id })
-        sim.log(`${attacker.name} rolls ${roll} (All or Nothing)`)
+        const rt = sim.rt(self) as Record<string, unknown>
+        const ownerId = rt.aventGambleOwnerId as string | undefined
+        if (!ownerId) return
+        const owner = sim.find(ownerId)
+        if (!owner || owner.dead) return
+        const ort = sim.rt(owner) as Record<string, unknown>
+        const g = ort.aventGamble as {
+          kind: 'bet' | 'mad_party' | 'mad_abyss'
+          mode: 'base' | 'complete'
+          gamblerIds: string[]
+          dieIds: string[]
+          points: Record<string, number>
+          odds: number
+          oddsCap: number
+          firstDieDoubled?: boolean
+          resolved?: boolean
+        } | undefined
+        if (!g || g.resolved) return
+        if (!g.gamblerIds.includes(attacker.id)) return
+
+        // Odds double each time the first (leftmost) All or Nothing is attacked (Complete raw).
+        if (g.mode === 'complete') {
+          const firstId = g.dieIds.find((id) => {
+            const d = sim.find(id)
+            return d && !d.dead && (d.name === '"All or Nothing"' || d.name.startsWith('"All or Nothing" #'))
+          })
+          if (firstId === self.id) {
+            g.odds = Math.min(g.oddsCap, Math.max(1, g.odds * 2))
+            sim.log(`${owner.name}: Gamble odds doubled to ${g.odds} (leftmost die hit)`)
+          }
+        }
+
+        // Points: each hit rolls 1-6 and adds to gambler points; 10+ becomes gem (cap, no growth).
+        // If Complete die already has Influx of Fortuity, guarantee 6 and explode the die.
+        let roll = 1 + Math.floor(sim.rng() * 6)
+        const influx = rt.influxOfFortuity === true
+        if (influx) roll = 6
+        const prev = g.points[attacker.id] ?? 0
+        const next = prev >= 10 ? 10 : Math.min(10, prev + roll)
+        g.points[attacker.id] = next
+        sim.removeBuff(attacker, 'aon_points')
+        sim.addBuff(attacker, { id: 'aon_points', name: `Gamble Points: ${next}${next >= 10 ? ' (Gem)' : ''}`, mods: [], turns: Infinity, stacks: next, maxStacks: 10, sourceId: owner.id })
+        sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: attacker.name, sourceId: self.id, targetId: attacker.id, payload: { stat: 'gamble_points', before: prev, after: next, roll, odds: g.odds, mode: g.mode, influx } })
+        sim.log(`${attacker.name} gains ${roll} Gamble point(s) (${prev} -> ${next})${influx ? ' [Influx of Fortuity]' : ''}`)
+
+        if (g.mode === 'complete' && !influx && self.hp <= 1 && !self.dead) {
+          rt.influxOfFortuity = true
+          sim.addBuff(self, { id: 'influx_of_fortuity', name: 'Influx of Fortuity', mods: [], turns: Infinity, sourceId: owner.id })
+          sim.log(`${self.name}: Influx of Fortuity (guaranteed 6 on next hit)`)
+        } else if (g.mode === 'complete' && influx) {
+          // Explode: remove die; damage Aventurine after Gamble resolution (stored).
+          rt.aventExploded = true
+          const exploded = (ort.aventExplodedDice as string[] | undefined) ?? []
+          exploded.push(self.id)
+          ort.aventExplodedDice = exploded
+          sim.log(`${self.name} explodes (Influx of Fortuity consumed)`)
+          // Remove from field immediately.
+          self.dead = true
+          self.hp = 0
+          self.untargetable = true
+          sim.logger.emit({ type: 'SUMMON_DESPAWNED', source: owner.name, target: self.name, sourceId: owner.id, targetId: self.id, payload: { reason: 'influx_exploded' } })
+        }
       },
     },
   },

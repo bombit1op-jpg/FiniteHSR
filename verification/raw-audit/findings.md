@@ -5222,3 +5222,101 @@ pm test -- enemy-raw-gaps 31/31; nemy-moc-roster 6/6; ehavior-reachability 6/6
 - Mutual Complement "Increases the Max HP of these enemies" has no numeric value in raw hsr-data notes/desc checked; not modeled.
 - Stage is now representable, but MoC/encounter configs do not populate it yet (fallback proxy still used there).
 - Outside Arbiter: remaining qualitative gaps are unnamed/need specific raw numbers or mechanic evidence.
+
+### Baseline green pass — Himeko Nova E3/E4/A8, Atrophy Blast, stale goldens, UI params (2026-12-30)
+
+Scope: close all 11 unexpected failures and 1 prune of the baseline `npm test` (`5322 cases, 11 unexpected failed, 83 known failed`, `1 prune`) without adding new failures or dropping known coverage.
+
+#### 1. Atrophy Blast adjacency (`P1.06.EXEC.003`)
+
+- Raw expected: `mob-profiles` Sorrow / `sorrow_dead` skill `atrophy` (`hpAbove: 0.5`, `mult: 0.5` ATK, `fromMaxHp: 0.05`, `fallbackMult: 1.0` for `sorrowOverdue`). Skill target rule is Blast (`targetRule: 'blast'`): primary target takes 100%, adjacent targets also receive Blast-targeted ATK/HP-ratio scaling (`atrophy` branch for `targets`).
+- Actual before fix: `atrophy` branch `e.to === 'targets'` handled only `targets[0]` or non-adjacent handling, so Blast adjacent targets did not receive expected Atrophy damage (`atrophy=1 amounts=1400 hits=0` in `tests/regression/atrophy-dmg.ts`).
+- Root cause: `src/core/enemy/effects.ts:136` did not expand Blast `targets` to adjacent units around `targets[0]` in `pool`.
+- Fix: `src/core/enemy/effects.ts:136-142` expands Blast `targets` to neighbors with `Math.abs(i - idx) <= 1` (fallback `[primary]`). Updated stale comment in `src/core/enemy/mob-profiles.ts:2036-2038` to match raw (Blast 100% + Atrophy 50% ATK and 5% Max HP when HP > 50%).
+- Check IDs: `P1.06.EXEC.003` (`tests/regression/atrophy-dmg.ts` 10/10, failing probe seen before fix and passing after).
+
+#### 2. Himeko • Nova E4 `Let No Skyward Hand Stay Unheld` double-stacking and provenance
+
+- Raw expected (`ranks['4']`, `param_list: [0.1]`): "When using Assist Skill via the Talent 'Of Fire and Far Faring,' the All-Type RES PEN boost now applies to all allies. And when Himeko • Nova gains this effect, her All-Type RES PEN additionally increases by 10%." Talent `151004` L10 grants Nova All-Type RES PEN `0.2` (`talent_a2`), L12 (`E5`) `0.22`. So at E4 L10: Nova has `0.2 + 0.1 = 0.30` total All-Type RES PEN (not `0.50`, and never two stacked copies of the 0.2), other living character allies have `0.2` (`0.22` at E5). Buffs are permanent for the Territory (`turns: Infinity`), `debuff: false`, full provenance (`abilitySlot: 'talent'`, `triggeredByUnitId/Name`).
+- Actual before fix: `activateE4` in `src/core/kits/erudition.ts` added `hn_e4_respen` (value `respen`) to every ally including Nova herself and replaced `hn_respen` with `respen + 0.1` — if `activateE4` ran again after `hn_respen` re-application or alongside Territory `hn_respen`, Nova double-counted RES PEN (`0.3 + 0.2 = 0.5`). Before `2c4a5c4` it also applied on start with double buff; at `d6c0444` it had no full provenance (`P2.04.EXEC.001` failed) and added a second `hn_respen` call site (`P2.04.EXEC.002` count `16 vs 15`).
+- Root cause: `hn_e4_respen` and `hn_respen` overlapped on Nova (two buff ids both carrying the Talent's `resPenAll`), and activation was tied to `runAssist` rather than the Territory state (`hn_sem` Territory application).
+- Fix: removed `activateE4`. In the Territory buff block (`src/core/kits/erudition.ts:2490-2502`), Nova gets `hn_respen` with `value: respen + (eid >= 4 ? 0.1 : 0)` and, at `eid >= 4`, every other living `kind === 'char'` ally gets `hn_e4_respen` with `value: respen` (explicitly excluding Nova `a.id === u.id`). Both carry full provenance. Territory exit cleanup (`erudition.ts`) removes `hn_e4_respen` from all `side === 'ally' && kind === 'char'` units (including dead ones via `sim.units()`). `P2.04.EXEC.002` static call-site pin restored to `15` (`hn_respen` has one call site again).
+- Spec adjustment: `verification/characters/himeko_nova/eidolons.json` `nova_e4_present_e4_e6` changed from `buff hn_e4_respen` to `noBuff hn_e4_respen` on `target: "Himeko • Nova"`. Claim updated: Nova must NOT receive the shared-ally copy because her `hn_respen` already carries `respen + 0.1`; ally `hn_e4_respen` (`0.2`) is positively asserted in `tests/regression/assist-skill.ts` on a 4-person team. No fake zero-value buffs introduced.
+- Check IDs: `nova_e4_respen_e4` (0.3), `nova_e5_respen_e5_e6` (0.32), `nova_e4_present_e4_e6`, `P2.04.EXEC.001`, `P2.04.EXEC.002`, plus `assist-skill.ts` cases (`E4 Talent Territory gives Nova 30%...`, `E4 Assist keeps 20%...`, `E4 RES PEN does not stack on a second Assist`, `E4 RES PEN buffs keep full provenance`) — `assist-skill.ts` 48/48, `buff-provenance.ts` 2/2.
+
+#### 3. Himeko • Nova own turn replaced by self Assist (`nova_e3_enkindle_*`)
+
+- Raw expected: E3 (`ranks['3']`) raises Basic ATK Lv. by 1. `151001` `Enkindle the First Lodestar` at fixture Basic Lv.6 deals `mult` `1.0` at E0–E2 and `1.1` at E3–E6 (`nova_e3_enkindle_locked_e0_e2`, `nova_e3_enkindle_e3_e6`). AI profile `src/core/aiProfiles.ts:278` chooses `basic` when `hn_sem` is present. Assist Skill (`151022`) is a separate button/action that spends an ally's turn, not a silent replacement of Nova's own Basic ATK (`aiProfiles` decision stands for Nova herself).
+- Actual before fix: `nova_e3_enkindle_locked_e0_e2` and `nova_e3_enkindle_e3_e6` failed (`no event with payload.mult`): Nova never used `Enkindle` in auto-battle because her turn was converted into `assist`.
+- Root cause: `src/core/battle/TurnManager.ts:577` from `2c4a5c4` set `useAssist = assist && (assist.provider.id !== u.id || targeted.kind !== 'skill')`, so whenever `assistAction(u)` found Nova herself as provider (roster includes self), her `basic` was replaced by self `assist`.
+- Fix: `TurnManager.ts:576` now `useAssist = assist && assist.provider.id !== u.id`. Provider's own turn follows its kit AI decision; Nova's own Assist branch remains available via explicit `performAbility(..., { kind: 'assist' })` (`assist-skill.ts` self-Assist execution test and `assistOffered(nova)` still pass). Only `himeko_nova` implements `assistReady` (`erudition.ts:2640`), so no other provider is affected (`trailblaze-companions` 32/32).
+- Check IDs: `nova_e3_enkindle_locked_e0_e2`, `nova_e3_enkindle_e3_e6` (`verify himeko_nova --slot eidolons`: `PASS 31 FAIL 0`).
+
+#### 4. Himeko • Nova A8 self Assist cost and A8 Energy
+
+- Raw expected (`bonus_abilities` `Whither, the Last and First Men?`): "When Himeko • Nova launches Assist Skill, it does not consume Assist Skill uses. At the start of the turn, if the Assist Skill uses have reached the current cap, Himeko • Nova additionally regenerates 5 Energy."
+- Actual before fix: `runAssist` in `src/core/kits/erudition.ts` executed `if (!sim.inFreeAction()) ctx.assist--` also for `self` (Nova launching her own Assist), consuming an Assist use contrary to A8. (`onTurnStart` already granted `+5` Energy at cap.)
+- Root cause: self-Assist discount guard only checked `sim.inFreeAction()` (Coup de Main copy), not `self`.
+- Fix: `src/core/kits/erudition.ts:2657` `if (!self && !sim.inFreeAction()) ctx.assist = ((ctx.assist as number) ?? 0) - 1`.
+- Check IDs: `assist-skill.ts` case `A8 Nova launching her own Assist Skill does not consume Assist uses` and `no offer once the Assist uses are spent` (both green, 48/48).
+
+#### 5. Stale goldens — `himeko_nova` (`technique`, `eidolons`)
+
+- `tech-himeko_nova.json`:
+  - Expected per raw `151007` (Technique): Normal enemies are killed instantly on Technique before combat rather than entering battle at full HP; `DEATH` event belongs to the victim (`Ice Edge`, Himeko • Nova). Same pattern already present and green in `verification/golden/phainon/tech-phainon.json`.
+  - Actual divergence: `tech-himeko_nova.json` (from `d6c0444`, `mode: 'init'`) expected `ENERGY_GAIN` `[0,105,150,30]` from an old `himekoSkill` path at event #6; engine (after `2c4a5c4`) emits `DEATH|Himeko • Nova|Ice Edge|-|- [0]` then `ENERGY_GAIN ... [0,10,150,85]` then `WAVE_START`/`CYCLE_START`.
+  - Root cause: stale golden predating `2c4a5c4` Technique instant-kill behavior, not an engine bug. Regenerated only `technique` slot via `src/verification/index.ts himeko_nova --slot technique --golden`.
+- `eidolons` (`e0.json`..`e6.json`):
+  - Actual divergence at first differing event (#44 on `e0`): `HIT_START ... Orbital Annihilation Pulse (1/6)` carried `30` in `expected` vs `2` in `actual`.
+  - Root cause: stale golden recorded before `2c4a5c4` corrected OAP Toughness reduction (`151009` raw `show_stance_list: [6,6,0]` -> `6/3 = 2`, constant `TOUGH_PULSE = 2` in `erudition.ts`). With E3/E4 fixed above, all 31 `eidolons` requirements pass. Regenerated only `eidolons` slot. `himeko_nova / skill` golden was NOT touched — it remains a documented known failure (`PASS 22 FAIL 5 DIVERGED 1`, still in `tests/known-failures.txt`).
+
+#### 6. Stale goldens — `cerydra` (`eidolons`, `skill`) with Firefly in duo
+
+- Raw expected:
+  - Firefly `Module γ: Core Overload` (`bonus_abilities`): "For every 10 point(s) of SAM's ATK that exceeds 1800, increases this unit's Break Effect by 0.8%." Passive trace reading current ATK -> Break Effect scales dynamically with ATK buffs.
+  - `Deathstar Overload` (`1131009`): `mult` scales with Break Effect (capped at `#7` = 360% for the scaling term).
+  - Skill `Order: Aerial Bombardment` (`1131002`): regenerates fixed Energy (`#3`% of Max Energy, `notes`: unaffected by ERR), which must be observable via resource events (`AGENTS.md` §7, §12).
+  - Permanent self buffs carry explicit `turns: Infinity` and correct `sourceId` attribution (`AGENTS.md` §12, §15).
+- Actual divergence vs golden:
+  - `BUFF_APPLIED` of `module_gamma`: expected `BUFF_APPLIED|-|Firefly|-|- [1]` vs actual `BUFF_APPLIED|Firefly|Firefly|-|- [1,Infinity]`.
+  - Extra `BUFF_REFRESHED|Firefly|Firefly|-|- [1,Infinity]` from live `refreshFfGamma` calls in `onTurnStart` and `perform` (introduced by `2c4a5c4`).
+  - `Deathstar Overload` `mult` `0.3475` vs `0.3676` (and `dmg` `559` vs `592` on hit 4): `module_gamma` BE rose from `0.96` (snapshot ATK 3000 at `onStart`) to `1.632` (live `effAtk` `3849.6` after Cerydra's ATK buff; `(2049.6 / 10 floor) * 0.008 = 1.632`), a `+0.672` BE delta producing `+0.02016` on the 0.15-split hit multiplier (`0.34746 + 0.02016 -> 0.3676`).
+  - Extra `ENERGY_GAIN` `[0,120,240,240]` (`err: 0`, `n` clamped to room 120) and `ENERGY_FULL` from `sim.gainEnergyFlat` replacing direct `u.energy = ...` assignment.
+- Root cause: stale `cerydra` goldens from before `2c4a5c4` (`base-duo` and `e0..e6` cloned from it). Exact LCS sequence diff confirmed identical action/ability order and identical Cerydra Charge/Merit stack values; Firefly's own verify slots already contain the new event shape and pass (`firefly` `eidolons` 29/29, `skill` 16/16, `technique` 1/1, all `DIVERGED 0`). Engine behavior left unchanged so `firefly` slots stay green.
+- Resolution: re-recorded only `cerydra` `eidolons` and `skill` goldens after raw verification. Post-check: `cerydra` all 4 slots `PASS` with `DIVERGED 0` (requirements 59/59 on `eidolons`, 16/16 on `skill`, 2/2 technique, 2/2 interactions).
+
+#### 7. Stale goldens — `trailblazer_remembrance` (`eidolons` `e1..e6`)
+
+- Raw expected:
+  - E1 `Narrator of the Present` (`ranks['1']` `800701`, `param_list: [0.1]`): "Increases the CRIT Rate of ally targets with 'Mem's Support' by 10%. ... This effect cannot stack."
+  - Memosprite CRIT contract (`StatResolver.ts:53-56`): Mem crits with her Memomaster's current CRIT (`eff(co).critRate`).
+  - With TBR base CRIT Rate `0.05` and `tb_rem_e1` `+0.10`, TBR CRIT Rate is `0.15`; Mem's CRIT Rate is therefore `0.15`, not `0.25`.
+- Actual divergence: `DAMAGE_CALCULATED|Mem|Frost|-|skill` had `critRate` `0.25` in expected vs `0.15` in actual. Downstream differences (`Baddies AoE` `3073` vs `1261`, later `1237` vs `504` and `True DMG` amounts / HP) were crit-roll flips from rolls landing between `0.15` and `0.25` plus resulting HP deltas. Requirement rows all passed (`PASS 22`, including `tb_rem_e1` `buffStat` `0.10`).
+- Root cause: before `2c4a5c4`, `tb_rem_e1` applied to TBR and directly to Mem was counted twice on Mem (`0.05 + 0.10 + 0.10 = 0.25`). `2c4a5c4` added `ownCritBuffSum` in `src/core/combat/StatResolver.ts:59-67` which skips buff ids already present on `critOwner` (owner CRIT travels through `eff(co)`), removing the double-count.
+- Resolution: re-recorded only `trailblazer_remembrance` `eidolons` goldens. `e0.json` was byte-identical and unchanged; `e1..e6.json` updated. Post-check: `trailblazer_remembrance` all slots `PASS` with `DIVERGED 0`.
+
+#### 8. Prune `hysilens / eidolons` and UI baseline failures
+
+- `verification/corpus.ts :: hysilens / eidolons` now passes (`prune` in baseline): removed that single line from `tests/known-failures.txt`. No `UPDATE_KNOWN=1` used. Active non-comment lines in `known-failures.txt` = `83`, matching `83 known failed` in the full run (1-to-1 set match, no hidden pass under an unchanged count).
+- `ui/battle-params.ts` (`22/24` -> `24/24`), `ui/custom-encounter.ts` (`7/8` -> `8/8`), `ui/simulation-panel.ts` (`167/167`):
+  - Root causes fixed in working tree: missing `modeGroup.dataset.when = 'endgame'` on the endgame mode group; forced `group.toughness` resets in `src/widgets/simulation/ui/simulationPanel.ts` wiping restored encounter toughness on reload; async-only `endgameEffects` leaving encounter buff metadata unavailable during initial sync render — added synchronous fallback on `ENDGAME_EFFECT_META` (generated into `hsr-data/data/endgame-effects.json` by `hsr-data/slim_endgame.mjs`) and `ensureEndgameData()` at `EncounterPage.ts:10` / `SimulationPage.ts:10`. Unrelated user HP-Phases edits in `endgame.ts`, `simulationPanel.ts` and `tests/ui/simulation-panel.ts` left intact.
+
+#### 9. Final verification evidence (2026-12-30)
+
+- `tsc --noEmit` (`node node_modules/typescript/bin/tsc --noEmit`): exit 0, clean.
+- Focused suites inside full run: `assist-skill.ts` 48/48, `atrophy-dmg.ts` 10/10, `buff-provenance.ts` 2/2, `ui/battle-params.ts` 24/24, `ui/custom-encounter.ts` 8/8, `ui/simulation-panel.ts` 167/167; earlier `trailblaze-companions` 32/32, `territory` 4/4, `himeko` 6/6, `phainon` 62/62, `ally-mechanics-reaudit` 75/75, `final-dmg-boost` 14/14.
+- `npm run verify -- cerydra` exit 0; `npm run verify -- trailblazer_remembrance` exit 0; `npm run verify -- firefly` exit 0. `npm run verify -- himeko_nova` exit 1 ONLY because of pre-existing known slot `himeko_nova / skill` (`PASS 22 FAIL 5 DIVERGED 1`, listed in `tests/known-failures.txt`); `himeko_nova` `eidolons` 31/31, `technique` 1/1, `interactions` 3/3 all `DIVERGED 0`.
+- Full `npm test`: exit 0, `5329 cases, 0 unexpected failed, 83 known failed`, `0 prune` (vs baseline `5322 cases, 11 unexpected failed, 83 known failed` and `1 prune`). Case count delta `+7` comes from new regression cases in `assist-skill.ts`. Failure set compared by exact test names and known lines, not totals.
+- `git diff --check`: clean. Nothing committed.
+
+## p.3 Aventurine (base + Complete) full raw gamble
+
+- Raw expected (hsr-data/enemies.json + hsr-data/Enemies.md, Ten Stonehearts: Aventurine of Stratagems):
+  - Base Time For A Bet: summons 2 All or Nothing, 1 target enters Gamble (Immediately Takes Action), others get Look, Don't Speak until Gamble ends (cannot be immunized/resisted). Each hit on die by gambler gives random 1-6 points (10+ gem cap). After gambler turn ends compare points vs Aventurine roll (2-6): lower -> The Loser's Time Is Over 570% + 100% Imprisonment (30% Action Delay, 1 turn) + Down on Your Luck (+20% DMG taken); higher -> full Energy + Ultimate activated + Favored by Fortune (+50% DMG); tie -> no effect.
+  - Base Big Spenders' Mad Party: summons 4 dice, all enter Gamble (Immediately Takes Action), owner roll 4-9, resolve on next Aventurine turn. Losers hit by The Winner Takes It All (570% + 100% Imprisonment 30%, only losers) / winners get full Energy + Ultimate + Favored by Fortune. Next action after Mad Party advanced by 60%.
+  - Complete: initial odds 1 (cap 4/8/16 by HP phase). Each gamble initiation gives Deep in Debt +20% DMG (stacking, unremovable). Odds double each time leftmost All or Nothing is attacked. Complete dice: HP can be reduced to 1 -> Influx of Fortuity (guaranteed 6 on next hit), next hit explodes die. Bet resolves after gambler turn end; Mad Party/Mad Abyss resolve on Aventurine next turn. Loser hit 500% + 150% Base Chance Imprisonment (50% Action Delay, 1 turn). Fenge stacks = odds: Gift +15% DMG per stack, Curse +2% DMG taken per stack; Mad Abyss (phase 3) applies to all targets per winner/loser. Mad Abyss compares sum of all targets numbers vs Aventurine number (authored mapping: 3 dice sum * 2 from Enemies.md "3 dice x2").
+  - AI: base bar 2 T3 locks on previous Mad Party loser and uses Loser's Time Is Over. Complete follows Spec bars (Bar 1 odd single->AoE, even bounce->Bet; Bar 2 odd bounce->single, even AoE->Banquet; Bar 3 odd bounce->single, even AoE->Mad Abyss). Weakness Break returns to Turn 1.
+- Actual before: gamble resolved immediately in onAfterAttack with proxy rolls (no dice HP/points accumulation, no turn-end timing, no full Energy+Ultimate activation, no leftmost-die odds doubling, no Influx of Fortuity/overload, no lock-on loser, Complete doubled odds at initiation and applied Fenge immediately with wrong stacking/timing). Control delay also doubled in Complete loser/winner (control default 30% + extra delay 20%).
+- Root cause: Aventurine base/Complete profiles encoded gamble as an immediate proxy in onAfterAttack and All or Nothing dice profile was static immune/no-op; no ally-action-end hook for turn-end resolution. Fix uses runtime gamble state (`sim.rt`), dice owner marks, public sim APIs (`addBuff/removeBuff/immediateAction/gainEnergyRaw/activateAllyUlt/hit/delay/applyDebuff/loseHp`), and a small generic `EnemyPassive.onAnyActionEnd` + `TurnManager.endTick` dispatch.
+- Authored decision (local raw missing exact number): exploded Influx of Fortuity die deals 3% Aventurine Max HP self-damage per exploded die after Gamble resolution (documented assumption, not raw value).
+- Checks: npx tsc --noEmit; npm test -- enemy-raw-gaps (118/118); npm test -- enemy-moc30 (26/26); npm test -- enemy-variant-rotations (57/57); npm test -- golden\\enemies\\inventory (19/19 after intentional requirements pin 5303->5291 from ability-shape change); npm test full 5329 cases, 0 unexpected failed, 83 known failed, 0 prune; git diff --check exit 0.
