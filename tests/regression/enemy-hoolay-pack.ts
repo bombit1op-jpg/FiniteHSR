@@ -36,8 +36,10 @@ export default (): Case[] => {
   const irateAfterThreshold = (sim.rt(hoolay) as Record<string, unknown>).irate
 
   passive.onAllyAttack!(sim, hoolay, hoolay, [], { id: 'probe2', name: 'Probe 2' })
+  const toughBefore = hoolay.toughness
   passive.onHitTaken!(sim, hoolay, sim.allies('ally')[0]!)
   const reduced = (sim.rt(hoolay) as Record<string, unknown>).irate as number
+  const toughAfter = hoolay.toughness
 
   return [
     raw('Summon the Pack is added at 105 SPD on Hoolay spawn', pack?.base.spd === 105, `spd=${pack?.base.spd}`),
@@ -46,6 +48,6 @@ export default (): Case[] => {
     raw('Summon the Pack re-arms itself after acting', rearmed, `rearmed=${rearmed}`),
     raw('Hoolay attacks add 2 Irate while in Moon Rage', irateAfterSelf === 5, `irate=${irateAfterSelf}`),
     raw('the Irate threshold queues a real Extra Action', queued === 1 && irateAfterThreshold === 0, `queued=${queued} irate=${irateAfterThreshold}`),
-    raw('incoming attacks remove one Irate', reduced === 0, `irate=${reduced}`),
+    raw('player attack reduces Irate and at 0 cuts Toughness by 60 then resets Irate to 4', reduced === 4 && toughAfter === toughBefore - 60, `irate=${reduced} tough=${toughBefore}->${toughAfter}`),
   ]
 }

@@ -311,6 +311,19 @@ export function enterMoonRage(sim: SimApi, self: Unit, opt: MoonRageOpts = {}): 
     },
   })
   timer.av = sim.baseAv(timer)
+  // Raw (Hoolay): when Moon Rage state entered, Hoolay immediately takes action; Summon the Pack AV reset to base and delayed.
+  for (const u of pack) {
+    if (u.name.startsWith('Borisin Warhead: Hoolay') && !u.dead) {
+      sim.immediateAction(u)
+    }
+  }
+  for (const t of sim.units()) {
+    if (t.dead || t.side !== self.side || t.kind !== 'timer') continue
+    if (t.name === 'Summon the Pack') {
+      t.av = sim.baseAv(t)
+      sim.delay(t, 0.30) // raw: action delayed when enemy enters Moon Rage; exact % not in local raw, minimal-safe.
+    }
+  }
   sim.log(`The pack enters Moon Rage (+${Math.round(spdPct * 100)}% SPD, countdown at ${countdownSpd} SPD)`)
   return true
 }
@@ -497,12 +510,22 @@ export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
       sim.rt(self)[IRATE] = ((sim.rt(self)[IRATE] as number) ?? 0) + 1
       chase(sim, self)
     },
-    onHitTaken(sim, self) {
+    onHitTaken(sim, self, attacker) {
       if (!self.buffs.some(b => b.id === MOON_RAGE)) return
+      if (attacker.side !== 'ally' || attacker.kind !== 'char') return
       const cur = (sim.rt(self)[IRATE] as number) ?? 0
       if (cur <= 0) return
-      sim.rt(self)[IRATE] = cur - 1
-      sim.log(`${self.name}: Irate ${cur} → ${cur - 1}`)
+      const next = cur - 1
+      sim.rt(self)[IRATE] = next
+      sim.log(`${self.name}: Irate ${cur} -> ${next}`)
+      if (next <= 0) {
+        // Raw: when Irate reduced to 0 by player attacks, reduce Hoolay Toughness by 60 and reset Irate to 4.
+        sim.rt(self)[IRATE] = 4
+        if ((self.maxToughness ?? 0) > 0 && !self.broken) {
+          sim.applyToughness(attacker, self, (attacker.elem ?? 'Physical') as any, 60, 0, 1)
+        }
+        sim.log(`${self.name}: Irate depleted by player attack — Toughness -60, Irate reset to 4`)
+      }
     },
   }
 }
