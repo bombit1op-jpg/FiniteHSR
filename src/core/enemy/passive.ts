@@ -111,8 +111,12 @@ export function fleeCountdown(turns: number): EnemyPassive {
         sim.flee(self)
         return
       }
-      sim.rt(self).fleeTurns = left - 1
-      sim.log(`${self.name} is panicking — will flee in ${left - 1} turn${left - 1 === 1 ? '' : 's'} (${left - 1 > 1 ? 'S—S—S—Scared' : 'Run... Run!'} state)`)
+      const next = left - 1
+      sim.rt(self).fleeTurns = next
+      if (next === 1) {
+        sim.addBuff(self, { id: 'trotter_panic_guard', name: 'Run... Run!', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as any)
+      }
+      sim.log(`${self.name} is panicking - will flee in ${next} turn${next === 1 ? '' : 's'} (${next > 1 ? 'S-S-S-Scared' : 'Run... Run!'} state)`)
     },
   }
 }
