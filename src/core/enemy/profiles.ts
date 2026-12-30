@@ -2998,6 +2998,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         return byId.get(id)
       },
     },
+    passive: {
+      onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id !== 'frigid_devour') return
+        const hasShadewalker = sim.allies(self.side).some(u => !u.dead && u.id !== self.id && (u.name === 'Everwinter Shadewalker' || u.name.startsWith('Everwinter Shadewalker #')))
+        if (!hasShadewalker && !sim.hasBuff(self, 'frigid_devour_atk')) {
+          sim.addBuff(self, { id: 'frigid_no_otherling_def', name: 'Otherling Lost', mods: [{ stat: 'defDown', value: 0.50 }], turns: 1, sourceId: self.id, debuff: true } as any)
+          sim.log(`${self.name}: no Otherling to devour — DEF down`)
+        }
+      },
+    },
   },
 
   // ---- Batch 22 — elite rank, part 2 (summoners / charge / support / duellists) ----------------
