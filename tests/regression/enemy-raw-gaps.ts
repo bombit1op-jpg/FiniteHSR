@@ -2367,18 +2367,28 @@ export default (): Case[] => {
       `gamblerMarked=${gamblerMarked} othersSilenced=${othersSilenced} beforeResolve=${beforeResolve} resolved=${resolved} untargetable=${enemy.untargetable}`))
   }
   {
-    // RAW: Gepard (Complete) Garrison Aura Field: Collective Shield 40% Gepard Max HP × number of friendly units, toughness protected for all friendly units.
+    // RAW: Gepard (Complete) Garrison Aura Field: Collective Shield 40% Gepard Max HP × number of friendly units,
+    // absorbs DMG taken by all friendly units, and prevents toughness damage to all friendly units.
     const { sim, enemy } = prep('Gepard (Complete)')
     const b = enemyBehavior(enemy.name)!
+    const minionSpec = enemyAtLevel('Silvermane Soldier', 80, 1)!
+    const minion = sim.mechanics.spawnSummon(enemy, { ...minionSpec, name: minionSpec.name, wave: (enemy as any).wave ?? 1, rank: minionSpec.rank })
     const garrison = b.abilities.find(a => a.id === 'gepCmp_garrison')!
     const allies = sim.allies(enemy.side).filter(u => !u.dead && u.kind !== 'timer')
-    const expectedPerAlly = Math.round(0.4 * enemy.maxHp)
+    const expectedPool = Math.round(0.4 * enemy.maxHp * allies.length)
     executeEnemyAbility(sim, enemy, garrison, [])
-    const shieldedAll = allies.every(u => (sim.mechanics.defenseOf(u).shield ?? 0) === expectedPerAlly)
+    b.passive?.onAfterAttack?.(sim, enemy, [], garrison)
+    const pool = (sim.mechanics.defenseOf(enemy).shield ?? 0)
     const toughImmuneAll = allies.every(u => u.buffs.some(x => x.id === 'gepCmp_collective_guard' && x.toughnessImmune === true))
-    cases.push(case_('RAW.GEPARD_COMPLETE.002 Garrison applies per-ally share (total matches raw) + toughness protection to all friendly units',
-      shieldedAll && toughImmuneAll,
-      `expectedPerAlly=${expectedPerAlly} shields=${allies.map(u=>sim.mechanics.defenseOf(u).shield).join(',')} toughImmune=${toughImmuneAll}`))
+    const redirected = allies.filter(u => u.id !== enemy.id).every(u => (sim.mechanics.defenseOf(u).links ?? []).some((l: any) => l.target === enemy.id && l.damageRouting === 'redirect_to'))
+    const hero = sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!
+    const minionHpBefore = minion.hp
+    sim.hit(hero, minion, { type: 'basic', elem: hero.elem ?? 'Physical', mult: 1.0, toughnessReduction: 0, label: 'test hit' } as any)
+    const poolAfter = (sim.mechanics.defenseOf(enemy).shield ?? 0)
+    const minionHpAfter = minion.hp
+    cases.push(case_('RAW.GEPARD_COMPLETE.002 Garrison creates shared Collective Shield pool + toughness protection + shared absorption',
+      pool === expectedPool && toughImmuneAll && redirected && poolAfter < expectedPool && minionHpAfter === minionHpBefore,
+      `pool=${pool} expected=${expectedPool} poolAfter=${poolAfter} minionHpBefore=${minionHpBefore} minionHpAfter=${minionHpAfter} toughImmune=${toughImmuneAll} redirected=${redirected}`))
   }
   {
     // RAW: Gepard (Complete) Besiege locks on and causes other friendly units to immediately launch coordinated attacks on target.
@@ -2395,6 +2405,21 @@ export default (): Case[] => {
     cases.push(case_('RAW.GEPARD_COMPLETE.003 Besiege triggers coordinated ally attack on locked target',
       target.hp < hpBefore && !!minion,
       `hpBefore=${hpBefore} hpAfter=${target.hp} minion=${minion?.name}`))
+  }
+  {
+    // RAW: Gepard (Complete) Tit for Tat: Counter state 1 turn, if attacked while in this state immediately use Smite of Frost on attacker (once).
+    const { sim, enemy } = prep('Gepard (Complete)')
+    const b = enemyBehavior(enemy.name)!
+    const hero = sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!
+    const tit = b.abilities.find(a => a.id === 'gepCmp_titfortat')!
+    executeEnemyAbility(sim, enemy, tit, [])
+    const before = hero.hp
+    sim.hit(hero, enemy, { type: 'basic', elem: hero.elem ?? 'Physical', mult: 0.1, toughnessReduction: 0, label: 'test hit' } as any)
+    const after = hero.hp
+    const counterState = (sim.rt(enemy) as any).enemyCounterState
+    cases.push(case_('RAW.GEPARD_COMPLETE.004 Tit for Tat counter triggers Smite of Frost once',
+      after < before && !counterState,
+      `before=${before} after=${after} counterState=${JSON.stringify(counterState)}`))
   }
   {
     // RAW: Trotter of Destruction (Giant) T—Taking Revenge deals 50% ATK to all targets when friendly attacked (max 5 per attack sequence).

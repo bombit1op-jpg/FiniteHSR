@@ -7153,9 +7153,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'gepCmp_fist', name: 'Fist of Conviction', targetRule: 'single', effects: [{ op: 'attack', mult: 3.0, elem: 'Ice' }] },
       { id: 'gepCmp_smite', name: 'Smite of Frost', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Ice' }] },
       { id: 'gepCmp_garrison', name: 'Garrison Aura Field', targetRule: 'self', effects: [
-        // Raw: Collective Shield = 40% Gepard Max HP × number of friendly units; absorbs DMG for all friendly units; toughness protected.
-        // Minimal-safe: per-ally share (total matches raw); full shared redirect pool not modeled.
-        { op: 'shield', to: 'allies', flat: (_sim, actor) => 0.4 * actor.maxHp },
+        // Raw: Collective Shield = 40% Gepard Max HP x number of friendly units; absorbs DMG for all friendly units; toughness protected.
         { op: 'buff', to: 'allies', toughnessImmune: true, buff: { id: 'gepCmp_collective_guard', name: 'Collective Shield', mods: [], turns: 2 } },
       ] },
       { id: 'gepCmp_waterfall', name: 'Frigid Waterfall', targetRule: 'aoe', effects: [
@@ -7208,15 +7206,79 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         rt.gepCmpPhaseSeen = Math.max(seen, phase)
       },
       onAfterAttack(sim, self, _targets, ability) {
+        if (ability?.id === 'gepCmp_garrison') {
+          const rt = sim.rt(self) as Record<string, unknown>
+          // Clear previous guard.
+          const prev = (rt.gepCmpGuardIds as string[] | undefined) ?? []
+          for (const id of prev) {
+            const u = sim.find(id)
+            if (!u) continue
+            const d = enemyDefenseOf(u)
+            d.links = d.links.filter(l => !(l.relationship === 'SHIELD_SOURCE' && l.target === self.id && l.damageRouting === 'redirect_to'))
+          }
+          const allies = sim.allies(self.side).filter(u => !u.dead)
+          const pool = Math.round(0.4 * self.maxHp * allies.length)
+          const selfDef = enemyDefenseOf(self)
+          selfDef.shield = pool
+          rt.gepCmpGuardIds = allies.map(a => a.id)
+          rt.gepCmpGuardPoolMax = pool
+          rt.gepCmpGuardActive = true
+          for (const a of allies) {
+            if (a.id === self.id) continue
+            const d = enemyDefenseOf(a)
+            if (!d.links.some(l => l.relationship === 'SHIELD_SOURCE' && l.target === self.id && l.damageRouting === 'redirect_to')) {
+              d.links.push({ relationship: 'SHIELD_SOURCE', target: self.id, damageRouting: 'redirect_to', lifecycleRule: 'garrison_collective_shield' })
+            }
+          }
+          sim.log(`${self.name}: Garrison Aura Field — Collective Shield ${pool} (${allies.length} allies)`)
+          sim.logger.emit({ type: 'SHIELD_APPLIED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { amount: pool, id: 'gepCmp_collective_shield', name: 'Collective Shield', remaining: pool, shared: true, allies: allies.map(a => a.id) } })
+          return
+        }
         if (ability?.id !== 'gepCmp_besiege') return
         const target = sim.allies('ally').find(u => u.kind === 'char' && !u.dead && u.buffs.some(b => b.id === 'enemy_lockon'))
           ?? sim.allies('ally').find(u => u.kind === 'char' && !u.dead)
         if (!target) return
+        // Besiege: lock on + coordinated attacks by all other friendly units.
+        sim.addTargetOverride?.(self, target, 1)
         for (const ally of sim.allies(self.side)) {
           if (ally.dead || ally.id === self.id || ally.kind === 'timer') continue
-          sim.hit(ally, target, { type: 'fua', mult: 1.0, elem: ally.elem ?? 'Physical', canCrit: false, label: 'Besiege' })
+          // Coordinated attack: use a basic hit (real attack) on locked target.
+          sim.hit(ally, target, { type: 'basic', mult: 1.0, elem: ally.elem ?? 'Physical', canCrit: false, label: `Coordinated Attack (${ability?.name ?? 'Besiege'})` })
         }
         sim.log(`${self.name}: Besiege — all allies attack ${target.name}`)
+      },
+      onHitTaken(sim, self) {
+        const rt = sim.rt(self) as Record<string, unknown>
+        if (!rt.gepCmpGuardActive) return
+        const def = enemyDefenseOf(self)
+        if (def.shield > 0) return
+        // Collective Shield fully depleted (raw): all enemies Weakness Broken; Normal/Elite lose 50% Max HP, Gepard loses 30%.
+        rt.gepCmpGuardActive = false
+        const ids = (rt.gepCmpGuardIds as string[] | undefined) ?? []
+        for (const id of ids) {
+          const u = sim.find(id)
+          if (!u) continue
+          const d = enemyDefenseOf(u)
+          d.links = d.links.filter(l => !(l.relationship === 'SHIELD_SOURCE' && l.target === self.id && l.damageRouting === 'redirect_to'))
+          sim.removeBuff(u, 'gepCmp_collective_guard')
+        }
+        rt.gepCmpGuardIds = []
+        for (const u of sim.allies(self.side)) {
+          if (u.dead) continue
+          if (!u.broken && (u.maxToughness ?? 0) > 0) {
+            sim.applyToughness(self, u, (u.weaknesses?.[0] ?? 'Physical') as any, 9999, 10, 1)
+            if (!u.broken) {
+              ;(u as any).toughness = 0
+              ;(sim as any).breaks?.fullBreak?.(self, u, (u.weaknesses?.[0] ?? 'Physical') as any, 'Weakness Break')
+            }
+          }
+          if (u.dead) continue
+          const isGepard = u.id === self.id
+          const pct = isGepard ? 0.30 : (u.rank === 'mob' || u.rank === 'elite' ? 0.50 : 0)
+          if (pct > 0) sim.loseHp(u, Math.max(1, Math.round(u.maxHp * pct)), 'damage')
+        }
+        sim.log(`${self.name}: Collective Shield depleted — all friendly units Weakness Broken`)
+        sim.logger.emit({ type: 'SHIELD_BROKEN', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { id: 'gepCmp_collective_shield', name: 'Collective Shield', shared: true, reason: 'depleted' } })
       },
     },
   },
