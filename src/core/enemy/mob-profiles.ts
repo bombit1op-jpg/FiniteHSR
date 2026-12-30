@@ -1360,26 +1360,19 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['trotter_scared']),
     passive: (() => {
       const flee = fleeCountdown(2)
+      const apply = (sim: SimApi, self: Unit) => {
+        const ref = sim.units().find(u => u.side === self.side && u.buffs.some(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier))
+        const stacks = ref?.buffs.find(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier)?.stacks ?? 30
+        for (const u of sim.units()) {
+          if (u.side !== self.side || u.dead) continue
+          if (u.buffs.some(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier)) continue
+          sim.addBuff(u, { id: ENEMY_BARRIER_BUFF_ID, name: 'P-Protect You', mods: [], stacks, maxStacks: 30, barrier: true, sharedBarrier: true, barrierIgnoreDot: true, sourceId: self.id, appliedById: self.id })
+        }
+      }
       return {
         ...flee,
-        onSpawn(sim: SimApi, self: Unit) {
-          flee.onSpawn?.(sim, self)
-          for (const u of sim.units()) {
-            if (u.side !== self.side || u.dead) continue
-            sim.addBuff(u, {
-              id: ENEMY_BARRIER_BUFF_ID,
-              name: 'P-Protect You',
-              mods: [],
-              stacks: 30,
-              maxStacks: 30,
-              barrier: true,
-              sharedBarrier: true,
-              barrierIgnoreDot: true,
-              sourceId: self.id,
-              appliedById: self.id,
-            })
-          }
-        },
+        onSpawn(sim: SimApi, self: Unit) { flee.onSpawn?.(sim, self); apply(sim, self) },
+        onTurnStart(sim: SimApi, self: Unit) { flee.onTurnStart?.(sim, self); apply(sim, self) },
       }
     })(),
   },
