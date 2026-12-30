@@ -6412,8 +6412,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         sim.allies(self.side).filter(u => !u.dead && /^"All or Nothing/.test(u.name)).length
       const spawnAon = (sim: SimApi, self: Unit, n: number): void => {
         const phase = phaseOf(sim, self)
+        const rt = sim.rt(self) as Record<string, unknown>
+        const total = (rt.dicerSpawnTotal as number) ?? 0
+        const totalCap = phase === 2 ? 11 : 6
+        const remainingTotal = Math.max(0, totalCap - total)
         let room = Math.max(0, capOf(phase) - aonCount(sim, self))
-        const count = Math.min(n, room)
+        const count = Math.min(n, room, remainingTotal)
         for (let i = 0; i < count; i++) {
           const name = (phase === 2 && sim.rng() < 0.5) ? '"All or Nothing: Double Fortune"' : AON
           const spec = enemyAtLevel(name, self.base.level, 1)
@@ -6421,6 +6425,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const u = sim.mechanics.spawnSummon(self, { ...spec, name, wave: (self as Unit & { wave?: number }).wave ?? 1 })
           sim.addBuff(u, { id: 'dicer_summon_points', name: 'Points', mods: [], turns: Infinity, stacks: phase === 2 ? 9 : 8, maxStacks: 999, sourceId: self.id })
         }
+        rt.dicerSpawnTotal = total + count
         room = 0
         void room
       }
