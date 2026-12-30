@@ -1925,7 +1925,21 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     ],
     ai: new PatternAI(['wolf_gnaw_rage', 'wolf_gnaw']),
-    passive: moonRage(),
+    passive: (() => {
+      const m = moonRage()
+      return {
+        ...m,
+        onTurnEnd(sim, self) {
+          m.onTurnEnd?.(sim, self)
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (!self.buffs.some(b => b.id === MOON_RAGE)) { rt.wolfExtraTurn = 0; return }
+          if ((rt.wolfExtraTurn as number) === 1) { rt.wolfExtraTurn = 0; return }
+          rt.wolfExtraTurn = 1
+          sim.queueEnemyExtra(self)
+          sim.log(`${self.name}: Lupine Lord's Majesty grants an extra action (Moon Rage)`)
+        },
+      }
+    })(),
   },
   'Sableclaw Wolftrooper': {
     abilities: [
@@ -1939,7 +1953,21 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     ],
     ai: new PatternAI(['wolf_massacre_rage', 'wolf_massacre']),
-    passive: moonRage(),
+    passive: (() => {
+      const m = moonRage()
+      return {
+        ...m,
+        onTurnEnd(sim, self) {
+          m.onTurnEnd?.(sim, self)
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (!self.buffs.some(b => b.id === MOON_RAGE)) { rt.wolfExtraTurn = 0; return }
+          if ((rt.wolfExtraTurn as number) === 1) { rt.wolfExtraTurn = 0; return }
+          rt.wolfExtraTurn = 1
+          sim.queueEnemyExtra(self)
+          sim.log(`${self.name}: Lupine Lord's Majesty grants an extra action (Moon Rage)`)
+        },
+      }
+    })(),
   },
   // ---- Batch 15: charge/support, Reverberation, Ice death-rattle, War-Armor buffer --------------
   // "Set Alarm" (Charge) is a telegraphed cast whose release, "Wake-Up Alarm", makes every OTHER

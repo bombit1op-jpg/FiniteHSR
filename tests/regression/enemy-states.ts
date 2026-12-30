@@ -1,4 +1,4 @@
-﻿/**
+/**
  * В§56c вЂ” generalized reversible enemy state machine.
  *
  * Pins the shared primitive, not one boss's private handler:
@@ -441,7 +441,6 @@ export default (): Case[] => {
     })
     beastBattle.initBattle()
     const beast = beastBattle.units().find(u => u.name === 'Doomsday Beast')!
-    const hand = beastBattle.units().find(u => u.name === "Dawn's Left Hand")!
     const hero2 = beastBattle.allies('ally')[0]!
     beastBattle.takeTurn(beast)
     const doomsdayBehavior = enemyBehavior('Doomsday Beast')!.passive!
