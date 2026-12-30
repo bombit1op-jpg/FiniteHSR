@@ -5802,6 +5802,14 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           base.onAfterAttack?.(sim, self, targets, ability)
           const after = (sim.rt(self).irate as number) ?? 0
           if (before >= 8 && after === 0) sim.rt(self).hoolayLupine = true
+          if (ability?.id === 'hoolay_barrenness') {
+            // Raw: delay 20% to characters (handled by effect) and 30% to other enemies; DMG 50% ATK to chars handled, 100000% ATK to other enemies.
+            for (const e of sim.allies(self.side)) {
+              if (e.dead || e.id === self.id) continue
+              sim.delay(e, 0.30)
+              sim.hit(self, e, { type: 'skill', elem: 'Lightning', mult: 1000, toughnessReduction: 0, label: 'Barrenness of Earth Gouged', canCrit: false } as any)
+            }
+          }
         },
         onTurnStart(sim: SimApi, self: Unit) {
           lunar.onTurnStart?.(sim, self)
