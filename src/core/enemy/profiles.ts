@@ -2721,7 +2721,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
       onAfterAttack(sim, self, targets, ability) {
         if (ability?.id === 'decay_binding') {
-          sim.log(`${self.name}: Binding of the Golden Age — Charging (Gauge Recollection 9, next action Liberation of the Golden Age)`)
+          sim.delay(self, 1.0)
+          sim.log(`${self.name}: Binding of the Golden Age — Charging (Gauge Recollection 9, next action delayed 100%, Liberation of the Golden Age)`)
         }
         if (ability?.id === 'decay_liberation') {
           const g = self.buffs.find(b => b.id === 'decay_gauge')
