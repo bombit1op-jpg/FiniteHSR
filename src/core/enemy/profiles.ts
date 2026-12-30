@@ -6048,14 +6048,26 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (!ability) return
           const rt = sim.rt(self) as Record<string, unknown>
           if (ability.id === 'caco_awakening') { spawnDreamEchoes(sim, self); return }
-          if (ability.id === 'caco_variation') { rt.cacoForce = 'caco_dancing'; sim.log(`${self.name}: Variation — next action Dancing in Dreams`); return }
+          if (ability.id === 'caco_variation') { rt.cacoForce = 'caco_dancing'; sim.log(`${self.name}: Variation - next action Dancing in Dreams`); return }
           if (ability.id === 'caco_melisma') {
             rt.cacoForce = 'caco_singing'
             for (const e of echoList(sim, self)) if (e.broken) sim.restoreToughness(e)
-            sim.log(`${self.name}: Melisma — Echoes restore Toughness, next action Singing in Rain`)
+            sim.log(`${self.name}: Melisma - Echoes restore Toughness, next action Singing in Rain`)
             return
           }
-          if (ability.id === 'caco_word') { rt.cacoWordLeft = 7; sim.log(`${self.name}: Im Anfang war das Wort — Im Anfang war die Tat in 7 turns`); return }
+          if (ability.id === 'caco_word') {
+            rt.cacoWordLeft = 7
+            rt.cacoKraft = true
+            enemyDefenseOf(self).defense.delayImmune = true
+            sim.log(`${self.name}: Im Anfang war das Wort - Im Anfang war die Tat in 7 turns (Im Anfang war die Kraft)`)
+            return
+          }
+          if (ability.id === 'caco_tat') {
+            rt.cacoKraft = false
+            enemyDefenseOf(self).defense.delayImmune = false
+            sim.log(`${self.name}: Im Anfang war die Tat resolved - Kraft ends`)
+            return
+          }
           if (ability.id === 'caco_dancing') {
             const echoes = actionableEchoList(sim, self)
             if (!echoes.length) {
@@ -6082,6 +6094,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         },
         onTurnEnd(sim: SimApi, self: Unit) {
           for (const e of echoList(sim, self)) if (e.broken) sim.restoreToughness(e)
+        },
+        onPlayerAbility(sim: SimApi, self: Unit, actor: Unit) {
+          const rt = sim.rt(self) as Record<string, unknown>
+          if (!rt.cacoKraft || self.dead || actor.side !== 'ally') return
+          sim.queueEnemyExtra(self)
         },
         onAllyBreak(sim: SimApi, self: Unit, ally: Unit) {
           if (!ally.name.startsWith('Echo of Faded Dreams') || self.dead) return
