@@ -311,7 +311,7 @@ export function enterMoonRage(sim: SimApi, self: Unit, opt: MoonRageOpts = {}): 
     },
   })
   timer.av = sim.baseAv(timer)
-  // Raw (Hoolay): when Moon Rage state entered, Hoolay immediately takes action; Summon the Pack AV reset to base and delayed.
+  // Raw (Hoolay): when Moon Rage state entered, Hoolay immediately takes action; Summon the Pack AV reset to base value.
   for (const u of pack) {
     if (u.name.startsWith('Borisin Warhead: Hoolay') && !u.dead) {
       sim.immediateAction(u)
@@ -321,7 +321,6 @@ export function enterMoonRage(sim: SimApi, self: Unit, opt: MoonRageOpts = {}): 
     if (t.dead || t.side !== self.side || t.kind !== 'timer') continue
     if (t.name === 'Summon the Pack') {
       t.av = sim.baseAv(t)
-      sim.delay(t, 0.30) // raw: action delayed when enemy enters Moon Rage; exact % not in local raw, minimal-safe.
     }
   }
   sim.log(`The pack enters Moon Rage (+${Math.round(spdPct * 100)}% SPD, countdown at ${countdownSpd} SPD)`)
@@ -420,8 +419,10 @@ export function resetTitanicCorpus(sim: SimApi, self: Unit, stacks = 9): void {
 }
 
 export interface MoonhowlOpts {
-  /** Irate stacks needed for Lupine Chase (raw: 8 base, 8 Complete; old values noted per profile) */
+  /** Irate stacks needed for Lupine Chase (raw: 8 base, 10 Complete) */
   threshold?: number
+  /** Toughness reduced when Irate hits 0 from player attacks (raw: 60 base, 40 Complete) */
+  toughnessOnZero?: number
   /** Wolftroopers summoned per Summon the Pack action (fallback when phaseCounts is absent) */
   summonCount?: number
   /** Phase-dependent Wolftrooper counts by HP threshold (raw 1/2 base, 1/2/4 Complete) */
@@ -443,6 +444,7 @@ export interface MoonhowlOpts {
  *  entry are not modelled (single count per action, no delay). */
 export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
   const threshold = opt.threshold ?? 8
+  const toughnessOnZero = opt.toughnessOnZero ?? 60
   const summonCount = opt.summonCount ?? 1
   const IRATE = 'irate'
 
@@ -519,14 +521,14 @@ export function moonhowlLupus(opt: MoonhowlOpts = {}): EnemyPassive {
       sim.rt(self)[IRATE] = next
       sim.log(`${self.name}: Irate ${cur} -> ${next}`)
       if (next <= 0) {
-        // Raw: when Irate reduced to 0 by player attacks, reduce Hoolay Toughness by 60 and reset Irate to 4.
+        // Raw: when Irate reduced to 0 by player attacks, reduce Hoolay Toughness by 60/40 (base/Complete) and reset Irate to 4.
         // JP raw also states slight action delay on Irate depletion; 10% is a small heuristic.
         sim.rt(self)[IRATE] = 4
         if ((self.maxToughness ?? 0) > 0 && !self.broken) {
-          sim.applyToughness(attacker, self, (attacker.elem ?? 'Physical') as any, 60, 0, 1)
+          sim.applyToughness(attacker, self, (attacker.elem ?? 'Physical') as any, toughnessOnZero, 0, 1)
         }
         sim.delay(self, 0.10)
-        sim.log(`${self.name}: Irate depleted by player attack — Toughness -60, action delay, Irate reset to 4`)
+        sim.log(`${self.name}: Irate depleted by player attack — Toughness -${toughnessOnZero}, action delay, Irate reset to 4`)
       }
     },
   }

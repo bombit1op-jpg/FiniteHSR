@@ -5853,7 +5853,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: new PatternAI(['hoolay_c_decimation', 'hoolay_c_claws', 'hoolay_c_barrenness', 'hoolay_c_fang', 'hoolay_c_lupine']),
     passive: (() => {
-      const howl = moonhowlLupus({ threshold: 8, phaseCounts: [1, 2, 4] })
+      const howl = moonhowlLupus({ threshold: 10, toughnessOnZero: 40, phaseCounts: [1, 2, 4] })
       const lunar = moonRage({ threshold: 8, spdPct: 0.30 })
       return {
         ...lunar,
@@ -6350,10 +6350,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const pool = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead && u.maxEnergy > 0)
           if (pending === 'daring') {
             const one = pool.length ? pool[sim.rngInt(pool.length)] : undefined
-            if (one) sim.gainEnergy(one, one.maxEnergy)
+            if (one) {
+              ;(sim as any).gainEnergyRaw?.(one, Math.max(0, one.maxEnergy - (one.energy ?? 0)))
+              if ((one.energy ?? 0) < one.maxEnergy) (one as any).energy = one.maxEnergy
+              sim.activateAllyUlt(one)
+            }
             sim.log(`${actor.name}: Daring Wager prevented - one target's Ultimate activated`)
           } else {
-            for (const u of pool) sim.gainEnergy(u, u.maxEnergy)
+            for (const u of pool) {
+              ;(sim as any).gainEnergyRaw?.(u, Math.max(0, u.maxEnergy - (u.energy ?? 0)))
+              if ((u.energy ?? 0) < u.maxEnergy) (u as any).energy = u.maxEnergy
+              sim.activateAllyUlt(u)
+            }
             sim.log(`${actor.name}: Doomed to Lose prevented - all targets' Ultimates activated`)
           }
         }
