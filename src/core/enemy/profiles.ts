@@ -6409,6 +6409,18 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         room = 0
         void room
       }
+      const pointsOf = (u: Unit): number => (u.buffs.find(b => b.id === 'dicer_points_buff')?.stacks ?? 0)
+      const syncGuard = (sim: SimApi, self: Unit): void => {
+        const allyPoints = sim.allies('ally').filter(u => u.kind === 'char' && !u.dead).reduce((m, u) => Math.max(m, pointsOf(u)), 0)
+        const bossPoints = pointsOf(self)
+        sim.removeBuff(self, 'dicer_points_guard')
+        sim.removeBuff(self, 'dicer_points_vuln')
+        if (bossPoints > allyPoints) {
+          sim.addBuff(self, { id: 'dicer_points_guard', name: 'House Advantage', mods: [{ stat: 'mitigation', value: 0.95 }], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
+        } else {
+          sim.addBuff(self, { id: 'dicer_points_vuln', name: 'House Advantage Lost', mods: [{ stat: 'vulnAll', value: 0.50 }], turns: Infinity, sourceId: self.id, debuff: true } as never)
+        }
+      }
       const setPoints = (sim: SimApi, self: Unit, phase: number): void => {
         const bossStacks = phase === 2 ? 99 : 49
         const allyStacks = phase === 2 ? 9 : 8
@@ -6418,10 +6430,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         }
         set(self, bossStacks, self.id)
         for (const u of sim.allies('ally')) if (u.kind === 'char' && !u.dead) set(u, allyStacks, self.id)
-        if (!sim.hasBuff(self, 'dicer_points_guard')) {
-          sim.addBuff(self, { id: 'dicer_points_guard', name: 'Points Advantage', mods: [{ stat: 'mitigation', value: 0.50 }], turns: Infinity, toughnessImmune: true, sourceId: self.id } as never)
-        }
-        sim.log(`${self.name}: Points — boss ${bossStacks}, targets ${allyStacks} (friendly DMG taken reduced + Toughness Protection)`)
+        syncGuard(sim, self)
+        sim.log(`${self.name}: Points - boss ${bossStacks}, targets ${allyStacks}`)
       }
       return {
         onSpawn(sim: SimApi, self: Unit) {
@@ -6436,13 +6446,30 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const phase = phaseOf(sim, self)
           if (Number(rt.dicerPhase ?? 1) !== phase) {
             rt.dicerPhase = phase
+            if (phase === 2 && !rt.dicerHpBoosted) {
+              rt.dicerHpBoosted = true
+              const add = Math.floor(self.maxHp * 0.10)
+              self.maxHp += add
+              self.base.hp += add
+              self.hp += add
+              sim.log(`${self.name}: Phase 2 Max HP +10% (${self.maxHp})`)
+            }
             setPoints(sim, self, phase)
             spawnAon(sim, self, capOf(phase))
           }
+          syncGuard(sim, self)
         },
         onAfterAttack(sim: SimApi, self: Unit, _targets: Unit[], ability?: { id: string; name: string }) {
           if (!ability) return
           const rt = sim.rt(self) as Record<string, unknown>
+          if (ability.id === 'dicer_profit' && phaseOf(sim, self) >= 2) {
+            for (const u of sim.allies('ally')) {
+              if (u.kind !== 'char' || u.dead) continue
+              const b = u.buffs.find(x => x.id === 'dicer_points_buff')
+              if (b) b.stacks = Math.max(0, (b.stacks ?? 0) - 1)
+            }
+            sim.log(`${self.name}: Profit Cut reduces Gambler Points`)
+          }
           if (ability.id === 'dicer_betting') {
             rt.dicerPending = 'daring'
             sim.addBuff(self, { id: 'dicer_charging', name: 'Charging', mods: [], turns: Infinity, sourceId: self.id })
@@ -6454,10 +6481,20 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           } else if (ability.id === 'dicer_daring' || ability.id === 'dicer_doomed') {
             sim.removeBuff(self, 'dicer_charging')
           }
+          syncGuard(sim, self)
         },
         onAllyDeath(sim: SimApi, self: Unit, dead: Unit) {
           if (!/^"All or Nothing/.test(dead.name)) return
+          const deadPoints = (dead.buffs.find(b => b.id === 'dicer_summon_points')?.stacks ?? 0)
+          const double = dead.name.includes('Double Fortune')
+          for (const u of sim.allies('ally')) {
+            if (u.kind !== 'char' || u.dead) continue
+            const b = u.buffs.find(x => x.id === 'dicer_points_buff')
+            if (!b) continue
+            b.stacks = double ? (b.stacks ?? 0) * 2 : (b.stacks ?? 0) + deadPoints
+          }
           spawnAon(sim, self, 1)
+          syncGuard(sim, self)
           sim.log(`${self.name}: Blind Bet — defeated ${dead.name}, summons replacement`)
         },
       }
