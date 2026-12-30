@@ -8615,7 +8615,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (self.dead) return
         // Infinite Propagation: lose 1 Insect Egg when attacked by Entomon Eulogy or Decay Eulogy.
         const attackerName = attacker?.name ?? ''
-        if (attackerName && !ability && /^(?:Gnaw Sting|Lesser Sting|Swarm: True Sting)/.test(attackerName)) {
+        const abilityName = (ability as any)?.name ?? ''
+        const eulogyHit = abilityName === 'Entomon Eulogy' || abilityName === 'Decay Eulogy'
+        if (eulogyHit) {
           const rt = sim.rt(self) as Record<string, unknown>
           rt.swarmEggs = Math.max(0, Number(rt.swarmEggs ?? 0) - 1)
           sim.log(`${self.name}: Infinite Propagation — Insect Egg lost to ${attackerName} (eggs ${rt.swarmEggs})`)
@@ -8631,11 +8633,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       onAfterAttack(sim, self, _targets, ability) {
         if (!ability) return
         const rt = sim.rt(self) as Record<string, unknown>
+        if (ability.id === 'swarmK_venom') {
+          const gnaw = [...sim.allies(self.side)].reverse().find(u => !u.dead && u.name.startsWith('Gnaw Sting'))
+          if (gnaw) sim.immediateAction(gnaw)
+          return
+        }
         if (ability.id === 'swarmK_nesting') {
           rt.swarmEggs = Math.max(0, Number(rt.swarmEggs ?? 0)) + 7
           rt.swarmForce = 'swarmK_ovum'
           sim.addBuff(self, { id: 'swarm_nesting_guard', name: 'Toughness Protection', mods: [], turns: 2, toughnessImmune: true, sourceId: self.id } as never)
-          sim.log(`${self.name}: Nesting Incubation — Insect Eggs ${rt.swarmEggs}, Toughness Protection; next action Ovum of Collapsed Star`)
+          sim.delay(self, 0.25)
+          sim.log(`${self.name}: Nesting Incubation — Insect Eggs ${rt.swarmEggs}, Toughness Protection; next action Ovum of Collapsed Star (delayed 25%)`)
           return
         }
         if (ability.id === 'swarmK_ovum') {
@@ -8682,7 +8690,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (a.dead || a.id === self.id) continue
           const amt = Math.max(1, Math.floor(a.maxHp * 0.05))
           sim.hpChange(a, -amt, 'true')
-          sim.addBuff(a, { id: 'devoured_vuln', name: 'Devoured Vulnerability', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: 3, stacks: 3, maxStacks: 10, sourceId: self.id, debuff: true })
+          const prev = a.buffs.find(b => b.id === 'devoured_vuln')
+          const nextStacks = Math.min(10, (prev?.stacks ?? 0) + 3)
+          if (prev) prev.stacks = nextStacks
+          else sim.addBuff(a, { id: 'devoured_vuln', name: 'Devoured Vulnerability', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: 3, stacks: nextStacks, maxStacks: 10, sourceId: self.id, debuff: true })
           if (!a.broken) sim.scriptedBreak(a, 'Quantum')
         }
         sim.log(`${self.name}: Devoured by the Swarm — Weakness Break damages/vulnerates/breaks Swarm summons`)
@@ -8690,7 +8701,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       onAllyDeath(sim, self, dead) {
         if (dead.id === self.id || !/^(?:Gnaw|Lesser) Sting/.test(dead.name)) return
         sim.applyFixedToughness(dead, self, 'Quantum', 50)
-        sim.log(`${self.name}: ${dead.name} defeated — loses 50 Toughness (ignores Toughness Protection)`)
+        if (dead.name.startsWith('Lesser Sting')) (sim as any).gainSp?.(1)
+        sim.log(`${self.name}: ${dead.name} defeated — loses 50 Toughness (ignores Toughness Protection)${dead.name.startsWith('Lesser Sting') ? ', +1 SP' : ''}`)
       },
     },
   },

@@ -1428,15 +1428,15 @@ export default (): Case[] => {
     const b = enemyBehavior(enemy.name)!
     const rt = sim.rt(enemy) as Record<string, unknown>
     rt.swarmEggs = 4
-    b.passive?.onHitTaken?.(sim, enemy, { name: 'Gnaw Sting', id: 'gnaw' } as unknown as Unit, undefined)
-    const afterGnaw = Number(rt.swarmEggs)
-    b.passive?.onHitTaken?.(sim, enemy, { name: 'Swarm: True Sting', id: 'true' } as unknown as Unit, undefined)
-    const afterTrue = Number(rt.swarmEggs)
+    b.passive?.onHitTaken?.(sim, enemy, { name: 'Swarm: True Sting', id: 'true' } as unknown as Unit, { id: 'sting_eulogy', name: 'Entomon Eulogy' } as never)
+    const afterEntomon = Number(rt.swarmEggs)
+    b.passive?.onHitTaken?.(sim, enemy, { name: 'Lesser Sting', id: 'lesser' } as unknown as Unit, { id: 'decay_eulogy', name: 'Decay Eulogy' } as never)
+    const afterDecay = Number(rt.swarmEggs)
     b.passive?.onHitTaken?.(sim, enemy, { name: 'Gnaw Sting', id: 'gnaw2' } as unknown as Unit, { id: 'horn', name: 'Horn Clash' } as never)
     const afterNormal = Number(rt.swarmEggs)
     cases.push(case_('RAW.SWARM.002 Infinite Propagation loses 1 egg only on Entomon/Decay Eulogy hits',
-      afterGnaw === 3 && afterTrue === 2 && afterNormal === 2,
-      `gnaw=${afterGnaw} true=${afterTrue} normal=${afterNormal}`))
+      afterEntomon === 3 && afterDecay === 2 && afterNormal === 2,
+      `entomon=${afterEntomon} decay=${afterDecay} normal=${afterNormal}`))
   }
   {
     // RAW: Skaracabaz Carapace of Nurtured Disaster -> each attack taken summons Gnaw Sting and/or Lesser Sting. Begotten Spawn Gnaw-only.
