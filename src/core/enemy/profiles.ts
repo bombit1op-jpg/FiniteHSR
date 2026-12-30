@@ -2165,6 +2165,15 @@ function resolveAventurineGamble(sim: any, self: Unit): void {
 }
 
 
+function applyTransmissionPheromone(sim: any, source: Unit): void {
+  for (const a of sim.allies(source.side)) {
+    if (a.dead || !a.name.startsWith('Swarm: True Sting')) continue
+    const b = a.buffs.find((x: any) => x.id === 'transmission_pheromone')
+    if (b) b.stacks = Math.min(99, (b.stacks ?? 1) + 1)
+    else sim.addBuff(a, { id: 'transmission_pheromone', name: 'Transmission Pheromone', mods: [{ stat: 'dmgAll', value: 0.08 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: source.id })
+  }
+}
+
 export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Dark Sun Gryphon': {
     abilities: [
@@ -10083,6 +10092,135 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // 570%; The Winner Takes It All AoE 570%. Deviation: Stratagems' Wagering (blinded dice / debt /
   // coin-flip economy) and the Eyes Once/Twice/Thrice Closed for Lies/Trickery/Schemes talents are
   // not modelled.
+  'Swarm: True Sting (Complete)': {
+    abilities: [
+      { id: 'stingc_battle', name: 'Time to Battle', targetRule: 'single', effects: [
+        { op: 'attack', mult: 2.5, elem: 'Wind' },
+        { op: 'dot', kind: 'WindShear', mult: 0.5, stacks: 2, stackAdd: 2, stackCap: 5, turns: 3, chance: 1.0 },
+      ] },
+      { id: 'stingc_wargear', name: 'War Gear', targetRule: 'single', effects: [{ op: 'attack', mult: 2.5, elem: 'Wind' }] },
+      { id: 'stingc_cyclonic', name: 'Cyclonic Swarm', targetRule: 'aoe', effects: [
+        { op: 'aoe', mult: 1.5, elem: 'Wind' },
+        { op: 'dot', kind: 'WindShear', mult: 0.5, stackAdd: 1, stackCap: 5, turns: 3, chance: 1.0 },
+      ] },
+      { id: 'stingc_ready', name: 'Ready Order', targetRule: 'self', effects: [] },
+      { id: 'stingc_onslaught', name: 'Swarm Onslaught', targetRule: 'single', effects: [
+        { op: 'attack', mult: 2.0, elem: 'Wind' },
+      ] },
+      { id: 'stingc_propagation', name: 'Propagation', targetRule: 'self', cooldown: 2, effects: [] },
+      { id: 'stingc_eulogy', name: 'Entomon Eulogy', targetRule: 'self', effects: [] },
+    ],
+    ai: (() => {
+      const seq = ['stingc_propagation', 'stingc_battle', 'stingc_wargear', 'stingc_cyclonic', 'stingc_ready']
+      return {
+        choose(sim, actor, rt, behavior) {
+          if (sim.hasBuff(actor, 'sting_ready_charge')) return behavior.abilities.find(a => a.id === 'stingc_onslaught')
+          const id = seq[(rt.patternIndex ?? 0) % seq.length]!
+          rt.patternIndex = (rt.patternIndex ?? 0) + 1
+          return behavior.abilities.find(a => a.id === id)
+        },
+      }
+    })(),
+    passive: {
+      onSpawn(sim, self) { (sim.rt(self) as Record<string, unknown>).stingIndex = 0 },
+      onAfterAttack(sim, self, targets, ability) {
+        const id = ability?.id
+        if (id === 'stingc_ready') {
+          sim.addBuff(self, { id: 'sting_ready_charge', name: 'Charging', mods: [], turns: Infinity, sourceId: self.id })
+          return
+        }
+        if (id === 'stingc_wargear') {
+          const primary = targets[0]
+          if (primary && !primary.dead) {
+            const ws = primary.dots.find((d: any) => d.kind === 'WindShear')
+            if (ws) sim.triggerDot(primary, ws, { activator: self, frac: 1.0, label: 'War Gear' })
+          }
+          return
+        }
+        if (id === 'stingc_onslaught') {
+          sim.removeBuff(self, 'sting_ready_charge')
+          // Dispel CC debuffs and Weakness Break affecting True Stings.
+          for (const a of sim.allies(self.side)) {
+            if (a.dead || !a.name.startsWith('Swarm: True Sting')) continue
+            sim.removeDots(a, (d: any) => d.kind === 'Freeze' || d.kind === 'Imprisonment' || d.kind === 'Entanglement')
+            for (const b of [...a.buffs]) {
+              if (!b.debuff) continue
+              const n = `${b.id} ${b.name}`.toLowerCase()
+              if (/freeze|imprison|entangle|outrage|domin|control|fear|sleep|stun|confine|crowd/.test(n)) sim.removeBuff(a, b.id)
+            }
+            if (a.broken) sim.restoreToughness(a)
+          }
+          // Extra hits before main attack: 4/5/6/7 for 1/2/3/4 other True Stings.
+          const others = sim.allies(self.side).filter(u => !u.dead && u.id !== self.id && u.name.startsWith('Swarm: True Sting')).length
+          const extra = others > 0 ? Math.min(7, others + 3) : 0
+          if (extra > 0) {
+            sim.hitRandom(self, extra, { type: 'skill', mult: 1.0, elem: 'Wind', label: 'Swarm Onslaught (other True Stings)' })
+            sim.log(`${self.name}: Swarm Onslaught +${extra}x100% hits from ${others} other True Sting(s)`)
+          }
+          // Main target gets Wind Shear stack (100% base chance). Full "every time they take DMG" marker is a known limitation.
+          const primary = targets[0]
+          if (primary && !primary.dead) {
+            const baseDmg = Math.max(0, Math.floor((sim.effAtk(self) as number) * 0.5))
+            sim.applyOrRefreshDot(primary, { kind: 'WindShear', elem: 'Wind', turns: 3, baseDmg, stacks: 1, stackAdd: 1, stackCap: 5, sourceUnit: self } as any)
+            sim.addBuff(primary, { id: 'stingc_onslaught_mark', name: 'Swarm Onslaught', mods: [], turns: 2, debuff: true, sourceId: self.id } as any)
+          }
+          // Restore 5 extra Energy for all characters.
+          for (const c of sim.allies('ally')) {
+            if (c.dead || c.kind !== 'char' || (c.maxEnergy ?? 0) <= 0) continue
+            sim.gainEnergyRaw(c, 5)
+          }
+          return
+        }
+        if (id === 'stingc_propagation') {
+          const rt = sim.rt(self) as Record<string, unknown>
+          const bar = Math.max(1, (self.hpPhaseIndex ?? 0) + 1)
+          rt.stingBar = bar
+          const spawn = (names: string[], count: number) => {
+            for (let i = 0; i < count; i++) {
+              const name = names[Math.floor(sim.rng() * names.length)]!
+              const spec = enemyAtLevel(name, self.base.level, 1)
+              if (!spec) continue
+              const spawned = sim.mechanics.spawnSummon(self, { ...spec, name: spec.name, wave: (self as any).wave ?? 1, rank: spec.rank })
+              applyTransmissionPheromone(sim as any, self)
+              sim.log(`${self.name}: Propagation summons ${spawned.name}`)
+            }
+          }
+          spawn(['Juvenile Sting'], 2)
+          if (bar >= 2) spawn(['Lesser Sting'], 1)
+          if (bar >= 3) {
+            const clones = sim.allies(self.side).filter(u => !u.dead && u.name.startsWith('Swarm: True Sting (Complete)'))
+            if (clones.length < 3) { // up to 2 spawns + original
+              const others = sim.allies(self.side).filter(u => !u.dead && u.id !== self.id && !u.name.startsWith('Swarm: True Sting (Complete)'))
+              if (sim.allies(self.side).filter(u => !u.dead).length >= 5 && others.length > 0) {
+                const victim = others[0]!
+                victim.dead = true; victim.hp = 0; (victim as any).untargetable = true
+                sim.logger.emit({ type: 'SUMMON_DESPAWNED', source: self.name, target: victim.name, sourceId: self.id, targetId: victim.id, payload: { reason: 'propagation_clone_replace' } })
+              }
+              const spec = enemyAtLevel('Swarm: True Sting (Complete)', self.base.level, 1)
+              if (spec) {
+                const spawned = sim.mechanics.spawnSummon(self, { ...spec, name: spec.name, wave: (self as any).wave ?? 1, rank: spec.rank, hp: spec.hp })
+                applyTransmissionPheromone(sim as any, self)
+                sim.log(`${self.name}: Propagation creates clone ${spawned.name}`)
+              }
+            }
+          }
+          return
+        }
+      },
+      onKilled(sim, self) {
+        for (const a of sim.allies(self.side)) {
+          if (a.dead || a.id === self.id) continue
+          sim.hit(self, a, { type: 'basic', elem: 'Wind', flat: Math.round(self.maxHp * 0.20), toughDmg: 10, canCrit: false, label: 'Entomon Eulogy' })
+          if (a.dead) continue
+          const b = a.buffs.find((x: any) => x.id === 'sting_eulogy_vuln')
+          if (b) b.stacks = Math.min(10, (b.stacks ?? 1) + 2)
+          else sim.addBuff(a, { id: 'sting_eulogy_vuln', name: 'Entomon Eulogy', mods: [{ stat: 'vulnAll', value: 0.10 }], turns: 3, stacks: 2, maxStacks: 10, debuff: true, sourceId: self.id } as any)
+        }
+        sim.log(`${self.name}: Entomon Eulogy`)
+      },
+    },
+  },
+
   'Ten Stonehearts: Aventurine of Stratagems': {
     abilities: [
       { id: 'avent_heavy', name: 'Heavy Stakes', targetRule: 'single', effects: [{ op: 'attack', mult: 3.5, elem: 'Imaginary' }] },

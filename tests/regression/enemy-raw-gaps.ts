@@ -2422,6 +2422,34 @@ export default (): Case[] => {
       `before=${before} after=${after} counterState=${JSON.stringify(counterState)}`))
   }
   {
+    // RAW: Swarm: True Sting (Complete) — Propagation summons + Transmission Pheromone; Swarm Onslaught dispels CC/break on True Stings and restores 5 Energy.
+    const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Swarm: True Sting (Complete)'), cycles: 1, seed: 7, log: { debug: 5 } })
+    sim.initBattle()
+    const boss = sim.roster.find(u => u.side === 'enemy' && u.name.startsWith('Swarm: True Sting (Complete)'))!
+    const b = enemyBehavior(boss.name)!
+    const hero = sim.allies('ally').find(u => u.kind === 'char' && !u.dead)!
+    hero.energy = 0
+    const prop = b.abilities.find(a => a.id === 'stingc_propagation')!
+    executeEnemyAbility(sim as any, boss, prop, [])
+    b.passive?.onAfterAttack?.(sim, boss, [], prop)
+    const summons = sim.allies('enemy').filter(u => u.name.startsWith('Juvenile Sting') || u.name.startsWith('Lesser Sting'))
+    const pher = boss.buffs.find(x => x.id === 'transmission_pheromone')
+    // Prep CC + broken on a True Sting, then onslaught should cleanse/restore.
+    const other = sim.mechanics.spawnSummon(boss, { ...(enemyAtLevel('Swarm: True Sting (Complete)', boss.base.level, 1) as any), name: 'Swarm: True Sting (Complete)', wave: (boss as any).wave ?? 1, rank: 'boss' })
+    other.broken = true
+    sim.addBuff(other, { id: 'freeze_test', name: 'Frozen', mods: [], turns: 1, debuff: true, sourceId: hero.id } as any)
+    const ready = b.abilities.find(a => a.id === 'stingc_ready')!
+    executeEnemyAbility(sim as any, boss, ready, [])
+    b.passive?.onAfterAttack?.(sim, boss, [], ready)
+    const onslaught = b.abilities.find(a => a.id === 'stingc_onslaught')!
+    executeEnemyAbility(sim as any, boss, onslaught, [hero])
+    b.passive?.onAfterAttack?.(sim, boss, [hero], onslaught)
+    const cleansed = !other.broken && !other.buffs.some(x => x.id === 'freeze_test')
+    cases.push(case_('RAW.TRUE_STING_COMPLETE.001 Propagation/pheromone + Onslaught cleanse and energy restore',
+      summons.length >= 2 && (pher?.stacks ?? 0) >= 2 && hero.energy >= 5 && cleansed,
+      `summons=${summons.map(u=>u.name).join('|')} pher=${pher?.stacks ?? 0} energy=${hero.energy} cleansed=${cleansed}`))
+  }
+  {
     // RAW: Trotter of Destruction (Giant) T—Taking Revenge deals 50% ATK to all targets when friendly attacked (max 5 per attack sequence).
     const sim = prepareBattle({ team: TEAM, enemy: { name: 'Trotter of Destruction (Giant)', count: 1, hp: 5000, spd: 90, level: 80, toughness: 120, weaknesses: ALL_WEAK, atk: 100, rank: 'elite' as const }, cycles: 1, seed: 7, log: { debug: 5 } })
     sim.initBattle()

@@ -5329,3 +5329,12 @@ Scope: close all 11 unexpected failures and 1 prune of the baseline `npm test` (
 - Check IDs: RAW.GEPARD_COMPLETE.002 (shared pool + toughness protection + shared absorption), RAW.GEPARD_COMPLETE.003 (Besiege coordinated attack), RAW.GEPARD_COMPLETE.004 (Tit for Tat one-time counter Smite of Frost).
 - Checks: npx tsc --noEmit; npm test -- enemy-raw-gaps (119/119); npm test full 5330 cases, 0 unexpected failed, 83 known failed, 0 prune; git diff --check exit 0.
 - Deviation/edge: redirected overflow after shield depletion lands on Gepard HP (engine redirect path) before guard clears on hit hook; acceptable minimal-safe for p.4 pending deeper defense hook.
+
+## p.5 Swarm: True Sting (Complete) raw audit (initial)
+
+- Raw expected (hsr-data/enemies.json): War Gear 250% and detonates Wind Shear on target; Cyclonic Swarm 150% AoE + Wind Shear stack; Swarm Onslaught dispels CC debuffs and Weakness Break from True Stings, deals 4/5/6/7 extra 100% Wind hits before main attack when 1/2/3/4 other True Stings present, deals 200% Wind to target with 100% base chance 1 Wind Shear stack (and Wind Shear-on-hit-taken effect), restores 5 extra Energy for all characters. Transmission Pheromone: +8% DMG per stack when a True Sting is spawned, unique effect. Propagation: P1 2 Juvenile Stings; P2/3 2 Juvenile + 1 Lesser; P3 creates 1 clone (max 2 clones, replace one non-True-Sting if 4 others present). Entomon Eulogy: on killing blow deals 20% self Max HP Wind DMG + 10 Toughness Reduction to all friendly units, 100% base chance +10% DMG received per stack (2 stacks, 3 turns, max 10).
+- Actual before: no `Swarm: True Sting (Complete)` profile; base `Swarm: True Sting` used mismatched numbers/targeting (War Gear 300%, Cyclonic 200%, Onslaught AoE) and missed Transmission Pheromone/clone/extra-hit/energy-restore details.
+- Root cause: missing Complete profile and partial base mapping. Fix adds Complete profile with raw multipliers, summon/clone flow, transmission pheromone stack buff, onslaught cleanse+extra hits+energy restore, and friendly-unit Entomon Eulogy.
+- Check IDs: RAW.TRUE_STING_COMPLETE.001.
+- Checks: npx tsc --noEmit; npm test -- enemy-raw-gaps (120/120).
+- Deviation: Swarm Onslaught "inflicted with 1 stack of Wind Shear every time they take DMG" is modeled as initial Wind Shear stack + marker buff, not a full per-hit trigger.

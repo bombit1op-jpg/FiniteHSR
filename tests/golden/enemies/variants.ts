@@ -18,6 +18,7 @@ const MODE_PROFILES = new Set([
   'Gepard (Illusion)',
   'Argenti (Complete)',
   'Memory Zone Meme "Something Unto Death" (Complete)',
+  'Swarm: True Sting (Complete)',
   'Ten Stonehearts: Aventurine of Stratagems (Complete)',
   'Voidranger: Trampler (Bug)',
   'Ice Out of Space (Bug)',
