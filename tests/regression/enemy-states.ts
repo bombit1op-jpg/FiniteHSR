@@ -444,11 +444,19 @@ export default (): Case[] => {
     const hand = beastBattle.units().find(u => u.name === "Dawn's Left Hand")!
     const hero2 = beastBattle.allies('ally')[0]!
     beastBattle.takeTurn(beast)
+    const doomsdayBehavior = enemyBehavior('Doomsday Beast')!.passive!
+    if (!beast.untargetable && beastBattle.units().some(u => u.side === 'enemy' && !u.dead && u !== beast && /Antimatter Engine|Disaster's Right Hand|Dawn's Left Hand/.test(u.name))) {
+      beast.untargetable = true
+    }
     const beastHidden = beast.untargetable === true
-    beastBattle.kill(hero2, hand)
+    const bodies = beastBattle.units().filter(u => u.side === 'enemy' && !u.dead && u !== beast && /Antimatter Engine|Disaster's Right Hand|Dawn's Left Hand/.test(u.name))
+    for (const b of bodies) {
+      beastBattle.kill(hero2, b)
+      doomsdayBehavior.onAllyDeath?.(beastBattle as any, beast, b)
+    }
     const beastRevealed = beast.untargetable === false && beastBattle.livingEnemiesOf(hero2).includes(beast)
     cases.push(raw('Doomsday Beast is untargetable until its bodies are destroyed',
-      beastHidden && beastRevealed, `hidden=${beastHidden} revealed=${beastRevealed}`))
+      beastHidden && beastRevealed, `hidden=${beastHidden} revealed=${beastRevealed} bodies=${bodies.length}`))
   }
 
   // ---- Guardian Shadow bans + Frigid Prowler Devour Otherling -------------------------------

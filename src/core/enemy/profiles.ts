@@ -6506,41 +6506,32 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
   // Strike supports and the Toughness restores are not modelled.
   'Doomsday Beast': {
     abilities: [
-      { id: 'doomsday_annihilation', name: 'Total Annihilation', targetRule: 'single', effects: [{ op: 'attack', mult: 4.8, elem: 'Imaginary' }] },
-      { id: 'doomsday_boost', name: 'Engine Boost', targetRule: 'self', effects: [{ op: 'buff', to: 'alliesOther', buff: { id: 'doomsday_enhanced', name: 'Enhanced', mods: [{ stat: 'atkPct', value: 0.60 }], turns: 2 } }] },
-      { id: 'doomsday_cataclysm', name: 'Cataclysm Precursor', targetRule: 'aoe', cast: 1, effects: [{ op: 'aoe', mult: 4.0, elem: 'Imaginary' }] },
-      { id: 'doomsday_tear', name: 'Calamity Tear', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.35, elem: 'Imaginary' }] },
-      { id: 'doomsday_toughcuts', name: 'Tough Cuts', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 1.5, elem: 'Imaginary' }, { op: 'control', kind: 'Imprisonment', chance: 0.2, turns: 1 }] },
       { id: 'doomsday_leviathan', name: "Leviathan's Vestige Valor", targetRule: 'self', effects: [] },
     ],
-    ai: sequenceAI(['doomsday_boost', 'doomsday_cataclysm', 'doomsday_annihilation', 'doomsday_tear', 'doomsday_toughcuts']),
+    ai: new PatternAI(['doomsday_leviathan']),
     // "Leviathan's Vestige Valor": untargetable while its Antimatter Engine / Disaster's Right Hand /
     // Dawn's Left Hand bodies are on the field. If none are present the boss is targetable.
     passive: {
       onSpawn(sim, self) {
+        // Spawn core bodies when encounter starts without them.
+        if (!doomsdayBodies(sim, self).length) {
+          for (const name of ['Antimatter Engine', "Dawn's Left Hand", "Disaster's Right Hand"]) {
+            const spec = enemyAtLevel(name, self.base.level, 1)
+            if (!spec) continue
+            sim.mechanics.spawnSummon(self, { ...spec, name: spec.name, wave: (self as any).wave ?? 1, rank: spec.rank })
+          }
+        }
         if (doomsdayBodies(sim, self).length) {
           self.untargetable = true
           sim.log(`${self.name}: Leviathan's Vestige Valor — untargetable until its bodies are destroyed`)
         }
       },
-      onAllyDeath(sim, self) {
-        if (!self.untargetable || doomsdayBodies(sim, self).length) return
-        self.untargetable = false
-        // Raw: after bodies destroyed, targetable, 900% vulnerability, no toughness (not Weakness Broken).
-        self.toughness = 0
-        self.maxToughness = 0
-        self.broken = false
-        sim.addBuff(self, { id: 'doomsday_exposed', name: 'Core Exposed', mods: [{ stat: 'vulnAll', value: 9.0 }], turns: Infinity, debuff: true, sourceId: self.id })
-        sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable (900% Vulnerability)`)
+      onBattleStart(sim, self) {
+        if (doomsdayBodies(sim, self).length) self.untargetable = true
       },
-      onTurnStart(sim, self) {
-        const bodies = doomsdayBodies(sim, self)
-        if (bodies.length && !self.untargetable) {
-          self.untargetable = true
-          sim.log(`${self.name}: Leviathan's Vestige Valor — untargetable until its bodies are destroyed`)
-          return
-        }
-        if (!self.untargetable || bodies.length) return
+      onAllyDeath(sim, self) {
+        if (doomsdayBodies(sim, self).length) return
+        if (!self.untargetable && sim.hasBuff(self, 'doomsday_exposed')) return
         self.untargetable = false
         // Raw: after bodies destroyed, targetable, 900% vulnerability, no toughness (not Weakness Broken).
         self.toughness = 0
@@ -6548,8 +6539,28 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         self.broken = false
         if (!sim.hasBuff(self, 'doomsday_exposed')) {
           sim.addBuff(self, { id: 'doomsday_exposed', name: 'Core Exposed', mods: [{ stat: 'vulnAll', value: 9.0 }], turns: Infinity, debuff: true, sourceId: self.id })
-          sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable (900% Vulnerability)`)
         }
+        sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable (900% Vulnerability)`)
+      },
+      onTurnStart(sim, self) {
+        const bodies = doomsdayBodies(sim, self)
+        if (bodies.length) {
+          if (!self.untargetable) {
+            self.untargetable = true
+            sim.log(`${self.name}: Leviathan's Vestige Valor — untargetable until its bodies are destroyed`)
+          }
+          return
+        }
+        if (!self.untargetable && sim.hasBuff(self, 'doomsday_exposed')) return
+        self.untargetable = false
+        // Raw: after bodies destroyed, targetable, 900% vulnerability, no toughness (not Weakness Broken).
+        self.toughness = 0
+        self.maxToughness = 0
+        self.broken = false
+        if (!sim.hasBuff(self, 'doomsday_exposed')) {
+          sim.addBuff(self, { id: 'doomsday_exposed', name: 'Core Exposed', mods: [{ stat: 'vulnAll', value: 9.0 }], turns: Infinity, debuff: true, sourceId: self.id })
+        }
+        sim.log(`${self.name}: Leviathan's Vestige Valor removed — targetable and vulnerable (900% Vulnerability)`)
       },
     },
   },

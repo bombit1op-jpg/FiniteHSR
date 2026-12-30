@@ -64,9 +64,9 @@ export default () => {
   // ---- buff {to:'alliesOther'}: the actor is excluded (real boss ability) ----------------------
   cases.push((() => {
     const h = harness(); const a = h.mk('A'); const b = h.mk('B')
-    executeEnemyAbility(h.sim, a, ability('Doomsday Beast', 'doomsday_boost'), [])
-    const self = a.buffs.some(x => (x as unknown as { id: string }).id === 'doomsday_enhanced')
-    const other = b.buffs.some(x => (x as unknown as { id: string }).id === 'doomsday_enhanced')
+    executeEnemyAbility(h.sim, a, ability('Antimatter Engine', 'ae_boost'), [])
+    const self = a.buffs.some(x => (x as unknown as { id: string }).id === 'ae_enhanced')
+    const other = b.buffs.some(x => (x as unknown as { id: string }).id === 'ae_enhanced')
     return t.ok('alliesOther(buff): the buff lands on the ally and never on the caster',
       !self && other, `self=${self} other=${other}`)
   })())

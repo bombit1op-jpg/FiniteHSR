@@ -2192,12 +2192,15 @@ export default (): Case[] => {
     const sim = prepareBattle({ team: TEAM, enemy: enemySpec('Doomsday Beast'), cycles: 1, seed: 7, log: { debug: 5 } })
     sim.initBattle()
     const boss = sim.roster.find(u => u.side === 'enemy' && u.name === 'Doomsday Beast')!
-    const body = sim.roster.find(u => u.side === 'enemy' && u !== boss && /Antimatter Engine|Disaster's Right Hand|Dawn's Left Hand/.test(u.name))
+    const bodies = sim.roster.filter(u => u.side === 'enemy' && u !== boss && /Antimatter Engine|Disaster's Right Hand|Dawn's Left Hand/.test(u.name))
     const b = enemyBehavior('Doomsday Beast')!
-    if (body) {
+    const killer = sim.allies('ally')[0]!
+    if (bodies.length) {
       boss.untargetable = true
-      sim.kill(sim.allies('ally')[0]!, body)
-      b.passive?.onAllyDeath?.(sim, boss, body)
+      for (const body of bodies) {
+        sim.kill(killer, body)
+        b.passive?.onAllyDeath?.(sim, boss, body)
+      }
     } else {
       boss.untargetable = true
       b.passive?.onAllyDeath?.(sim, boss, boss)
@@ -2205,7 +2208,7 @@ export default (): Case[] => {
     const vuln = boss.buffs.find(x => x.id === 'doomsday_exposed')
     cases.push(case_('RAW.DOOMSDAY.001 Doomsday Beast becomes targetable and vulnerable after bodies are gone',
       !boss.untargetable && !!vuln && vuln.mods.some(m => m.stat === 'vulnAll' && m.value > 0),
-      `untargetable=${boss.untargetable} vuln=${vuln?.mods?.map(m=>`${m.stat}:${m.value}`).join(',') ?? 'none'}`))
+      `untargetable=${boss.untargetable} vuln=${vuln?.mods?.map(m=>`${m.stat}:${m.value}`).join(',') ?? 'none'} bodies=${bodies.length}`))
   }
   {
     const { sim, enemy } = prep('The Giver, Master of Legions, Lance of Fury')
