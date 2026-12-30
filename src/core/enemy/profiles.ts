@@ -3060,23 +3060,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
     passive: {
       onSpawn(sim, self) { sim.rt(self).gatekeeperRate = 0 },
-      onTurnStart(sim, self) {
-        if (sim.hasBuff(self, 'gatekeeper_sanction_mode')) return
-        const rt = sim.rt(self)
-        rt.gatekeeperRate = Math.min(100, ((rt.gatekeeperRate as number) ?? 0) + 34)
-        if (((rt.gatekeeperRate as number) ?? 0) < 100 || (rt.gatekeeperSanctionQueued as boolean)) return
-        rt.gatekeeperSanctionQueued = true
-        sim.addBuff(self, { id: 'gatekeeper_sanction_mode', name: 'Sanction Mode', mods: [], turns: Infinity, sourceId: self.id })
-        sim.addBuff(self, { id: 'gatekeeper_sanction_spd', name: 'Sanction SPD', mods: [{ stat: 'spdFlat', value: 30 }], turns: Infinity, sourceId: self.id })
-        sim.addBuff(self, { id: 'gatekeeper_sanction_guard', name: 'Sanction Toughness Protection', mods: [], toughnessImmune: true, turns: Infinity, sourceId: self.id } as never)
-        rt.gatekeeperSanctionTurns = 2
-        rt.gatekeeperSanctionIdx = 0
-        for (let i = 0; i < 2; i++) {
-          const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
-          if (!spec) continue
-          sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
-        }
-        sim.log(`${self.name}: Sanction Mode activated (turn)`)
+      onTurnStart(_sim, _self) {
+        // Raw: Sanction Rate increases from attack/Dread triggers, not passively every turn.
       },
       onPlayerAbility(sim, self, _actor, kind) {
         if (kind !== 'skill' && kind !== 'ult') return
@@ -3118,9 +3103,26 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         sim.advance(self, 1.0)
         sim.log(`${self.name}: Sanction Mode activated (hit)`)
       },
-      onAfterAttack(sim, self) {
-        if (!sim.hasBuff(self, 'gatekeeper_sanction_mode')) return
+      onAfterAttack(sim, self, _targets, ability) {
         const rt = sim.rt(self)
+        if (ability?.id === 'gatekeeper_dread' && !sim.hasBuff(self, 'gatekeeper_sanction_mode') && !self.broken) {
+          rt.gatekeeperRate = Math.min(100, ((rt.gatekeeperRate as number) ?? 0) + 33)
+          if (((rt.gatekeeperRate as number) ?? 0) >= 100 && !(rt.gatekeeperSanctionQueued as boolean)) {
+            rt.gatekeeperSanctionQueued = true
+            sim.addBuff(self, { id: 'gatekeeper_sanction_mode', name: 'Sanction Mode', mods: [], turns: Infinity, sourceId: self.id })
+            sim.addBuff(self, { id: 'gatekeeper_sanction_spd', name: 'Sanction SPD', mods: [{ stat: 'spdFlat', value: 30 }], turns: Infinity, sourceId: self.id })
+            sim.addBuff(self, { id: 'gatekeeper_sanction_guard', name: 'Sanction Toughness Protection', mods: [], toughnessImmune: true, turns: Infinity, sourceId: self.id } as never)
+            rt.gatekeeperSanctionTurns = 2
+            rt.gatekeeperSanctionIdx = 0
+            for (let i = 0; i < 2; i++) {
+              const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
+              if (!spec) continue
+              sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
+            }
+            sim.log(`${self.name}: Sanction Mode activated (Dread, no advance)`)
+          }
+        }
+        if (!sim.hasBuff(self, 'gatekeeper_sanction_mode')) return
         const left = ((rt.gatekeeperSanctionTurns as number) ?? 0) - 1
         rt.gatekeeperSanctionTurns = left
         if (left <= 0) {
@@ -3128,7 +3130,8 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           sim.removeBuff(self, 'gatekeeper_sanction_spd')
           sim.removeBuff(self, 'gatekeeper_sanction_guard')
           sim.removeBuff(self, 'gatekeeper_sanction_queued')
-          sim.rt(self).gatekeeperRate = 0
+          rt.gatekeeperRate = 0
+          rt.gatekeeperSanctionQueued = false
         }
       },
     },
