@@ -2,6 +2,7 @@ import { runBattle, ENEMY_PRESETS } from '../../../src/core/battle'
 import { BattleLogger, type BattleEvent } from '../../../src/core/battlelog'
 import { Simulator } from '../../../src/core/simulator'
 import { InvariantWatcher, verifyInvariants } from '../../../src/core/battle/Invariants'
+import { ActionExecutionContext } from '../../../src/core/battle/ActionExecutionContext'
 import { aggregateCombatActions } from '@/entities/combat-log'
 import { case_, type Case } from '../../suites'
 
@@ -78,7 +79,8 @@ export default async (): Promise<Case[]> => {
     })()),
   ]
 
-  const stray = new BattleLogger(stubSim() as any, { debug: 5 })
+  const strayContext = new ActionExecutionContext()
+  const stray = new BattleLogger(stubSim() as any, { debug: 5 }, strayContext)
   stray.turnStart('Parent', 'skill', { actionKind: 'skill' }, 'p')
   const strayFrame = stray.getActionContext()!
   const strayLen = stray.events.length
@@ -89,6 +91,7 @@ export default async (): Promise<Case[]> => {
   const unit = { id: 'u', name: 'U', kitId: 'fake', av: 100 } as any
   const throwingSim = {
     logger: stray,
+    actionContext: strayContext,
     rt: () => runtime,
     kits: new Map([['fake', { decide: () => ({ kind: 'basic' }) }]]),
     log: () => {},

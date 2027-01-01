@@ -5,13 +5,12 @@ import { ENEMY_BARRIER_BUFF_ID } from './defense'
 import type { EnemyAbilityDefinition } from './ability'
 import type { HitOpts, SimApi } from '../kit'
 import type { Unit } from '../entities/Unit'
+import { hitFactAmount, type HitFact } from '../combat/CombatFacts'
 
 /** Thirty Million Cycles of Sin: damage to Mythos/Logos is also dealt to Anti-Creator. */
-function mirrorToAntiCreator(sim: SimApi, self: Unit, attacker: Unit): void {
+function mirrorToAntiCreator(sim: SimApi, self: Unit, attacker: Unit, hit?: HitFact): void {
   if (!attacker || self.dead) return
-  const last = [...sim.logger.events].reverse().find(e =>
-    e.type === 'DAMAGE_DEALT' && e.targetId === self.id && e.sourceId === attacker.id)
-  const dmg = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+  const dmg = hitFactAmount(sim.facts, hit, self.id, attacker.id)
   if (dmg <= 0) return
   const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Anti-Creator, Hatred Inundate'))
   if (!boss) return
@@ -122,11 +121,9 @@ function eyeBoughTurnStart(sim: SimApi, self: Unit): void {
 }
 
 /** Hundred Eyes / Remnants: damage dealt to this linked summon is mirrored to its boss. */
-function mirrorLinkedDamage(sim: SimApi, self: Unit, attacker: Unit, bossPrefix: string): void {
+function mirrorLinkedDamage(sim: SimApi, self: Unit, attacker: Unit, bossPrefix: string, hit?: HitFact): void {
   if (!attacker || self.dead) return
-  const last = [...sim.logger.events].reverse().find(e =>
-    e.type === 'DAMAGE_DEALT' && e.targetId === self.id && e.sourceId === attacker.id)
-  const dmg = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+  const dmg = hitFactAmount(sim.facts, hit, self.id, attacker.id)
   if (dmg <= 0) return
   const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith(bossPrefix))
   if (!boss) return
@@ -777,10 +774,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       onSpawn(sim, self) {
         sim.addBuff(self, { id: 'book_smart', name: 'Book-Smart', mods: [{ stat: 'dmgAll', value: 0.50 }, { stat: 'mitigation', value: 0.50 }], turns: Infinity, sourceId: self.id })
       },
-      onTargetAttacked(sim, _self, attacker, target, _kind) {
+      onTargetAttacked(sim, _self, attacker, target, _kind, hit) {
         if (attacker.side !== 'ally') return
-        const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === target.id && e.sourceId === attacker.id)
-        const atkType = String(last?.attackType ?? '')
+        const fact = hit ?? sim.facts.lastDamageTo(target.id, attacker.id)
+        const atkType = String(fact?.attackType ?? '')
         if (atkType === 'elation' && sim.hasBuff(target, 'book_smart')) {
           sim.removeBuff(target, 'book_smart')
           sim.log(`${target.name}: Curse of Knowledge dispelled (Elation DMG)`)
@@ -1249,7 +1246,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     ai: sequenceAI(['raven_heat', 'raven_discharge', 'raven_polarization']),
     passive: {
-      onHitTaken(sim, self, attacker) { mirrorLinkedDamage(sim, self, attacker, 'Sublime, Radiant') },
+      onHitTaken(sim, self, attacker, _ability, hit) { mirrorLinkedDamage(sim, self, attacker, 'Sublime, Radiant', hit) },
       onAfterAttack(sim, self, _targets, ability) {
         const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Sublime, Radiant'))
         if (!boss) return
@@ -1313,10 +1310,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       const flee = fleeCountdown(2)
       return {
         ...flee,
-        onAllyHitTaken(sim, self, ally, attacker) {
+        onAllyHitTaken(sim, self, ally, attacker, _ability, hit) {
           if (self.dead || ally.dead || ally.id === self.id || self.hp <= 1) return
-          const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === ally.id && e.sourceId === attacker?.id)
-          const lost = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+          const lost = hitFactAmount(sim.facts, hit, ally.id, attacker?.id)
           if (lost <= 0) return
           const consume = Math.min(Math.floor(lost * 0.7), Math.max(0, self.hp - 1))
           if (consume <= 0) return
@@ -1411,10 +1407,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       const flee = fleeCountdown(2)
       return {
         ...flee,
-        onAllyHitTaken(sim, self, ally, attacker) {
+        onAllyHitTaken(sim, self, ally, attacker, _ability, hit) {
           if (self.dead || ally.dead || ally.id === self.id || self.hp <= 1) return
-          const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === ally.id && e.sourceId === attacker?.id)
-          const lost = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+          const lost = hitFactAmount(sim.facts, hit, ally.id, attacker?.id)
           if (lost <= 0) return
           const consume = Math.min(Math.floor(lost * 0.7), Math.max(0, self.hp - 1))
           if (consume <= 0) return
@@ -1568,13 +1563,11 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['bow_foultide']),
     // Fated End: convert 50% of HP reduced by each hit target into Corrosion (raw omits %).
     passive: {
-      onBeforeAttack(sim, self) { sim.rt(self).fatedMark = sim.logger.events.length },
+      onBeforeAttack(sim, self) { sim.facts.beginWindow(self.id) },
       onAfterAttack(sim, self, targets, ability) {
-        const from = Number(sim.rt(self).fatedMark ?? 0)
         for (const t of targets) {
           if (t.dead || t.side !== 'ally' || t.kind !== 'char') continue
-          const evs = sim.logger.events.slice(from).filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === self.id && e.targetId === t.id)
-          const dmg = evs.reduce((a, e) => a + Number((e.payload as { amount?: number } | undefined)?.amount ?? 0), 0)
+          const dmg = sim.facts.windowDamage(self.id, t.id)
           if (dmg > 0) sim.applyCorrosion(self, t, Math.floor(dmg * 0.5), ability?.id ?? 'fated_end', ability?.name ?? 'Fated End')
         }
       },
@@ -1586,14 +1579,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     ai: new PatternAI(['blade_destruction']),
     // Fated End: converts 50% of the HP reduced by an attack into Corrosion.
     passive: {
-      onBeforeAttack(sim, self) { sim.rt(self).fatedMark = sim.logger.events.length },
+      onBeforeAttack(sim, self) { sim.facts.beginWindow(self.id) },
       onAfterAttack(sim, self, targets, ability) {
         if (ability?.id !== 'blade_destruction') return
-        const from = Number(sim.rt(self).fatedMark ?? 0)
         for (const t of targets) {
           if (t.dead || t.side !== 'ally' || t.kind !== 'char') continue
-          const evs = sim.logger.events.slice(from).filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === self.id && e.targetId === t.id)
-          const dmg = evs.reduce((a, e) => a + Number((e.payload as { amount?: number } | undefined)?.amount ?? 0), 0)
+          const dmg = sim.facts.windowDamage(self.id, t.id)
           if (dmg > 0) sim.applyCorrosion(self, t, Math.floor(dmg * 0.5), ability.id, ability.name)
         }
       },
@@ -1646,13 +1637,13 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           rt.mechatronWindmillRandom = false
         }
       },
-      onHitTaken(sim, self, attacker) {
+      onHitTaken(sim, self, attacker, _ability, hit) {
         if (self.dead || !sim.hasBuff(self, 'mechatron_strength_boost')) return
         const rt = sim.rt(self) as Record<string, unknown>
         if (rt.mechatronMalfunctionUsed === true) return
         rt.mechatronMalfunctionUsed = true
-        const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === self.id && e.sourceId === attacker?.id)
-        const elation = (last as { attackType?: string } | undefined)?.attackType === 'elation'
+        const fact = hit ?? sim.facts.lastDamageTo(self.id, attacker?.id)
+        const elation = fact?.attackType === 'elation'
         const friendlyFire = elation || sim.rng() < 0.5
         if (friendlyFire) {
           const adj = adjacentFriendlyUnits(sim, self).filter(u => !u.dead)
@@ -2339,11 +2330,10 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           sim.log(`${t.name}: Deception's Crown - control dispelled, Toughness restored, Physical/Fire Weakness, +100% Break DMG taken`)
         }
       },
-      onTargetAttacked(sim, self, attacker, target) {
+      onTargetAttacked(sim, self, attacker, target, _kind, hit) {
         if (attacker.side !== 'ally' || target.side !== 'enemy' || target.dead) return
         if (!target.buffs.some(b => b.id === 'deception_crown')) return
-        const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === target.id && e.sourceId === attacker.id)
-        const dmg = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+        const dmg = hitFactAmount(sim.facts, hit, target.id, attacker.id)
         if (dmg > 0) sim.heal(target, Math.floor(dmg * 0.35), self)
       },
       onKilled(sim, self) { clearCrown(sim, self) },
@@ -2359,7 +2349,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'bone_strike', name: 'Bone Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
     ai: new PatternAI(['bone_strike']),
     passive: {
-      onHitTaken(sim, self, attacker) { mirrorLinkedDamage(sim, self, attacker, 'Decimator, Karma') },
+      onHitTaken(sim, self, attacker, _ability, hit) { mirrorLinkedDamage(sim, self, attacker, 'Decimator, Karma', hit) },
       onKilled(sim, self, killer) { boneKilled(sim, self, killer) },
       onTurnStart(sim, self) { eyeBoughTurnStart(sim, self) },
     },
@@ -2368,7 +2358,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'bone_strike2', name: 'Bone Strike', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
     ai: new PatternAI(['bone_strike2']),
     passive: {
-      onHitTaken(sim, self, attacker) { mirrorLinkedDamage(sim, self, attacker, 'Decimator, Karma') },
+      onHitTaken(sim, self, attacker, _ability, hit) { mirrorLinkedDamage(sim, self, attacker, 'Decimator, Karma', hit) },
       onKilled(sim, self, killer) { boneKilled(sim, self, killer) },
       onTurnStart(sim, self) { eyeBoughTurnStart(sim, self) },
     },
@@ -2482,7 +2472,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'eyes_strike', name: 'Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
     ai: new PatternAI(['eyes_strike']),
     passive: {
-      onHitTaken(sim, self, attacker) { mirrorLinkedDamage(sim, self, attacker, 'Sublime, Radiant') },
+      onHitTaken(sim, self, attacker, _ability, hit) { mirrorLinkedDamage(sim, self, attacker, 'Sublime, Radiant', hit) },
       onKilled(sim, self, killer) { eyeBoughKilled(sim, self, killer) },
       onTurnStart(sim, self) { eyeBoughTurnStart(sim, self) },
     },
@@ -2491,7 +2481,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [{ id: 'eyes_strike2', name: 'Gaze', targetRule: 'single', effects: [{ op: 'attack', mult: 1.5, elem: 'Physical' }] }],
     ai: new PatternAI(['eyes_strike2']),
     passive: {
-      onHitTaken(sim, self, attacker) { mirrorLinkedDamage(sim, self, attacker, 'Sublime, Radiant') },
+      onHitTaken(sim, self, attacker, _ability, hit) { mirrorLinkedDamage(sim, self, attacker, 'Sublime, Radiant', hit) },
       onKilled(sim, self, killer) { eyeBoughKilled(sim, self, killer) },
       onTurnStart(sim, self) { eyeBoughTurnStart(sim, self) },
     },
@@ -2826,7 +2816,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           antiCreatorHatredGain(sim, self, ability, 5)
         }
       },
-      onHitTaken(sim, self, attacker) { mirrorToAntiCreator(sim, self, attacker) },
+      onHitTaken(sim, self, attacker, _ability, hit) { mirrorToAntiCreator(sim, self, attacker, hit) },
       onKilled(sim, self) {
         antiCreatorGraveWound(sim, self)
         for (const t of sim.livingEnemiesOf(self)) sim.advance(t, 0.2)
@@ -2863,7 +2853,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (ability.id === 'logos_break') antiCreatorHatredGain(sim, self, ability, 8)
         else if (ability.id === 'logos_hail' || ability.id === 'logos_eradicate') antiCreatorHatredGain(sim, self, ability, 5)
       },
-      onHitTaken(sim, self, attacker) { mirrorToAntiCreator(sim, self, attacker) },
+      onHitTaken(sim, self, attacker, _ability, hit) { mirrorToAntiCreator(sim, self, attacker, hit) },
       onKilled(sim, self) {
         antiCreatorGraveWound(sim, self)
         for (const t of sim.livingEnemiesOf(self)) sim.gainEnergyFlat(t, t.maxEnergy * 0.15)

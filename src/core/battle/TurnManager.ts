@@ -1,4 +1,4 @@
-import { isFieldUnit, type Unit } from '../entities/Unit'
+import { isFieldUnit, type EnemyExt, type Unit } from '../entities/Unit'
 import { dotDisplayName, type DoT, type Mod } from '../effects/Buff'
 import { computeDotDamage } from '../combat/DamageCalculator'
 import { buffSum, defMultiplier, eff, isDebuff, mitigationMult, resFactor, runtimeString, vulnMult } from '../combat/StatResolver'
@@ -6,7 +6,7 @@ import { levelMultiplier } from '../combat/LevelMultiplier'
 import { elationAscended, elationHit, elationParticipantId, isElation, type CBStack } from '../../core/elation'
 import { autoDecide, autoPickUlts, autoTargetAction } from '../../core/autoai'
 import type { Action, KitDef, KitRuntime } from '../../core/kit'
-import type { EnemyExt, Simulator } from '../../core/simulator'
+import type { TurnHost } from './Capabilities'
 import { aggroWeight } from '../combat/StatResolver'
 import { tickOverride } from '../combat/TargetOverride'
 import { resolveTargets, type TargetSelection } from '../combat/TargetResolver'
@@ -24,24 +24,42 @@ import { applyHpChange } from '../combat/HpChange'
  *  consumes or mutates the action order (takeTurn/takeTurnI, ult resolution, DoT ticks, end-of-turn
  *  bookkeeping, enemy AI). Simulator keeps the state and the event bus; this class drives them. */
 export class TurnManager {
-  constructor(private s: Simulator) {}
+  constructor(private s: TurnHost) {}
 
+  /** Shared candidate filter for both Ultimate windows: living ally chars, ready, not attempted
+   *  in this window, hold-gated unless `ignoreHold`. */
+  private outOfTurnReady(alive: Unit[], attempted: Set<string>, ignoreHold: boolean): Unit[] {
+    return alive.filter(u => {
+      if (u.kind !== 'char' || u.dead || !u.kitId || attempted.has(u.id)) return false
+      const kit = this.s.kits.get(u.kitId)!
+      return this.canUltimate(kit, u) && (ignoreHold || !kit.holdUlt?.(this.s, u, this.s.rt(u)))
+    })
+  }
+
+  /** Shared validation/cast for one out-of-turn Ultimate pick (auto and manual windows). */
+  private castOutOfTurn(p: Unit, attempted: Set<string>, opts: { emitCancel: boolean }): boolean {
+    if (p.dead || this.departed(p) || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) {
+      attempted.add(p.id)
+      if (opts.emitCancel) {
+        this.s.logger.emit({ type: 'ACTION_CANCELLED', source: p.name, sourceId: p.id, payload: { reason: p.dead ? 'died' : 'not_ready', action: 'ult_out_of_turn' } })
+      }
+      return false
+    }
+    attempted.add(p.id)
+    return this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)
+  }
+
+  /** Manual-mode ult window: same point as the auto window, with IO choosing picks. */
   async outOfTurnUlts(alive: Unit[], next: Unit): Promise<void> {
     const attempted = new Set<string>()
     for (let round = 0; round < 16; round++) {
-      const ready = alive.filter(u => u.kind === 'char' && !u.dead && u.kitId && !attempted.has(u.id) && this.canUltimate(this.s.kits.get(u.kitId)!, u))
+      const ready = this.outOfTurnReady(alive, attempted, true)
       if (!ready.length) return
       const picked = await this.s.io!.pickUlts(ready, this.s.view(next.id))
       if (!picked.length) return
       let firedAny = false
       for (const p of picked) {
-        if (p.dead || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) {
-          attempted.add(p.id)
-          this.s.logger.emit({ type: 'ACTION_CANCELLED', source: p.name, sourceId: p.id, payload: { reason: p.dead ? 'died' : 'not_ready', action: 'ult_out_of_turn' } })
-          continue
-        }
-        attempted.add(p.id)
-        if (this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)) firedAny = true
+        if (this.castOutOfTurn(p, attempted, { emitCancel: true })) firedAny = true
       }
       if (!firedAny) return
     }
@@ -53,21 +71,12 @@ export class TurnManager {
     if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) return
     const attempted = new Set<string>()
     for (let round = 0; round < 16; round++) {
-      const ready = alive.filter(u => {
-        if (u.kind !== 'char' || u.dead || !u.kitId || attempted.has(u.id)) return false
-        const kit = this.s.kits.get(u.kitId)!
-        return this.canUltimate(kit, u) && (ignoreHold || !kit.holdUlt?.(this.s, u, this.s.rt(u)))
-      })
+      const ready = this.outOfTurnReady(alive, attempted, ignoreHold)
       if (!ready.length) return
       let firedAny = false
       for (const p of autoPickUlts(this.s, ready)) {
         if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) return
-        if (p.dead || this.departed(p) || !this.canUltimate(this.s.kits.get(p.kitId!)!, p)) {
-          attempted.add(p.id)
-          continue
-        }
-        attempted.add(p.id)
-        if (this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)) firedAny = true
+        if (this.castOutOfTurn(p, attempted, { emitCancel: false })) firedAny = true
       }
       if (!firedAny) return
     }
@@ -120,30 +129,42 @@ export class TurnManager {
     return kit?.ultWhileDeparted === true && this.canUltimate(kit, u)
   }
 
+  /** Shared turn prelude for auto/manual turns. Returns false when the turn was fully handled
+   *  (departed, died in prologue, frozen/locked). */
+  private enterTurn(u: Unit, manual: boolean): boolean {
+    if (this.departed(u)) {
+      if (this.departedUlt(u)) { this.castUlt(this.s.kits.get(u.kitId!)!, u, this.s.rt(u), true); return false }
+      this.s.log(`.. ${u.name} departs — cannot act${manual ? " in Khaslana's territory" : ''}`)
+      this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'departed', action: 'turn' } })
+      if (u.av <= 0) u.av = this.s.baseAv(u)
+      return false
+    }
+    const p = this.turnPrologue(u)
+    // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
+    // turn's action). Unset for units that never acted (departed/frozen skips).
+    u.lastActAv = this.s.totalAv
+    if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return false }
+    if (p === 'frozen') return false
+    return true
+  }
+
+  /** Shared turn epilogue for auto/manual turns. */
+  private finishTurn(u: Unit): void {
+    this.s.drainExtraTurns()
+    this.drainEnemyExtraTurns()
+    this.drainAhaExtras()
+    this.endTick(u)
+    this.drainEnemyImmediateTurns()
+  }
+
   takeTurn(u: Unit): void {
     if (u.dead) return
     const prevActive = this.s.activeTurnActor
     this.s.activeTurnActor = u
     try {
-      if (this.departed(u)) {
-        if (this.departedUlt(u)) { this.castUlt(this.s.kits.get(u.kitId!)!, u, this.s.rt(u), true); return }
-        this.s.log(`.. ${u.name} departs — cannot act`)
-        this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'departed', action: 'turn' } })
-        if (u.av <= 0) u.av = this.s.baseAv(u)
-        return
-      }
-const p = this.turnPrologue(u)
-      // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
-      // turn's action). Unset for units that never acted (departed/frozen skips).
-      u.lastActAv = this.s.totalAv
-      if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
-      if (p === 'frozen') return
+      if (!this.enterTurn(u, false)) return
       this.dispatchTurn(u)
-      this.s.drainExtraTurns()
-      this.drainEnemyExtraTurns()
-      this.drainAhaExtras()
-      this.endTick(u)
-      this.drainEnemyImmediateTurns()
+      this.finishTurn(u)
     } finally {
       this.s.activeTurnActor = prevActive
     }
@@ -264,27 +285,11 @@ const p = this.turnPrologue(u)
     const prevActive = this.s.activeTurnActor
     this.s.activeTurnActor = u
     try {
-      if (this.departed(u)) {
-        if (this.departedUlt(u)) { this.castUlt(this.s.kits.get(u.kitId!)!, u, this.s.rt(u), true); return }
-        this.s.log(`.. ${u.name} departs — cannot act in Khaslana's territory`)
-        this.s.logger.emit({ type: 'ACTION_SKIPPED', target: u.name, targetId: u.id, payload: { reason: 'departed', action: 'turn' } })
-        if (u.av <= 0) u.av = this.s.baseAv(u)
-        return
-      }
-const p = this.turnPrologue(u)
-      // DPAV metric: divisor = AV at the unit's last actual action (auto-ult counts as the
-      // turn's action). Unset for units that never acted (departed/frozen skips).
-      u.lastActAv = this.s.totalAv
-      if (p === 'done') { this.s.logger.emit({ type: 'ACTION_CANCELLED', target: u.name, targetId: u.id, payload: { reason: 'died_in_prologue', action: 'turn' } }); this.endTick(u); return }
-      if (p === 'frozen') return
+      if (!this.enterTurn(u, true)) return
       // nested immediateTurn (Bronya skill) resolves via auto AI — sync kits can't await prompts
       if (u.kind === 'char') await this.charTurnI(u)
       else this.dispatchTurn(u)
-      this.s.drainExtraTurns()
-      this.drainEnemyExtraTurns()
-      this.drainAhaExtras()
-      this.endTick(u)
-      this.drainEnemyImmediateTurns()
+      this.finishTurn(u)
     } finally {
       this.s.activeTurnActor = prevActive
     }
@@ -293,21 +298,26 @@ const p = this.turnPrologue(u)
   private async charTurnI(u: Unit): Promise<void> {
     const kit = this.s.kits.get(u.kitId!)!
     const ctx = this.s.rt(u)
+    if (this.handleOutrage(u, ctx)) return
+    const isExtra = !!ctx.inExtraTurn
     const seq = await this.s.io!.planTurn(u, this.s.view(u.id))
     for (const c of seq) {
       if (u.dead) break
       if (c.kind === 'ult') {
-        this.castUlt(kit, u, ctx, false)
-        this.drainAhaExtras()
+        this.performUltCard(u, kit, ctx, isExtra)
         if (this.consumeEndTurnRequest(u)) break
+        if (this.departed(u)) {
+          this.s.log(`.. ${u.name} leaves the action order after the Ultimate`)
+          break
+        }
         continue
       }
       this.s.lastAbilityTarget = undefined
-      this.s.performAbility(kit, u, c, ctx)
-      if (c.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
+      const assistProvider = c.kind === 'assist' ? this.s.events.assistProviderFor(u) : undefined
+      this.performActionCard(u, kit, ctx, c, { extra: isExtra, assistMode: 'auto', assistProvider })
       if (this.consumeEndTurnRequest(u)) break
     }
-    ctx.inExtraTurn = false
+    this.finishCharTurn(ctx)
   }
 
   /** Phainon's Fate: Divine Vessel ends the active ally's turn early after the transformation. */
@@ -522,19 +532,61 @@ const p = this.turnPrologue(u)
     return this.s.lastHitTarget
   }
 
-  charTurn(u: Unit): void {
+  /** Outrage replaces the turn for both execution modes. */
+  private handleOutrage(u: Unit, ctx: KitRuntime): boolean {
     // "Outrage" (Abundant Ebon Deer / Twig of Wintry Wind): the unit acts, but against its own
     // side. It replaces the normal action; the debuff ticks down each such turn.
     const outrage = u.buffs.find(b => b.id === 'outrage')
-    if (outrage) {
-      this.outragedAction(u, outrage)
-      const octx = this.s.rt(u)
-      octx.turnIndex = ((octx.turnIndex as number) ?? 0) + 1
-      octx.inExtraTurn = false
-      return
-    }
+    if (!outrage) return false
+    this.outragedAction(u, outrage)
+    ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+    ctx.inExtraTurn = false
+    return true
+  }
+
+  /** One logged in-turn Ultimate card (auto/manual share the same card + cast path). */
+  private performUltCard(u: Unit, kit: KitDef, ctx: KitRuntime, extra: boolean): void {
+    this.s.logger.turnStart(u.name, 'ultimate', { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra }, u.id)
+    this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
+    this.castUlt(kit, u, ctx, false)
+    this.s.logger.turnEnd(u.name, 'ultimate', u.id)
+    this.drainAhaExtras()
+  }
+
+  /** One logged Basic/Skill/Enhance/Assist card. `assistMode: 'auto'` lets an Assist Skill log
+   *  under its provider with the assist payload; `'raw'` keeps the literal action card. */
+  private performActionCard(
+    u: Unit, kit: KitDef, ctx: KitRuntime, action: Action,
+    opts: { extra: boolean; assistMode: 'auto' | 'raw'; assistProvider?: Unit },
+  ): void {
+    const isAssist = action.kind === 'assist'
+    const assistLog = opts.assistMode === 'auto' && isAssist
+    const logSource = opts.assistProvider && opts.assistProvider.id !== u.id ? opts.assistProvider : u
+    const logKind = opts.assistMode === 'auto' ? (isAssist ? 'skill' : action.kind) : action.kind
+    const tag = assistLog ? 'ASSIST' : action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : 'BASIC'
+    this.s.logger.turnStart(logSource.name, logKind, {
+      hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy,
+      extra: opts.extra, sp: this.s.sp(),
+      ...(assistLog ? { abilitySlot: 'skill', assist: true, assistUserId: u.id, assistUserName: u.name } : {}),
+      ...(action.abilityName ? { abilityName: action.abilityName } : {}),
+      ...(action.abilityId ? { abilityId: action.abilityId } : {}),
+    }, logSource.id)
+    this.s.log(`>>> ${logSource.name} [${tag}] HP:${Math.round(logSource.hp)}/${logSource.maxHp} EN:${logSource.energy.toFixed(2)}/${logSource.maxEnergy}${this.stateSuffix(logSource)}`)
+    this.s.performAbility(kit, u, action, ctx)
+    if (action.kind === 'skill' || assistLog) this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
+    this.s.logger.turnEnd(logSource.name, logKind, logSource.id)
+  }
+
+  private finishCharTurn(ctx: KitRuntime): void {
+    ctx.inExtraTurn = false
+    // rotation/phases are indexed by this; extra turns don't advance it
+    ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+  }
+
+  charTurn(u: Unit): void {
     const kit = this.s.kits.get(u.kitId!)!
     const ctx = this.s.rt(u)
+    if (this.handleOutrage(u, ctx)) return
     const isExtra = !!ctx.inExtraTurn
 
     const holdUlt = kit.holdUlt ? kit.holdUlt(this.s, u, ctx) : false
@@ -543,22 +595,13 @@ const p = this.turnPrologue(u)
     let ultThisTurn = false
     if (this.canUltimate(kit, u) && !isExtra && !holdUlt) {
       ultThisTurn = true
-      this.s.logger.turnStart(u.name, 'ultimate', { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra }, u.id)
-      this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
-      this.castUlt(kit, u, ctx, false)
-      this.s.logger.turnEnd(u.name, 'ultimate', u.id)
-      this.drainAhaExtras()
-      if (this.consumeEndTurnRequest(u)) {
-        ctx.inExtraTurn = false
-        ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
-        return
-      }
+      this.performUltCard(u, kit, ctx, isExtra)
+      if (this.consumeEndTurnRequest(u)) { this.finishCharTurn(ctx); return }
       // A transformation Ultimate (Ruinous Irontomb) removes the caster from the order:
       // he must not resolve a normal Phainon Basic/Skill after becoming Khaslana.
       if (this.departed(u)) {
         this.s.log(`.. ${u.name} leaves the action order after the Ultimate`)
-        ctx.inExtraTurn = false
-        ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+        this.finishCharTurn(ctx)
         return
       }
     }
@@ -579,54 +622,28 @@ const p = this.turnPrologue(u)
       if (action.kind === 'ult') {
         // ready-but-not-auto window (isExtra/holdUlt): decide picked the Ult itself — route
         // through castUlt so ENERGY_LOSS/refund/onAfterUlt/onAllyUlt match the auto path
-        this.s.logger.turnStart(u.name, 'ultimate', { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra }, u.id)
-        this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
-        this.castUlt(kit, u, ctx, false)
-        this.s.logger.turnEnd(u.name, 'ultimate', u.id)
-        this.drainAhaExtras()
+        this.performUltCard(u, kit, ctx, isExtra)
         if (this.departed(u)) {
           this.s.log(`.. ${u.name} leaves the action order after the Ultimate`)
-          ctx.inExtraTurn = false
-          ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+          this.finishCharTurn(ctx)
           return
         }
         // The Ultimate does not consume the turn: resolve the unit's normal action now.
         let normal = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
         if (normal.kind === 'ult') normal = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
         const normalAction = autoTargetAction(this.s, u, normal)
-        const normalLabel = normalAction.kind === 'skill' ? 'SKILL' : normalAction.kind === 'enhance' ? 'ENHANCE' : 'BASIC'
-        this.s.logger.turnStart(u.name, normalAction.kind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp(), ...(normalAction.abilityName ? { abilityName: normalAction.abilityName } : {}), ...(normalAction.abilityId ? { abilityId: normalAction.abilityId } : {}) }, u.id)
-        this.s.log(`>>> ${u.name} [${normalLabel}] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
-        this.s.performAbility(kit, u, normalAction, ctx)
-        if (normalAction.kind === 'skill') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
-        this.s.logger.turnEnd(u.name, normalAction.kind, u.id)
-        if (this.consumeEndTurnRequest(u)) {
-          ctx.inExtraTurn = false
-          ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
-          return
-        }
+        this.performActionCard(u, kit, ctx, normalAction, { extra: isExtra, assistMode: 'raw' })
+        if (this.consumeEndTurnRequest(u)) { this.finishCharTurn(ctx); return }
       } else {
-        const isAssist = action.kind === 'assist'
-        const logKind = isAssist ? 'skill' : action.kind
-        const label = isAssist ? 'ASSIST' : action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : 'BASIC'
         // Assist Skill belongs to the provider (Himeko • Nova) in the combat log; the ally still
         // spends the turn (turn/animation resources remain on `u`).
-        const logSource = useAssist ? assist!.provider : u
-        this.s.logger.turnStart(logSource.name, logKind, { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra: isExtra, sp: this.s.sp(), ...(isAssist ? { abilitySlot: 'skill', assist: true, assistUserId: u.id, assistUserName: u.name } : {}), ...(action.abilityName ? { abilityName: action.abilityName } : {}), ...(action.abilityId ? { abilityId: action.abilityId } : {}) }, logSource.id)
-        this.s.log(`>>> ${logSource.name} [${label}] HP:${Math.round(logSource.hp)}/${logSource.maxHp} EN:${logSource.energy.toFixed(2)}/${logSource.maxEnergy}${this.stateSuffix(logSource)}`)
-        this.s.performAbility(kit, u, action, ctx)
-        if (action.kind === 'skill' || action.kind === 'assist') this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
-        this.s.logger.turnEnd(logSource.name, logKind, logSource.id)
-        if (this.consumeEndTurnRequest(u)) {
-          ctx.inExtraTurn = false
-          ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
-          return
-        }
+        this.performActionCard(u, kit, ctx, action, {
+          extra: isExtra, assistMode: 'auto', assistProvider: useAssist ? assist!.provider : undefined,
+        })
+        if (this.consumeEndTurnRequest(u)) { this.finishCharTurn(ctx); return }
       }
     }
-    ctx.inExtraTurn = false
-    // rotation/phases are indexed by this; extra turns don't advance it
-    ctx.turnIndex = ((ctx.turnIndex as number) ?? 0) + 1
+    this.finishCharTurn(ctx)
   }
 
   /** resolve one Ultimate; fires gear hooks with the out-of-turn marker (gates advance-forward effects) */
@@ -644,13 +661,13 @@ const p = this.turnPrologue(u)
     this.s.lastAbilityTarget = undefined
 
     // Get current combatActionId before creating new context
-    const parentActionId = this.s.logger.getActionContext()?.combatActionId
+    const parentActionId = this.s.actionContext.current()?.combatActionId
 
     if (outOfTurn) {
       // Use new independent ID generation for out-of-turn ult
-      const ids = this.s.logger.nextActionIds('ultimate', parentActionId)
+      const ids = this.s.actionContext.nextActionIds('ultimate', parentActionId)
 
-      this.s.logger.pushActionContext({
+      this.s.actionContext.push({
         combatActionId: ids.combatActionId,
         attackId: ids.attackId,
         actionId: this.s.logger.actNo,
@@ -705,7 +722,7 @@ const p = this.turnPrologue(u)
         if (outOfTurn) {
           this.s.flushEnemyPhaseTransitions()
           this.s.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: 'ultimate' } })
-          this.s.logger.popActionContext()
+          this.s.actionContext.pop()
         }
       }
     } finally {
@@ -1170,8 +1187,8 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     // next line) already carries the fact that the timer unit is gone. verify() enforces the pairing.
     if (owner) {
       const kit = owner.kitId ? this.s.kits.get(owner.kitId) : undefined
-      ;(kit as KitDef & { onCcEnd?: (sim: Simulator, u: Unit, ctx: KitRuntime) => void })?.onCcEnd?.(this.s, owner, this.s.rt(owner))
-      ;(ctx.countdownOnEnd as ((sim: Simulator, u: Unit) => void) | undefined)?.(this.s, owner)
+      ;(kit as KitDef & { onCcEnd?: (sim: TurnHost, u: Unit, ctx: KitRuntime) => void })?.onCcEnd?.(this.s, owner, this.s.rt(owner))
+      ;(ctx.countdownOnEnd as ((sim: TurnHost, u: Unit) => void) | undefined)?.(this.s, owner)
     }
     t.dead = true
     this.s.unregisterUnit(t.id)

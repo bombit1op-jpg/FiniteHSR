@@ -55,7 +55,7 @@ function logSeason(sim: SimApi, season: SeasonDef, detail: string, cycle: number
 
 /** One trigger per combat action (multi-hit attacks must not count every hit). */
 function oncePerAction(sim: SimApi, st: SeasonRuntime): boolean {
-  const ctx = sim.logger.getActionContext()
+  const ctx = sim.actionContext.current()
   const key = String(ctx?.actionId ?? ctx?.combatActionId ?? 0)
   if (st.lastActionKey === key) return false
   st.lastActionKey = key

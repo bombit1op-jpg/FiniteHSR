@@ -1,13 +1,9 @@
 import type { Unit } from '../entities/Unit'
-import type { Simulator } from '../simulator'
+import type { ResourceHost } from '../battle/Capabilities'
+import type { KitDef, KitRuntime } from '../kit'
 import { buffVal } from './StatResolver'
-import { archerOnSpChange } from '../kits/archer'
-import { rinOnSpChange } from '../kits/rin'
-import { redHerringOnSpSpend } from '../kits/sparkle'
-import { mishaOnSpSpend } from '../kits/misha'
-import { dhilOnSpSpend } from '../kits/destruction'
-import { swOnSpSpend } from '../kits/silver_wolf_lv999'
 import { gloryOnSpSpend } from './Glory'
+import type { ResourceChangedEvent } from './ResourceEvents'
 
 /** Team resources: shared SP pool, per-turn SP counters, Energy regen.
  *  Extracted from Simulator (TODO L86 ResourceManager); Simulator keeps thin
@@ -21,7 +17,7 @@ export class ResourceSystem {
   /** true once the acting char's turn has crossed >=4 SP (team SP-gate cones, once per turn) */
   spHigh = false
 
-  constructor(private s: Simulator) {}
+  constructor(private s: ResourceHost) {}
 
   sp(): number { return this.pool }
 
@@ -32,19 +28,16 @@ export class ResourceSystem {
     const gained = this.pool - before
     if (gained <= 0) return
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_GAIN', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n: gained, total: this.pool } })
-    // Archer A3 Guardian: allies gained SP → if pool ≥ 4, Archer CRIT DMG +120% 1t
-    archerOnSpChange(this.s)
-    // Rin talent: SP recovered → ally CRIT DMG + CD buff 2t, Rin +7 Energy per point
-    rinOnSpChange(this.s, true, gained)
+    this.dispatchSp({ resource: 'sp', action: 'gain', amount: gained, before, after: this.pool, source: this.s.currentActor }, 'gain')
   }
 
   spend(n: number): boolean {
     if (!Number.isFinite(n) || n <= 0 || this.pool < n) return false
+    const before = this.pool
     this.pool -= n
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool } })
     this.s.markSpSpentThisAction()
-    this.onSpSpent(n)
-    dhilOnSpSpend(this.s, n)
+    this.onSpSpent({ resource: 'sp', action: 'spend', amount: n, before, after: this.pool, source: this.s.currentActor })
     return true
   }
 
@@ -62,14 +55,15 @@ export class ResourceSystem {
    *  fingerprint used by verification goldens stays intact. */
   spendEquivalentSp(n: number, resource: string): boolean {
     if (!Number.isFinite(n) || n <= 0) return false
+    const before = this.pool
     if (this.s.logger.on) this.s.logger.emit({ type: 'SP_LOSS', source: this.s.currentActor?.name, sourceId: this.s.currentActor?.id, payload: { n, total: this.pool, equivalent: resource } })
     this.s.markSpSpentThisAction()
-    this.onSpSpent(n)
-    dhilOnSpSpend(this.s, n)
+    this.onSpSpent({ resource: 'sp', action: 'spend', amount: n, before, after: this.pool, source: this.s.currentActor, equivalent: resource })
     return true
   }
 
-  private onSpSpent(n: number): void {
+  private onSpSpent(event: ResourceChangedEvent): void {
+    const n = event.amount
     this.spThisTurn += n
     gloryOnSpSpend(this.s, n)
     if (this.s.currentActor?.side === 'ally' && this.s.currentActor.kind === 'char') {
@@ -86,14 +80,24 @@ export class ResourceSystem {
         }
       }
     }
-    // Sparkle talent: each SP spent grants a Figment stack; A4 threshold still checks once
-    redHerringOnSpSpend(this.s, n)
-    // Misha talent: every SP spent adds a hit and Energy
-    mishaOnSpSpend(this.s, n)
-    // Rin talent: SP consumed → ally CRIT DMG + CD buff 2t, Rin +1 Gem per point
-    rinOnSpChange(this.s, false, n)
-    // Silver Wolf LV.999: SP spent inside her Zone may trigger Top Loot Box, 1 roll per point
-    swOnSpSpend(this.s, n)
+    this.dispatchSp(event, 'spend')
+  }
+
+  /** Notify kits in generic priority/roster order (no concrete-kit imports here). */
+  private dispatchSp(event: ResourceChangedEvent, phase: 'gain' | 'spend'): void {
+    const entries: Array<{ u: Unit; ctx: KitRuntime; kit: KitDef; order: number; idx: number }> = []
+    this.s.roster.forEach((u, idx) => {
+      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) return
+      const kit = this.s.kits.get(u.kitId)
+      if (!kit) return
+      entries.push({ u, ctx: this.s.rt(u), kit, order: kit.resourceHookOrder ?? 0, idx })
+    })
+    entries.sort((a, b) => (a.order - b.order) || (a.idx - b.idx))
+    for (const { u, ctx, kit } of entries) {
+      kit.onSpChanged?.(this.s, u, event, ctx)
+      if (phase === 'gain') kit.onSpGained?.(this.s, u, event, ctx)
+      else kit.onSpSpent?.(this.s, u, event, ctx)
+    }
   }
 
   /** ERR from buffs multiplies flat regen */
@@ -117,12 +121,7 @@ export class ResourceSystem {
       if (!wasFull && u.energy >= u.maxEnergy) this.s.logger.emit({ type: 'ENERGY_FULL', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id })
     }
     if (!wasFull && u.energy >= u.maxEnergy && this.s.turns.departedUlt(u)) this.s.immediateTurn(u)
-    if (u.side === 'ally' && u.kind === 'char') {
-      for (const listener of this.s.kitListeners()) {
-        const kit = this.s.kits.get(listener.kitId!)
-        kit?.onAllyEnergy?.(this.s, u, amount, gained, this.s.rt(listener))
-      }
-    }
+    this.s.events.fireAllyEnergy(u, amount, gained)
   }
 
   /** flat energy regen — NOT multiplied by ERR (light cones / sets / wave-start / techniques) */
@@ -144,12 +143,7 @@ export class ResourceSystem {
       if (!wasFull && u.energy >= u.maxEnergy) this.s.logger.emit({ type: 'ENERGY_FULL', source: this.s.currentActor?.name ?? u.name, target: u.name, sourceId: this.s.currentActor?.id ?? u.id, targetId: u.id })
     }
     if (!wasFull && u.energy >= u.maxEnergy && this.s.turns.departedUlt(u)) this.s.immediateTurn(u)
-    if (u.side === 'ally' && u.kind === 'char') {
-      for (const listener of this.s.kitListeners()) {
-        const kit = this.s.kits.get(listener.kitId!)
-        kit?.onAllyEnergy?.(this.s, u, amount, gained, this.s.rt(listener))
-      }
-    }
+    this.s.events.fireAllyEnergy(u, amount, gained)
   }
 
   /** Current banked overflow Energy for kits with an overflow trace. */

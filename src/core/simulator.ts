@@ -1,4 +1,4 @@
-import type { AbilityType, BaseStats, DmgType, Elem, GearConfig, Unit } from './entities/Unit'
+import type { AbilityType, BaseStats, DmgType, Elem, EnemyExt, GearConfig, Unit } from './entities/Unit'
 import { isFieldUnit, isMemosprite } from './entities/Unit'
 import type { Buff, DoT } from './effects/Buff'
 import { eff, effCritDmgSource, effectHitRateOf, effectResOf, isDebuff, debuffResMult, type DebuffCategory } from './combat/StatResolver'
@@ -8,10 +8,12 @@ import { type Action, type ActiveTerritory, type DotTriggerOpts, type HitOpts, t
 import { baseAv as timelineBaseAv, advance as timelineAdvance, delay as timelineDelay, rescaleAv as timelineRescaleAv } from './timeline/Timeline'
 import { abilityName as abilityDisplayName } from './abilityNames'
 import { ActionQueue } from './timeline/ActionQueue'
+import { ActionExecutionContext } from './battle/ActionExecutionContext'
 import { TurnManager } from './battle/TurnManager'
-import { BattleState } from './battle/BattleState'
+import { BattleState, type BuffLogEntry, type DamageAccount } from './battle/BattleState'
 import { BattleEngine } from './battle/BattleEngine'
 import { DamagePipeline } from './combat/DamagePipeline'
+import { CombatFacts } from './combat/CombatFacts'
 import { EventBus } from './battle/EventBus'
 import { TriggerQueue } from './battle/TriggerQueue'
 import { Lifecycle } from './battle/Lifecycle'
@@ -45,22 +47,7 @@ export interface SimConfig {
   aha?: boolean
 }
 
-export interface DamageAccount { total: number; bySkill: Record<string, number> }
-
-/** one recorded buff application; used by debug-kits checks to verify transient buffs */
-export interface BuffLogEntry {
-  unitName: string
-  av: number
-  id: string
-  name: string
-  turns?: number
-  maxStacks?: number
-  stacks?: number
-  shield?: number
-  mods?: { stat: string; value: number }[]
-  sourceId?: string
-  appliedById?: string
-}
+export type { BuffLogEntry, DamageAccount } from './battle/BattleState'
 
 export class Simulator implements SimApi {
   roster: Unit[] = []
@@ -73,6 +60,10 @@ export class Simulator implements SimApi {
   /** battle state — av/wave/cycle, attack identity, actor/target, damage accounting (L87);
    *  all fields below are exposed through thin get/set accessors (see "BattleState accessors") */
   readonly state = new BattleState()
+  /** typed gameplay facts (hits, windows) independent of BattleLogger */
+  readonly facts = new CombatFacts()
+  /** gameplay action identity/nesting stack, independent of BattleLogger */
+  readonly actionContext = new ActionExecutionContext(this)
   private extraQueue: Array<{ u: Unit; allowUlt: boolean; opts?: { onStart?: () => void; onEnd?: () => void } }> = []
   /** Enemy Extra Actions queued by an ability; drained by TurnManager after the current action. */
   enemyExtraQueue: Unit[] = []
@@ -85,7 +76,7 @@ export class Simulator implements SimApi {
   private deferredAfterAttack: Array<{
     attacker: Unit; target: Unit; dmgType: DmgType; dmg?: number; atkToughRed?: number
     abilityType?: AbilityType; memoSkill?: boolean; appliedDmg?: number
-    elationSkillAttack?: boolean; preHitHp?: number
+    elationSkillAttack?: boolean; preHitHp?: number; hit?: import('./combat/CombatFacts').HitFact
   }> = []
   /** current attack sequence number (for once-per-attack gates) */
   attackNo(): number { return this.state.attackSeq }
@@ -119,20 +110,20 @@ export class Simulator implements SimApi {
   pressedAbility(id: string): AbilityType | undefined { return this.pressedAbilityByUnit.get(id) }
   /** Metadata of the ability action currently open (approach frame), undefined off-action. */
   currentAbility(): import('./kit').AbilityView | undefined {
-    const ctx = this.logger.getActionContext()
+    const ctx = this.actionContext.current()
     if (!ctx) return undefined
     return { id: ctx.combatActionId, type: ctx.abilityType, name: ctx.abilityName, actorId: ctx.sourceId }
   }
   /** Stable identity of the current ability use (combatActionId, or the legacy attack fallback). */
   actionKey(): string {
-    const ctx = this.logger.getActionContext()
+    const ctx = this.actionContext.current()
     return ctx?.combatActionId ?? `${this.attackNo()}|${this.actSeq}`
   }
   private onceFallback = new Map<string, string>()
   /** One-shot gate per ability use. Uses the open action frame when present, else the legacy
    *  attack-seq scope (direct kit probes that never enter the turn loop). */
   oncePerAction(key: string): boolean {
-    if (this.logger.getActionContext()) return this.logger.markOnce(key)
+    if (this.actionContext.current()) return this.actionContext.markOnce(key)
     const scope = `${this.attackNo()}|${this.actSeq}`
     if (this.onceFallback.get(key) === scope) return false
     this.onceFallback.set(key, scope)
@@ -180,7 +171,7 @@ export class Simulator implements SimApi {
   }
   /** Open a follow-up attack action, run `fn`, and always close it. */
   runFollowUp(opts: Parameters<BattleLogger['startFollowUpAttack']>[1], fn: () => void): void {
-    this.logger.startFollowUpAttack(this.logger.getActionContext()?.combatActionId, opts)
+    this.logger.startFollowUpAttack(this.actionContext.current()?.combatActionId, opts)
     try { fn() } finally { this.logger.endFollowUpAttack() }
   }
   /** Run a kit ability with its pressed-ability context set, so the damage pipeline can tag every
@@ -269,24 +260,24 @@ cfg: SimConfig
   /** battle flow — battle-start phase and the run loop (Simulator owns the state) */
   private engine = new BattleEngine(this)
   /** damage orchestration — hit sequencing, gear per-hit mods, toughness/break resolution */
-  readonly dmg = new DamagePipeline(this)
+  readonly dmg: DamagePipeline = new DamagePipeline(this)
   /** event dispatch — one battle fact fanned out to every kit/gear hook that listens for it */
-  readonly events = new EventBus(this)
+  readonly events: EventBus = new EventBus(this)
   /** unit lifecycle - damage bookkeeping, HP-loss redirect, death */
-  readonly life = new Lifecycle(this)
+  readonly life: Lifecycle = new Lifecycle(this)
   /** unified enemy mechanics - shared-HP groups/pools, spawn binding, group lifecycle */
-  readonly mechanics = new EnemyMechanics(this)
+  readonly mechanics: EnemyMechanics = new EnemyMechanics(this)
   /** buff + debuff ownership — the single apply path and the single countdown path */
-  readonly buffs = new BuffSystem(this)
+  readonly buffs: BuffSystem = new BuffSystem(this)
   /** DoT ownership — the single apply path (DOT_APPLIED choke point) */
   readonly dots = new DotSystem(this)
   readonly corrosion = new CorrosionSystem(this)
   /** toughness + break state machine - break DMG resolves while the enemy is still intact */
-  readonly breaks = new BreakResolver(this, this.dmg)
+  readonly breaks: BreakResolver = new BreakResolver(this, this.dmg)
   /** healing — the one application path, OHB/IHB and MaxHP cap live there */
-  readonly heal_ = new HealingPipeline(this)
+  readonly heal_: HealingPipeline = new HealingPipeline(this)
   /** team resources — SP pool, per-turn SP counters, Energy regen (extracted from Simulator) */
-  readonly res = new ResourceSystem(this)
+  readonly res: ResourceSystem = new ResourceSystem(this)
 
   constructor(cfg: SimConfig) {
     this.cfg = cfg
@@ -444,7 +435,7 @@ cfg: SimConfig
     if (this.currentActor?.id === u.id) {
       // Before ACTION_START the unit's current turn is still the "next action" and already sits at
       // AV 0, so the advance is consumed by that turn. Queueing it would add a second turn.
-      if (!this.logger.getActionContext()) return
+      if (!this.actionContext.current()) return
       // Inside an already-started action, the next action is a real later turn: land the advance
       // on it (an AV write now would be wiped by the end-of-turn rebase).
       const rt = this.rt(u)
@@ -490,10 +481,7 @@ cfg: SimConfig
         payload: { resource: 'Punchline', action: delta > 0 ? 'gain' : 'spend', amount: Math.abs(delta), total: after },
       })
     }
-    for (const u of this.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-      this.kits.get(u.kitId)?.onPunchlineChange?.(this, u, delta, before, after, this.rt(u))
-    }
+    this.events.firePunchlineChange(delta, before, after)
     if (delta > 0 && !this.aha && this.cfg.aha !== false) this.addAha()
   }
   /** current shared Punchline pool */
@@ -506,10 +494,7 @@ cfg: SimConfig
   /** broadcast the current Path of Elation ascension state to every living ally char kit */
   refreshElationAscension(): void {
     const active = this.elationAscended()
-    for (const u of this.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-      this.kits.get(u.kitId)?.onElationAscension?.(this, u, active, this.rt(u))
-    }
+    this.events.fireElationAscension(active)
   }
   /** highest the shared pool reached this battle */
   punchlinePeak(): number { return this._punchlinePeak }
@@ -538,12 +523,7 @@ cfg: SimConfig
     const raw = `${u.name} gains Certified Banger (${grant} pts, ${grantedTurns} turns) — total ${total}`
     this.log(raw)
     this.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'gain', amount: pts, total, turns: grantedTurns, stacks: arr.length }, raw })
-    if (u.side === 'ally' && u.kind === 'char') {
-      for (const listener of this.kitListeners()) {
-        const kit = this.kits.get(listener.kitId!)
-        kit?.onCbGain?.(this, u, pts, this.rt(listener))
-      }
-    }
+    if (u.side === 'ally' && u.kind === 'char') this.events.fireCbGain(u, pts)
   }
   /** remove up to `pts` cached Certified Banger — for temporary grants (Pearl's extra turn). */
   removeCb(u: Unit, pts: number): void {
@@ -568,11 +548,11 @@ cfg: SimConfig
   /** combatActionIds whose action consumed SP (Yao Guang Great Boon's "SP-consuming attack"). */
   private spentSpActions = new Set<string>()
   markSpSpentThisAction(): void {
-    const id = this.logger.getActionContext()?.combatActionId
+    const id = this.actionContext.current()?.combatActionId
     if (id) this.spentSpActions.add(id)
   }
   spentSpThisAction(): boolean {
-    const id = this.logger.getActionContext()?.combatActionId
+    const id = this.actionContext.current()?.combatActionId
     return !!id && this.spentSpActions.has(id)
   }
   notifyOdeApplied(target: Unit, odeName: string): void {
@@ -646,7 +626,7 @@ cfg: SimConfig
     // listeners (Acheron talent). The receiver enforces its own once-per-ability gate.
     if (b.debuff === true && u.side === 'enemy' && !this.inBattleStart) {
       const src = (b.sourceId ? this.find(String(b.sourceId)) : undefined) ?? this.currentActor
-      if (src && src.side === 'ally') this.fireDebuffInflict(src, u)
+      if (src && src.side === 'ally') this.events.fireDebuffInflict(src, u)
     }
   }
   /** the single DoT application path (DOT_APPLIED + CONTROL_APPLIED); kits must not push into
@@ -655,7 +635,7 @@ cfg: SimConfig
     const applied = this.dots.apply(target, dot)
     if (target.side === 'enemy' && !this.inBattleStart) {
       const src = dot.sourceUnit ?? (dot.sourceId ? this.find(String(dot.sourceId)) : undefined) ?? this.currentActor
-      if (src && src.side === 'ally') this.fireDebuffInflict(src, target)
+      if (src && src.side === 'ally') this.events.fireDebuffInflict(src, target)
     }
     return applied
   }
@@ -664,7 +644,7 @@ cfg: SimConfig
     const dot = this.dots.applyOrRefresh(target, spec)
     if (!had && target.side === 'enemy' && !this.inBattleStart) {
       const src = spec.sourceUnit ?? this.currentActor
-      if (src && src.side === 'ally') this.fireDebuffInflict(src, target)
+      if (src && src.side === 'ally') this.events.fireDebuffInflict(src, target)
     }
     return dot
   }
@@ -695,41 +675,17 @@ cfg: SimConfig
   /** Broadcast one DoT damage instance to every living ally character kit. `via` distinguishes a
    *  turn-start tick from a triggered detonation/burst; legacy tick-only kits keep `onDoTTick`. */
   notifyDoTDamage(attacker: Unit, target: Unit, dot: DoT, dmg: number, via: 'tick' | 'trigger'): void {
-    if (target.side !== 'enemy') return
-    for (const a of this.roster) {
-      if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
-      const kit = this.kits.get(a.kitId)
-      if (kit?.onDoTDamage) kit.onDoTDamage(this, attacker, target, dot, this.rt(a), a, dmg, via)
-      else if (via === 'tick') kit?.onDoTTick?.(this, attacker, target, dot, this.rt(a), a, dmg)
-    }
-    const cg = this.gearMap.get(attacker.id)
-    cg?.cone?.onDoTTick?.(this, attacker, target, dot, cg.coneSi)
+    this.events.fireDoTDamage(attacker, target, dot, dmg, via)
   }
   removeDots(u: Unit, predicate: (dot: DoT) => boolean): number {
     const before = u.dots.length
     u.dots = u.dots.filter(d => !predicate(d))
     return before - u.dots.length
   }
-  private fireDebuffInflict(source: Unit, target: Unit): void {
-    for (const u of this.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-      this.kits.get(u.kitId)?.onDebuffInflict?.(this, source, target, this.rt(u))
-    }
-  }
   removeBuff(u: Unit, id: string): void {
     const removed = u.buffs.filter(b => b.id === id)
     u.buffs = u.buffs.filter(b => b.id !== id)
-    for (const b of removed) {
-      this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
-      this.fireAnyBuffRemoved(u, b)
-    }
-  }
-
-  private fireAnyBuffRemoved(u: Unit, b: Buff): void {
-    for (const a of this.roster) {
-      if (a.dead || !a.kitId) continue
-      this.kits.get(a.kitId)?.onAnyBuffRemoved?.(this, u, b, this.rt(a))
-    }
+    for (const b of removed) this.events.fireBuffRemoved(u, b)
   }
   hasBuff(u: Unit, id: string): boolean { return u.buffs.some(b => b.id === id) }
   /** §19 current mode + ability variants for a unit (kit-derived; default = all-normal) */
@@ -785,8 +741,7 @@ cfg: SimConfig
     })
     this.log(`${u.name} dispelled ${b.name}`)
     this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
-    this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
-    this.fireAnyBuffRemoved(u, b)
+    this.events.fireBuffRemoved(u, b)
     return true
   }
 
@@ -825,8 +780,7 @@ cfg: SimConfig
       })
       this.log(`${u.name} dispelled ${b.name}`)
       this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
-      this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
-      this.fireAnyBuffRemoved(u, b)
+      this.events.fireBuffRemoved(u, b)
       n++
     }
     const ccDots = u.dots.filter(isControlDot)
@@ -901,6 +855,7 @@ cfg: SimConfig
     const lost = target.hp
     applyHpChange(target, -lost, 'atrophy')
     if (target.sharedHp) this.mechanics.syncSharedHp(target, -lost, owner)
+    this.facts.record({ sourceId: owner.id, targetId: target.id, amount: Math.round(lost), attackType: 'true', element: target.elem, label: 'Elation Debt' })
     this.logger.emit({
       type: 'DAMAGE_DEALT', source: owner.name, target: target.name, sourceId: owner.id, targetId: target.id, attackType: 'true',
       payload: { label: 'Elation Debt', amount: Math.round(lost), hpAfter: target.hp, maxHp: target.maxHp, first: true, last: true, debt: Math.round(debt) },
@@ -995,8 +950,7 @@ immediateTurn(t: Unit): void {
       })
       this.log(`${u.name} phase transition dispelled ${b.name}`)
       this.corrosion.onDispel(u, b, typeof b.payload === 'number' ? b.payload : 0)
-      this.kits.get(u.kitId!)?.onBuffRemoved?.(this, u, b, this.rt(u))
-      this.fireAnyBuffRemoved(u, b)
+      this.events.fireBuffRemoved(u, b)
     }
     u.buffs = kept
     for (const d of [...u.dots]) {
@@ -1019,10 +973,7 @@ immediateTurn(t: Unit): void {
     this.log(`${target.name}: phase transition restores Toughness fully`)
   }
   fireEnemyPhaseChange(enemy: Unit): void {
-    for (const a of this.roster) {
-      if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
-      this.kits.get(a.kitId)?.onEnemyPhaseChange?.(this, enemy, this.rt(a))
-    }
+    this.events.fireEnemyPhaseChange(enemy)
   }
   /** Scripted "dispels Weakness Broken": restore the bar and clear the broken flag. */
   restoreToughness(target: Unit): void {
@@ -1034,20 +985,11 @@ immediateTurn(t: Unit): void {
 
   /** Notify ally kits that an enemy just inflicted Crowd Control on an ally. */
   notifyEnemyCrowdControl(source: Unit, target: Unit): void {
-    if (source.side !== 'enemy' || target.side !== 'ally' || target.kind !== 'char') return
-    for (const u of this.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-      this.kits.get(u.kitId)?.onEnemyCrowdControl?.(this, u, source, target, this.rt(u))
-    }
+    this.events.fireEnemyCrowdControl(source, target)
   }
   applyDebuff(source: Unit, target: Unit, baseChance: number, applyFn: (roll: number, chance: number) => boolean | void | { landed: boolean; chance?: number }, name: string, kind?: DebuffCategory): void {
     if (target.dead) return
-    if (source.side === 'enemy' && target.side === 'ally') {
-      for (const u of this.roster) {
-        if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-        if (this.kits.get(u.kitId)?.onDebuffIncoming?.(this, u, source, target, kind, this.rt(u))) return
-      }
-    }
+    if (this.events.tryDebuffIncoming(source, target, kind)) return
     // one-shot debuff block carried by a buff (Lynx E2 Survival Response): consume it and resist
     const blocker = target.buffs.find(b => (b.debuffResist ?? 0) > 0)
     if (blocker) {
@@ -1095,7 +1037,7 @@ immediateTurn(t: Unit): void {
     // kit hook: ANY ally debuff lands -> Acheron talent (Slashed Dream +1, Crimson Knot +1)
     // battle-start debuffs are NOT ability-enclosed actions (#18) → no Acheron feed
     // enemy-inflicted debuffs (EnemyEffect 'debuff') are not "ally lands a debuff" → no feed
-    if (source.side === 'ally' && !this.inBattleStart) this.fireDebuffInflict(source, target)
+    if (source.side === 'ally' && !this.inBattleStart) this.events.fireDebuffInflict(source, target)
   }
 
   applyWeakness(source: Unit, target: Unit, elem: Elem, turns?: number): void {
@@ -1165,21 +1107,21 @@ immediateTurn(t: Unit): void {
   // ---------- events ----------
   // dispatch lives in EventBus; these one-liners keep the SimApi surface kits/gear/probes code against
   fireSeasonBattleStart(): void { this.season?.onBattleStart?.(this, this.seasonState) }
+  fireSeasonAllyAttack(attacker: Unit, abilityType?: string, dmgType?: string): void {
+    this.season?.onAllyAttack?.(this, attacker, abilityType, dmgType, this.seasonState)
+  }
   fireSeasonWave(): void { this.season?.onWaveStart?.(this, this.seasonState) }
   fireSeasonCycle(cycle: number): void { this.season?.onCycleStart?.(this, cycle, this.seasonState) }
   fireAttackEnd(attacker: Unit, totalDmg: number): void {
-    for (const u of this.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-      this.kits.get(u.kitId)?.onAttackEnd?.(this, attacker, totalDmg, this.rt(u))
-    }
+    this.events.fireAttackEnd(attacker, totalDmg)
   }
   fireGear(kind: 'onAfterSkill' | 'onAfterUlt' | 'onKill', u: Unit, extra?: Unit, outOfTurn = false): void { this.events.fireGear(kind, u, extra, outOfTurn) }
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number): void {
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number, hit?: import('./combat/CombatFacts').HitFact): void {
     if (this.afterAttackDefer > 0) {
-      this.deferredAfterAttack.push({ attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack, preHitHp })
+      this.deferredAfterAttack.push({ attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack, preHitHp, hit })
       return
     }
-    this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack, preHitHp)
+    this.events.fireAfterAttack(attacker, target, dmgType, dmg, atkToughRed, abilityType, memoSkill, appliedDmg, elationSkillAttack, preHitHp, hit)
   }
   beginAfterAttackDefer(): void { this.afterAttackDefer++ }
   endAfterAttackDefer(): void {
@@ -1187,7 +1129,7 @@ immediateTurn(t: Unit): void {
     if (this.afterAttackDefer > 0) return
     const q = this.deferredAfterAttack
     this.deferredAfterAttack = []
-    for (const a of q) this.events.fireAfterAttack(a.attacker, a.target, a.dmgType, a.dmg, a.atkToughRed, a.abilityType, a.memoSkill, a.appliedDmg, a.elationSkillAttack, a.preHitHp)
+    for (const a of q) this.events.fireAfterAttack(a.attacker, a.target, a.dmgType, a.dmg, a.atkToughRed, a.abilityType, a.memoSkill, a.appliedDmg, a.elationSkillAttack, a.preHitHp, a.hit)
   }
   fireAdditionalDamage(attacker: Unit, target: Unit, dmg?: number, appliedDmg?: number): void { this.events.fireAdditionalDamage(attacker, target, dmg, appliedDmg) }
   fireElationSkill(u: Unit, identity?: string): void { this.events.fireElationSkill(u, identity) }
@@ -1195,7 +1137,7 @@ immediateTurn(t: Unit): void {
   elationSkillOf(u: Unit, fixedPunchline?: number): void {
     const kit = u.kitId ? this.kits.get(u.kitId) : undefined
     if (!kit?.onAhaInstant) return
-    const parent = this.logger.getActionContext()
+    const parent = this.actionContext.current()
     // The Elation Skill is its own action (and gets the `elationSkill` tag), even when it is
     // triggered inside another Ultimate (Trailblazer Elation "May the Trailblaze Fly You Starward").
     this.logger.turnStart(u.name, 'Elation Skill', {
@@ -1221,10 +1163,7 @@ immediateTurn(t: Unit): void {
   fireAllyHpLoss(target: Unit, amt: number): void { this.events.fireAllyHpLoss(target, amt) }
   fireMemospriteSummon(u: Unit, summon?: Unit): void { this.events.fireMemospriteSummon(u, summon) }
   fireDemiurgeSkill(): void {
-    for (const u of this.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) continue
-      this.kits.get(u.kitId)?.onDemiurgeSkill?.(this, u, this.rt(u))
-    }
+    this.events.fireDemiurgeSkill()
   }
   fireMemospriteTurnStart(u: Unit): void { this.events.fireMemospriteTurnStart(u) }
   fireMemospriteDisappear(u: Unit): void { this.events.fireMemospriteDisappear(u) }
@@ -1264,10 +1203,10 @@ immediateTurn(t: Unit): void {
       ctx.inExtraTurn = true
       const kit = this.kits.get(u.kitId!)!
       const action = kit.decide(this, u, ctx)
-      const parentActionId = this.logger.getActionContext()?.combatActionId
-      const ids = this.logger.nextActionIds('extraTurn', parentActionId)
+      const parentActionId = this.actionContext.current()?.combatActionId
+      const ids = this.actionContext.nextActionIds('extraTurn', parentActionId)
       const actionId = this.logger.beginAction()
-      this.logger.pushActionContext({
+      this.actionContext.push({
         combatActionId: ids.combatActionId,
         attackId: ids.attackId,
         actionId,
@@ -1298,7 +1237,7 @@ immediateTurn(t: Unit): void {
       if (!u.dead) this.fireAllyMemospriteAct(u)
     } finally {
       try { opts?.onEnd?.() } finally {
-        if (pushed) this.logger.popActionContext()
+        if (pushed) this.actionContext.pop()
         this.currentActor = prevActor
         ctx.inExtraTurn = prevInExtra
       }
@@ -1317,7 +1256,7 @@ immediateTurn(t: Unit): void {
   /** Queue an extra Aha Instant with fixed Punchline (does not touch Aha's main AV). */
   grantAhaExtra(fixedP: number): void {
     if (!this.aha || this.aha.dead) return
-    this.ahaExtraQueue.push({ fixedP, parentActionId: this.logger.getActionContext()?.combatActionId })
+    this.ahaExtraQueue.push({ fixedP, parentActionId: this.actionContext.current()?.combatActionId })
   }
 
   /** Queue a real enemy Extra Action; TurnManager runs it without touching AV. */
@@ -1328,8 +1267,8 @@ immediateTurn(t: Unit): void {
   }
 
   private cancelExtraTurn(u: Unit, reason: string): void {
-    const parentActionId = this.logger.getActionContext()?.combatActionId
-    const ids = this.logger.nextActionIds('extraTurn', parentActionId)
+    const parentActionId = this.actionContext.current()?.combatActionId
+    const ids = this.actionContext.nextActionIds('extraTurn', parentActionId)
     this.logger.emit({
       type: 'ACTION_CANCELLED',
       target: u.name,
@@ -1415,12 +1354,12 @@ immediateTurn(t: Unit): void {
     let pushed = false
     try {
       ctx.extraRelease = true
-      const parentActionId = this.logger.getActionContext()?.combatActionId
-      const ids = this.logger.nextActionIds('extraTurn', parentActionId)
+      const parentActionId = this.actionContext.current()?.combatActionId
+      const ids = this.actionContext.nextActionIds('extraTurn', parentActionId)
       const actionId = this.logger.beginAction()
       // The card is the ORIGINAL copied ability, not a generic "Re-issued Action"/"Attack".
       const name = action.abilityName ?? 'Re-issued Action'
-      this.logger.pushActionContext({
+      this.actionContext.push({
         combatActionId: ids.combatActionId,
         attackId: ids.attackId,
         actionId,
@@ -1445,7 +1384,7 @@ immediateTurn(t: Unit): void {
     } finally {
       if (pushed) {
         this.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: action.abilityName ?? 'Re-issued Action' } })
-        this.logger.popActionContext()
+        this.actionContext.pop()
       }
       ctx.extraRelease = prevExtraRelease
     }
@@ -1637,6 +1576,7 @@ immediateTurn(t: Unit): void {
     if (!target || target.dead || amount <= 0) return
     target.hp -= amount
     if (target.sharedHp) this.mechanics.syncSharedHp(target, -amount, attacker)
+    this.facts.record({ sourceId: attacker.id, targetId: target.id, amount, attackType: 'true', element: attacker.elem, label: 'True DMG' })
     this.logger.beginDamage()
     this.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id,
@@ -1656,6 +1596,7 @@ immediateTurn(t: Unit): void {
     if (applied <= 0) return
     const elem = opts.elem ?? attacker.elem
     const label = opts.label ?? 'Atrophy DMG'
+    this.facts.record({ sourceId: attacker.id, targetId: target.id, amount: applied, attackType: 'atrophy', element: elem, label })
     this.logger.beginDamage()
     this.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id,
@@ -1737,7 +1678,7 @@ immediateTurn(t: Unit): void {
   }
 }
 
-export interface EnemyExt { atkPower?: number; rankExplicit?: boolean }
+export type { EnemyExt } from './entities/Unit'
 
 /** Sum of one raw stat across ALL the unit's buffs, ignoring stacks (a 2-stack buff counts once,
  *  not twice). Distinct from `buffSum`, which multiplies by stacks. */

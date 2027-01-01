@@ -2074,6 +2074,9 @@ export const rinKit: KitDef = {
   elem: 'Quantum',
   energyMax: ULT_COST,
   base: { ...PROG.rin.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Erudition' },
+  resourceHookOrder: 30,
+  onSpGained(sim, _u, ev) { rinOnSpChange(sim, true, ev.amount) },
+  onSpSpent(sim, _u, ev) { rinOnSpChange(sim, false, ev.amount) },
   // #150807 "Conversion Charge" (Technique): gains #1 = 10 Gem Energy at the start of the battle.
   technique: {
     name: 'Conversion Charge',
@@ -2342,22 +2345,6 @@ function setProtocol(sim: SimApi, u: Unit, ctx: KitRuntime, which: 'verdict' | '
   sim.announceState(u, `Companion Protocol: ${which === 'verdict' ? 'Verdict' : 'Decimation'}`, true)
 }
 
-/** E4: when using Assist Skill, the Talent's All-Type RES PEN now applies to all allies and Nova's
- *  own RES PEN gets +10%. Activated on the first Assist launch (persists while the Territory is up). */
-function activateE4(sim: SimApi, u: Unit, ctx: KitRuntime): void {
-  if (((ctx.eidolon as number) ?? 0) < 4 || ctx.e4Active === true) return
-  ctx.e4Active = true
-  const lv = levelsOf(ctx)
-  const respen = mult(ID, 'talent_a2', lv.talent)
-  sim.removeBuff(u, 'hn_respen')
-  sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen + 0.1 }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring' } })
-  for (const a of sim.allies('ally')) {
-    if (a.kind !== 'char' || a.dead) continue
-    sim.addBuff(a, { id: 'hn_e4_respen', name: 'Let No Skyward Hand Stay Unheld', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e4', abilityName: 'Let No Skyward Hand Stay Unheld' } })
-  }
-  sim.log(`${u.name}: E4 Let No Skyward Hand Stay Unheld — All-Type RES PEN applies to all allies`)
-}
-
 /** Assist Skill "Trailblaze, By Your Side" (151022). `byNova` picks her own branch (params #4/#5/#6,
  *  a free launch) vs a listed ally calling it (params #1/#2/#3). Always typed as a Skill — canon
  *  "Using Assist Skill is considered as Himeko • Nova using her Skill". E6: +1 Source Energy on any
@@ -2369,7 +2356,6 @@ function launchStarblazer(sim: SimApi, u: Unit, ctx: KitRuntime, label: string, 
   const main = mult(ID, byNova ? 'assist_a4' : 'assist', 15) * boost
   const per = mult(ID, byNova ? 'assist_a6' : 'assist_a3', 15) * boost
   const inst = mult(ID, byNova ? 'assist_a5' : 'assist_a2', 15) + (eid >= 1 ? 1 : 0) // E1: +1 instance
-  activateE4(sim, u, ctx)
   ctx.inAssist = true
   try {
     sim.hitAoe(u, { type: 'skill', abilityType: 'skill', elem: 'Fire', mult: main, toughDmg: TOUGH_ASSIST_AOE, pierceRatio: 1, label })
@@ -2493,7 +2479,6 @@ export const himekoNovaKit: KitDef = {
     ctx.inAssist = false
     ctx.free = 0
     ctx.protocol = undefined
-    ctx.e4Active = false
     ctx.e6Assist = false
     ctx.inUlt = false
     // Talent: Territory "Starblazer Visioscape" + Starblazer on the field. The Starblazer
@@ -2505,11 +2490,19 @@ export const himekoNovaKit: KitDef = {
         ctx.starblazer = true
         ctx.assist = assistCap(eid) // Talent grants all allies 1 Assist Skill use (E1: 2)
         sim.log(`${u.name}: Territory "Starblazer Visioscape" deployed`)
-        // Talent "Of Fire and Far Faring": #1% CRIT DMG, #2% All-Type RES PEN
-        // (E4 activation happens when an Assist Skill is used — see activateE4)
+        // Talent "Of Fire and Far Faring": #1% CRIT DMG, #2% All-Type RES PEN.
+        // E4: the All-Type RES PEN boost extends to all allies (hn_e4_respen), while Nova's own
+        // hn_respen gains +10% — Nova is excluded from hn_e4_respen so she never double-stacks it.
         const respen = mult(ID, 'talent_a2', lv.talent)
-        sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+        sim.addBuff(u, { id: 'hn_respen', name: 'Of Fire and Far Faring (All-Type RES PEN)', mods: [{ stat: 'resPenAll', value: respen + (eid >= 4 ? 0.1 : 0) }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
         sim.addBuff(u, { id: 'hn_cd', name: 'Of Fire and Far Faring (CRIT DMG)', mods: [{ stat: 'critDmg', value: mult(ID, 'talent', lv.talent) }], turns: Infinity, provenance: { sourceKind: 'talent', abilityId: '151004', abilityName: 'Of Fire and Far Faring', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+        if (eid >= 4) {
+          for (const a of sim.allies('ally')) {
+            if (a.id === u.id || a.kind !== 'char' || a.dead) continue
+            sim.addBuff(a, { id: 'hn_e4_respen', name: 'Let No Skyward Hand Stay Unheld', mods: [{ stat: 'resPenAll', value: respen }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e4', abilityName: 'Let No Skyward Hand Stay Unheld', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
+          }
+          sim.log(`${u.name}: E4 Let No Skyward Hand Stay Unheld — All-Type RES PEN applies to all allies`)
+        }
         if (eid >= 6) sim.addBuff(u, { id: 'hn_e6_fire', name: 'Ours Is the Oath to Sail Starward', mods: [{ stat: 'resPen:Fire', value: 0.2 }], turns: Infinity, provenance: { sourceKind: 'passive', abilityId: 'hn_e6', abilityName: 'Ours Is the Oath to Sail Starward', abilitySlot: 'talent', triggeredByUnitId: u.id, triggeredByUnitName: u.name } })
       },
     })
@@ -2663,7 +2656,8 @@ export const himekoNovaKit: KitDef = {
       if (p) setProtocol(sim, u, ctx, p)
     }
     // Coup de Main's original is cost-free: it still launches the Assist but spends no use.
-    if (!sim.inFreeAction()) ctx.assist = ((ctx.assist as number) ?? 0) - 1
+    // Trace A8 "Whither, the Last and First Men?": Nova's own Assist launch consumes no Assist uses.
+    if (!self && !sim.inFreeAction()) ctx.assist = ((ctx.assist as number) ?? 0) - 1
     launchStarblazer(sim, u, ctx, `Trailblaze, By Your Side (${actor.name})`, self)
     if (!self) {
       sim.gainEnergyFlat(actor, mult(ID, 'talent_a3', 15)) // Talent #3: +4 Energy to the user
@@ -2679,7 +2673,7 @@ export const himekoNovaKit: KitDef = {
     sim.removeBuff(u, 'hn_respen')
     sim.removeBuff(u, 'hn_cd')
     sim.removeBuff(u, 'hn_e6_fire')
-    for (const a of sim.allies('ally')) sim.removeBuff(a, 'hn_e4_respen')
+    for (const a of sim.units()) if (a.side === 'ally' && a.kind === 'char') sim.removeBuff(a, 'hn_e4_respen')
     sim.log(`${u.name} leaves the field — Starblazer Visioscape dispelled`)
   },
 }

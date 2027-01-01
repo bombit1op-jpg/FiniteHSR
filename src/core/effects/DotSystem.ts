@@ -1,7 +1,7 @@
 import type { DoT, DotApplySpec } from './Buff'
 import { dotDisplayName } from './Buff'
 import type { Unit } from '../entities/Unit'
-import type { Simulator } from '../simulator'
+import type { EffectHost } from '../battle/Capabilities'
 import { buffSum } from '../combat/StatResolver'
 
 /** CC debuffs that a 100% Control RES unit must never receive, whichever path applies them. */
@@ -26,7 +26,7 @@ export function adoptDotSource(
 
 /** DoT ownership: the single application path, so DOT_APPLIED always has a choke point. */
 export class DotSystem {
-  constructor(private s: Simulator) {}
+  constructor(private s: EffectHost) {}
 
   /** Resolve the unit a DoT belongs to: the applier (sourceUnit), then sourceId in the roster,
    *  then the supplied fallback. Tick/trigger damage attribution must use this, not the actor. */

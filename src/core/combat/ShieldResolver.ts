@@ -1,5 +1,5 @@
 import type { Unit } from '../entities/Unit'
-import type { Simulator } from '../simulator'
+import type { ShieldHost } from '../battle/Capabilities'
 
 /** The one character-shield hull (`reference/docs/combat_mechanics/Shield.md`: a shield is "a buff
  *  applied to characters that will absorb DMG taken in place of HP"; a leftover overflow "will be
@@ -16,7 +16,7 @@ import type { Simulator } from '../simulator'
  *  shield can break in the background while a higher one survives; an emptied shield is removed
  *  (SHIELD_BROKEN). Enemy units keep their own §58 defense shield (enemy/defense.ts::routeEnemyDamage) —
  *  this hull is for character shields. Returns the damage left to land on HP. */
-export function absorbWithShields(s: Simulator, target: Unit, incoming: number, reportedIncoming = incoming): number {
+export function absorbWithShields(s: ShieldHost, target: Unit, incoming: number, reportedIncoming = incoming): number {
   const shields = target.buffs.filter(b => b.shield !== undefined)
   if (!shields.length) return incoming
   // old enemyHit quirk: a zero hit reports one standing shield and leaves values untouched

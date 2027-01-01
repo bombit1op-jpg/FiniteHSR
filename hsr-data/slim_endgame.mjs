@@ -76,5 +76,37 @@ for (const [mode, versions] of Object.entries(modes)) {
 
 const text = JSON.stringify(slim)
 writeFileSync(OUT, text)
+
+// Rotation/effect metadata (rotationId, liveBegin/liveEnd) lives only in endgame-nanoka.json,
+// which is loaded lazily. Emit a tiny sync feed so endgameEffects() returns the same metadata
+// before and after ensureEndgameData().
+const nanokaPath = join(ROOT, 'hsr-data', 'endgame-nanoka.json')
+const nanoka = JSON.parse(readFileSync(nanokaPath, 'utf8'))
+const effectModes = {}
+for (const mode of ['MoC', 'PF', 'AS', 'AA']) {
+  const versions = nanoka.modes?.[mode]
+  if (!versions?.length) continue
+  effectModes[mode] = versions.map(v => {
+    const meta = (v.sections ?? []).find(s => {
+      const blocks = s.blocks ?? []
+      return !blocks.some(b => b.label === 'Enemies' || String(b.label ?? '').startsWith('Enemies ')) &&
+        blocks.some(b => !!b.content && b.label !== 'Duration')
+    })
+    const blocks = meta
+      ? (meta.blocks ?? []).filter(b => !!b.content && b.label !== 'Duration').map(b => ({
+          ...(b.label ? { label: b.label } : {}),
+          content: b.content,
+          ...(Array.isArray(b.types) && b.types.length ? { types: b.types } : {}),
+          ...(b.rotationId != null && b.rotationId !== '' ? { rotationId: String(b.rotationId) } : {}),
+          ...(b.liveBegin ? { liveBegin: String(b.liveBegin) } : {}),
+          ...(b.liveEnd ? { liveEnd: String(b.liveEnd) } : {}),
+          ...(b.begin ? { begin: String(b.begin) } : {}),
+          ...(b.end ? { end: String(b.end) } : {}),
+        }))
+      : []
+    return { version: v.version, id: meta?.id ?? '', ...(meta?.title ? { title: meta.title } : {}), blocks }
+  })
+}
+writeFileSync(join(ROOT, 'hsr-data', 'data', 'endgame-effects.json'), JSON.stringify({ modes: effectModes }))
 const before = readFileSync(SRC).length
 console.log(`slim endgame: ${(before / 1048576).toFixed(1)} MB -> ${(text.length / 1048576).toFixed(2)} MB (${OUT})`)

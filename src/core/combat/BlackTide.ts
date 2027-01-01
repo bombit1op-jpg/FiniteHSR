@@ -133,7 +133,7 @@ export function tickBlackTideFever(sim: SimApi, u: Unit): void {
 }
 
 /** Ally fever ends the moment HP is fully restored (tutorial), even if turns remain. */
-export function dispelBlackTideOnFullHp(sim: SimApi, u: Unit): void {
+export function dispelBlackTideOnFullHp(sim: Pick<SimApi, 'removeBuff' | 'logger' | 'log'>, u: Unit): void {
   if (u.hp < u.maxHp) return
   if (!u.buffs.some(b => b.id === BLACK_TIDE_FEVER)) return
   sim.removeBuff(u, BLACK_TIDE_FEVER)

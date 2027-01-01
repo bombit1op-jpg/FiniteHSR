@@ -6,9 +6,13 @@ import type { AvailabilityState } from './combat/Availability'
 import type { CountdownSpec } from './combat/Scheduled'
 import type { ToughnessBarSpec } from './combat/ToughnessBars'
 import type { DebuffCategory } from './combat/StatResolver'
+import type { ResourceChangedEvent } from './combat/ResourceEvents'
 import type { EventType } from './battlelog'
 import { BattleLogger } from './battlelog'
+import type { ActionExecutionContext } from './battle/ActionExecutionContext'
 import type { EnemyMechanics } from './enemy/mechanics'
+import type { CombatFacts, HitFact } from './combat/CombatFacts'
+export type { HitFact }
 export type { DmgType }
 export type { AbilityType }
 export type { TriggerWindow }
@@ -70,6 +74,8 @@ export type LossInterceptor = (u: Unit, dmg: number, kind: LossKind, source?: Un
 export interface SimApi {
   /** unified enemy mechanics structure (shared-HP groups/pools, spawn binding) */
   readonly mechanics: EnemyMechanics
+  /** typed damage/hit facts independent of BattleLogger */
+  readonly facts: CombatFacts
   /** true while the engine resolves a Coup de Main free original / other cost-free action */
   inFreeAction(): boolean
   units(): Unit[]
@@ -400,7 +406,7 @@ export interface SimApi {
   activeTechniques(): readonly string[]
 
   /** Fire onAfterAttack hooks across all kits; atkToughRed = attack's toughness damage incl. Broken targets */
-  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number): void
+  fireAfterAttack(attacker: Unit, target: Unit, dmgType: DmgType, dmg?: number, atkToughRed?: number, abilityType?: AbilityType, memoSkill?: boolean, appliedDmg?: number, elationSkillAttack?: boolean, preHitHp?: number, hit?: HitFact): void
   /** defer all after-attack reactions until `endAfterAttackDefer` (Ashveil Ultimate resolves
    *  its mandatory FUA before teammate on-after-attack procs). */
   beginAfterAttackDefer(): void
@@ -435,6 +441,8 @@ export interface SimApi {
   activateAllyUlt(ally: Unit): boolean
   /** BattleLogger instance for structured event logging */
   logger: BattleLogger
+  /** Gameplay-owned action identity/nesting stack */
+  readonly actionContext: ActionExecutionContext
 }
 
 /**
@@ -874,6 +882,13 @@ export interface KitDef {
   /** When an ally character regenerates Energy: `amount` is pre-cap regen after ERR,
    *  `gained` is the actual Energy added. Fires for ALL kits. */
   onAllyEnergy?(sim: SimApi, unit: Unit, amount: number, gained: number, ctx: KitRuntime): void
+  /** Generic SP resource listeners (fired by ResourceSystem without importing kits). */
+  onSpChanged?(sim: SimApi, unit: Unit, event: ResourceChangedEvent, ctx: KitRuntime): void
+  onSpGained?(sim: SimApi, unit: Unit, event: ResourceChangedEvent, ctx: KitRuntime): void
+  onSpSpent?(sim: SimApi, unit: Unit, event: ResourceChangedEvent, ctx: KitRuntime): void
+  /** Ordering for SP hooks (lower first; ties keep roster order). Lets existing kit hook order be
+   *  preserved without ResourceSystem knowing concrete kit ids. */
+  resourceHookOrder?: number
   /** Energy-less kit received an Energy Regeneration effect (Phainon A2 → Coreflame). The normal
    *  `onAllyEnergy` hook never sees these units because `gainEnergy` has no bar to fill. */
   onEnergyRegenReceived?(sim: SimApi, unit: Unit, amount: number, ctx: KitRuntime): void

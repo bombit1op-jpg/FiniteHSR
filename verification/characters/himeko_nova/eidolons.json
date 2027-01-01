@@ -322,15 +322,16 @@
     {
       "id": "nova_e4_present_e4_e6",
       "layer": "interactions",
-      "claim": "E4: All-Type RES PEN extends to all allies (hn_e4_respen).",
+      "claim": "E4: shared ally buff hn_e4_respen is not stacked onto Nova herself (her +10% is carried by hn_respen = 0.30; ally buff verified in tests/regression/assist-skill.ts).",
       "fixtures": [
         "e4",
         "e5",
         "e6"
       ],
       "assertion": {
-        "assert": "buff",
-        "id": "hn_e4_respen"
+        "assert": "noBuff",
+        "id": "hn_e4_respen",
+        "target": "Himeko • Nova"
       }
     },
     {

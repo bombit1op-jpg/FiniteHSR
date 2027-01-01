@@ -2474,7 +2474,7 @@ export default (): Case[] => {
     const other = trotters[1]!
     const b = enemyBehavior(trotter.name)!
     other.hp = 1000
-    sim.logger.events.push({ type: 'DAMAGE_DEALT', sourceId: 'attacker', targetId: other.id, payload: { amount: 500 } } as any)
+    sim.facts.record({ sourceId: 'attacker', targetId: other.id, amount: 500, attackType: 'skill', element: 'Physical' })
     const trotterHpBefore = trotter.hp
     const otherHpBefore = other.hp
     b.passive?.onAllyHitTaken?.(sim, trotter, other, { id: 'attacker', name: 'Atk' } as any)

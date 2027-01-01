@@ -1906,6 +1906,8 @@ export const silverWolfLv999Kit: KitDef = {
     return { label: 'Hidden MMR', value: mmrOf(r), max: mult(PID_silver_wolf_lv999, 'talent', levelsOf(ctx).talent) }
   },
   base: { ...PROG.silver_wolf_lv999.base, level: 80, critRate: 0.05, critDmg: 0.5 },
+  resourceHookOrder: 40,
+  onSpSpent(sim, _u, ev) { swOnSpSpend(sim, ev.amount) },
 
   technique: {
     name: 'This? Absolute Meta!',

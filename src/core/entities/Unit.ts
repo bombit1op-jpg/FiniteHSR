@@ -228,4 +228,6 @@ export interface GearConfig {
   pieces?: RelicPiece[]
 }
 
+export interface EnemyExt { atkPower?: number; rankExplicit?: boolean }
+
 export  type { Buff, DoT, Mod } from '../effects/Buff'

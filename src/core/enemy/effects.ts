@@ -133,6 +133,11 @@ export const ENEMY_EFFECT_HANDLERS: { [K in EnemyEffect['op']]: Handler<K> } = {
         const picked = remaining.splice(sim.rngInt(remaining.length), 1)[0]
         if (picked) victims.push(picked)
       }
+    } else if (e.to === 'targets' && ability.targetRule === 'blast') {
+      // Blast resolves [primary] via TargetResolver; adjacency follows the same roster list as hitBlast.
+      const primary = targets[0]
+      const idx = primary ? pool.indexOf(primary) : -1
+      victims = idx >= 0 ? pool.filter((_, i) => Math.abs(i - idx) <= 1) : (primary && !primary.dead ? [primary] : [])
     } else victims = targets.filter(t => !t.dead)
     for (const t of victims) {
       if (t.dead) continue

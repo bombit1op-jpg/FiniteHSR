@@ -1,4 +1,5 @@
 import { prepareBattle } from '../../src/core/battle'
+import { buffSum } from '../../src/core/combat/StatResolver'
 import { aggregateCombatActions, collectSnapshots } from '@/entities/combat-log'
 import { kitById } from '../../src/core/kits'
 import { case_, type Case } from '../suites'
@@ -339,6 +340,69 @@ export default (): Case[] => {
     cases.push(case_('Decimation-triggered Assist Skill is a separate Himeko Nova action card',
       separate && triggered[0]!.abilityName === 'Trailblaze, By Your Side',
       `triggered=${triggered.length} tags=${triggered[0]?.tags.join(',')} acts=${acts.map(a => `${a.sourceName}:${a.abilityName}:${a.tags.join('+')}`).join(' | ')}`))
+  }
+
+  // ---- raw E4 "Let No Skyward Hand Stay Unheld" (rank id 151004, param_list [0.1]):
+  // Assist Skill via the Talent applies the Talent's #2 All-Type RES PEN (20% at L10) to all allies,
+  // and when Nova gains this effect her own All-Type RES PEN increases by an extra 10% (0.2 + 0.1 = 0.3). ----
+  {
+    const resPen = (u: { buffs: Parameters<typeof buffSum>[0] }) => buffSum(u.buffs, 'resPenAll')
+    const teamAt = (eidolon: number) => ([
+      { kitId: 'himeko_nova', ...stats, eidolon },
+      { kitId: 'danheng', ...stats },
+      { kitId: 'march7th', ...stats },
+      { kitId: 'bronya', ...stats },
+    ])
+
+    const e0 = prepareBattle({ team: teamAt(0), enemy: foe(1), cycles: 1, seed: 11, log: { debug: 5 } })
+    e0.initBattle()
+    const nova0 = find(e0, 'himeko_nova')
+    const d0 = find(e0, 'danheng')
+    e0.events.runAssist(d0)
+    cases.push(case_('E0 Talent RES PEN stays Nova-only after Assist',
+      Math.abs(resPen(nova0) - 0.2) < 1e-9 && Math.abs(resPen(d0)) < 1e-9,
+      `nova=${resPen(nova0)} ally=${resPen(d0)}`))
+
+    const s = prepareBattle({ team: teamAt(4), enemy: foe(1), cycles: 1, seed: 11, log: { debug: 5 } })
+    s.initBattle()
+    const nova = find(s, 'himeko_nova')
+    const d = find(s, 'danheng')
+    const m = find(s, 'march7th')
+    const br = find(s, 'bronya')
+    cases.push(case_('E4 Talent Territory gives Nova 30% RES PEN and allies 20% without double-buffing Nova',
+      Math.abs(resPen(nova) - 0.3) < 1e-9 && [d, m, br].every(a => Math.abs(resPen(a) - 0.2) < 1e-9),
+      `nova=${resPen(nova)} allies=${[d, m, br].map(resPen).join(',')}`))
+    s.events.runAssist(d)
+    cases.push(case_('E4 Assist keeps 20% RES PEN on allies and 30% on Nova (not 50%)',
+      Math.abs(resPen(nova) - 0.3) < 1e-9 && [d, m, br].every(a => Math.abs(resPen(a) - 0.2) < 1e-9),
+      `nova=${resPen(nova)} allies=${[d, m, br].map(resPen).join(',')}`))
+
+    const usesBeforeSelf = s.rt(nova).assist as number
+    s.events.runAssist(nova)
+    cases.push(case_('A8 Nova launching her own Assist Skill does not consume Assist uses',
+      s.rt(nova).assist === usesBeforeSelf, `before=${usesBeforeSelf} after=${String(s.rt(nova).assist)}`))
+
+    s.rt(nova).assist = 2
+    s.events.runAssist(m)
+    cases.push(case_('E4 RES PEN does not stack on a second Assist',
+      Math.abs(resPen(nova) - 0.3) < 1e-9 && [d, m, br].every(a => Math.abs(resPen(a) - 0.2) < 1e-9),
+      `nova=${resPen(nova)} allies=${[d, m, br].map(resPen).join(',')}`))
+
+    const provs = [...nova.buffs, ...d.buffs]
+      .filter(b => b.id === 'hn_respen' || b.id === 'hn_e4_respen')
+      .map(b => b.provenance)
+    cases.push(case_('E4 RES PEN buffs keep full provenance',
+      provs.length === 2 && provs.every(p =>
+        !!p?.sourceKind && !!p.abilityId && !!p.abilityName && p.abilitySlot === 'talent'
+        && p.triggeredByUnitId === nova.id && p.triggeredByUnitName === nova.name),
+      JSON.stringify(provs)))
+
+    nova.hp = 0
+    nova.dead = true
+    kit.onUnitDeath?.(s, nova, s.rt(nova))
+    cases.push(case_('E4 RES PEN buffs are removed when Nova leaves the field',
+      resPen(nova) < 1e-9 && [d, m, br].every(a => resPen(a) < 1e-9),
+      `nova=${resPen(nova)} allies=${[d, m, br].map(resPen).join(',')}`))
   }
 
   return cases

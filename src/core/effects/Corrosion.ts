@@ -1,7 +1,7 @@
 import type { Unit } from '../entities/Unit'
 import type { SimApi } from '../kit'
 import type { Buff } from './Buff'
-import type { Simulator } from '../simulator'
+import type { EffectHost } from '../battle/Capabilities'
 
 export const CORROSION_ID = 'corrosion'
 export const CORROSION_RENEWAL_ID = 'corrosion_renewal'
@@ -15,7 +15,7 @@ interface CorrosionRuntime {
   renewalAttack?: number
 }
 
-function runtime(s: SimApi, u: Unit): CorrosionRuntime {
+function runtime(s: Pick<SimApi, 'rt'>, u: Unit): CorrosionRuntime {
   const rt = s.rt(u)
   if (!rt.corrosion) rt.corrosion = {}
   return rt.corrosion as CorrosionRuntime
@@ -32,7 +32,7 @@ export function corrosionAmount(u: Unit): number {
 export class CorrosionSystem {
   healGuard = 0
 
-  constructor(private s: Simulator) {}
+  constructor(private s: EffectHost) {}
 
   of(u: Unit): Buff | undefined {
     return u.buffs.find(b => b.id === CORROSION_ID)

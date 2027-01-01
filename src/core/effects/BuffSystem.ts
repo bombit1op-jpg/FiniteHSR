@@ -1,6 +1,7 @@
 import { isTrueSummon, type Unit } from '../entities/Unit'
 import type { Buff } from './Buff'
-import type { Simulator, BuffLogEntry } from '../simulator'
+import type { BuffHost } from '../battle/Capabilities'
+import type { BuffLogEntry } from '../battle/BattleState'
 import { buffSum, eff, isDebuff } from '../combat/StatResolver'
 import { rescaleAvBySpeed } from '../timeline/Timeline'
 import type { EventType } from '../battlelog'
@@ -11,7 +12,16 @@ import type { EventType } from '../battlelog'
  *  which only changes the emitted event group (`DEBUFF_*` vs `BUFF_*`) and is consulted in
  *  `StatResolver.eff` when aggregating mods. A `DebuffSystem` would be a one-method alias. */
 export class BuffSystem {
-  constructor(private s: Simulator) {}
+  /** Re-entry guard: while an add/expire for one unit+buff is running (including its hook
+   *  fan-out), a nested operation on the same pair is ignored instead of recursing/corrupting. */
+  private readonly activeOps = new Set<string>()
+  constructor(private s: BuffHost) {}
+
+  private withReentryGuard(key: string, fn: () => void): void {
+    if (this.activeOps.has(key)) return
+    this.activeOps.add(key)
+    try { fn() } finally { this.activeOps.delete(key) }
+  }
 
   private speedRelevant(b: Buff): boolean {
     return b.mods.some(m => m.stat === 'spdPct' || m.stat === 'spdFlat' || m.stat === 'spdDown')
@@ -26,6 +36,10 @@ export class BuffSystem {
    *  Shield amplification from the provider's gear and the Self-Enshrouded 4pc bonus live here
    *  because they can only be resolved once we know a NEW shield is being handed out. */
   add(u: Unit, b: Buff): void {
+    this.withReentryGuard(`add:${u.id}:${b.id}`, () => this.addInner(u, b))
+  }
+
+  private addInner(u: Unit, b: Buff): void {
     if ((isTrueSummon(u) || u.kind === 'timer') && b.shield !== undefined) return
     // §58 control-immune: the debuff never lands (buffs for allies pass through — the profile is
     // enemy-only). No DEBUFF_APPLIED, one NOTE so the immunity is observable. Data-driven: only
@@ -64,9 +78,8 @@ export class BuffSystem {
       })
       // spec §6 step 6 "Выполнить onApply", paired with the emit above. Hands over the STORED
       // record (`cur`), not the incoming spec: on the stacked/refreshed paths that is the one
-      // carrying the post-application stacks/turns a reacting hook needs. No recursion guard -
-      // a hook that re-adds a buff recurses exactly like the sibling `onBuffExpire` does; the
-      // trigger queue (spec §27) is the real fix and is not built yet.
+      // carrying the post-application stacks/turns a reacting hook needs. Re-entry on the same
+      // unit+buff is suppressed by activeOps.
       this.s.events.fireBuffApplied(u, cur ?? b, src)
     }
     const carry = (ex: Buff): void => {
@@ -160,6 +173,13 @@ export class BuffSystem {
   }
 
   private expireOne(u: Unit, b: Buff, by: number): number {
+    const key = `expire:${u.id}:${b.id}`
+    if (this.activeOps.has(key)) return 0
+    this.activeOps.add(key)
+    try { return this.expireOneInner(u, b, by) } finally { this.activeOps.delete(key) }
+  }
+
+  private expireOneInner(u: Unit, b: Buff, by: number): number {
     const spdBefore = this.speedRelevant(b) ? eff(u).spd : undefined
     b.turns! -= by
     if (b.turns! > 0) return 1

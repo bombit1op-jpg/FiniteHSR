@@ -3,7 +3,7 @@ import type { DoT } from '../effects/Buff'
 import { computeBreakDamage } from './DamageCalculator'
 import { buffSum, debuffResMult, eff, effectHitRateOf, effectResOf, stdMultipliers, type DebuffCategory } from './StatResolver'
 import { levelMultiplier } from './LevelMultiplier'
-import type { Simulator } from '../simulator'
+import type { BreakHost } from '../battle/Capabilities'
 import type { DamagePipeline } from './DamagePipeline'
 import { ToughnessBars } from './ToughnessBars'
 import type { BreakPolicy } from './ToughnessBars'
@@ -17,7 +17,7 @@ import type { BreakPolicy } from './ToughnessBars'
  *  conditionals, not break rules - so this class holds a reference to the pipeline. */
 export class BreakResolver {
   readonly bars: ToughnessBars
-  constructor(private s: Simulator, private dmg: DamagePipeline) {
+  constructor(private s: BreakHost, private dmg: DamagePipeline) {
     this.bars = new ToughnessBars(this.s, this)
   }
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void {

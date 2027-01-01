@@ -1,5 +1,5 @@
 import type { Elem, Unit } from '../entities/Unit'
-import type { Simulator } from '../simulator'
+import type { ToughnessHost } from '../battle/Capabilities'
 import type { BreakResolver } from './BreakResolver'
 
 export type ToughnessBarKind = 'intrinsic' | 'exo'
@@ -47,7 +47,7 @@ export class ToughnessBars {
   /** `ownerId:targetId` -> current bar value */
   private cur = new Map<string, number>()
 
-  constructor(private s: Simulator, private breaks: BreakResolver) {}
+  constructor(private s: ToughnessHost, private breaks: BreakResolver) {}
 
   /** idempotent: a kit re-registers its spec on every activation, later call wins */
   register(owner: Unit, spec: ToughnessBarSpec): void {

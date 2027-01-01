@@ -1,11 +1,12 @@
 import type { Elem, Unit } from '../entities/Unit'
 import type { AbilityType } from '../entities/Unit'
-import type { Simulator } from '../simulator'
 import type { SimApi } from '../kit'
+import type { EnemyMechanicsHost, EnemySpawnSpec } from '../battle/Capabilities'
 import type { EnemyAbilityDefinition } from './ability'
 import { executeEnemyAbility } from './ability'
 import type { EnemyAIRuntime, EnemyBehavior, EnemyAI } from './ai'
 import type { EnemyPassive } from './passive'
+import type { HitFact } from '../combat/CombatFacts'
 import type { EnemyPhaseDefinition, EnemyPhaseRuntime } from './phase'
 import {
   evaluateEnemyPhase, filterPhaseAbilities, enemyPhaseRuntimeOf, requestEnemyHpPhase, flushEnemyHpPhases,
@@ -139,7 +140,7 @@ export class EnemyMechanics {
   readonly runtime = new EnemyRuntimeTable()
   private readonly pools = new Map<string, SharedHpPoolState>()
 
-  constructor(private readonly sim: Simulator) {}
+  constructor(private readonly sim: EnemyMechanicsHost) {}
 
   private static bareName(name: string): string {
     return name.replace(/ #\d+$/, '')
@@ -164,11 +165,11 @@ export class EnemyMechanics {
 
   onSpawn(unit: Unit): void { this.passiveOf(unit)?.onSpawn?.(this.sim, unit) }
   onBattleStart(unit: Unit): void { this.passiveOf(unit)?.onBattleStart?.(this.sim, unit) }
-  onHitTaken(unit: Unit, attacker: Unit, ability?: AbilityType): void {
-    this.passiveOf(unit)?.onHitTaken?.(this.sim, unit, attacker, ability)
+  onHitTaken(unit: Unit, attacker: Unit, ability?: AbilityType, hit?: HitFact): void {
+    this.passiveOf(unit)?.onHitTaken?.(this.sim, unit, attacker, ability, hit)
     for (const ally of this.sim.allies(unit.side)) {
       if (ally.id === unit.id || ally.dead) continue
-      this.passiveOf(ally)?.onAllyHitTaken?.(this.sim, ally, unit, attacker, ability)
+      this.passiveOf(ally)?.onAllyHitTaken?.(this.sim, ally, unit, attacker, ability, hit)
     }
   }
   onDotTaken(unit: Unit, attacker: Unit): void {
@@ -178,8 +179,8 @@ export class EnemyMechanics {
   onPlayerAbility(unit: Unit, actor: Unit, kind: string): void {
     this.passiveOf(unit)?.onPlayerAbility?.(this.sim, unit, actor, kind)
   }
-  onTargetAttacked(unit: Unit, attacker: Unit, target: Unit, kind?: AbilityType): void {
-    this.passiveOf(unit)?.onTargetAttacked?.(this.sim, unit, attacker, target, kind)
+  onTargetAttacked(unit: Unit, attacker: Unit, target: Unit, kind?: AbilityType, hit?: HitFact): void {
+    this.passiveOf(unit)?.onTargetAttacked?.(this.sim, unit, attacker, target, kind, hit)
   }
   damageTakenMult(unit: Unit, attacker: Unit, kind?: string): number | undefined {
     return this.passiveOf(unit)?.damageTakenMult?.(this.sim, unit, attacker, kind)
@@ -202,7 +203,7 @@ export class EnemyMechanics {
     }
   }
   onKilled(unit: Unit, killer: Unit): void { this.passiveOf(unit)?.onKilled?.(this.sim, unit, killer) }
-  onAllyDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onAllyDeath?.(this.sim, unit, dead) }
+  onAllyDeath(unit: Unit, dead: Unit, killer?: Unit): void { this.passiveOf(unit)?.onAllyDeath?.(this.sim, unit, dead, killer) }
   onPlayerDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onPlayerDeath?.(this.sim, unit, dead) }
   onBreak(unit: Unit, elem: Elem): void { this.passiveOf(unit)?.onBreak?.(this.sim, unit, elem) }
   onToughnessBarDepleted(unit: Unit, elem: Elem, barIndex: number, bars: number): void {
@@ -366,13 +367,13 @@ export class EnemyMechanics {
 
   /** Single enemy spawn entry point: normalizes the spawn through `Simulator.addEnemy`
    *  (runtime binding, shared-HP group membership, inline defense, wave dormancy). */
-  spawn(spec: Parameters<Simulator['addEnemy']>[0]): Unit {
+  spawn(spec: EnemySpawnSpec): Unit {
     return this.sim.addEnemy(spec)
   }
 
   /** Spawn an enemy-owned summon: joins the timeline at its own SPD, gets owner binding and
    *  exactly one complete SUMMON_CREATED event (same payload contract as registered summons). */
-  spawnSummon(owner: Unit, spec: Parameters<Simulator['addEnemy']>[0], extraPayload: Record<string, unknown> = {}): Unit {
+  spawnSummon(owner: Unit, spec: EnemySpawnSpec, extraPayload: Record<string, unknown> = {}): Unit {
     const spawned = this.spawn({ ...spec, stage: spec.stage ?? owner.stage })
     this.sim.rt(spawned).ownerId = owner.id
     spawned.av = this.sim.baseAv(spawned)
@@ -607,6 +608,7 @@ export class EnemyMechanics {
       u.hp = Math.max(0, u.hp - loss)
       const lost = before - u.hp
       if (lost > 0) {
+        this.sim.facts.record({ sourceId: source?.id ?? '', targetId: u.id, amount: lost, attackType: 'shared', element: u.elem, label: 'Shared HP' })
         this.sim.logger.emit({
           type: 'DAMAGE_DEALT', source: source?.name, target: u.name,
           sourceId: source?.id, targetId: u.id,

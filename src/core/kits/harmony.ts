@@ -171,6 +171,8 @@ export const sparkleKit: KitDef = {
   elem: 'Quantum',
   energyMax: 110,
   base: { ...PROG.sparkle.base, level: 80, critRate: 0.05, critDmg: 0.5 },
+  resourceHookOrder: 10,
+  onSpSpent(sim, _u, ev) { redHerringOnSpSpend(sim, ev.amount) },
   // 1130607 "Unreliable Narrator": +3 Skill Points for the team and +20 Energy for Sparkle at battle start.
   technique: {
     name: 'Unreliable Narrator',

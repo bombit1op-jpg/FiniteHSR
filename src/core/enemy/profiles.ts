@@ -10,6 +10,7 @@ import { applyGlory } from '../combat/Glory'
 import { applyAlienDream, ALIEN_DREAM_NO_WAKE } from '../effects/AlienDream'
 import { CORROSION_ID, corrosionAmount } from '../effects/Corrosion'
 import { eff } from '../combat/StatResolver'
+import { hitFactAmount } from '../combat/CombatFacts'
 import type { Elem, Unit, AbilityType } from '../entities/Unit'
 import type { SimApi } from '../kit'
 import type { EnemyStateMachineDefinition } from './state'
@@ -1780,12 +1781,11 @@ function blackTideChampion(variant: 'base' | 'bug'): EnemyBehavior {
           sim.log(`${self.name}: Spirit Breaker ends the Duel`)
         }
       },
-      onHitTaken(sim, self, attacker, _ability) {
+      onHitTaken(sim, self, attacker, _ability, hit) {
         const rt = sim.rt(self) as Record<string, unknown>
         if (!self.buffs.some(b => b.id === 'champion_duel') || !attacker || attacker.dead) return
         if (rt.duelTarget !== attacker.id) return
-        const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === self.id && e.sourceId === attacker.id)
-        const dmg = Number((last as unknown as { payload?: { amount?: number } } | undefined)?.payload?.amount ?? 0)
+        const dmg = hitFactAmount(sim.facts, hit, self.id, attacker.id)
         const total = ((rt.duelDamage as number) ?? 0) + dmg
         rt.duelDamage = total
         if (total < self.maxHp * 0.30) return
@@ -3696,16 +3696,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     // Mara-Summon's HP cost + Vigor Draining: hits restore 2.5% Max HP while Rebirth-friendly allies are alive.
     passive: {
       onBeforeAttack(sim, self) {
-        sim.rt(self).vigorDrainMark = sim.logger.events.length
+        sim.facts.beginWindow(self.id)
       },
       onAfterAttack(sim, self, _targets, ability) {
         if (ability?.id === 'shifter_marasummon') {
           sim.hpChange(self, -Math.round(self.maxHp * 0.10), 'cost')
           return
         }
-        const from = Number(sim.rt(self).vigorDrainMark ?? 0)
-        // count DAMAGE_DEALT events emitted by this actor since the attack started
-        const dealt = sim.logger.events.slice(from).filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === self.id).length
+        // count hits dealt by this actor during the current attack window
+        const dealt = sim.facts.windowHitCount(self.id)
         const hasRebirthAlly = sim.units().some(u =>
           u.side === self.side && !u.dead && u.id !== self.id
           && (u.buffs.some(b => b.id === 'rebirth' || /rebirth/i.test(b.name)) || /^Mara-Struck\b/i.test(u.name)))
@@ -4171,7 +4170,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         const rt = sim.rt(self) as Record<string, unknown>
         const stacks = (rt.serpentWhirl as number) ?? 0
         if (stacks <= 0 || !attacker || attacker.dead) return
-        const key = `${attacker.id}:${sim.logger.getActionContext()?.actionId ?? 0}`
+        const key = `${attacker.id}:${sim.actionContext.current()?.actionId ?? 0}`
         if (rt.serpentCounterKey === key) return
         rt.serpentCounterKey = key
         // Torque Counter: AoE 150% + Corrosion (50% of reduced HP), then lose 1 Whirl.
@@ -7604,13 +7603,12 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
     },
     passive: {
-      onHitTaken(sim, self, _attacker, _ability) {
+      onHitTaken(sim, self, _attacker, _ability, hit) {
         // Whirling Carapace: 15% of HP lost is converted to Corrosion (stored on the boss runtime).
         // Raw: if reduced HP <= 1% Max HP, convert 100% instead.
         const rt = sim.rt(self)
         const prev = (rt.swarmCorrosion as number) ?? 0
-        const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === self.id && Number(e.payload?.amount) > 0)
-        const lost = Number((last as { payload?: { amount?: number } } | undefined)?.payload?.amount ?? 0)
+        const lost = hitFactAmount(sim.facts, hit, self.id)
         if (lost > 0) {
           const ratio = lost <= Math.max(1, Math.floor(self.maxHp * 0.01)) ? 1 : 0.15
           rt.swarmCorrosion = prev + Math.floor(lost * ratio)
@@ -8954,11 +8952,10 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             sim.log(`${self.name}: all Soulcaller summons defeated — weaknesses return to Soulhook Sovereign`)
           }
         },
-        onTargetAttacked(sim, self, attacker, target) {
+        onTargetAttacked(sim, self, attacker, target, _kind, hit) {
           if (!attacker || attacker.dead || !target || target.dead) return
           const rt = sim.rt(self) as Record<string, unknown>
-          const last = [...sim.logger.events].reverse().find(e => e.type === 'DAMAGE_DEALT' && e.targetId === target.id && e.sourceId === attacker.id)
-          const dmg = Number((last?.payload as { amount?: number } | undefined)?.amount ?? 0)
+          const dmg = hitFactAmount(sim.facts, hit, target.id, attacker.id)
           const ids = (rt.soulSummonIds as string[] | undefined) ?? []
           if (target.side === 'enemy' && ids.includes(target.id) && attacker.side === 'ally' && dmg > 0 && !self.dead) {
             const loss = Math.min(dmg, Math.max(0, self.hp - 1))
@@ -8968,7 +8965,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             const friendlyEnemy = attacker.side === 'enemy' && attacker.id !== self.id
             const dominatedAlly = attacker.side === 'ally' && attacker.buffs.some(b => b.id === 'soulhook_domination')
             if (!friendlyEnemy && !dominatedAlly) return
-            const actionId = sim.logger.getActionContext()?.actionId ?? 0
+            const actionId = sim.actionContext.current()?.actionId ?? 0
             if (rt.soulhookCrueltyAction === actionId) return
             rt.soulhookCrueltyAction = actionId
             sim.hit(self, target, { type: 'fua', mult: 1.0, elem: 'Lightning', canCrit: false, label: 'Cruelty' })
@@ -9222,7 +9219,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (!friendlyUnit && !dominatedAlly) return
         if (target.dead || !target.dots.some(d => d.kind === 'Shock')) return
         const rt = sim.rt(self)
-        const actionId = sim.logger.getActionContext()?.actionId ?? 0
+        const actionId = sim.actionContext.current()?.actionId ?? 0
         if (rt.kafkaCrueltyAction === actionId) return
         rt.kafkaCrueltyAction = actionId
         sim.hit(self, target, { type: 'fua', mult: 1.0, elem: 'Lightning', canCrit: false, label: 'Cruelty' })
@@ -9333,7 +9330,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (!friendlyUnit && !dominatedAlly) return
         if (target.dead || !target.dots.some(d => d.kind === 'Shock')) return
         const rt = sim.rt(self)
-        const actionId = sim.logger.getActionContext()?.actionId ?? 0
+        const actionId = sim.actionContext.current()?.actionId ?? 0
         if (rt.kafkaCrueltyAction === actionId) return
         rt.kafkaCrueltyAction = actionId
         sim.hit(self, target, { type: 'fua', mult: 1.0, elem: 'Lightning', canCrit: false, label: 'Cruelty' })
@@ -9429,16 +9426,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (!sim.spentSpThisAction()) return
           const hpLoss = Math.round(self.base.atk * 1.6)
           if (hpLoss > 0) sim.hpChange(actor, -hpLoss, 'true')
-          const lastHit = [...sim.logger.events].reverse()
-            .find(e => e.type === 'DAMAGE_DEALT' && e.sourceId === actor.id && Number(e.payload?.amount) > 0)
-          const echo = Math.round(Number(lastHit?.payload?.amount ?? 0) * 0.30)
+          const lastHit = sim.facts.lastPositiveDamageBy(actor.id)
+          const echo = Math.round((lastHit?.amount ?? 0) * 0.30)
           if (echo > 0) sim.hit(self, actor, { type: 'dot', elem: 'Fire', flat: echo, canCrit: false, label: 'SGE: Molten Core' })
         },
         onHitTaken(sim, self, attacker) {
           if (!self.buffs.some(b => b.id === SECONDARY)) return
           if (attacker.side !== 'ally') return
           if (!sim.spentSpThisAction()) return
-          const actionId = sim.logger.getActionContext()?.actionId ?? 0
+          const actionId = sim.actionContext.current()?.actionId ?? 0
           const rt = sim.rt(self) as Record<string, unknown>
           if (rt.samSpHitActionId === actionId) return
           rt.samSpHitActionId = actionId
@@ -11199,7 +11195,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const n = rhmCount(sim, self)
           return n > 0 ? Math.max(0.1, 1 - 0.45 * n) : 1
         },
-        onAllyDeath(sim: SimApi, self: Unit, dead: Unit) {
+        onAllyDeath(sim: SimApi, self: Unit, dead: Unit, killer?: Unit) {
           if (dead.id === self.id) return
           const rt = sim.rt(self) as Record<string, unknown>
           const rhmIds = (rt.immortalRhmIds as string[] | undefined) ?? []
@@ -11220,8 +11216,6 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.008)), 'true')
           sim.applyFixedToughness(dead, self, 'Imaginary', 20)
           if (dead.name.startsWith(PART)) {
-            const ev = [...sim.logger.events].reverse().find(e => e.type === 'DEATH' && e.targetId === dead.id)
-            const killer = ev?.sourceId ? sim.units().find(u => u.id === ev.sourceId) : undefined
             if (killer && killer.side === 'ally' && killer.kind === 'char' && !killer.dead) {
               sim.addBuff(killer, { id: 'power_of_sustenance', name: 'Power of Sustenance', mods: [{ stat: 'dmgAll', value: 0.10 }], turns: Infinity, stacks: 1, maxStacks: 99, sourceId: self.id })
               sim.log(`${killer.name}: Power of Sustenance (+10% DMG)`)

@@ -5,11 +5,12 @@ import { dealDamage, dealElationDamage } from './DamageCalculator'
 import { buffSum, eff, isDebuff, runtimeString } from './StatResolver'
 import { dispelAlienDreamOnHit } from '../effects/AlienDream'
 import { dispelTerrorGripOnAttack } from './Control'
-import type { Simulator } from '../simulator'
+import type { DamageHost } from '../battle/Capabilities'
 import { dmgBucket } from './DamageBucket'
 import { absorbWithShields } from './ShieldResolver'
 import { applyIncomingDamage } from './HpChange'
 import { recordBlackTideDamage } from './BlackTide'
+import type { HitFact } from './CombatFacts'
 
 /** Fallback pressed-ability for a hit with no explicit tag and no perform context: map the damage
  *  type back onto the ability that most likely produced it. `fua`/`add` hits are their own ability
@@ -59,7 +60,7 @@ interface AttackContext {
  *  enemy is still intact at ×0.9; `broken` is set only after). Simulator owns the state it
  *  mutates; this class drives it. */
 export class DamagePipeline {
-  constructor(private s: Simulator) {}
+  constructor(private s: DamageHost) {}
 
   /** gear per-hit conditionals (Fermata/Wastelander/Pioneer/Prisoner); consumed as transient buffs in hit(). defIgnore lands on the target, the rest on the attacker */
   gearHitMods(attacker: Unit, target: Unit, type: DmgType): { att: Mod[]; tgt: Mod[] } {
@@ -128,7 +129,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     const ctx: AttackContext = { attacker, target, o, frac: 1, first: true, last: true, multi: false, scope, ability, hitIndex: 1 }
     const preHp = target.hp
     const part = this.hitDigit(ctx)
-    this.hitPost(ctx, part.dmg, part.crit, part.nonOverflow, preHp)
+    this.hitPost(ctx, part.dmg, part.crit, part.nonOverflow, preHp, part.fact)
     return part.dmg
   }
 
@@ -137,14 +138,16 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     let dmg = 0
     let crit = false
     let nonOverflow = 0
+    let lastFact: HitFact | undefined
     for (let i = 0; i < frac.length; i++) {
       if (target.dead && !o.overkill) break
       const part = this.hitDigit({ attacker, target, o, frac: frac[i], first: i === 0, last: i === frac.length - 1, multi: true, scope, ability, hitIndex: i + 1 })
       dmg += part.dmg
       crit = crit || part.crit
       nonOverflow += part.nonOverflow
+      lastFact = part.fact
     }
-    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability, hitIndex: 1 }, dmg, crit, nonOverflow, preHp)
+    this.hitPost({ attacker, target, o, frac: 1, first: true, last: true, multi: true, scope, ability, hitIndex: 1 }, dmg, crit, nonOverflow, preHp, lastFact)
     return dmg
   }
 
@@ -158,7 +161,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
   }
 
   /** resolve a single visible digit of an attack (base + frac, its own crit roll). */
-  private hitDigit(ctx: AttackContext): { dmg: number; crit: boolean; nonOverflow: number } {
+  private hitDigit(ctx: AttackContext): { dmg: number; crit: boolean; nonOverflow: number; fact: HitFact } {
     const { attacker } = ctx
     // A buff-inheriting summon uses ALL of its owner's buffs and stats while it deals damage.
     // Swap the merged array in for the duration of the computation so every read inside
@@ -177,7 +180,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     finally { if (owner) attacker.buffs = ownBuffs }
   }
 
-  private hitDigitInner(ctx: AttackContext): { dmg: number; crit: boolean; nonOverflow: number } {
+  private hitDigitInner(ctx: AttackContext): { dmg: number; crit: boolean; nonOverflow: number; fact: HitFact } {
     const { attacker, target, o, frac, first, last, multi, hitIndex } = ctx
     const elem = o.elem ?? attacker.elem
     const scaleStat = o.scaleStat ?? 'atk'
@@ -223,6 +226,12 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     // March 7th-style shields exactly like a basic attack (TurnManager.enemyHit).
     const isDot = o.type === 'dot'
     const applied = target.side === 'enemy' ? this.s.mechanics.routeDamage(target, r.dmg, undefined, { dot: isDot }) : absorbWithShields(this.s, target, r.dmg)
+    const fact: HitFact = {
+      sourceId: attacker.id, targetId: target.id, amount: applied,
+      attackType: o.type ?? 'skill', abilityType: ctx.ability, element: elem,
+      label: o.label, crit: r.crit,
+    }
+    this.s.facts.record(fact)
     const hpBefore = target.hp
     // HP Count is removed by the attack itself (shields/healing do not prevent it), so any
     // positive resolved damage consumes one count even when the whole hit was shielded.
@@ -280,11 +289,11 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     }
     L.emit({ type: 'HIT_END', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, attackType: o.type ?? 'skill', element: elem, payload: { amount: r.dmg, hpAfter: target.hp, dead: target.hp <= 0 } })
     o.onAfterHit?.(target, hitIndex)
-    return { dmg: r.dmg, crit: r.crit, nonOverflow: Math.min(applied, Math.max(0, hpBefore)) }
+    return { dmg: r.dmg, crit: r.crit, nonOverflow: Math.min(applied, Math.max(0, hpBefore)), fact }
   }
 
   /** once-per-attack effects run once after the (possibly multi-digit) hit resolves. */
-  private hitPost(ctx: AttackContext, dmg: number, crit: boolean, appliedDmg?: number, preHitHp?: number): void {
+  private hitPost(ctx: AttackContext, dmg: number, crit: boolean, appliedDmg?: number, preHitHp?: number, hit?: HitFact): void {
     const { attacker, target, o, multi } = ctx
     if (target.side === 'enemy') this.s.mechanics.consumeBarrier(target, { dot: o.type === 'dot' })
     const ent = target.dots.find(d => d.kind === 'Entanglement')
@@ -320,7 +329,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
     if (target.hp <= 0 || target.hpCount === 0) this.s.kill(attacker, target, o.type)
     if (attacker.side === 'ally' && (attacker.kind === 'char' || attacker.kind === 'summon' || attacker.kind === 'transformed')) {
       if (o.type === 'add') this.s.fireAdditionalDamage(attacker, target, dmg, appliedDmg)
-      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg, o.elationSkillAttack, preHitHp)
+      else if (attackLike) this.s.fireAfterAttack(attacker, target, o.afterAttackType ?? o.type, dmg, this.s.attackToughRed, ctx.ability, o.memoSkill, appliedDmg, o.elationSkillAttack, preHitHp, hit)
     }
     // §61 — enemy Counter state: a SINGLE-target ally-character attack on a countering enemy
     // makes it act immediately on the attacker (canon: Silvermane Lieutenant "Shield Reflect").
@@ -335,7 +344,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
       if (this.s.oncePerAttackTarget('enemy:onHitTaken', target.id)) {
         // §56c generalized hit counter for reversible state machines (Classroom channel tally).
         this.s.mechanics.noteHitTaken(target)
-        this.s.mechanics.onHitTaken(target, attacker, ctx.ability)
+        this.s.mechanics.onHitTaken(target, attacker, ctx.ability, hit)
       }
     }
   }
@@ -396,6 +405,7 @@ if (!target || (target.dead && !o.overkill) || (attacker.dead && !o.fromDeadAtta
         total += sub
         this.s.account(attacker, (o.label ?? o.type) + ' (adj)', sub, dmgBucket(attacker, o.type), o.elem ?? attacker.elem)
         this.s.log(`${attacker.name} → ${e.name}: ${sub} [adjacent]`)
+        this.s.facts.record({ sourceId: attacker.id, targetId: e.id, amount: sub, attackType: o.type ?? 'skill', element: o.elem ?? attacker.elem, label: o.label, adjacent: true })
         this.s.logger.emit({ type: 'DAMAGE_DEALT', source: attacker.name, target: e.name, sourceId: attacker.id, targetId: e.id, attackType: o.type ?? 'skill', element: o.elem ?? attacker.elem, payload: { label: o.label, amount: sub, adjacent: true, adjacentRatio, mainTarget: primary.name, mainTargetId: primary.id, hpAfter: e.hp } })
         if (e.side === 'enemy' && (e.elationDebt ?? 0) > 0 && e.hp > 0) this.s.claimElationDebt(e, attacker, o.type)
         if (e.hp <= 0) this.s.kill(attacker, e, o.type)

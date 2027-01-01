@@ -30,7 +30,6 @@ verification/corpus.ts :: himeko_nova / skill
 verification/corpus.ts :: hook / eidolons
 verification/corpus.ts :: hook / skill
 verification/corpus.ts :: huohuo / skill
-verification/corpus.ts :: hysilens / eidolons
 verification/corpus.ts :: jade / skill
 verification/corpus.ts :: jiaoqiu / eidolons
 verification/corpus.ts :: jingliu / skill

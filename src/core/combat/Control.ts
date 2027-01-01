@@ -1,7 +1,7 @@
 import type { Unit } from '../entities/Unit'
 import type { Buff } from '../effects/Buff'
 import type { DoT } from '../effects/Buff'
-import type { Simulator } from '../simulator'
+import type { ControlHost } from '../battle/Capabilities'
 
 const CC_NAMES = [
   'freeze', 'entanglement', 'imprisonment', 'dominance', 'outrage',
@@ -38,7 +38,7 @@ export function isTerrorGrip(b: Buff): boolean {
 }
 
 /** Turn-start tick for Terror Grip. Called from `turnPrologue` for player characters. */
-export function tickTerrorGrip(sim: Simulator, u: Unit): void {
+export function tickTerrorGrip(sim: ControlHost, u: Unit): void {
   const grip = u.buffs.find(b => isTerrorGrip(b))
   if (!grip) return
   const rt = sim.rt(u)
@@ -58,7 +58,7 @@ export function tickTerrorGrip(sim: Simulator, u: Unit): void {
 }
 
 /** Attacking the Terror Grip caster once dispels the grip before it becomes Terrified. */
-export function dispelTerrorGripOnAttack(sim: Simulator, attacker: Unit, caster: Unit): void {
+export function dispelTerrorGripOnAttack(sim: ControlHost, attacker: Unit, caster: Unit): void {
   if (attacker.side !== 'ally' || attacker.kind !== 'char') return
   const grip = attacker.buffs.find(b => isTerrorGrip(b) && b.sourceId === caster.id)
   if (!grip) return

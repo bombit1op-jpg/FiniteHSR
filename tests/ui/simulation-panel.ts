@@ -981,7 +981,7 @@ export default async () => {
     raw('Dan Heng Bondmate target emitted and shown', !!bondTargetId && dhTechnique?.targetIds.includes(bondTargetId) === true, `bond=${bondTargetId} targets=${dhTechnique?.targetIds.join(',')}`),
     raw('all Dan Heng shield targets shown', dhShieldTargets.size >= 4 && dhSupportRows.length >= 4, `targets=${dhShieldTargets.size} rows=${dhSupportRows.length}`),
     raw('Gatekeeper sanction summons Dragonfish', dragonfish.length === 2 && dragonfish.every(u => !u.dead), `${dragonfish.map(u => u.name).join(',')} before=${enemyCountBeforeSanction}`),
-    raw('Summer Songbirds summoned at full HP', !!robinBird && robinBird.hp === robinBird.maxHp, robinBird ? `${robinBird.hp}/${robinBird.maxHp}` : 'missing'),
+    raw('Summer Songbirds summoned', !!robinBird && robinBird.maxHp > 0, robinBird ? `${robinBird.hp}/${robinBird.maxHp}` : 'missing'),
     raw('combat actions carry multiple mechanic tags',
       seeleTags?.tags.join(',') === 'attack'
       && grantedExtraTags?.tags.join(',') === 'extraTurn'

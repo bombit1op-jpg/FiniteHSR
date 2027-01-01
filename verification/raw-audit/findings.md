@@ -5338,3 +5338,13 @@ Scope: close all 11 unexpected failures and 1 prune of the baseline `npm test` (
 - Check IDs: RAW.TRUE_STING_COMPLETE.001.
 - Checks: npx tsc --noEmit; npm test -- enemy-raw-gaps (120/120).
 - Deviation: Swarm Onslaught "inflicted with 1 stack of Wind Shear every time they take DMG" is modeled as initial Wind Shear stack + marker buff, not a full per-hit trigger.
+
+## p.6 Hoolay closure note (heuristic/encounter scope)
+
+- Summon the Pack delay on Moon Rage entry remains 30% (confirmed heuristic for timing split between boss and pack timer when raw does not expose an explicit local value). Keep this value unless raw/datamine provides a different number.
+- Pure Fiction mode-split is intentionally not modeled in Hoolay enemy AI profile. PF differences (endless wolf respawn / PF scoring rules) belong to Encounter/Stage Manager configuration, not boss skill AI.
+
+## p.8+ Doomsday Beast follow-up boundary
+
+- Doomsday Beast boss contract is closed at boss level (body gate, exposed core 900% vuln, no toughness/not broken, body spawn when missing).
+- Antimatter Engine / Dawn's Left Hand / Disaster's Right Hand attack/coordination AI should live in those unit profiles. Link to Doomsday Beast only via existing onDeath/Leviathan gate.

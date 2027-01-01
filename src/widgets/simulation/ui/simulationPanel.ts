@@ -955,6 +955,7 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
 
   // Endgame mode: four mode buttons (MoC live; PF/AS/AA reserved until their data lands).
   const modeGroup = el('div', 'toolbar-group')
+  modeGroup.dataset.when = 'endgame'
   const endgameModeSel = el('select') as HTMLSelectElement
   for (const mode of ['MoC', 'PF', 'AS', 'AA']) {
     const opt = el('option')
@@ -1235,14 +1236,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         hpInp.style.width = '80px'
         hpInp.onchange = () => {
           group.hp = Math.max(1, parseInt(hpInp.value) || 1)
-          const phases = (group as any).hpPhases as number[] | undefined
-          if (Array.isArray(phases) && phases.length > 1) {
-            const n = phases.length
-            const per = Math.floor(group.hp / n)
-            const next = Array(n).fill(per)
-            next[0] = group.hp - per * (n - 1)
-            ;(group as any).hpPhases = next
-          }
           commitCustom()
         }
         const hpLabel = el('label')
@@ -1292,7 +1285,9 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         touInp.min = '0'
         const _tv = group.name ? getVariant(group.name) : undefined
         const _tp = _tv?.toughnessModel?.primary
-        if (typeof _tp === 'number' && _tp > 0 && group.toughness !== _tp) group.toughness = _tp
+        if (typeof group.toughness !== 'number' || !Number.isFinite(group.toughness)) {
+          group.toughness = typeof _tp === 'number' && _tp > 0 ? _tp : 30
+        }
         touInp.value = String(group.toughness)
         touInp.style.width = '60px'
         touInp.onchange = () => { group.toughness = Math.max(0, parseInt(touInp.value) || 0); commitCustom() }
@@ -1309,30 +1304,28 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
         }
         groupDiv.append(touLabel)
 
-        // HP Phases
+        // HP Phases (real data only; no guessed defaults)
         const hpPhases = (group as any).hpPhases as number[] | undefined
+        const knownPhases = Array.isArray(hpPhases) && hpPhases.length > 1 ? hpPhases : undefined
         const phaseInp = el('input') as HTMLInputElement
         phaseInp.type = 'number'
         phaseInp.min = '1'
         phaseInp.max = '6'
-        phaseInp.value = String(Array.isArray(hpPhases) && hpPhases.length > 0 ? hpPhases.length : 1)
+        phaseInp.value = String(knownPhases ? knownPhases.length : 1)
         phaseInp.style.width = '48px'
-        phaseInp.onchange = () => {
-          const n = Math.max(1, Math.min(6, parseInt(phaseInp.value) || 1))
-          phaseInp.value = String(n)
-          if (n <= 1) (group as any).hpPhases = undefined
-          else {
-            const total = Math.max(1, group.hp)
-            const per = Math.floor(total / n)
-            const phases = Array(n).fill(per)
-            phases[0] = total - per * (n - 1)
-            ;(group as any).hpPhases = phases
-          }
-          commitCustom()
-        }
+        phaseInp.readOnly = true
+        phaseInp.title = knownPhases
+          ? `Real phase HPs from endgame data: ${knownPhases.join(' / ')}`
+          : 'No real phase data for this enemy (single-phase)'
         const phaseLabel = el('label')
         phaseLabel.textContent = ' Phases'
         phaseLabel.prepend(phaseInp)
+        if (!knownPhases) {
+          const phaseNote = el('span', 'dim')
+          phaseNote.textContent = ' (no data)'
+          phaseNote.title = 'No real per-phase HP data in repo; using single-phase.'
+          phaseLabel.append(phaseNote)
+        }
         groupDiv.append(phaseLabel)
 
         // DEF
@@ -1673,14 +1666,6 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
     if (!prefs) return
     if (Array.isArray(prefs.custom?.waves) && prefs.custom.waves.length) {
       customEncounter = prefs.custom
-      // Normalize stale toughness: catalog primary is the per-bar source of truth.
-      for (const wave of customEncounter.waves ?? []) {
-        for (const group of wave ?? []) {
-          const variant = group?.name ? getVariant(group.name) : undefined
-          const primary = variant?.toughnessModel?.primary
-          if (typeof primary === 'number' && primary > 0) group.toughness = primary
-        }
-      }
     }
     if (Number.isFinite(prefs.cycles)) cyclesInp.value = String(prefs.cycles)
     if (Number.isFinite(prefs.seed)) seedInp.value = String(prefs.seed)

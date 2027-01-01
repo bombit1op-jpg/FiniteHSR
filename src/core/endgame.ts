@@ -1,4 +1,5 @@
 import ENDGAME from '../../hsr-data/data/endgame-slim.json'
+import ENDGAME_EFFECT_META from '../../hsr-data/data/endgame-effects.json'
 import { ELEMS } from './enemy'
 import { enemyAtLevel } from './enemy/level'
 import { ENEMY_FORMATIONS } from './enemy/mechanics'
@@ -346,11 +347,29 @@ export function endgameVersions(mode: EndgameMode): string[] {
 
 /** Archive effect descriptions are display metadata, not proof of executable engine support. */
 export function endgameEffects(mode: EndgameMode, version: string): EndgameEffect[] {
+  // Before ensureEndgameData() resolves, slim sections lack nanoka rotation dates; use the
+  // pre-extracted nanoka meta blocks so sync callers get the same result in both states.
+  const pre = !NANOKA
+    ? (ENDGAME_EFFECT_META.modes as any)[mode]?.find((v: any) => v.version === version)
+    : undefined
+  if (pre) {
+    return (pre.blocks as any[]).map((b, i) => ({
+      id: pre.id + ':' + i,
+      label: b.label || pre.title || 'Effect',
+      description: plainText(b.content),
+      types: b.types,
+      ...(b.rotationId ? { rotationId: String(b.rotationId) } : {}),
+      ...(b.liveBegin ? { liveBegin: String(b.liveBegin) } : {}),
+      ...(b.liveEnd ? { liveEnd: String(b.liveEnd) } : {}),
+      ...(b.begin ? { begin: String(b.begin) } : {}),
+      ...(b.end ? { end: String(b.end) } : {}),
+    }))
+  }
   const ver = data[mode].find((v: any) => v.version === version)
   if (!ver) return []
   const meta = (ver.sections ?? []).find((s: any) => {
     const blocks = blocksOf(s) as EndgameBlock[]
-    return !blocks.some(b => b.label === 'Enemies' || b.label.startsWith('Enemies ')) &&
+    return !blocks.some(b => b.label === 'Enemies' || String(b.label ?? '').startsWith('Enemies ')) &&
       blocks.some(b => !!b.content && b.label !== 'Duration')
   })
   if (!meta) return []
@@ -486,26 +505,56 @@ function parseCycles(gi: string[], mode: EndgameMode): number | number[] {
 
 // ---------------------------------------------------------------- BattleSetup bridge
 
-/** assemble a runnable BattleSetup from an endgame stage: one stage → one fight.
- *  `battle` selects which of the stage's independent fights (PF/AS Node) to run;
- *  MoC/AA have a single fight (all waves sequential). */
-export function endgameHpPhasesForName(name: string): number[] | undefined {
-  const modes = (ENDGAME as any).modes ?? {}
-  for (const mode of Object.values(modes) as any[]) {
-    for (const v of (mode?.versions ?? []) as any[]) {
+function hpPhasesFromCard(card: any, name: string): number[] | undefined {
+  if (card?.name === name && Array.isArray(card?.hpPhases) && card.hpPhases.length > 1) return card.hpPhases as number[]
+  return undefined
+}
+
+function findHpPhasesInModes(modes: Record<string, any> | undefined, name: string): number[] | undefined {
+  for (const versions of Object.values(modes ?? {}) as any[]) {
+    const versionList = Array.isArray(versions) ? versions : (versions?.versions ?? [])
+    for (const v of versionList as any[]) {
       for (const sec of (v?.sections ?? []) as any[]) {
         for (const card of (sec?.cards ?? []) as any[]) {
-          if (card?.name === name && Array.isArray(card?.hpPhases) && card.hpPhases.length > 1) return card.hpPhases as number[]
+          const hit = hpPhasesFromCard(card, name)
+          if (hit) return hit
         }
         for (const wave of (sec?.waves ?? []) as any[]) {
           for (const card of (wave ?? []) as any[]) {
-            if (card?.name === name && Array.isArray(card?.hpPhases) && card.hpPhases.length > 1) return card.hpPhases as number[]
+            const hit = hpPhasesFromCard(card, name)
+            if (hit) return hit
+          }
+        }
+        for (const layout of (sec?.layouts ?? []) as any[]) {
+          for (const b of (layout?.blocks ?? []) as any[]) {
+            for (const card of (b?.cards ?? []) as any[]) {
+              const hit = hpPhasesFromCard(card, name)
+              if (hit) return hit
+            }
+            for (const node of (b?.nodes ?? []) as any[]) {
+              for (const wave of (node?.waves ?? []) as any[]) {
+                for (const card of (wave ?? []) as any[]) {
+                  const hit = hpPhasesFromCard(card, name)
+                  if (hit) return hit
+                }
+              }
+            }
           }
         }
       }
     }
   }
   return undefined
+}
+
+/** Real per-phase HP values from endgame archive data (merged nanoka/moc/slim), by enemy name.
+ *  Source of truth is the same endgame card data used by buildEnemies/endgameSetup. */
+export function endgameHpPhasesForName(name: string): number[] | undefined {
+  // Merged runtime data first (same source as endgame flow), then raw archives, then slim.
+  return findHpPhasesInModes(data as any, name)
+    ?? findHpPhasesInModes((NANOKA as any)?.modes as any, name)
+    ?? findHpPhasesInModes((MOC_ARCHIVE as any)?.modes as any, name)
+    ?? findHpPhasesInModes((ENDGAME as any).modes as any, name)
 }
 
 export function endgameSetup(

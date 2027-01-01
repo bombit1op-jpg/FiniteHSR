@@ -1,5 +1,5 @@
 import { isMemosprite, type DmgType, type Unit } from '../entities/Unit'
-import type { Simulator } from '../simulator'
+import type { LifecycleHost } from './Capabilities'
 import type { LossInterceptor, LossKind } from '../kit'
 
 /** Unit lifecycle: the state mutations that are neither a hit nor a turn - damage bookkeeping,
@@ -17,7 +17,7 @@ import type { LossInterceptor, LossKind } from '../kit'
  *  "checkDeaths(state)" sweep would reorder kill-triggered damage relative to the hit that caused it
  *  (onKill FUA, onAllyKill, energy for the killer) and change every kit's numbers. */
 export class Lifecycle {
-  constructor(private s: Simulator) {}
+  constructor(private s: LifecycleHost) {}
 
   /** record damage for the offline report: by ability label, plus an owner fold so a summon's hits
    *  land on its owner (Little Ica was 48% of Hyacine's damage under a name-keyed total) */
@@ -118,7 +118,7 @@ export class Lifecycle {
     if (victim.side === 'enemy' && this.s.mechanics.requestEnemyHpPhase(victim)) {
       for (const m of sharedGroup) m.hp = 0
       victim.hp = 0
-      if (!this.s.logger.getActionContext()) this.s.flushEnemyPhaseTransitions()
+      if (!this.s.actionContext.current()) this.s.flushEnemyPhaseTransitions()
       return
     }
     for (const m of sharedGroup) m.hp = 0
@@ -147,7 +147,7 @@ export class Lifecycle {
     if (victim.side === 'enemy') {
       for (const ally of this.s.roster) {
         if (ally.side !== 'enemy' || ally.dead || ally === victim) continue
-        this.s.mechanics.onAllyDeath(ally, victim)
+        this.s.mechanics.onAllyDeath(ally, victim, killer)
       }
     }
     if (killer.side === 'ally' && killer.kind === 'char') this.s.gainEnergy(killer, 10, 'on_kill')

@@ -113,11 +113,39 @@ export default function (): Case[] {
     guideBuryEvents.every(e => e.element === 'Quantum' && amount(e) === 3_000) &&
     count(ev(guideBuryFragrant.sim), 'HIT_START', e => e.element === 'Quantum') === 3
 
-  const arms = setup(3)
-  executeEnemyAbility(arms.sim, arms.foe, ability(MOB_BEHAVIORS, 'The Long Arms of Sorrow', 'sorrow_dead'), [arms.heroes[0]!])
-  const armsEvents = atrophy(arms.sim)
-  const armsOk = armsEvents.length === 3 && armsEvents.every(e => e.element === 'Quantum' && amount(e) === 1_600) &&
-    count(ev(arms.sim), 'HIT_START', e => e.element === 'Quantum') > 0
+  // Raw "The Dead Shan't Avoid" (enemies.json, The Long Arms of Sorrow): Blast 100% ATK Quantum to one
+  // target and its adjacent targets; against targets with HP above 50%, deals Quantum Atrophy DMG of
+  // 50% ATK + 5% Target Max HP instead (ATK 800, Max HP 20,000 -> 400 + 1,000 = 1,400; at/below 50% -> 100% ATK).
+  // TurnManager/TargetResolver resolve targetRule 'blast' to [primary]; adjacency comes from roster order.
+  const sorrowDead = ability(MOB_BEHAVIORS, 'The Long Arms of Sorrow', 'sorrow_dead')
+  const armsHigh = setup(3)
+  executeEnemyAbility(armsHigh.sim, armsHigh.foe, sorrowDead, [armsHigh.heroes[1]!])
+  const armsHighEv = atrophy(armsHigh.sim)
+
+  const armsEdge = setup(3)
+  executeEnemyAbility(armsEdge.sim, armsEdge.foe, sorrowDead, [armsEdge.heroes[0]!])
+  const armsEdgeEv = atrophy(armsEdge.sim)
+
+  const armsLow = setup(3)
+  for (const h of armsLow.heroes) h.hp = 10_000 // exactly 50% is NOT "above 50%"
+  executeEnemyAbility(armsLow.sim, armsLow.foe, sorrowDead, [armsLow.heroes[1]!])
+  const armsLowEv = atrophy(armsLow.sim)
+
+  const armsMixed = setup(3)
+  armsMixed.heroes[1]!.hp = 10_000
+  executeEnemyAbility(armsMixed.sim, armsMixed.foe, sorrowDead, [armsMixed.heroes[1]!])
+  const armsMixedAtrophy = atrophy(armsMixed.sim)
+  const armsMixedHits = ev(armsMixed.sim).filter(e => e.type === 'HIT_START' && e.element === 'Quantum')
+
+  const armsOk = armsHighEv.length === 3 &&
+    armsHighEv.every(e => e.element === 'Quantum' && amount(e) === 1_400) &&
+    armsHigh.heroes.every(h => armsHighEv.some(e => e.targetId === h.id)) &&
+    count(ev(armsHigh.sim), 'HIT_START') === 0 &&
+    armsEdgeEv.length === 2 && !armsEdgeEv.some(e => e.targetId === armsEdge.heroes[2]!.id) &&
+    armsLowEv.length === 0 &&
+    armsLow.heroes.every(h => count(ev(armsLow.sim), 'HIT_START', e => e.element === 'Quantum' && e.targetId === h.id) === 1) &&
+    armsMixedAtrophy.length === 2 && !armsMixedAtrophy.some(e => e.targetId === armsMixed.heroes[1]!.id) &&
+    armsMixedHits.length === 1 && armsMixedHits[0]!.targetId === armsMixed.heroes[1]!.id
 
   const logEvents = atrophy(mourn.sim)
   const logged = logEvents[0]
@@ -132,7 +160,7 @@ export default function (): Case[] {
     check('P1.06.TGT.001', mournOk, `guide=${mournEvents.length}/${mournTargets.length}/${mournEvents.map(amount).join(',')} pollux=${polluxMournEvents.length}/${polluxMournTargets.length}/${polluxMournEvents.map(amount).join(',')} hits=${count(ev(mourn.sim), 'HIT_START') + count(ev(polluxMourn.sim), 'HIT_START')}`),
     check('P1.06.EXEC.001', convertOk, `high=${highEvents.length}/${highEvents.map(amount).join(',')} lowHits=${count(ev(stayLow.sim), 'HIT_START')}`),
     check('P1.06.EXEC.002', gateOk, `ungated=${ungatedAtrophy} gated=${atrophy(fragrant.sim).length} amount=${amount(atrophy(fragrant.sim)[0]!)}`),
-    check('P1.06.EXEC.003', armsOk, `atrophy=${armsEvents.length} amounts=${armsEvents.map(amount).join(',')} hits=${count(ev(arms.sim), 'HIT_START')}`),
+    check('P1.06.EXEC.003', armsOk, `high=${armsHighEv.length}/${armsHighEv.map(amount).join(',')} edge=${armsEdgeEv.length} low=${armsLowEv.length}/${count(ev(armsLow.sim), 'HIT_START')} mixed=${armsMixedAtrophy.length}/${armsMixedHits.length}`),
     check('P1.06.EXEC.004', buryOk, `high=${buryHighEvents.length}/${buryHighEvents.map(amount).join(',')} lowAtrophy=${atrophy(buryLow.sim).length} lowHits=${count(ev(buryLow.sim), 'HIT_START')}`),
     check('P1.06.EXEC.005', guideBuryOk, `ungated=${guideBuryUngated} gated=${guideBuryEvents.length}/${guideBuryEvents.map(amount).join(',')} hits=${count(ev(guideBuryFragrant.sim), 'HIT_START')}`),
     check('P1.06.LOG.001', logOk, `source=${logged?.sourceId} label=${String(logged?.payload?.label)} flags=${String(logged?.payload?.ignoresShields)}/${String(logged?.payload?.distributable)}`),

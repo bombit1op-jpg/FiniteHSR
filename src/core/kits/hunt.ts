@@ -1465,6 +1465,8 @@ export const archerKit: KitDef = {
   elem: 'Quantum',
   energyMax: ULT_COST,
   base: { ...PROG.archer.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Hunt' },
+  resourceHookOrder: 10,
+  onSpGained(sim) { archerOnSpChange(sim) },
   // 101507 "Clairvoyance": AoE 200% ATK Quantum DMG to all enemies + 1 Charge. attack Technique.
   technique: {
     name: 'Clairvoyance',

@@ -1,6 +1,6 @@
 import type { BuffProvenance } from '../effects/Buff'
 import type { Elem, Unit } from '../entities/Unit'
-import type { Simulator } from '../simulator'
+import type { IncomingDamageHost } from '../battle/Capabilities'
 import type { LossKind } from '../kit'
 import { applyIncomingDamage } from './HpChange'
 import { absorbWithShields } from './ShieldResolver'
@@ -52,7 +52,7 @@ const ATTACK_TYPE: Record<IncomingKind, string> = {
  * Overkill stays sub-zero: the HP floor is `-Infinity` here, matching the previous raw
  * `hp -= dmg` writes that combat mechanics depend on.
  */
-export function resolveIncoming(sim: Simulator, target: Unit, instance: IncomingInstance): AppliedDamage {
+export function resolveIncoming(sim: IncomingDamageHost, target: Unit, instance: IncomingInstance): AppliedDamage {
   const resolved = instance.base
   const label = INTERCEPT_LABEL[instance.kind]
   let applied = resolved
@@ -71,6 +71,10 @@ export function resolveIncoming(sim: Simulator, target: Unit, instance: Incoming
     sim.logger.emit({ type: 'STAT_CHANGED', source: instance.source.name, target: target.name, sourceId: instance.source.id, targetId: target.id, payload: { stat: 'hpCount', before: target.hpCount! + hpRes.hpCountLost, after: target.hpCount, lost: hpRes.hpCountLost } })
   }
   sim.mechanics.syncSharedHp(target, -hpRes.hpLoss, instance.source)
+  sim.facts.record({
+    sourceId: instance.source.id, targetId: target.id, amount: applied,
+    attackType: ATTACK_TYPE[instance.kind], element: instance.elem, label: instance.label,
+  })
   if (instance.emitDamage !== false) {
     sim.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG',

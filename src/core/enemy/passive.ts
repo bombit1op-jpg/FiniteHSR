@@ -1,5 +1,6 @@
 import type { AbilityType, Elem, Unit } from '../entities/Unit'
 import type { SimApi } from '../kit'
+import type { HitFact } from '../combat/CombatFacts'
 import { enemyAtLevel } from './level'
 import { gloryStacks } from '../combat/Glory'
 import { enemyDefenseOf } from './defense'
@@ -30,9 +31,9 @@ export interface EnemyPassive {
   onSpawn?(sim: SimApi, self: Unit): void
   /** after BATTLE_START AV seeding (action advances that must act before the first normal turn) */
   onBattleStart?(sim: SimApi, self: Unit): void
-  onHitTaken?(sim: SimApi, self: Unit, attacker: Unit, ability?: AbilityType): void
+  onHitTaken?(sim: SimApi, self: Unit, attacker: Unit, ability?: AbilityType, hit?: HitFact): void
   /** a friendly (same-side) unit took a hit (after DamagePipeline applies HP loss). */
-  onAllyHitTaken?(sim: SimApi, self: Unit, ally: Unit, attacker: Unit, ability?: AbilityType): void
+  onAllyHitTaken?(sim: SimApi, self: Unit, ally: Unit, attacker: Unit, ability?: AbilityType, hit?: HitFact): void
   /** a DoT just ticked on this unit (Beyond Overcooked's Stove Heating "attacked or takes DoT"). */
   onDotTaken?(sim: SimApi, self: Unit, attacker: Unit): void
   /** Aha Instant began (not Let There Be Laughter): Rocking Rebel reacts (Frenzy / interrupt Charge). */
@@ -42,7 +43,7 @@ export interface EnemyPassive {
   onPlayerAbility?(sim: SimApi, self: Unit, actor: Unit, kind: string): void
   /** a target just received an attack hit (any side, any source). Kafka "Cruelty" and Spectral
    *  Envoy's Reverberation follow-up both key off this window. */
-  onTargetAttacked?(sim: SimApi, self: Unit, attacker: Unit, target: Unit, kind?: AbilityType): void
+  onTargetAttacked?(sim: SimApi, self: Unit, attacker: Unit, target: Unit, kind?: AbilityType, hit?: HitFact): void
   /** final multiplier on incoming damage from a specific attacker (The Giver "Bearing All Wounds"). */
   damageTakenMult?(sim: SimApi, self: Unit, attacker: Unit, kind?: string): number
   /** before this unit's authored ability resolves: may install a temporary self modifier for the
@@ -58,7 +59,7 @@ export interface EnemyPassive {
   onAnyActionEnd?(sim: SimApi, self: Unit, actor: Unit): void
   onKilled?(sim: SimApi, self: Unit, killer: Unit): void
   /** another enemy went down while `self` is alive (escort-based targetability, Cirrus). */
-  onAllyDeath?(sim: SimApi, self: Unit, dead: Unit): void
+  onAllyDeath?(sim: SimApi, self: Unit, dead: Unit, killer?: Unit): void
   /** a player character was knocked down (Black Tide Tide-Corrosion etc.). */
   onPlayerDeath?(sim: SimApi, self: Unit, dead: Unit): void
   /** once when this unit's Weakness is (first) Broken, from `BreakResolver.fullBreak` — the

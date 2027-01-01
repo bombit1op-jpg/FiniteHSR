@@ -1,7 +1,7 @@
 import type { Unit } from '../entities/Unit'
 import { cycleIndexOf as timelineCycleIndexOf, totalBudget as timelineTotalBudget, cycleStartAv } from '../timeline/Timeline'
 import type { BattleIO } from '../../core/battle'
-import type { Simulator } from '../../core/simulator'
+import type { BattleFlowHost } from './Capabilities'
 import { BASE_TECHNIQUE_POINTS, resolvePreCombat, type PreCombatInput } from './PreCombat'
 import { isElation } from '../elation'
 
@@ -9,7 +9,7 @@ import { isElation } from '../elation'
  *  wave-1 hooks) and the run loop that picks the next actor off the ActionQueue until the fight ends.
  *  Simulator owns the state it mutates (roster, wave/cycle, endReason, queue); this class drives it. */
 export class BattleEngine {
-  constructor(private s: Simulator) {}
+  constructor(private s: BattleFlowHost) {}
 
   initBattle(): void {
     this.s.inBattleStart = true
@@ -222,35 +222,51 @@ export class BattleEngine {
     this.s.logger.dispose()
   }
 
+  /** Shared timeline step: drain any queued enemy actions at the current AV. */
+  private drainEnemyQueues(): boolean {
+    if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); return true }
+    if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); return true }
+    return false
+  }
+
+  /** Shared timeline step: sync Aha, pick next actor, advance AV/clock, open the cycle. */
+  private advanceToNext(alive: Unit[]): { next: Unit; delta: number } {
+    // Aha takes action on his own timeline; his SPD follows the team's Elation chars in real time.
+    // Sync BEFORE choosing/advancing the next slot so a SPD change applies to the interval ahead.
+    if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
+    const next = this.s.queue.next(alive)!
+    const delta = this.s.queue.advanceTime(alive, next)
+    this.s.avElapsed += delta
+    this.s.totalAv += delta
+    this.syncCycle()
+    return { next, delta }
+  }
+
+  private emitScheduled(next: Unit, delta: number, av: number): void {
+    this.s.logger.emit({ type: 'ACTION_SCHEDULED', target: next.name, targetId: next.id, payload: { kind: next.kind, side: next.side, av, time: this.s.avElapsed, waited: Number(delta.toFixed(3)) } })
+  }
+
+  /** An out-of-turn Ultimate may advance another unit to 0 AV. Re-check the order so that unit
+   *  acts before the previously scheduled `next` instead of being skipped this tick. */
+  private orderChangedAfterUlt(next: Unit): boolean {
+    const afterUlt = this.s.queue.next(this.s.roster.filter(u => !u.dead))
+    return !!afterUlt && afterUlt.id !== next.id
+  }
+
   loop(): void {
     let guard = 0
     for (;;) {
       const why = this.prologueCheck(++guard)
       if (why !== 'ok') break
-      // A phase transition queued an Immediate Action: resolve it at the current AV before the
-      // timeline advances to the next scheduled actor.
-      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
-      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
+      if (this.drainEnemyQueues()) continue
       const alive = this.s.roster.filter(u => !u.dead)
-
-      // Aha takes action on his own timeline; his SPD follows the team's Elation chars in real time.
-      // Sync BEFORE choosing/advancing the next slot so a SPD change applies to the interval ahead.
-      if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
-      const next = this.s.queue.next(alive)!
-      const delta = this.s.queue.advanceTime(alive, next)
-      this.s.avElapsed += delta
-      this.s.totalAv += delta
-      this.syncCycle()
+      const { next, delta } = this.advanceToNext(alive)
       next.av = 0
       // Auto-Battle: ready Ultimates fire when someone's turn starts, never at 0 AV.
       if (delta > 0) this.s.turns.autoOutOfTurnUlts(alive)
-      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
-      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
-      // An out-of-turn Ultimate may advance another unit to 0 AV. Re-check the order so that
-      // unit acts before the previously scheduled `next` instead of being skipped this tick.
-      const afterUlt = this.s.queue.next(this.s.roster.filter(u => !u.dead))
-      if (afterUlt && afterUlt.id !== next.id) continue
-      this.s.logger.emit({ type: 'ACTION_SCHEDULED', target: next.name, targetId: next.id, payload: { kind: next.kind, side: next.side, av: 0, time: this.s.avElapsed, waited: Number(delta.toFixed(3)) } })
+      if (this.drainEnemyQueues()) continue
+      if (this.orderChangedAfterUlt(next)) continue
+      this.emitScheduled(next, delta, 0)
       this.s.takeTurn(next)
       // energy gained during the action: fire at the same AV, not at the next turn.
       this.s.turns.autoOutOfTurnUlts(alive)
@@ -275,25 +291,16 @@ export class BattleEngine {
         if (this.s.roster.some(u => !u.dead && u.side === 'enemy') === false) break
       }
       if (deferred.length) continue
-      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
-      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
+      if (this.drainEnemyQueues()) continue
 
-      if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
-      const next = this.s.queue.next(alive)!
-      const delta = this.s.queue.advanceTime(alive, next)
-      this.s.avElapsed += delta
-      this.s.totalAv += delta
-      this.syncCycle()
+      const { next, delta } = this.advanceToNext(alive)
       // before `next.av = 0`: payload.av is the AV the unit actually waited, i.e. `delta`
-      this.s.logger.emit({ type: 'ACTION_SCHEDULED', target: next.name, targetId: next.id, payload: { kind: next.kind, side: next.side, av: Number(next.av.toFixed(3)), time: this.s.avElapsed, waited: Number(delta.toFixed(3)) } })
+      this.emitScheduled(next, delta, Number(next.av.toFixed(3)))
       next.av = 0
 
       await this.s.outOfTurnUlts(alive, next)
-      if (this.s.enemyImmediateQueue.length) { this.s.turns.drainEnemyImmediateTurns(); continue }
-      if (this.s.enemyExtraQueue.length) { this.s.turns.drainEnemyExtraTurns(); continue }
-      // Same reorder rule as the auto loop: an out-of-turn Ult may advance another unit to 0 AV.
-      const afterUlt = this.s.queue.next(this.s.roster.filter(u => !u.dead))
-      if (afterUlt && afterUlt.id !== next.id) continue
+      if (this.drainEnemyQueues()) continue
+      if (this.orderChangedAfterUlt(next)) continue
       await this.s.takeTurnI(next)
     }
   }

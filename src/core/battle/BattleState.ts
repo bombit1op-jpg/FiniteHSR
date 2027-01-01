@@ -1,6 +1,22 @@
 import type { Unit } from '../entities/Unit'
-import type { BuffLogEntry, DamageAccount } from '../simulator'
 import type { TargetOverride } from '../combat/TargetOverride'
+
+export interface DamageAccount { total: number; bySkill: Record<string, number> }
+
+/** one recorded buff application; used by debug-kits checks to verify transient buffs */
+export interface BuffLogEntry {
+  unitName: string
+  av: number
+  id: string
+  name: string
+  turns?: number
+  maxStacks?: number
+  stacks?: number
+  shield?: number
+  mods?: { stat: string; value: number }[]
+  sourceId?: string
+  appliedById?: string
+}
 
 /** Mutable battle state — one home for the primitive fields that used to sit directly on
  *  `Simulator` (TODO L87 BattleState). `Simulator` keeps thin get/set accessors for every

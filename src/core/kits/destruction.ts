@@ -590,6 +590,8 @@ export const danhengilKit: KitDef = {
   energyMax: 140,
   exMode: true,
   base: { ...PROG.danhengil.base, level: 80, critRate: 0.05, critDmg: 0.5 },
+  resourceHookOrder: 50,
+  onSpSpent(sim, _u, ev) { dhilOnSpSpend(sim, ev.amount) },
   // #1004 "Heaven-Quelling Prismadrakon" (Technique): AoE Imaginary = 120% ATK + 1 Squama.
   technique: {
     name: 'Heaven-Quelling Prismadrakon',
@@ -2258,6 +2260,8 @@ export const mishaKit: KitDef = {
   elem: 'Ice',
   energyMax: 100,
   base: { ...PROG.misha.base, level: 80, critRate: 0.05, critDmg: 0.5, path: 'Destruction' },
+  resourceHookOrder: 20,
+  onSpSpent(sim, _u, ev) { mishaOnSpSpend(sim, ev.amount) },
   // #131207 "Wait, You Are So Beautiful!" (Technique): Misha's next Ultimate gains +2 Hits Per Action.
   technique: {
     name: 'Wait, You Are So Beautiful!',

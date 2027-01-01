@@ -220,5 +220,21 @@ export default defineConfig({
   },
   server: {
     host: '127.0.0.1',
+    watch: {
+      // Keep chokidar from fs.watch()-ing ~18k non-source files on startup (Windows blocks the event loop for ~4s).
+      ignored: [
+        '**/reference{,/**}',
+        '**/dist{,/**}',
+        '**/docs{,/**}',
+        '**/verification{,/**}',
+        '**/tests{,/**}',
+        '**/debug{,/**}',
+        '**/sheets{,/**}',
+        '**/scripts{,/**}',
+        '**/.github{,/**}',
+        '**/public/icons{,/**}',
+        '**/public/portraits{,/**}',
+      ],
+    },
   },
 })

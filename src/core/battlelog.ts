@@ -16,9 +16,10 @@
  */
 import { traceDamage, type DmgTrace } from './combat/DamageCalculator'
 import { auditSummary, verifyInvariants, InvariantWatcher } from './battle/Invariants'
-import type { Simulator } from './simulator'
+import type { LogHost } from './battle/Capabilities'
 import { eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
 import { dotDisplayName, dotStacks, type BuffProvenance, type DoT } from './effects/Buff'
+import { ActionExecutionContext, type ActionCategory, type ActionContextFrame, type ActionProvenance } from './battle/ActionExecutionContext'
 
 /** DEBUG levels (§32). 0 = OFF, 1 = SUMMARY, 2 = ACTIONS, 3 = EFFECTS, 4 = DAMAGE,
  *  5 = FULL EVENT TRACE, 6 = STATE SNAPSHOT + DIFF, 7 = RNG + EVERYTHING. */
@@ -186,21 +187,14 @@ export interface BattleEvent {
   attackType?: string
   element?: string
   /** Provenance information for effects and abilities */
-  provenance?: {
-    sourceKind: 'ability' | 'technique' | 'talent' | 'passive' | 'trace' | 'lightCone' | 'relic' | 'enemyAbility' | 'manual' | 'preCombat' | 'environment' | 'unknown'
-    abilityId?: string
-    abilityName?: string
-    abilitySlot?: 'basic' | 'skill' | 'ult' | 'talent' | 'technique' | 'memo'
-    triggeredByUnitId?: string
-    triggeredByUnitName?: string
-  }
+  provenance?: ActionProvenance
   payload: Record<string, unknown>
   raw?: string
   /** §Combat Action View — links events to gameplay actions */
   combatActionId?: string
   attackId?: string
   parentActionId?: string
-  actionCategory?: 'attack' | 'bonusAttack' | 'extraTurn' | 'ultimate' | 'system' | 'followUpAttack' | 'coupDeMain' | 'effect' | 'counterAttack' | 'assistSkill'
+  actionCategory?: ActionCategory
 }
 
 export interface StateSnapshot {
@@ -329,30 +323,6 @@ const pad = (n: number, w = 3): string => String(n).padStart(w, '0')
 const BAR = '═'.repeat(60)
 const THIN = '─'.repeat(60)
 
-/** §Combat Action View — one open action frame. `actionId` is fixed at ACTION_START; the global
- *  `actNo` keeps advancing for nested actions, so closing events must use the stored value. */
-interface ActionContextFrame {
-  combatActionId: string
-  attackId: string
-  actionId: number
-  actionCategory: BattleEvent['actionCategory']
-  parentActionId?: string
-  provenance?: BattleEvent['provenance']
-  source?: string
-  sourceId?: string
-  abilityName?: string
-  abilityId?: string
-  /** ability kind of the open action: basic/skill/ult/enhance/assist, or followUpAttack/coupDeMain/extraTurn/effect */
-  abilityType?: string
-  /** per-action one-shot flags (`oncePerAction`) live on the frame, so nested actions stay independent */
-  onceKeys?: Set<string>
-  attackUsed: boolean
-  parentAtkNo?: number
-  parentHitNo?: number
-  parentDmgNo?: number
-  parentTrgNo?: number
-}
-
 // ---------------------------------------------------------------- the logger
 
 export class BattleLogger {
@@ -375,73 +345,54 @@ export class BattleLogger {
   private ownTrace = false
   private detachTrace: () => void = () => {}
 
-  /** §Combat Action View — context stack for tracking current gameplay action */
-  private actionContextStack: ActionContextFrame[] = []
+  /** Gameplay-owned action context; logger only reads frames for event attribution. */
+  readonly actionContext: ActionExecutionContext
 
   private counts: Record<string, number> = {}
   private spSpent = 0
   private spGained = 0
   private spStart = 0
-  /** Independent sequence for combatActionId uniqueness across the battle */
-  private combatActionSeq = 0
-  /** Independent sequence for attackId uniqueness across the battle */
-  private attackIdSeq = 0
 
   /** Independent sequence for snapshotId uniqueness across the battle */
   private snapshotSeq = 0
 
-  constructor(private sim: Simulator, readonly cfg: LogConfig = {}) {
+  constructor(private sim: LogHost, readonly cfg: LogConfig = {}, actionContext?: ActionExecutionContext) {
+    this.actionContext = actionContext
+      ?? (sim as unknown as { actionContext?: ActionExecutionContext }).actionContext
+      ?? new ActionExecutionContext({ flushEnemyPhaseTransitions: () => this.flushEnemyPhaseTransitions() })
     this.spStart = sim.sp()
     if (this.cfg.verifyPerEvent) this.watcher = new InvariantWatcher(() => sim.units(), () => ({ sp: sim.sp(), maxSp: sim.maxSp }))
     if (this.on && this.cfg.debug! >= 4) this.attachDamageTrace()
   }
 
-  /** §Combat Action View — push a new gameplay action context */
+  /** Compatibility delegates: gameplay code uses Simulator.actionContext directly. */
   pushActionContext(ctx: Omit<ActionContextFrame, 'attackUsed'>): void {
-    this.actionContextStack.push({ ...ctx, attackUsed: false })
+    this.actionContext.push(ctx)
   }
 
-  /** §Combat Action View — pop the current gameplay action context */
   popActionContext(): void {
-    this.actionContextStack.pop()
-    if (this.actionContextStack.length === 0) this.flushEnemyPhaseTransitions()
+    this.actionContext.pop()
   }
 
-  /** Generate unique IDs for a combat action (independent combatActionId and attackId) */
   nextActionIds(actionCategory: string, parentActionId?: string): {
     combatActionId: string
     attackId: string
     parentActionId?: string
     actionCategory: string
   } {
-    this.combatActionSeq++
-    this.attackIdSeq++
-    return {
-      combatActionId: `${this.combatActionSeq}`,
-      attackId: `${this.attackIdSeq}`,
-      parentActionId,
-      actionCategory,
-    }
+    return this.actionContext.nextActionIds(actionCategory, parentActionId)
   }
 
-  /** Generate a unique combatActionId for out-of-turn/extra actions (deprecated, use nextActionIds) */
   nextCombatActionId(prefix: string): string {
-    return this.nextActionIds(prefix, undefined).combatActionId
+    return this.actionContext.nextCombatActionId(prefix)
   }
 
-  /** §Combat Action View — get the current gameplay action context */
   getActionContext(): ActionContextFrame | undefined {
-    return this.actionContextStack[this.actionContextStack.length - 1]
+    return this.actionContext.current()
   }
 
-  /** One-shot gate scoped to the open ability action (returns true on the first call for `key`). */
   markOnce(key: string): boolean {
-    const ctx = this.getActionContext()
-    if (!ctx) return false
-    const seen = ctx.onceKeys ?? (ctx.onceKeys = new Set<string>())
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
+    return this.actionContext.markOnce(key)
   }
 
   /** §32: 0 = OFF. Everything else returns early before allocating an event. */
@@ -520,8 +471,8 @@ export class BattleLogger {
 
   /** A unit's action ends (all effects resolved). */
   turnEnd(source: string, action: string, sourceId?: string): void {
-    const ctx = this.getActionContext()
-    if (this.actionContextStack.length === 1) this.flushEnemyPhaseTransitions()
+    const ctx = this.actionContext.current()
+    if (this.actionContext.depth === 1) this.flushEnemyPhaseTransitions()
     try {
       this.emit({ type: 'ACTION_END', source, sourceId, payload: { action }, actionId: ctx?.actionId })
     } finally {
@@ -581,9 +532,9 @@ export class BattleLogger {
   }
 
   /** End a Follow-Up Attack */
-  endFollowUpAttack(): void {    const ctx = this.getActionContext()
+  endFollowUpAttack(): void {    const ctx = this.actionContext.current()
     if (!ctx || (ctx.actionCategory !== 'followUpAttack' && ctx.actionCategory !== 'coupDeMain' && ctx.actionCategory !== 'extraTurn' && ctx.actionCategory !== 'effect' && ctx.actionCategory !== 'counterAttack' && ctx.actionCategory !== 'assistSkill')) return
-    if (this.actionContextStack.length === 1) this.flushEnemyPhaseTransitions()
+    if (this.actionContext.depth === 1) this.flushEnemyPhaseTransitions()
     try {
       this.emit({ type: 'ACTION_END', source: ctx.source, sourceId: ctx.sourceId, actionId: ctx.actionId, payload: { action: ctx.abilityName } })
     } finally {
@@ -599,19 +550,7 @@ export class BattleLogger {
   beginAttack(): number {
     this.atkNo++
     this.hitNo = 0
-    
-    const ctx = this.getActionContext()
-    if (ctx) {
-      if (!ctx.attackUsed) {
-        // First attack in this context - use the reserved attackId from nextActionIds
-        ctx.attackUsed = true
-        // attackId is already set in context from nextActionIds()
-      } else {
-        // Subsequent attacks get their own unique ID
-        this.attackIdSeq++
-        ctx.attackId = `${this.attackIdSeq}`
-      }
-    }
+    this.actionContext.beginAttack()
     return this.atkNo
   }
   beginHit(): number { return ++this.hitNo }
@@ -619,7 +558,7 @@ export class BattleLogger {
   beginTrigger(): number { return ++this.trgNo }
 
   id(kind: 'ACT' | 'ATK' | 'HIT' | 'DMG' | 'TRG'): string {
-    const act = this.getActionContext()?.actionId ?? this.actNo
+    const act = this.actionContext.current()?.actionId ?? this.actNo
     switch (kind) {
       case 'ACT': return `${act}`
       case 'ATK': return `${act}.${this.atkNo}`
@@ -668,7 +607,7 @@ export class BattleLogger {
     if (this.debug < gate) return undefined
 
     // Auto-attach action context for events that don't explicitly provide it
-    const ctx = this.getActionContext()
+    const ctx = this.actionContext.current()
     const combatActionId = e.combatActionId ?? ctx?.combatActionId
     const attackId = e.attackId ?? ctx?.attackId
     const parentActionId = e.parentActionId ?? ctx?.parentActionId

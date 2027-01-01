@@ -1,7 +1,7 @@
 import { isMemosprite, isTrueSummon, type Unit } from '../entities/Unit'
 import { buffSum } from './StatResolver'
 import { dispelBlackTideOnFullHp } from './BlackTide'
-import type { Simulator } from '../simulator'
+import type { HealingHost } from '../battle/Capabilities'
 
 /** Healing: the one application path (68 call sites reach it through `Simulator.heal`).
  *
@@ -9,7 +9,7 @@ import type { Simulator } from '../simulator'
  *  the HP actually restored — kits that feed on "healing done" (Hyacine tally, Robin Summeretto
  *  Vibes, Castorice Contained Dark Tide) read that number, not the requested one. */
 export class HealingPipeline {
-  constructor(private s: Simulator) {}
+  constructor(private s: HealingHost) {}
 
   /** Outgoing-Healing Boost of `healer`, honoring per-mod ability gates. Cornucopia's OHB counts
    *  only while the heal originates from a Skill or Ultimate (`pressedAbility` is set across the
