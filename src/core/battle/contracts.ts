@@ -115,11 +115,14 @@ export interface BattleSetup {
   enemyExoToughnessPct?: number
 }
 
+/** Team member after `applyBuild` folded its declarative BuildSpec away. */
+export type ResolvedTeamSpec = Omit<TeamSpec, 'build'>
+
 /** Normalized battle input resolved before any Simulator is created. BuildSpec/TeamSpec are
  *  folded, EncounterSpec is resolved once, waves/cycles/mods are final, and the rules digest is
  *  frozen. The factory only creates runtime entities from this contract. */
 export interface ResolvedBattleSetup {
-  team: TeamSpec[]
+  team: ResolvedTeamSpec[]
   encounter?: EncounterSpec
   enemy: EnemySpec
   enemyWaves: EnemySpec[][]

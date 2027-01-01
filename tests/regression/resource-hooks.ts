@@ -40,7 +40,7 @@ export default (): Case[] => {
   const sim = new Simulator({ cycles: 1, seed: 7 })
   for (const k of clones) sim.kits.set(k.id, k)
   for (const id of ['sparkle', 'misha', 'rin', 'archer']) sim.addChar(id, id, { spd: 100 })
-  sim.currentActor = sim.allies('ally').find(u => u.kitId === 'sparkle')
+  sim.setCurrentActor(sim.allies('ally').find(u => u.kitId === 'sparkle'))
   sim.maxSp = 5
   sim.res.pool = 1
   log.length = 0

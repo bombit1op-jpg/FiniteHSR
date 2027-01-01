@@ -44,7 +44,7 @@ export default (): Case[] => {
   s.initBattle()
   const seele = s.roster.find(u => u.kitId === 'seele')!
   const asta = s.roster.find(u => u.kitId === 'asta')!
-  s.currentActor = asta
+  s.setCurrentActor(asta)
   seele.energy = seele.maxEnergy
   s.addBuff(seele, { id: 'p128_extra', name: 'p128_extra', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 2 })
 
@@ -55,7 +55,7 @@ export default (): Case[] => {
   probe.initBattle()
   const probeSeele = probe.roster.find(u => u.kitId === 'seele')!
   const probeAsta = probe.roster.find(u => u.kitId === 'asta')!
-  probe.currentActor = probeSeele
+  probe.setCurrentActor(probeSeele)
   probe.addBuff(probeAsta, { id: 'p128_extra', name: 'p128_extra', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 2 })
   const av = probeAsta.av
 
@@ -160,7 +160,7 @@ export default (): Case[] => {
   src.initBattle()
   const srcNight = src.roster.find(u => u.kitId === 'evernight')!
   const srcEvey = src.find(`evey_${srcNight.id}`)!
-  src.currentActor = srcNight
+  src.setCurrentActor(srcNight)
   src.fireAllyMemospriteAct(srcEvey)
   const srcGains = (src.logger.events as unknown as ExtraEvent[]).filter(e => e.type === 'ENERGY_GAIN' && e.targetId === srcNight.id)
   const srcGain = srcGains[srcGains.length - 1]

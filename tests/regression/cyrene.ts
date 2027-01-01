@@ -131,7 +131,8 @@ export default (): Case[] => {
     const ratioDiff = () => Math.abs((demi.hp / demi.maxHp) - (cy.hp / cy.maxHp))
     cases.push(t.ok('Demiurge starts with Cyrene HP percentage', !!demi && ratioDiff() < 0.002, `cy=${cy.hp}/${cy.maxHp} demi=${demi?.hp}/${demi?.maxHp}`))
     const demiBefore = demi.hp
-    sim.loseHp(cy, 2400, 'damage')
+    const cyLost = sim.hpDamage(cy, 2400, 'normal').hpLoss
+    sim.fireAllyHpLoss(cy, cyLost)
     cases.push(t.ok('Demiurge HP percentage mirrors Cyrene HP loss', demi.hp < demiBefore && ratioDiff() < 0.002, `cy=${cy.hp}/${cy.maxHp} demi=${demi.hp}/${demi.maxHp}`))
     sim.heal(cy, 1200, cy)
     cases.push(t.ok('Demiurge HP percentage mirrors Cyrene healing', ratioDiff() < 0.002, `cy=${cy.hp}/${cy.maxHp} demi=${demi.hp}/${demi.maxHp}`))

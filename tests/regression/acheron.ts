@@ -77,10 +77,10 @@ export default (): Case[] => {
     const sd = () => (a.rt(ach).sd as number) ?? 0
     const ck = () => foe.buffs.find(b => b.id === 'crimson_knot')?.stacks ?? 0
     const s0 = sd(), c0 = ck()
-    a.currentActor = ach
+    a.setCurrentActor(ach)
     a.newAttack()
     a.kits.get('acheron')!.perform!(a, ach, { kind: 'skill' }, a.rt(ach))
-    a.currentActor = undefined
+    a.setCurrentActor(undefined)
     out.push(t.ok('Acheron Skill grants its own SD/CK and the talent debuff trigger (SD +2, CK +2)',
       sd() - s0 === 2 && ck() - c0 === 2, `sd=${s0}->${sd()} ck=${c0}->${ck()}`))
   }
@@ -95,12 +95,12 @@ export default (): Case[] => {
     a.initBattle()
     const ach = a.roster.find(x => x.kitId === 'acheron')!
     const kit = a.kits.get('acheron')!
-    a.currentActor = ach
+    a.setCurrentActor(ach)
     ;(a.rt(ach) as { sd?: number }).sd = 0
     a.newAttack()
     kit.perform!(a, ach, { kind: 'basic' }, a.rt(ach))
     out.push(t.ok('Basic ATK grants no Slashed Dream', ((a.rt(ach).sd as number) ?? 0) === 0, `sd=${a.rt(ach).sd}`))
-    a.currentActor = undefined
+    a.setCurrentActor(undefined)
   }
 
   // Overflow above 9 becomes Quadrivalent Ascendance stacks (Red Oni), max 3.
@@ -113,7 +113,7 @@ export default (): Case[] => {
     a.initBattle()
     const ach = a.roster.find(x => x.kitId === 'acheron')!
     const kit = a.kits.get('acheron')!
-    a.currentActor = ach
+    a.setCurrentActor(ach)
     ;(a.rt(ach) as { sd?: number; achQa?: number }).sd = 8
     ;(a.rt(ach) as { sd?: number; achQa?: number }).achQa = 0
     a.newAttack()
@@ -121,7 +121,7 @@ export default (): Case[] => {
     const rt = a.rt(ach) as { sd?: number; achQa?: number }
     out.push(t.ok('Skill caps Slashed Dream at 9 and turns overflow into Quadrivalent Ascendance',
       rt.sd === 9 && rt.achQa === 1, `sd=${rt.sd} qa=${rt.achQa}`))
-    a.currentActor = undefined
+    a.setCurrentActor(undefined)
   }
 
   // During the Ultimate no Slashed Dream / Crimson Knot is generated; technique grants 1 SD/CK
@@ -136,7 +136,7 @@ export default (): Case[] => {
     const ach = a.roster.find(x => x.kitId === 'acheron')!
     const foe = a.roster.find(x => x.side === 'enemy')!
     const kit = a.kits.get('acheron')!
-    a.currentActor = ach
+    a.setCurrentActor(ach)
     ;(a.rt(ach) as { sd?: number }).sd = 9
     a.newAttack()
     kit.perform!(a, ach, { kind: 'ult' }, a.rt(ach))
@@ -144,7 +144,7 @@ export default (): Case[] => {
     const ckAfter = foe.buffs.find(b => b.id === 'crimson_knot')?.stacks ?? 0
     out.push(t.ok('Ultimate clears Crimson Knot and does not feed Slashed Dream without the technique',
       rt.sd === 0 && ckAfter === 0, `sd=${rt.sd} ck=${ckAfter}`))
-    a.currentActor = undefined
+    a.setCurrentActor(undefined)
   }
 
   return out

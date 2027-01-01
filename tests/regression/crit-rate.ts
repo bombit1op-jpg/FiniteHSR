@@ -155,7 +155,7 @@ export default function (): Case[] {
     const sim = battle([{ kitId: 'seele', stats: { critRate: 0 }, traces: false, gear: { coneId: 'sleep_like_dead', si: 1 } }])
     const u = byKit(sim, 'seele')
     const foe = sim.roster.find(x => x.side === 'enemy')!
-    sim.turnCount.set(u.id, 7)
+    sim.state.setUnitTurnCount(u.id, 7)
     sim.hit(u, foe, { type, abilityType: ability, statValue: 100000, mult: 1, noDmgBoost: true, label: 'ability probe' })
     const applied = events(sim).filter(e => e.type === 'BUFF_APPLIED' && e.payload?.id === 'sld_cr')
     const mods = applied[0]?.payload?.mods as Array<{ stat: string; value: number }> | undefined
@@ -183,7 +183,7 @@ export default function (): Case[] {
     return { sim, u: byKit(sim, 'seele'), foe: sim.roster.find(x => x.side === 'enemy')! }
   }
   const window = sldSim(1)
-  window.sim.turnCount.set(window.u.id, 1)
+  window.sim.state.setUnitTurnCount(window.u.id, 1)
   coneOf('sleep_like_dead').onNonCrit!(window.sim as unknown as SimApi, window.u, window.foe, 1, 'basic')
   const appliedOnce = window.u.buffs.find(b => b.id === 'sld_cr')
   const appliedTurns = appliedOnce?.turns
@@ -196,13 +196,13 @@ export default function (): Case[] {
   const cooldown = sldSim(1)
   const cdRt = cooldown.sim.rt(cooldown.u) as { sldTurn?: number }
   for (const turn of [1, 2, 3, 4]) {
-    cooldown.sim.turnCount.set(cooldown.u.id, turn)
+    cooldown.sim.state.setUnitTurnCount(cooldown.u.id, turn)
     coneOf('sleep_like_dead').onNonCrit!(cooldown.sim as unknown as SimApi, cooldown.u, cooldown.foe, 1, 'basic')
   }
   const cooldownApps = cooldown.sim.buffLog.filter(b => b.id === 'sld_cr').length
   const cooldownEvents = events(cooldown.sim).filter(e => e.type === 'BUFF_APPLIED' && e.payload?.id === 'sld_cr')
   const si5 = sldSim(5)
-  si5.sim.turnCount.set(si5.u.id, 1)
+  si5.sim.state.setUnitTurnCount(si5.u.id, 1)
   coneOf('sleep_like_dead').onNonCrit!(si5.sim as unknown as SimApi, si5.u, si5.foe, 5, 'basic')
   const lifeOk = appliedTurns === 2 && afterTickTurns === 1 && !afterWindow &&
     cdRt.sldTurn === 4 && cooldownApps === 2 && Math.abs(buffValue(si5.u, 'sld_cr') - 0.6) < 1e-9

@@ -1,7 +1,7 @@
 import type { AbilityLevels, AbilityType, BaseStats, DmgType, Elem, Unit } from './entities/Unit'
 import type { Buff, DoT, DotApplySpec } from './effects/Buff'
 import type { TriggerWindow } from './battle/TriggerQueue'
-import type { HpChangeKind, HpChangeOpts } from './combat/HpChange'
+import type { HpChangeKind, HpChangeOpts, HpDamageKind, HpDamageOpts, HpDamageResult } from './combat/HpChange'
 import type { AvailabilityState } from './combat/Availability'
 import type { CountdownSpec } from './combat/Scheduled'
 import type { ToughnessBarSpec } from './combat/ToughnessBars'
@@ -16,7 +16,7 @@ export type { HitFact }
 export type { DmgType }
 export type { AbilityType }
 export type { TriggerWindow }
-export type { HpChangeKind, HpChangeOpts }
+export type { HpChangeKind, HpChangeOpts, HpDamageKind, HpDamageOpts, HpDamageResult }
 export type { AbilityKind, AbilityVariants, AvailabilityState } from './combat/Availability'
 
 /** Moved to engine battle Timeline — compat re-export. */
@@ -149,11 +149,13 @@ export interface SimApi {
   /** current action targets ally/allies (sets gear ally-ult/target gates, fires target's gear onAllyAbility) */
   markAlliedTarget(t: Unit | 'team'): void
   /** ally (or 'team') targeted by the current action, reset per ultimate */
-  lastAbilityTarget?: Unit | 'team'
+  readonly lastAbilityTarget?: Unit | 'team'
   /** unit currently mid-turn (drives own-turn-only gate hooks, e.g. Death Flower HP-loss trigger) */
-  currentActor?: Unit
+  readonly currentActor?: Unit
+  /** set the current actor through the BattleState operation; returns the previous actor */
+  setCurrentActor(u: Unit | undefined): Unit | undefined
   /** Ally whose active turn was interrupted by an out-of-turn Ultimate (Phainon 140805). */
-  ultDuringActor?: Unit
+  readonly ultDuringActor?: Unit
   /** resolve a unit's turn synchronously (soulscorch forces enemy turns) */
   takeTurn(u: Unit): void
   readonly wave: number
@@ -166,9 +168,9 @@ export interface SimApi {
   /** SP spent so far this turn (`ResourceSystem.spThisTurn`) */
   readonly res: { spThisTurn: number }
   /** toughness actually reduced by the current/most recent hit (reset per hit, read in onAfterAttack) */
-  toughRed: number
+  readonly toughRed: number
   /** toughness damage the current attack inflicts, including already-Broken targets (reset per attack) */
-  attackToughRed: number
+  readonly attackToughRed: number
   /** toughness damage the current attack has inflicted on ONE target (incl. already-Broken targets) */
   attackToughRedOf(target: Unit | string): number
   /** whether `target` was already Weakness-Broken at the start of the current attack */
@@ -236,6 +238,9 @@ export interface SimApi {
   /** §8 typed HP mutation for cost/drain/redirect/set/restore semantics: signed delta (negative =
    *  loss) with explicit bounds, returns the applied delta. Replaces raw `unit.hp -= x` in kits/gear. */
   hpChange(target: Unit, delta: number, kind: HpChangeKind, opts?: HpChangeOpts): number
+  /** incoming/raw HP damage through `HP_DAMAGE_POLICY` (HP Count/Overload/floor); syncs shared HP
+   *  and Elation Debt; broadcasts onAllyHpLoss unless `notifyAllyLoss:false`; emits no damage event. */
+  hpDamage(target: Unit, amount: number, kind: HpDamageKind, opts?: HpDamageOpts): HpDamageResult
   /** Elation Debt: current HP inside the claimed bottom portion is lost immediately. */
   claimElationDebt(target: Unit, source?: Unit, blow?: DmgType): number
   /** Deduct positive HP loss through hpChange and broadcast onAllyHpLoss; returns actual lost HP. */
@@ -305,7 +310,7 @@ export interface SimApi {
   /** gain/spend shared team Punchline (Path of Elation) */
   gainPunchline(n: number, source?: Unit | string): void
   /** the shared Punchline pool (ignores a temporary fixed Aha Instant pool) */
-  punchline: number
+  readonly punchline: number
   /** current shared team Punchline pool (fixed Aha Instant pool overrides during the instant) */
   punchlinePool(): number
   /** true while Aeon ★ Aha holds Faces of Elation (Path of Elation ascended) */
@@ -396,9 +401,9 @@ export interface SimApi {
   /** register extra timeline entity (Lightning-Lord, CC timer) */
   registerUnit(u: Unit): void
   unregisterUnit(id: string, extraPayload?: Record<string, unknown>): void
-  turnCount: Map<string, number>
+  turnCount: ReadonlyMap<string, number>
   /** global monotonic turn counter (increments for every unit's turn incl. enemies) */
-  battleTurn: number
+  readonly battleTurn: number
   find(id: string): Unit | undefined
   /** kitIds whose pre-fight Technique is active this battle (`cfg.techniques`). A Technique reads
    *  it to react to how MANY teammates used one — e.g. M7H "Feast in One Go" (#122407) gains 1

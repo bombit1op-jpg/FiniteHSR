@@ -25,7 +25,7 @@ import type { ToughnessBarSpec } from './combat/ToughnessBars'
 import { HealingPipeline } from './combat/HealingPipeline'
 import { gainGlory } from './combat/Glory'
 import { ResourceSystem } from './combat/ResourceSystem'
-import { applyHpChange, applyHpDamage, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
+import { applyHpChange, applyHpDamage as applyHpDamagePolicy, type HpChangeKind, type HpChangeOpts, type HpDamageKind, type HpDamageOpts, type HpDamageResult } from './combat/HpChange'
 import { isCrowdControlled, isCrowdControlBuff, isControlDot } from './combat/Control'
 import { EnemyMechanics } from './enemy/mechanics'
 import { DEFAULT_AVAILABILITY, type AvailabilityState } from './combat/Availability'
@@ -250,7 +250,7 @@ cfg: SimConfig
    *  one-by-one (FIFO) instead of recursing; carries each reaction's attack identity. */
   readonly triggers = new TriggerQueue({
     read: () => ({ attackNo: this.attackNo(), attackAct: this.attackAct() }),
-    write: (a) => { this.attackSeq = a.attackNo; this.atkAct = a.attackAct },
+    write: (a) => { this.state.restoreAttackIdentity(a.attackNo, a.attackAct) },
   })
   /** turn execution — who acts, what they do, how the turn unwinds (Simulator owns the state) */
   readonly turns = new TurnManager(this)
@@ -289,70 +289,42 @@ cfg: SimConfig
   }
 
   // ---------- BattleState accessors (L87) ----------
-  // The fields live on `this.state`; these keep the SimApi surface and every
-  // `sim.X` / `this.s.X` call site (kits, gear, engine files, debug scripts) unchanged.
+  // Read-only views over `this.state`; mutation goes through BattleState operations.
   get avElapsed(): number { return this.state.avElapsed }
-  set avElapsed(v: number) { this.state.avElapsed = v }
   /** cumulative battle length in AV (wave transitions rewind `avElapsed`, this never rewinds) */
   get totalAv(): number { return this.state.totalAv }
-  set totalAv(v: number) { this.state.totalAv = v }
   get wave(): number { return this.state.wave }
-  set wave(v: number) { this.state.wave = v }
   get waveCount(): number { return this.state.waveCount }
-  set waveCount(v: number) { this.state.waveCount = v }
   get attackSeq(): number { return this.state.attackSeq }
-  set attackSeq(v: number) { this.state.attackSeq = v }
   get actSeq(): number { return this.state.actSeq }
-  set actSeq(v: number) { this.state.actSeq = v }
   get atkKey(): string { return this.state.atkKey }
-  set atkKey(v: string) { this.state.atkKey = v }
   get atkAct(): string { return this.state.atkAct }
-  set atkAct(v: string) { this.state.atkAct = v }
   get cycle(): number { return this.state.cycle }
-  set cycle(v: number) { this.state.cycle = v }
   /** number of RNG rolls taken so far (§11/§42 determinism replay) */
   get rollCount(): number { return this.state.rollCount }
-  set rollCount(v: number) { this.state.rollCount = v }
-  get logLines(): string[] { return this.state.logLines }
-  set logLines(v: string[]) { this.state.logLines = v }
-  get accounts(): Map<string, DamageAccount> { return this.state.accounts }
-  set accounts(v: Map<string, DamageAccount>) { this.state.accounts = v }
-  get ownerDamage(): Map<string, number> { return this.state.ownerDamage }
-  set ownerDamage(v: Map<string, number>) { this.state.ownerDamage = v }
-  get ownerSkill(): Map<string, Map<string, number>> { return this.state.ownerSkill }
-  set ownerSkill(v: Map<string, Map<string, number>>) { this.state.ownerSkill = v }
-  get ownerAxis(): Map<string, Map<string, number>> { return this.state.ownerAxis }
-  set ownerAxis(v: Map<string, Map<string, number>>) { this.state.ownerAxis = v }
-  get ownerElem(): Map<string, Map<string, number>> { return this.state.ownerElem }
-  set ownerElem(v: Map<string, Map<string, number>>) { this.state.ownerElem = v }
+  get logLines(): readonly string[] { return this.state.logLines }
+  get accounts(): ReadonlyMap<string, DamageAccount> { return this.state.accounts }
+  get ownerDamage(): ReadonlyMap<string, number> { return this.state.ownerDamage }
+  get ownerSkill(): ReadonlyMap<string, ReadonlyMap<string, number>> { return this.state.ownerSkill }
+  get ownerAxis(): ReadonlyMap<string, ReadonlyMap<string, number>> { return this.state.ownerAxis }
+  get ownerElem(): ReadonlyMap<string, ReadonlyMap<string, number>> { return this.state.ownerElem }
   get endReason(): string | undefined { return this.state.endReason }
-  set endReason(v: string | undefined) { this.state.endReason = v }
   get forcedDefeat(): string | undefined { return this.state.forcedDefeat }
-  set forcedDefeat(v: string | undefined) { this.state.forcedDefeat = v }
   /** encounter-defined defeat (e.g. all characters trapped by Morbid Dream). */
   forceDefeat(reason: string): void { this.state.setForcedDefeat(reason) }
   get lastHitTarget(): Unit | undefined { return this.state.lastHitTarget }
-  set lastHitTarget(v: Unit | undefined) { this.state.lastHitTarget = v }
   get lastUltOutOfTurn(): boolean { return this.state.lastUltOutOfTurn }
-  set lastUltOutOfTurn(v: boolean) { this.state.lastUltOutOfTurn = v }
   get inBattleStart(): boolean { return this.state.inBattleStart }
-  set inBattleStart(v: boolean) { this.state.inBattleStart = v }
   get punchline(): number { return this.state.punchline }
-  set punchline(v: number) { this.state.punchline = v }
   private get _punchlinePeak(): number { return this.state._punchlinePeak }
-  private set _punchlinePeak(v: number) { this.state._punchlinePeak = v }
   get currentActor(): Unit | undefined { return this.state.currentActor }
-  set currentActor(v: Unit | undefined) { this.state.currentActor = v }
+  setCurrentActor(u: Unit | undefined): Unit | undefined { return this.state.setCurrentActor(u) }
   get activeTurnActor(): Unit | undefined { return this.state.activeTurnActor }
-  set activeTurnActor(v: Unit | undefined) { this.state.activeTurnActor = v }
   get ultDuringActor(): Unit | undefined { return this.state.ultDuringActor }
-  set ultDuringActor(v: Unit | undefined) { this.state.ultDuringActor = v }
   /** pre-combat Technique caster — ally-target hooks during the technique have no turn actor */
   techniqueCaster?: Unit
   get toughRed(): number { return this.state.toughRed }
-  set toughRed(v: number) { this.state.toughRed = v }
   get attackToughRed(): number { return this.state.attackToughRed }
-  set attackToughRed(v: number) { this.state.attackToughRed = v }
   attackToughRedOf(target: Unit | string): number {
     const id = typeof target === 'string' ? target : target.id
     return this.state.attackToughByTarget[id] ?? 0
@@ -371,19 +343,13 @@ cfg: SimConfig
     this.state.resetAttackToughWindow()
   }
   get toughKey(): string { return this.state.toughKey }
-  set toughKey(v: string) { this.state.toughKey = v }
   get lastAbilityTarget(): Unit | 'team' | undefined { return this.state.lastAbilityTarget }
-  set lastAbilityTarget(v: Unit | 'team' | undefined) { this.state.lastAbilityTarget = v }
-  get buffLog(): BuffLogEntry[] { return this.state.buffLog }
-  set buffLog(v: BuffLogEntry[]) { this.state.buffLog = v }
+  get buffLog(): readonly BuffLogEntry[] { return this.state.buffLog }
   /** global monotonic turn counter (increments for every unit's turn, incl. enemies) — cone once-per-turn gates (Time Waits) */
   get battleTurn(): number { return this.state.battleTurn }
-  set battleTurn(v: number) { this.state.battleTurn = v }
-  get turnCount(): Map<string, number> { return this.state.turnCount }
-  set turnCount(v: Map<string, number>) { this.state.turnCount = v }
+  get turnCount(): ReadonlyMap<string, number> { return this.state.turnCount }
   /** forced-target / Taunt marks keyed by attacker id (see combat/TargetOverride) */
-  get targetOverrides(): Map<string, TargetOverride> { return this.state.targetOverrides }
-  set targetOverrides(v: Map<string, TargetOverride>) { this.state.targetOverrides = v }
+  get targetOverrides(): ReadonlyMap<string, TargetOverride> { return this.state.targetOverrides }
 
   // ---------- SimApi ----------
   units(): Unit[] { return this.roster }
@@ -841,12 +807,24 @@ cfg: SimConfig
     if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.claimElationDebt(target)
     return applied
   }
+  /** Raw/incoming HP damage through the explicit damage policy. No damage event; broadcasts
+   *  onAllyHpLoss for ally chars unless `notifyAllyLoss:false`; shared-HP mirroring and Elation
+   *  Debt stay aligned with every other HP mutation. */
+  hpDamage(target: Unit, amount: number, kind: HpDamageKind, opts?: HpDamageOpts): HpDamageResult {
+    const res = applyHpDamagePolicy(target, amount, kind, opts)
+    if (res.hpLoss > 0 && target.sharedHp) this.mechanics.syncSharedHp(target, -res.hpLoss)
+    if (target.side === 'ally' && target.kind === 'char' && res.hpLoss > 0 && opts?.notifyAllyLoss !== false) {
+      this.fireAllyHpLoss(target, res.hpLoss)
+    }
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.claimElationDebt(target)
+    return res
+  }
   /** Elation Debt claims current HP inside the bottom debt portion; emits the true-DMG claim and kills at 0. */
   claimElationDebt(target: Unit, source?: Unit, blow?: DmgType): number {
     const debt = Math.max(0, Number(target.elationDebt ?? 0))
     if (debt <= 0 || target.dead || target.hp <= 0 || target.hp > debt) return 0
     const owner = source ?? this.roster.find(u => u.kind === 'char' && u.kitId === 'aeon_aha') ?? target
-    const lost = applyHpDamage(target, target.hp, 'atrophy').hpLoss
+    const lost = applyHpDamagePolicy(target, target.hp, 'atrophy').hpLoss
     if (target.sharedHp) this.mechanics.syncSharedHp(target, -lost, owner)
     this.facts.record({ sourceId: owner.id, targetId: target.id, amount: Math.round(lost), attackType: 'true', element: target.elem, label: 'Elation Debt' })
     this.logger.emit({
@@ -886,7 +864,7 @@ immediateTurn(t: Unit): void {
     // the acting kit's perform (Robin advances all allies, Bronya/Sunday advance a target), which
     // recurses. Both modes now defer the same way: av=0 wins the next timeline slot.
     if (t.av <= 0) { this.log(`>> ${t.name} already queued/an acting — no re-advance`); return }
-    this.currentActor = t
+    this.state.setCurrentActor(t)
     t.av = 0
     this.log(`>> ${t.name} will act immediately`, { type: 'EXTRA_TURN', target: t.name, payload: { av: t.av } })
   }
@@ -1186,7 +1164,7 @@ immediateTurn(t: Unit): void {
     const prevInExtra = ctx.inExtraTurn === true
     let pushed = false
     try {
-      this.currentActor = u
+      this.state.setCurrentActor(u)
       ctx.inExtraTurn = true
       const kit = this.kits.get(u.kitId!)!
       const action = kit.decide(this, u, ctx)
@@ -1225,7 +1203,7 @@ immediateTurn(t: Unit): void {
     } finally {
       try { opts?.onEnd?.() } finally {
         if (pushed) this.actionContext.pop()
-        this.currentActor = prevActor
+        this.state.setCurrentActor(prevActor)
         ctx.inExtraTurn = prevInExtra
       }
     }
@@ -1561,7 +1539,7 @@ immediateTurn(t: Unit): void {
    *  not just a NOTE line. */
   trueDamage(attacker: Unit, target: Unit, amount: number): void {
     if (!target || target.dead || amount <= 0) return
-    const hpRes = applyHpDamage(target, amount, 'true')
+    const hpRes = applyHpDamagePolicy(target, amount, 'true')
     if (target.sharedHp) this.mechanics.syncSharedHp(target, -hpRes.hpLoss, attacker)
     if (target.side === 'ally' && target.kind === 'char' && hpRes.hpLoss > 0) this.fireAllyHpLoss(target, hpRes.hpLoss)
     this.facts.record({ sourceId: attacker.id, targetId: target.id, amount, attackType: 'true', element: attacker.elem, label: 'True DMG' })
@@ -1580,7 +1558,7 @@ immediateTurn(t: Unit): void {
   atrophyDamage(attacker: Unit, target: Unit, amount: number, opts: { elem?: Elem; label?: string } = {}): void {
     const value = Math.floor(amount)
     if (!target || target.dead || value <= 0) return
-    const hpRes = applyHpDamage(target, value, 'atrophy')
+    const hpRes = applyHpDamagePolicy(target, value, 'atrophy')
     const applied = hpRes.hpLoss
     if (applied <= 0) return
     if (target.sharedHp) this.mechanics.syncSharedHp(target, -applied, attacker)
@@ -1621,7 +1599,7 @@ immediateTurn(t: Unit): void {
 
   /** kits call this when their current skill/ult targets ally/allies; fires the target's gear onAllyAbility */
   markAlliedTarget(t: Unit | 'team'): void {
-    this.lastAbilityTarget = t
+    this.state.setLastAbilityTarget(t)
     const caster = this.currentActor ?? this.techniqueCaster
     if (!caster) return
     if (t === 'team') {

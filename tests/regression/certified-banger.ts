@@ -80,14 +80,14 @@ export default function (): Case[] {
   const target = dmg.roster.find(u => u.side === 'enemy')!
   const mult = (pts: number, pool: number): number => {
     dmg.rt(dmgYao).cbStacks = []
-    dmg.punchline = pool
+    dmg.state.setPunchline(pool)
     dmg.addCb(dmgYao, pts)
     const from = events(dmg).length
     cbElationHit(dmg, dmgYao, target, 1, 'CB Probe', 'Physical')
     return Number(events(dmg).slice(from).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'CB Probe')?.payload?.mult ?? NaN)
   }
   dmg.rt(dmgYao).cbStacks = []
-  dmg.punchline = 1_000
+  dmg.state.setPunchline(1_000)
   const gated = cbElationHit(dmg, dmgYao, target, 1, 'CB Gated', 'Physical')
   const m20 = mult(20, 0)
   const m20Shared = mult(20, 1_000)

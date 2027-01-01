@@ -37,7 +37,7 @@ export default (): Case[] => {
   const bronya = duo.roster.find(u => u.kitId === 'bronya')!
   const rt2 = duo.rt(dh2)
   const kit2 = duo.kits.get('danheng')!
-  duo.currentActor = bronya
+  duo.setCurrentActor(bronya)
   duo.markAlliedTarget(dh2)
   const armed = duo.hasBuff(dh2, 'danheng_talent')
   duo.removeBuff(dh2, 'danheng_talent')

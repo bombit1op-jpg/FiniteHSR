@@ -28,11 +28,11 @@ export default (): Case[] => {
     const cy = sim.roster.find(u => u.kitId === 'cerydra')!
     const kit = sim.kits.get('cerydra')!
     sim.rt(ph).coreflame = 0
-    sim.currentActor = cy
+    sim.setCurrentActor(cy)
     kit.technique!.apply(sim, cy, sim.rt(cy))
     cases.push(t.eq('Cerydra Technique targeting Phainon grants +1 Coreflame', sim.rt(ph).coreflame, 1))
     sim.rt(ph).coreflame = 0
-    sim.currentActor = cy
+    sim.setCurrentActor(cy)
     kit.perform(sim, cy, { kind: 'skill', targetId: ph.id }, sim.rt(cy))
     cases.push(t.eq('Cerydra Skill targeting Phainon grants +1 Coreflame', sim.rt(ph).coreflame, 1))
   }
@@ -45,11 +45,11 @@ export default (): Case[] => {
     const dh = sim.roster.find(u => u.kitId === 'danhengperman')!
     const kit = sim.kits.get('danhengperman')!
     sim.rt(ph).coreflame = 0
-    sim.currentActor = dh
+    sim.setCurrentActor(dh)
     kit.perform(sim, dh, { kind: 'skill' }, sim.rt(dh))
     cases.push(t.eq('DHPT Skill designating Phainon grants +1 Coreflame', sim.rt(ph).coreflame, 1))
     sim.rt(ph).coreflame = 0
-    sim.currentActor = dh
+    sim.setCurrentActor(dh)
     kit.technique!.apply(sim, dh, sim.rt(dh))
     cases.push(t.eq('DHPT Technique designating Phainon grants +1 Coreflame', sim.rt(ph).coreflame, 1))
   }
@@ -61,7 +61,7 @@ export default (): Case[] => {
     const ph = sim.roster.find(u => u.kitId === 'phainon')!
     const cy = sim.roster.find(u => u.kitId === 'cerydra')!
     sim.rt(ph).coreflame = 0
-    sim.currentActor = cy
+    sim.setCurrentActor(cy)
     sim.markAlliedTarget('team')
     cases.push(t.eq('A team-wide buff does not grant Coreflame', sim.rt(ph).coreflame, 0))
   }
@@ -73,11 +73,11 @@ export default (): Case[] => {
     const ph = sim.roster.find(u => u.kitId === 'phainon')!
     const cy = sim.roster.find(u => u.kitId === 'cerydra')!
     sim.rt(ph).coreflame = 0
-    sim.currentActor = cy
+    sim.setCurrentActor(cy)
     sim.gainEnergyFlat(ph, 10)
     cases.push(t.eq('A teammate flat Energy Regeneration grants +1 Coreflame', sim.rt(ph).coreflame, 1))
     sim.rt(ph).coreflame = 0
-    sim.currentActor = ph
+    sim.setCurrentActor(ph)
     sim.gainEnergyFlat(ph, 10)
     cases.push(t.eq('Phainon\'s own flat Energy Regeneration grants no Coreflame', sim.rt(ph).coreflame, 0))
   }

@@ -18,7 +18,7 @@ function mk(kitId = 'seele'): { sim: Simulator; u: ReturnType<Simulator['addChar
   const sim = new Simulator({ cycles: 1, seed: 7, log: { debug: 5 } })
   for (const k of KITS) sim.kits.set(k.id, k)
   const u = sim.addChar(kitId, kitId, { spd: 100 })
-  sim.currentActor = u
+  sim.setCurrentActor(u)
   return { sim, u }
 }
 

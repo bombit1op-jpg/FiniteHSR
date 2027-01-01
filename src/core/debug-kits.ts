@@ -309,9 +309,9 @@ const lastVal = (sim: ReturnType<typeof runBattle>, id: string, stat: string): n
 // Ult 3-hit on main AND adjacent, E1/E6 low-HP gates, A2 Revival, E4 2-turn expiry.
 {
   const NO_CRIT = { ...DPS, critRate: 0 }
-  const dmgOf = (s: { logLines: string[] }, re: RegExp): number =>
+  const dmgOf = (s: { logLines: readonly string[] }, re: RegExp): number =>
     s.logLines.filter(l => re.test(l)).reduce((a, l) => a + Number(l.match(/: (\d+) \[/)?.[1] ?? 0), 0)
-  const nOf = (s: { logLines: string[] }, re: RegExp): number => s.logLines.filter(l => re.test(l)).length
+  const nOf = (s: { logLines: readonly string[] }, re: RegExp): number => s.logLines.filter(l => re.test(l)).length
 
   // Skill is free (canon 100802: "does not consume Skill Points") + exact 15% MaxHP cost
   const NO_SP = { ...DPS, critRate: 0 }

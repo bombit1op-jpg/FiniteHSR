@@ -45,7 +45,7 @@ export default (): Case[] => {
   // Verdict cap: consumes at most 4 Scourge (not 7) and leaves the excess in the pool.
   const capCase = transform(0)
   capCase.sim.rt(capCase.ph).scourge = 7
-  capCase.sim.logLines.length = 0
+  capCase.sim.state.clearLogLines()
   capCase.kit.onSummonTurn!(capCase.sim, capCase.kh, capCase.ph, capCase.sim.rt(capCase.ph))
   const verdictLine = capCase.sim.logLines.find(l => l.includes('Stardeath Verdict (4 Scourge → 16 hits)'))
   const capScourgeAfter = Number(capCase.sim.rt(capCase.ph).scourge)
@@ -53,7 +53,7 @@ export default (): Case[] => {
   // Killing blow: restore 25% Max HP, launch the final hit, end the transformation.
   const lethal = transform(0)
   const foe = lethal.sim.roster.find(u => u.side === 'enemy')!
-  lethal.sim.logLines.length = 0
+  lethal.sim.state.clearLogLines()
   lethal.sim.kill(foe, lethal.kh)
   const khGone = !lethal.sim.roster.some(u => u.id === lethal.kh.id)
   const survived = lethal.sim.logLines.some(l => l.includes('survives the killing blow'))
@@ -100,17 +100,17 @@ export default (): Case[] => {
   a2Kit.onAllyHeal!(a2, ph, 100, a2.rt(ph))
   a2Kit.onAllyHeal!(a2, ph, 100, a2.rt(ph))
   const bideSameTurn = a2.buffLog.filter(e => e.id === 'ph_a2').length
-  a2.battleTurn = a2.battleTurn + 1
+  a2.state.advanceBattleTurn()
   a2Kit.onAllyHeal!(a2, ph, 100, a2.rt(ph))
   const bideNextTurn = a2.buffLog.filter(e => e.id === 'ph_a2').length
   a2.rt(ph).coreflame = 3
   a2Kit.onAllyTargeted!(a2, ph, nat, a2.rt(ph))
   const afterTargeted = Number(a2.rt(ph).coreflame)
   a2.rt(ph).coreflame = 3
-  a2.currentActor = nat
+  a2.setCurrentActor(nat)
   a2.gainEnergy(ph, 25)
   const afterTeammateEnergy = Number(a2.rt(ph).coreflame)
-  a2.currentActor = ph
+  a2.setCurrentActor(ph)
   a2.gainEnergy(ph, 25)
   const afterSelfEnergy = Number(a2.rt(ph).coreflame)
 
@@ -168,7 +168,7 @@ export default (): Case[] => {
     s.sim.rt(s.ph).ssActive = true
     s.sim.rt(s.ph).ssAwaited = 2
     s.sim.rt(s.ph).ssStacks = 1
-    s.sim.logLines.length = 0
+    s.sim.state.clearLogLines()
     const counterLine = (l: string) => l.includes('Khaslana: Soulscorch Counter')
     s.kit.onSummonTurn!(s.sim, s.kh, s.ph, s.sim.rt(s.ph))
     counterEarly = s.sim.logLines.filter(counterLine).length
@@ -284,7 +284,7 @@ export default (): Case[] => {
     s.initBattle()
     const p = s.roster.find(u => u.kitId === 'phainon')!
     const dh = s.roster.find(u => u.kitId === 'danhengperman')!
-    s.currentActor = dh
+    s.setCurrentActor(dh)
     s.kits.get('danhengperman')!.perform(s, dh, { kind: 'skill' }, s.rt(dh))
     s.rt(p).coreflame = 12
     s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
@@ -313,7 +313,7 @@ export default (): Case[] => {
     s.initBattle()
     const p = s.roster.find(u => u.kitId === 'phainon')!
     const tb = s.roster.find(u => u.kitId === 'trailblazer_remembrance')!
-    s.currentActor = tb
+    s.setCurrentActor(tb)
     s.kits.get('trailblazer_remembrance')!.perform(s, tb, { kind: 'skill' }, s.rt(tb))
     const mem = s.roster.find(u => u.name === 'Mem')
     s.rt(p).coreflame = 12
@@ -396,7 +396,7 @@ export default (): Case[] => {
     const c = s.roster.find(u => u.kitId === 'cerydra')!
     const ckit = s.kits.get('cerydra')!
     const pkit = s.kits.get('phainon')!
-    s.currentActor = c
+    s.setCurrentActor(c)
     ckit.perform(s, c, { kind: 'skill', targetId: p.id }, s.rt(c))
     s.rt(p).coreflame = 12
     pkit.perform(s, p, { kind: 'ult' }, s.rt(p))
@@ -436,7 +436,7 @@ export default (): Case[] => {
     const p = s.roster.find(u => u.kitId === 'phainon')!
     s.rt(cy).cyRec = 24
     s.rt(p).coreflame = 12
-    s.logLines.length = 0
+    s.state.clearLogLines()
     s.kits.get('cyrene')!.perform(s, cy, { kind: 'ult' }, s.rt(cy))
     const order = s.logLines
       .filter(l => l.includes('activates Ultimate from Verse'))
@@ -567,13 +567,13 @@ export default (): Case[] => {
     const n = s.roster.find(u => u.kitId === 'natasha')!
     s.addBuff(n, { id: 'probe_ally_buff', name: 'Probe Ally Buff', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 2 })
     s.rt(p).coreflame = 12
-    s.activeTurnActor = n
-    s.currentActor = n
+    s.state.setActiveTurnActor(n)
+    s.setCurrentActor(n)
     s.kits.get('phainon')!.perform(s, p, { kind: 'ult' }, s.rt(p))
     allyTurnBuffOk = n.buffs.find(b => b.id === 'probe_ally_buff')?.turns === 3
     allyTurnEndOk = (s.rt(n) as { endTurnRequested?: boolean }).endTurnRequested === true
-    s.activeTurnActor = undefined
-    s.currentActor = undefined
+    s.state.setActiveTurnActor(undefined)
+    s.setCurrentActor(undefined)
   }
 
   // Wave transition: Territory re-applies Physical Weakness to new enemies, and Khaslana's

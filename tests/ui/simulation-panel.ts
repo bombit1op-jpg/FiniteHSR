@@ -738,8 +738,7 @@ export default async () => {
     { eventId: -314, time: 1, turn: 1, actionId: 311, type: 'DAMAGE_DEALT', source: allyA.name, sourceId: allyA.id, target: enemy.name, targetId: enemy.id, element: 'Wind', attackId: 'probe_detonation_atk', attackType: 'dot', payload: { amount: 654, label: 'DoT Detonation' }, combatActionId: 'probe_detonation' },
   ] as any, sim, [])[0]
   const enemyAccount = `ENEMY ${enemy.name}`
-  const enemyAccountBefore = sim.accounts.get(enemyAccount)?.total ?? 0
-  sim.accounts.set(enemyAccount, { total: enemyAccountBefore + 777, bySkill: { Attack: enemyAccountBefore + 777 } })
+  sim.state.addDamageAccount(enemyAccount, 'Attack', 777)
   const damageRowsWithEnemy = damageRows(sim)
   const enemyDamageRow = damageRowsWithEnemy.find(row => row.sourceId === enemy.id)
   const allyDamageRow = damageRowsWithEnemy.find(row => row.sourceId === allyA.id)

@@ -6,7 +6,7 @@ import { canonicalGearPieces } from '../equipment'
 import { resolveEncounter, type EncounterSpec } from '../encounter'
 import { buildRulesSnapshot } from './BattleRules'
 import type { AbilityLevels, GearConfig } from '../entities/Unit'
-import type { BattleSetup, EnemySpec, ResolvedBattleSetup, TeamSpec } from './contracts'
+import type { BattleSetup, EnemySpec, ResolvedBattleSetup, ResolvedTeamSpec, TeamSpec } from './contracts'
 
 /** resolve effective ability levels given eidolon rank */
 /** Per-character eidolon ability-level deltas, keyed by minimum eidolon.
@@ -260,13 +260,13 @@ export function resolveBattleSetup(setup: BattleSetup): ResolvedBattleSetup {
   const enemyWaves = (resolvedEncounter ? resolvedEncounter.enemyWaves : setup.enemyWaves) ?? [[enemy]]
   const cycles = resolvedEncounter?.cycles ?? setup.cycles
   const manualMods = [...(resolvedEncounter?.manualMods ?? []), ...(setup.manualMods ?? [])]
-  const team = setup.team.map(raw => {
-    const t = applyBuild(raw)
-    if (t.stats === undefined) return t
+  const team: ResolvedTeamSpec[] = setup.team.map(raw => {
+    const { build: _build, ...resolved } = applyBuild(raw)
+    if (resolved.stats === undefined) return resolved
     const stats = Object.fromEntries(
-      Object.entries(t.stats).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)),
+      Object.entries(resolved.stats).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)),
     ) as TeamSpec['stats']
-    return { ...t, stats }
+    return { ...resolved, stats }
   })
   const teamHasElation = team.some(t => (KIT_PATH[t.kitId] ?? '') === 'Elation')
   const addAha = setup.aha === true || (setup.aha === undefined && teamHasElation)

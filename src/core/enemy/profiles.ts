@@ -724,7 +724,7 @@ function somethingUntoDeathBehavior(complete: boolean): EnemyBehavior {
 
 /** Sweet Gorilla shield-conditioned rider: 8% Max HP Ice DMG to self + own DEF -20%/2 Turns (150% base). */
 function gorillaShieldRider(sim: SimApi, self: Unit): void {
-  sim.hpChange(self, -Math.round(self.maxHp * 0.08), 'true')
+  sim.hpDamage(self, Math.round(self.maxHp * 0.08), 'true', { floor: 0 })
   sim.applyDebuff(self, self, 1.5, () => sim.addBuff(self, { id: 'gorilla_defdown', name: 'DEF Down', mods: [{ stat: 'defPct', value: -0.20 }], turns: 2, debuff: true, sourceId: self.id }), 'DEF Down')
   sim.log(`${self.name}: shield hit rider - 8% Max HP self-damage`)
 }
@@ -1124,7 +1124,7 @@ function applyOronyxMark(sim: SimApi, self: Unit, targets: Unit[]): void {
       sim.delay(t, 0.4)
       if (t.buffs.some(b => b.id === 'gryphon_aquila')) {
         sim.removeBuff(t, 'gryphon_aquila')
-        sim.hpChange(t, -Math.floor(t.maxHp * 0.25), 'true')
+        sim.hpDamage(t, Math.floor(t.maxHp * 0.25), 'true', { floor: 0 })
         sim.loseEnergy(t, 40)
         sim.log(`${t.name}: Oronyx + Aquila combo — 25% Max HP True DMG, Energy -40, Entanglement`)
       }
@@ -1144,7 +1144,7 @@ function applyAquilaMark(sim: SimApi, self: Unit, targets: Unit[]): void {
       const hadOronyx = t.buffs.some(b => b.id === 'pegasus_oronyx_mark')
       sim.removeBuff(t, 'gryphon_aquila')
       sim.removeBuff(t, 'pegasus_oronyx_mark')
-      sim.hpChange(t, -Math.floor(t.maxHp * 0.25), 'true')
+      sim.hpDamage(t, Math.floor(t.maxHp * 0.25), 'true', { floor: 0 })
       sim.loseEnergy(t, 40)
       sim.applyOrRefreshDot(t, { kind: 'Entanglement', elem: 'Quantum', turns: 1, baseDmg: Math.round(eff(self).atk * 1.0), sourceUnit: self, stackAdd: 1, stackCap: 5, turnsMode: 'replace' } as never)
       sim.delay(t, 0.4)
@@ -1744,7 +1744,7 @@ function yanqingBoss(variant: 'base' | 'complete'): EnemyBehavior {
         syncSwords(sim, self)
         const next = Math.max(1, self.hp - Math.floor(self.maxHp * 0.10))
         if (next < self.hp) {
-          sim.hpChange(self, next - self.hp, 'true')
+          sim.hpDamage(self, self.hp - next, 'true', { floor: 0 })
           sim.log(`${self.name}: all Flying Swords destroyed — loses 10% Max HP (cannot be defeated)`)
         }
       },
@@ -2005,7 +2005,7 @@ function banacademicStaff(complete: boolean): EnemyBehavior {
       },
       ...(complete ? {
         onBreak(sim, self) {
-          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.10)), 'true')
+          sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.10)), 'true', { floor: 0 })
           for (const u of sim.allies(self.side)) {
             if (u.dead || u.id === self.id || !isPack(u.name)) continue
             sim.delay(u, 0.50)
@@ -2178,7 +2178,7 @@ function resolveAventurineGamble(sim: any, self: Unit): void {
     const exploded = ((rt.aventExplodedDice as string[] | undefined) ?? []).length
     if (exploded > 0 && !self.dead) {
       const dmg = Math.max(1, Math.round(self.maxHp * 0.03 * exploded))
-      sim.loseHp(self, dmg, 'damage')
+      sim.hpDamage(self, dmg, 'normal', { floor: 0 })
       sim.log(`${self.name} takes ${dmg} self-damage from ${exploded} exploded die/dice (Influx of Fortuity)`)
       sim.logger.emit({ type: 'STAT_CHANGED', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { stat: 'hp', reason: 'influx_exploded_dice', dice: exploded, amount: dmg, hp: self.hp } })
     }
@@ -2252,7 +2252,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             if (t.dead) continue
             const amt = corrosionAmount(t)
             if (amt > 0) {
-              sim.hpChange(t, -amt, 'true')
+              sim.hpDamage(t, amt, 'true', { floor: 0 })
               sim.removeBuff(t, CORROSION_ID)
               sim.log(`${t.name}: Carol of Heat Death corroses ${amt} HP`)
             }
@@ -2268,7 +2268,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         }
       },
       onAllyDeath(sim, self, dead) {
-        if (dead.name.includes('Eclipse Archer')) sim.hpChange(self, -Math.floor(self.maxHp * 0.12), 'true')
+        if (dead.name.includes('Eclipse Archer')) sim.hpDamage(self, Math.floor(self.maxHp * 0.12), 'true', { floor: 0 })
       },
     },
   },
@@ -4740,7 +4740,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (bar === 2) {
             for (const u of sim.allies(self.side)) {
               if (u.dead || !/^Twig of /.test(u.name)) continue
-              sim.hpChange(u, -u.hp, 'true')
+              sim.hpDamage(u, u.hp, 'true', { floor: 0 })
             }
           }
         }
@@ -4760,7 +4760,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (branches > 0) {
           sim.hitAoe(self, { type: 'skill', mult: 0.875 * branches, elem: 'Lightning', label: 'Flamboyant Gore (Branches)' })
           for (const u of sim.allies(self.side)) {
-            if (!u.dead && /^Twig of /.test(u.name)) sim.hpChange(u, -u.hp, 'true')
+            if (!u.dead && /^Twig of /.test(u.name)) sim.hpDamage(u, u.hp, 'true', { floor: 0 })
           }
         }
       },
@@ -4829,7 +4829,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           rt.deerCForceGoreQueued = false
           // Raw: remove all Twigs of Lavish Fruits on the field (not all branches).
           for (const u of sim.allies(self.side)) {
-            if (!u.dead && /^Twig of Lavish Fruits/.test(u.name)) sim.hpChange(u, -u.hp, 'true')
+            if (!u.dead && /^Twig of Lavish Fruits/.test(u.name)) sim.hpDamage(u, u.hp, 'true', { floor: 0 })
           }
         }
         const fruits = sim.allies(self.side).filter(u => !u.dead && /^Twig of Lavish Fruits/.test(u.name)).length
@@ -4898,7 +4898,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const branches = sim.allies(self.side).filter(u => !u.dead && /^Twig of /.test(u.name)).length
           if (branches > 0) sim.hitAoe(self, { type: 'skill', mult: 0.875 * branches, elem: 'Lightning', label: 'Flamboyant Gore (Branches)' })
           for (const u of sim.allies(self.side)) {
-            if (!u.dead && /^Twig of Lavish Fruits/.test(u.name)) sim.hpChange(u, -u.hp, 'true')
+            if (!u.dead && /^Twig of Lavish Fruits/.test(u.name)) sim.hpDamage(u, u.hp, 'true', { floor: 0 })
           }
         }
         applyDeerVigorOverflow(sim, self, 0.08)
@@ -4920,7 +4920,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
       onBreak(sim, self) {
         for (const u of sim.allies(self.side)) {
-          if (!u.dead && /^Twig of /.test(u.name)) sim.hpChange(u, -u.hp, 'true')
+          if (!u.dead && /^Twig of /.test(u.name)) sim.hpDamage(u, u.hp, 'true', { floor: 0 })
         }
         sim.removeBuff(self, 'deer_surrounded')
       },
@@ -6171,7 +6171,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       onAllyDeath(sim, self, dead) {
         if (dead && dead.id !== self.id && !self.dead) {
           const loss = Math.max(1, Math.floor(self.maxHp * 0.05))
-          sim.hpChange(self, -loss, 'true')
+          sim.hpDamage(self, loss, 'true', { floor: 0 })
           sim.log(`${self.name}: Soulsplit — ally ${dead.name} defeated, loses ${loss} HP (5% Max HP)`)
         }
         if (sim.units().some(u => u.side === 'enemy' && !u.dead && u !== self)) return
@@ -6234,7 +6234,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (dead && dead.id !== self.id && !self.dead) {
           // Raw (Complete): loses 10% Max HP per summoned enemy eliminated.
           const loss = Math.max(1, Math.floor(self.maxHp * 0.10))
-          sim.hpChange(self, -loss, 'true')
+          sim.hpDamage(self, loss, 'true', { floor: 0 })
           sim.log(`${self.name}: Soulsplit — ally ${dead.name} defeated, loses ${loss} HP (10% Max HP)`)
         }
         if (sim.units().some(u => u.side === 'enemy' && !u.dead && u !== self)) return
@@ -6745,7 +6745,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             loss -= abs
           }
         }
-        if (loss > 0) sim.hpChange(actor, -loss, 'true')
+        if (loss > 0) sim.hpDamage(actor, loss, 'true', { floor: 0 })
         sim.log(`${actor.name}: Antinomy — Ultimate consumes ${Math.floor(actor.maxHp * 0.5)} HP (non-fatal)`)
       },
       onAfterAttack(sim, self, targets, ability) {
@@ -6982,7 +6982,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (!dead.name.startsWith('Long-Shattered Vessel')) return
           const rt = sim.rt(self) as Record<string, unknown>
           const complete = ((rt.reaverCompleteIds as string[] | undefined) ?? []).includes(dead.id)
-          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.003)), 'true')
+          sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.003)), 'true', { floor: 0 })
           sim.applyFixedToughness(dead, self, 'Physical', 75)
           if (rt.reaverShackle === true && !complete) {
             spawnVessel(sim, self, true)
@@ -7066,7 +7066,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (ability.id === 'reaverB_grief') {
           const vs = vessels()
           if (vs.length) {
-            for (const v of vs) sim.hpChange(v, -v.hp, 'true')
+            for (const v of vs) sim.hpDamage(v, v.hp, 'true', { floor: 0 })
             sim.heal(self, Math.round(self.maxHp * 0.05 * vs.length), self)
             rt.calamityPower = ((rt.calamityPower as number) ?? 0) + vs.length
           }
@@ -7229,7 +7229,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (dead.id === self.id) return
           for (const t of sim.allies('ally')) {
             if (t.dead || t.kind !== 'char') continue
-            sim.hpChange(t, -Math.max(1, Math.floor(t.maxHp * 0.03)), 'true')
+            sim.hpDamage(t, Math.max(1, Math.floor(t.maxHp * 0.03)), 'true', { floor: 0 })
             sim.addBuff(t, { id: 'wolflord_blood_surge', name: 'Blood Surge', mods: [], turns: Infinity, stacks: 1, maxStacks: 5, sourceId: self.id, debuff: true })
           }
           sim.applyFixedToughness(dead, self, 'Lightning', 30)
@@ -7399,7 +7399,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (u.dead) continue
           const isGepard = u.id === self.id
           const pct = isGepard ? 0.30 : (u.rank === 'mob' || u.rank === 'elite' ? 0.50 : 0)
-          if (pct > 0) sim.loseHp(u, Math.max(1, Math.round(u.maxHp * pct)), 'damage')
+          if (pct > 0) sim.hpDamage(u, Math.max(1, Math.round(u.maxHp * pct)), 'normal', { floor: 0 })
         }
         sim.log(`${self.name}: Collective Shield depleted — all friendly units Weakness Broken`)
         sim.logger.emit({ type: 'SHIELD_BROKEN', source: self.name, target: self.name, sourceId: self.id, targetId: self.id, payload: { id: 'gepCmp_collective_shield', name: 'Collective Shield', shared: true, reason: 'depleted' } })
@@ -7473,7 +7473,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (rt.guideFragranceActive === true && !sim.hasBuff(self, 'fragrance_of_death')) {
           rt.guideFragranceActive = false
           rt.guideFragranceTurns = 0
-          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.15)), 'true')
+          sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.15)), 'true', { floor: 0 })
           if (!self.dead && !self.broken) sim.scriptedBreak(self, 'Quantum')
           sim.log(`${self.name}: Fragrance of Death dispelled — 15% Max HP DMG and Weakness Break`)
         }
@@ -7495,7 +7495,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             deathTurns[t.id] = left
             if (left <= 0) {
               sim.removeBuff(t, 'death_rattle')
-              sim.hpChange(t, -t.hp, 'true')
+              sim.hpDamage(t, t.hp, 'true', { floor: 0, notifyAllyLoss: false })
               if (t.hp <= 0) sim.kill(self, t)
               sim.log(`${self.name}: Death Rattle expires — ${t.name} receives fatal damage`)
             }
@@ -7548,7 +7548,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             if (t.kind !== 'char' || t.dead) continue
             if (sim.hasBuff(t, 'death_rattle')) {
               sim.removeBuff(t, 'death_rattle')
-              sim.hpChange(t, -t.hp, 'true')
+              sim.hpDamage(t, t.hp, 'true', { floor: 0, notifyAllyLoss: false })
               if (t.hp <= 0) sim.kill(self, t)
               continue
             }
@@ -7802,7 +7802,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         }
         for (const t of sim.allies('ally')) sim.removeBuff(t, 'named_culprit')
         sim.delay(self, 2.0)
-        sim.hpChange(self, -Math.floor(self.maxHp * 0.20), 'true')
+        sim.hpDamage(self, Math.floor(self.maxHp * 0.20), 'true', { floor: 0 })
         sim.log(`${self.name}: Expedite Verdict deals ${Math.floor(self.maxHp * 0.20).toLocaleString()} Imaginary DMG (20% Max HP) to self`)
       },
       onRecover(sim, self) {
@@ -8277,7 +8277,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           rt.polluxFragranceActive = false
           rt.polluxFragranceTurns = 0
           sim.removeBuff(self, 'pollux_fragrance_spd')
-          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.12)), 'true')
+          sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.12)), 'true', { floor: 0 })
           for (const a of sim.allies('ally')) if (a.kind === 'char' && !a.dead) sim.heal(a, a.maxHp, self)
           sim.log(`${self.name}: Fragrance of Death dispelled — 12% Max HP DMG, targets restored to full HP`)
         }
@@ -8784,7 +8784,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         for (const a of [...sim.allies(self.side)]) {
           if (a.dead || a.id === self.id) continue
           const amt = Math.max(1, Math.floor(a.maxHp * 0.05))
-          sim.hpChange(a, -amt, 'true')
+          sim.hpDamage(a, amt, 'true', { floor: 0 })
           const prev = a.buffs.find(b => b.id === 'devoured_vuln')
           const nextStacks = Math.min(10, (prev?.stacks ?? 0) + 3)
           if (prev) prev.stacks = nextStacks
@@ -8974,7 +8974,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const ids = (rt.soulSummonIds as string[] | undefined) ?? []
           if (target.side === 'enemy' && ids.includes(target.id) && attacker.side === 'ally' && dmg > 0 && !self.dead) {
             const loss = Math.min(dmg, Math.max(0, self.hp - 1))
-            if (loss > 0) sim.hpChange(self, -loss, 'true')
+            if (loss > 0) sim.hpDamage(self, loss, 'true', { floor: 0 })
           }
           if (target.side === 'ally' && target.kind === 'char' && target.dots.some(d => d.kind === 'Shock')) {
             const friendlyEnemy = attacker.side === 'enemy' && attacker.id !== self.id
@@ -9059,7 +9059,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const lost = Math.max(0, prev - ally.hp)
           hp[ally.id] = ally.hp
           if (lost <= 0 || self.dead) return
-          sim.hpChange(self, -lost, 'true')
+          sim.hpDamage(self, lost, 'true', { floor: 0 })
           sim.log(`${self.name}: Leviathan's Vestige Valor — loses ${Math.round(lost)} HP as ${ally.name} takes damage`)
         },
         onTurnStart(sim: SimApi, self: Unit) {
@@ -9394,7 +9394,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       const enter = (sim: SimApi, self: Unit): void => {
         if (self.buffs.some(b => b.id === SECONDARY)) return
         // Raw: "Consumes HP (3% Max HP) to enter the Secondary Combustion state..."
-        sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.03)), 'true')
+        sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.03)), 'true', { floor: 0 })
         sim.addBuff(self, { id: 'sam_enter_hp_paid', name: 'Secondary Combustion Entry Cost', mods: [], turns: Infinity, sourceId: self.id })
         applySecondary(sim, self)
       }
@@ -9413,7 +9413,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         onTurnStart(sim, self) {
           if (self.buffs.some(b => b.id === SECONDARY) && !self.buffs.some(b => b.id === 'sam_enter_hp_paid')) {
             // initBattle may reset HP after onSpawn; enforce raw 3% Max HP enter cost once.
-            sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.03)), 'true')
+            sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.03)), 'true', { floor: 0 })
             sim.addBuff(self, { id: 'sam_enter_hp_paid', name: 'Secondary Combustion Entry Cost', mods: [], turns: Infinity, sourceId: self.id })
           }
         },
@@ -9434,13 +9434,13 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (!self.buffs.some(b => b.id === SECONDARY)) return
           // Secondary Combustion: all attacks consume 1% Max HP.
           const loss = Math.max(1, Math.floor(self.maxHp * 0.01))
-          sim.hpChange(self, -loss, 'true')
+          sim.hpDamage(self, loss, 'true', { floor: 0 })
         },
         onPlayerAbility(sim, self, actor, kind) {
           if (kind !== 'skill' || !self.buffs.some(b => b.id === SECONDARY)) return
           if (!sim.spentSpThisAction()) return
           const hpLoss = Math.round(self.base.atk * 1.6)
-          if (hpLoss > 0) sim.hpChange(actor, -hpLoss, 'true')
+          if (hpLoss > 0) sim.hpDamage(actor, hpLoss, 'true', { floor: 0 })
           const lastHit = sim.facts.lastPositiveDamageBy(actor.id)
           const echo = Math.round((lastHit?.amount ?? 0) * 0.30)
           if (echo > 0) sim.hit(self, actor, { type: 'dot', elem: 'Fire', flat: echo, canCrit: false, label: 'SGE: Molten Core' })
@@ -9605,7 +9605,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
               if (t.dead || t.kind !== 'char') continue
               const amt = Math.floor(sim.effAtk(self) * 0.40 * (1 + Math.max(0, temp - 40) * 0.10))
               const loss = Math.min(amt, Math.max(0, t.hp - 1))
-              if (loss > 0) sim.hpChange(t, -loss, 'true')
+              if (loss > 0) sim.hpDamage(t, loss, 'true', { floor: 0 })
             }
           }
           syncWeather(sim, self)
@@ -9641,7 +9641,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const amt = Math.max(1, Math.floor(sim.effAtk(self) * 0.20 * sync))
           const loss = Math.min(amt, Math.max(0, actor.hp - 1))
           if (loss > 0) {
-            sim.hpChange(actor, -loss, 'true')
+            sim.hpDamage(actor, loss, 'true', { floor: 0 })
             sim.log(`${self.name}: Tides Below — ${actor.name} takes ${loss} non-fatal True DMG (Sync ${sync})`)
           }
         },
@@ -9736,7 +9736,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             // Raw notes: Thundercloud DMG to Sublime reduces its HP by 0.5% Max HP per stack consumed.
             const selfLoss = Math.min(Math.floor(self.maxHp * 0.005 * stacks), Math.max(0, self.hp - 1))
             if (selfLoss > 0) {
-              sim.hpChange(self, -selfLoss, 'true')
+              sim.hpDamage(self, selfLoss, 'true', { floor: 0 })
               sim.log(`${self.name}: Thundercloud feedback — ${selfLoss} HP lost (${stacks} stacks × 0.5% Max HP)`)
             }
             rt.sublimeIonization = false
@@ -10005,7 +10005,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           rt.idolSubfield = ids
           if (ids.length > 0) return
           const loss = Math.max(1, Math.floor(self.maxHp * 0.10))
-          sim.hpChange(self, -loss, 'true')
+          sim.hpDamage(self, loss, 'true', { floor: 0 })
           sim.applyFixedToughness(dead, self, 'Quantum', 200)
           sim.log(`${self.name}: all sub-field units eliminated — loses 10% Max HP and 200 Toughness`)
           endShowdown(sim, self, 'subfield_cleared', 'cleared')
@@ -10871,7 +10871,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         sim.delay(ally, 1.75)
         const puppets = sim.allies(self.side).filter(u => !u.dead && /^(?:"Past Confined and Caged"|"Present Inebriated in Revelry"|"Tomorrow in Harmonious Chords")/.test(u.name))
         if (puppets.length && puppets.every(u => u.broken)) {
-          sim.hpChange(self, -Math.round(self.maxHp * 0.15), 'true')
+          sim.hpDamage(self, Math.round(self.maxHp * 0.15), 'true', { floor: 0 })
           for (const u of puppets) {
             sim.delay(u, 1.0)
             sim.addBuff(u, { id: 'show_dissonance', name: 'DMG taken up', mods: [{ stat: 'vulnAll', value: 0.50 }], turns: 1, sourceId: self.id, debuff: true })
@@ -10963,7 +10963,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       const selfDmg = (sim: SimApi, self: Unit, pct: number, why: string): void => {
         const amt = Math.max(0, Math.floor(self.maxHp * pct))
         if (amt <= 0 || self.dead) return
-        sim.hpChange(self, -amt, 'true')
+        sim.hpDamage(self, amt, 'true', { floor: 0 })
         sim.log(`${self.name} takes ${amt} Imaginary DMG (${why})`)
         if (self.hp <= 0) sim.kill(self, self)
       }
@@ -11217,7 +11217,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           const isRhm = rhmIds.includes(dead.id)
           if (isRhm) {
             rt.immortalRhmIds = rhmIds.filter(id => id !== dead.id)
-            sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.08)), 'true')
+            sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.08)), 'true', { floor: 0 })
             sim.applyFixedToughness(dead, self, 'Imaginary', 160)
             for (const u of [self, ...sim.allies(self.side).filter(u => !u.dead && u.buffs.some(b => b.id === 'right_hand_man'))]) {
               for (const el of dead.weaknesses) if (!u.weaknesses.includes(el)) u.weaknesses.push(el)
@@ -11228,7 +11228,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             return
           }
           if (!dead.name.startsWith(PART) && !dead.name.startsWith('Abominations of Abundance')) return
-          sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.008)), 'true')
+          sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.008)), 'true', { floor: 0 })
           sim.applyFixedToughness(dead, self, 'Imaginary', 20)
           if (dead.name.startsWith(PART)) {
             if (killer && killer.side === 'ally' && killer.kind === 'char' && !killer.dead) {
@@ -11390,7 +11390,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       onAllyDeath(sim, self, dead) {
         if (!dead.name.startsWith("Frenzied Beast's Seed Germ")) return
         // Dream of Embryos: each dead Seed Germ costs Yabuli 2% Max HP; feeds Homeostatic Imbalance.
-        sim.hpChange(self, -Math.max(1, Math.floor(self.maxHp * 0.02)), 'true')
+        sim.hpDamage(self, Math.max(1, Math.floor(self.maxHp * 0.02)), 'true', { floor: 0 })
         if (sim.hasBuff(self, 'blood_brain_barrier')) {
           const rt = sim.rt(self) as Record<string, unknown>
           rt.homeostaticCharges = ((rt.homeostaticCharges as number) ?? 0) + 1

@@ -14,7 +14,7 @@ function mirrorToAntiCreator(sim: SimApi, self: Unit, attacker: Unit, hit?: HitF
   if (dmg <= 0) return
   const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith('Anti-Creator, Hatred Inundate'))
   if (!boss) return
-  sim.hpChange(boss, -dmg, 'true')
+  sim.hpDamage(boss, dmg, 'true', { floor: 0 })
   sim.log(`${boss.name}: Thirty Million Cycles of Sin - takes ${dmg} mirror DMG from ${self.name}`)
 }
 
@@ -127,7 +127,7 @@ function mirrorLinkedDamage(sim: SimApi, self: Unit, attacker: Unit, bossPrefix:
   if (dmg <= 0) return
   const boss = sim.allies(self.side).find(u => !u.dead && u.name.startsWith(bossPrefix))
   if (!boss) return
-  sim.hpChange(boss, -dmg, 'true')
+  sim.hpDamage(boss, dmg, 'true', { floor: 0 })
   sim.log(`${boss.name}: loses ${dmg} HP from damage to ${self.name}`)
 }
 
@@ -1725,7 +1725,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       onAfterAttack(sim, self, targets, ability) {
         const rider = () => {
           if (self.dead) return
-          sim.hpChange(self, -Math.round(self.maxHp * 0.08), 'true')
+          sim.hpDamage(self, Math.round(self.maxHp * 0.08), 'true', { floor: 0 })
           sim.applyDebuff(self, self, 1.5, () => sim.addBuff(self, { id: 'gorilla_def_down', name: 'DEF Down', mods: [{ stat: 'defRed', value: 0.2 }], turns: 2, sourceId: self.id, debuff: true }), 'DEF Down')
         }
         if (ability?.id === 'gorilla_fountain') {
@@ -2506,7 +2506,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           for (const u of sim.allies(boss.side)) {
             if (u.dead || !u.buffs.some(b => b.id === 'idol_subfield')) continue
             const loss = Math.max(1, Math.floor(u.maxHp * 0.15))
-            sim.hpChange(u, -loss, 'true')
+            sim.hpDamage(u, loss, 'true', { floor: 0 })
             if (u.hp <= 0) sim.kill(boss, u)
           }
           sim.gainPunchline(5, boss)
@@ -2556,7 +2556,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           for (const u of sim.allies(boss.side)) {
             if (u.dead || !u.buffs.some(b => b.id === 'idol_subfield')) continue
             const loss = Math.max(1, Math.floor(u.maxHp * 0.15))
-            sim.hpChange(u, -loss, 'true')
+            sim.hpDamage(u, loss, 'true', { floor: 0 })
             if (u.hp <= 0) sim.kill(boss, u)
           }
           sim.gainPunchline(5, boss)
@@ -2686,7 +2686,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
           if (boss) {
             sim.applyToughness(self, boss, self.elem ?? 'Physical', 20, 0, 1)
             const hp = Math.max(1, Math.round(boss.maxHp * 0.03))
-            sim.loseHp(boss, hp, 'damage')
+            sim.hpDamage(boss, hp, 'normal', { floor: 0 })
             sim.log(`Double Bet: Daring Diceroller loses 3% HP and 20 Toughness (Points double not modelled)`)
           } else {
             sim.log('Double Bet: Daring Diceroller not found (Points double not modelled)')
@@ -2716,7 +2716,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         const got = ability
         if (got !== req) return
         const hp = Math.max(1, Math.round(self.maxHp * 0.35))
-        sim.loseHp(self, hp, 'damage')
+        sim.hpDamage(self, hp, 'normal', { floor: 0 })
         sim.delay(self, 0.30)
         const opts = ['basic', 'skill', 'ult'] as const
         const pick = opts[Math.floor(sim.rng() * opts.length)]
@@ -2777,7 +2777,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
         const giver = sim.allies('enemy').find(u => !u.dead && u.name === 'The Giver, Master of Legions, Lance of Fury')
         if (giver) {
           const pct = /\(Complete\)/.test(giver.name) ? 0.10 : 0.135
-          sim.hpChange(giver, -Math.round(giver.maxHp * pct), 'true')
+          sim.hpDamage(giver, Math.round(giver.maxHp * pct), 'true', { floor: 0 })
           sim.log(`${giver.name} loses ${Math.round(pct * 100)}% Max HP (Bearing All Wounds)`)
           if (giver.hp <= 0) sim.kill(self, giver)
         }

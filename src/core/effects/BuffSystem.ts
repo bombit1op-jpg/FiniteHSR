@@ -62,7 +62,7 @@ export class BuffSystem {
         shield: stored.shield, mods: stored.mods,
         sourceId: stored.sourceId, appliedById: stored.appliedById,
       }
-      this.s.buffLog.push(e)
+      this.s.state.appendBuffLog(e)
     }
     const ex = u.buffs.find(x => x.id === b.id)
     const deb = isDebuff(b)

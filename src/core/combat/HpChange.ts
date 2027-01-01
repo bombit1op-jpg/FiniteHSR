@@ -8,8 +8,8 @@ import type { Unit } from '../entities/Unit'
  *  its intent here instead of writing `unit.hp -= x`/`unit.hp = y` directly, so the kind is explicit
  *  and the clamp policy lives in one place.
  *
- *  Kinds (§8 "Не смешивать"):
- *    damage / break / dot / true / atrophy incoming damage applied by a pipeline (no default floor)
+ *  Kinds (§8 "Не смешивать") — non-damage HP mutations only; incoming damage belongs to
+ *  `applyHpDamage` / `HP_DAMAGE_POLICY`:
  *    cost        own HP paid for an ability / summon cost (default floor 1)
  *    drain       HP removed from others into a pool or resource (default floor 1)
  *    redirect    HP moved from one ally onto another entity (default floor 0)
@@ -18,7 +18,6 @@ import type { Unit } from '../entities/Unit'
  *    spawn/init  entity creation / battle-setup bookkeeping — allowed to write `unit.hp` directly
  */
 export type HpChangeKind =
-  | 'damage' | 'break' | 'dot' | 'true' | 'atrophy'
   | 'cost' | 'drain' | 'redirect'
   | 'heal' | 'revive' | 'set'
   | 'spawn' | 'init'
@@ -73,6 +72,14 @@ export interface HpDamagePolicy {
   useOverload: boolean
   floor: number
 }
+export interface HpDamageOpts {
+  /** true for an attack instance (only normal/secondary consume one HP Count). */
+  attack?: boolean
+  /** explicit lower bound override; e.g. `0` for mechanics that intentionally clamp damage. */
+  floor?: number
+  /** Simulator wrapper option: broadcast onAllyHpLoss for ally-char targets (default true). */
+  notifyAllyLoss?: boolean
+}
 
 export const HP_DAMAGE_POLICY: Record<HpDamageKind, HpDamagePolicy> = {
   normal: { useHpCount: true, useOverload: true, floor: -Infinity },
@@ -89,7 +96,7 @@ export function applyHpDamage(
   target: Unit,
   amount: number,
   kind: HpDamageKind,
-  opts: { attack?: boolean } = {},
+  opts: HpDamageOpts = {},
 ): HpDamageResult {
   const none: HpDamageResult = { hpLoss: 0, overloadGain: 0, hpCountLost: 0, lethal: false }
   if (amount <= 0 || target.dead) return none
@@ -108,7 +115,7 @@ export function applyHpDamage(
     return { hpLoss, overloadGain: overflow, hpCountLost: 0, lethal: false }
   }
   const before = target.hp
-  target.hp = Math.max(policy.floor, before - amount)
+  target.hp = Math.max(opts.floor ?? policy.floor, before - amount)
   return { hpLoss: before - target.hp, overloadGain: 0, hpCountLost: 0, lethal: target.hp <= 0 }
 }
 

@@ -1018,7 +1018,7 @@ export default (): Case[] => {
     const b = sim.find(ids[1]!)!
     sim.mechanics.bindSharedGroup(`arbiter_split_test_${enemy.id}`, [a, b], { mode: 'linked', label: 'Mutual Complement' })
     const before = b.hp
-    sim.hpChange(a, -100, 'true')
+    sim.hpDamage(a, 100, 'true', { floor: 0 })
     const after = b.hp
     cases.push(case_('RAW.DEEP.006 Arbiter Mutual Complement phase2 linked shared-HP group mirrors split HP loss',
       after < before,

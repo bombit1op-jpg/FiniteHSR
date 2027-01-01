@@ -1326,7 +1326,7 @@ function soulscorch(sim: SimApi, kh: Unit, owner: Unit, ctx: KitRuntime): void {
       sim.takeTurn(e)
     }
   } finally {
-    sim.currentActor = prevActor
+    sim.setCurrentActor(prevActor)
   }
 }
 

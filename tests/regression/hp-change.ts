@@ -30,7 +30,6 @@ export default (): Case[] => {
   cases.push(t.eq('heal returns the applied restore', applyHpChange(mk(900), 500, 'heal'), 100))
   cases.push(t.eq('revive caps at maxHp', after(10, 5000, 'revive').hp, 1000))
   cases.push(t.eq('set applies an absolute value via delta', after(100, 400 - 100, 'set').hp, 400))
-  cases.push(t.eq('damage kind floors at 0 by default', after(50, -80, 'damage').hp, 0))
   cases.push(t.eq('spawn/init are unrestricted (no floor)', after(10, -50, 'spawn').hp, -40))
 
   return cases

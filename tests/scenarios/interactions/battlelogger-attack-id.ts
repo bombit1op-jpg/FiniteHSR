@@ -95,6 +95,7 @@ export default async (): Promise<Case[]> => {
   const throwingSim = {
     logger: stray,
     actionContext: strayContext,
+    state: { setCurrentActor: () => undefined },
     rt: () => runtime,
     kits: new Map([['fake', { decide: () => ({ kind: 'basic' }) }]]),
     log: () => {},

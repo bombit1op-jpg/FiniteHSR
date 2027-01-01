@@ -5,7 +5,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import { BattleState } from '../../src/core/battle/BattleState'
-import { resolveBattleSetup, ENEMY_PRESETS } from '../../src/core/battle'
+import { prepareBattle, resolveBattleSetup, ENEMY_PRESETS } from '../../src/core/battle'
 import { applyHpDamage, applyIncomingDamage, HP_DAMAGE_POLICY } from '../../src/core/combat/HpChange'
 import { mergedBuffs, effWithBuffs, unitWithBuffs } from '../../src/core/combat/StatResolver'
 import { canonicalGearPieces, EQUIPMENT_SLOTS } from '../../src/core/equipment'
@@ -56,10 +56,15 @@ function hpPolicies(): Case[] {
     `hp=${overload.hp} overload=${overload.overload} res=${JSON.stringify(ov)}`))
   const trueUnit = unit(10, 100, { hpCount: 2, overload: 5 })
   const tr = applyHpDamage(trueUnit, 20, 'true', { attack: true })
-  cases.push(case_('P2.HP true damage bypasses HP Count and Overload (overkill allowed)',
+  cases.push(case_('P2.HP true damage bypasses HP Count/Overload and allows overkill',
     trueUnit.hp === -10 && trueUnit.hpCount === 2 && trueUnit.overload === 5
     && tr.hpLoss === 20 && tr.lethal === true,
     `hp=${trueUnit.hp} res=${JSON.stringify(tr)}`))
+  const trueClamp = unit(10, 100, { hpCount: 2, overload: 5 })
+  const tc = applyHpDamage(trueClamp, 20, 'true', { attack: true, floor: 0 })
+  cases.push(case_('P2.HP explicit damage floor clamps intentional zero-floor hits',
+    trueClamp.hp === 0 && tc.hpLoss === 10 && tc.lethal === true,
+    `hp=${trueClamp.hp} res=${JSON.stringify(tc)}`))
   const atrophy = unit(10, 100, { hpCount: 2, overload: 5 })
   const at = applyHpDamage(atrophy, 20, 'atrophy', { attack: true })
   cases.push(case_('P2.HP atrophy bypasses Count/Overload and clamps at 0 HP',
@@ -74,6 +79,90 @@ function hpPolicies(): Case[] {
     && applyIncomingDamage(unit(100, 100, { hpCount: 1 }), 10, true).hpCountLost === 1,
     JSON.stringify(none)))
   return cases
+}
+
+function hpDamagePaths(): Case[] {
+  const mk = (enemy = { ...ENEMY_PRESETS.mob, count: 1, hp: 1_000_000, spd: 1 }) => {
+    const sim = prepareBattle({
+      team: [
+        { kitId: 'seele', stats: { hp: 10_000, atk: 100, def: 0, spd: 100 } },
+        { kitId: 'hook', stats: { hp: 10_000, atk: 100, def: 0, spd: 100 } },
+      ],
+      enemy, cycles: 1, seed: 7, log: { debug: 5 },
+    })
+    sim.initBattle()
+    const losses: number[] = []
+    const probeKit = {
+      id: 'p2_hp_probe', name: 'P2 HP Probe', elem: 'Fire', energyMax: 100,
+      base: { level: 80, hp: 1000, atk: 1, def: 1, spd: 100 },
+      decide: () => ({ kind: 'basic' } as const), perform: () => {},
+      onAllyHpLoss: (_s: unknown, _owner: Unit, _target: Unit, amount: number) => { losses.push(amount) },
+    } as never
+    sim.kits.set('p2_hp_probe', probeKit)
+    const probe = sim.roster.find(u => u.side === 'ally' && u.kitId === 'hook')!
+    probe.kitId = 'p2_hp_probe'
+    return {
+      sim, losses,
+      target: sim.roster.find(u => u.side === 'ally' && u.kitId === 'seele')!,
+      attacker: sim.roster.find(u => u.side === 'enemy')!,
+    }
+  }
+
+  const raw = mk()
+  raw.target.hp = 10
+  const rawRes = raw.sim.hpDamage(raw.target, 25, 'true', { floor: 0 })
+  const silent = mk()
+  silent.target.hp = 10
+  const silentRes = silent.sim.hpDamage(silent.target, 25, 'true', { floor: 0, notifyAllyLoss: false })
+  const trueHit = mk()
+  trueHit.target.hp = 10
+  trueHit.target.hpCount = 2
+  trueHit.target.overload = 5
+  trueHit.sim.trueDamage(trueHit.attacker, trueHit.target, 25)
+  const count = mk()
+  count.target.hpCount = 2
+  const countRes = count.sim.hpDamage(count.target, 50, 'normal', { attack: true })
+  const overload = mk()
+  overload.target.hp = 50
+  overload.target.overload = 0
+  const overRes = overload.sim.hpDamage(overload.target, 60, 'normal')
+  const atrophy = mk()
+  atrophy.target.hp = 10
+  atrophy.target.hpCount = 2
+  atrophy.target.overload = 5
+  atrophy.sim.atrophyDamage(atrophy.attacker, atrophy.target, 25)
+  const shared = mk({ ...ENEMY_PRESETS.mob, name: 'Shared HP Probe', count: 2, hp: 1000, sharedHp: true, spd: 100 })
+  const sharedUnits = shared.sim.roster.filter(u => u.side === 'enemy')
+  const sharedRes = shared.sim.hpDamage(sharedUnits[0]!, 100, 'true', { floor: 0 })
+
+  return [
+    case_('P2.HP sim.hpDamage explicit floor clamps overkill and fires onAllyHpLoss',
+      raw.target.hp === 0 && rawRes.hpLoss === 10 && JSON.stringify(raw.losses) === JSON.stringify([10]),
+      `hp=${raw.target.hp} res=${JSON.stringify(rawRes)} losses=${JSON.stringify(raw.losses)}`),
+    case_('P2.HP sim.hpDamage can opt out of onAllyHpLoss for fatal/countdown damage',
+      silent.target.hp === 0 && silentRes.hpLoss === 10 && silent.losses.length === 0,
+      `hp=${silent.target.hp} res=${JSON.stringify(silentRes)} losses=${JSON.stringify(silent.losses)}`),
+    case_('P2.HP trueDamage overkill bypasses Count/Overload and reports full loss to onAllyHpLoss',
+      trueHit.target.hp === 0 && trueHit.target.dead === true && trueHit.target.hpCount === 2 && trueHit.target.overload === 5
+      && JSON.stringify(trueHit.losses) === JSON.stringify([25]),
+      `hp=${trueHit.target.hp} dead=${trueHit.target.dead} count=${trueHit.target.hpCount} ov=${trueHit.target.overload} losses=${JSON.stringify(trueHit.losses)}`),
+    case_('P2.HP sim.hpDamage attack consumes HP Count without HP loss/onAllyHpLoss',
+      count.target.hp === count.target.maxHp && count.target.hpCount === 1 && countRes.hpLoss === 0
+      && countRes.hpCountLost === 1 && count.losses.length === 0,
+      `hp=${count.target.hp} count=${count.target.hpCount} res=${JSON.stringify(countRes)} losses=${JSON.stringify(count.losses)}`),
+    case_('P2.HP sim.hpDamage normal Overload floors at 1 HP, banks overflow, fires onAllyHpLoss',
+      overload.target.hp === 1 && overload.target.overload === 11 && overRes.hpLoss === 49
+      && overRes.overloadGain === 11 && JSON.stringify(overload.losses) === JSON.stringify([49]),
+      `hp=${overload.target.hp} ov=${overload.target.overload} res=${JSON.stringify(overRes)} losses=${JSON.stringify(overload.losses)}`),
+    case_('P2.HP atrophyDamage bypasses Count/Overload, clamps at 0 and fires onAllyHpLoss',
+      atrophy.target.hp === 0 && atrophy.target.dead === true && atrophy.target.hpCount === 2 && atrophy.target.overload === 5
+      && JSON.stringify(atrophy.losses) === JSON.stringify([10]),
+      `hp=${atrophy.target.hp} count=${atrophy.target.hpCount} ov=${atrophy.target.overload} losses=${JSON.stringify(atrophy.losses)}`),
+    case_('P2.HP sim.hpDamage mirrors shared-HP group loss',
+      sharedUnits.length === 2 && sharedRes.hpLoss === 100
+      && sharedUnits.every(u => u.hp === 900),
+      `hps=${JSON.stringify(sharedUnits.map(u => u.hp))} res=${JSON.stringify(sharedRes)}`),
+  ]
 }
 
 function battleStateOps(): Case[] {
@@ -259,10 +348,11 @@ function equipmentAndSetup(): Case[] {
       && setup.manualMods.some(m => m.stat === 'atkPct' && m.value === 0.1)
       && setup.rules.id === 'mob' && setup.rules.seed === 7 && setup.rules.waveSignatures.length === 1,
       `enc=${setup.encounter?.id} cycles=${setup.cycles} mods=${setup.manualMods.length} rules=${setup.rules.id}`),
-    case_('P2.SETUP build folded, stats sanitized (non-finite removed), canonical gear retained',
+    case_('P2.SETUP build folded/stripped, stats sanitized (non-finite removed), canonical gear retained',
       setup.team[0]!.gear?.coneId === 'in_the_night' && setup.team[0]!.gear?.pieces?.length === 6
+      && !('build' in setup.team[0]!)
       && JSON.stringify(setup.team[0]!.stats) === JSON.stringify({ atk: 1234 }),
-      `gear=${JSON.stringify(setup.team[0]!.gear)} stats=${JSON.stringify(setup.team[0]!.stats)}`),
+      `gear=${JSON.stringify(setup.team[0]!.gear)} stats=${JSON.stringify(setup.team[0]!.stats)} build=${'build' in setup.team[0]!}`),
     case_('P2.SETUP Aha attach derived from Elation team with explicit override',
       elationAuto.addAha === true && elationOff.addAha === false && ahaForced.addAha === true,
       `auto=${elationAuto.addAha} off=${elationOff.addAha} forced=${ahaForced.addAha}`),
@@ -315,6 +405,7 @@ function progressionDrift(): Case[] {
 
 export default (): Case[] => [
   ...hpPolicies(),
+  ...hpDamagePaths(),
   ...battleStateOps(),
   ...readOnlyBuffViews(),
   ...equipmentAndSetup(),

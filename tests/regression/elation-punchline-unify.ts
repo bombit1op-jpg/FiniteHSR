@@ -153,13 +153,13 @@ export default (): Case[] => {
   // 6. Aha Ex Nihilo: Bliss recovers 10% of consumed pool when Aha Instant ends
   {
     const plain = mk(['aeon_aha', 'sparxie', 'silver_wolf_lv999'])
-    plain.punchline = 100
+    plain.state.setPunchline(100)
     plain.turns.takeTurn(plain.aha!)
     const plainPool = plain.punchline
 
     const sim = mk(['aeon_aha', 'sparxie', 'silver_wolf_lv999'])
     const aha = ascend(sim)
-    sim.punchline = 100
+    sim.state.setPunchline(100)
     const ev0 = evs(sim).length
     sim.turns.takeTurn(sim.aha!)
     const rec = evs(sim).slice(ev0).find(e => e.type === 'RESOURCE_CHANGED' && e.payload?.resource === 'Punchline' && e.payload?.action === 'gain' && e.payload?.amount === 10)
@@ -219,7 +219,7 @@ export default (): Case[] => {
       const sim = mk([{ kitId: 'silver_wolf_lv999', eidolon: eid, stats: { hp: 12000, atk: 1800, def: 800, spd: 120 } }])
       const sw = unit(sim, 'silver_wolf_lv999')
       sim.rt(sw).swGod = true
-      sim.punchline = pool
+      sim.state.setPunchline(pool)
       sim.kits.get('silver_wolf_lv999')!.onAhaInstant!(sim, sw, sim.rt(sw))
       const ev = evs(sim).find(e => e.type === 'DAMAGE_DEALT' && e.payload?.label === 'Honkai-DMG Demo')
       return Number(ev?.payload?.mult ?? NaN)
@@ -266,7 +266,7 @@ export default (): Case[] => {
     const awP = unit(plain, 'aventurine_waveflair')
     const foeP = plain.livingEnemiesOf(awP)[0]!
     const gepP = unit(plain, 'gepard')
-    plain.attackSeq = plain.attackSeq + 1
+    plain.state.bumpAttackSeq()
     const p0 = plain.punchline
     const cb0 = plain.cbOf(awP)
     const spd0 = eff(plain.aha!).spd
@@ -281,7 +281,7 @@ export default (): Case[] => {
     const gep = unit(sim, 'gepard')
     ascend(sim)
     const spdBuff = gep.buffs.find(b => b.id === 'aw_tcm_spd')?.mods[0]?.value
-    sim.attackSeq = sim.attackSeq + 1
+    sim.state.bumpAttackSeq()
     const p = sim.punchline
     const cb = sim.cbOf(aw)
     sim.fireAfterAttack(gep, foe, 'skill', 10, 0, 'skill')
@@ -307,7 +307,7 @@ export default (): Case[] => {
       enemy: { name: 'Technique Foe', count: 1, hp: 5_000_000, spd: 60, level: 80, toughness: 300, weaknesses: ELEMS, atk: 10 },
       techniques: ['aeon_aha'], cycles: 1, seed: 7, log: { debug: 5 },
     } as never)
-    sim.punchline = 10
+    sim.state.setPunchline(10)
     sim.initBattle()
     const start = evs(sim as never).find(e => e.type === 'ACTION_START' && e.payload?.action === 'aha_instant')
     out.push(t.ok('ELATION.PUNCH.041 ABRACADABRA! resolves an immediate fixed-20 Aha Instant after entering combat',

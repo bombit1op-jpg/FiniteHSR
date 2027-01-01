@@ -81,7 +81,7 @@ export default (): Case[] => {
   const offSeele = off.roster.find(u => u.kitId === 'seele')!
   const offFoe = off.roster.find(u => u.side === 'enemy')!
   offSp.departedFlag = true // Khaslana-style off-field ally: no turns, cannot be targeted
-  off.currentActor = offSeele
+  off.setCurrentActor(offSeele)
   off.res.pool = 5
   off.spendSp(1)
   for (let i = 0; i < 4; i++) off.endTick(offFoe)
@@ -95,7 +95,7 @@ export default (): Case[] => {
   cases.push(t.ok('Departed Sparkle: Figment/E2 increase damage taken by enemies',
     dmgWith > dmgWithout, `${dmgWith} > ${dmgWithout}`))
   // Off-field SP spends still add stacks and can be applied to a newly spawned wave.
-  off.currentActor = offSeele
+  off.setCurrentActor(offSeele)
   off.spendSp(1)
   const extra = off.addEnemy({ name: 'C07 Wave2 Foe', hp: 1_000_000, spd: 90, level: 80, toughness: 60, weaknesses: ['Quantum'], atk: 0 })
   off.kits.get('sparkle')!.onWaveStart?.(off, offSp, off.rt(offSp))

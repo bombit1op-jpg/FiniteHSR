@@ -27,8 +27,8 @@ export type Assertion =
 export interface Ctx {
   nodes: Node[]
   sim: Simulator
-  buffLog: BuffLogEntry[]
-  logLines: string[]
+  buffLog: readonly BuffLogEntry[]
+  logLines: readonly string[]
 }
 
 export interface Result {

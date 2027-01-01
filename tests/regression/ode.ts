@@ -93,7 +93,7 @@ export default (): Case[] => {
     b.initBattle()
     const bx = b.roster.find(u => u.kitId === 'anaxa')!
     const bd = b.roster.find(u => u.kitId === 'danhengperman')!
-    b.currentActor = bd
+    b.setCurrentActor(bd)
     b.spendSp(2)
     const spBefore = b.sp()
     b.kits.get('anaxa')!.onOdeApplied!(b, 'Ode to Reason', b.rt(bx))
@@ -110,7 +110,7 @@ export default (): Case[] => {
     cases.push(t.ok('Ode to Reason adds 3 Fractal instances to the Skill', skillHits >= 8, `hits=${skillHits}`))
 
     // Ode to Earth: Souldragon advances 100% and its next action is enhanced without consuming dhEnh.
-    b.currentActor = bd
+    b.setCurrentActor(bd)
     b.kits.get('danhengperman')!.perform(b, bd, { kind: 'skill' }, b.rt(bd))
     const sd = b.roster.find(u => u.name === 'Souldragon')!
     b.rt(bd).dhEnh = 0
@@ -150,7 +150,7 @@ export default (): Case[] => {
     })
     b.initBattle()
     const bc = b.roster.find(u => u.kitId === 'cyrene')!
-    b.currentActor = bc
+    b.setCurrentActor(bc)
     b.rt(bc).cyRec = 24
     b.kits.get('cyrene')!.perform(b, bc, { kind: 'ult' }, b.rt(bc))
     const mark2 = b.logLines.length
@@ -282,7 +282,8 @@ export default (): Case[] => {
       Math.abs(hy.energy - flatEnergy) < 1e-6 && b.hasBuff(hy, 'hy_ode_sky'), `energy=${hy.energy} want=${flatEnergy}`))
     b.fireDemiurgeSkill()
     cases.push(t.eq('Ode to Sky gains 2 stacks when Demiurge uses a Memosprite Skill', b.rt(hy).hyOdeSkyStacks, 2))
-    b.loseHp(cy, Math.round(cy.maxHp * 0.5), 'damage')
+    const odeLost = b.hpDamage(cy, Math.round(cy.maxHp * 0.5), 'normal').hpLoss
+    b.fireAllyHpLoss(cy, odeLost)
     const beforeHeal = cy.hp
     b.performAbility(hk, hy, { kind: 'skill' }, b.rt(hy))
     const healed = cy.hp - beforeHeal
@@ -425,7 +426,7 @@ export default (): Case[] => {
     const ax = sim.roster.find(u => u.kitId === 'anaxa')!
     const cr = sim.roster.find(u => u.kitId === 'cerydra')!
     const tr = sim.roster.find(u => u.kitId === 'tribbie')!
-    sim.currentActor = cy
+    sim.setCurrentActor(cy)
     sim.rt(cy).cyRec = 24
     sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
     const axOde = ax.buffs.find(b => b.id === 'cy_ode')
@@ -451,7 +452,7 @@ export default (): Case[] => {
     sim.initBattle()
     const cy = sim.roster.find(u => u.kitId === 'cyrene')!
     const ax = sim.roster.find(u => u.kitId === 'anaxa')!
-    sim.currentActor = cy
+    sim.setCurrentActor(cy)
     sim.rt(cy).cyRec = 24
     sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
     // Simulate Anaxa still waiting for his Ode when the Ripples-state Ultimate is cast.
@@ -489,7 +490,7 @@ export default (): Case[] => {
     const cy = sim.roster.find(u => u.kitId === 'cyrene')!
     const ax = sim.roster.find(u => u.kitId === 'anaxa')!
     const cr = sim.roster.find(u => u.kitId === 'cerydra')!
-    sim.currentActor = cy
+    sim.setCurrentActor(cy)
     sim.rt(cy).cyRec = 24
     sim.kits.get('cyrene')!.perform(sim, cy, { kind: 'ult' }, sim.rt(cy))
     // Anaxa's Ode to Reason has been used and its one-turn buff expired after his turn.

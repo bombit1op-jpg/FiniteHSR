@@ -47,7 +47,7 @@ function strike(s: Sim, h: Unit, e: Unit, extra: Record<string, unknown> = {}): 
   const from = s.logger.events.length
   const { sameAttack, ...hitExtra } = extra
   // direct probe hits use noSeq so each call must declare whether it shares the current attack
-  if (!sameAttack) s.attackSeq++
+  if (!sameAttack) s.state.bumpAttackSeq()
   s.hit(h, e, { type: 'skill', elem: 'Fire', mult: 1, statValue: 1000, canCrit: false, noSeq: true, label: LABEL, ...hitExtra })
   return damageOf(s, from, LABEL)
 }

@@ -28,7 +28,7 @@ export default (): Case[] => {
 
   const first = sim.oncePerAttackTarget('probe:target', foe.id)
   const repeated = sim.oncePerAttackTarget('probe:target', foe.id)
-  sim.attackSeq = sim.attackSeq + 1
+  sim.state.bumpAttackSeq()
   const nextAttack = sim.oncePerAttackTarget('probe:target', foe.id)
   out.push(t.ok('oncePerAttackTarget resets on the next attack sequence',
     first && !repeated && nextAttack, `${first}/${repeated}/${nextAttack}`))

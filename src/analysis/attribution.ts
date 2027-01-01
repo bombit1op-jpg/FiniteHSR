@@ -26,7 +26,7 @@ export interface DamageAttribution {
 }
 
 const add = (rec: Record<string, number>, key: string, v: number): void => { rec[key] = (rec[key] ?? 0) + v }
-const mergeNested = (out: Record<string, number>, m: Map<string, Map<string, number>>): void => {
+const mergeNested = (out: Record<string, number>, m: ReadonlyMap<string, ReadonlyMap<string, number>>): void => {
   for (const inner of m.values()) for (const [k, v] of inner) add(out, k, v)
 }
 const amountOf = (e: BattleEvent): number => {

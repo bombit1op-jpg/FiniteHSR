@@ -115,7 +115,7 @@ export function createSimulator(resolved: ResolvedBattleSetup): Simulator {
   }
 
   const waves = resolved.enemyWaves
-  sim.waveCount = waves.length
+  sim.state.setWaveCount(waves.length)
   // §59 RULES SNAPSHOT was frozen in resolveBattleSetup before any unit/rule mutated state.
   sim.rules = resolved.rules
   if (resolved.addAha) sim.addAha()

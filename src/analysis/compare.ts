@@ -367,7 +367,7 @@ const METRIC_DEFS: MetricDef[] = [
 export function teamMetrics(sim: Simulator): TeamMetrics {
   const events = sim.logger.events
   const count = (t: string): number => events.filter(e => e.type === t).length
-  const sum = (m: Map<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0)
+  const sum = (m: ReadonlyMap<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0)
 
   const damageByOwner: Record<string, number> = {}
   for (const [id, d] of sim.ownerDamage) damageByOwner[id] = d

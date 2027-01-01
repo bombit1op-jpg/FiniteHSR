@@ -111,7 +111,7 @@ export default (): Case[] => {
     const phaseRt = evaluateEnemyPhase(s2, s2.logger, foe, phases)
     const persisted = phaseRt.index === 1 && (foe.elationDebt ?? 0) === capped && foe.hp === foe.maxHp * 0.5
     // hpChange into the claimed portion loses all remaining HP immediately
-    s2.hpChange(foe, -(foe.maxHp * 0.45), 'damage')
+    s2.hpDamage(foe, foe.maxHp * 0.45, 'normal')
     out.push(case_('AHA.DEBT debt caps at 10% MaxHP, has a marker without giant stacks, persists and claims inside HP',
       Math.abs(capped - foe.maxHp * 0.1) < 1e-6 && !!marker && marker.stacks === undefined && persisted
       && foe.dead === true && foe.hp === 0,

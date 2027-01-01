@@ -182,7 +182,7 @@ export function warArmor(opt: WarArmorOpts = {}): EnemyPassive {
   const selfDamage = (sim: SimApi, self: Unit, pct: number, why: string): void => {
     const amt = Math.max(0, Math.floor(self.maxHp * pct))
     if (amt <= 0) return
-    sim.hpChange(self, -amt, 'true')
+    sim.hpDamage(self, amt, 'true', { floor: 0 })
     sim.log(`${self.name} takes ${amt} Imaginary DMG (${why})`)
     if (self.hp <= 0) sim.kill(self, self)
   }
@@ -405,7 +405,7 @@ export function titanicCorpus(stacks = 9): EnemyPassive {
       if (!self.buffs.some(b => b.id === CORPUS_BROKEN)) sim.addBuff(self, { id: CORPUS_BROKEN, name: 'Titanic Corpus destroyed', mods: [], turns: Infinity, sourceId: self.id })
       const amt = Math.max(0, Math.floor(self.maxHp * 0.10))
       if (amt > 0) {
-        sim.hpChange(self, -amt, 'true')
+        sim.hpDamage(self, amt, 'true', { floor: 0 })
         sim.log(`${self.name} takes ${amt} Imaginary DMG (Titanic Corpus destroyed)`)
         if (self.hp <= 0) sim.kill(self, self)
       }

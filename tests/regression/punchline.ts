@@ -63,7 +63,7 @@ export default function (): Case[] {
   const gu = gear.addChar('yao_guang', 'Yao Guang', { spd: 100 })
   gear.gearMap.set(gu.id, gearOf(1))
   const target = gear.addEnemy({ name: 'Elite', hp: 1_000_000, spd: 1, level: 80, toughness: 1, weaknesses: ['Physical'] })
-  const ult = () => { gear.lastAbilityTarget = gu; cone.onAfterUlt!(gear, gu, 1, gear.rt(gu)) }
+  const ult = () => { gear.state.setLastAbilityTarget(gu); cone.onAfterUlt!(gear, gu, 1, gear.rt(gu)) }
   ult(); const gearFirst = gear.punchline
   ult(); const gearSecond = gear.punchline
   for (let i = 0; i < 3; i++) cone.onAfterAttack!(gear, gu, target, 'basic', 1)
@@ -72,7 +72,7 @@ export default function (): Case[] {
   const gear5 = withKits(new Simulator({ cycles: 1, seed: 7, log: { debug: 5 } }))
   const gu5 = gear5.addChar('yao_guang', 'Yao Guang', { spd: 100 })
   gear5.gearMap.set(gu5.id, gearOf(5))
-  gear5.lastAbilityTarget = gu5
+  gear5.state.setLastAbilityTarget(gu5)
   cone.onAfterUlt!(gear5, gu5, 5, gear5.rt(gu5))
 
   const cap = withKits(new Simulator({ cycles: 1, seed: 7 }))

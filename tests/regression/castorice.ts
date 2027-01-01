@@ -297,7 +297,7 @@ export default (): Case[] => {
     nw.hp = 20_000
     const wave2 = s.addEnemy({ name: 'Wave2', hp: 100_000, spd: 80, level: 80, toughness: 100, weaknesses: ['Quantum'], wave: 2 })
     wave2.dead = false
-    ;(s as any).wave = 2
+    s.state.enterWave()
     s.kits.get('castorice')!.onWaveStart!(s, c, s.rt(c))
     out.push(case_('C42.TERRITORY new wave receives Lost Netherland while wing lives',
       wave2.buffs.some(b => b.id === 'cast_terr') && enemies(s).some(e => e.id === wave2.id && e.buffs.some(b => b.id === 'cast_terr')),

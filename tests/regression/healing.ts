@@ -138,7 +138,7 @@ export default (): Case[] => {
     const m = memoOf(s, n, '2')
     s.addBuff(n, { id: 'actor_ohb', name: 'actor_ohb', mods: [{ stat: 'outHeal', value: 0.5 }] })
     s.addBuff(m, { id: 'src_ohb', name: 'src_ohb', mods: [{ stat: 'outHeal', value: 0.12 }] })
-    s.currentActor = n
+    s.setCurrentActor(n)
     n.hp = n.maxHp - 20000
     const from = s.logger.events.length
     s.heal(n, 1000, m)
@@ -186,7 +186,7 @@ export default (): Case[] => {
   {
     const { s, n, h } = mk()
     s.addBuff(n, { id: 'fallback_ohb', name: 'fallback_ohb', mods: [{ stat: 'outHeal', value: 0.25 }] })
-    s.currentActor = n
+    s.setCurrentActor(n)
     h.hp = h.maxHp - 20000
     const from = s.logger.events.length
     s.heal(h, 1000)
@@ -245,7 +245,7 @@ export default (): Case[] => {
     s.addBuff(g, { id: 'gall_ohb', name: 'gall_ohb', mods: [{ stat: 'outHeal', value: 0.5 }] })
     s.addBuff(h, { id: 'hook_ohb', name: 'hook_ohb', mods: [{ stat: 'outHeal', value: 0.2 }] })
     h.hp = h.maxHp - 20000
-    s.currentActor = h
+    s.setCurrentActor(h)
     const from = s.logger.events.length
     s.kits.get('gallagher')!.onAfterAttack!(s, h, enemy, 'skill', s.rt(h))
     const calc = ev(s, from, 'HEAL_CALCULATED')

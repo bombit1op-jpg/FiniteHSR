@@ -101,11 +101,11 @@ export default (): Case[] => {
   const traceSw = traceSim.roster.find(u => u.kitId === 'silver_wolf_lv999')!
   const traceKit = traceSim.kits.get('silver_wolf_lv999')!
   traceSim.rt(traceSw).swMmr = 0
-  traceSim.punchline = 20
+  traceSim.state.setPunchline(20)
   traceKit.onAhaInstant!(traceSim, traceSw, traceSim.rt(traceSw))
   const mmr20 = Number(traceSim.rt(traceSw).swMmr ?? 0)
   traceSim.rt(traceSw).swMmr = 0
-  traceSim.punchline = 40
+  traceSim.state.setPunchline(40)
   traceKit.onAhaInstant!(traceSim, traceSw, traceSim.rt(traceSw))
   const mmr40 = Number(traceSim.rt(traceSw).swMmr ?? 0)
 

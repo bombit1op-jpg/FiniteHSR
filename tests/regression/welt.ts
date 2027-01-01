@@ -46,7 +46,7 @@ export default (): Case[] => {
   resisted.kits.get('welt')!.perform(resisted, w3, { kind: 'ult' }, resisted.rt(w3))
   for (let i = 0; i < 9; i++) kit.onAfterAttack!(sim, w, foe, 'skill', sim.rt(w))
   const capped = Number(sim.rt(foe).wtHits ?? 0)
-  sim.turnCount.set(foe.id, (sim.turnCount.get(foe.id) ?? 0) + 1)
+  sim.state.setUnitTurnCount(foe.id, (sim.turnCount.get(foe.id) ?? 0) + 1)
   kit.onAfterAttack!(sim, w, foe, 'skill', sim.rt(w))
   const reset = Number(sim.rt(foe).wtHits ?? 0)
 

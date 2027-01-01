@@ -15,8 +15,9 @@ import type { BattleIO, BattleView } from '../battle'
 
 /** Narrow host contracts consumed by extracted runtime systems. They expose only the capabilities
  *  each system needs, so leaf systems stop importing the concrete Simulator class. */
-/** Transitional full-engine view for kit/gear/enemy callback islands that still take `SimApi`.
- *  Runtime hosts expose this single adapter instead of inheriting the whole SimApi surface. */
+/** Official compatibility boundary for kit/gear/enemy callback islands that still take `SimApi`.
+ *  It is the single transitional adapter: runtime hosts expose it instead of inheriting the whole
+ *  SimApi surface, and callback contracts should be narrowed here over time. */
 export interface KitApiBridge {
   readonly kitApi: SimApi
 }
@@ -41,8 +42,9 @@ export interface ResourceHost extends Pick<SimApi, 'currentActor' | 'immediateTu
 }
 
 export interface BuffHost extends Pick<SimApi, 'find' | 'log' | 'logger' | 'mechanics'>, KitApiBridge {
+  state: BattleState
   avElapsed: number
-  buffLog: BuffLogEntry[]
+  buffLog: readonly BuffLogEntry[]
   events: EventBus
   gearMap: Map<string, GearAggregate>
   roster: Unit[]
@@ -111,11 +113,11 @@ export interface DamageHost extends Pick<SimApi,
 export interface LifecycleHost extends Pick<SimApi,
   | 'actionContext' | 'allies' | 'gainEnergy' | 'log' | 'logger' | 'mechanics' | 'rt' | 'unregisterUnit'>, KitApiBridge {
   state: BattleState
-  accounts: Map<string, DamageAccount>
-  ownerDamage: Map<string, number>
-  ownerSkill: Map<string, Map<string, number>>
-  ownerAxis: Map<string, Map<string, number>>
-  ownerElem: Map<string, Map<string, number>>
+  accounts: ReadonlyMap<string, DamageAccount>
+  ownerDamage: ReadonlyMap<string, number>
+  ownerSkill: ReadonlyMap<string, ReadonlyMap<string, number>>
+  ownerAxis: ReadonlyMap<string, ReadonlyMap<string, number>>
+  ownerElem: ReadonlyMap<string, ReadonlyMap<string, number>>
   runtimes: Map<string, KitRuntime>
   gearMap: Map<string, GearAggregate>
   kits: Map<string, KitDef>
@@ -156,7 +158,7 @@ export interface BattleFlowHost extends Pick<SimApi,
   kits: Map<string, KitDef>
   loop(): void
   outOfTurnUlts(alive: Unit[], next?: Unit, ignoreHold?: boolean): Promise<void>
-  ownerDamage: Map<string, number>
+  ownerDamage: ReadonlyMap<string, number>
   preCombat: PreCombatPlan
   queue: ActionQueue
   refillToughness(u: Unit): void
@@ -189,7 +191,7 @@ export interface TurnHost extends Pick<SimApi,
   state: BattleState
   account(who: Unit | string, skill: string, dmg: number, bucket?: string, elem?: string): void
   res: { spThisTurn: number; spHigh: boolean }
-  activeTurnActor?: Unit
+  readonly activeTurnActor?: Unit
   advanceWaveDuringAha(): void
   aha?: Unit
   ahaExtraQueue: Array<{ fixedP: number; parentActionId?: string }>
@@ -214,14 +216,14 @@ export interface TurnHost extends Pick<SimApi,
   io?: BattleIO
   kitListeners(): Unit[]
   kits: Map<string, KitDef>
-  lastHitTarget?: Unit
-  lastUltOutOfTurn: boolean
+  readonly lastHitTarget?: Unit
+  readonly lastUltOutOfTurn: boolean
   notifyDoTDamage(attacker: Unit, target: Unit, dot: import('../effects/Buff').DoT, dmg: number, via: 'tick' | 'trigger'): void
   performAbility(kit: KitDef, u: Unit, action: Action, ctx: KitRuntime): void
   refillToughness(u: Unit): void
   roster: Unit[]
   sameBattlefield(a: Unit, b: Unit): boolean
-  targetOverrides: Map<string, import('../combat/TargetOverride').TargetOverride>
+  targetOverrides: ReadonlyMap<string, import('../combat/TargetOverride').TargetOverride>
   totalAv: number
   view(nextId?: string): BattleView
 }
@@ -234,7 +236,7 @@ export interface EnemyMechanicsHost extends Pick<SimApi,
   | 'removeBuff' | 'rt'>, KitApiBridge {
   state: BattleState
   avElapsed: number
-  logLines: string[]
+  logLines: readonly string[]
   roster: Unit[]
   gearMap: Map<string, GearAggregate>
 }
@@ -257,6 +259,6 @@ export interface LogHost {
   exoToughnessBars(u: Unit): Array<{ id: string; current: number; max: number; label: string; name?: string }>
   readonly punchline: number
   readonly endReason?: string
-  readonly ownerDamage: Map<string, number>
-  readonly ownerAxis: Map<string, Map<string, number>>
+  readonly ownerDamage: ReadonlyMap<string, number>
+  readonly ownerAxis: ReadonlyMap<string, ReadonlyMap<string, number>>
 }

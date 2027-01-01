@@ -44,10 +44,10 @@ function mirrorAutoIO(sim: Simulator): BattleIO {
   }
 }
 
-const sortedMap = (m: Map<string, number>): Array<[string, number]> =>
+const sortedMap = (m: ReadonlyMap<string, number>): Array<[string, number]> =>
   [...m.entries()].sort(([a], [b]) => a.localeCompare(b))
 
-const sortedNested = (m: Map<string, Map<string, number>>): Array<[string, Array<[string, number]>]> =>
+const sortedNested = (m: ReadonlyMap<string, ReadonlyMap<string, number>>): Array<[string, Array<[string, number]>]> =>
   [...m.entries()].map(([k, v]) => [k, sortedMap(v)] as [string, Array<[string, number]>]).sort(([a], [b]) => a.localeCompare(b))
 
 /** Full behavioral fingerprint: HP/buffs/resources/AV/summons/damage/game facts. */
@@ -162,6 +162,42 @@ export default async (): Promise<Case[]> => {
   const hasSummon = mixed.manual.logger.events.some(e => e.type === 'SUMMON_CREATED' && String(e.payload.name ?? '').includes('Lightning-Lord'))
   const mixedEqual = mixed.diff === ''
 
+  // Broader matrix: multi-wave break transitions.
+  const setupWaves: BattleSetup = {
+    team: [
+      { kitId: 'firefly', stats: { hp: 12000, atk: 2000, def: 800, spd: 140, critRate: 0.5, critDmg: 1.0 }, energyStartFrac: 1, skillPriority: 1 },
+      { kitId: 'fugue', stats: { hp: 12000, atk: 1800, def: 800, spd: 120, critRate: 0.5, critDmg: 1.0 }, energyStartFrac: 0.75, skillPriority: 1 },
+    ],
+    enemy: { name: 'Wave1 Fire', count: 2, hp: 12000, spd: 90, level: 80, toughness: 30, weaknesses: ['Fire', 'Physical'], atk: 800, rank: 'mob' },
+    enemyWaves: [
+      [{ name: 'Wave1 Fire', count: 2, hp: 12000, spd: 90, level: 80, toughness: 30, weaknesses: ['Fire', 'Physical'], atk: 800, rank: 'mob' }],
+      [{ name: 'Wave2 Fire', count: 1, hp: 80000, spd: 100, level: 80, toughness: 120, weaknesses: ['Fire', 'Physical'], atk: 1200, rank: 'elite' }],
+    ],
+    cycles: 3, seed: 21, log: { debug: 5 },
+  }
+  const wavesPair = await runPair(setupWaves)
+  const waveEvents = wavesPair.auto.logger.events
+  const hasMultiWave = waveEvents.filter(e => e.type === 'WAVE_START').length >= 2
+  const hasBreak = waveEvents.some(e => e.type === 'WEAKNESS_BREAK')
+
+  // Death, CC (Freeze), action delay (Welt) and immediate actions (Bronya) together.
+  const setupStress: BattleSetup = {
+    team: [
+      { kitId: 'gepard', stats: { hp: 5000, atk: 1200, def: 800, spd: 120, critRate: 0.2, critDmg: 0.5 }, energyStartFrac: 0.5, skillPriority: 1 },
+      { kitId: 'welt', stats: { hp: 5000, atk: 1500, def: 800, spd: 130, critRate: 0.2, critDmg: 0.5 }, energyStartFrac: 0.75, skillPriority: 1 },
+      { kitId: 'bronya', stats: { hp: 5000, atk: 1500, def: 800, spd: 140, critRate: 0.2, critDmg: 0.5 }, energyStartFrac: 0.75, skillPriority: 1 },
+      { kitId: 'seele', stats: { hp: 5000, atk: 1800, def: 800, spd: 150, critRate: 0.2, critDmg: 0.5 }, energyStartFrac: 0.5, skillPriority: 1 },
+    ],
+    enemy: { name: 'Stress Foe', count: 1, hp: 5_000_000, spd: 160, level: 120, toughness: 300, weaknesses: ['Ice', 'Imaginary', 'Quantum', 'Physical'], atk: 20000, rank: 'boss' },
+    cycles: 2, seed: 33, log: { debug: 5 },
+  }
+  const stressPair = await runPair(setupStress)
+  const stressEvents = stressPair.auto.logger.events
+  const hasDeath = stressEvents.some(e => e.type === 'DEATH')
+  const hasControl = stressEvents.some(e => e.type === 'CONTROL_APPLIED')
+  const hasDelay = stressEvents.some(e => e.type === 'ACTION_DELAY')
+  const hasImmediateStress = stressEvents.some(e => e.type === 'EXTRA_TURN' && (e.payload as { av?: number }).av === 0)
+
   return [
     case_('EXEC.001 auto/manual share turn prelude+epilogue', sharedTurn, ''),
     case_('EXEC.002 auto/manual share ult/action card execution', sharedCards, ''),
@@ -176,5 +212,14 @@ export default async (): Promise<Case[]> => {
     case_('EXEC.009 equivalence scenario actually exercises out-of-turn Ultimates', hasOutOfTurnUlt, ''),
     case_('EXEC.010 equivalence scenario actually exercises follow-up attacks', hasFollowUp, ''),
     case_('EXEC.011 equivalence scenario actually exercises summons', hasSummon, ''),
+    case_('EXEC.012 auto/manual equivalence across multi-wave transitions and Weakness Break',
+      wavesPair.diff === '', wavesPair.diff),
+    case_('EXEC.013 multi-wave equivalence scenario actually visits multiple waves and breaks',
+      hasMultiWave && hasBreak, `waves=${hasMultiWave} break=${hasBreak}`),
+    case_('EXEC.014 auto/manual equivalence under death, CC, delay and immediate actions',
+      stressPair.diff === '', stressPair.diff),
+    case_('EXEC.015 stress scenario exercises death, CC, action delay and immediate actions',
+      hasDeath && hasControl && hasDelay && hasImmediateStress,
+      `death=${hasDeath} cc=${hasControl} delay=${hasDelay} immediate=${hasImmediateStress}`),
   ]
 }

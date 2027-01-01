@@ -57,7 +57,7 @@ export default (): Case[] => {
     cases.push(t.eq('C89.STAT.005 A2 teammate attack adds +1 talent Fervor and +2 A2 Fervor', sim.rt(aw).awFervor, 3))
     // A2 "can trigger up to 6 times": repeated teammate attacks stack the same team CRIT DMG.
     for (let i = 0; i < 2; i++) {
-      sim.attackSeq = sim.attackSeq + 1
+      sim.state.bumpAttackSeq()
       kit.onAfterAttack!(sim, ally, boss, 'basic', sim.rt(aw), 100, 10, 'basic')
     }
     const a2Team = hasBuff(aw, 'aw_a2_team')
@@ -341,7 +341,7 @@ export default (): Case[] => {
     cases.push(t.ok('C91.EXEC.003 Enhanced Basic pauses when it clears the wave', r.swPaused === true))
     cases.push(t.eq('C91.EXEC.004 a paused Enhanced Basic does not consume its use', r.swEb, 1))
     // awaken wave 2 and fire the wave-start hook: the paused ability must resume with an extra turn
-    sim.wave = 2
+    sim.state.enterWave()
     const w2 = sim.roster.filter(u => u.side === 'enemy' && (u as { wave?: number }).wave === 2)
     for (const e of w2) { e.dead = undefined; e.hp = e.maxHp }
     const mark = sim.logger.events.length

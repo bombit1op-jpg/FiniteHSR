@@ -23,7 +23,7 @@ const build = (kitId: string, weak: string, cycles = 1, hp = 5_000_000) => {
   return { s, u }
 }
 
-const foldOf = (s: ReturnType<typeof prepareBattle>, id: string): Map<string, number> =>
+const foldOf = (s: ReturnType<typeof prepareBattle>, id: string): ReadonlyMap<string, number> =>
   s.ownerElem.get(id) ?? new Map<string, number>()
 
 export default (): Case[] => {

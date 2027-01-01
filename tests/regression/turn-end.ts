@@ -19,7 +19,7 @@ export default (): Case[] => {
   // a 100-base Burn + a 2-turn buff on the foe
   foe.dots.push({ kind: 'Burn', elem: 'Fire', turns: 2, baseDmg: 100, sourceUnit: seele } as never)
   sim.addBuff(foe, { id: 'p218_buff', name: 'P218 buff', mods: [], turns: 2 })
-  sim.turnCount.set(foe.id, 1)
+  sim.state.setUnitTurnCount(foe.id, 1)
 
   const hpBefore = foe.hp
   const dotBefore = foe.dots.find(d => d.kind === 'Burn')!.turns
