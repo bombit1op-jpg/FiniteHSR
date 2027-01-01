@@ -506,7 +506,7 @@ export default (): Case[] => {
     const fallback = enemyBehavior('Frigid Prowler')!.abilities.find(a => a.id === 'frigid_summon_fallback')!
     executeEnemyAbility(frigid, prowler, fallback, [frigid.allies('ally')[0]!])
     const afterSummon = frigid.units().filter(u => u.name.startsWith('Everwinter Shadewalker') && !u.dead).length
-    cases.push(raw('Devour with no Otherling falls back to Summon Otherling',
+    cases.push(raw('post-break Summon Otherling fallback summons 2 Everwinter Shadewalkers when none are present',
       beforeSummon === 0 && afterSummon === 2, `before=${beforeSummon} after=${afterSummon}`))
   }
 

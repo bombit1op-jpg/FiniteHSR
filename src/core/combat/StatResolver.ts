@@ -1,12 +1,22 @@
 import type { Buff, DmgType, Elem, Mod, StatKey, Unit } from '../entities/Unit'
 
-export function buffSum(buffs: Buff[], key: StatKey): number {
+export function buffSum(buffs: readonly Buff[], key: StatKey): number {
   let v = 0
   for (const b of buffs) {
     const st = b.stacks ?? 1
     for (const m of b.mods) if (m.stat === key) v += m.value * st
   }
   return v
+}
+
+/** Read-only per-hit union of a unit's own buffs and inherited source buffs. The entity itself
+ *  is never mutated; callers use this view for calculation only. */
+export function unitWithBuffs(u: Unit, extra: readonly Buff[]): Unit {
+  return { ...u, buffs: [...u.buffs, ...extra] }
+}
+
+export function mergedBuffs(u: Unit, extra: readonly Buff[]): readonly Buff[] {
+  return extra.length ? [...u.buffs, ...extra] : u.buffs
 }
 
 export function effectHitRateOf(u: Unit): number {
@@ -41,14 +51,24 @@ export interface EffStats {
   elSkillDmg: number
 }
 export function eff(u: Unit): EffStats {
-  const b = u.buffs
+  return computeEff(u, u.buffs, true)
+}
+
+/** Pure stat calculation over an explicit buff list. Does not sync `maxHp`/`hp` onto `u`. */
+export function effWithBuffs(u: Unit, buffs: readonly Buff[]): EffStats {
+  return computeEff(u, buffs, false)
+}
+
+function computeEff(u: Unit, b: readonly Buff[], syncEntity: boolean): EffStats {
   const maxHp = Math.round(u.base.hp * (1 + buffSum(b, 'hpPct')) + buffSum(b, 'hpFlat'))
-  u.maxHp = maxHp
-  // §27: current HP can never exceed Max HP. This is the single site that lowers `maxHp`, so cap
-  // `hp` here: a Max-HP buff expiring (or a Max-HP stack dropping) recomputes `maxHp` below `hp`
-  // when the unit healed up to the buffed cap, and the cap keeps the invariant without a fake
-  // event. Overkill's deliberately sub-zero `hp` (§18) is untouched — only the upper bound moves.
-  if (u.hp > maxHp) u.hp = maxHp
+  if (syncEntity) {
+    u.maxHp = maxHp
+    // §27: current HP can never exceed Max HP. This is the single site that lowers `maxHp`, so cap
+    // `hp` here: a Max-HP buff expiring (or a Max-HP stack dropping) recomputes `maxHp` below `hp`
+    // when the unit healed up to the buffed cap, and the cap keeps the invariant without a fake
+    // event. Overkill's deliberately sub-zero `hp` (§18) is untouched — only the upper bound moves.
+    if (u.hp > maxHp) u.hp = maxHp
+  }
 
   // A memosprite crits with its Memomaster's CURRENT CRIT (Memosprite.md), so resolve the
   // owner's live values instead of a snapshot taken at summon time. `kind === 'char'` is
@@ -109,13 +129,13 @@ export function debuffResMult(u: Unit, kind?: DebuffCategory): number {
 
 /** `also`: extra damage tags on a dual-typed hit (e.g. a Skill that also counts as a Follow-Up
  *  ATK). Type-keyed boosts of every tag apply; the primary `type` drives gates and event identity. */
-export function dmgBoostMult(attackerBuffs: Buff[], elem: Elem, type: DmgType, also?: DmgType[]): number {
+export function dmgBoostMult(attackerBuffs: readonly Buff[], elem: Elem, type: DmgType, also?: DmgType[]): number {
   let v = 1 + buffSum(attackerBuffs, `boost:${type}`) + buffSum(attackerBuffs, `dmg:${elem}`) + buffSum(attackerBuffs, 'dmgAll')
   if (also) for (const t of also) v += buffSum(attackerBuffs, `boost:${t}`)
   return v
 }
 
-export function resFactor(target: Unit, attackerBuffs: Buff[], elem: Elem): number {
+export function resFactor(target: Unit, attackerBuffs: readonly Buff[], elem: Elem): number {
   const pen = buffSum(attackerBuffs, 'resPenAll') + buffSum(attackerBuffs, `resPen:${elem}`)
   const red = buffSum(target.buffs, `resRed:${elem}`)
   const resAll = buffSum(target.buffs, 'resAll')
@@ -133,7 +153,7 @@ export function rawDefMult(attackerLevel: number, defenderLevel: number, mod = 1
   return a / ((200 + 10 * defenderLevel) * Math.max(0, mod) + a)
 }
 
-export function resolvedDefMod(attackerBuffs: Buff[], defender: Unit, extraDefIgnore = 0): number {
+export function resolvedDefMod(attackerBuffs: readonly Buff[], defender: Unit, extraDefIgnore = 0): number {
   return Math.max(0, 1
     + buffSum(defender.buffs, 'defBonus')
     - buffSum(defender.buffs, 'defRed')
@@ -142,7 +162,7 @@ export function resolvedDefMod(attackerBuffs: Buff[], defender: Unit, extraDefIg
     - extraDefIgnore)
 }
 
-export function defMultiplier(attackerLevel: number, defenderLevel: number, defender: Unit, extraDefIgnore = 0, attackerBuffs: Buff[] = []): number {
+export function defMultiplier(attackerLevel: number, defenderLevel: number, defender: Unit, extraDefIgnore = 0, attackerBuffs: readonly Buff[] = []): number {
   return rawDefMult(attackerLevel, defenderLevel, resolvedDefMod(attackerBuffs, defender, extraDefIgnore))
 }
 

@@ -8,7 +8,7 @@ import { type Action, type ActiveTerritory, type DotTriggerOpts, type HitOpts, t
 import { baseAv as timelineBaseAv, advance as timelineAdvance, delay as timelineDelay, rescaleAv as timelineRescaleAv } from './timeline/Timeline'
 import { abilityName as abilityDisplayName } from './abilityNames'
 import { ActionQueue } from './timeline/ActionQueue'
-import { ActionExecutionContext } from './battle/ActionExecutionContext'
+import { ActionExecutionContext, type FollowUpMeta } from './battle/ActionExecutionContext'
 import { TurnManager } from './battle/TurnManager'
 import { BattleState, type BuffLogEntry, type DamageAccount } from './battle/BattleState'
 import { BattleEngine } from './battle/BattleEngine'
@@ -25,13 +25,13 @@ import type { ToughnessBarSpec } from './combat/ToughnessBars'
 import { HealingPipeline } from './combat/HealingPipeline'
 import { gainGlory } from './combat/Glory'
 import { ResourceSystem } from './combat/ResourceSystem'
-import { applyHpChange, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
+import { applyHpChange, applyHpDamage, type HpChangeKind, type HpChangeOpts } from './combat/HpChange'
 import { isCrowdControlled, isCrowdControlBuff, isControlDot } from './combat/Control'
 import { EnemyMechanics } from './enemy/mechanics'
 import { DEFAULT_AVAILABILITY, type AvailabilityState } from './combat/Availability'
 import { makeCountdown, type CountdownSpec } from './combat/Scheduled'
 import { aggregateGear, bindGearAggregate, type GearAggregate } from './gear'
-import type { BattleIO, BattleView } from './battle'
+import type { BattleIO, BattleView } from './battle/contracts'
 import { BattleLogger, type EventType, type LogConfig } from './battlelog'
 import type { RulesSnapshot } from './battle/BattleRules'
 import { EMPTY_PRECOMBAT, type PreCombatPlan } from './battle/PreCombat'
@@ -50,6 +50,8 @@ export interface SimConfig {
 export type { BuffLogEntry, DamageAccount } from './battle/BattleState'
 
 export class Simulator implements SimApi {
+  /** Transitional full-engine view for kit/gear/enemy callback islands. */
+  get kitApi(): SimApi { return this }
   roster: Unit[] = []
   kits = new Map<string, KitDef>()
   runtimes = new Map<string, KitRuntime>()
@@ -63,7 +65,7 @@ export class Simulator implements SimApi {
   /** typed gameplay facts (hits, windows) independent of BattleLogger */
   readonly facts = new CombatFacts()
   /** gameplay action identity/nesting stack, independent of BattleLogger */
-  readonly actionContext = new ActionExecutionContext(this)
+  readonly actionContext: ActionExecutionContext
   private extraQueue: Array<{ u: Unit; allowUlt: boolean; opts?: { onStart?: () => void; onEnd?: () => void } }> = []
   /** Enemy Extra Actions queued by an ability; drained by TurnManager after the current action. */
   enemyExtraQueue: Unit[] = []
@@ -89,10 +91,8 @@ export class Simulator implements SimApi {
    *  activation hitting several targets) must NOT call this.
    *  per-activation attack ids are opt-in per kit; other in-turn re-activations still share a seq. */
   newAttack(): void {
-    this.state.atkKey = ''
-    this.state.toughKey = ''
+    this.state.resetAttackActivation()
     this.resetAttackTough()
-    this.state.actSeq++
   }
   /** Open a fresh attack identity for an attack that never enters the damage pipeline — the built-in
    *  enemy attack (`TurnManager.enemyHit`) fires ally-hit reactions but bypasses `hit`, so it must mint
@@ -100,10 +100,7 @@ export class Simulator implements SimApi {
    *  dedup within one enemy action instead of leaking a stale sequence across the whole battle. The
    *  logger's human attack grouping is untouched — an enemy default attack emits no HIT/DAMAGE events. */
   mintEnemyAttack(e: Unit): void {
-    this.state.attackSeq++
-    this.state.actSeq++
-    this.state.atkKey = `${e.id}|enemy|${this.totalAv}`
-    this.state.atkAct = `${e.id}|${this.state.actSeq}`
+    this.state.mintEnemyAttackIdentity(e.id, this.totalAv)
   }
   /** pressed ability currently being performed by `id`, or undefined off-turn (DamagePipeline
    *  falls back to deriving it from the hit's damage type). */
@@ -170,9 +167,9 @@ export class Simulator implements SimApi {
     return true
   }
   /** Open a follow-up attack action, run `fn`, and always close it. */
-  runFollowUp(opts: Parameters<BattleLogger['startFollowUpAttack']>[1], fn: () => void): void {
-    this.logger.startFollowUpAttack(this.actionContext.current()?.combatActionId, opts)
-    try { fn() } finally { this.logger.endFollowUpAttack() }
+  runFollowUp(opts: FollowUpMeta, fn: () => void): void {
+    this.actionContext.startFollowUpAttack(this.actionContext.current()?.combatActionId, opts)
+    try { fn() } finally { this.actionContext.endFollowUpAttack() }
   }
   /** Run a kit ability with its pressed-ability context set, so the damage pipeline can tag every
    *  hit it produces (even one retyped away from the ability). Save/restore so a nested perform of
@@ -281,7 +278,12 @@ cfg: SimConfig
 
   constructor(cfg: SimConfig) {
     this.cfg = cfg
-    this.logger = new BattleLogger(this, cfg.log)
+    this.actionContext = new ActionExecutionContext({
+      flushEnemyPhaseTransitions: () => this.flushEnemyPhaseTransitions(),
+      emitActionEvent: e => this.logger.recordActionEvent(e),
+      renameActionEvents: (combatActionId, name) => this.logger.renameActionEvents(combatActionId, name),
+    })
+    this.logger = new BattleLogger(this, cfg.log, this.actionContext)
     let s = cfg.seed >>> 0
     this.rngf = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 }
   }
@@ -328,13 +330,11 @@ cfg: SimConfig
   get forcedDefeat(): string | undefined { return this.state.forcedDefeat }
   set forcedDefeat(v: string | undefined) { this.state.forcedDefeat = v }
   /** encounter-defined defeat (e.g. all characters trapped by Morbid Dream). */
-  forceDefeat(reason: string): void { this.state.forcedDefeat = reason }
+  forceDefeat(reason: string): void { this.state.setForcedDefeat(reason) }
   get lastHitTarget(): Unit | undefined { return this.state.lastHitTarget }
   set lastHitTarget(v: Unit | undefined) { this.state.lastHitTarget = v }
   get lastUltOutOfTurn(): boolean { return this.state.lastUltOutOfTurn }
   set lastUltOutOfTurn(v: boolean) { this.state.lastUltOutOfTurn = v }
-  get pendingImmediate(): Set<string> { return this.state.pendingImmediate }
-  set pendingImmediate(v: Set<string>) { this.state.pendingImmediate = v }
   get inBattleStart(): boolean { return this.state.inBattleStart }
   set inBattleStart(v: boolean) { this.state.inBattleStart = v }
   get punchline(): number { return this.state.punchline }
@@ -362,16 +362,13 @@ cfg: SimConfig
     return this.state.attackBrokenBefore[id]
   }
   recordAttackTough(targetId: string, red: number): void {
-    if (red <= 0) return
-    this.state.attackToughByTarget[targetId] = (this.state.attackToughByTarget[targetId] ?? 0) + red
+    this.state.recordAttackTough(targetId, red)
   }
   noteAttackBrokenBefore(targetId: string, broken: boolean): void {
-    if (!(targetId in this.state.attackBrokenBefore)) this.state.attackBrokenBefore[targetId] = broken
+    this.state.noteAttackBrokenBefore(targetId, broken)
   }
   resetAttackTough(): void {
-    this.state.attackToughRed = 0
-    this.state.attackToughByTarget = {}
-    this.state.attackBrokenBefore = {}
+    this.state.resetAttackToughWindow()
   }
   get toughKey(): string { return this.state.toughKey }
   set toughKey(v: string) { this.state.toughKey = v }
@@ -411,9 +408,9 @@ cfg: SimConfig
   /** raw LCG output, in draw order — the 32-bit stream a seed reproduces exactly */
   rng(): number {
     const r = this.rngf()
-    this.rollCount++
+    const n = this.state.recordRoll()
     // only the full RNG trace pays for the array append; below debug 7 the counter is enough
-    if (this.logger.traceRng) this.logger.recordRng(r, this.rollCount)
+    if (this.logger.traceRng) this.logger.recordRng(r, n)
     return r
   }
   /** §28 RNG helpers. Flat names, not `rng.int()` — our API is flat like `rng()` itself. Both
@@ -446,7 +443,7 @@ cfg: SimConfig
     this.advance(u, 1.0)
   }
   log(msg: string, evt?: { type: EventType; source?: string; target?: string; sourceId?: string; targetId?: string; ownerId?: string; payload?: Record<string, unknown> }): void {
-    this.logLines.push(`[${this.avElapsed.toFixed(1)}] ${msg}`)
+    this.state.recordLogLine(`[${this.avElapsed.toFixed(1)}] ${msg}`)
     this.logger.emit(evt
       ? { type: evt.type, source: evt.source, target: evt.target, sourceId: evt.sourceId, targetId: evt.targetId, ownerId: evt.ownerId, payload: evt.payload, raw: msg }
       : { type: 'NOTE', payload: {}, raw: msg })
@@ -470,8 +467,7 @@ cfg: SimConfig
     const after = Math.max(0, before + n)
     const delta = after - before
     if (delta === 0) return
-    this.punchline = after
-    if (after > this._punchlinePeak) this._punchlinePeak = after
+    this.state.setPunchline(after)
     if (this.logger.on) {
       const from = source ?? this.currentActor
       this.logger.emit({
@@ -556,7 +552,7 @@ cfg: SimConfig
     return !!id && this.spentSpActions.has(id)
   }
   notifyOdeApplied(target: Unit, odeName: string): void {
-    this.kits.get(target.kitId ?? '')?.onOdeApplied?.(this, odeName, this.rt(target))
+    this.events.fireOdeApplied(target, odeName)
   }
   tryBeforeAction(actor: Unit, action: Action): boolean {
     return this.events.resolveBeforeAction(actor, action)
@@ -712,15 +708,13 @@ cfg: SimConfig
   /** §25 apply a forced-target (Taunt) mark on `attacker` (see combat/TargetOverride); the
    *  taunter and the forced target are the same unit (`forced`) for current kits */
   addTargetOverride(attacker: Unit, forced: Unit, turns: number): void {
-    this.targetOverrides.set(attacker.id, applyOverride(turns, forced.id, forced.id))
+    this.state.setTargetOverride(attacker.id, applyOverride(turns, forced.id, forced.id))
   }
   removeTargetOverride(attacker: Unit): void {
-    this.targetOverrides.delete(attacker.id)
+    this.state.deleteTargetOverride(attacker.id)
   }
   removeTargetOverridesFrom(sourceId: string): void {
-    for (const [attackerId, override] of this.targetOverrides) {
-      if (override.sourceId === sourceId) this.targetOverrides.delete(attackerId)
-    }
+    this.state.clearTargetOverridesFrom(sourceId)
   }
 
   /** remove the first removable debuff on u (Arlan E2, Sunday A6); emits DISPELLED + debug line.
@@ -852,8 +846,7 @@ cfg: SimConfig
     const debt = Math.max(0, Number(target.elationDebt ?? 0))
     if (debt <= 0 || target.dead || target.hp <= 0 || target.hp > debt) return 0
     const owner = source ?? this.roster.find(u => u.kind === 'char' && u.kitId === 'aeon_aha') ?? target
-    const lost = target.hp
-    applyHpChange(target, -lost, 'atrophy')
+    const lost = applyHpDamage(target, target.hp, 'atrophy').hpLoss
     if (target.sharedHp) this.mechanics.syncSharedHp(target, -lost, owner)
     this.facts.record({ sourceId: owner.id, targetId: target.id, amount: Math.round(lost), attackType: 'true', element: target.elem, label: 'Elation Debt' })
     this.logger.emit({
@@ -895,7 +888,6 @@ immediateTurn(t: Unit): void {
     if (t.av <= 0) { this.log(`>> ${t.name} already queued/an acting — no re-advance`); return }
     this.currentActor = t
     t.av = 0
-    if (this.io) this.pendingImmediate.add(t.id)
     this.log(`>> ${t.name} will act immediately`, { type: 'EXTRA_TURN', target: t.name, payload: { av: t.av } })
   }
 
@@ -996,7 +988,7 @@ immediateTurn(t: Unit): void {
       blocker.debuffResist!--
       if (!blocker.debuffResist) delete blocker.debuffResist
       this.log(`${target.name} RESISTS ${name} (${blocker.name})`)
-      this.kits.get(target.kitId!)?.onDebuffResisted?.(this, target, blocker, this.rt(target))
+      this.events.fireDebuffResisted(target, blocker)
       return
     }
     const ehrTotal = effectHitRateOf(source)
@@ -1046,12 +1038,7 @@ immediateTurn(t: Unit): void {
     if (!already) {
       target.weaknesses.push(elem)
       this.log(`>> ${target.name} gains ${elem} weakness (${source.name})`)
-      for (const u of this.roster) {
-        if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
-        const g = this.gearMap.get(u.id)
-        g?.cone?.onWeaknessApply?.(this, u, source, target, g.coneSi)
-        if (u.kitId) this.kits.get(u.kitId)?.onWeaknessApplied?.(this, source, target, elem, this.rt(u))
-      }
+      this.events.fireWeaknessApplied(source, target, elem)
     }
     // Only an implanted weakness can expire; an innate weakness stays permanent.
     if (turns !== undefined && Number.isFinite(turns) && turns > 0 && (!already || target.weaknessTimers?.[elem] !== undefined)) {
@@ -1140,7 +1127,7 @@ immediateTurn(t: Unit): void {
     const parent = this.actionContext.current()
     // The Elation Skill is its own action (and gets the `elationSkill` tag), even when it is
     // triggered inside another Ultimate (Trailblazer Elation "May the Trailblaze Fly You Starward").
-    this.logger.turnStart(u.name, 'Elation Skill', {
+    this.actionContext.turnStart(u.name, 'Elation Skill', {
       action: 'elationSkill',
       actionKind: 'elationSkill',
       extra: true,
@@ -1149,9 +1136,9 @@ immediateTurn(t: Unit): void {
     }, u.id)
     const prev = this.ahaFixedP
     this.ahaFixedP = fixedPunchline
-    try { kit.onAhaInstant(this, u, this.rt(u)) } finally {
+    try { this.events.fireAhaInstantKit(u) } finally {
       this.ahaFixedP = prev
-      this.logger.turnEnd(u.name, 'Elation Skill', u.id)
+      this.actionContext.turnEnd(u.name, 'Elation Skill', u.id)
     }
   }
   fireAhaInstant(): void { this.events.fireAhaInstant() }
@@ -1205,7 +1192,7 @@ immediateTurn(t: Unit): void {
       const action = kit.decide(this, u, ctx)
       const parentActionId = this.actionContext.current()?.combatActionId
       const ids = this.actionContext.nextActionIds('extraTurn', parentActionId)
-      const actionId = this.logger.beginAction()
+      const actionId = this.actionContext.beginAction()
       this.actionContext.push({
         combatActionId: ids.combatActionId,
         attackId: ids.attackId,
@@ -1356,7 +1343,7 @@ immediateTurn(t: Unit): void {
       ctx.extraRelease = true
       const parentActionId = this.actionContext.current()?.combatActionId
       const ids = this.actionContext.nextActionIds('extraTurn', parentActionId)
-      const actionId = this.logger.beginAction()
+      const actionId = this.actionContext.beginAction()
       // The card is the ORIGINAL copied ability, not a generic "Re-issued Action"/"Attack".
       const name = action.abilityName ?? 'Re-issued Action'
       this.actionContext.push({
@@ -1545,7 +1532,7 @@ immediateTurn(t: Unit): void {
     }
   }
 
-  outOfTurnUlts(alive: Unit[], next: Unit): Promise<void> { return this.turns.outOfTurnUlts(alive, next) }
+  outOfTurnUlts(alive: Unit[], next?: Unit, ignoreHold?: boolean): Promise<void> { return this.turns.outOfTurnUlts(alive, next, ignoreHold) }
   takeTurn(u: Unit): void { this.turns.takeTurn(u) }
 
   hpLossInterceptors: LossInterceptor[] = []
@@ -1574,10 +1561,11 @@ immediateTurn(t: Unit): void {
    *  not just a NOTE line. */
   trueDamage(attacker: Unit, target: Unit, amount: number): void {
     if (!target || target.dead || amount <= 0) return
-    target.hp -= amount
-    if (target.sharedHp) this.mechanics.syncSharedHp(target, -amount, attacker)
+    const hpRes = applyHpDamage(target, amount, 'true')
+    if (target.sharedHp) this.mechanics.syncSharedHp(target, -hpRes.hpLoss, attacker)
+    if (target.side === 'ally' && target.kind === 'char' && hpRes.hpLoss > 0) this.fireAllyHpLoss(target, hpRes.hpLoss)
     this.facts.record({ sourceId: attacker.id, targetId: target.id, amount, attackType: 'true', element: attacker.elem, label: 'True DMG' })
-    this.logger.beginDamage()
+    this.actionContext.beginDamage()
     this.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id,
       attackType: 'true', element: attacker.elem,
@@ -1592,12 +1580,16 @@ immediateTurn(t: Unit): void {
   atrophyDamage(attacker: Unit, target: Unit, amount: number, opts: { elem?: Elem; label?: string } = {}): void {
     const value = Math.floor(amount)
     if (!target || target.dead || value <= 0) return
-    const applied = -this.hpChange(target, -value, 'atrophy')
+    const hpRes = applyHpDamage(target, value, 'atrophy')
+    const applied = hpRes.hpLoss
     if (applied <= 0) return
+    if (target.sharedHp) this.mechanics.syncSharedHp(target, -applied, attacker)
+    if (target.side === 'enemy' && (target.elationDebt ?? 0) > 0 && target.hp > 0) this.claimElationDebt(target)
+    if (target.side === 'ally' && target.kind === 'char') this.fireAllyHpLoss(target, applied)
     const elem = opts.elem ?? attacker.elem
     const label = opts.label ?? 'Atrophy DMG'
     this.facts.record({ sourceId: attacker.id, targetId: target.id, amount: applied, attackType: 'atrophy', element: elem, label })
-    this.logger.beginDamage()
+    this.actionContext.beginDamage()
     this.logger.emit({
       type: 'DAMAGE_DEALT', trace: 'DMG', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id,
       attackType: 'atrophy', element: elem,

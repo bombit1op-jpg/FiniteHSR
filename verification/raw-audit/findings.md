@@ -5348,3 +5348,27 @@ Scope: close all 11 unexpected failures and 1 prune of the baseline `npm test` (
 
 - Doomsday Beast boss contract is closed at boss level (body gate, exposed core 900% vuln, no toughness/not broken, body spawn when missing).
 - Antimatter Engine / Dawn's Left Hand / Disaster's Right Hand attack/coordination AI should live in those unit profiles. Link to Doomsday Beast only via existing onDeath/Leviathan gate.
+
+## p.14–p.18 raw-list audit batch (2027-01-01)
+
+- Raw expected (hsr-data/enemies.json + user list corrections):
+  - Trotters: shared escape cycle S—S—S—Scared (flee in 2) -> Run... Run! (flee in 1, Toughness cannot be reduced + CC immune) -> Phew... Escaped; Trot Deuce Run -> Escaped; Trot Prime starts in Run state. Trotter of Preservation P-Protect You: 30 stacks (Giant 40), each stack nullifies one incoming hit except DoT, stacks shared team-wide. Trotter of Destruction T—Taking Revenge: once per distinct friendly victim attacked in an attack (max 5), ignores Follow-Up Attacks. Trotter of Abundance C—Cure You: consumes 70% of target lost HP (until 1 HP) to heal attacked friendly.
+  - Aurumaton Gatekeeper: Sanction Rate rises once per Skill/Ultimate attack (+33%; 3 increments reach cap), does not rise while Broken or Crowd Controlled; Dread adds rate but its own trigger does not advance; player-triggered Sanction Mode advances Gatekeeper 100%, summons 2 Illumination Dragonfish, grants Toughness Protection + SPD +30 and Restraint/Enchainment.
+  - Decaying Shadow: Fleeting Veil reduces only Basic/Skill/Ult/FUA DMG by 10%; Imprisonment 20% base chance (Bug 40%) with 50% delay.
+  - Guardian Shadow: Tranquil Ban only selectable while another enemy is alive; Inevitable Punishment cannot trigger while Guardian Shadow is Crowd Controlled (including buff-based CC), and consumes bans after punishing.
+  - Searing Prowler: Melt grants +6% DMG (3t, max 5) after attacking a Burned target, including Dancing Cinders (Burn removed afterward); Aether Spirit variant same.
+  - Frigid Prowler: base no-shadewalker Devour Otherling lowers own DEF 50% (1t), post-Weakness-Break fallback is Summon Otherling; Ice Wheel Crusher only after successful devour+lock. Bug Blazing Freeze uses 1/3/4 devoured -> 1/2/3 ×100% ATK AoE and 2+ devoured -> final 200% ATK AoE.
+  - Shape Shifter: summoned Mara-Struck Soldiers die with their summoner.
+- Actual before / root causes:
+  - `fleeCountdown` counted 2 own turns for the 3-state cycle, applied Run guard on turn 1 instead of turn 2, and never applied guard to Trot Prime at spawn; Preservation Giant did not propagate shared stacks to late allies; T—Taking Revenge counted hits instead of distinct victims (and had no action-scope key).
+  - Gatekeeper ran both `onHitTaken` and `onPlayerAbility` without action-scope dedup and without Broken/CC guard; Dread used 33 so 3 Dreads stuck at 99.
+  - Decaying Shadow used generic `mitigation` 0.10, reducing DoT/Additional/Break/Elation too.
+  - Guardian Shadow selected Tranquil Ban when alone and checked only control DoTs, missing action-lock/crowd-control buffs.
+  - Searing Prowler/Aether Cinders removed Burn before the Melt trigger check.
+  - Frigid Prowler base had no executable no-minion Devour (old `defDown` was not a valid stat), and Bug Blazing Freeze did `4.0 × devoured` instead of the raw hit ladder.
+  - Shape Shifter had no owner-death cleanup for Mara-Struck Soldiers.
+- Fix:
+  - `passive.ts` `fleeCountdown(turns, trotterPanic)` now applies guard at Run turn/spawn and supports 3-turn Scared cycle; `mob-profiles.ts` updates all Trotter cycles, Giant P-Protect shared propagation, T—Taking Revenge distinct victim set keyed by combat action/attack, and checks; `Frigid Prowler` adds `frigid_devour_empty` with valid `defPct -50` debuff and AI routing; Bug Blazing Freeze exact hit ladder.
+  - `profiles.ts` adds `gatekeeperAddSanctionRate` helper (action dedup, Broken/CC guard, same 3-hit rate, advance only player-triggered), typed Fleeting Veil mitigation for both Decaying profiles, Guardian ban/CC enforcement, Searing/Aether pre-removal Burn capture, Shape Shifter Mara cleanup.
+- Check IDs: `RAW.TROTTER.001`–`004`, `RAW.GATEKEEPER.001`–`003`, `RAW.DECAY.002`, `RAW.GUARDIAN.003`–`004`, `RAW.SEAR.002`, `RAW.SHIFTER.003`, `RAW.FRIGID.002`–`004`; updated `tests/golden/enemies/flee.ts` (3/2 own turns) and inventory pins (`1322` abilities, `5295` requirements) for the new Frigid ability.
+- Checks: tsc clean; focused enemy-list-audit 14/14, enemy-raw-gaps 120/120, enemy-states 36/36, flee 5/5, inventory 19/19, field-cap 4/4, simulation-panel 167/167; full `npm test` **5375 cases, 0 unexpected failed, 83 known failed**.

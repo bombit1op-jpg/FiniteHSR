@@ -1714,10 +1714,15 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simVitalDebt { position: absolute; left: 0; top: 0; bottom: 0; background: #6b7280; opacity: .95; pointer-events: none; }
 .simSnapshotHpBar { margin: 4px 0; }
 .simVitalSquare { width: 14px; height: 5px; border-radius: 4px; flex-shrink: 0; }
+.simSpIcons { display: inline-flex; align-items: center; gap: 0; }
+.simSpIcon { width: 32px; height: 32px; flex-shrink: 0; margin: 0 -5px; }
+.simSpIcon.is-empty { opacity: .85; }
+.simSpIcons { flex-wrap: nowrap; }
 .simWeaknessIcons { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; }
 .simWeaknessIcon { width: 14px; height: 14px; display: inline-flex; }
 .simWeaknessIcon img { width: 14px; height: 14px; }
 .simVitalValue { min-width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
+.simSpValue { min-width: 0; text-align: left; margin-left: -4px; }
 .simVitalShield { display: inline-flex; align-items: center; gap: 2px; color: #7ec8ff; font-variant-numeric: tabular-nums; }
 .simVitalShieldIcon { width: 14px; height: 14px; }
 .simActionAbility { display: flex; align-items: center; gap: 4px; }
@@ -2046,9 +2051,9 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .simInspectorEffectSection { grid-column: 1 / -1; }
 
 /* Action-card state strip (buffs/states under the HP bar) */
-.simActionVitalsRow { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.simActionVitalsRow .simActionVitals { flex: 0 1 auto; min-width: 220px; }
-.simActionVitalsRow .simActionStateStrip { flex: 1 1 auto; margin-top: 0; }
+.simActionVitalsRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.simActionVitalsRow .simActionVitals { flex: 0 0 auto; min-width: 0; }
+.simActionVitalsRow .simActionStateStrip { flex: 1 1 auto; min-width: 0; margin-top: 0; }
 .simActionStateStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .simActionStateChip {
   position: relative;

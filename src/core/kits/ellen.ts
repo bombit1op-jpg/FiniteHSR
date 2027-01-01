@@ -254,7 +254,7 @@ export const ellenKit: KitDef = {
       const consumed = rt.bites ?? 0
       rt.bites = 0
       rt.inDive = true
-      sim.logger.renameCurrentAction('Ice Sea Diving')
+      sim.actionContext.renameCurrent('Ice Sea Diving')
       sim.gainEnergy(u, 20)
       // E1/E6: Ice RES PEN for this use; E4: this use ignores DEF.
       const mods = diveMods(eid)

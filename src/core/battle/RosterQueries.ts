@@ -16,6 +16,16 @@ export class RosterQueries {
     return this.s.roster.filter(u => !u.dead && u.side === 'ally' && u.kind === 'char' && !!u.kitId)
   }
 
+  /** every roster unit whose kind is char (battle-start hooks keep their historical dead/side filter) */
+  kindChars(): Unit[] {
+    return this.s.roster.filter(u => u.kind === 'char')
+  }
+
+  /** living ally characters except one id, roster order (ally-death listener audience) */
+  otherAllyChars(id: string): Unit[] {
+    return this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && u.id !== id)
+  }
+
   /** living ally characters with a kit, reverse slot order (follow-up/after-attack fan-out) */
   reverseAllyKitChars(): Unit[] {
     return [...this.s.roster].reverse().filter(u => !u.dead && u.side === 'ally' && u.kind === 'char' && !!u.kitId)

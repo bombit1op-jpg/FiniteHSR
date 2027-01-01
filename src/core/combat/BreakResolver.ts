@@ -3,6 +3,7 @@ import type { DoT } from '../effects/Buff'
 import { computeBreakDamage } from './DamageCalculator'
 import { buffSum, debuffResMult, eff, effectHitRateOf, effectResOf, stdMultipliers, type DebuffCategory } from './StatResolver'
 import { levelMultiplier } from './LevelMultiplier'
+import { applyHpDamage } from './HpChange'
 import type { BreakHost } from '../battle/Capabilities'
 import type { DamagePipeline } from './DamagePipeline'
 import { ToughnessBars } from './ToughnessBars'
@@ -18,7 +19,7 @@ import type { BreakPolicy } from './ToughnessBars'
 export class BreakResolver {
   readonly bars: ToughnessBars
   constructor(private s: BreakHost, private dmg: DamagePipeline) {
-    this.bars = new ToughnessBars(this.s, this)
+    this.bars = new ToughnessBars(this.s.kitApi, this)
   }
   applyToughness(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio?: number): void {
     this.applyToughnessCore(attacker, target, elem, toughDmg, wbeBonus, pierceRatio, true)
@@ -35,21 +36,21 @@ export class BreakResolver {
     const weak = target.weaknesses.includes(elem)
     const red = weak ? toughDmg * wbe : pierceRatio !== undefined ? toughDmg * wbe * pierceRatio : 0
     if (red <= 0) return
-    this.s.noteAttackBrokenBefore(target.id, target.broken)
-    this.s.attackToughRed += red
-    this.s.recordAttackTough(target.id, red)
+    this.s.state.noteAttackBrokenBefore(target.id, target.broken)
+    this.s.state.addAttackToughRed(red)
+    this.s.state.recordAttackTough(target.id, red)
   }
   private applyToughnessCore(attacker: Unit, target: Unit, elem: Elem, toughDmg: number, wbeBonus: number, pierceRatio: number | undefined, countAttack: boolean): void {
     const wbe = Math.min(3, 1 + wbeBonus)
-    if (countAttack) this.s.noteAttackBrokenBefore(target.id, target.broken)
+    if (countAttack) this.s.state.noteAttackBrokenBefore(target.id, target.broken)
     if (target.broken) {
       // Already Broken: no main-bar Toughness left. Super Break conversion uses the attack's full
       // Toughness Reduction (WBE applied, ignoring Weakness Type); actual main-bar removal stays 0
       // (Xueyi Karma = real removal only). Exo-Toughness bars drain by the same toughness-equivalent.
       const effective = toughDmg * wbe
       if (effective > 0 && countAttack) {
-        this.s.attackToughRed += effective
-        this.s.recordAttackTough(target.id, effective)
+        this.s.state.addAttackToughRed(effective)
+        this.s.state.recordAttackTough(target.id, effective)
       }
       // Enemy "Exo-Toughness": the temporary bar drains with any Type of attack regardless of Weakness.
       if (target.exoToughness && effective > 0) {
@@ -76,10 +77,10 @@ export class BreakResolver {
     const before = target.toughness
     target.toughness -= red
     const actual = before - target.toughness
-    this.s.toughRed += actual
+    this.s.state.addToughRed(actual)
     if (countAttack) {
-      this.s.attackToughRed += actual
-      this.s.recordAttackTough(target.id, actual)
+      this.s.state.addAttackToughRed(actual)
+      this.s.state.recordAttackTough(target.id, actual)
     }
     this.s.logger.emit({ type: 'TOUGHNESS_DAMAGE', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { amount: before - target.toughness, before, after: Math.max(0, target.toughness), wbe, pierceRatio, weak } })
 if (target.toughness <= 0) {
@@ -132,8 +133,8 @@ if (target.toughness <= 0) {
     const bdmg = computeBreakDamage({ attacker, target, elem, kind: 'break' })
     if (bhm.tgt.length) this.s.removeBuff(target, '_gearhm')
     if (pen) this.s.removeBuff(target, '_ic')
-    target.hp -= bdmg
-    this.s.mechanics.syncSharedHp(target, -bdmg, attacker)
+    const hpRes = applyHpDamage(target, bdmg, 'break')
+    this.s.mechanics.syncSharedHp(target, -hpRes.hpLoss, attacker)
     this.s.account(attacker, label, bdmg, 'break', elem)
     this.s.log(`>> ${target.name} WEAKNESS BROKEN — Break DMG ${bdmg}`)
     this.s.logger.emit({ type: 'WEAKNESS_BREAK', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: elem, payload: { breakDamage: bdmg, hpAfter: target.hp, toughness: 0 } })
@@ -208,8 +209,8 @@ if (target.toughness <= 0) {
     if (chance >= 1) apply()
     else this.s.applyDebuff(source, target, 1.5, () => apply(), `${elem} Weakness Break debuff`, debuffKind)
     const g = this.s.gearMap.get(source.id)
-    g?.cone?.onAfterBreak?.(this.s, source, target, g.coneSi)
-    g?.relicSets4?.forEach(s => s.onAfterBreak?.(this.s, source, target))
+    g?.cone?.onAfterBreak?.(this.s.kitApi, source, target, g.coneSi)
+    g?.relicSets4?.forEach(s => s.onAfterBreak?.(this.s.kitApi, source, target))
   }
 
   superBreak(attacker: Unit, target: Unit, toughnessReduced: number, abilityMult: number): void {
@@ -231,8 +232,8 @@ if (target.toughness <= 0) {
     )
     if (bhm.tgt.length) this.s.removeBuff(target, '_gearhm')
     if (pen) this.s.removeBuff(target, '_ic')
-    target.hp -= sb
-    this.s.mechanics.syncSharedHp(target, -sb, attacker)
+    const hpRes = applyHpDamage(target, sb, 'break')
+    this.s.mechanics.syncSharedHp(target, -hpRes.hpLoss, attacker)
     this.s.account(attacker, 'Super Break', sb, 'superbreak', attacker.elem)
     this.s.log(`${attacker.name} SUPER BREAK → ${target.name}: ${sb}`)
     this.s.logger.emit({ type: 'SUPERBREAK', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: attacker.elem, payload: { amount: sb, toughnessReduced, abilityMult, hpAfter: target.hp } })
@@ -242,8 +243,8 @@ if (target.toughness <= 0) {
 
   applyTargetBreak(attacker: Unit, target: Unit, amount: number, label: string, bucket = 'break'): number {
     if (amount <= 0 || target.dead) return 0
-    target.hp -= amount
-    this.s.mechanics.syncSharedHp(target, -amount, attacker)
+    const hpRes = applyHpDamage(target, amount, 'break')
+    this.s.mechanics.syncSharedHp(target, -hpRes.hpLoss, attacker)
     this.s.account(attacker, label, amount, bucket, attacker.elem)
     this.s.log(`${attacker.name} ${label} → ${target.name}: ${amount}`)
     this.s.logger.emit({ type: 'BREAK_DAMAGE', source: attacker.name, target: target.name, sourceId: attacker.id, targetId: target.id, element: attacker.elem, payload: { amount, label, bucket, hpAfter: target.hp } })

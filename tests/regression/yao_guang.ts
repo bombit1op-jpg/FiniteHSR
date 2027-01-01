@@ -67,12 +67,12 @@ export default (): Case[] => {
     rt.ygBoonBusy = false
     sim.newAttack()
     const markRun = sim.logger.events.length
-    sim.logger.turnStart(ally.name, kind, {}, ally.id)
+    sim.actionContext.turnStart(ally.name, kind, {}, ally.id)
     try {
       if (spend && sim.spendSp(1)) { /* real SP-spending action */ }
       sim.hit(ally, foes[0], { type: kind, elem: 'Physical', mult: 1, toughDmg: 0, label: 'Boon SP probe' })
     } finally {
-      sim.logger.turnEnd(ally.name, kind, ally.id)
+      sim.actionContext.turnEnd(ally.name, kind, ally.id)
     }
     return (sim.logger.events.slice(markRun) as Array<{ type: string; payload?: Record<string, unknown> }>)
       .filter(e => e.type === 'HIT_START' && e.payload?.label === 'Great Boon').length

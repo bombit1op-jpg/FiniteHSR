@@ -163,58 +163,58 @@ export class EnemyMechanics {
 
   // ----- unified passive hook dispatchers (all engine hook sites call these) -----
 
-  onSpawn(unit: Unit): void { this.passiveOf(unit)?.onSpawn?.(this.sim, unit) }
-  onBattleStart(unit: Unit): void { this.passiveOf(unit)?.onBattleStart?.(this.sim, unit) }
+  onSpawn(unit: Unit): void { this.passiveOf(unit)?.onSpawn?.(this.sim.kitApi, unit) }
+  onBattleStart(unit: Unit): void { this.passiveOf(unit)?.onBattleStart?.(this.sim.kitApi, unit) }
   onHitTaken(unit: Unit, attacker: Unit, ability?: AbilityType, hit?: HitFact): void {
-    this.passiveOf(unit)?.onHitTaken?.(this.sim, unit, attacker, ability, hit)
+    this.passiveOf(unit)?.onHitTaken?.(this.sim.kitApi, unit, attacker, ability, hit)
     for (const ally of this.sim.allies(unit.side)) {
       if (ally.id === unit.id || ally.dead) continue
-      this.passiveOf(ally)?.onAllyHitTaken?.(this.sim, ally, unit, attacker, ability, hit)
+      this.passiveOf(ally)?.onAllyHitTaken?.(this.sim.kitApi, ally, unit, attacker, ability, hit)
     }
   }
   onDotTaken(unit: Unit, attacker: Unit): void {
-    this.passiveOf(unit)?.onDotTaken?.(this.sim, unit, attacker)
+    this.passiveOf(unit)?.onDotTaken?.(this.sim.kitApi, unit, attacker)
   }
-  onAhaInstant(unit: Unit): void { this.passiveOf(unit)?.onAhaInstant?.(this.sim, unit) }
+  onAhaInstant(unit: Unit): void { this.passiveOf(unit)?.onAhaInstant?.(this.sim.kitApi, unit) }
   onPlayerAbility(unit: Unit, actor: Unit, kind: string): void {
-    this.passiveOf(unit)?.onPlayerAbility?.(this.sim, unit, actor, kind)
+    this.passiveOf(unit)?.onPlayerAbility?.(this.sim.kitApi, unit, actor, kind)
   }
   onTargetAttacked(unit: Unit, attacker: Unit, target: Unit, kind?: AbilityType, hit?: HitFact): void {
-    this.passiveOf(unit)?.onTargetAttacked?.(this.sim, unit, attacker, target, kind, hit)
+    this.passiveOf(unit)?.onTargetAttacked?.(this.sim.kitApi, unit, attacker, target, kind, hit)
   }
   damageTakenMult(unit: Unit, attacker: Unit, kind?: string): number | undefined {
-    return this.passiveOf(unit)?.damageTakenMult?.(this.sim, unit, attacker, kind)
+    return this.passiveOf(unit)?.damageTakenMult?.(this.sim.kitApi, unit, attacker, kind)
   }
   onBeforeAttack(unit: Unit, ability?: { id: string; name: string }): void {
-    this.passiveOf(unit)?.onBeforeAttack?.(this.sim, unit, ability)
+    this.passiveOf(unit)?.onBeforeAttack?.(this.sim.kitApi, unit, ability)
   }
   onAfterAttack(unit: Unit, targets: Unit[], ability?: { id: string; name: string }): void {
-    this.passiveOf(unit)?.onAfterAttack?.(this.sim, unit, targets, ability)
+    this.passiveOf(unit)?.onAfterAttack?.(this.sim.kitApi, unit, targets, ability)
   }
   onAllyAttack(unit: Unit, attacker: Unit, targets: Unit[], ability?: { id: string; name: string }): void {
-    this.passiveOf(unit)?.onAllyAttack?.(this.sim, unit, attacker, targets, ability)
+    this.passiveOf(unit)?.onAllyAttack?.(this.sim.kitApi, unit, attacker, targets, ability)
   }
-  onTurnStart(unit: Unit): void { this.passiveOf(unit)?.onTurnStart?.(this.sim, unit) }
-  onTurnEnd(unit: Unit): void { this.passiveOf(unit)?.onTurnEnd?.(this.sim, unit) }
+  onTurnStart(unit: Unit): void { this.passiveOf(unit)?.onTurnStart?.(this.sim.kitApi, unit) }
+  onTurnEnd(unit: Unit): void { this.passiveOf(unit)?.onTurnEnd?.(this.sim.kitApi, unit) }
   onAnyActionEnd(actor: Unit): void {
     for (const u of this.sim.allies('enemy')) {
       if (u.dead) continue
-      this.passiveOf(u)?.onAnyActionEnd?.(this.sim, u, actor)
+      this.passiveOf(u)?.onAnyActionEnd?.(this.sim.kitApi, u, actor)
     }
   }
-  onKilled(unit: Unit, killer: Unit): void { this.passiveOf(unit)?.onKilled?.(this.sim, unit, killer) }
-  onAllyDeath(unit: Unit, dead: Unit, killer?: Unit): void { this.passiveOf(unit)?.onAllyDeath?.(this.sim, unit, dead, killer) }
-  onPlayerDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onPlayerDeath?.(this.sim, unit, dead) }
-  onBreak(unit: Unit, elem: Elem): void { this.passiveOf(unit)?.onBreak?.(this.sim, unit, elem) }
+  onKilled(unit: Unit, killer: Unit): void { this.passiveOf(unit)?.onKilled?.(this.sim.kitApi, unit, killer) }
+  onAllyDeath(unit: Unit, dead: Unit, killer?: Unit): void { this.passiveOf(unit)?.onAllyDeath?.(this.sim.kitApi, unit, dead, killer) }
+  onPlayerDeath(unit: Unit, dead: Unit): void { this.passiveOf(unit)?.onPlayerDeath?.(this.sim.kitApi, unit, dead) }
+  onBreak(unit: Unit, elem: Elem): void { this.passiveOf(unit)?.onBreak?.(this.sim.kitApi, unit, elem) }
   onToughnessBarDepleted(unit: Unit, elem: Elem, barIndex: number, bars: number): void {
-    this.passiveOf(unit)?.onToughnessBarDepleted?.(this.sim, unit, elem, barIndex, bars)
+    this.passiveOf(unit)?.onToughnessBarDepleted?.(this.sim.kitApi, unit, elem, barIndex, bars)
   }
   onAllyBreak(unit: Unit, ally: Unit, elem: Elem): void {
-    this.passiveOf(unit)?.onAllyBreak?.(this.sim, unit, ally, elem)
+    this.passiveOf(unit)?.onAllyBreak?.(this.sim.kitApi, unit, ally, elem)
   }
-  onRecover(unit: Unit): void { this.passiveOf(unit)?.onRecover?.(this.sim, unit) }
+  onRecover(unit: Unit): void { this.passiveOf(unit)?.onRecover?.(this.sim.kitApi, unit) }
   onAllyRecover(unit: Unit, ally: Unit): void {
-    this.passiveOf(unit)?.onAllyRecover?.(this.sim, unit, ally)
+    this.passiveOf(unit)?.onAllyRecover?.(this.sim.kitApi, unit, ally)
   }
 
   countdownEndOf(unitOrName: Unit | string): ((sim: SimApi, owner: Unit) => void) | undefined {
@@ -298,7 +298,7 @@ export class EnemyMechanics {
 
   /** Fire a single-target counter ability if the target has an active Counter state. */
   fireCounter(target: Unit, attacker: Unit): void {
-    fireEnemyCounter(this.sim, target, attacker)
+    fireEnemyCounter(this.sim.kitApi, target, attacker)
   }
 
   counterOf(unit: Unit): EnemyCounterDef | undefined {
@@ -331,7 +331,7 @@ export class EnemyMechanics {
       active = { ...behavior, abilities: filterPhaseAbilities(behavior.abilities, behavior.phases, rt) }
     }
     if (active.states) {
-      const srt = evaluateEnemyStates(this.sim, this.sim.logger, unit, active.states, turn)
+      const srt = evaluateEnemyStates(this.sim.kitApi, this.sim.logger, unit, active.states, turn)
       active = { ...active, abilities: stateAbilityFilter(active.abilities, active.states, srt, unit.name) }
     }
     return active
@@ -340,19 +340,19 @@ export class EnemyMechanics {
   evaluatePhase(unit: Unit, turn = 0): EnemyPhaseRuntime {
     const phases = this.behaviorOf(unit)?.phases
     if (!phases?.length) return enemyPhaseRuntimeOf(unit)
-    return evaluateEnemyPhase(this.sim, this.sim.logger, unit, phases, turn)
+    return evaluateEnemyPhase(this.sim.kitApi, this.sim.logger, unit, phases, turn)
   }
 
   evaluateStates(unit: Unit, states: EnemyStateMachineDefinition, turn: number): EnemyStateRuntime {
-    return evaluateEnemyStates(this.sim, this.sim.logger, unit, states, turn)
+    return evaluateEnemyStates(this.sim.kitApi, this.sim.logger, unit, states, turn)
   }
 
   stateRuntimeOf(unit: Unit, states: EnemyStateMachineDefinition): EnemyStateRuntime {
-    return stateRuntimeOf(this.sim, unit, states)
+    return stateRuntimeOf(this.sim.kitApi, unit, states)
   }
 
   forceState(unit: Unit, machine: EnemyStateMachineDefinition, state: string): void {
-    forceEnemyState(this.sim, this.sim.logger, unit, machine, state)
+    forceEnemyState(this.sim.kitApi, this.sim.logger, unit, machine, state)
   }
 
   /** Current boss HP bar index (1-based), shared by authored profile branches. */
@@ -362,7 +362,7 @@ export class EnemyMechanics {
 
   /** Record the chosen ability and re-evaluate state transitions after it resolves. */
   executeAbility(unit: Unit, ability: EnemyAbilityDefinition, targets: Unit[]): void {
-    executeEnemyAbility(this.sim, unit, ability, targets)
+    executeEnemyAbility(this.sim.kitApi, unit, ability, targets)
   }
 
   /** Single enemy spawn entry point: normalizes the spawn through `Simulator.addEnemy`
@@ -386,7 +386,7 @@ export class EnemyMechanics {
       type: 'SUMMON_CREATED', source: owner.name, sourceId: owner.id,
       target: spawned.name, targetId: spawned.id, ownerId: owner.id, payload,
     })
-    this.sim.logLines.push(`[${this.sim.avElapsed.toFixed(1)}] ${owner.name} summons ${spawned.name}`)
+    this.sim.state.recordLogLine(`[${this.sim.avElapsed.toFixed(1)}] ${owner.name} summons ${spawned.name}`)
     return spawned
   }
 
@@ -423,15 +423,15 @@ export class EnemyMechanics {
   }
 
   flushEnemyHpPhases(): void {
-    flushEnemyHpPhases(this.sim, this.sim.logger)
+    flushEnemyHpPhases(this.sim.kitApi, this.sim.logger)
   }
 
   afterEnemyAbility(unit: Unit, abilityId: string, turn: number): void {
     const states = this.behaviorOf(unit)?.states
     if (!states) return
-    const srt = stateRuntimeOf(this.sim, unit, states)
+    const srt = stateRuntimeOf(this.sim.kitApi, unit, states)
     srt.lastAbility = abilityId
-    evaluateEnemyStates(this.sim, this.sim.logger, unit, states, turn)
+    evaluateEnemyStates(this.sim.kitApi, this.sim.logger, unit, states, turn)
   }
 
   /** Pick the next ability from an explicitly verified action-order chain. */
@@ -460,7 +460,7 @@ export class EnemyMechanics {
     for (let off = 0; off < mapped.length; off++) {
       const idx = (rt.actionIndex + off) % mapped.length
       const ab = mapped[idx]!
-      if (isAbilityReady(this.sim, rt, actor, ab)) {
+      if (isAbilityReady(this.sim.kitApi, rt, actor, ab)) {
         rt.actionIndex = (idx + 1) % mapped.length
         return ab
       }
@@ -471,7 +471,7 @@ export class EnemyMechanics {
   /** Single decision entry point: gated behavior → AI / action order → §55 telegraph. */
   chooseAction(unit: Unit, targetCount: number, behavior?: EnemyBehavior): ReturnType<typeof chooseEnemyAction> {
     const profile = behavior ?? this.behaviorOf(unit)
-    return profile ? chooseEnemyAction(this.sim, unit, targetCount, profile) : undefined
+    return profile ? chooseEnemyAction(this.sim.kitApi, unit, targetCount, profile) : undefined
   }
 
   modeOf(unit: Unit): SharedHpMode {

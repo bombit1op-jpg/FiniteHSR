@@ -61,7 +61,6 @@ export class BattleState {
   lastHitTarget?: Unit
   lastUltOutOfTurn = false
   /** unit ids granted an immediate turn (manual mode): act first at the next zero-AV slot */
-  pendingImmediate = new Set<string>()
   /** battle-start phase (initBattle): battle-start debuffs are NOT ability actions (transcript #18)
    *  — Acheron gains no Slashed Dream from them; only an action can wrap/enclose a debuff. */
   inBattleStart = false
@@ -92,4 +91,117 @@ export class BattleState {
   turnCount = new Map<string, number>()
   /** forced-target / Taunt marks, keyed by the ATTACKER's unit id (see combat/TargetOverride) */
   targetOverrides = new Map<string, TargetOverride>()
+
+  // ---- controlled operations for related state changes --------------------------------
+
+  beginBattleStart(): void { this.inBattleStart = true }
+  endBattleStart(): void { this.inBattleStart = false }
+
+  /** Advance the shared timeline clock by one delta. */
+  advanceClock(delta: number): void { this.avElapsed += delta; this.totalAv += delta }
+  /** Rewind only the display clock at a new wave (cumulative totalAv keeps running). */
+  resetWaveClock(avElapsed: number): void { this.avElapsed = avElapsed }
+  enterWave(): number { return ++this.wave }
+  enterCycle(cycle: number): void { this.cycle = cycle }
+  finish(reason: string): void { this.endReason = reason }
+  setForcedDefeat(reason: string): void { this.forcedDefeat = reason }
+
+  /** Start one unit turn: increments the global battle turn and this unit's own turn index. */
+  beginUnitTurn(unitId: string): number {
+    this.battleTurn++
+    const next = (this.turnCount.get(unitId) ?? 0) + 1
+    this.turnCount.set(unitId, next)
+    return next
+  }
+
+  recordRoll(): number { return ++this.rollCount }
+  recordLogLine(line: string): void { this.logLines.push(line) }
+  setPunchline(value: number): number {
+    this.punchline = value
+    if (value > this._punchlinePeak) this._punchlinePeak = value
+    return value
+  }
+
+  setCurrentActor(u: Unit | undefined): Unit | undefined {
+    const prev = this.currentActor; this.currentActor = u; return prev
+  }
+  setActiveTurnActor(u: Unit | undefined): Unit | undefined {
+    const prev = this.activeTurnActor; this.activeTurnActor = u; return prev
+  }
+  setUltDuringActor(u: Unit | undefined): Unit | undefined {
+    const prev = this.ultDuringActor; this.ultDuringActor = u; return prev
+  }
+  setLastUltOutOfTurn(v: boolean): void { this.lastUltOutOfTurn = v }
+  setLastAbilityTarget(t: Unit | 'team' | undefined): void { this.lastAbilityTarget = t }
+  setLastHitTarget(u: Unit | undefined): void { this.lastHitTarget = u }
+
+  /** Open one resolved hit's attack identity. Non-sequential hits keep prior attack/activation ids. */
+  beginAttackIdentity(atkKey: string, actKey: string, toughKey: string, sequential: boolean): { newAttack: boolean; newToughness: boolean } {
+    let newAttack = false
+    if (sequential && atkKey !== this.atkKey) {
+      this.atkKey = atkKey
+      this.attackSeq++
+      newAttack = true
+    }
+    if (sequential) this.atkAct = actKey
+    const newToughness = toughKey !== this.toughKey
+    if (newToughness) this.toughKey = toughKey
+    return { newAttack, newToughness }
+  }
+  /** Kit-requested new activation: next hit starts a new attack sequence at equal AV. */
+  resetAttackActivation(): void {
+    this.atkKey = ''
+    this.toughKey = ''
+    this.actSeq++
+  }
+  /** Enemy built-in attack bypasses DamagePipeline but must still own a fresh attack sequence. */
+  mintEnemyAttackIdentity(actorId: string, totalAv: number): void {
+    this.attackSeq++
+    this.actSeq++
+    this.atkKey = `${actorId}|enemy|${totalAv}`
+    this.atkAct = `${actorId}|${this.actSeq}`
+  }
+  setToughRed(v: number): void { this.toughRed = v }
+  addToughRed(v: number): void { this.toughRed += v }
+  addAttackToughRed(v: number): void { this.attackToughRed += v }
+  recordAttackTough(targetId: string, red: number): void {
+    if (red <= 0) return
+    this.attackToughByTarget[targetId] = (this.attackToughByTarget[targetId] ?? 0) + red
+  }
+  noteAttackBrokenBefore(targetId: string, broken: boolean): void {
+    if (!(targetId in this.attackBrokenBefore)) this.attackBrokenBefore[targetId] = broken
+  }
+  resetAttackToughWindow(): void {
+    this.attackToughRed = 0
+    this.attackToughByTarget = {}
+    this.attackBrokenBefore = {}
+  }
+
+  setTargetOverride(attackerId: string, override: TargetOverride): void { this.targetOverrides.set(attackerId, override) }
+  deleteTargetOverride(attackerId: string): void { this.targetOverrides.delete(attackerId) }
+  clearTargetOverridesFrom(sourceId: string): void {
+    for (const [attackerId, override] of this.targetOverrides) if (override.sourceId === sourceId) this.targetOverrides.delete(attackerId)
+  }
+
+  /** Damage report bookkeeping: per-source name totals and owner-folded skill/axis/element maps. */
+  addDamageAccount(name: string, skill: string, dmg: number): void {
+    let a = this.accounts.get(name)
+    if (!a) { a = { total: 0, bySkill: {} }; this.accounts.set(name, a) }
+    a.total += dmg
+    a.bySkill[skill] = (a.bySkill[skill] ?? 0) + dmg
+  }
+  foldOwnerDamage(ownerId: string, skill: string, dmg: number, bucket: string, elem?: string): void {
+    this.ownerDamage.set(ownerId, (this.ownerDamage.get(ownerId) ?? 0) + dmg)
+    let s = this.ownerSkill.get(ownerId)
+    if (!s) { s = new Map(); this.ownerSkill.set(ownerId, s) }
+    s.set(skill, (s.get(skill) ?? 0) + dmg)
+    let x = this.ownerAxis.get(ownerId)
+    if (!x) { x = new Map(); this.ownerAxis.set(ownerId, x) }
+    x.set(bucket, (x.get(bucket) ?? 0) + dmg)
+    if (elem) {
+      let el = this.ownerElem.get(ownerId)
+      if (!el) { el = new Map(); this.ownerElem.set(ownerId, el) }
+      el.set(elem, (el.get(elem) ?? 0) + dmg)
+    }
+  }
 }

@@ -13,6 +13,8 @@ import { sparxieKit, yao_guangKit, trailblazerElationKit, pearlKit, evanesciaKit
 import { aeonAhaKit } from './aha'
 import { gallagherKit, huohuoKit, luochaKit, natashaKit, lynxKit, bailuKit, lingshaKit } from './abundance'
 
+export { clawSplitsVeil } from './remembrance'
+
 export const KITS: KitDef[] = [seeleKit, jingyuanKit, fireflyKit, bronyaKit, pelaKit, guinaifenKit, sparkleKit, gallagherKit, huohuoKit, march7thKit, danhengKit, himekoKit, weltKit, kafkaKit, silverwolfKit, luochaKit, yukongKit, bladeKit, lukaKit, danhengilKit, fuxuanKit, astaKit, arlanKit, hertaKit, servalKit, gepardKit, natashaKit, lynxKit, topazKit, jingliuKit, tingyunKit, blackswanKit, sparxieKit, yao_guangKit, aglaeaKit, hyacineKit, tribbieKit, sundayKit, danhengpermanKit, cipherKit, cerydraKit, castoriceKit, phainonKit, aventurineKit, fugueKit, claraKit, sampoKit, hookKit, qingqueKit, yanqingKit, bailuKit, xueyiKit, hanyaKit, mishaKit, jiaoqiuKit, feixiaoKit, yunliKit, lingshaKit, argentiKit, ruanmeiKit, dr_ratioKit, mozeKit, acheronKit, robinKit, jadeKit, boothillKit, rappaKit, the_hertaKit, mydeiKit, anaxaKit, hysilensKit, evernightKit, cyreneKit, saberKit, archerKit, rinKit, gilgameshKit, trailblazerPreservationKit, trailblazerHarmonyKit, trailblazerRemembranceKit, trailblazerDestructionKit, trailblazerElationKit, pearlKit, ashveilKit, the_dahliaKit, sushangKit, evanesciaKit, mortenaxBladeKit, aventurineWaveflairKit, himekoNovaKit, silverWolfLv999Kit, robinSummerettoKit, march7thTheHuntKit, ellenKit, astraYaoKit, aeonAhaKit]
 for (const kit of KITS) {
   const ai = AI_PROFILES[kit.id]

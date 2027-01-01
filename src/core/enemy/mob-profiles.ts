@@ -1291,23 +1291,23 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Sequence Trotter': {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
-    passive: fleeCountdown(2),
+    passive: fleeCountdown(3, true),
   },
   'Trot Tri': {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
-    passive: fleeCountdown(2),
+    passive: fleeCountdown(3, true),
   },
   'Warp Trotter': {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
-    passive: fleeCountdown(2),
+    passive: fleeCountdown(3, true),
   },
   'Trotter of Abundance': {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: (() => {
-      const flee = fleeCountdown(2)
+      const flee = fleeCountdown(3, true)
       return {
         ...flee,
         onAllyHitTaken(sim, self, ally, attacker, _ability, hit) {
@@ -1327,18 +1327,18 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [trotterPanic('trotter_scared', 'SвЂ”SвЂ”SвЂ”Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: (() => {
-      const flee = fleeCountdown(2)
-      const trigger = (sim: any, self: any, _attacker: any, ability?: string) => {
+      const flee = fleeCountdown(3, true)
+      const trigger = (sim: any, self: any, victimId: string, ability?: string) => {
         if (self.dead || ability === 'fua') return
-        const seq = sim.attackNo()
+        const seq = sim.actionContext.current()?.combatActionId ?? String(sim.attackNo())
         const rt = sim.rt(self) as Record<string, unknown>
         if (rt.destructionSeq !== seq) {
           rt.destructionSeq = seq
-          rt.destructionCount = 0
+          rt.destructionVictims = []
         }
-        const n = Number(rt.destructionCount ?? 0)
-        if (n >= 5) return
-        rt.destructionCount = n + 1
+        const victims = rt.destructionVictims as string[]
+        if (victims.includes(victimId) || victims.length >= 5) return
+        victims.push(victimId)
         for (const t of sim.livingEnemiesOf(self)) {
           if (t.dead) continue
           sim.hit(self, t, { type: 'talent', scaleStat: 'atk', mult: 0.55, elem: self.elem ?? 'Physical', label: 'T—Taking Revenge' })
@@ -1346,8 +1346,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       }
       return {
         ...flee,
-        onHitTaken(sim, self, attacker, ability) { trigger(sim, self, attacker, ability) },
-        onAllyHitTaken(sim, self, _ally, attacker, ability) { trigger(sim, self, attacker, ability) },
+        onHitTaken(sim, self, attacker, ability) { trigger(sim, self, self.id, ability) },
+        onAllyHitTaken(sim, self, ally, attacker, ability) { trigger(sim, self, ally.id, ability) },
       }
     })(),
   },
@@ -1355,8 +1355,9 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: (() => {
-      const flee = fleeCountdown(2)
+      const flee = fleeCountdown(3, true)
       const apply = (sim: SimApi, self: Unit) => {
+        if (self.dead) return
         const ref = sim.units().find(u => u.side === self.side && u.buffs.some(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier))
         const stacks = ref?.buffs.find(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier)?.stacks ?? 30
         for (const u of sim.units()) {
@@ -1376,27 +1377,21 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: (() => {
-      const flee = fleeCountdown(2)
+      const flee = fleeCountdown(3, true)
+      const apply = (sim: SimApi, self: Unit) => {
+        if (self.dead) return
+        const ref = sim.units().find(u => u.side === self.side && u.buffs.some(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier))
+        const stacks = ref?.buffs.find(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier)?.stacks ?? 40
+        for (const u of sim.units()) {
+          if (u.side !== self.side || u.dead) continue
+          if (u.buffs.some(b => b.id === ENEMY_BARRIER_BUFF_ID && b.sharedBarrier)) continue
+          sim.addBuff(u, { id: ENEMY_BARRIER_BUFF_ID, name: 'P-Protect You', mods: [], stacks, maxStacks: 40, barrier: true, sharedBarrier: true, barrierIgnoreDot: true, sourceId: self.id, appliedById: self.id })
+        }
+      }
       return {
         ...flee,
-        onSpawn(sim: SimApi, self: Unit) {
-          flee.onSpawn?.(sim, self)
-          for (const u of sim.units()) {
-            if (u.side !== self.side || u.dead) continue
-            sim.addBuff(u, {
-              id: ENEMY_BARRIER_BUFF_ID,
-              name: 'P-Protect You',
-              mods: [],
-              stacks: 40,
-              maxStacks: 40,
-              barrier: true,
-              sharedBarrier: true,
-              barrierIgnoreDot: true,
-              sourceId: self.id,
-              appliedById: self.id,
-            })
-          }
-        },
+        onSpawn(sim: SimApi, self: Unit) { flee.onSpawn?.(sim, self); apply(sim, self) },
+        onTurnStart(sim: SimApi, self: Unit) { flee.onTurnStart?.(sim, self); apply(sim, self) },
       }
     })(),
   },
@@ -1404,7 +1399,7 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: (() => {
-      const flee = fleeCountdown(2)
+      const flee = fleeCountdown(3, true)
       return {
         ...flee,
         onAllyHitTaken(sim, self, ally, attacker, _ability, hit) {
@@ -1424,18 +1419,18 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
     abilities: [trotterPanic('trotter_scared', 'S—S—S—Scared')],
     ai: new PatternAI(['trotter_scared']),
     passive: (() => {
-      const flee = fleeCountdown(2)
-      const trigger = (sim: any, self: any, _attacker: any, ability?: string) => {
+      const flee = fleeCountdown(3, true)
+      const trigger = (sim: any, self: any, victimId: string, ability?: string) => {
         if (self.dead || ability === 'fua') return
-        const seq = sim.attackNo()
+        const seq = sim.actionContext.current()?.combatActionId ?? String(sim.attackNo())
         const rt = sim.rt(self) as Record<string, unknown>
         if (rt.destructionSeq !== seq) {
           rt.destructionSeq = seq
-          rt.destructionCount = 0
+          rt.destructionVictims = []
         }
-        const n = Number(rt.destructionCount ?? 0)
-        if (n >= 5) return
-        rt.destructionCount = n + 1
+        const victims = rt.destructionVictims as string[]
+        if (victims.includes(victimId) || victims.length >= 5) return
+        victims.push(victimId)
         for (const t of sim.livingEnemiesOf(self)) {
           if (t.dead) continue
           sim.hit(self, t, { type: 'talent', scaleStat: 'atk', mult: 0.5, elem: self.elem ?? 'Physical', label: 'T—Taking Revenge' })
@@ -1443,8 +1438,8 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
       }
       return {
         ...flee,
-        onHitTaken(sim, self, attacker, ability) { trigger(sim, self, attacker, ability) },
-        onAllyHitTaken(sim, self, _ally, attacker, ability) { trigger(sim, self, attacker, ability) },
+        onHitTaken(sim, self, attacker, ability) { trigger(sim, self, self.id, ability) },
+        onAllyHitTaken(sim, self, ally, attacker, ability) { trigger(sim, self, ally.id, ability) },
       }
     })(),
   },
@@ -1452,12 +1447,12 @@ export const MOB_BEHAVIORS: Record<string, EnemyBehavior> = {
   'Trot Deuce': {
     abilities: [trotterPanic('trotter_run', 'Run... Run!')],
     ai: new PatternAI(['trotter_run']),
-    passive: fleeCountdown(1),
+    passive: fleeCountdown(2, true),
   },
   'Trot Prime': {
     abilities: [trotterPanic('trotter_escaped', 'Phew... Escaped')],
     ai: new PatternAI(['trotter_escaped']),
-    passive: fleeCountdown(1),
+    passive: fleeCountdown(1, true),
   },
 
   // ---- Batch 8: Lock-On + self-cleanse + ally-target family -----------------------------------

@@ -3,7 +3,7 @@
  * Maps stable display keys (character/Light Cone/set/stat/... names) to committed icon paths.
  * Keys are display names because that is the identity the raw game data and the manifest share;
  * the UI call sites do the id -> name lookup through the existing gear/kit tables.
- * Source: public/icons/_manifest.json (2719 files).
+ * Source: public/icons/_manifest.json (2722 files).
  */
 
 export const CHARACTERS_ICONS: Record<string, string> = {
@@ -775,6 +775,9 @@ export const STATS_ICONS: Record<string, string> = {
   'Safeguard': '/icons/stats/Safeguard.png',
   'Shield': '/icons/stats/Shield.png',
   'Skill Point': '/icons/stats/Skill Point.png',
+  'Skill Point Empty': '/icons/stats/Skill Point Empty.png',
+  'Skill Point Negative': '/icons/stats/Skill Point Negative.png',
+  'Skill Point Positive': '/icons/stats/Skill Point Positive.png',
   'Status Effect': '/icons/stats/Status Effect.png',
   'Summon': '/icons/stats/Summon.png',
   'Toughness': '/icons/stats/Toughness.png',

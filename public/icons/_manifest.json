@@ -6810,6 +6810,18 @@
       {
         "file": "stats/Weaken.png",
         "name": "Weaken"
+      },
+      {
+        "file": "stats/Skill Point Empty.png",
+        "name": "Skill Point Empty"
+      },
+      {
+        "file": "stats/Skill Point Negative.png",
+        "name": "Skill Point Negative"
+      },
+      {
+        "file": "stats/Skill Point Positive.png",
+        "name": "Skill Point Positive"
       }
     ]
   },

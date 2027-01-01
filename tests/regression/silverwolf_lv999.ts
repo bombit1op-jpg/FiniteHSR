@@ -35,11 +35,11 @@ export default (): Case[] => {
   eb.rt(ebSw).swGod = true
   eb.rt(ebSw).swEb = 1
   eb.rt(ebSw).swLoot = 0
-  eb.logger.turnStart(ebSw.name, 'basic', {}, ebSw.id)
+  eb.actionContext.turnStart(ebSw.name, 'basic', {}, ebSw.id)
   try {
     eb.kits.get('silver_wolf_lv999')!.perform(eb, ebSw, { kind: 'basic' }, eb.rt(ebSw))
   } finally {
-    eb.logger.turnEnd(ebSw.name, 'basic', ebSw.id)
+    eb.actionContext.turnEnd(ebSw.name, 'basic', ebSw.id)
   }
   const ev = eb.logger.events.filter(e => e.type === 'HIT_START' || e.type === 'DAMAGE_DEALT') as Array<{ type: string; payload: Record<string, unknown> }>
   const bounceHits = ev.filter(e => e.type === 'HIT_START' && String(e.payload.label).startsWith('Bonus Stage: aWolf Instant'))

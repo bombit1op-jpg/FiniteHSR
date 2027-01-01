@@ -101,7 +101,7 @@ export class BuffSystem {
         this.add(u, { id: 'se_cd', name: 'Enshrouded CRIT DMG', mods: [{ stat: 'critDmg', value: 0.15 }], turns: b.turns ?? 1 })
       }
       const prov = this.s.find(b.sourceId)
-      if (prov) provider?.cone?.onShieldProvide?.(this.s, prov, u, provider.coneSi)
+      if (prov) provider?.cone?.onShieldProvide?.(this.s.kitApi, prov, u, provider.coneSi)
     }
     const emitShieldApplied = (stored: Buff): void => {
       this.s.logger.emit({

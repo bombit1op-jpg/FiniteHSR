@@ -10,6 +10,7 @@ import { applyGlory } from '../combat/Glory'
 import { applyAlienDream, ALIEN_DREAM_NO_WAKE } from '../effects/AlienDream'
 import { CORROSION_ID, corrosionAmount } from '../effects/Corrosion'
 import { eff } from '../combat/StatResolver'
+import { isCrowdControlled } from '../combat/Control'
 import { hitFactAmount } from '../combat/CombatFacts'
 import type { Elem, Unit, AbilityType } from '../entities/Unit'
 import type { SimApi } from '../kit'
@@ -534,6 +535,18 @@ const GUARDIAN_BAN_ATTACK = 'guardian_ban_attack'
 const GUARDIAN_BAN_BASIC = 'guardian_ban_basic'
 const GUARDIAN_BAN_SKILL = 'guardian_ban_skill'
 
+/** Shape Shifter's summoned Mara-Struck Soldiers die with their summoner (raw note); strip
+ *  Rebirth first so their own once-per-battle Rejuvenate cannot keep them alive. */
+function killMaraSummons(sim: SimApi, self: Unit, killer: Unit): void {
+  for (const u of [...sim.units()]) {
+    if (u.side !== self.side || u.id === self.id || u.dead) continue
+    if (!/^Mara-Struck\b/i.test(u.name) || sim.rt(u).ownerId !== self.id) continue
+    sim.removeBuff(u, 'rebirth')
+    sim.rt(u).rejuvenated = true
+    sim.kill(killer, u)
+  }
+}
+
 function guardianBan(sim: SimApi, self: Unit, id: string): boolean {
   return sim.units().some(u => u.side === 'ally' && !u.dead && u.buffs.some(b => b.id === id))
 }
@@ -543,7 +556,7 @@ function guardianBan(sim: SimApi, self: Unit, id: string): boolean {
 function guardianPunish(sim: SimApi, self: Unit, violator: Unit): void {
   const rt = sim.rt(self)
   if (rt.guardianPunish === true || violator.dead) return
-  if (self.dots.some(d => d.kind === 'Freeze' || d.kind === 'Imprisonment' || d.kind === 'Entanglement')) return
+  if (isCrowdControlled(self)) return
   rt.guardianPunish = true
   try {
     if (/\(Bug\)/.test(self.name)) {
@@ -1045,6 +1058,35 @@ function tomorrowChords(variant: 'base' | 'bug' | 'complete'): EnemyBehavior {
 
 /** Aurumaton Gatekeeper (Bug) penalty mode: 100% Sanction Rate -> Punisher for 3 turns,
  *  SPD +75%, summons 2 Dragonfish and locks 3 targets. Returns true on mode entry. */
+/** Farewell Etiquette / Penal Code: add 1/3 Sanction Rate once per player action while not
+ *  Weakness Broken or Crowd Controlled. `advance` is true for player-attack triggers, false for
+ *  Dread (raw: Dread-triggered Sanction does not advance). */
+function gatekeeperAddSanctionRate(sim: SimApi, self: Unit, advance: boolean): void {
+  if (sim.hasBuff(self, 'gatekeeper_sanction_mode')) return
+  if (self.broken || isCrowdControlled(self)) return
+  const rt = sim.rt(self)
+  const actionKey = sim.actionContext.current()?.combatActionId
+  if (actionKey) {
+    if (rt.gatekeeperRateAction === actionKey) return
+    rt.gatekeeperRateAction = actionKey
+  }
+  rt.gatekeeperRate = Math.min(100, ((rt.gatekeeperRate as number) ?? 0) + 34)
+  if (((rt.gatekeeperRate as number) ?? 0) < 100 || (rt.gatekeeperSanctionQueued as boolean)) return
+  rt.gatekeeperSanctionQueued = true
+  sim.addBuff(self, { id: 'gatekeeper_sanction_mode', name: 'Sanction Mode', mods: [], turns: Infinity, sourceId: self.id })
+  sim.addBuff(self, { id: 'gatekeeper_sanction_spd', name: 'Sanction SPD', mods: [{ stat: 'spdFlat', value: 30 }], turns: Infinity, sourceId: self.id })
+  sim.addBuff(self, { id: 'gatekeeper_sanction_guard', name: 'Sanction Toughness Protection', mods: [], toughnessImmune: true, turns: Infinity, sourceId: self.id } as never)
+  rt.gatekeeperSanctionTurns = 2
+  rt.gatekeeperSanctionIdx = 0
+  for (let i = 0; i < 2; i++) {
+    const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
+    if (!spec) continue
+    sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as Unit & { wave?: number }).wave ?? 1, rank: spec.rank })
+  }
+  if (advance) sim.advance(self, 1.0)
+  sim.log(`${self.name}: Sanction Mode activated (${advance ? 'attack' : 'Dread, no advance'})`)
+}
+
 function enterGatekeeperBugPunisher(sim: SimApi, self: Unit): boolean {
   const rt = sim.rt(self) as Record<string, unknown>
   if (((rt.gatekeeperBugRate as number) ?? 0) < 100 || sim.hasBuff(self, 'gatekeeper_bug_punisher')) return false
@@ -2711,7 +2753,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
     actionsPerTurn: 1,
     passive: {
-      onSpawn(sim, self) { sim.addBuff(self, { id: 'decay_veil', name: 'Fleeting Veil', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id }) },
+      onSpawn(sim, self) {
+        sim.addBuff(self, {
+          id: 'decay_veil', name: 'Fleeting Veil', turns: Infinity, sourceId: self.id,
+          mods: [
+            { stat: 'mitigationType:basic', value: 0.10 },
+            { stat: 'mitigationType:skill', value: 0.10 },
+            { stat: 'mitigationType:ult', value: 0.10 },
+            { stat: 'mitigationType:fua', value: 0.10 },
+          ],
+        })
+      },
       onBreak(sim, self) { sim.removeBuff(self, 'decay_gauge'); sim.removeBuff(self, 'decay_charging') },
       onHitTaken(sim, self) {
         const gauge = self.buffs.find(b => b.id === 'decay_gauge')
@@ -2812,14 +2864,16 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     actionsPerTurn: 1,
     passive: {
       onAfterAttack(sim, self, targets, ability) {
+        let hitBurned = targets.some(t => !t.dead && t.dots.some(d => d.kind === 'Burn'))
         if (ability?.id === 'sear_cinders') {
           for (const t of sim.allies('ally')) {
             if (t.dead || !t.dots.some(d => d.kind === 'Burn')) continue
+            hitBurned = true
             sim.hit(self, t, { type: 'skill', mult: 2.0, elem: 'Fire', label: 'Dancing Cinders' })
             sim.removeDots(t, d => d.kind === 'Burn')
           }
         }
-        if (!targets.some(t => !t.dead && t.dots.some(d => d.kind === 'Burn'))) return
+        if (!hitBurned) return
         sim.addBuff(self, {
           id: 'sear_melt', name: 'Melt',
           mods: [{ stat: 'dmgAll', value: 0.06 }], turns: 3, maxStacks: 5, sourceId: self.id,
@@ -2971,6 +3025,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         { op: 'buff', to: 'self', buff: { id: 'frigid_devour_atk', name: 'Devoured Otherling', mods: [{ stat: 'atkPct', value: 0.50 }], turns: 1 } },
         { op: 'lockon' },
       ] },
+      { id: 'frigid_devour_empty', name: 'Devour Otherling', targetRule: 'self', require: { noAllyName: 'Everwinter Shadewalker' }, effects: [
+        { op: 'buff', to: 'self', buff: { id: 'frigid_no_otherling_def', name: 'Otherling Lost', mods: [{ stat: 'defPct', value: -0.50 }], turns: 1, debuff: true } },
+      ] },
       { id: 'frigid_summon_fallback', name: 'Summon Otherling', targetRule: 'self', require: { noAllyName: 'Everwinter Shadewalker' }, effects: [
         { op: 'summon', names: ['Everwinter Shadewalker'], count: 2 },
       ] },
@@ -2989,7 +3046,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           case 0: id = 'frigid_summon'; break
           case 1: id = 'frigid_storm'; break
           case 2: id = 'frigid_fist'; break
-          case 3: id = hasShadewalker ? 'frigid_devour' : 'frigid_summon_fallback'; break
+          case 3: id = hasShadewalker ? 'frigid_devour' : ((sim.rt(actor) as Record<string, unknown>).frigidBrokenOnce ? 'frigid_summon_fallback' : 'frigid_devour_empty'); break
           case 4: id = devoured ? 'frigid_crusher' : 'frigid_fist'; break
           case 5: id = 'frigid_summon_phantom'; break
           default: id = 'frigid_fist'; break
@@ -3003,10 +3060,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (ability?.id !== 'frigid_devour') return
         const hasShadewalker = sim.allies(self.side).some(u => !u.dead && u.id !== self.id && (u.name === 'Everwinter Shadewalker' || u.name.startsWith('Everwinter Shadewalker #')))
         if (!hasShadewalker && !sim.hasBuff(self, 'frigid_devour_atk')) {
-          sim.addBuff(self, { id: 'frigid_no_otherling_def', name: 'Otherling Lost', mods: [{ stat: 'defDown', value: 0.50 }], turns: 1, sourceId: self.id, debuff: true } as any)
+          sim.addBuff(self, { id: 'frigid_no_otherling_def', name: 'Otherling Lost', mods: [{ stat: 'defPct', value: -0.50 }], turns: 1, sourceId: self.id, debuff: true } as never)
           sim.log(`${self.name}: no Otherling to devour — DEF down`)
         }
       },
+      onBreak(sim, self) { sim.rt(self).frigidBrokenOnce = true },
     },
   },
 
@@ -3075,63 +3133,15 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       },
       onPlayerAbility(sim, self, _actor, kind) {
         if (kind !== 'skill' && kind !== 'ult') return
-        if (sim.hasBuff(self, 'gatekeeper_sanction_mode')) return
-        const rt = sim.rt(self)
-        rt.gatekeeperRate = Math.min(100, ((rt.gatekeeperRate as number) ?? 0) + 34)
-        if (((rt.gatekeeperRate as number) ?? 0) < 100 || (rt.gatekeeperSanctionQueued as boolean)) return
-        rt.gatekeeperSanctionQueued = true
-        sim.addBuff(self, { id: 'gatekeeper_sanction_mode', name: 'Sanction Mode', mods: [], turns: Infinity, sourceId: self.id })
-        sim.addBuff(self, { id: 'gatekeeper_sanction_spd', name: 'Sanction SPD', mods: [{ stat: 'spdFlat', value: 30 }], turns: Infinity, sourceId: self.id })
-        sim.addBuff(self, { id: 'gatekeeper_sanction_guard', name: 'Sanction Toughness Protection', mods: [], toughnessImmune: true, turns: Infinity, sourceId: self.id } as never)
-        rt.gatekeeperSanctionTurns = 2
-        rt.gatekeeperSanctionIdx = 0
-        for (let i = 0; i < 2; i++) {
-          const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
-          if (!spec) continue
-          sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
-        }
-        sim.advance(self, 1.0)
-        sim.log(`${self.name}: Sanction Mode activated (attack)`)
+        gatekeeperAddSanctionRate(sim, self, true)
       },
       onHitTaken(sim, self, _attacker, kind) {
         if (kind !== 'skill' && kind !== 'ult') return
-        if (sim.hasBuff(self, 'gatekeeper_sanction_mode')) return
-        const rt = sim.rt(self)
-        rt.gatekeeperRate = Math.min(100, ((rt.gatekeeperRate as number) ?? 0) + 34)
-        if (((rt.gatekeeperRate as number) ?? 0) < 100 || (rt.gatekeeperSanctionQueued as boolean)) return
-        rt.gatekeeperSanctionQueued = true
-        sim.addBuff(self, { id: 'gatekeeper_sanction_mode', name: 'Sanction Mode', mods: [], turns: Infinity, sourceId: self.id })
-        sim.addBuff(self, { id: 'gatekeeper_sanction_spd', name: 'Sanction SPD', mods: [{ stat: 'spdFlat', value: 30 }], turns: Infinity, sourceId: self.id })
-        sim.addBuff(self, { id: 'gatekeeper_sanction_guard', name: 'Sanction Toughness Protection', mods: [], toughnessImmune: true, turns: Infinity, sourceId: self.id } as never)
-        rt.gatekeeperSanctionTurns = 2
-        rt.gatekeeperSanctionIdx = 0
-        for (let i = 0; i < 2; i++) {
-          const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
-          if (!spec) continue
-          sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
-        }
-        sim.advance(self, 1.0)
-        sim.log(`${self.name}: Sanction Mode activated (hit)`)
+        gatekeeperAddSanctionRate(sim, self, true)
       },
       onAfterAttack(sim, self, _targets, ability) {
         const rt = sim.rt(self)
-        if (ability?.id === 'gatekeeper_dread' && !sim.hasBuff(self, 'gatekeeper_sanction_mode') && !self.broken) {
-          rt.gatekeeperRate = Math.min(100, ((rt.gatekeeperRate as number) ?? 0) + 33)
-          if (((rt.gatekeeperRate as number) ?? 0) >= 100 && !(rt.gatekeeperSanctionQueued as boolean)) {
-            rt.gatekeeperSanctionQueued = true
-            sim.addBuff(self, { id: 'gatekeeper_sanction_mode', name: 'Sanction Mode', mods: [], turns: Infinity, sourceId: self.id })
-            sim.addBuff(self, { id: 'gatekeeper_sanction_spd', name: 'Sanction SPD', mods: [{ stat: 'spdFlat', value: 30 }], turns: Infinity, sourceId: self.id })
-            sim.addBuff(self, { id: 'gatekeeper_sanction_guard', name: 'Sanction Toughness Protection', mods: [], toughnessImmune: true, turns: Infinity, sourceId: self.id } as never)
-            rt.gatekeeperSanctionTurns = 2
-            rt.gatekeeperSanctionIdx = 0
-            for (let i = 0; i < 2; i++) {
-              const spec = enemyAtLevel('Entranced Ingenium: Illumination Dragonfish', self.base.level, 1)
-              if (!spec) continue
-              sim.mechanics.spawnSummon(self, { ...spec, name: `Entranced Ingenium: Illumination Dragonfish #${i + 1}`, wave: (self as any).wave ?? 1, rank: spec.rank })
-            }
-            sim.log(`${self.name}: Sanction Mode activated (Dread, no advance)`)
-          }
-        }
+        if (ability?.id === 'gatekeeper_dread') gatekeeperAddSanctionRate(sim, self, false)
         if (!sim.hasBuff(self, 'gatekeeper_sanction_mode')) return
         const left = ((rt.gatekeeperSanctionTurns as number) ?? 0) - 1
         rt.gatekeeperSanctionTurns = left
@@ -3451,8 +3461,9 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ],
     // T1 single -> random Ban; T2 random Ban -> single; T3 Blast -> 8-hit bounce + Shock.
     ai: {
-      choose(sim, _actor, rt, behavior) {
-        const bans = ['guardian_tranquil', 'guardian_disarm', 'guardian_silent']
+      choose(sim, actor, rt, behavior) {
+        const hasOtherEnemy = sim.allies(actor.side).some(u => !u.dead && u.id !== actor.id)
+        const bans = hasOtherEnemy ? ['guardian_tranquil', 'guardian_disarm', 'guardian_silent'] : ['guardian_disarm', 'guardian_silent']
         const seq = ['guardian_recollection', '__ban', '__ban', 'guardian_recollection', 'guardian_condemnation', 'guardian_thunderstorm']
         const token = seq[rt.patternIndex % seq.length]!
         const id = token === '__ban' ? bans[Math.floor(sim.rng() * bans.length)]! : token
@@ -3498,8 +3509,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
       { id: 'guardian_bug_inevitable', name: 'Inevitable Punishment', targetRule: 'aoe', effects: [{ op: 'aoe', mult: 4.0, elem: 'Lightning' }] },
     ],
     ai: {
-      choose(sim, _actor, rt, behavior) {
-        const bans = ['guardian_bug_tranquil', 'guardian_bug_disarm', 'guardian_bug_silent']
+      choose(sim, actor, rt, behavior) {
+        const hasOtherEnemy = sim.allies(actor.side).some(u => !u.dead && u.id !== actor.id)
+        const bans = hasOtherEnemy
+          ? ['guardian_bug_tranquil', 'guardian_bug_disarm', 'guardian_bug_silent']
+          : ['guardian_bug_disarm', 'guardian_bug_silent']
         const seq = ['guardian_bug_recollection', '__ban', '__ban', 'guardian_bug_recollection', 'guardian_bug_condemnation', 'guardian_bug_thunderstorm']
         const token = seq[rt.patternIndex % seq.length]!
         const id = token === '__ban' ? bans[Math.floor(sim.rng() * bans.length)]! : token
@@ -3714,6 +3728,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           sim.removeBuff(self, 'shifter_vigor')
         }
       },
+      onKilled(sim, self, killer) { killMaraSummons(sim, self, killer) },
     },
   },
   // Dreamjolt Troupe's Beyond Overcooked (Elite, Fire): Ladle Swirl single 320%; Tornado Toss blast
@@ -11587,7 +11602,17 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     },
     actionsPerTurn: 1,
     passive: {
-      onSpawn(sim, self) { sim.addBuff(self, { id: 'decay_veil', name: 'Fleeting Veil', mods: [{ stat: 'mitigation', value: 0.10 }], turns: Infinity, sourceId: self.id }) },
+      onSpawn(sim, self) {
+        sim.addBuff(self, {
+          id: 'decay_veil', name: 'Fleeting Veil', turns: Infinity, sourceId: self.id,
+          mods: [
+            { stat: 'mitigationType:basic', value: 0.10 },
+            { stat: 'mitigationType:skill', value: 0.10 },
+            { stat: 'mitigationType:ult', value: 0.10 },
+            { stat: 'mitigationType:fua', value: 0.10 },
+          ],
+        })
+      },
       onBreak(sim, self) { sim.removeBuff(self, 'decay_gauge'); sim.removeBuff(self, 'decay_charging') },
       onHitTaken(sim, self) {
         const gauge = self.buffs.find(b => b.id === 'decay_gauge')
@@ -11647,16 +11672,19 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
             rt.frigidBugHits = wave.length
             sim.log(`${self.name} devours ${wave.length} Everwinter Shadewalker(s)`)
           } else {
-            sim.addBuff(self, { id: 'frigid_bug_def', name: 'No Otherling', mods: [{ stat: 'defPct', value: -0.50 }], turns: 1 } as never)
+            sim.addBuff(self, { id: 'frigid_bug_def', name: 'No Otherling', mods: [{ stat: 'defPct', value: -0.50 }], turns: 1, sourceId: self.id, debuff: true } as never)
             rt.frigidBugHits = 0
           }
         }
         if (ability?.id === 'frigid_bug_blaze') {
-          const times = Number(rt.frigidBugHits ?? 0)
-          if (times > 0) {
-            for (let i = 0; i < times; i++) {
-              sim.hitAoe(self, { type: 'skill', mult: 4.0, elem: 'Ice', toughDmg: 10, label: 'Blazing Freeze' })
+          const devoured = Number(rt.frigidBugHits ?? 0)
+          if (devoured > 0) {
+            // Raw: 1/3/4 devoured -> 1/2/3 instances of 100% ATK; 2+ devoured adds one final 200% ATK instance.
+            const instances = devoured >= 4 ? 3 : devoured === 3 ? 2 : 1
+            for (let i = 0; i < instances; i++) {
+              sim.hitAoe(self, { type: 'skill', mult: 1.0, elem: 'Ice', toughDmg: 10, label: 'Blazing Freeze' })
             }
+            if (devoured >= 2) sim.hitAoe(self, { type: 'skill', mult: 2.0, elem: 'Ice', toughDmg: 10, label: 'Blazing Freeze' })
             for (const t of sim.allies('ally')) {
               if (t.dead || t.kind !== 'char') continue
               sim.applyDebuff(self, t, 1.0, () => sim.addBuff(t, { id: 'deep_freeze', name: 'Deep Freeze', mods: [{ stat: 'resRed:Ice', value: 0.20 }, { stat: 'spdDown', value: 0.12 }], turns: 99, maxStacks: 3, sourceId: self.id, debuff: true } as never), 'Deep Freeze')
@@ -11752,9 +11780,11 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
     ),
     passive: {
       onAfterAttack(sim, self, targets, ability) {
+        let hitBurned = targets.some(t => !t.dead && t.dots.some(d => d.kind === 'Burn'))
         if (ability?.id === 'sear_aether_cinders') {
           for (const t of sim.allies('ally')) {
             if (t.dead || !t.dots.some(d => d.kind === 'Burn')) continue
+            hitBurned = true
             sim.hit(self, t, { type: 'skill', mult: 2.0, elem: 'Fire', label: 'Dancing Cinders' })
             sim.removeDots(t, d => d.kind === 'Burn')
           }
@@ -11762,6 +11792,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         if (ability?.id === 'sear_aether_burst') {
           for (const t of [...sim.allies('ally')]) {
             if (t.dead || t.kind !== 'char' || !t.dots.some(d => d.kind === 'Burn')) continue
+            hitBurned = true
             sim.hitBlast(self, t,
               { type: 'skill', mult: 2.0, elem: 'Fire', label: 'Scorching Burst (Burn)' },
               { type: 'skill', mult: 1.0, elem: 'Fire', label: 'Scorching Burst (adj)' },
@@ -11770,7 +11801,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
           }
           sim.removeBuff(self, 'sear_augury')
         }
-        if (!targets.some(t => !t.dead && t.dots.some(d => d.kind === 'Burn'))) return
+        if (!hitBurned) return
         sim.addBuff(self, { id: 'sear_melt', name: 'Melt', mods: [{ stat: 'dmgAll', value: 0.06 }], turns: 3, maxStacks: 5, sourceId: self.id })
       },
       onBreak(sim, self) { sim.removeBuff(self, 'sear_atkup'); sim.removeBuff(self, 'sear_melt'); sim.removeBuff(self, 'sear_augury') },
@@ -11873,6 +11904,7 @@ export const BOSS_BEHAVIORS: Record<string, EnemyBehavior> = {
         const hasMara = sim.allies(self.side).some(u => !u.dead && u.id !== self.id && u.name.startsWith('Mara-Struck Soldier'))
         if (hasMara) sim.heal(self, self.maxHp * 0.03, self)
       },
+      onKilled(sim, self, killer) { killMaraSummons(sim, self, killer) },
     },
   },
 

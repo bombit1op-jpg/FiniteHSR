@@ -7,10 +7,9 @@ import { normElem } from './entities/Unit'
 import type { Elem, Unit } from './entities/Unit'
 import type { DoT, Mod } from './effects/Buff'
 import { PROG, mult, type CharProg } from './progression'
-import { kitById, KIT_PATH } from './kits'
+import { kitById, KIT_PATH, clawSplitsVeil } from './kits'
 import { levelsOf } from './kit'
 import { eff } from './combat/StatResolver'
-import { clawSplitsVeil } from './kits/castorice'
 import { presetTeams, presetTeamOrder } from './presets'
 
 const DPS = { hp: 5000, atk: 2200, def: 1300, spd: 130 }

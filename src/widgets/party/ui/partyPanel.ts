@@ -26,7 +26,8 @@ import {
   charPortrait, updateCharPortrait, abilityBadge, gearIconUrl, charIconUrl,
 } from '@/entities/icon'
 import { ABILITY_NAMES } from '@/core/abilityNames'
-import { buildPieceEditors, pieceOf, toTeamSpec, type PieceEditor } from '@/features/party-editor'
+import { buildPieceEditors, pieceOf, type PieceEditor } from '@/features/party-editor'
+import { toTeamSpec } from '@/entities/party'
 import { scoreRelic } from '@/core/relicScore'
 import { charFinalStats, SKILL_LABELS, ELEMENT_DMG_KEYS } from '@/core/charStats'
 import { traceMods } from '@/core/progression'

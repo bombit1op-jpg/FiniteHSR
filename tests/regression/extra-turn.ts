@@ -59,9 +59,9 @@ export default (): Case[] => {
   probe.addBuff(probeAsta, { id: 'p128_extra', name: 'p128_extra', mods: [{ stat: 'atkPct', value: 0.1 }], turns: 2 })
   const av = probeAsta.av
 
-  const parent = s.logger.nextActionIds('probeParent')
-  const parentAct = s.logger.beginAction()
-  s.logger.pushActionContext({
+  const parent = s.actionContext.nextActionIds('probeParent')
+  const parentAct = s.actionContext.beginAction()
+  s.actionContext.push({
     combatActionId: parent.combatActionId,
     attackId: parent.attackId,
     actionId: parentAct,
@@ -71,7 +71,7 @@ export default (): Case[] => {
     abilityName: 'Probe',
   })
   s.grantExtraTurn(seele)
-  s.logger.popActionContext()
+  s.actionContext.pop()
 
   const extra = (s.logger.events as unknown as ExtraEvent[]).filter(e => e.type === 'EXTRA_TURN')
   const marker = extra.find(e => e.targetId === seele.id)

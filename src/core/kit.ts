@@ -8,8 +8,8 @@ import type { ToughnessBarSpec } from './combat/ToughnessBars'
 import type { DebuffCategory } from './combat/StatResolver'
 import type { ResourceChangedEvent } from './combat/ResourceEvents'
 import type { EventType } from './battlelog'
-import { BattleLogger } from './battlelog'
-import type { ActionExecutionContext } from './battle/ActionExecutionContext'
+import type { BattleLogger } from './battlelog'
+import type { ActionExecutionContext, FollowUpMeta } from './battle/ActionExecutionContext'
 import type { EnemyMechanics } from './enemy/mechanics'
 import type { CombatFacts, HitFact } from './combat/CombatFacts'
 export type { HitFact }
@@ -118,7 +118,7 @@ export interface SimApi {
   oncePerTurn(key: string): boolean
   /** Open a follow-up attack action, run `fn`, and always close it. The single safe wrapper for
    *  the `followUp` + try/finally + endFollowUpAttack pattern kits used to hand-roll. */
-  runFollowUp(opts: Parameters<BattleLogger['startFollowUpAttack']>[1], fn: () => void): void
+  runFollowUp(opts: FollowUpMeta, fn: () => void): void
   /** close the current attack so the next hit opens a new sequence — for an ability re-activated several times
    *  inside one turn (Netherwing pressing "Breath Scorches the Shadow"). One activation hitting several targets
    *  must NOT call it: those hits share the sequence on purpose */

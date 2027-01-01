@@ -41,9 +41,9 @@ export default (): Case[] => {
   const once = sim.oncePerAction('k')
   const onceAgain = sim.oncePerAction('k')
   const ev = sim.logger.emit({ type: 'NOTE', source: 'Probe', raw: 'ctx-probe' })
-  const viaLogger = sim.logger.getActionContext()
+  const viaLogger = sim.actionContext.current()
   sim.actionContext.pop()
-  const cleared = !sim.logger.getActionContext()
+  const cleared = !sim.actionContext.current()
 
   const staticFiles = [
     'src/core/battlelog.ts',
@@ -56,6 +56,18 @@ export default (): Case[] => {
     readFileSync(join(REPO_ROOT, f), 'utf8'),
   ))
   const loggerNoStack = !/actionContextStack/.test(readFileSync(join(REPO_ROOT, 'src/core/battlelog.ts'), 'utf8'))
+  const loggerSrc = readFileSync(join(REPO_ROOT, 'src/core/battlelog.ts'), 'utf8')
+  const loggerNoLifecycle = !/\b(?:turnStart|turnEnd|startFollowUpAttack|endFollowUpAttack|beginAttack|beginHit|beginDamage)\s*\(/.test(loggerSrc)
+  const offSim = new Simulator({ cycles: 1, seed: 7 })
+  offSim.actionContext.turnStart('Probe', 'skill')
+  offSim.actionContext.beginAttack()
+  offSim.actionContext.beginHit()
+  offSim.actionContext.beginDamage()
+  const offFrame = offSim.actionContext.current()
+  const offCounters = offFrame?.actionId === 1 && offFrame?.combatActionId === '1'
+    && offSim.actionContext.atkNoValue === 1 && offSim.actionContext.id('HIT') === '1.1.1'
+    && offSim.logger.events.length === 0
+  offSim.actionContext.turnEnd('Probe', 'skill')
 
   return [
     case_('CTX.001 ActionExecutionContext owns frames, ids, once gates and flush-on-empty', frameOk,
@@ -67,5 +79,7 @@ export default (): Case[] => {
       `ability=${JSON.stringify(ability)} key=${actionKey} ev=${JSON.stringify(ev && { a: ev.actionId, c: ev.combatActionId })} cleared=${cleared}`),
     case_('CTX.004 gameplay code no longer reads/writes action context through logger', noGameplayLoggerReads && loggerNoStack,
       `reads=${!noGameplayLoggerReads} stack=${!loggerNoStack}`),
+    case_('CTX.005 logger owns no lifecycle API and action counters advance with logging off',
+      loggerNoLifecycle && offCounters, `lifecycle=${!loggerNoLifecycle} counters=${offCounters}`),
   ]
 }

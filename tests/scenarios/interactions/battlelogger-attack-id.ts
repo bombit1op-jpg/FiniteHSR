@@ -9,28 +9,31 @@ import { case_, type Case } from '../../suites'
 const stubSim = () => ({ avElapsed: 0, units: () => [], sp: () => 5, maxSp: 5, cfg: { seed: 42 }, roster: [] })
 
 const emitHit = (logger: BattleLogger, amount: number): void => {
-  logger.beginHit()
-  logger.beginDamage()
-  logger.emit({ type: 'HIT_START', source: logger.getActionContext()?.source, sourceId: logger.getActionContext()?.sourceId, target: 'Foe', targetId: 'e', attackType: 'skill', trace: 'HIT' })
-  logger.emit({ type: 'DAMAGE_CALCULATED', source: logger.getActionContext()?.source, sourceId: logger.getActionContext()?.sourceId, target: 'Foe', targetId: 'e', attackType: 'skill', trace: 'DMG', payload: { amount } })
-  logger.emit({ type: 'DAMAGE_DEALT', source: logger.getActionContext()?.source, sourceId: logger.getActionContext()?.sourceId, target: 'Foe', targetId: 'e', attackType: 'skill', trace: 'DMG', payload: { amount } })
+  const ctx = logger.actionContext
+  ctx.beginHit()
+  ctx.beginDamage()
+  const frame = ctx.current()
+  logger.emit({ type: 'HIT_START', source: frame?.source, sourceId: frame?.sourceId, target: 'Foe', targetId: 'e', attackType: 'skill', trace: 'HIT' })
+  logger.emit({ type: 'DAMAGE_CALCULATED', source: frame?.source, sourceId: frame?.sourceId, target: 'Foe', targetId: 'e', attackType: 'skill', trace: 'DMG', payload: { amount } })
+  logger.emit({ type: 'DAMAGE_DEALT', source: frame?.source, sourceId: frame?.sourceId, target: 'Foe', targetId: 'e', attackType: 'skill', trace: 'DMG', payload: { amount } })
 }
 
 const nestedTrace = () => {
   const logger = new BattleLogger(stubSim() as any, { debug: 5 })
-  logger.turnStart('Parent', 'skill', { actionKind: 'skill' }, 'p')
-  const parent = logger.getActionContext()!
-  logger.beginAttack()
+  const ctx = logger.actionContext
+  ctx.turnStart('Parent', 'skill', { actionKind: 'skill' }, 'p')
+  const parent = ctx.current()!
+  ctx.beginAttack()
   emitHit(logger, 10)
-  logger.startFollowUpAttack(parent.combatActionId, { source: 'FUA Source', sourceId: 'fua-source', abilityName: 'Test FUA' })
-  const fua = logger.getActionContext()!
-  logger.beginAttack()
+  ctx.startFollowUpAttack(parent.combatActionId, { source: 'FUA Source', sourceId: 'fua-source', abilityName: 'Test FUA' })
+  const fua = ctx.current()!
+  ctx.beginAttack()
   emitHit(logger, 20)
-  logger.endFollowUpAttack()
-  const resumed = logger.getActionContext()!
-  logger.beginAttack()
+  ctx.endFollowUpAttack()
+  const resumed = ctx.current()!
+  ctx.beginAttack()
   emitHit(logger, 30)
-  logger.turnEnd('Parent', 'skill', 'p')
+  ctx.turnEnd('Parent', 'skill', 'p')
   return { logger, parent, fua, resumed, events: logger.events }
 }
 
@@ -60,7 +63,7 @@ export default async (): Promise<Case[]> => {
   const cases: Case[] = [
     case_('A: parent action keeps its own combatActionId after FUA', trace.resumed.combatActionId === trace.parent.combatActionId && trace.resumed.actionId === trace.parent.actionId),
     case_('A: FUA gets distinct combatActionId and parentActionId', trace.fua.combatActionId !== trace.parent.combatActionId && trace.fua.parentActionId === trace.parent.combatActionId),
-    case_('A: FUA allocation advances ACT without touching parent ACT', trace.fua.actionId === trace.parent.actionId + 1 && trace.logger.actNoValue === trace.parent.actionId + 1),
+    case_('A: FUA allocation advances ACT without touching parent ACT', trace.fua.actionId === trace.parent.actionId + 1 && trace.logger.actionContext.actNoValue === trace.parent.actionId + 1),
     case_('A: FUA opens and closes with its own actionId', (() => {
       const start = trace.events.find(e => e.type === 'ACTION_START' && e.sourceId === 'fua-source')
       const end = trace.events.find(e => e.type === 'ACTION_END' && e.sourceId === 'fua-source')
@@ -68,9 +71,9 @@ export default async (): Promise<Case[]> => {
     })()),
     case_('A: parent closes with stored actionId, not global ACT', (() => {
       const end = trace.events.find(e => e.type === 'ACTION_END' && e.sourceId === 'p')
-      return end?.actionId === trace.parent.actionId && trace.logger.getActionContext() === undefined
+      return end?.actionId === trace.parent.actionId && trace.logger.actionContext.current() === undefined
     })()),
-    case_('B: global ACT counter is monotonic across nested FUA', trace.logger.actNoValue === 2 && trace.fua.actionId === 2),
+    case_('B: global ACT counter is monotonic across nested FUA', trace.logger.actionContext.actNoValue === 2 && trace.fua.actionId === 2),
     case_('C: ATK/HIT/DMG sub-counters are restored after FUA', (() => {
       const traces = trace.events.filter(e => e.type === 'HIT_START').map(e => e.traceId)
       const dmg = trace.events.filter(e => e.type === 'DAMAGE_CALCULATED').map(e => e.traceId)
@@ -81,11 +84,11 @@ export default async (): Promise<Case[]> => {
 
   const strayContext = new ActionExecutionContext()
   const stray = new BattleLogger(stubSim() as any, { debug: 5 }, strayContext)
-  stray.turnStart('Parent', 'skill', { actionKind: 'skill' }, 'p')
-  const strayFrame = stray.getActionContext()!
+  stray.actionContext.turnStart('Parent', 'skill', { actionKind: 'skill' }, 'p')
+  const strayFrame = stray.actionContext.current()!
   const strayLen = stray.events.length
-  stray.endFollowUpAttack()
-  cases.push(case_('D: stray FUA end neither emits nor pops parent', stray.events.length === strayLen && stray.getActionContext() === strayFrame))
+  stray.actionContext.endFollowUpAttack()
+  cases.push(case_('D: stray FUA end neither emits nor pops parent', stray.events.length === strayLen && stray.actionContext.current() === strayFrame))
 
   const runtime: Record<string, unknown> = {}
   const unit = { id: 'u', name: 'U', kitId: 'fake', av: 100 } as any
@@ -98,10 +101,10 @@ export default async (): Promise<Case[]> => {
     performAbility: () => { throw new Error('boom') },
     fireAllyMemospriteAct: () => {},
   }
-  const actBeforeThrow = stray.actNoValue
+  const actBeforeThrow = stray.actionContext.actNoValue
   let threw = false
   try { Simulator.prototype.grantExtraTurn.call(throwingSim as any, unit) } catch { threw = true }
-  cases.push(case_('D: exception in Extra Turn closes context and clears flag', threw && runtime.inExtraTurn === false && stray.getActionContext() === strayFrame && stray.actNoValue === actBeforeThrow + 1))
+  cases.push(case_('D: exception in Extra Turn closes context and clears flag', threw && runtime.inExtraTurn === false && stray.actionContext.current() === strayFrame && stray.actionContext.actNoValue === actBeforeThrow + 1))
 
   const parentEvents = trace.events.filter(e => e.combatActionId === trace.parent.combatActionId)
   const aggregated = aggregateCombatActions(parentEvents, stubSim() as any, [])

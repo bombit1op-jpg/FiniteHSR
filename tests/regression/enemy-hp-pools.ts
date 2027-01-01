@@ -111,12 +111,12 @@ export default (): Case[] => {
   const scopeBoss = scopeSim.roster.find(u => u.side === 'enemy')!
   const scopeHero = scopeSim.allies('ally')[0]!
   const phaseStartsNow = (): number => scopeSim.logger.events.filter(e => e.type === 'PHASE_START').length
-  scopeSim.logger.turnStart(scopeHero.name, 'attack', {}, scopeHero.id)
+  scopeSim.actionContext.turnStart(scopeHero.name, 'attack', {}, scopeHero.id)
   scopeSim.hit(scopeHero, scopeBoss, { type: 'basic', mult: 100_000, canCrit: false, toughDmg: 0, label: 'Overkill hit 1' })
   const pendingOk = !scopeBoss.dead && scopeBoss.hpPhaseIndex === 0 && scopeBoss.hp === 0 && phaseStartsNow() === 0
   scopeSim.hit(scopeHero, scopeBoss, { type: 'basic', mult: 100_000, canCrit: false, toughDmg: 0, label: 'Overkill hit 2' })
   const leftoverIgnored = !scopeBoss.dead && scopeBoss.hpPhaseIndex === 0 && scopeBoss.hp === 0 && phaseStartsNow() === 0
-  scopeSim.logger.turnEnd(scopeHero.name, 'attack', scopeHero.id)
+  scopeSim.actionContext.turnEnd(scopeHero.name, 'attack', scopeHero.id)
   const flushAtEnd = !scopeBoss.dead && scopeBoss.hpPhaseIndex === 1 && scopeBoss.hp === 500 && scopeBoss.maxHp === 500
     && scopeSim.logger.events.some(e => e.type === 'PHASE_START' && e.payload?.phase === 'phase_2')
     && !scopeSim.logger.events.some(e => e.type === 'DEATH')
@@ -171,13 +171,13 @@ export default (): Case[] => {
   const aoePoolLoss = aoeBefore - showGroup[0]!.hp
   const aoeSinglePool = aoeDmgEvents.length === 3 && aoeSum > 0 && aoePoolLoss === aoeSum
     && showGroup.every(u => u.hp === showGroup[0]!.hp)
-  showGroupSim.logger.turnStart(showHero2.name, 'attack', {}, showHero2.id)
+  showGroupSim.actionContext.turnStart(showHero2.name, 'attack', {}, showHero2.id)
   showGroupSim.hit(showHero2, target, { type: 'basic', mult: 10_000_000, canCrit: false, toughDmg: 0, label: 'Shared HP phase 1' })
-  showGroupSim.logger.turnEnd(showHero2.name, 'attack', showHero2.id)
+  showGroupSim.actionContext.turnEnd(showHero2.name, 'attack', showHero2.id)
   const phase2Alive = showGroup.every(u => !u.dead && u.hpPhaseIndex === 1 && u.hp === u.maxHp && u.hp === showSharedHp)
-  showGroupSim.logger.turnStart(showHero2.name, 'attack', {}, showHero2.id)
+  showGroupSim.actionContext.turnStart(showHero2.name, 'attack', {}, showHero2.id)
   showGroupSim.hit(showHero2, target, { type: 'basic', mult: 10_000_001, canCrit: false, toughDmg: 0, label: 'Shared HP phase 2' })
-  showGroupSim.logger.turnEnd(showHero2.name, 'attack', showHero2.id)
+  showGroupSim.actionContext.turnEnd(showHero2.name, 'attack', showHero2.id)
   const allDeadTogether = showGroup.every(u => u.dead === true)
 
   // One phase transition only: archive HP bars own the transition; the authored hpBelow phase
@@ -196,9 +196,9 @@ export default (): Case[] => {
   evaluateEnemyPhase(showSim, showSim.logger, showEnemy, showPhases, 1)
   const noEarlyPhase2 = enemyPhaseRuntimeOf(showEnemy).index === 0
     && !showSim.logger.events.some(e => e.type === 'PHASE_START' && Number(e.payload?.index) === 1)
-  showSim.logger.turnStart(showHero.name, 'attack', {}, showHero.id)
+  showSim.actionContext.turnStart(showHero.name, 'attack', {}, showHero.id)
   showSim.hit(showHero, showEnemy, { type: 'basic', mult: 100_000, canCrit: false, toughDmg: 0, label: 'Show bar 1' })
-  showSim.logger.turnEnd(showHero.name, 'attack', showHero.id)
+  showSim.actionContext.turnEnd(showHero.name, 'attack', showHero.id)
   const showBar2 = showEnemy.hpPhaseIndex === 1 && showEnemy.hp === 1000 && showEnemy.maxHp === 1000
   const showSynced = evaluateEnemyPhase(showSim, showSim.logger, showEnemy, showPhases, 2)
   const showPhase2Events = showSim.logger.events.filter(e => e.type === 'PHASE_START' && Number(e.payload?.index) === 1)

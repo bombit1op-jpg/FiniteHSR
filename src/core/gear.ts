@@ -1,4 +1,5 @@
 import type { AbilityType, BaseStats, DmgType, GearConfig, RelicPiece, StatKey, Unit } from './entities/Unit'
+import { canonicalGearPieces } from './equipment'
 import type { Buff, DoT, Mod } from './effects/Buff'
 import { isTrailblazeCompanion, type SimApi } from './kit'
 import { buffSum, eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
@@ -2966,7 +2967,8 @@ export function aggregateGear(
   charStats?: BaseStats & { be?: number; effRes?: number },
   extraBe?: number,
 ): GearAggregate {
-  const out: GearAggregate = { baseAdd: { hp: 0, atk: 0, def: 0 }, mods: [], shieldMult: 0, relicSets: [], relicSets4: [], coneSi: Math.min(5, Math.max(1, cfg?.si ?? 1)), pieces: cfg?.pieces, post: new Set() }
+  const pieces = canonicalGearPieces(cfg)
+  const out: GearAggregate = { baseAdd: { hp: 0, atk: 0, def: 0 }, mods: [], shieldMult: 0, relicSets: [], relicSets4: [], coneSi: Math.min(5, Math.max(1, cfg?.si ?? 1)), pieces: pieces.length ? pieces : undefined, post: new Set() }
   if (!cfg) return out
   const si = out.coneSi
   const stats: (BaseStats & { be?: number; effRes?: number }) | undefined =
@@ -2989,50 +2991,36 @@ export function aggregateGear(
     }
   }
 
-  if (cfg.pieces?.length) {
-    // per-piece mode: flat mains/subs fold into base, rest become permanent mods
-    for (const p of cfg.pieces) {
-      const c = pieceContrib(p)
-      out.baseAdd.hp += c.baseAdd.hp
-      out.baseAdd.atk += c.baseAdd.atk
-      out.baseAdd.def += c.baseAdd.def
-      out.mods.push(...c.mods.map(m => ({ ...m })))
-    }
-    // set bonuses from piece ids
-    const cavern = cfg.pieces.filter(p => p.slot !== 'sphere' && p.slot !== 'rope').map(p => p.setId)
-    applySetCounts(out, cavern, charStats)
-    // planar set active when sphere+rope share a set
-    const planarPieces = cfg.pieces.filter(p => p.slot === 'sphere' || p.slot === 'rope')
-    const planarId = planarPieces.length === 2 && planarPieces[0].setId === planarPieces[1].setId
-      ? planarPieces[0].setId
-      : undefined
-    const planar = PLANAR_SETS.find(p => p.id === (cfg.planarId ?? planarId))
-    if (planar) {
-      out.planar = planar
-      out.mods.push(...planar.mods.map(m => ({ ...m })))
-      if (planar.cond && stats && meetsCond(planar.cond.stat, planar.cond.gte, stats))
-        out.mods.push(...planar.cond.mods.map(m => ({ ...m })))
-    }
-  } else {
-    // legacy simple mode: a repeated set id means all four cavern pieces are that set
-    applySetCounts(out, (cfg.relicSets ?? []).flatMap(id => [id, id]), charStats)
+  // Canonical per-slot equipment: flat mains/subs fold into base, rest become permanent mods.
+  for (const p of pieces) {
+    const c = pieceContrib(p)
+    out.baseAdd.hp += c.baseAdd.hp
+    out.baseAdd.atk += c.baseAdd.atk
+    out.baseAdd.def += c.baseAdd.def
+    out.mods.push(...c.mods.map(m => ({ ...m })))
+  }
+  // set bonuses from piece ids
+  const cavern = pieces.filter(p => p.slot !== 'sphere' && p.slot !== 'rope').map(p => p.setId)
+  applySetCounts(out, cavern, charStats)
+  // planar set active when sphere+rope share a set
+  const planarPieces = pieces.filter(p => p.slot === 'sphere' || p.slot === 'rope')
+  const planarId = planarPieces.length === 2 && planarPieces[0]!.setId === planarPieces[1]!.setId
+    ? planarPieces[0]!.setId
+    : undefined
+  const planar = PLANAR_SETS.find(p => p.id === planarId)
+  if (planar) {
+    out.planar = planar
+    out.mods.push(...planar.mods.map(m => ({ ...m })))
+    if (planar.cond && stats && meetsCond(planar.cond.stat, planar.cond.gte, stats))
+      out.mods.push(...planar.cond.mods.map(m => ({ ...m })))
   }
 
-  // cone conditional + legacy planar + gated set bonuses, all against final gear stats
+  // cone conditional + gated set bonuses, all against final gear stats
   if (stats) {
     const gearStats = { ...stats }
     for (const m of out.mods) accumulateStat(gearStats, stats, m)
     if (out.cone === cone && cone?.cond && meetsCond(cone.cond.stat, cone.cond.gte(si), gearStats))
       out.mods.push(...cone.cond.mods(si, gearStats))
-    if (!cfg.pieces?.length) {
-      const planar = PLANAR_SETS.find(p => p.id === cfg.planarId)
-      if (planar) {
-        out.planar = planar
-        out.mods.push(...planar.mods.map(m => ({ ...m })))
-        if (planar.cond && meetsCond(planar.cond.stat, planar.cond.gte, gearStats))
-          out.mods.push(...planar.cond.mods.map(m => ({ ...m })))
-      }
-    }
     const f = gearFinal(gearStats, out.mods)
     out.post = new Set()
     for (const s of out.relicSets4 ?? []) if (s.postMods) out.post.add(() => out.mods.push(...s.postMods!(f)))

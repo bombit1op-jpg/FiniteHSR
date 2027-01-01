@@ -12,8 +12,9 @@
  * counts as two cavern pieces, so `[id]` = 2pc and `[id, id]` = 4pc.
  */
 import { LIGHT_CONES, RELIC_SETS, PLANAR_SETS } from './gear'
+import { canonicalGearPieces } from './equipment'
 import type { AbilityLevels, GearConfig, RelicPiece } from './entities/Unit'
-import type { TeamSpec } from './battle'
+import type { TeamSpec } from './battle/contracts'
 
 export interface BuildSpec {
   /** light cone id (see `LIGHT_CONES`) */
@@ -53,9 +54,13 @@ export function resolveBuild(b: BuildSpec): ResolvedBuild {
   const sets: string[] = []
   if (b.relic) for (let i = 0; i < (b.relicCount === 2 ? 1 : 2); i++) sets.push(b.relic)
   if (b.relic2) sets.push(b.relic2)
-  if (sets.length) { gear.relicSets = sets; hasGear = true }
-  if (b.planar) { gear.planarId = b.planar; hasGear = true }
-  if (b.pieces?.length) { gear.pieces = b.pieces; hasGear = true }
+  if (b.pieces?.length) {
+    gear.pieces = b.pieces
+    hasGear = true
+  } else if (sets.length || b.planar) {
+    gear.pieces = canonicalGearPieces({ relicSets: sets, planarId: b.planar })
+    hasGear = true
+  }
 
   const out: ResolvedBuild = {}
   if (hasGear) out.gear = gear

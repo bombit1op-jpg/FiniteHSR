@@ -13,7 +13,7 @@ export class ActionInterception {
   resolveBeforeAction(actor: Unit, action: Action): boolean {
     for (const u of this.q.allyKitChars()) {
       if (u.dead) continue
-      if (this.s.kits.get(u.kitId!)?.onBeforeAction?.(this.s, actor, action, this.s.rt(u))) return true
+      if (this.s.kits.get(u.kitId!)?.onBeforeAction?.(this.s.kitApi, actor, action, this.s.rt(u))) return true
     }
     return false
   }
@@ -22,7 +22,7 @@ export class ActionInterception {
   assistProviderFor(actor: Unit): Unit | undefined {
     for (const u of this.q.allyKitChars()) {
       if (u.dead) continue
-      if (this.s.kits.get(u.kitId!)?.assistReady?.(this.s, u, actor, this.s.rt(u))) return u
+      if (this.s.kits.get(u.kitId!)?.assistReady?.(this.s.kitApi, u, actor, this.s.rt(u))) return u
     }
     return undefined
   }
@@ -53,7 +53,7 @@ export class ActionInterception {
     if (!u?.kitId) return false
     const kit = this.s.kits.get(u.kitId)
     if (!kit?.runAssist) return false
-    kit.runAssist(this.s, u, actor, this.s.rt(u))
+    kit.runAssist(this.s.kitApi, u, actor, this.s.rt(u))
     return true
   }
 }

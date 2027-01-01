@@ -22,12 +22,12 @@ export default (): Case[] => {
   const clara = sim.roster.find(u => u.kitId === 'clara')!
   const foe = sim.livingEnemiesOf(clara)[0]
   const kit = sim.kits.get('clara')!
-  sim.logger.turnStart(foe.name, 'attack', { actionKind: 'enemyAttack' }, foe.id)
+  sim.actionContext.turnStart(foe.name, 'attack', { actionKind: 'enemyAttack' }, foe.id)
   try {
     kit.onAllyHit!(sim, foe, clara, 100, sim.rt(clara))
     kit.onAllyHit!(sim, foe, clara, 100, sim.rt(clara))
   } finally {
-    sim.logger.turnEnd(foe.name, 'attack', foe.id)
+    sim.actionContext.turnEnd(foe.name, 'attack', foe.id)
   }
   const normal = counterCount(sim)
   const marked = sim.hasBuff(foe, 'clara_mark')

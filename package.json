@@ -28,7 +28,8 @@
     "verify:deviations": "tsx src/verification/deviations.ts",
     "lint:fsd": "steiger ./src --config ./steiger.config.ts",
     "lint:cycles": "node scripts/check-cycles.mjs",
-    "lint": "npm run lint:fsd && npm run lint:cycles"
+    "lint:arch": "node scripts/check-architecture.mjs",
+    "lint": "npm run lint:fsd && npm run lint:cycles && npm run lint:arch"
   },
   "devDependencies": {
     "@feature-sliced/steiger-plugin": "^0.8.2",

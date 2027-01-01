@@ -55,21 +55,51 @@ export interface HpDamageResult {
   lethal: boolean
 }
 
-/** Apply one resolved incoming instance with the tutorial HP-pool semantics:
- *  - "HP Count" units never lose HP; one attack removes one count and the 0th count is lethal.
- *  - "Overloadable" units cannot drop below 1 HP; the excess becomes "HP Overload".
- *  - everyone else takes the normal HP loss.
- *  `attack` gates HP Count (the tutorial says "when attacked"); DoT/Atrophy ticks do not remove
- *  counts, but still respect the Overload floor. */
-export function applyIncomingDamage(target: Unit, amount: number, attack = false): HpDamageResult {
+/**
+ * Damage-to-HP policy table. Every incoming damage path names its policy instead of writing
+ * `unit.hp -= x`:
+ *  - normal/secondary: HP Count consumes one count on attack (no HP change); Overloadable floors
+ *    at 1 HP and banks excess; normal targets allow overkill (sub-zero HP).
+ *  - dot/additional/break: no HP Count consumption; still honor Overload floor; overkill allowed.
+ *  - true: bypasses shields/interceptors/HP Count/Overload (direct HP subtraction, overkill allowed);
+ *    shared HP and death still follow the normal caller path.
+ *  - atrophy: bypasses shields/interceptors/HP Count/Overload and clamps at 0 HP.
+ * Shared-HP propagation, death/kill and HP-loss hook broadcast stay with the pipeline caller, so
+ * event ordering remains explicit per path.
+ */
+export type HpDamageKind = 'normal' | 'secondary' | 'dot' | 'additional' | 'break' | 'true' | 'atrophy'
+export interface HpDamagePolicy {
+  useHpCount: boolean
+  useOverload: boolean
+  floor: number
+}
+
+export const HP_DAMAGE_POLICY: Record<HpDamageKind, HpDamagePolicy> = {
+  normal: { useHpCount: true, useOverload: true, floor: -Infinity },
+  secondary: { useHpCount: true, useOverload: true, floor: -Infinity },
+  dot: { useHpCount: false, useOverload: true, floor: -Infinity },
+  additional: { useHpCount: false, useOverload: true, floor: -Infinity },
+  break: { useHpCount: false, useOverload: true, floor: -Infinity },
+  true: { useHpCount: false, useOverload: false, floor: -Infinity },
+  atrophy: { useHpCount: false, useOverload: false, floor: 0 },
+}
+
+/** Apply one resolved incoming damage instance under an explicit HP policy. */
+export function applyHpDamage(
+  target: Unit,
+  amount: number,
+  kind: HpDamageKind,
+  opts: { attack?: boolean } = {},
+): HpDamageResult {
   const none: HpDamageResult = { hpLoss: 0, overloadGain: 0, hpCountLost: 0, lethal: false }
   if (amount <= 0 || target.dead) return none
-  if (attack && target.hpCount !== undefined) {
+  const policy = HP_DAMAGE_POLICY[kind]
+  if (policy.useHpCount && opts.attack === true && target.hpCount !== undefined) {
     const before = target.hpCount
     target.hpCount = Math.max(0, before - 1)
     return { hpLoss: 0, overloadGain: 0, hpCountLost: before - target.hpCount, lethal: target.hpCount === 0 }
   }
-  if (target.overload !== undefined) {
+  if (policy.useOverload && target.overload !== undefined) {
     const takeable = Math.max(0, target.hp - 1)
     const hpLoss = Math.min(amount, takeable)
     const overflow = amount - hpLoss
@@ -77,6 +107,12 @@ export function applyIncomingDamage(target: Unit, amount: number, attack = false
     if (overflow > 0) target.overload += overflow
     return { hpLoss, overloadGain: overflow, hpCountLost: 0, lethal: false }
   }
-  target.hp -= amount
-  return { hpLoss: amount, overloadGain: 0, hpCountLost: 0, lethal: target.hp <= 0 }
+  const before = target.hp
+  target.hp = Math.max(policy.floor, before - amount)
+  return { hpLoss: before - target.hp, overloadGain: 0, hpCountLost: 0, lethal: target.hp <= 0 }
+}
+
+/** Compatibility wrapper used by normal/DoT incoming paths. */
+export function applyIncomingDamage(target: Unit, amount: number, attack = false): HpDamageResult {
+  return applyHpDamage(target, amount, 'normal', { attack })
 }

@@ -13,7 +13,7 @@
 import type { SimApi } from './kit'
 import type { Unit } from './entities/Unit'
 import type { EndgameMode } from './endgame'
-import type { ManualMod } from './battle'
+import type { ManualMod } from './battle/contracts'
 import { KIT_PATH } from './kits/index'
 
 export interface SeasonRuntime {

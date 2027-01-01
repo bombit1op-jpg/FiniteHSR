@@ -1,5 +1,5 @@
 import type { AbilityLevels, RelicPiece } from './entities/Unit'
-import type { SkillPattern } from './battle'
+import type { SkillPattern } from './battle/contracts'
 
 export interface SubState { stat: string; tier: 0 | 1 | 2; rolls: number; spread?: number[] }
 export interface PieceState { slot: RelicPiece['slot']; setId: string; main: string; subs: SubState[]; relicId?: string }
@@ -10,8 +10,11 @@ export interface TeamRowState {
   stats: Partial<Record<'hp' | 'atk' | 'def' | 'spd' | 'critRate' | 'critDmg' | 'be' | 'ehr', number>>
   coneId: string
   si: number
+  /** @deprecated compatibility/migration view of `pieces`; never authoritative */
   relic1: string
+  /** @deprecated compatibility/migration view of `pieces`; never authoritative */
   relic2: string
+  /** @deprecated compatibility/migration view of `pieces`; never authoritative */
   planar: string
   eidolon: number
   ex?: boolean

@@ -1,0 +1,7550 @@
+{
+  "characters": [
+    {
+      "const": "SEELE",
+      "rawIndex": 12,
+      "rawName": "Seele",
+      "keys": [
+        "seele"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1110201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1110202",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1110203",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1110204",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "JINGYUAN",
+      "rawIndex": 26,
+      "rawName": "Jing Yuan",
+      "keys": [
+        "jingyuan"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120402",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120403",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120404",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "FIREFLY",
+      "rawIndex": 55,
+      "rawName": "Firefly",
+      "keys": [
+        "firefly"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1131001",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "1131008",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1131002",
+          "param": 2
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "1131002",
+          "param": 0
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "1131002",
+          "param": 0
+        },
+        "skill_en_a2": {
+          "type": "skills",
+          "skillId": "1131009",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1131003",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "1131003",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1131004",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "1131004",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "BRONYA",
+      "rawIndex": 11,
+      "rawName": "Bronya",
+      "keys": [
+        "bronya"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110101",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110102",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "110103",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "110103",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110104",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "PELA",
+      "rawIndex": 16,
+      "rawName": "Pela",
+      "keys": [
+        "pela"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110601",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110602",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110603",
+          "param": 3
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "110603",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110604",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "GUINAIFEN",
+      "rawIndex": 32,
+      "rawName": "Guinaifen",
+      "keys": [
+        "guinaifen"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "121001",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "121002",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "121002",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "121002",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "121003",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "121003",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "121004",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "SPARKLE",
+      "rawIndex": 51,
+      "rawName": "Sparkle",
+      "keys": [
+        "sparkle"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1130601",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1130602",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "1130602",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1130603",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1130604",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "GALLAGHER",
+      "rawIndex": 46,
+      "rawName": "Gallagher",
+      "keys": [
+        "gallagher"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "130101",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "130108",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "130108",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "130102",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "130103",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "130104",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "130104",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "HUOHUO",
+      "rawIndex": 38,
+      "rawName": "Huohuo",
+      "keys": [
+        "huohuo"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1121701",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1121702",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "1121702",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1121703",
+          "param": 1
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "1121703",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1121704",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "MARCH7TH",
+      "rawIndex": 0,
+      "rawName": "March 7th",
+      "keys": [
+        "march7th"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "100101",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "100102",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "100102",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "100103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "100103",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "100104",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "DANHENG",
+      "rawIndex": 1,
+      "rawName": "Dan Heng",
+      "keys": [
+        "danheng"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "100201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "100202",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "100203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "100203",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "100204",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "HIMEKO",
+      "rawIndex": 2,
+      "rawName": "Himeko",
+      "keys": [
+        "himeko"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "100301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "100302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "100302",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "100303",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "100303",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "100304",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "WELT",
+      "rawIndex": 3,
+      "rawName": "Welt",
+      "keys": [
+        "welt"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1100401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1100402",
+          "param": 0
+        },
+        "skill_a1": {
+          "type": "skills",
+          "skillId": "1100402",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1100403",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1100404",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "KAFKA",
+      "rawIndex": 4,
+      "rawName": "Kafka",
+      "keys": [
+        "kafka"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1100501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1100502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "1100502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "1100502",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "1100502",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1100503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "1100503",
+          "param": 4
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "1100503",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1100504",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "1100503",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "1100503",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "1100504",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "1100504",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "SILVERWOLF",
+      "rawIndex": 5,
+      "rawName": "Silver Wolf",
+      "keys": [
+        "silverwolf"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1100601",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1100602",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "1100602",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "1100602",
+          "param": 5
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "1100602",
+          "param": 3
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "1100604",
+          "param": 4
+        },
+        "skill_a6": {
+          "type": "skills",
+          "skillId": "1100602",
+          "param": 4
+        },
+        "skill_a7": {
+          "type": "skills",
+          "skillId": "1100602",
+          "param": 6
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1100603",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "1100603",
+          "param": 2
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "1100602",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1100604",
+          "param": 3
+        },
+        "talent_a1": {
+          "type": "skills",
+          "skillId": "1100604",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "1100604",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "1100604",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "LUOCHA",
+      "rawIndex": 25,
+      "rawName": "Luocha",
+      "keys": [
+        "luocha"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "120302",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120303",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120304",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "120304",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "120304",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "YUKONG",
+      "rawIndex": 29,
+      "rawName": "Yukong",
+      "keys": [
+        "yukong"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120701",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120704",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120703",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "120703",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "120703",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120704",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "BLADE",
+      "rawIndex": 27,
+      "rawName": "Blade",
+      "keys": [
+        "blade"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1120501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1120502",
+          "param": 3
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "1120508",
+          "param": 1
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "1120508",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1120503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "1120503",
+          "param": 4
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "1120503",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "1120503",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1120504",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "LUKA",
+      "rawIndex": 21,
+      "rawName": "Luka",
+      "keys": [
+        "luka"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "111101",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "111108",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "111108",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "111102",
+          "param": 0
+        },
+        "skill_cap": {
+          "type": "skills",
+          "skillId": "111102",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "111103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "111103",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "111104",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "DANHENGIL",
+      "rawIndex": 35,
+      "rawName": "Dan Heng • Imbibitor Lunae",
+      "keys": [
+        "danhengil"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "121301",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "121308",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "121310",
+          "param": 0
+        },
+        "basic_en_a2_adj": {
+          "type": "skills",
+          "skillId": "121310",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "121312",
+          "param": 0
+        },
+        "basic_en_a3_adj": {
+          "type": "skills",
+          "skillId": "121312",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "121302",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "121303",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "121303",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "121304",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "FUXUAN",
+      "rawIndex": 30,
+      "rawName": "Fu Xuan",
+      "keys": [
+        "fuxuan"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120802",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "120802",
+          "param": 3
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "120802",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120803",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120804",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "120804",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "LYNX",
+      "rawIndex": 20,
+      "rawName": "Lynx",
+      "keys": [
+        "lynx"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "111001",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "111002",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "111002",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "111002",
+          "param": 3
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "111002",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "111003",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "111003",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "111003",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "111004",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "111004",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "111004",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "111004",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "111004",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "TOPAZ",
+      "rawIndex": 22,
+      "rawName": "Topaz & Numby",
+      "keys": [
+        "topaz"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "111201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "111202",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "111202",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "111202",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "111203",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "111202",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "111203",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "JINGLIU",
+      "rawIndex": 34,
+      "rawName": "Jingliu",
+      "keys": [
+        "jingliu"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1121201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1121202",
+          "param": 0
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "1121202",
+          "param": 0
+        },
+        "skill_en_a2": {
+          "type": "skills",
+          "skillId": "1121209",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1121203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "1121203",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1121204",
+          "param": 2
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "1121204",
+          "param": 6
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "1121204",
+          "param": 7
+        },
+        "talent_hp": {
+          "type": "skills",
+          "skillId": "1121204",
+          "param": 1
+        },
+        "talent_adv": {
+          "type": "skills",
+          "skillId": "1121202",
+          "param": 1
+        },
+        "talent_cap": {
+          "type": "skills",
+          "skillId": "1121204",
+          "param": 3
+        },
+        "talent_entry": {
+          "type": "skills",
+          "skillId": "1121204",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "TINGYUN",
+      "rawIndex": 24,
+      "rawName": "Tingyun",
+      "keys": [
+        "tingyun"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120202",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "120202",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "120202",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120203",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120204",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "BLACKSWAN",
+      "rawIndex": 52,
+      "rawName": "Black Swan",
+      "keys": [
+        "blackswan"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "1130701",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "1130702",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "1130702",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "1130703",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "1130703",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "1130704",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "1130704",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "1130704",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "1130704",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "SPARXIE",
+      "rawIndex": 76,
+      "rawName": "Sparxie",
+      "keys": [
+        "sparxie"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150101",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "150101",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "150108",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150102",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150103",
+          "param": 1
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150103",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150104",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150104",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "150104",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "150104",
+          "param": 3
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "150120",
+          "param": 1
+        },
+        "el_skill_a2": {
+          "type": "skills",
+          "skillId": "150120",
+          "param": 0
+        },
+        "el_skill_a3": {
+          "type": "skills",
+          "skillId": "150120",
+          "param": 2
+        },
+        "engage": {
+          "type": "skills",
+          "skillId": "150104",
+          "param": 0
+        },
+        "engage_a2": {
+          "type": "skills",
+          "skillId": "150109",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "AGLAEA",
+      "rawIndex": 63,
+      "rawName": "Aglaea",
+      "keys": [
+        "aglaea"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140201",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "140208",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "140208",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "140208",
+          "param": 2
+        },
+        "basic_en_a4": {
+          "type": "skills",
+          "skillId": "140208",
+          "param": 3
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140202",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "140203",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140204",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "140204",
+          "param": 3
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "140204",
+          "param": 4
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "140204",
+          "param": 5
+        },
+        "mem_skill": {
+          "type": "memosprite",
+          "skillId": "1140201",
+          "param": 0
+        },
+        "mem_skill_a2": {
+          "type": "memosprite",
+          "skillId": "1140201",
+          "param": 1
+        },
+        "mem_talent": {
+          "type": "memosprite",
+          "skillId": "1140203",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "HYACINE",
+      "rawIndex": 70,
+      "rawName": "Hyacine",
+      "keys": [
+        "hyacine"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140901",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140902",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140902",
+          "param": 2
+        },
+        "skill_flat": {
+          "type": "skills",
+          "skillId": "140902",
+          "param": 1
+        },
+        "skill_a2_flat": {
+          "type": "skills",
+          "skillId": "140902",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140903",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "140903",
+          "param": 5
+        },
+        "ult_flat": {
+          "type": "skills",
+          "skillId": "140902",
+          "param": 3
+        },
+        "ult_a2_flat": {
+          "type": "skills",
+          "skillId": "140903",
+          "param": 6
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "140903",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "140903",
+          "param": 3
+        },
+        "ult_turns": {
+          "type": "skills",
+          "skillId": "140903",
+          "param": 4
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140904",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "140904",
+          "param": 2
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "140904",
+          "param": 3
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "140903",
+          "param": 4
+        },
+        "mem_skill": {
+          "type": "memosprite",
+          "skillId": "1140901",
+          "param": 0
+        },
+        "mem_skill_a2": {
+          "type": "memosprite",
+          "skillId": "1140901",
+          "param": 1
+        },
+        "mem_talent": {
+          "type": "memosprite",
+          "skillId": "1140903",
+          "param": 0
+        },
+        "mem_talent_a2": {
+          "type": "memosprite",
+          "skillId": "1140903",
+          "param": 1
+        },
+        "mem_talent_a3": {
+          "type": "memosprite",
+          "skillId": "1140903",
+          "param": 2
+        },
+        "mem_talent_a4": {
+          "type": "memosprite",
+          "skillId": "1140903",
+          "param": 3
+        },
+        "mem_talent_a5": {
+          "type": "memosprite",
+          "skillId": "1140903",
+          "param": 4
+        },
+        "mem_skill2": {
+          "type": "memosprite",
+          "skillId": "1140905",
+          "param": 0
+        },
+        "mem_skill2_a2": {
+          "type": "memosprite",
+          "skillId": "1140905",
+          "param": 1
+        },
+        "mem_talent_a6": {
+          "type": "memosprite",
+          "skillId": "1140906",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "TRIBBie",
+      "rawIndex": 64,
+      "rawName": "Tribbie",
+      "keys": [
+        "tribbie"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140301",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "140301",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140302",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140303",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "140303",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "140303",
+          "param": 2
+        },
+        "ult_turns": {
+          "type": "skills",
+          "skillId": "140303",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140304",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "SUNDAY",
+      "rawIndex": 57,
+      "rawName": "Sunday",
+      "keys": [
+        "sunday"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "131301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "131302",
+          "param": 1
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "131302",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "131303",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "131303",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "131303",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "131304",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "DANHENGPERMAN",
+      "rawIndex": 74,
+      "rawName": "Dan Heng • Permansor Terrae",
+      "keys": [
+        "danhengperman"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "141401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "141402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "141402",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "141404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "141404",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "141402",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "141403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "141403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "141402",
+          "param": 0
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "141402",
+          "param": 1
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "141403",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "CIPHER",
+      "rawIndex": 67,
+      "rawName": "Cipher",
+      "keys": [
+        "cipher"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140601",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140602",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140602",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "140602",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "140602",
+          "param": 4
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "140602",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140603",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "140603",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "140603",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "140603",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140604",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "140604",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "140604",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "CERYDRA",
+      "rawIndex": 72,
+      "rawName": "Cerydra",
+      "keys": [
+        "cerydra"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "141201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "141202",
+          "param": 0
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "141202",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "141203",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "141204",
+          "param": 2
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "141204",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "CASTORICE",
+      "rawIndex": 68,
+      "rawName": "Castorice",
+      "keys": [
+        "castorice"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140701",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140702",
+          "param": 1
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140709",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "140702",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "140702",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140703",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140703",
+          "param": 3
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "140704",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "140704",
+          "param": 3
+        },
+        "mem_skill": {
+          "type": "memosprite",
+          "skillId": "1140702",
+          "param": 0
+        },
+        "mem_skill_a2": {
+          "type": "memosprite",
+          "skillId": "1140702",
+          "param": 1
+        },
+        "mem_skill_a3": {
+          "type": "memosprite",
+          "skillId": "1140702",
+          "param": 2
+        },
+        "mem_skill_a4": {
+          "type": "memosprite",
+          "skillId": "1140702",
+          "param": 3
+        },
+        "mem_skill_a5": {
+          "type": "memosprite",
+          "skillId": "1140702",
+          "param": 4
+        },
+        "mem_claw": {
+          "type": "memosprite",
+          "skillId": "1140701",
+          "param": 0
+        },
+        "mem_talent": {
+          "type": "memosprite",
+          "skillId": "1140701",
+          "param": 0
+        },
+        "mem_talent_a2": {
+          "type": "memosprite",
+          "skillId": "1140706",
+          "param": 1
+        },
+        "mem_talent_a3": {
+          "type": "memosprite",
+          "skillId": "1140706",
+          "param": 2
+        },
+        "mem_talent_a4": {
+          "type": "memosprite",
+          "skillId": "1140706",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "PHAINON",
+      "rawIndex": 69,
+      "rawName": "Phainon",
+      "keys": [
+        "phainon"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140802",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140802",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140803",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140804",
+          "param": 0
+        },
+        "mem_basic": {
+          "type": "skills",
+          "skillId": "140808",
+          "param": 0
+        },
+        "mem_basic_a2": {
+          "type": "skills",
+          "skillId": "140808",
+          "param": 1
+        },
+        "mem_edict": {
+          "type": "skills",
+          "skillId": "140809",
+          "param": 0
+        },
+        "mem_edict_a2": {
+          "type": "skills",
+          "skillId": "140805",
+          "param": 0
+        },
+        "mem_edict_a3": {
+          "type": "skills",
+          "skillId": "140804",
+          "param": 0
+        },
+        "mem_verdict": {
+          "type": "skills",
+          "skillId": "140811",
+          "param": 0
+        },
+        "mem_verdict_a2": {
+          "type": "skills",
+          "skillId": "140811",
+          "param": 1
+        },
+        "mem_verdict_a3": {
+          "type": "skills",
+          "skillId": "140809",
+          "param": 2
+        },
+        "mem_verdict_a4": {
+          "type": "skills",
+          "skillId": "140811",
+          "param": 3
+        },
+        "mem_talent": {
+          "type": "skills",
+          "skillId": "140805",
+          "param": 3
+        },
+        "mem_talent_a5": {
+          "type": "skills",
+          "skillId": "140805",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "AVENTURINE",
+      "rawIndex": 49,
+      "rawName": "Aventurine",
+      "keys": [
+        "aventurine"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "130401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "130402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "130402",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "130402",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "130403",
+          "param": 1
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "130403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "130403",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "130403",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "130404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "130404",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "130404",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "130404",
+          "param": 3
+        },
+        "technique": {
+          "type": "skills",
+          "skillId": "130407",
+          "param": 0,
+          "repeat": 15
+        },
+        "technique_a2": {
+          "type": "skills",
+          "skillId": "130407",
+          "param": 1,
+          "repeat": 15
+        },
+        "technique_a3": {
+          "type": "skills",
+          "skillId": "130407",
+          "param": 2,
+          "repeat": 15
+        },
+        "technique_a4": {
+          "type": "skills",
+          "skillId": "130407",
+          "param": 3,
+          "repeat": 15
+        }
+      }
+    },
+    {
+      "const": "HERTA",
+      "rawIndex": 8,
+      "rawName": "Herta",
+      "keys": [
+        "herta"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "101301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "101302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "101302",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "101302",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "101303",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "101304",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "SERVAL",
+      "rawIndex": 13,
+      "rawName": "Serval",
+      "keys": [
+        "serval"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "110302",
+          "param": 2
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "110302",
+          "param": 4
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "110302",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110303",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110304",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "110303",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "GEPARD",
+      "rawIndex": 14,
+      "rawName": "Gepard",
+      "keys": [
+        "gepard"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "110402",
+          "param": 1
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "110402",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "110403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "110403",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110404",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "NATASHA",
+      "rawIndex": 15,
+      "rawName": "Natasha",
+      "keys": [
+        "natasha"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "110502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "110502",
+          "param": 3
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "110502",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "110503",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110504",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "110504",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "FUGUE",
+      "rawIndex": 45,
+      "rawName": "Fugue",
+      "keys": [
+        "fugue"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "122501",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "122508",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "122502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "122502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "122502",
+          "param": 2
+        },
+        "skill_def": {
+          "type": "skills",
+          "skillId": "122502",
+          "param": 3
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "122502",
+          "param": 4
+        },
+        "skill_a6": {
+          "type": "skills",
+          "skillId": "122502",
+          "param": 5
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "122504",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "122503",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "ASTA",
+      "rawIndex": 7,
+      "rawName": "Asta",
+      "keys": [
+        "asta"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "100901",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "100902",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "100903",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "100904",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "ARLAN",
+      "rawIndex": 6,
+      "rawName": "Arlan",
+      "keys": [
+        "arlan"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "100801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "100802",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "100803",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "100803",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "100804",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "CLARA",
+      "rawIndex": 17,
+      "rawName": "Clara",
+      "keys": [
+        "clara"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110701",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110702",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "110702",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110703",
+          "param": 1
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "110703",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110704",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "SAMPO",
+      "rawIndex": 18,
+      "rawName": "Sampo",
+      "keys": [
+        "sampo"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110802",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110803",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "110803",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110804",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "QINGQUE",
+      "rawIndex": 23,
+      "rawName": "Qingque",
+      "keys": [
+        "qingque"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120101",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "120108",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "120108",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120102",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "120102",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "120102",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120103",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120104",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "YANQING",
+      "rawIndex": 31,
+      "rawName": "Yanqing",
+      "keys": [
+        "yanqing"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120901",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120902",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120903",
+          "param": 2
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "120903",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120904",
+          "param": 2
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "120904",
+          "param": 0
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "120904",
+          "param": 1
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "120904",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "120904",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "120904",
+          "param": 5
+        }
+      }
+    },
+    {
+      "const": "HOOK",
+      "rawIndex": 19,
+      "rawName": "Hook",
+      "keys": [
+        "hook"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "110901",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "110902",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "110902",
+          "param": 3
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "110909",
+          "param": 0
+        },
+        "skill_en_a2": {
+          "type": "skills",
+          "skillId": "110909",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "110903",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "110904",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "BAILU",
+      "rawIndex": 33,
+      "rawName": "Bailu",
+      "keys": [
+        "bailu"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "121101",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "121102",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "121102",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "121102",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "121103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "121103",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "121104",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "121104",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "121104",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "121104",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "121104",
+          "param": 4
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "121103",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "XUEYI",
+      "rawIndex": 36,
+      "rawName": "Xueyi",
+      "keys": [
+        "xueyi"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "121401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "121402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "121402",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "121403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "121403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "121403",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "121404",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "HANYA",
+      "rawIndex": 37,
+      "rawName": "Hanya",
+      "keys": [
+        "hanya"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "121501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "121502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "121502",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "121503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "121503",
+          "param": 2
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "121502",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "121504",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "121502",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "JIAOQIU",
+      "rawIndex": 39,
+      "rawName": "Jiaoqiu",
+      "keys": [
+        "jiaoqiu"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "121801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "121802",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "121802",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "121802",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "121803",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "121803",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "121803",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "121804",
+          "param": 1
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "121804",
+          "param": 2
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "121804",
+          "param": 5
+        }
+      }
+    },
+    {
+      "const": "FEIXIAO",
+      "rawIndex": 40,
+      "rawName": "Feixiao",
+      "keys": [
+        "feixiao"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "122001",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "122002",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "122003",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "122003",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "122004",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "122004",
+          "param": 4
+        },
+        "blitz": {
+          "type": "skills",
+          "skillId": "122008",
+          "param": 0
+        },
+        "blitz_a2": {
+          "type": "skills",
+          "skillId": "122008",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "YUNLI",
+      "rawIndex": 41,
+      "rawName": "Yunli",
+      "keys": [
+        "yunli"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "122101",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "122102",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "122102",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "122102",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "122102",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "122103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "122103",
+          "param": 5
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "122103",
+          "param": 6
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "122103",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "122102",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "122102",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "122104",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "LINGSHA",
+      "rawIndex": 42,
+      "rawName": "Lingsha",
+      "keys": [
+        "lingsha"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "122201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "122202",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "122202",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "122202",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "122203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "122203",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "122203",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "122203",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "122204",
+          "param": 1
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "122204",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "122204",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "122204",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "MISHA",
+      "rawIndex": 56,
+      "rawName": "Misha",
+      "keys": [
+        "misha"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "131201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "131202",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "131202",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "131202",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "131203",
+          "param": 1
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "131203",
+          "param": 2
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "131203",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "131202",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "131204",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "ACHERON",
+      "rawIndex": 53,
+      "rawName": "Acheron",
+      "keys": [
+        "acheron"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "130801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "130802",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "130802",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "130802",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "130803",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "130803",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "130803",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "130803",
+          "param": 4
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "130804",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "MOZE",
+      "rawIndex": 43,
+      "rawName": "Moze",
+      "keys": [
+        "moze"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "122301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "122302",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "122303",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "122304",
+          "param": 2
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "122304",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "122304",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "ROBIN",
+      "rawIndex": 54,
+      "rawName": "Robin",
+      "keys": [
+        "robin"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "130901",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "130902",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "130903",
+          "param": 3
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "130903",
+          "param": 0
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "130903",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "130904",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "JADE",
+      "rawIndex": 58,
+      "rawName": "Jade",
+      "keys": [
+        "jade"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "131401",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "131401",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "131402",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "131403",
+          "param": 2
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "131403",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "131404",
+          "param": 4
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "131404",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "BOOTHILL",
+      "rawIndex": 59,
+      "rawName": "Boothill",
+      "keys": [
+        "boothill"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "131501",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "131508",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "131502",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "131503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "131503",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "131504",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "131504",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "131504",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "131504",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "RAPPA",
+      "rawIndex": 60,
+      "rawName": "Rappa",
+      "keys": [
+        "rappa"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "131701",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "131708",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "131708",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "131708",
+          "param": 2
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "131702",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "131703",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "131703",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "131704",
+          "param": 2
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "131704",
+          "param": 4
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "131704",
+          "param": 3
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "131704",
+          "param": 5
+        }
+      }
+    },
+    {
+      "const": "ARGENTI",
+      "rawIndex": 47,
+      "rawName": "Argenti",
+      "keys": [
+        "argenti"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "130201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "130202",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "130203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "130214",
+          "param": 0
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "130214",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "130204",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "RUANMEI",
+      "rawIndex": 48,
+      "rawName": "Ruan Mei",
+      "keys": [
+        "ruanmei",
+        "rm"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "130301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "130302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "130302",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "130302",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "130303",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "130304",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "130304",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "130303",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "130303",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "130303",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "DR_RATIO",
+      "rawIndex": 50,
+      "rawName": "Dr. Ratio",
+      "keys": [
+        "dr_ratio",
+        "ratio"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "130501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "130502",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "130503",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "130504",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "THE_HERTA",
+      "rawIndex": 62,
+      "rawName": "The Herta",
+      "keys": [
+        "the_herta"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140101",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "140101",
+          "param": 1
+        },
+        "basic_a3": {
+          "type": "skills",
+          "skillId": "140101",
+          "param": 2
+        },
+        "basic_a4": {
+          "type": "skills",
+          "skillId": "140101",
+          "param": 3
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140102",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140102",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "140103",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "140103",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "140103",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "140103",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "140103",
+          "param": 5
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140104",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "140104",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "140104",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "140104",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "140104",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "140104",
+          "param": 5
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "140109",
+          "param": 0
+        },
+        "skill_en_a2": {
+          "type": "skills",
+          "skillId": "140102",
+          "param": 1
+        },
+        "skill_en_a3": {
+          "type": "skills",
+          "skillId": "140109",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "MYDEI",
+      "rawIndex": 65,
+      "rawName": "Mydei",
+      "keys": [
+        "mydei"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140402",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "140402",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "140403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "140403",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "140403",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "140403",
+          "param": 4
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "140404",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "140404",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "140404",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "140404",
+          "param": 4
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "140409",
+          "param": 0
+        },
+        "skill_en_a2": {
+          "type": "skills",
+          "skillId": "140409",
+          "param": 1
+        },
+        "skill_en_a3": {
+          "type": "skills",
+          "skillId": "140409",
+          "param": 2
+        },
+        "skill_en2": {
+          "type": "skills",
+          "skillId": "140411",
+          "param": 0
+        },
+        "skill_en2_a2": {
+          "type": "skills",
+          "skillId": "140411",
+          "param": 1
+        },
+        "skill_en2_a3": {
+          "type": "skills",
+          "skillId": "140404",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "ANAXA",
+      "rawIndex": 66,
+      "rawName": "Anaxa",
+      "keys": [
+        "anaxa"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "140501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "140502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "140502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "140502",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "140503",
+          "param": 0
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "140504",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "140504",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "140504",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "HYSILENS",
+      "rawIndex": 71,
+      "rawName": "Hysilens",
+      "keys": [
+        "hysilens"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "141001",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "141001",
+          "param": 1
+        },
+        "basic_a3": {
+          "type": "skills",
+          "skillId": "141001",
+          "param": 2
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "141002",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "141002",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "141002",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "141002",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "141003",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "141003",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "141003",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "141003",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "141003",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "141003",
+          "param": 5
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "141004",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "141004",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "141004",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "141004",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "141004",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "EVERNIGHT",
+      "rawIndex": 73,
+      "rawName": "Evernight",
+      "keys": [
+        "evernight"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "141301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 3
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 4
+        },
+        "skill_a6": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 5
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "141303",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "141303",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "141303",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "141304",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "141304",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "141304",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "141304",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "141304",
+          "param": 5
+        },
+        "talent_a7": {
+          "type": "skills",
+          "skillId": "141304",
+          "param": 6
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "141309",
+          "param": 0
+        },
+        "skill_en_a2": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 1
+        },
+        "skill_en_a3": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 2
+        },
+        "skill_en_a4": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 3
+        },
+        "skill_en_a5": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 4
+        },
+        "skill_en_a6": {
+          "type": "skills",
+          "skillId": "141302",
+          "param": 5
+        },
+        "mem_skill": {
+          "type": "skills",
+          "skillId": "141301",
+          "param": 0
+        },
+        "mem_skill_a2": {
+          "type": "memosprite",
+          "skillId": "1141301",
+          "param": 1
+        },
+        "mem_skill_a3": {
+          "type": "memosprite",
+          "skillId": "1141301",
+          "param": 2
+        },
+        "mem_skill_a4": {
+          "type": "memosprite",
+          "skillId": "1141301",
+          "param": 3
+        },
+        "mem_talent": {
+          "type": "skills",
+          "skillId": "141301",
+          "param": 0
+        },
+        "mem_talent_a2": {
+          "type": "memosprite",
+          "skillId": "1141303",
+          "param": 1
+        },
+        "mem_talent_en2": {
+          "type": "memosprite",
+          "skillId": "1141306",
+          "param": 0
+        },
+        "mem_talent_en2_a2": {
+          "type": "memosprite",
+          "skillId": "1141306",
+          "param": 1
+        },
+        "mem_talent_en2_a3": {
+          "type": "memosprite",
+          "skillId": "1141306",
+          "param": 2
+        },
+        "mem_skill_en": {
+          "type": "memosprite",
+          "skillId": "1141307",
+          "param": 0
+        },
+        "mem_skill_en_a2": {
+          "type": "memosprite",
+          "skillId": "1141307",
+          "param": 1
+        },
+        "mem_skill_en_a3": {
+          "type": "memosprite",
+          "skillId": "1141307",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "CYRENE",
+      "rawIndex": 75,
+      "rawName": "Cyrene",
+      "keys": [
+        "cyrene"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "141501",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "141501",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "141502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "141502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "141502",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "141503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "141503",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "141503",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "141503",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "141503",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "141504",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "141504",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "141504",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "141504",
+          "param": 4
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "141508",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "141508",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "141508",
+          "param": 2
+        },
+        "ult_en": {
+          "type": "skills",
+          "skillId": "141514",
+          "param": 0
+        },
+        "mem_skill": {
+          "type": "memosprite",
+          "skillId": "1141501",
+          "param": 0
+        },
+        "mem_skill_a2": {
+          "type": "memosprite",
+          "skillId": "1141501",
+          "param": 1
+        },
+        "mem_skill_en": {
+          "type": "memosprite",
+          "skillId": "1141502",
+          "param": 0
+        },
+        "mem_skill_en_a2": {
+          "type": "memosprite",
+          "skillId": "1141502",
+          "param": 1
+        },
+        "mem_skill_en_a3": {
+          "type": "memosprite",
+          "skillId": "1141502",
+          "param": 2
+        },
+        "mem_talent": {
+          "type": "memosprite",
+          "skillId": "1141503",
+          "param": 0
+        },
+        "mem_talent_a2": {
+          "type": "memosprite",
+          "skillId": "1141503",
+          "param": 1
+        },
+        "mem_skill_en2": {
+          "type": "memosprite",
+          "skillId": "1141513",
+          "param": 0
+        },
+        "mem_skill_en2_a2": {
+          "type": "memosprite",
+          "skillId": "1141513",
+          "param": 1
+        },
+        "mem_skill_en2_a3": {
+          "type": "memosprite",
+          "skillId": "1141513",
+          "param": 2
+        },
+        "mem_skill_en3": {
+          "type": "memosprite",
+          "skillId": "1141514",
+          "param": 0
+        },
+        "mem_skill_en3_a2": {
+          "type": "memosprite",
+          "skillId": "1141513",
+          "param": 1
+        },
+        "mem_skill_en3_a3": {
+          "type": "memosprite",
+          "skillId": "1141514",
+          "param": 2
+        },
+        "ode_life_overflow": {
+          "type": "memosprite",
+          "skillId": "1141502",
+          "param": 2
+        },
+        "ode_life_per": {
+          "type": "memosprite",
+          "skillId": "1141517",
+          "param": 1
+        },
+        "ode_life_bonus": {
+          "type": "memosprite",
+          "skillId": "1141517",
+          "param": 4
+        },
+        "ode_life_threshold": {
+          "type": "memosprite",
+          "skillId": "1141502",
+          "param": 2
+        },
+        "mem_skill_en4": {
+          "type": "memosprite",
+          "skillId": "1141515",
+          "param": 0
+        },
+        "mem_skill_en4_a2": {
+          "type": "memosprite",
+          "skillId": "1141515",
+          "param": 1
+        },
+        "mem_skill_en4_a3": {
+          "type": "memosprite",
+          "skillId": "1141515",
+          "param": 2
+        },
+        "mem_skill_en5": {
+          "type": "memosprite",
+          "skillId": "1141516",
+          "param": 0
+        },
+        "mem_skill_en5_a2": {
+          "type": "skills",
+          "skillId": "141501",
+          "param": 1
+        },
+        "mem_skill_en6": {
+          "type": "memosprite",
+          "skillId": "1141517",
+          "param": 0
+        },
+        "mem_skill_en6_a2": {
+          "type": "memosprite",
+          "skillId": "1141517",
+          "param": 1
+        },
+        "mem_skill_en6_a3": {
+          "type": "memosprite",
+          "skillId": "1141502",
+          "param": 2
+        },
+        "mem_skill_en6_a4": {
+          "type": "memosprite",
+          "skillId": "1141517",
+          "param": 3
+        },
+        "mem_skill_en6_a5": {
+          "type": "memosprite",
+          "skillId": "1141517",
+          "param": 4
+        },
+        "mem_skill_en6_a6": {
+          "type": "memosprite",
+          "skillId": "1141517",
+          "param": 5
+        },
+        "mem_skill_en7": {
+          "type": "memosprite",
+          "skillId": "1141518",
+          "param": 0
+        },
+        "mem_skill_en7_a2": {
+          "type": "memosprite",
+          "skillId": "1141502",
+          "param": 1
+        },
+        "mem_skill_en7_a3": {
+          "type": "memosprite",
+          "skillId": "1141518",
+          "param": 2
+        },
+        "mem_skill_en7_a4": {
+          "type": "memosprite",
+          "skillId": "1141518",
+          "param": 3
+        },
+        "mem_skill_en8": {
+          "type": "memosprite",
+          "skillId": "1141519",
+          "param": 0
+        },
+        "mem_skill_en8_a2": {
+          "type": "memosprite",
+          "skillId": "1141519",
+          "param": 1
+        },
+        "mem_skill_en9": {
+          "type": "memosprite",
+          "skillId": "1141520",
+          "param": 0
+        },
+        "mem_skill_en9_a2": {
+          "type": "memosprite",
+          "skillId": "1141520",
+          "param": 1
+        },
+        "mem_skill_en9_a3": {
+          "type": "memosprite",
+          "skillId": "1141520",
+          "param": 2
+        },
+        "mem_skill_en10": {
+          "type": "memosprite",
+          "skillId": "1141513",
+          "param": 0
+        },
+        "mem_skill_en10_a2": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 1
+        },
+        "mem_skill_en10_a3": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 2
+        },
+        "mem_skill_en10_a4": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 3
+        },
+        "mem_skill_en10_a5": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 4
+        },
+        "mem_skill_en10_a6": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 5
+        },
+        "mem_skill_en10_a7": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 6
+        },
+        "mem_skill_en10_a8": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 7
+        },
+        "mem_skill_en10_a9": {
+          "type": "memosprite",
+          "skillId": "1141521",
+          "param": 8
+        },
+        "mem_skill_en11": {
+          "type": "memosprite",
+          "skillId": "1141522",
+          "param": 0
+        },
+        "mem_skill_en11_a2": {
+          "type": "memosprite",
+          "skillId": "1141522",
+          "param": 1
+        },
+        "mem_skill_en11_a3": {
+          "type": "memosprite",
+          "skillId": "1141522",
+          "param": 2
+        },
+        "mem_skill_en11_a4": {
+          "type": "memosprite",
+          "skillId": "1141522",
+          "param": 3
+        },
+        "mem_skill_en12": {
+          "type": "skills",
+          "skillId": "141508",
+          "param": 0
+        },
+        "mem_skill_en12_a2": {
+          "type": "skills",
+          "skillId": "141501",
+          "param": 1
+        },
+        "mem_skill_en13": {
+          "type": "memosprite",
+          "skillId": "1141524",
+          "param": 0
+        },
+        "mem_skill_en13_a2": {
+          "type": "skills",
+          "skillId": "141501",
+          "param": 1
+        },
+        "mem_skill_en13_a3": {
+          "type": "memosprite",
+          "skillId": "1141520",
+          "param": 2
+        },
+        "mem_skill_en14": {
+          "type": "memosprite",
+          "skillId": "1141503",
+          "param": 0
+        },
+        "mem_skill_en14_a2": {
+          "type": "memosprite",
+          "skillId": "1141525",
+          "param": 1
+        },
+        "mem_skill_en14_a3": {
+          "type": "memosprite",
+          "skillId": "1141515",
+          "param": 2
+        },
+        "mem_skill_en14_a4": {
+          "type": "memosprite",
+          "skillId": "1141525",
+          "param": 3
+        },
+        "mem_skill_en14_a5": {
+          "type": "memosprite",
+          "skillId": "1141525",
+          "param": 4
+        },
+        "mem_skill_en15": {
+          "type": "memosprite",
+          "skillId": "1141501",
+          "param": 0
+        },
+        "mem_skill_en15_a2": {
+          "type": "skills",
+          "skillId": "141508",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "SABER",
+      "rawIndex": 9,
+      "rawName": "Saber",
+      "keys": [
+        "saber"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "101401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "101402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "101402",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "101402",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "101402",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "101403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "101403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "101403",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 5
+        },
+        "talent_a7": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 6
+        },
+        "talent_a8": {
+          "type": "skills",
+          "skillId": "101404",
+          "param": 7
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "101408",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "101408",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "101408",
+          "param": 2
+        },
+        "basic_en_a4": {
+          "type": "skills",
+          "skillId": "101408",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "ARCHER",
+      "rawIndex": 10,
+      "rawName": "Archer",
+      "keys": [
+        "archer"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "101501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "101502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "101502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "101502",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "101502",
+          "param": 3
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "101502",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "101503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "101503",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "101503",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "101504",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "RIN",
+      "rawIndex": 83,
+      "rawName": "Rin Tohsaka",
+      "keys": [
+        "rin"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150802",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 5
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150804",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150804",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "150804",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "150804",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "150804",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "150804",
+          "param": 5
+        },
+        "technique": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 2
+        },
+        "talent2": {
+          "type": "skills",
+          "skillId": "150805",
+          "param": 0
+        },
+        "talent2_a2": {
+          "type": "skills",
+          "skillId": "150805",
+          "param": 1
+        },
+        "talent2_a3": {
+          "type": "skills",
+          "skillId": "150805",
+          "param": 2
+        },
+        "talent2_a4": {
+          "type": "skills",
+          "skillId": "150803",
+          "param": 5
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "150809",
+          "param": 0
+        },
+        "skill_en_a2": {
+          "type": "skills",
+          "skillId": "150809",
+          "param": 1
+        },
+        "skill_en_a3": {
+          "type": "skills",
+          "skillId": "150809",
+          "param": 2
+        },
+        "skill_en_a4": {
+          "type": "skills",
+          "skillId": "150809",
+          "param": 3
+        },
+        "skill_en_a5": {
+          "type": "skills",
+          "skillId": "150809",
+          "param": 4
+        },
+        "skill_en_a6": {
+          "type": "skills",
+          "skillId": "150809",
+          "param": 5
+        },
+        "skill_en_a7": {
+          "type": "skills",
+          "skillId": "150809",
+          "param": 5
+        }
+      }
+    },
+    {
+      "const": "GILGAMESH",
+      "rawIndex": 84,
+      "rawName": "Gilgamesh",
+      "keys": [
+        "gilgamesh"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150901",
+          "param": 0
+        },
+        "basic2": {
+          "type": "skills",
+          "skillId": "150901",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150902",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "150902",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "150902",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "150902",
+          "param": 3
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "150902",
+          "param": 4
+        },
+        "skill_a6": {
+          "type": "skills",
+          "skillId": "150902",
+          "param": 5
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150903",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150903",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150903",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150904",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150904",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "150904",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "150904",
+          "param": 3
+        },
+        "talent2": {
+          "type": "skills",
+          "skillId": "150903",
+          "param": 0
+        },
+        "talent2_a2": {
+          "type": "skills",
+          "skillId": "150905",
+          "param": 1
+        },
+        "talent2_a3": {
+          "type": "skills",
+          "skillId": "150905",
+          "param": 2
+        },
+        "talent2_a4": {
+          "type": "skills",
+          "skillId": "150905",
+          "param": 3
+        },
+        "talent2_a5": {
+          "type": "skills",
+          "skillId": "150905",
+          "param": 4
+        },
+        "talent2_a6": {
+          "type": "skills",
+          "skillId": "150905",
+          "param": 5
+        }
+      }
+    },
+    {
+      "const": "ASHVEIL",
+      "rawIndex": 79,
+      "rawName": "Ashveil",
+      "keys": [
+        "ashveil"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "150402",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "150402",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "150402",
+          "param": 3
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "150402",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150403",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "150403",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150403",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "150404",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "150403",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "150404",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "150404",
+          "param": 5
+        },
+        "talent_a7": {
+          "type": "skills",
+          "skillId": "150404",
+          "param": 6
+        }
+      }
+    },
+    {
+      "const": "THE_DAHLIA",
+      "rawIndex": 61,
+      "rawName": "The Dahlia",
+      "keys": [
+        "the_dahlia"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "132101",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "132102",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "132102",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "132102",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "132103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "132103",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "132103",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "132104",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "132104",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "132104",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "132104",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "132104",
+          "param": 4
+        }
+      }
+    },
+    {
+      "const": "YAO_GUANG",
+      "rawIndex": 77,
+      "rawName": "Yao Guang",
+      "keys": [
+        "yao_guang"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150201",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "150201",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150202",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "150202",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "150202",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150202",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150202",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "150203",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "150203",
+          "param": 4
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150204",
+          "param": 0
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "150220",
+          "param": 0
+        },
+        "el_skill_a2": {
+          "type": "skills",
+          "skillId": "150220",
+          "param": 1
+        },
+        "el_skill_a3": {
+          "type": "skills",
+          "skillId": "150220",
+          "param": 2
+        },
+        "el_skill_a4": {
+          "type": "skills",
+          "skillId": "150220",
+          "param": 3
+        },
+        "el_skill_a5": {
+          "type": "skills",
+          "skillId": "150220",
+          "param": 4
+        },
+        "el_skill_a6": {
+          "type": "skills",
+          "skillId": "150220",
+          "param": 5
+        }
+      }
+    },
+    {
+      "const": "PEARL",
+      "rawIndex": 78,
+      "rawName": "Pearl",
+      "keys": [
+        "pearl"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "150302",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "150302",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 5
+        },
+        "ult_a7": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 6
+        },
+        "ult_a8": {
+          "type": "skills",
+          "skillId": "150303",
+          "param": 7
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150304",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150304",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "150304",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "150304",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "150304",
+          "param": 4
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 2
+        },
+        "basic_en_a4": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 3
+        },
+        "basic_en_a5": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 4
+        },
+        "basic_en2": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 0
+        },
+        "basic_en2_a2": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 1
+        },
+        "basic_en2_a3": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 2
+        },
+        "basic_en2_a4": {
+          "type": "skills",
+          "skillId": "150308",
+          "param": 3
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "150320",
+          "param": 0
+        },
+        "el_skill_a2": {
+          "type": "skills",
+          "skillId": "150320",
+          "param": 1
+        },
+        "el_skill_a3": {
+          "type": "skills",
+          "skillId": "150320",
+          "param": 2
+        },
+        "el_skill_a4": {
+          "type": "skills",
+          "skillId": "150320",
+          "param": 3
+        }
+      }
+    },
+    {
+      "const": "EVANESCIA",
+      "rawIndex": 80,
+      "rawName": "Evanescia",
+      "keys": [
+        "evanescia"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "150502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "150502",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "150502",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150503",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150503",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "150503",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150504",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150504",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "150504",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "150502",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "150504",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "150504",
+          "param": 5
+        },
+        "talent_a7": {
+          "type": "skills",
+          "skillId": "150504",
+          "param": 6
+        },
+        "talent_a8": {
+          "type": "skills",
+          "skillId": "150504",
+          "param": 7
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "150520",
+          "param": 0
+        },
+        "el_skill_a2": {
+          "type": "skills",
+          "skillId": "150520",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "MORTENAX_BLADE",
+      "rawIndex": 82,
+      "rawName": "Mortenax Blade",
+      "keys": [
+        "mortenax_blade"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150701",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150702",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "150702",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "150702",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "150702",
+          "param": 3
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 5
+        },
+        "ult_a7": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 6
+        },
+        "ult_a8": {
+          "type": "skills",
+          "skillId": "150703",
+          "param": 7
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150704",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150704",
+          "param": 1
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "150708",
+          "param": 0
+        },
+        "skill_en": {
+          "type": "skills",
+          "skillId": "150709",
+          "param": 0
+        },
+        "ult_en": {
+          "type": "skills",
+          "skillId": "150714",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "HIMEKO_NOVA",
+      "rawIndex": 85,
+      "rawName": "Himeko • Nova",
+      "keys": [
+        "himeko_nova"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "151001",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "151002",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "151002",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 5
+        },
+        "ult_a7": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 6
+        },
+        "ult_a8": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 7
+        },
+        "ult_a9": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 8
+        },
+        "ult_a10": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 9
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "151004",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "151004",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "151004",
+          "param": 2
+        },
+        "ult_en": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 0
+        },
+        "ult_en_a2": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 1
+        },
+        "ult_en_a3": {
+          "type": "skills",
+          "skillId": "151008",
+          "param": 2
+        },
+        "ult_en2": {
+          "type": "skills",
+          "skillId": "151002",
+          "param": 0
+        },
+        "ult_en2_a2": {
+          "type": "skills",
+          "skillId": "151003",
+          "param": 1
+        },
+        "ult_en2_a3": {
+          "type": "skills",
+          "skillId": "151009",
+          "param": 2
+        },
+        "ult_en3": {
+          "type": "skills",
+          "skillId": "151014",
+          "param": 0
+        },
+        "ult_en3_a2": {
+          "type": "skills",
+          "skillId": "151014",
+          "param": 1
+        },
+        "assist": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 0
+        },
+        "assist_a2": {
+          "type": "skills",
+          "skillId": "151002",
+          "param": 1
+        },
+        "assist_a3": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 2
+        },
+        "assist_a4": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 3
+        },
+        "assist_a5": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 4
+        },
+        "assist_a6": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 5
+        },
+        "assist_a7": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 6
+        },
+        "assist_a8": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 7
+        },
+        "verdict_a2": {
+          "type": "skills",
+          "skillId": "151025",
+          "param": 7
+        },
+        "verdict_a3": {
+          "type": "skills",
+          "skillId": "151022",
+          "param": 7
+        },
+        "verdict_a4": {
+          "type": "skills",
+          "skillId": "151025",
+          "param": 7
+        },
+        "decimation_a2": {
+          "type": "skills",
+          "skillId": "151025",
+          "param": 7
+        },
+        "decimation_a3": {
+          "type": "skills",
+          "skillId": "151026",
+          "param": 8
+        },
+        "decimation_a4": {
+          "type": "skills",
+          "skillId": "151025",
+          "param": 7
+        }
+      }
+    },
+    {
+      "const": "AEON_AHA",
+      "rawIndex": 86,
+      "rawName": "Aeon ★ Aha",
+      "keys": [
+        "aeon_aha"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "151101",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "151101",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "151102",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "151102",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "151102",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "151102",
+          "param": 3
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "151102",
+          "param": 4
+        },
+        "skill_a6": {
+          "type": "skills",
+          "skillId": "151102",
+          "param": 5
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "151103",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "151103",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "151103",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "151103",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "151103",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "151103",
+          "param": 5
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 2
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 5
+        },
+        "talent_a7": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 6
+        },
+        "talent_a8": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 7
+        },
+        "talent_a9": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 8
+        },
+        "talent_a10": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 9
+        },
+        "talent_a11": {
+          "type": "skills",
+          "skillId": "151104",
+          "param": 10
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "151120",
+          "param": 0
+        },
+        "el_skill_a2": {
+          "type": "skills",
+          "skillId": "151120",
+          "param": 1
+        },
+        "innate": {
+          "type": "skills",
+          "skillId": "151129",
+          "param": 0
+        },
+        "innate_a2": {
+          "type": "skills",
+          "skillId": "151129",
+          "param": 1
+        },
+        "innate_a3": {
+          "type": "skills",
+          "skillId": "151129",
+          "param": 2
+        },
+        "e6_debt": {
+          "type": "rank",
+          "skillId": "6",
+          "param": 0
+        },
+        "authority": {
+          "type": "skills",
+          "skillId": "151131",
+          "param": 0
+        },
+        "authority_a2": {
+          "type": "skills",
+          "skillId": "151131",
+          "param": 1
+        },
+        "authority_a3": {
+          "type": "skills",
+          "skillId": "151131",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "ELLEN",
+      "rawIndex": 89,
+      "rawName": "Ellen",
+      "keys": [
+        "ellen"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "151401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 2
+        },
+        "skill_a4": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 3
+        },
+        "skill_a5": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 4
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "151404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "151404",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "151402",
+          "param": 2
+        },
+        "talent_en": {
+          "type": "skills",
+          "skillId": "151405",
+          "param": 0
+        },
+        "talent_en_a2": {
+          "type": "skills",
+          "skillId": "151405",
+          "param": 1
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "151408",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "151408",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "151408",
+          "param": 2
+        },
+        "technique": {
+          "literal": [
+            20,
+            3,
+            10,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "const": "ASTRA_YAO",
+      "rawIndex": 90,
+      "rawName": "Astra Yao",
+      "keys": [
+        "astra_yao"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "151501",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "151502",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "151502",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "151502",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "151503",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "151503",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "151503",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "151503",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "151504",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "151502",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "151504",
+          "param": 2
+        },
+        "talent_en": {
+          "type": "skills",
+          "skillId": "151505",
+          "param": 0
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "151508",
+          "param": 0
+        },
+        "basic_en2": {
+          "type": "skills",
+          "skillId": "151512",
+          "param": 0
+        },
+        "basic_en2_a2": {
+          "type": "skills",
+          "skillId": "151512",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "ROBIN_SUMMERETTO",
+      "rawIndex": 87,
+      "rawName": "Robin • Summeretto",
+      "keys": [
+        "robin_summeretto"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "151201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "151202",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "151202",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "151203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "151203",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "151203",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "151203",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "151203",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 5
+        },
+        "talent_a7": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 6
+        },
+        "talent_a8": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 7
+        },
+        "talent_a9": {
+          "type": "skills",
+          "skillId": "151204",
+          "param": 8
+        },
+        "mem_skill": {
+          "type": "memosprite",
+          "skillId": "1151201",
+          "param": 0
+        },
+        "mem_skill_a2": {
+          "type": "memosprite",
+          "skillId": "1151201",
+          "param": 1
+        },
+        "mem_talent": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 0
+        },
+        "mem_talent_a2": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 1
+        },
+        "mem_talent_a3": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 2
+        },
+        "mem_talent_a4": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 3
+        },
+        "mem_talent_a5": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 4
+        },
+        "mem_talent_a6": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 5
+        },
+        "mem_talent_a7": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 6
+        },
+        "mem_talent_a8": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 7
+        },
+        "mem_talent_a9": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 8
+        },
+        "mem_talent_a10": {
+          "type": "memosprite",
+          "skillId": "1151203",
+          "param": 9
+        },
+        "mem_talent_en": {
+          "type": "memosprite",
+          "skillId": "1151205",
+          "param": 0
+        },
+        "mem_talent_en2": {
+          "type": "memosprite",
+          "skillId": "1151206",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "AVENTURINE_WAVEFLAIR",
+      "rawIndex": 88,
+      "rawName": "Aventurine • Waveflair",
+      "keys": [
+        "aventurine_waveflair"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "151301",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "151302",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "151302",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "151302",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "151303",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "151303",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "151303",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "151303",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "151303",
+          "param": 4
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "151304",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "151304",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "151304",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "151304",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "151304",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "151304",
+          "param": 5
+        },
+        "talent_a7": {
+          "type": "skills",
+          "skillId": "151304",
+          "param": 6
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "151320",
+          "param": 0
+        },
+        "el_skill_a2": {
+          "type": "skills",
+          "skillId": "151321",
+          "param": 1
+        },
+        "el_skill_a3": {
+          "type": "skills",
+          "skillId": "151321",
+          "param": 2
+        },
+        "el_skill_a4": {
+          "type": "skills",
+          "skillId": "151321",
+          "param": 3
+        },
+        "el_skill2": {
+          "type": "skills",
+          "skillId": "151320",
+          "param": 0
+        },
+        "el_skill2_a2": {
+          "type": "skills",
+          "skillId": "151320",
+          "param": 1
+        },
+        "el_skill2_a3": {
+          "type": "skills",
+          "skillId": "151320",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "TRAILBLAZER_DESTRUCTION",
+      "rawIndex": 92,
+      "rawName": "{NICKNAME}",
+      "keys": [
+        "trailblazer_destruction"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "800201",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "800202",
+          "param": 0
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "800203",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "800203",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "800203",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "800204",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "800204",
+          "param": 1
+        },
+        "ult_en": {
+          "type": "skills",
+          "skillId": "800203",
+          "param": 0
+        },
+        "ult_en2": {
+          "type": "skills",
+          "skillId": "800209",
+          "param": 0
+        },
+        "ult_en2_a2": {
+          "type": "skills",
+          "skillId": "800209",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "TRAILBLAZER_PRESERVATION",
+      "rawIndex": 94,
+      "rawName": "{NICKNAME}",
+      "keys": [
+        "trailblazer_preservation"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "800401",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "800402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "800402",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "800402",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "800403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "800403",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "800404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "800404",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "800404",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "800404",
+          "param": 3
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "800408",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "800408",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "TRAILBLAZER_HARMONY",
+      "rawIndex": 96,
+      "rawName": "{NICKNAME}",
+      "keys": [
+        "trailblazer_harmony"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "800601",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "800602",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "800602",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "800603",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "800603",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "800603",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "800604",
+          "param": 0
+        }
+      }
+    },
+    {
+      "const": "TRAILBLAZER_REMEMBRANCE",
+      "rawIndex": 98,
+      "rawName": "{NICKNAME}",
+      "keys": [
+        "trailblazer_remembrance"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "800801",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "800802",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "800802",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "800803",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "800803",
+          "param": 1
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "800804",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "800804",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "800804",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "800804",
+          "param": 3
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "800808",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "800808",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "800808",
+          "param": 2
+        },
+        "mem_skill": {
+          "type": "memosprite",
+          "skillId": "1800701",
+          "param": 0
+        },
+        "mem_skill_a2": {
+          "type": "memosprite",
+          "skillId": "1800701",
+          "param": 1
+        },
+        "mem_skill_a3": {
+          "type": "memosprite",
+          "skillId": "1800701",
+          "param": 2
+        },
+        "mem_talent": {
+          "type": "memosprite",
+          "skillId": "1800703",
+          "param": 0
+        },
+        "mem_talent_a2": {
+          "type": "memosprite",
+          "skillId": "1800703",
+          "param": 1
+        },
+        "mem_talent_en": {
+          "type": "memosprite",
+          "skillId": "1800705",
+          "param": 0
+        },
+        "mem_talent_en2": {
+          "type": "memosprite",
+          "skillId": "1800706",
+          "param": 0
+        },
+        "mem_skill_en": {
+          "type": "memosprite",
+          "skillId": "1800707",
+          "param": 0
+        },
+        "mem_skill_en_a2": {
+          "type": "memosprite",
+          "skillId": "1800707",
+          "param": 1
+        },
+        "mem_skill_en_a3": {
+          "type": "memosprite",
+          "skillId": "1800707",
+          "param": 2
+        },
+        "e4_charge": {
+          "literal": [
+            0.03,
+            0.03,
+            0.03,
+            0.03,
+            0.03,
+            0.03,
+            0.03,
+            0.03,
+            0.03,
+            0.03
+          ]
+        },
+        "e4_support": {
+          "literal": [
+            0.06,
+            0.06,
+            0.06,
+            0.06,
+            0.06,
+            0.06,
+            0.06,
+            0.06,
+            0.06,
+            0.06
+          ]
+        }
+      }
+    },
+    {
+      "const": "TRAILBLAZER_ELATION",
+      "rawIndex": 100,
+      "rawName": "{NICKNAME}",
+      "keys": [
+        "trailblazer_elation"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "801001",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "801002",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "801002",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "801003",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "801003",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "801003",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "801003",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "801003",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "801003",
+          "param": 5
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "801004",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "801003",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "801004",
+          "param": 2
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "801020",
+          "param": 0
+        },
+        "el_skill_a2": {
+          "type": "skills",
+          "skillId": "801020",
+          "param": 1
+        },
+        "el_skill_a3": {
+          "type": "skills",
+          "skillId": "801020",
+          "param": 2
+        }
+      }
+    },
+    {
+      "const": "SUSHANG",
+      "rawIndex": 28,
+      "rawName": "Sushang",
+      "keys": [
+        "sushang"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "120601",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "120602",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "120602",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "120602",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "120603",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "120603",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "120603",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "120603",
+          "param": 3
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "120604",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "120603",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "SILVER_WOLF_LV999",
+      "rawIndex": 81,
+      "rawName": "Silver Wolf LV.<unbreak>999</unbreak>",
+      "keys": [
+        "silver_wolf_lv999"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "150601",
+          "param": 0
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "150602",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "150602",
+          "param": 1
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 2
+        },
+        "ult_a4": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 3
+        },
+        "ult_a5": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 4
+        },
+        "ult_a6": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 5
+        },
+        "ult_a7": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 6
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "150603",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "150604",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "150604",
+          "param": 2
+        },
+        "talent_a4": {
+          "type": "skills",
+          "skillId": "150604",
+          "param": 3
+        },
+        "talent_a5": {
+          "type": "skills",
+          "skillId": "150604",
+          "param": 4
+        },
+        "talent_a6": {
+          "type": "skills",
+          "skillId": "150604",
+          "param": 5
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 2
+        },
+        "basic_en_a4": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 3
+        },
+        "basic_en_a5": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 4
+        },
+        "basic_en_a6": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 5
+        },
+        "basic_en_a7": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 6
+        },
+        "basic_en_a8": {
+          "type": "skills",
+          "skillId": "150608",
+          "param": 7
+        },
+        "el_skill": {
+          "type": "skills",
+          "skillId": "150620",
+          "param": 0
+        },
+        "el_skill_en": {
+          "type": "skills",
+          "skillId": "150621",
+          "param": 0
+        },
+        "el_skill_en_a2": {
+          "type": "skills",
+          "skillId": "150621",
+          "param": 1
+        }
+      }
+    },
+    {
+      "const": "MARCH7TH_THE_HUNT",
+      "rawIndex": 44,
+      "rawName": "March 7th",
+      "keys": [
+        "march7th_the_hunt"
+      ],
+      "abilities": {
+        "basic": {
+          "type": "skills",
+          "skillId": "122401",
+          "param": 0
+        },
+        "basic_a2": {
+          "type": "skills",
+          "skillId": "122401",
+          "param": 1
+        },
+        "skill": {
+          "type": "skills",
+          "skillId": "122402",
+          "param": 0
+        },
+        "skill_a2": {
+          "type": "skills",
+          "skillId": "122402",
+          "param": 1
+        },
+        "skill_a3": {
+          "type": "skills",
+          "skillId": "122402",
+          "param": 2
+        },
+        "ult": {
+          "type": "skills",
+          "skillId": "122403",
+          "param": 0
+        },
+        "ult_a2": {
+          "type": "skills",
+          "skillId": "122403",
+          "param": 1
+        },
+        "ult_a3": {
+          "type": "skills",
+          "skillId": "122403",
+          "param": 2
+        },
+        "talent": {
+          "type": "skills",
+          "skillId": "122404",
+          "param": 0
+        },
+        "talent_a2": {
+          "type": "skills",
+          "skillId": "122404",
+          "param": 1
+        },
+        "talent_a3": {
+          "type": "skills",
+          "skillId": "122404",
+          "param": 2
+        },
+        "basic_en": {
+          "type": "skills",
+          "skillId": "122408",
+          "param": 0
+        },
+        "basic_en_a2": {
+          "type": "skills",
+          "skillId": "122408",
+          "param": 1
+        },
+        "basic_en_a3": {
+          "type": "skills",
+          "skillId": "122408",
+          "param": 2
+        },
+        "basic_en_a4": {
+          "type": "skills",
+          "skillId": "122408",
+          "param": 3
+        }
+      }
+    }
+  ],
+  "prog": [
+    [
+      "acheron",
+      "ACHERON"
+    ],
+    [
+      "seele",
+      "SEELE"
+    ],
+    [
+      "jingyuan",
+      "JINGYUAN"
+    ],
+    [
+      "firefly",
+      "FIREFLY"
+    ],
+    [
+      "bronya",
+      "BRONYA"
+    ],
+    [
+      "pela",
+      "PELA"
+    ],
+    [
+      "guinaifen",
+      "GUINAIFEN"
+    ],
+    [
+      "sparkle",
+      "SPARKLE"
+    ],
+    [
+      "gallagher",
+      "GALLAGHER"
+    ],
+    [
+      "huohuo",
+      "HUOHUO"
+    ],
+    [
+      "march7th",
+      "MARCH7TH"
+    ],
+    [
+      "danheng",
+      "DANHENG"
+    ],
+    [
+      "himeko",
+      "HIMEKO"
+    ],
+    [
+      "welt",
+      "WELT"
+    ],
+    [
+      "kafka",
+      "KAFKA"
+    ],
+    [
+      "silverwolf",
+      "SILVERWOLF"
+    ],
+    [
+      "luocha",
+      "LUOCHA"
+    ],
+    [
+      "yukong",
+      "YUKONG"
+    ],
+    [
+      "blade",
+      "BLADE"
+    ],
+    [
+      "luka",
+      "LUKA"
+    ],
+    [
+      "danhengil",
+      "DANHENGIL"
+    ],
+    [
+      "fuxuan",
+      "FUXUAN"
+    ],
+    [
+      "lynx",
+      "LYNX"
+    ],
+    [
+      "topaz",
+      "TOPAZ"
+    ],
+    [
+      "jingliu",
+      "JINGLIU"
+    ],
+    [
+      "tingyun",
+      "TINGYUN"
+    ],
+    [
+      "blackswan",
+      "BLACKSWAN"
+    ],
+    [
+      "sparxie",
+      "SPARXIE"
+    ],
+    [
+      "aglaea",
+      "AGLAEA"
+    ],
+    [
+      "hyacine",
+      "HYACINE"
+    ],
+    [
+      "tribbie",
+      "TRIBBie"
+    ],
+    [
+      "sunday",
+      "SUNDAY"
+    ],
+    [
+      "danhengperman",
+      "DANHENGPERMAN"
+    ],
+    [
+      "cipher",
+      "CIPHER"
+    ],
+    [
+      "cerydra",
+      "CERYDRA"
+    ],
+    [
+      "castorice",
+      "CASTORICE"
+    ],
+    [
+      "phainon",
+      "PHAINON"
+    ],
+    [
+      "aventurine",
+      "AVENTURINE"
+    ],
+    [
+      "asta",
+      "ASTA"
+    ],
+    [
+      "arlan",
+      "ARLAN"
+    ],
+    [
+      "herta",
+      "HERTA"
+    ],
+    [
+      "serval",
+      "SERVAL"
+    ],
+    [
+      "gepard",
+      "GEPARD"
+    ],
+    [
+      "natasha",
+      "NATASHA"
+    ],
+    [
+      "fugue",
+      "FUGUE"
+    ],
+    [
+      "clara",
+      "CLARA"
+    ],
+    [
+      "sampo",
+      "SAMPO"
+    ],
+    [
+      "hook",
+      "HOOK"
+    ],
+    [
+      "qingque",
+      "QINGQUE"
+    ],
+    [
+      "yanqing",
+      "YANQING"
+    ],
+    [
+      "bailu",
+      "BAILU"
+    ],
+    [
+      "xueyi",
+      "XUEYI"
+    ],
+    [
+      "hanya",
+      "HANYA"
+    ],
+    [
+      "misha",
+      "MISHA"
+    ],
+    [
+      "jiaoqiu",
+      "JIAOQIU"
+    ],
+    [
+      "feixiao",
+      "FEIXIAO"
+    ],
+    [
+      "yunli",
+      "YUNLI"
+    ],
+    [
+      "lingsha",
+      "LINGSHA"
+    ],
+    [
+      "moze",
+      "MOZE"
+    ],
+    [
+      "robin",
+      "ROBIN"
+    ],
+    [
+      "jade",
+      "JADE"
+    ],
+    [
+      "boothill",
+      "BOOTHILL"
+    ],
+    [
+      "rappa",
+      "RAPPA"
+    ],
+    [
+      "argenti",
+      "ARGENTI"
+    ],
+    [
+      "ruanmei",
+      "RUANMEI"
+    ],
+    [
+      "the_herta",
+      "THE_HERTA"
+    ],
+    [
+      "mydei",
+      "MYDEI"
+    ],
+    [
+      "anaxa",
+      "ANAXA"
+    ],
+    [
+      "hysilens",
+      "HYSILENS"
+    ],
+    [
+      "evernight",
+      "EVERNIGHT"
+    ],
+    [
+      "cyrene",
+      "CYRENE"
+    ],
+    [
+      "ashveil",
+      "ASHVEIL"
+    ],
+    [
+      "the_dahlia",
+      "THE_DAHLIA"
+    ],
+    [
+      "yao_guang",
+      "YAO_GUANG"
+    ],
+    [
+      "pearl",
+      "PEARL"
+    ],
+    [
+      "evanescia",
+      "EVANESCIA"
+    ],
+    [
+      "mortenax_blade",
+      "MORTENAX_BLADE"
+    ],
+    [
+      "himeko_nova",
+      "HIMEKO_NOVA"
+    ],
+    [
+      "ellen",
+      "ELLEN"
+    ],
+    [
+      "aeon_aha",
+      "AEON_AHA"
+    ],
+    [
+      "astra_yao",
+      "ASTRA_YAO"
+    ],
+    [
+      "robin_summeretto",
+      "ROBIN_SUMMERETTO"
+    ],
+    [
+      "aventurine_waveflair",
+      "AVENTURINE_WAVEFLAIR"
+    ],
+    [
+      "trailblazer_destruction",
+      "TRAILBLAZER_DESTRUCTION"
+    ],
+    [
+      "trailblazer_preservation",
+      "TRAILBLAZER_PRESERVATION"
+    ],
+    [
+      "trailblazer_harmony",
+      "TRAILBLAZER_HARMONY"
+    ],
+    [
+      "trailblazer_remembrance",
+      "TRAILBLAZER_REMEMBRANCE"
+    ],
+    [
+      "trailblazer_elation",
+      "TRAILBLAZER_ELATION"
+    ],
+    [
+      "sushang",
+      "SUSHANG"
+    ],
+    [
+      "silver_wolf_lv999",
+      "SILVER_WOLF_LV999"
+    ],
+    [
+      "march7th_the_hunt",
+      "MARCH7TH_THE_HUNT"
+    ],
+    [
+      "rm",
+      "RUANMEI"
+    ],
+    [
+      "dr_ratio",
+      "DR_RATIO"
+    ],
+    [
+      "ratio",
+      "DR_RATIO"
+    ],
+    [
+      "saber",
+      "SABER"
+    ],
+    [
+      "archer",
+      "ARCHER"
+    ],
+    [
+      "rin",
+      "RIN"
+    ],
+    [
+      "gilgamesh",
+      "GILGAMESH"
+    ]
+  ]
+}

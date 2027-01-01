@@ -2,17 +2,18 @@ import { KITS } from '@/core/kits'
 import { ENEMY_PRESETS } from '@/core/battle'
 import type { BattleSetup, ManualMod, TeamSpec } from '@/core/battle'
 import { LIGHT_CONES, RELIC_SETS, PLANAR_SETS, SLOT_MAINS, SUBSTAT_TIERS, RELIC_MAIN_VALUES, SPHERE_DMG_MAIN } from '@/core/gear'
-import type { GearConfig, RelicPiece } from '@/core/entities/Unit'
+import type { RelicPiece } from '@/core/entities/Unit'
 import { el, fillSelect, STAT_LABELS } from '@/shared/ui'
 import { fmtStatVal, escapeHtml } from '@/shared/lib'
 import { Dropdown } from '@/shared/ui'
 import { SetPicker } from './pickers'
 import { coneOptions, relicOptions, planarOptions, signatureCone } from '@/core/gearOrder'
-import { store, techniquesForRows } from '@/entities/party'
+import { gearOfRow, store, techniquesForRows, toTeamSpec } from '@/entities/party'
+export { gearOfRow, toTeamSpec } from '@/entities/party'
 import type { PieceState, TeamRowState } from '@/entities/party'
 import { loadSettings } from '@/shared/lib'
 import { charBadge, gearBadge, updateCharBadge, updateGearBadge, metaBadge, updateMetaBadges, pieceBadge, updatePieceBadge, statBadge, statIconUrlForKey, ratingTierClass, gearIconUrl } from '@/entities/icon'
-import { KIT_PATH, kitById } from '@/core/kits'
+import { KIT_PATH } from '@/core/kits'
 import { scoreRelic } from '@/core/relicScore'
 import { splitSubValue, getRecommendedMainStat, type SplitSub } from '@/core/relicSplit'
 import type { DebugLevel } from '@/core/battlelog'
@@ -395,65 +396,7 @@ export function getTeamRow(id: string): CharRow | undefined {
 const storeRow = (r: CharRow): TeamRowState =>
   store.getState().team.find(t => t.id === r.id) ?? { id: r.id, kitId: r.kitId, stats: {}, coneId: '', si: 1, relic1: '', relic2: '', planar: '', eidolon: 0, levels: { basic: 6, skill: 10, ult: 10, talent: 10 }, traces: true, techniqueUses: 0, skillPriority: 0, skillPattern: 'auto', skillRotation: '', strategy: {}, pieces: [] }
 
-/** aggregate a row's gear config from the store */
-export function gearOfRow(tr: TeamRowState): GearConfig | undefined {
-  const pieces: RelicPiece[] = []
-  for (const p of tr.pieces) {
-    if (!p.setId) continue
-    pieces.push({
-      setId: p.setId,
-      slot: p.slot,
-      main: p.main,
-      subs: p.subs.filter(s => s.stat && s.rolls > 0).map(s => ({ stat: s.stat, tier: s.tier, rolls: s.rolls, spread: s.spread })),
-    })
-  }
-  // Legacy set shorthand (`relic1`/`relic2`/`planar`) has no per-piece rows. The party preview
-  // already resolves recommended mains for those slots, so materialize the missing slots here;
-  // otherwise simulation would apply only the saved pieces and drop the rest of the preview build.
-  const savedSlots = new Set(tr.pieces.map(p => p.slot))
-  if (tr.kitId) {
-    for (const [slot] of SLOT_TITLES) {
-      if (savedSlots.has(slot)) continue
-      const planar = slot === 'sphere' || slot === 'rope'
-      const setId = planar ? tr.planar : (slot === 'head' || slot === 'hands' ? tr.relic1 : tr.relic2)
-      if (!setId) continue
-      const main = getRecommendedMainStat(tr.kitId, slot) ?? SLOT_MAINS[slot]?.[0] ?? ''
-      pieces.push({ setId, slot, main, subs: [] })
-    }
-  }
-  const sets = [tr.relic1, tr.relic2].filter(Boolean)
-  if (!tr.coneId && !sets.length && !tr.planar && !pieces.length) return undefined
-  return {
-    coneId: tr.coneId || undefined,
-    si: tr.si,
-    coneLevel: tr.coneLevel,
-    relicSets: sets,
-    planarId: tr.planar || undefined,
-    pieces: pieces.length ? pieces : undefined,
-  }
-}
 
-/** one team row → battle TeamSpec */
-export function toTeamSpec(tr: TeamRowState): TeamSpec {
-  return {
-    kitId: tr.kitId,
-    // `tr.stats` is a legacy manual-override field from the removed battle page; the party panel
-    // has no stat inputs and derives every stat from kit base + level + gear + traces. Forwarding
-    // stale saved values here overrode ATK/SPD/CRIT/CD/BE, so the preview showed numbers that did
-    // not match the build (HP/DEF/EHR were never forwarded and stayed correct).
-    gear: gearOfRow(tr),
-    eidolon: Math.min(tr.eidolon ?? 0, 6),
-    ex: tr.ex === true || (kitById(tr.kitId)?.exFromEidolon7 === true && (tr.eidolon ?? 0) >= 7),
-    levels: tr.levels,
-    level: tr.level,
-    traces: tr.traces,
-    energyStartFrac: tr.energyStartFrac,
-    skillPriority: tr.skillPriority,
-    skillPattern: tr.skillPattern,
-    skillRotation: tr.skillRotation,
-    strategy: tr.strategy,
-  }
-}
 
 /** paint the per-piece relic rating badge (WTF/AEON/...) for the current kit */
 function paintPieceRatings(r: CharRow): void {

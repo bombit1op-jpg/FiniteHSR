@@ -1,6 +1,5 @@
 import type { Unit } from '../entities/Unit'
 import type { ResourceHost } from '../battle/Capabilities'
-import type { KitDef, KitRuntime } from '../kit'
 import { buffVal } from './StatResolver'
 import { gloryOnSpSpend } from './Glory'
 import type { ResourceChangedEvent } from './ResourceEvents'
@@ -65,19 +64,15 @@ export class ResourceSystem {
   private onSpSpent(event: ResourceChangedEvent): void {
     const n = event.amount
     this.spThisTurn += n
-    gloryOnSpSpend(this.s, n)
+    gloryOnSpSpend(this.s.kitApi, n)
     if (this.s.currentActor?.side === 'ally' && this.s.currentActor.kind === 'char') {
       const g = this.s.gearMap.get(this.s.currentActor.id)
-      g?.planar?.onSpSpend?.(this.s, this.s.currentActor, this.spThisTurn)
-      g?.cone?.onSpSpend?.(this.s, this.s.currentActor, this.spThisTurn, g.coneSi)
+      g?.planar?.onSpSpend?.(this.s.kitApi, this.s.currentActor, this.spThisTurn)
+      g?.cone?.onSpSpend?.(this.s.kitApi, this.s.currentActor, this.spThisTurn, g.coneSi)
       // team SP-gate (Flickering Stars Radiant Crown): once per turn when >=4 SP spent
       if (this.spThisTurn >= 4 && !this.spHigh) {
         this.spHigh = true
-        for (const a of this.s.roster) {
-          if (a.dead || a.side !== 'ally' || a.kind !== 'char') continue
-          const ag = this.s.gearMap.get(a.id)
-          ag?.cone?.onTurnSpHigh?.(this.s, a, this.spThisTurn, ag.coneSi)
-        }
+        this.s.events.fireTurnSpHigh(this.spThisTurn)
       }
     }
     this.dispatchSp(event, 'spend')
@@ -85,19 +80,7 @@ export class ResourceSystem {
 
   /** Notify kits in generic priority/roster order (no concrete-kit imports here). */
   private dispatchSp(event: ResourceChangedEvent, phase: 'gain' | 'spend'): void {
-    const entries: Array<{ u: Unit; ctx: KitRuntime; kit: KitDef; order: number; idx: number }> = []
-    this.s.roster.forEach((u, idx) => {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char' || !u.kitId) return
-      const kit = this.s.kits.get(u.kitId)
-      if (!kit) return
-      entries.push({ u, ctx: this.s.rt(u), kit, order: kit.resourceHookOrder ?? 0, idx })
-    })
-    entries.sort((a, b) => (a.order - b.order) || (a.idx - b.idx))
-    for (const { u, ctx, kit } of entries) {
-      kit.onSpChanged?.(this.s, u, event, ctx)
-      if (phase === 'gain') kit.onSpGained?.(this.s, u, event, ctx)
-      else kit.onSpSpent?.(this.s, u, event, ctx)
-    }
+    this.s.events.fireResourceSp(event, phase)
   }
 
   /** ERR from buffs multiplies flat regen */
@@ -106,7 +89,7 @@ export class ResourceSystem {
       // Energy-less kits still SEE the regen effect (Phainon A2 → +1 Coreflame); the normal
       // onAllyEnergy hook is skipped because there is no bar to fill.
       const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
-      kit?.onEnergyRegenReceived?.(this.s, u, base, this.s.rt(u))
+      kit?.onEnergyRegenReceived?.(this.s.kitApi, u, base, this.s.rt(u))
       return
     }
     const err = buffVal(u, 'err')
@@ -129,7 +112,7 @@ export class ResourceSystem {
     if (u.maxEnergy <= 0) {
       // Energy-less kits still SEE trace/gear Energy Regeneration (Phainon A2 → +1 Coreflame).
       const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
-      kit?.onEnergyRegenReceived?.(this.s, u, base, this.s.rt(u))
+      kit?.onEnergyRegenReceived?.(this.s.kitApi, u, base, this.s.rt(u))
       return
     }
     const amount = base
@@ -155,7 +138,7 @@ export class ResourceSystem {
     const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
     const capDef = kit?.energyOverflowCap
     if (!capDef) return 0
-    const cap = typeof capDef === 'function' ? capDef(this.s, u, this.s.rt(u)) : capDef
+    const cap = typeof capDef === 'function' ? capDef(this.s.kitApi, u, this.s.rt(u)) : capDef
     return Math.max(0, Number(cap) || 0)
   }
 

@@ -2,7 +2,7 @@ import type { BuffProvenance } from '../effects/Buff'
 import type { Elem, Unit } from '../entities/Unit'
 import type { IncomingDamageHost } from '../battle/Capabilities'
 import type { LossKind } from '../kit'
-import { applyIncomingDamage } from './HpChange'
+import { applyHpDamage, type HpDamageKind } from './HpChange'
 import { absorbWithShields } from './ShieldResolver'
 
 /** the four ways damage reaches a unit from outside the attack pipeline */
@@ -55,14 +55,17 @@ const ATTACK_TYPE: Record<IncomingKind, string> = {
 export function resolveIncoming(sim: IncomingDamageHost, target: Unit, instance: IncomingInstance): AppliedDamage {
   const resolved = instance.base
   const label = INTERCEPT_LABEL[instance.kind]
+  const policy: HpDamageKind = instance.kind === 'true' ? 'true'
+    : instance.kind === 'dot' ? 'dot'
+      : instance.kind === 'additional' ? 'additional' : 'normal'
   let applied = resolved
-  if (target.side === 'ally') {
+  if (target.side === 'ally' && policy !== 'true') {
     applied = Math.max(0, applied - sim.interceptPreShieldLoss(target, applied, label, instance.source))
     applied = absorbWithShields(sim, target, applied, instance.reportedIncoming)
     applied = Math.max(0, applied - sim.interceptLoss(target, applied, label, instance.source))
   }
   const hpBefore = target.hp
-  const hpRes = applyIncomingDamage(target, applied)
+  const hpRes = applyHpDamage(target, applied, policy, { attack: instance.kind === 'attack' })
   if (hpRes.overloadGain > 0) {
     sim.logger.emit({ type: 'STAT_CHANGED', source: target.name, target: target.name, sourceId: target.id, targetId: target.id, payload: { stat: 'hpOverload', before: target.overload! - hpRes.overloadGain, after: target.overload, gained: hpRes.overloadGain } })
     sim.log(`${target.name}: ${hpRes.overloadGain} converted to HP Overload (${target.overload})`)

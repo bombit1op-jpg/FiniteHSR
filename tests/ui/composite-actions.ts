@@ -25,9 +25,9 @@ export default (): Case[] => {
   swSim.rt(sw).swGod = true
   swSim.rt(sw).swEb = 1
   swSim.rt(sw).swLoot = 0
-  swSim.logger.turnStart(sw.name, 'basic', {}, sw.id)
+  swSim.actionContext.turnStart(sw.name, 'basic', {}, sw.id)
   swSim.kits.get('silver_wolf_lv999')!.perform!(swSim, sw, { kind: 'basic' }, swSim.rt(sw))
-  swSim.logger.turnEnd(sw.name, 'basic', sw.id)
+  swSim.actionContext.turnEnd(sw.name, 'basic', sw.id)
   const swActs = aggregateCombatActions(swSim.logger.events, swSim, collectSnapshots(swSim.logger))
   const swAct = swActs.find(a => a.stages?.length)
   const swStages = (swAct?.stages ?? []).map(s => ({ label: s.label, hits: s.attacks.reduce((n, a) => n + a.hits.length, 0) }))

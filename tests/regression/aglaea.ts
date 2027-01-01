@@ -58,9 +58,9 @@ export default (): Case[] => {
 
   // Garmentmaker's own turn is a Summon-turn Skill, not a Follow-Up Attack: one card, no FUA tag.
   const gmStart = sim.logger.events.length
-  sim.logger.turnStart(gm!.name, 'ability', { kind: gm!.kind }, gm!.id)
+  sim.actionContext.turnStart(gm!.name, 'ability', { kind: gm!.kind }, gm!.id)
   sim.kits.get('aglaea')!.onSummonTurn!(sim, gm!, ag, sim.rt(ag))
-  sim.logger.turnEnd(gm!.name, 'ability', gm!.id)
+  sim.actionContext.turnEnd(gm!.name, 'ability', gm!.id)
   const gmActs = aggregateCombatActions(sim.logger.events.slice(gmStart), sim, [])
   const thorned = gmActs.filter(a => a.events.some(e => String((e.payload as Record<string, unknown> | undefined)?.label ?? '').startsWith('Thorned Snare')))
 

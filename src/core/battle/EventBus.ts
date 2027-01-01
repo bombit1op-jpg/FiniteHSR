@@ -201,4 +201,68 @@ export class EventBus {
   runAssist(actor: Unit): boolean {
     return this.intercept.runAssist(actor)
   }
+
+  fireStartHooks(): void {
+    this.dispatch.fireStartHooks()
+  }
+
+  fireEnemyBreakRecover(enemy: Unit): boolean {
+    return this.dispatch.fireEnemyBreakRecover(enemy)
+  }
+
+  fireCbEnd(holder: Unit, pts: number): void {
+    this.dispatch.fireCbEnd(holder, pts)
+  }
+
+  fireEnemyTurnStart(enemy: Unit): void {
+    this.dispatch.fireEnemyTurnStart(enemy)
+  }
+
+  fireEnemyTurnEnd(enemy: Unit): void {
+    this.dispatch.fireEnemyTurnEnd(enemy)
+  }
+
+  fireAhaInstantKit(u: Unit): void {
+    this.dispatch.fireAhaInstantKit(u)
+  }
+
+  fireAhaEndKit(u: Unit): void {
+    this.dispatch.fireAhaEndKit(u)
+  }
+
+  fireOdeApplied(target: Unit, odeName: string): void {
+    this.dispatch.fireOdeApplied(target, odeName)
+  }
+
+  fireDebuffResisted(target: Unit, blocker: Buff): void {
+    this.dispatch.fireDebuffResisted(target, blocker)
+  }
+
+  fireWeaknessApplied(source: Unit, target: Unit, elem: import('../entities/Unit').Elem): void {
+    this.dispatch.fireWeaknessApplied(source, target, elem)
+  }
+
+  fireKill(killer: Unit, victim: Unit): void {
+    this.dispatch.fireKill(killer, victim)
+  }
+
+  fireUnitDeath(victim: Unit): void {
+    this.dispatch.fireUnitDeath(victim)
+  }
+
+  fireAllyDeath(victim: Unit): void {
+    this.dispatch.fireAllyDeath(victim)
+  }
+
+  fireKillGear(killer: Unit, victim: Unit): void {
+    this.dispatch.fireKillGear(killer, victim)
+  }
+
+  fireResourceSp(event: import('../combat/ResourceEvents').ResourceChangedEvent, phase: 'gain' | 'spend'): void {
+    this.dispatch.fireResourceSp(event, phase)
+  }
+
+  fireTurnSpHigh(spThisTurn: number): void {
+    this.dispatch.fireTurnSpHigh(spThisTurn)
+  }
 }

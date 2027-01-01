@@ -1844,7 +1844,7 @@ export function swOnSpSpend(sim: SimApi, n: number): void {
       source: sw.name, sourceId: sw.id, abilityName: 'Top Loot Box', category: 'effect',
     }, () => {
       const gift = topLootBoxApply(sim, sw, ctx, true)
-      sim.logger.renameCurrentAction(LOOT_GIFTS[gift]!)
+      sim.actionContext.renameCurrent(LOOT_GIFTS[gift]!)
     })
   }
 }

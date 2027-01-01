@@ -1,5 +1,6 @@
 import type { Unit } from '../entities/Unit'
 import type { EnemyDefenseHost } from '../battle/Capabilities'
+import { applyHpChange } from '../combat/HpChange'
 import { enemyRuntimeTableOfUnit } from './runtime'
 import { ENEMY_MECHANIC_REGISTRY } from './mechanicRegistry'
 
@@ -196,7 +197,7 @@ function routeLinks(sim: EnemyDefenseHost, from: Unit, rt: EnemyDefenseRuntime, 
 function applyRouted(sim: EnemyDefenseHost, r: Unit, amount: number, guard: Set<Unit>, opts?: { dot?: boolean }): number {
   const applied = routeEnemyDamage(sim, r, amount, guard, opts)
   consumeEnemyBarrier(sim, r, opts)
-  r.hp = Math.max(0, r.hp - applied)
+  applyHpChange(r, -applied, 'redirect')
   sim.mechanics.syncSharedHp(r, -applied)
   if (r.side === 'enemy' && (r.elationDebt ?? 0) > 0 && r.hp > 0) sim.claimElationDebt(r)
   return applied

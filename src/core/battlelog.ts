@@ -19,7 +19,7 @@ import { auditSummary, verifyInvariants, InvariantWatcher } from './battle/Invar
 import type { LogHost } from './battle/Capabilities'
 import { eff, effectHitRateOf, effectResOf, isDebuff } from './combat/StatResolver'
 import { dotDisplayName, dotStacks, type BuffProvenance, type DoT } from './effects/Buff'
-import { ActionExecutionContext, type ActionCategory, type ActionContextFrame, type ActionProvenance } from './battle/ActionExecutionContext'
+import { ActionExecutionContext, type ActionCategory, type ActionLifecycleEvent, type ActionProvenance } from './battle/ActionExecutionContext'
 
 /** DEBUG levels (§32). 0 = OFF, 1 = SUMMARY, 2 = ACTIONS, 3 = EFFECTS, 4 = DAMAGE,
  *  5 = FULL EVENT TRACE, 6 = STATE SNAPSHOT + DIFF, 7 = RNG + EVERYTHING. */
@@ -332,12 +332,6 @@ export class BattleLogger {
   readonly errors: string[] = []
 
   private eventId = 0
-  private turnNo = 0
-  actNo = 0
-  private atkNo = 0
-  private hitNo = 0
-  private dmgNo = 0
-  private trgNo = 0
   private lastSnapshot?: StateSnapshot
   /** §10/§27 per-event invariant checker; present only when `cfg.verifyPerEvent`. */
   private watcher?: InvariantWatcher
@@ -359,40 +353,36 @@ export class BattleLogger {
   constructor(private sim: LogHost, readonly cfg: LogConfig = {}, actionContext?: ActionExecutionContext) {
     this.actionContext = actionContext
       ?? (sim as unknown as { actionContext?: ActionExecutionContext }).actionContext
-      ?? new ActionExecutionContext({ flushEnemyPhaseTransitions: () => this.flushEnemyPhaseTransitions() })
+      ?? new ActionExecutionContext({
+        emitActionEvent: e => this.recordActionEvent(e),
+        renameActionEvents: (combatActionId, name) => this.renameActionEvents(combatActionId, name),
+      })
     this.spStart = sim.sp()
     if (this.cfg.verifyPerEvent) this.watcher = new InvariantWatcher(() => sim.units(), () => ({ sp: sim.sp(), maxSp: sim.maxSp }))
     if (this.on && this.cfg.debug! >= 4) this.attachDamageTrace()
   }
 
-  /** Compatibility delegates: gameplay code uses Simulator.actionContext directly. */
-  pushActionContext(ctx: Omit<ActionContextFrame, 'attackUsed'>): void {
-    this.actionContext.push(ctx)
+  /** Write one gameplay action lifecycle event. The logger never mutates the action stack. */
+  recordActionEvent(e: ActionLifecycleEvent): void {
+    if (e.type === 'ACTION_START') {
+      this.emit({ type: e.type, source: e.source, sourceId: e.sourceId, trace: 'ACT', actionId: e.actionId, provenance: e.provenance, payload: e.payload })
+    } else if (e.type === 'ABILITY_USED') {
+      this.emit({ type: e.type, source: e.source, sourceId: e.sourceId, trace: 'ACT', actionId: e.actionId, provenance: e.provenance, payload: e.payload })
+    } else {
+      this.emit({ type: e.type, source: e.source, sourceId: e.sourceId, actionId: e.actionId, payload: e.payload })
+    }
   }
 
-  popActionContext(): void {
-    this.actionContext.pop()
-  }
-
-  nextActionIds(actionCategory: string, parentActionId?: string): {
-    combatActionId: string
-    attackId: string
-    parentActionId?: string
-    actionCategory: string
-  } {
-    return this.actionContext.nextActionIds(actionCategory, parentActionId)
-  }
-
-  nextCombatActionId(prefix: string): string {
-    return this.actionContext.nextCombatActionId(prefix)
-  }
-
-  getActionContext(): ActionContextFrame | undefined {
-    return this.actionContext.current()
-  }
-
-  markOnce(key: string): boolean {
-    return this.actionContext.markOnce(key)
+  /** Update already-recorded action card names after gameplay finalizes the title. */
+  renameActionEvents(combatActionId: string, name: string): void {
+    for (let i = this.events.length - 1; i >= 0; i--) {
+      const e = this.events[i]
+      if (e.combatActionId !== combatActionId) continue
+      if (e.type === 'ACTION_START' || e.type === 'ABILITY_USED') {
+        e.payload = { ...e.payload, action: name }
+        if (e.type === 'ACTION_START') break
+      }
+    }
   }
 
   /** §32: 0 = OFF. Everything else returns early before allocating an event. */
@@ -400,10 +390,6 @@ export class BattleLogger {
   get debug(): DebugLevel { return this.cfg.debug ?? 0 }
   /** true only when `Simulator.rng` must append to the §28 roll array */
   get traceRng(): boolean { return this.debug >= 7 }
-  get turn(): number { return this.turnNo }
-  get actionId(): number { return this.actNo }
-  get actNoValue(): number { return this.actNo }
-  get atkNoValue(): number { return this.atkNo }
 
   /** Route the engine's `DmgTrace` recorder into this logger. DamageCalculator fans every trace out
    *  to all registered consumers, so this coexists with probe-damage-chain instead of losing to it. */
@@ -426,146 +412,6 @@ export class BattleLogger {
   readonly rolls: { n: number; raw: number }[] = []
   recordRng(raw: number, n: number): void {
     if (this.rolls.length < MAX_ROLLS) this.rolls.push({ n, raw })
-  }
-
-  // ---------- ID system (§3): ACT -> ATK -> HIT -> DMG / TRG
-
-  beginAction(): number { return ++this.actNo }
-  /** A unit's action begins: new turn number, new combat action context with independent IDs. */
-  turnStart(source: string, action: string, payload?: Record<string, unknown>, sourceId?: string): void {
-    this.turnNo++
-    const actionId = this.beginAction()
-    this.atkNo = 0; this.hitNo = 0; this.dmgNo = 0; this.trgNo = 0
-
-    // Determine action category
-    const isExtra = payload?.extra === true
-    const actionKind = payload?.actionKind ?? action
-    const isUlt = actionKind === 'ult' || actionKind === 'ultimate'
-    const category = isUlt ? 'ultimate' : isExtra ? 'extraTurn' : 'attack'
-
-    // Use new independent ID generation
-    const ids = this.nextActionIds(category, payload?.parentActionId as string | undefined)
-
-    this.pushActionContext({
-      combatActionId: ids.combatActionId,
-      attackId: ids.attackId,
-      actionId,
-      actionCategory: ids.actionCategory as BattleEvent['actionCategory'],
-      parentActionId: ids.parentActionId,
-      provenance: payload?.provenance as BattleEvent['provenance'],
-      source,
-      sourceId,
-      abilityName: typeof payload?.abilityName === 'string' ? payload.abilityName : (typeof payload?.ability === 'string' ? payload.ability : action),
-      abilityId: typeof payload?.abilityId === 'string' ? payload.abilityId : undefined,
-      abilityType: String(actionKind),
-    })
-
-    this.emit({ type: 'ACTION_START', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra, ...payload } })
-    this.emit({ type: 'ABILITY_USED', source, sourceId, trace: 'ACT', payload: { action, actionKind, extra: isExtra, abilityId: payload?.abilityId, abilityName: payload?.abilityName } })
-  }
-  /** Pop the current action context and flush deferred phase transitions at the top-level end. */
-  private flushEnemyPhaseTransitions(): void {
-    const s = this.sim as { flushEnemyPhaseTransitions?: () => void }
-    if (typeof s.flushEnemyPhaseTransitions === 'function') s.flushEnemyPhaseTransitions()
-  }
-
-  /** A unit's action ends (all effects resolved). */
-  turnEnd(source: string, action: string, sourceId?: string): void {
-    const ctx = this.actionContext.current()
-    if (this.actionContext.depth === 1) this.flushEnemyPhaseTransitions()
-    try {
-      this.emit({ type: 'ACTION_END', source, sourceId, payload: { action }, actionId: ctx?.actionId })
-    } finally {
-      if (ctx) this.popActionContext()
-    }
-  }
-
-  /** Start a Follow-Up Attack with its own combatActionId */
-  startFollowUpAttack(parentActionId: string | undefined, meta: { source: string; sourceId: string; abilityName: string; provenance?: BattleEvent['provenance']; deathRattle?: boolean; counter?: boolean; category?: 'followUpAttack' | 'coupDeMain' | 'extraTurn' | 'effect' | 'counterAttack' | 'assistSkill'; assist?: { abilityId?: string; userId?: string; userName?: string } }): void {
-    const category = meta.category ?? 'followUpAttack'
-    const ids = this.nextActionIds(category, parentActionId)
-    const parentAtkNo = this.atkNo
-    const parentHitNo = this.hitNo
-    const parentDmgNo = this.dmgNo
-    const parentTrgNo = this.trgNo
-    // ACT stays globally monotonic; the frame remembers the ID opened here.
-    const actionId = this.beginAction()
-    this.pushActionContext({
-      combatActionId: ids.combatActionId,
-      attackId: ids.attackId,
-      actionId,
-      actionCategory: category,
-      parentActionId: ids.parentActionId,
-      provenance: meta.provenance,
-      source: meta.source,
-      sourceId: meta.sourceId,
-      abilityName: meta.abilityName,
-      abilityType: category,
-      parentAtkNo,
-      parentHitNo,
-      parentDmgNo,
-      parentTrgNo,
-    })
-
-    const counterTag = meta.counter === true ? { counter: true } : {}
-    const assistTag = meta.assist
-      ? { assist: true, abilitySlot: 'skill', ...(meta.assist.abilityId ? { abilityId: meta.assist.abilityId } : {}), ...(meta.assist.userId ? { assistUserId: meta.assist.userId } : {}), ...(meta.assist.userName ? { assistUserName: meta.assist.userName } : {}) }
-      : {}
-    this.emit({ type: 'ACTION_START', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true, provenance: meta.provenance, ...(meta.deathRattle ? { deathRattle: true } : {}), ...counterTag, ...assistTag } })
-    this.emit({ type: 'ABILITY_USED', source: meta.source, sourceId: meta.sourceId, trace: 'ACT', actionId, payload: { action: meta.abilityName, actionKind: category, extra: true, ...counterTag, ...assistTag } })
-  }
-
-  /** Rename the action currently on top of the stack (and its already-emitted ACTION_START).
-   *  Used when a queued effect's display title is only known after its resolution. */
-  renameCurrentAction(name: string): void {
-    const ctx = this.getActionContext()
-    if (!ctx) return
-    ctx.abilityName = name
-    for (let i = this.events.length - 1; i >= 0; i--) {
-      const e = this.events[i]
-      if (e.combatActionId !== ctx.combatActionId) continue
-      if (e.type === 'ACTION_START' || e.type === 'ABILITY_USED') {
-        e.payload = { ...e.payload, action: name }
-        if (e.type === 'ACTION_START') break
-      }
-    }
-  }
-
-  /** End a Follow-Up Attack */
-  endFollowUpAttack(): void {    const ctx = this.actionContext.current()
-    if (!ctx || (ctx.actionCategory !== 'followUpAttack' && ctx.actionCategory !== 'coupDeMain' && ctx.actionCategory !== 'extraTurn' && ctx.actionCategory !== 'effect' && ctx.actionCategory !== 'counterAttack' && ctx.actionCategory !== 'assistSkill')) return
-    if (this.actionContext.depth === 1) this.flushEnemyPhaseTransitions()
-    try {
-      this.emit({ type: 'ACTION_END', source: ctx.source, sourceId: ctx.sourceId, actionId: ctx.actionId, payload: { action: ctx.abilityName } })
-    } finally {
-      this.popActionContext()
-      // Sub-counters belong to the resumed parent; ACT itself never moves backwards.
-      if (ctx.parentAtkNo !== undefined) this.atkNo = ctx.parentAtkNo
-      if (ctx.parentHitNo !== undefined) this.hitNo = ctx.parentHitNo
-      if (ctx.parentDmgNo !== undefined) this.dmgNo = ctx.parentDmgNo
-      if (ctx.parentTrgNo !== undefined) this.trgNo = ctx.parentTrgNo
-    }
-  }
-
-  beginAttack(): number {
-    this.atkNo++
-    this.hitNo = 0
-    this.actionContext.beginAttack()
-    return this.atkNo
-  }
-  beginHit(): number { return ++this.hitNo }
-  beginDamage(): number { return ++this.dmgNo }
-  beginTrigger(): number { return ++this.trgNo }
-
-  id(kind: 'ACT' | 'ATK' | 'HIT' | 'DMG' | 'TRG'): string {
-    const act = this.actionContext.current()?.actionId ?? this.actNo
-    switch (kind) {
-      case 'ACT': return `${act}`
-      case 'ATK': return `${act}.${this.atkNo}`
-      case 'HIT': return `${act}.${this.atkNo}.${this.hitNo}`
-      case 'DMG': return `${act}.${this.atkNo}.${this.hitNo}.${this.dmgNo}`
-      case 'TRG': return `${act}.${this.atkNo}.${this.hitNo}.T${pad(this.trgNo, 2)}`
-    }
   }
 
   /** §2 the permanent prefix: `[AV 012.453][T014][ACT 183][EVT 492]`. */
@@ -622,9 +468,9 @@ export class BattleLogger {
     const ev: BattleEvent = {
       eventId: this.eventId + 1,
       time: this.sim.avElapsed,
-      turn: this.turnNo,
-      actionId: e.actionId ?? ctx?.actionId ?? this.actNo,
-      traceId: e.trace ? this.id(e.trace) : undefined,
+      turn: this.actionContext.turn,
+      actionId: e.actionId ?? ctx?.actionId ?? this.actionContext.actionId,
+      traceId: e.trace ? this.actionContext.id(e.trace) : undefined,
       type: e.type,
       source: e.source, target: e.target,
       sourceId: e.sourceId,
@@ -819,7 +665,7 @@ units[u.id] = {
     }
     const s: StateSnapshot = {
       snapshotId,
-      turn: this.turnNo, actionId: this.actNo, time: this.sim.avElapsed,
+      turn: this.actionContext.turn, actionId: this.actionContext.actionId, time: this.sim.avElapsed,
       sp: this.sim.sp(), maxSp: this.sim.maxSp,
       punchline: this.sim.punchline,
       units,
@@ -1031,7 +877,7 @@ units[u.id] = {
     const out = [BAR, 'BATTLE SUMMARY', BAR, '',
       'Result:', `  ${(sim.endReason ?? 'running').toUpperCase()}`, '',
       'Duration:', `  ${dur.toFixed(2)} AV`, '',
-      'Actions:', `  ${this.actNo}`, '', 'Turns:', `  ${this.turnNo}`, '',
+      'Actions:', `  ${this.actionContext.actionId}`, '', 'Turns:', `  ${this.actionContext.turn}`, '',
       'Total Damage:', `  ${num(Math.round(total))}`, '',
       'DPS:', `  ${total > 0 ? num(Math.round(total / Math.max(dur, 0.01))) : '0'}`, '',
       THIN, '', 'Damage by Owner', '']
@@ -1062,7 +908,7 @@ units[u.id] = {
     if (!bad.length) return ''
     const out: string[] = ['╔' + BAR + '╗', '║ SIMULATION ERROR'.padEnd((BAR.length+1)) + '║', '╚' + BAR + '╝', '',
       'Seed:', `  ${this.sim.cfg.seed}`, '', 'Time:', `  ${this.sim.avElapsed.toFixed(3)}`, '',
-      'Action:', `  ACT ${this.actNo}`, '', 'Event:', `  EVT ${this.eventId}`, '',
+      'Action:', `  ACT ${this.actionContext.actionId}`, '', 'Event:', `  EVT ${this.eventId}`, '',
       'State hash:', `  SHA256 ${this.hash()}`, '', 'Failures:', ...bad.map(b => '  ' + b), '']
     this.errors.push(...bad)
     return out.join('\n')
@@ -1082,7 +928,7 @@ units[u.id] = {
         enemies: sim.units().filter(u => u.side === 'enemy')
           .map(u => ({ name: u.name, level: u.base.level, hp: u.maxHp, spd: u.base.spd, toughness: u.maxToughness, weaknesses: u.weaknesses, wave: u.wave ?? 1 })),
       },
-      failAt: { event: this.eventId, action: this.actNo, av: Math.round(sim.avElapsed * 1000) / 1000 },
+      failAt: { event: this.eventId, action: this.actionContext.actionId, av: Math.round(sim.avElapsed * 1000) / 1000 },
       stateHash: this.hash(),
     }, null, 2)
   }
@@ -1106,7 +952,7 @@ units[u.id] = {
   summaryJson(): string {
     return JSON.stringify({
       seed: this.sim.cfg.seed, cycles: this.sim.cfg.cycles, result: this.sim.endReason ?? 'running',
-      avElapsed: this.sim.totalAv, actions: this.actNo, turns: this.turnNo,
+      avElapsed: this.sim.totalAv, actions: this.actionContext.actionId, turns: this.actionContext.turn,
       totalDamage: Math.round([...this.sim.ownerDamage.values()].reduce((a, b) => a + b, 0)),
       counts: this.counts,
       ownerDamage: Object.fromEntries([...this.sim.ownerDamage].map(([id, v]) => [this.ownerName(id), Math.round(v)])),

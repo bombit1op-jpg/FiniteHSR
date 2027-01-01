@@ -18,9 +18,9 @@ export default function () {
   const tp = topaz.roster.find(u => u.kitId === 'topaz')!
   const nb = topaz.roster.find(u => u.name === 'Numby')!
   topaz.charTurn(tp)
-  topaz.logger.turnStart(nb.name, 'ability', { kind: nb.kind, owner: tp.name, ownerId: tp.id }, nb.id)
+  topaz.actionContext.turnStart(nb.name, 'ability', { kind: nb.kind, owner: tp.name, ownerId: tp.id }, nb.id)
   topaz.kits.get('topaz')!.onSummonTurn!(topaz, nb, tp, topaz.rt(tp))
-  topaz.logger.turnEnd(nb.name, 'ability', nb.id)
+  topaz.actionContext.turnEnd(nb.name, 'ability', nb.id)
   const tActs = aggregateCombatActions(topaz.logger.events, topaz, collectSnapshots(topaz.logger))
   const topazSkill = tActs.find(a => a.abilityName === 'Difficulty Paying?')
   const numby = tActs.find(a => a.sourceId === nb.id)

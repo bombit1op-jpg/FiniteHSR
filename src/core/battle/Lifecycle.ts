@@ -23,17 +23,11 @@ export class Lifecycle {
    *  land on its owner (Little Ica was 48% of Hyacine's damage under a name-keyed total) */
   account(who: Unit | string, skill: string, dmg: number, bucket?: string, elem?: string): void {
     const name = typeof who === 'string' ? who : who.name
-    let a = this.s.accounts.get(name)
-    if (!a) { a = { total: 0, bySkill: {} }; this.s.accounts.set(name, a) }
-    a.total += dmg
-    a.bySkill[skill] = (a.bySkill[skill] ?? 0) + dmg
+    this.s.state.addDamageAccount(name, skill, dmg)
     // kit call sites pass `x.name` (Kafka DoT Detonation, Hysilens Bubble of Banquets, Frozen
     // Additional DMG, ...) - a string key matched `accounts` but skipped the owner fold below, so
     // the carrier's reported damage silently lost those hits. A string that names a roster unit
     // resolves to it; 'ENEMY <name>' / unknown names stay name-only.
-    // a string that names a roster unit resolves to it. The lookup picks the first roster match, so
-    // a duplicate display name would misattribute — the roster keys by kitId, so names are unique in
-    // practice. 'ENEMY <name>' / unknown names stay name-only.
     const unit = typeof who === 'string' ? this.s.roster.find(u => u.name === who) : who
     if (unit) {
       // owner fold: `accounts` is keyed by unit name, so a summon (memosprite, Numby, LL) keeps its
@@ -41,22 +35,10 @@ export class Lifecycle {
       // own damage lands under its own id, so ownerDamage.get(owner.id) = char + all its summons.
       // Resolved at deal time, so a summon that despawns (Netherwing) still folds into its owner.
       const ownerId = (this.s.runtimes.get(unit.id)?.ownerId as string | undefined) ?? unit.id
-      this.s.ownerDamage.set(ownerId, (this.s.ownerDamage.get(ownerId) ?? 0) + dmg)
-      let s = this.s.ownerSkill.get(ownerId)
-      if (!s) { s = new Map(); this.s.ownerSkill.set(ownerId, s) }
-      s.set(skill, (s.get(skill) ?? 0) + dmg)
       // damage axis: attack TYPE for a normal hit, or the SOURCE for break/superbreak/dot/true.
       // One map, no double counting — a DoT tick is only ever in `dot`, never in `skill`.
       const b = bucket ?? (isMemosprite(unit) ? 'mem_skill' : 'skill')
-      let x = this.s.ownerAxis.get(ownerId)
-      if (!x) { x = new Map(); this.s.ownerAxis.set(ownerId, x) }
-      x.set(b, (x.get(b) ?? 0) + dmg)
-      // element fold: drives the per-source element report (§11) — no-op for true/enemy strings
-      if (elem) {
-        let el = this.s.ownerElem.get(ownerId)
-        if (!el) { el = new Map(); this.s.ownerElem.set(ownerId, el) }
-        el.set(elem, (el.get(elem) ?? 0) + dmg)
-      }
+      this.s.state.foldOwnerDamage(ownerId, skill, dmg, b, elem)
     }
   }
 
@@ -125,7 +107,7 @@ export class Lifecycle {
     // Lethal-blow interception BEFORE the death is finalised (Khaslana 140805 "will not get
     // knocked down"): the kit restores HP / runs its final action and cancels the kill.
     const lethalKit = victim.kitId ? this.s.kits.get(victim.kitId) : undefined
-    if (lethalKit?.onLethal?.(this.s, victim, killer, this.s.rt(victim))) return
+    if (lethalKit?.onLethal?.(this.s.kitApi, victim, killer, this.s.rt(victim))) return
     victim.dead = true
     victim.hp = 0
     victim.buffs = []
@@ -151,34 +133,16 @@ export class Lifecycle {
       }
     }
     if (killer.side === 'ally' && killer.kind === 'char') this.s.gainEnergy(killer, 10, 'on_kill')
-    const kit = killer.kitId ? this.s.kits.get(killer.kitId) : undefined
-    kit?.onKill?.(this.s, killer, victim, this.s.rt(killer))
-    // OnAllyKill: notify OTHER ally kits (Tingyun E2 — kill by Benediction ally)
-    for (const a of this.s.roster) {
-      if (a.side !== 'ally' || a.kind !== 'char' || a.dead || a === killer) continue
-      if (!a.kitId) continue
-      this.s.kits.get(a.kitId)?.onAllyKill?.(this.s, killer, victim, this.s.rt(a))
-      this.s.gearMap.get(a.id)?.planar?.onAllyKill?.(this.s, a, killer, victim)
-    }
-    // owner-death hook (victim's own kit): state/summon cleanup
-    if (victim.kitId) this.s.kits.get(victim.kitId)?.onUnitDeath?.(this.s, victim, this.s.rt(victim))
-    const vg = this.s.gearMap.get(victim.id)
-    vg?.cone?.onUnitDeath?.(this.s, victim, vg.coneSi)
-
+    this.s.events.fireKill(killer, victim)
+    this.s.events.fireUnitDeath(victim)
     // ally-death hook: when any ally character dies, notify OTHER allies' kits/cones
     if (victim.side === 'ally' && victim.kind === 'char') {
-      for (const a of this.s.roster) {
-        if (a.side !== 'ally' || a.kind !== 'char' || a.dead || a.id === victim.id) continue
-        if (a.kitId) this.s.kits.get(a.kitId)?.onAllyDeath?.(this.s, victim, this.s.rt(a))
-        const ag = this.s.gearMap.get(a.id)
-        ag?.cone?.onAllyDeath?.(this.s, a, victim, ag.coneSi)
-      }
+      this.s.events.fireAllyDeath(victim)
       for (const e of this.s.allies('enemy')) {
         if (e.kind === 'enemy') this.s.mechanics.onPlayerDeath(e, victim)
       }
     }
-    this.s.fireGear('onKill', killer, victim)
-    this.s.gearMap.get(killer.id)?.planar?.onKill?.(this.s, killer, victim)
+    this.s.events.fireKillGear(killer, victim)
     // A summon/timer that dies despawns: leave the roster + emit SUMMON_DESPAWNED (idempotent —
     // a kit that already unregistered in onUnitDeath above leaves nothing to do). Enemies keep
     // their corpses (wave/accounting); 'transformed' is a self-form with kit-defined death

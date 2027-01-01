@@ -221,10 +221,11 @@ export interface GearConfig {
   si?: number
   /** Light Cone level 1-80 (default 80). Only the cone's base stats scale; its passive does not. */
   coneLevel?: number
-  /** two or four-piece relic set ids (legacy simple mode) */
+  /** @deprecated compatibility/migration only — canonical equipment is `pieces` (six slots) */
   relicSets?: string[]
+  /** @deprecated compatibility/migration only — canonical equipment is `pieces` (six slots) */
   planarId?: string
-  /** per-slot pieces (overrides relicSets/planarId set counting) */
+  /** canonical six-slot equipment: one item per slot (missing slot = nothing equipped) */
   pieces?: RelicPiece[]
 }
 

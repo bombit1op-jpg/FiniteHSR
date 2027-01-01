@@ -12,7 +12,7 @@
  *  - `encounterStateOf` — живой §59 `EncounterState` view над battle state (wave/cycle/time/
  *    activeEnemies/spawnedEntities/encounterFlags/encounterResources/victory/defeat).
  */
-import type { EnemySpec, ManualMod } from './battle'
+import type { EnemySpec, ManualMod } from './battle/contracts'
 import type { Simulator } from './simulator'
 
 export interface EncounterSpec {

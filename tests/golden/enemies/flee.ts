@@ -32,7 +32,7 @@ export default (): unknown[] => {
   // Frozen twin of Trot Deuce: spawn Frozen (1 turn) → its first own-turn is SKIPPED before
   // onTurnStart, so the timer can't tick; it flees on the next own turn instead (2 turns total).
   const FROZEN = 'Frozen Trotter'
-  const frozenBase = fleeCountdown(1)
+  const frozenBase = fleeCountdown(2)
   registerEnemyBehavior(FROZEN, {
     abilities: [panic('trot_run')],
     ai: new PatternAI(['trot_run']),
@@ -54,18 +54,18 @@ export default (): unknown[] => {
 
   const cases: Array<ReturnType<typeof raw>> = []
   // --- unos owned turn countdown ---------------------------------------------------------------
-  cases.push(raw('flee: Sequence Trotter (Scared, 2) leaves AFTER 2 own turns — exactly one FLEE, no DEATH, no damage dealt',
+  cases.push(raw('flee: Sequence Trotter S-S-S-Scared -> Run... Run! -> Phew... Escaped after 3 own turns — exactly one FLEE, no DEATH, no damage dealt',
     all(seq, 'FLEE').length === 1 && all(seq, 'DEATH').filter(n => n.target === 'Sequence Trotter').length === 0
-      && seqUnit.fled === true && turnsOf(seq) === 2 && allysOk(seq),
+      && seqUnit.fled === true && turnsOf(seq) === 3 && allysOk(seq),
     `FLEE=${all(seq, 'FLEE').length} DEATH=${all(seq, 'DEATH').filter(n => n.target === 'Sequence Trotter').length} turnCount=${turnsOf(seq)} fled=${seqUnit.fled}`))
-  cases.push(raw('flee: Trot Deuce (Run... Run! state, 1) flees on its FIRST own turn',
-    all(deuce, 'FLEE').length === 1 && deuceUnit.fled === true && turnsOf(deuce) === 1 && allysOk(deuce),
+  cases.push(raw('flee: Trot Deuce Run... Run! -> Phew... Escaped on its second own turn',
+    all(deuce, 'FLEE').length === 1 && deuceUnit.fled === true && turnsOf(deuce) === 2 && allysOk(deuce),
     `FLEE=${all(deuce, 'FLEE').length} turnCount=${turnsOf(deuce)} fled=${deuceUnit.fled}`))
   // --- frozen stall ---------------------------------------------------------------------------
   cases.push(raw('flee: a Frozen trotter skips its turn (before onTurnStart) so the timer stalls — falls one own-turn behind',
     all(frz, 'ACTION_SKIPPED').some(n => n.target === FROZEN && n.payload?.reason === 'frozen')
       && all(frz, 'FLEE').length === 1 && frzUnit.fled === true
-      && turnsOf(frz) === 2 && turnsOf(frz) > turnsOf(deuce),
+      && turnsOf(frz) === 3 && turnsOf(frz) > turnsOf(deuce),
     `skips=${all(frz, 'ACTION_SKIPPED').filter(n => n.target === FROZEN).length} turnCount=${turnsOf(frz)} vs deuce=${turnsOf(deuce)}`))
   // --- flee is not a kill ---------------------------------------------------------------------
   cases.push(raw('flee: no DEATH emitted at all — the exit skipped the kill path (no killer energy/onKilled)',

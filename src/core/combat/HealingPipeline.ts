@@ -1,5 +1,5 @@
 import { isMemosprite, isTrueSummon, type Unit } from '../entities/Unit'
-import { buffSum } from './StatResolver'
+import { buffSum, mergedBuffs } from './StatResolver'
 import { dispelBlackTideOnFullHp } from './BlackTide'
 import type { HealingHost } from '../battle/Capabilities'
 
@@ -16,23 +16,18 @@ export class HealingPipeline {
    *  healer's own action); all ungated OHB sources sum as before. */
   private ohb(healer: Unit): number {
     const ability = this.s.pressedAbility(healer.id)
-    const own = healer.buffs
     const owner = isTrueSummon(healer) ? this.s.find(String(this.s.rt(healer).ownerId ?? '')) : undefined
-    if (owner) healer.buffs = [...own, ...owner.buffs]
-    try {
-      let v = 0
-      for (const b of healer.buffs) {
-        const st = b.stacks ?? 1
-        for (const m of b.mods) {
-          if (m.stat !== 'outHeal') continue
-          if (m.whenAbility && (!ability || !m.whenAbility.includes(ability))) continue
-          v += m.value * st
-        }
+    const buffs = mergedBuffs(healer, owner?.buffs ?? [])
+    let v = 0
+    for (const b of buffs) {
+      const st = b.stacks ?? 1
+      for (const m of b.mods) {
+        if (m.stat !== 'outHeal') continue
+        if (m.whenAbility && (!ability || !m.whenAbility.includes(ability))) continue
+        v += m.value * st
       }
-      return v
-    } finally {
-      if (owner) healer.buffs = own
     }
+    return v
   }
 
   apply(u: Unit, amount: number, src?: Unit): number {
@@ -65,7 +60,7 @@ export class HealingPipeline {
     if (u.sharedHp) this.s.mechanics.syncSharedHp(u, applied, healer)
     if (u.hp > before) this.s.events.fireAllyHeal(u, applied, healer)
     this.s.logger.emit({ type: 'HEAL_APPLIED', source: healer?.name, target: u.name, sourceId: healer?.id, targetId: u.id, payload: { amount: applied, requested, applied, hp: u.hp, maxHp: u.maxHp, ohb, ihb, ...(u.overload !== undefined ? { overloadRestored, overload: u.overload } : {}) } })
-    dispelBlackTideOnFullHp(this.s, u)
+    dispelBlackTideOnFullHp(this.s.kitApi, u)
     this.s.corrosion.onHeal(u, healer)
     if (this.s.hasBuff(u, 'indulging_slumber') && u.hp >= Math.ceil(u.maxHp * 0.5)) {
       this.s.removeBuff(u, 'indulging_slumber')
@@ -76,7 +71,7 @@ export class HealingPipeline {
         ? this.s.find(String(this.s.rt(healer).ownerId ?? '')) ?? healer
         : healer
       if (gearOwner.kind === 'char')
-        this.s.gearMap.get(gearOwner.id)?.relicSets4?.forEach(s => s.onAllyHeal?.(this.s, gearOwner))
+        this.s.gearMap.get(gearOwner.id)?.relicSets4?.forEach(s => s.onAllyHeal?.(this.s.kitApi, gearOwner))
     }
     return Math.max(0, requested - applied)
   }

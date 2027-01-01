@@ -95,7 +95,7 @@ export function resolveScore(mode: EncounterMode, sim: Simulator, ctx: ScoreCont
   const remainingHP = enemies.reduce((a, u) => a + (u.dead ? 0 : u.hp), 0)
   const totalDamage = Math.round([...sim.ownerDamage.values()].reduce((a, b) => a + b, 0))
   const victory = sim.endReason === 'win'
-  const turns = sim.logger.turn
+  const turns = sim.actionContext.turn
   const cycles = sim.cycle + 1
   const time = sim.avElapsed
 

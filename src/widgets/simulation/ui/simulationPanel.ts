@@ -8,8 +8,7 @@ import { PartyStore } from '@/entities/party'
 import { KITS, KIT_PATH } from '@/core/kits'
 import { runBattle, ENEMY_PRESETS, type EnemySpec } from '@/core/battle'
 import { resolveEncounter, type EncounterSpec, validateEncounter } from '@/core/encounter'
-import { toTeamSpec } from '@/features/party-editor'
-import { techniquesForRows } from '@/entities/party'
+import { techniquesForRows, toTeamSpec } from '@/entities/party'
 import { charIconUrl, iconNode, enemyIconUrl, charPortraitUrl, gearBadge, gearIconUrl, effectIconUrl, abilityIconUrl, statIconUrl, statIconUrlForKey, statBadge, summonIconUrl, elemIconUrl, metaBadge } from '@/entities/icon'
 import { el, STAT_LABELS } from '@/shared/ui'
 
@@ -2302,6 +2301,59 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       return row
     }
 
+    /** SP row: one row of max slots. SP = available left after spending, Negative = spent from the
+     *  available pool (occupies the last SP slots), Positive = gained into the missing pool (occupies
+     *  the first Empty slots), Empty = still missing. */
+    function spVitalBar(current: number, beforeCurrent: number, max: number, spent: number, gained: number, deltaText: string): HTMLElement {
+      const row = el('div', 'simVitalBar')
+      const labelEl = el('span', 'simVitalLabel')
+      labelEl.textContent = 'ОД'
+      const icons = el('span', 'simSpIcons')
+      const cap = Math.max(0, Math.round(max))
+      const after = Math.max(0, Math.min(cap, Math.round(current)))
+      const beforeSp = Math.max(0, Math.min(cap, Math.round(beforeCurrent)))
+      const spentC = Math.max(0, Math.round(spent))
+      const gainedC = Math.max(0, Math.round(gained))
+      const spentSlots = Math.min(spentC, beforeSp)
+      const filledSlots = beforeSp - spentSlots
+      const gainedSlots = Math.min(gainedC, cap - beforeSp)
+      const emptySlots = Math.max(0, cap - filledSlots - spentSlots - gainedSlots)
+      for (let i = 0; i < filledSlots; i++) {
+        icons.append(iconNode(statIconUrl('Skill Point'), 'Skill Point', {
+          cls: 'simSpIcon is-filled', size: 32, fit: 'contain', fallbackText: 'SP', tint: '#f2c94c',
+          title: `Skill Point: ${after}/${cap}`,
+        }))
+      }
+      for (let i = 0; i < spentSlots; i++) {
+        icons.append(iconNode(statIconUrl('Skill Point Negative'), 'Skill Point Negative', {
+          cls: 'simSpIcon is-negative', size: 32, fit: 'contain', fallbackText: '−', tint: '#f87171',
+          title: `Потрачено SP: ${spentC}`,
+        }))
+      }
+      for (let i = 0; i < gainedSlots; i++) {
+        icons.append(iconNode(statIconUrl('Skill Point Positive'), 'Skill Point Positive', {
+          cls: 'simSpIcon is-positive', size: 32, fit: 'contain', fallbackText: '+', tint: '#4ade80',
+          title: `Получено SP: ${gainedC}`,
+        }))
+      }
+      for (let i = 0; i < emptySlots; i++) {
+        icons.append(iconNode(statIconUrl('Skill Point Empty'), 'Skill Point Empty', {
+          cls: 'simSpIcon is-empty', size: 32, fit: 'contain', fallbackText: '○', tint: '#f2c94c',
+          title: `Skill Point Empty: ${after}/${cap}`,
+        }))
+      }
+      const valueEl = el('span', 'simVitalValue simSpValue')
+      valueEl.textContent = `${after}/${cap}`
+      row.append(labelEl, icons, valueEl)
+      if (deltaText) {
+        const deltaEl = el('span', 'simVitalDelta simActionSpDelta')
+        deltaEl.textContent = deltaText
+        deltaEl.style.color = '#f2c94c'
+        row.append(deltaEl)
+      }
+      return row
+    }
+
     function createActionVitals(action: CombatActionRecord, sourceUnit: ReturnType<Simulator['roster']['find']>): HTMLElement | undefined {
       if (!sourceUnit || !action.sourceId) return undefined
       const before = action.beforeSnapshot
@@ -2335,8 +2387,9 @@ export function initSimulationPanel(host: HTMLElement, store: PartyStore): SimPa
       }
       if (labels.has('ОД')) {
         const t = actionSpTotals(action)
-        const split = t.spent || t.gained ? ` · −${t.spent}/+${t.gained}` : ''
-        vitals.append(vitalBar('ОД', teamSnapshot?.sp ?? 0, teamSnapshot?.maxSp ?? 5, '#f2c94c', undefined, `${formatSpDelta(action.spDelta)} ОД${split}`, 'simActionSpDelta', undefined, teamSnapshot?.maxSp ?? 5))
+        const split = t.spent || t.gained ? `−${t.spent}/+${t.gained}` : ''
+        const beforeSp = before?.sp ?? teamSnapshot?.sp ?? 0
+        vitals.append(spVitalBar(teamSnapshot?.sp ?? 0, beforeSp, teamSnapshot?.maxSp ?? 5, t.spent, t.gained, split))
       }
       if (snap.side === 'enemy' && snap.maxToughness > 0) {
         const tough = vitalBar('Tgh', snap.toughness, snap.maxToughness, '#c9a7ff', undefined, undefined, undefined, weaknessIcons(snap))

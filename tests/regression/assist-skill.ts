@@ -329,9 +329,9 @@ export default (): Case[] => {
     ctx.charge = 8
     ctx.free = 0
     const mark = s.logger.events.length
-    s.logger.turnStart(d.name, 'skill', { abilityName: 'Spear', abilityId: 'danheng_skill' }, d.id)
+    s.actionContext.turnStart(d.name, 'skill', { abilityName: 'Spear', abilityId: 'danheng_skill' }, d.id)
     s.performAbility(kitById('danheng')!, d, { kind: 'skill', abilityName: 'Spear' }, s.rt(d))
-    s.logger.turnEnd(d.name, 'skill', d.id)
+    s.actionContext.turnEnd(d.name, 'skill', d.id)
     const acts = aggregateCombatActions(s.logger.events, s, collectSnapshots(s.logger))
       .filter(a => a.events.some(e => e.eventId > (s.logger.events[mark - 1]?.eventId ?? 0)))
     const triggered = acts.filter(a => a.sourceName === 'Himeko • Nova' && /Trailblaze, By Your Side/.test(a.abilityName))

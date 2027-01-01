@@ -70,14 +70,14 @@ export default (): Case[] => {
   const afterOtherActor = rainCount()
 
   // Unified action-context primitives: metadata of the open ability + one-shot gate per action.
-  act.logger.turnStart('Hyacine', 'skill', { actionKind: 'skill', abilityId: '140902' }, actHy.id)
+  act.actionContext.turnStart('Hyacine', 'skill', { actionKind: 'skill', abilityId: '140902' }, actHy.id)
   const onceFirst = act.oncePerAction('probe')
   const onceSecond = act.oncePerAction('probe')
   const ability = act.currentAbility()
-  act.logger.turnEnd('Hyacine', 'skill', actHy.id)
-  act.logger.turnStart('Hyacine', 'skill', { actionKind: 'skill' }, actHy.id)
+  act.actionContext.turnEnd('Hyacine', 'skill', actHy.id)
+  act.actionContext.turnStart('Hyacine', 'skill', { actionKind: 'skill' }, actHy.id)
   const onceNextAction = act.oncePerAction('probe')
-  act.logger.turnEnd('Hyacine', 'skill', actHy.id)
+  act.actionContext.turnEnd('Hyacine', 'skill', actHy.id)
 
   // Little Ica Max HP must mirror 50% of Hyacine's current Max HP even after
   // After Rain/E1/Tempestuous buffs (no double count on the memosprite), and

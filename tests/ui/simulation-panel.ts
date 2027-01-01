@@ -260,7 +260,17 @@ export default async () => {
   const multiTagCards = cards.filter(c => c.querySelectorAll('.simActionTag').length > 1)
   const enemyAttackCard = cards.find(c => c.classList.contains('enemyAttack'))
   const spDeltaLabels = deltaCards.map(c => c.querySelector('.simActionSpDelta')?.textContent ?? '').filter(Boolean)
-  const spSquareCounts = deltaCards.map(c => c.querySelectorAll('.simVitalTrack.squares .simVitalSquare').length)
+  const spFilledCounts = deltaCards.map(c => c.querySelectorAll('.simSpIcon.is-filled').length)
+  const spEmptyCounts = deltaCards.map(c => c.querySelectorAll('.simSpIcon.is-empty').length)
+  const spNegCounts = deltaCards.map(c => c.querySelectorAll('.simSpIcon.is-negative').length)
+  const spPosCounts = deltaCards.map(c => c.querySelectorAll('.simSpIcon.is-positive').length)
+  const spIconSrcs = [...uiHost.querySelectorAll<HTMLImageElement>('.simSpIcon img')].map(img => img.getAttribute('src') ?? '')
+  const spIconsOk = spIconSrcs.every(src => src.startsWith('/icons/stats/Skill Point'))
+  const spIconRank = (cls: string): number => cls.includes('is-filled') ? 0 : cls.includes('is-negative') ? 1 : cls.includes('is-positive') ? 2 : 3
+  const spOrderOk = deltaCards.every(c => {
+    const ranks = [...c.querySelectorAll('.simSpIcons .simSpIcon')].map(n => spIconRank(n.className))
+    return ranks.every((r, i) => i === 0 || ranks[i - 1] <= r)
+  })
   const spDeltaColors = deltaCards.map(c => (c.querySelector('.simActionSpDelta') as HTMLElement | null)?.style.color ?? '').filter(Boolean)
   const abilityLabels = [...deltaHost.querySelectorAll<HTMLElement>('.simActionHeader .simActionAbility')]
   const abilityIconBeforeName = abilityLabels.some(label => label.firstElementChild?.classList.contains('simActionAbilityIconImg') && label.lastElementChild?.classList.contains('simActionAbilityName'))
@@ -811,11 +821,11 @@ export default async () => {
     raw('attack actions keep real hits', actions.every(a => a.category !== 'attack' || a.attacks.length > 0), `empty=${actions.filter(a => a.category === 'attack' && a.attacks.length === 0).map(a => a.abilityName).join(',')}`),
     raw('enemy technique and summon actions typed', enemyCategory === 'enemyAttack' && techniqueCategory === 'technique' && summonCategory === 'summon', `enemy=${enemyCategory} technique=${techniqueCategory} summon=${summonCategory}`),
     raw('state tab removed', !stateTab, String(!!stateTab)),
-    raw('SP delta shown with ability', spDeltaLabels.some(t => /^[+-]?\d+ ОД(?: · −\d+\/\+\d+)?$/.test(t)), spDeltaLabels.join('|') || 'none'),
-    raw('SP gained and spent are shown separately', spDeltaLabels.some(t => /· −\d+\/\+\d+$/.test(t)), spDeltaLabels.join('|') || 'none'),
+    raw('SP delta shown with ability', spDeltaLabels.length > 0 && spDeltaLabels.every(t => /^−\d+\/\+\d+$/.test(t)), spDeltaLabels.join('|') || 'none'),
+    raw('SP gained and spent are shown separately', spDeltaLabels.some(t => /^−\d+\/\+\d+$/.test(t)), spDeltaLabels.join('|') || 'none'),
     raw('SP delta rendered inline with SP value', inlineSpDeltaCount > 0 && inlineSpDeltaCount === spDeltaLabels.length, `inline=${inlineSpDeltaCount} total=${spDeltaLabels.length}`),
     raw('energy delta rendered inline with EN bar', energyDeltaLabels.some(t => /^[+-]?[\d,]+\s+EN$/.test(t)) && deltaCards.some(c => !!c.querySelector('.simVitalBar .simActionEnergyDelta')), energyDeltaLabels.join('|') || 'none'),
-    raw('SP uses square track and SP color', spSquareCounts.some(n => n > 0) && spDeltaColors.includes('#f2c94c'), `squares=${spSquareCounts.join(',')} colors=${spDeltaColors.join(',')}`),
+    raw('SP uses skill-point icons and SP color', spFilledCounts.some(n => n > 0) && spEmptyCounts.some(n => n > 0) && spNegCounts.some(n => n > 0) && spPosCounts.some(n => n > 0) && spIconsOk && spOrderOk && spDeltaColors.includes('#f2c94c'), `filled=${spFilledCounts.join(',')} empty=${spEmptyCounts.join(',')} neg=${spNegCounts.join(',')} pos=${spPosCounts.join(',')} ok=${spIconsOk} colors=${spDeltaColors.join(',')}`),
     raw('ability icon sits left of ability name', abilityIconBeforeName, `labels=${abilityLabels.length}`),
     raw('action meta uses action turn and light color', metaTexts.some(t => /\| ACT \d+$/.test(t)) && metaColors.every(c => c === '#e6ebf2'), `${metaTexts[0] ?? 'none'} | ${metaColors.join(',')}`),
     raw('enemy weakness icons render by toughness value', weaknessIconCount > 0, `icons=${weaknessIconCount}`),

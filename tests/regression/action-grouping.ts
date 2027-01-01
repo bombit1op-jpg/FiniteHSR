@@ -93,12 +93,12 @@ export default (): Case[] => {
   ahaSim.initBattle()
   const aw = ahaSim.roster.find(x => x.kitId === 'aventurine_waveflair')!
   const aha = ahaSim.aha!
-  ahaSim.logger.turnStart('Aha', 'aha_instant', { punchline: 10, fixed: null, users: [aw.name], userIds: [aw.id] }, aha.id)
+  ahaSim.actionContext.turnStart('Aha', 'aha_instant', { punchline: 10, fixed: null, users: [aw.name], userIds: [aw.id] }, aha.id)
   const ahaActionId = (ahaSim.logger.events.find(e => e.type === 'ACTION_START' && e.payload.actionKind === 'aha_instant') as BattleEvent | undefined)?.combatActionId
   const aAt = ahaSim.logger.events.length
   ahaSim.kits.get('aventurine_waveflair')!.onAhaInstant!(ahaSim, aw, ahaSim.rt(aw))
   const ahaAfter: BattleEvent[] = ahaSim.logger.events.slice(aAt)
-  ahaSim.logger.turnEnd('Aha', 'aha_instant', aha.id)
+  ahaSim.actionContext.turnEnd('Aha', 'aha_instant', aha.id)
   const extraStarts = ahaAfter.filter(e => e.type === 'ACTION_START')
   const elationHits = ahaAfter.filter(e => e.type === 'DAMAGE_DEALT' && e.sourceId === aw.id)
   cases.push(t.ok('Solo-Elation Elation Skill stays in the Aha Instant card',

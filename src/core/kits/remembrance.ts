@@ -1291,7 +1291,7 @@ function breathScorches(sim: SimApi, nw: Unit, owner: Unit, ctx: KitRuntime, lv:
       sim.hit(nw, e, { type: 'fua', elem: 'Quantum', statValue: hpBase(sim, owner, frac) * e1Mul(e, eid), scaleStat: 'hp', mult: 1, split: [...BREATH_SPLIT], label: 'Breath Scorches (AoE)', memoSkill: true, toughDmg: BREATH_TOUGH, ...(eid >= 6 ? { pierceRatio: 1 } : null) })
   }
   if (firstPress) {
-    sim.logger.renameCurrentAction('Breath Scorches')
+    sim.actionContext.renameCurrent('Breath Scorches')
     press()
   } else {
     sim.runFollowUp({ source: nw.name, sourceId: nw.id, abilityName: 'Breath Scorches' }, press)
@@ -2445,7 +2445,7 @@ function applyNextOde(sim: SimApi, demi: Unit, owner: Unit): boolean {
   const mods: Array<{ stat: 'dmgAll'; value: number }> = isHeir ? [] : [{ stat: 'dmgAll', value: genericPct }]
   const turns = isHeir ? Infinity : genericTurns
   // Separate action card: Ultimate → state → buff application (the Ode is its own cast).
-  sim.logger.turnStart(demi.name, 'ability', { extra: true, abilityName: `This Ode: ${odeName}`, owner: owner.name, ownerId: owner.id }, demi.id)
+  sim.actionContext.turnStart(demi.name, 'ability', { extra: true, abilityName: `This Ode: ${odeName}`, owner: owner.name, ownerId: owner.id }, demi.id)
   try {
     sim.addBuff(target, { id: 'cy_ode', name: odeName, mods, turns })
     // "This effect also applies on memosprites": copy the generic +DMG buff for non-heirs;
@@ -2462,7 +2462,7 @@ function applyNextOde(sim: SimApi, demi: Unit, owner: Unit): boolean {
     sim.fireDemiurgeSkill()
     sim.log(`-- Demiurge casts ${odeName} (Support) on ${target.name} (${isHeir ? 'special effect, entire battle' : `+${(genericPct * 100).toFixed(0)}% DMG, ${genericTurns} turns`})`)
   } finally {
-    sim.logger.turnEnd(demi.name, 'ability', demi.id)
+    sim.actionContext.turnEnd(demi.name, 'ability', demi.id)
   }
   decayDemiurgeEffects(sim, demi)
   return true
@@ -3707,7 +3707,7 @@ export const robinSummerettoKit: KitDef = {
     const ml = memLevels(ctx)
     // The countdown is a real entry on the Action Order: resolve its turn as its own card named
     // after the Memosprite Talent that owns it.
-    sim.logger.turnStart(u.name, 'ability', {
+    sim.actionContext.turnStart(u.name, 'ability', {
       actionKind: 'effect', abilityName: 'A Warble of Wings (Fever Countdown)',
       owner: u.name, ownerId: u.id,
     }, u.id)
@@ -3730,7 +3730,7 @@ export const robinSummerettoKit: KitDef = {
       refreshFeverMods(sim, u, ctx)
       armCountdown(sim, u, ctx)
     } finally {
-      sim.logger.turnEnd(u.name, 'ability', u.id)
+      sim.actionContext.turnEnd(u.name, 'ability', u.id)
     }
   },
 

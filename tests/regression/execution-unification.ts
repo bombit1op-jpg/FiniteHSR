@@ -1,8 +1,111 @@
-/** Stage 4: auto/manual execution share turn lifecycle, action cards, ult window and timeline steps. */
+/** Stage 4/P1.4: auto/manual execution share lifecycle and produce the same game state/facts. */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { case_, REPO_ROOT, type Case } from '../suites'
-import { runBattleManual, ENEMY_PRESETS } from '../../src/core/battle'
+import { prepareBattle, runBattle, runBattleManual, ENEMY_PRESETS, type BattleIO, type BattleSetup } from '../../src/core/battle'
+import type { Simulator } from '../../src/core/simulator'
+import type { Unit } from '../../src/core/entities/Unit'
+import type { Action } from '../../src/core/kit'
+import { autoDecide, autoPickUlts, autoTargetAction } from '../../src/core/autoai'
+import { stableJson } from '../../src/core/battlelog'
+
+/** Mirror auto's per-turn decision on the manual sim; this is the same action sequence in both modes. */
+function autoTurnPlan(sim: Simulator, u: Unit): Action[] {
+  const kit = sim.kits.get(u.kitId!)!
+  const ctx = sim.rt(u)
+  const isExtra = !!ctx.inExtraTurn
+  const holdUlt = kit.holdUlt ? kit.holdUlt(sim, u, ctx) : false
+  const seq: Action[] = []
+  let ultThisTurn = false
+  if (sim.turns.canUltimate(kit, u) && !isExtra && !holdUlt) {
+    seq.push({ kind: 'ult' })
+    ultThisTurn = true
+  }
+  let chosen = autoDecide(sim, u, ctx, kit) ?? kit.decide(sim, u, ctx)
+  if (ultThisTurn && chosen.kind === 'ult' && !kit.allowSecondUlt?.(sim, u, ctx))
+    chosen = { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
+  const targeted = autoTargetAction(sim, u, chosen)
+  if (targeted.kind === 'ult') {
+    seq.push({ kind: 'ult' })
+    let normal = autoDecide(sim, u, ctx, kit) ?? kit.decide(sim, u, ctx)
+    if (normal.kind === 'ult') normal = { kind: sim.sp() >= 1 ? 'skill' : 'basic' }
+    seq.push(autoTargetAction(sim, u, normal))
+    return seq
+  }
+  const assist = sim.events.assistAction(u)
+  seq.push(assist && assist.provider.id !== u.id ? assist.action : targeted)
+  return seq
+}
+
+function mirrorAutoIO(sim: Simulator): BattleIO {
+  return {
+    async pickUlts(ready) { return autoPickUlts(sim, ready) },
+    async planTurn(u) { return autoTurnPlan(sim, u) },
+  }
+}
+
+const sortedMap = (m: Map<string, number>): Array<[string, number]> =>
+  [...m.entries()].sort(([a], [b]) => a.localeCompare(b))
+
+const sortedNested = (m: Map<string, Map<string, number>>): Array<[string, Array<[string, number]>]> =>
+  [...m.entries()].map(([k, v]) => [k, sortedMap(v)] as [string, Array<[string, number]>]).sort(([a], [b]) => a.localeCompare(b))
+
+/** Full behavioral fingerprint: HP/buffs/resources/AV/summons/damage/game facts. */
+function stateFingerprint(sim: Simulator): string {
+  const snap = sim.logger.snapshot()
+  const extra = sim.roster.map(u => ({
+    id: u.id,
+    fled: !!u.fled,
+    hpPhaseIndex: u.hpPhaseIndex ?? 0,
+    hpCount: u.hpCount ?? null,
+    overload: u.overload ?? 0,
+    elationDebt: u.elationDebt ?? 0,
+    ownerId: sim.rt(u).ownerId ?? null,
+    ultResource: sim.ultResourceOf(u) ?? null,
+    cb: sim.cbOf(u),
+  }))
+  const facts = sim.roster.flatMap(src => [
+    ...sim.roster.map(tgt => ({
+      kind: 'last', src: src.id, tgt: tgt.id, value: sim.facts.lastDamageTo(tgt.id, src.id) ?? null,
+    })),
+    { kind: 'positive', src: src.id, value: sim.facts.lastPositiveDamageBy(src.id) ?? null },
+    { kind: 'window', src: src.id, value: sim.facts.windowHits(src.id) },
+  ])
+  const summonEvents = sim.logger.events
+    .filter(e => e.type === 'SUMMON_CREATED' || e.type === 'SUMMON_DESPAWNED')
+    .map(e => ({ type: e.type, sourceId: e.sourceId, targetId: e.targetId, payload: e.payload }))
+  const state = {
+    endReason: sim.endReason ?? null,
+    forcedDefeat: sim.forcedDefeat ?? null,
+    wave: sim.wave, waveCount: sim.waveCount, cycle: sim.cycle,
+    avElapsed: sim.avElapsed, totalAv: sim.totalAv,
+    sp: sim.sp(), maxSp: sim.maxSp, punchline: sim.punchline,
+    attackSeq: sim.attackSeq, actSeq: sim.actSeq, rollCount: sim.rollCount,
+    turn: sim.actionContext.turn, actionId: sim.actionContext.actionId,
+  }
+  return stableJson({
+    snap, extra, state, facts, summonEvents,
+    ownerDamage: sortedMap(sim.ownerDamage),
+    ownerSkill: sortedNested(sim.ownerSkill),
+    ownerAxis: sortedNested(sim.ownerAxis),
+    ownerElem: sortedNested(sim.ownerElem),
+  })
+}
+
+function firstDiff(a: string, b: string): string {
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i++
+  return `len=${a.length}/${b.length} at ${i}: ${a.slice(Math.max(0, i - 60), i + 120)} || ${b.slice(Math.max(0, i - 60), i + 120)}`
+}
+
+async function runPair(setup: BattleSetup): Promise<{ auto: Simulator; manual: Simulator; fp: string; diff: string }> {
+  const auto = runBattle(structuredClone(setup))
+  const manual = prepareBattle(structuredClone(setup))
+  await manual.startInteractive(mirrorAutoIO(manual))
+  const a = stateFingerprint(auto)
+  const b = stateFingerprint(manual)
+  return { auto, manual, fp: a, diff: a === b ? '' : firstDiff(a, b) }
+}
 
 export default async (): Promise<Case[]> => {
   const tm = readFileSync(join(REPO_ROOT, 'src/core/battle/TurnManager.ts'), 'utf8')
@@ -38,6 +141,27 @@ export default async (): Promise<Case[]> => {
     && charStarts.every(e => !!e.combatActionId && e.payload?.action !== undefined)
   const turnIndexOk = (((sim.rt(char).turnIndex as number) ?? 0) > 0)
 
+  // Behavioral equivalence: mixed team exercises immediate action (Bronya), out-of-turn ults
+  // (Robin/Feixiao at battle start), follow-up (Feixiao) and a summon (Jing Yuan Lightning-Lord).
+  const setupMixed: BattleSetup = {
+    team: [
+      { kitId: 'bronya', stats: { hp: 12000, atk: 1600, def: 800, spd: 134, critRate: 0.5, critDmg: 1.0 }, energyStartFrac: 0.75, skillPriority: 1 },
+      { kitId: 'jingyuan', stats: { hp: 12000, atk: 2200, def: 800, spd: 120, critRate: 0.5, critDmg: 1.0 }, skillPriority: 1 },
+      { kitId: 'robin', stats: { hp: 12000, atk: 1800, def: 800, spd: 115, critRate: 0.5, critDmg: 1.0 }, energyStartFrac: 1 },
+      { kitId: 'feixiao', stats: { hp: 12000, atk: 2200, def: 800, spd: 140, critRate: 0.5, critDmg: 1.0 }, energyStartFrac: 1 },
+    ],
+    enemy: { name: 'Equiv Target', count: 1, hp: 2_000_000, spd: 95, level: 80, toughness: 180, weaknesses: ['Physical', 'Fire', 'Wind', 'Lightning', 'Quantum'], atk: 500, rank: 'elite' },
+    cycles: 2, seed: 17, log: { debug: 5 },
+  }
+  const mixed = await runPair(setupMixed)
+  const mixedEvents = mixed.auto.logger.events
+  const hasImmediate = mixedEvents.some(e => e.type === 'EXTRA_TURN' && (e.payload as { av?: number }).av === 0)
+  const hasOutOfTurnUlt = mixedEvents.some(e => e.type === 'ACTION_START' && e.actionCategory === 'ultimate'
+    && e.payload.extra === true && !e.parentActionId)
+  const hasFollowUp = mixedEvents.some(e => e.type === 'ACTION_START' && e.actionCategory === 'followUpAttack')
+  const hasSummon = mixed.manual.logger.events.some(e => e.type === 'SUMMON_CREATED' && String(e.payload.name ?? '').includes('Lightning-Lord'))
+  const mixedEqual = mixed.diff === ''
+
   return [
     case_('EXEC.001 auto/manual share turn prelude+epilogue', sharedTurn, ''),
     case_('EXEC.002 auto/manual share ult/action card execution', sharedCards, ''),
@@ -46,5 +170,11 @@ export default async (): Promise<Case[]> => {
     case_('EXEC.005 manual turns emit the same action cards as auto', manualCardOk,
       `starts=${charStarts.length} ends=${charEnds.length}`),
     case_('EXEC.006 manual char turns advance turnIndex like auto', turnIndexOk, `turnIndex=${String(sim.rt(char).turnIndex)}`),
+    case_('EXEC.007 auto/manual behavioral equivalence over HP/buffs/resources/AV/summons/damage/facts',
+      mixedEqual, mixed.diff),
+    case_('EXEC.008 equivalence scenario actually exercises immediate actions', hasImmediate, ''),
+    case_('EXEC.009 equivalence scenario actually exercises out-of-turn Ultimates', hasOutOfTurnUlt, ''),
+    case_('EXEC.010 equivalence scenario actually exercises follow-up attacks', hasFollowUp, ''),
+    case_('EXEC.011 equivalence scenario actually exercises summons', hasSummon, ''),
   ]
 }

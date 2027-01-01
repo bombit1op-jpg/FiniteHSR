@@ -1,6 +1,6 @@
 import type { Unit } from '../entities/Unit'
 import { cycleIndexOf as timelineCycleIndexOf, totalBudget as timelineTotalBudget, cycleStartAv } from '../timeline/Timeline'
-import type { BattleIO } from '../../core/battle'
+import type { BattleIO } from './contracts'
 import type { BattleFlowHost } from './Capabilities'
 import { BASE_TECHNIQUE_POINTS, resolvePreCombat, type PreCombatInput } from './PreCombat'
 import { isElation } from '../elation'
@@ -12,7 +12,7 @@ export class BattleEngine {
   constructor(private s: BattleFlowHost) {}
 
   initBattle(): void {
-    this.s.inBattleStart = true
+    this.s.state.beginBattleStart()
     this.s.logger.emit({ type: 'BATTLE_START', payload: { seed: this.s.cfg.seed, cycles: this.s.cfg.cycles, waveCount: this.s.waveCount, techniques: this.s.cfg.techniques ?? [], units: this.s.units().map(u => ({ id: u.id, name: u.name, side: u.side, kind: u.kind, hp: u.hp, maxHp: u.maxHp, spd: Math.round(u.base.spd * 10) / 10, elem: u.elem, kitId: u.kitId })) } })
     for (const u of this.s.roster) u.av = this.s.baseAv(u)
     for (const u of this.s.roster) {
@@ -25,15 +25,9 @@ export class BattleEngine {
     // wounded-start knob (Arlan A6 Repel fixture) and overrides the full-HP sync.
     for (const u of this.s.roster) if (!u.dead) u.hp = Math.max(1, Math.round(u.maxHp * (u.startHp ?? 1)))
     this.s.mechanics.resetPools()
-    for (const u of [...this.s.roster].filter(x => x.kind === 'char')) {
-      this.s.kits.get(u.kitId!)?.onStart?.(this.s, u, this.s.rt(u))
-      const g = this.s.gearMap.get(u.id)
-      g?.cone?.onStart?.(this.s, u, g.coneSi)
-      g?.planar?.onStart?.(this.s, u)
-      g?.relicSets4?.forEach(s => s.onStart?.(this.s, u))
-    }
+    this.s.events.fireStartHooks()
     for (const u of this.s.roster) {
-      if (u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)) this.s.addCb(u, 20)
+      if (u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s.kitApi, u)) this.s.addCb(u, 20)
     }
     this.applyTechniques()
     this.s.fireSeasonBattleStart()
@@ -49,7 +43,7 @@ export class BattleEngine {
     this.s.fireCycle('start', this.s.cycle)
     this.s.fireSeasonCycle(this.s.cycle)
     this.s.logger.emit({ type: 'CYCLE_START', payload: { cycle: this.s.cycle, time: this.s.avElapsed } })
-    this.s.inBattleStart = false
+    this.s.state.endBattleStart()
     // Pre-combat techniques can queue an immediate fixed-Punchline Aha Instant (Aeon ★ Aha).
     if (this.s.ahaExtraQueue.length) this.s.turns.drainAhaExtras()
   }
@@ -106,7 +100,7 @@ export class BattleEngine {
       // so technique event-source attribution stays byte-identical.
       this.s.techniqueCaster = u
       try {
-        t.apply(this.s, u, this.s.rt(u))
+        t.apply(this.s.kitApi, u, this.s.rt(u))
       } finally {
         this.s.techniqueCaster = undefined
       }
@@ -120,11 +114,11 @@ export class BattleEngine {
     // §61: the wave that just ended is despawned before the next spawns (explicit transition event)
     const leaving = this.s.roster.filter(u => u.side === 'enemy' && (u.wave ?? 1) === this.s.wave)
     this.s.logger.emit({ type: 'ENEMY_DESPAWN', payload: { wave: this.s.wave, enemies: leaving.map(u => u.name), enemyIds: leaving.map(u => u.id) } })
-    this.s.wave++
+    this.s.state.enterWave()
     // MoC: a new wave re-enters at the units' own base AV (as at battle start, minus battle-start
     // effects) and the DISPLAY clock rewinds to the current cycle start (0 / 150 / 250 ...). The
     // cumulative `totalAv` keeps running for duration and DMG/AV, and the cycle counter continues.
-    this.s.avElapsed = cycleStartAv(this.s.cycle)
+    this.s.state.resetWaveClock(cycleStartAv(this.s.cycle))
     for (const u of this.s.roster) {
       if (u.dead) continue
       // Khaslana's extra-turn countdown AV is explicitly NOT reset at wave start (140803 note).
@@ -166,12 +160,16 @@ export class BattleEngine {
     this.s.loop()
   }
 
-  /** manual step-by-step run: ult window before every unit's turn + action choice on every char turn */
+  /** manual step-by-step run: same windows as auto, with IO decisions at every point */
   async startInteractive(io: BattleIO): Promise<void> {
     this.initBattle()
     this.s.io = io
-    await this.loopI()
-    this.s.io = undefined
+    try {
+      await this.s.outOfTurnUlts(this.s.roster.filter(u => !u.dead), undefined, true)
+      await this.loopI()
+    } finally {
+      this.s.io = undefined
+    }
   }
 
   private totalBudget(): number { return timelineTotalBudget(this.s.cfg.cycles) }
@@ -195,7 +193,7 @@ export class BattleEngine {
   /** one place where a run ends, so BATTLE_END carries the full final tally (§29/§38) */
   private stop(reason: 'win' | 'lose' | 'timeout' | 'guard', line: string): void {
     this.s.log(line)
-    this.s.endReason = reason
+    this.s.state.finish(reason)
     // §61: an encounter that declares victory/defeat conditions resolves them as explicit events.
     // Plain setups declare neither, so no event fires and their traces stay unchanged (golden-safe).
     const rules = this.s.rules
@@ -211,7 +209,7 @@ export class BattleEngine {
       type: 'BATTLE_END',
       payload: {
         result: reason, time: this.s.avElapsed, wave: this.s.wave, cycle: this.s.cycle,
-        turns: this.s.logger.turn, sp: this.s.sp(), punchline: this.s.punchline,
+        turns: this.s.actionContext.turn, sp: this.s.sp(), punchline: this.s.punchline,
         rolls: this.s.rollCount, dead,
         totalDamage: Math.round([...this.s.ownerDamage.values()].reduce((a, b) => a + b, 0)),
       },
@@ -236,8 +234,7 @@ export class BattleEngine {
     if (this.s.aha && !this.s.aha.dead) this.s.ahaSync(this.s.aha)
     const next = this.s.queue.next(alive)!
     const delta = this.s.queue.advanceTime(alive, next)
-    this.s.avElapsed += delta
-    this.s.totalAv += delta
+    this.s.state.advanceClock(delta)
     this.syncCycle()
     return { next, delta }
   }
@@ -273,35 +270,39 @@ export class BattleEngine {
     }
   }
 
-  /** manual-mode twin of loop(): inserts an out-of-turn ult window before every unit's turn */
+  /** Manual-mode prologue: same end checks as auto; wave-start ults go through manual IO. */
+  private async prologueCheckI(guard: number): Promise<'ok' | 'win' | 'lose' | 'timeout' | 'guard'> {
+    if (guard > 200000) { this.stop('guard', 'FORCE STOP'); return 'guard' }
+    const alive = this.s.roster.filter(u => !u.dead)
+    if (!alive.some(u => u.side === 'ally' && u.kind === 'char')) { this.stop('lose', '=== TEAM WIPED ==='); return 'lose' }
+    if (this.s.forcedDefeat) { this.stop('lose', `=== ${this.s.forcedDefeat} ===`); return 'lose' }
+    if (!this.s.currentWaveEnemies().length) {
+      if (this.s.wave >= this.s.waveCount) { this.stop('win', '=== ALL ENEMIES DEFEATED ==='); return 'win' }
+      this.advanceWave(false)
+      await this.s.outOfTurnUlts(this.s.roster.filter(u => !u.dead), undefined, true)
+    }
+    if (this.s.totalAv >= this.totalBudget()) { this.stop('timeout', '=== CYCLES EXPIRED ==='); return 'timeout' }
+    return 'ok'
+  }
+
+  /** manual-mode twin of loop(): identical timeline steps/windows, with IO decisions. */
   private async loopI(): Promise<void> {
     let guard = 0
     for (;;) {
-      const why = this.prologueCheck(++guard)
+      const why = await this.prologueCheckI(++guard)
       if (why !== 'ok') break
-      const alive = this.s.roster.filter(u => !u.dead)
-
-      // drain deferred immediate turns first: they were granted av=0, so they act
-      // before the next timeline slot (manual-mode Bronya E)
-      const deferred = [...this.s.pendingImmediate].map(id => this.s.roster.find(u => u.id === id)).filter((u): u is Unit => !!u && !u.dead)
-      this.s.pendingImmediate.clear()
-      for (const d of deferred) {
-        await this.s.outOfTurnUlts(deferred, d)
-        await this.s.takeTurnI(d)
-        if (this.s.roster.some(u => !u.dead && u.side === 'enemy') === false) break
-      }
-      if (deferred.length) continue
       if (this.drainEnemyQueues()) continue
-
+      const alive = this.s.roster.filter(u => !u.dead)
       const { next, delta } = this.advanceToNext(alive)
-      // before `next.av = 0`: payload.av is the AV the unit actually waited, i.e. `delta`
-      this.emitScheduled(next, delta, Number(next.av.toFixed(3)))
+      const waitedAv = Number(next.av.toFixed(3))
       next.av = 0
-
-      await this.s.outOfTurnUlts(alive, next)
+      if (delta > 0) await this.s.outOfTurnUlts(alive, next)
       if (this.drainEnemyQueues()) continue
       if (this.orderChangedAfterUlt(next)) continue
+      this.emitScheduled(next, delta, waitedAv)
       await this.s.takeTurnI(next)
+      const postAlive = this.s.roster.filter(u => !u.dead)
+      await this.s.outOfTurnUlts(postAlive, this.s.queue.next(postAlive) ?? next)
     }
   }
 
@@ -312,7 +313,7 @@ export class BattleEngine {
     if (cyc <= this.s.cycle) return
     this.s.logger.emit({ type: 'CYCLE_END', payload: { cycle: this.s.cycle, time: this.s.avElapsed } })
     this.s.fireCycle('end', this.s.cycle)
-    this.s.cycle = cyc
+    this.s.state.enterCycle(cyc)
     this.s.log(`=== CYCLE ${this.s.cycle} ===`)
     this.s.fireCycle('start', this.s.cycle)
     this.s.fireSeasonCycle(this.s.cycle)

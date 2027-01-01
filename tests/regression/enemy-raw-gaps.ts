@@ -46,12 +46,14 @@ export default (): Case[] => {
     const hasAtkBuff = devour.effects.some(e => e.op === 'buff' && 'buff' in e && (e as any).buff?.id === 'frigid_devour_atk')
     const hasLock = devour.effects.some(e => e.op === 'lockon')
     const fallbackSummons = fallback.effects.some(e => e.op === 'summon')
-    cases.push(case_('RAW.FRIGID.002 Crusher gated by successful Devour+Lock On; no-shadewalker fallback is Summon Otherling',
+    const emptyDefDown = !!devourEmpty?.effects.some(e => e.op === 'buff' && 'buff' in e
+      && (e as any).buff?.mods?.some((m: { stat: string; value: number }) => m.stat === 'defPct' && m.value === -0.5))
+    cases.push(case_('RAW.FRIGID.002 Crusher gated by Devour+Lock On; no-Otherling Devour applies DEF -50%, break fallback is Summon Otherling',
       crusher.require?.buff === 'frigid_devour_atk' &&
       devour.require?.allyName === 'Everwinter Shadewalker' && hasAtkBuff && hasLock &&
-      fallback.name === 'Summon Otherling' && fallback.require?.noAllyName === 'Everwinter Shadewalker' && fallbackSummons &&
-      !devourEmpty,
-      `crusherReq=${crusher.require?.buff ?? '?'} devourReq=${devour.require?.allyName ?? '?'} atk=${hasAtkBuff} lock=${hasLock} fallback=${fallback.name}/${fallback.require?.noAllyName ?? '?'} summon=${fallbackSummons} empty=${devourEmpty?.id ?? 'none'}`))
+      devourEmpty?.name === 'Devour Otherling' && devourEmpty?.require?.noAllyName === 'Everwinter Shadewalker' && emptyDefDown &&
+      fallback.name === 'Summon Otherling' && fallback.require?.noAllyName === 'Everwinter Shadewalker' && fallbackSummons,
+      `crusherReq=${crusher.require?.buff ?? '?'} devourReq=${devour.require?.allyName ?? '?'} atk=${hasAtkBuff} lock=${hasLock} empty=${devourEmpty?.id ?? 'none'}/${emptyDefDown} fallback=${fallback.name}/${fallback.require?.noAllyName ?? '?'} summon=${fallbackSummons}`))
   }
   {
     const b = enemyBehavior('Ice Out of Space')!

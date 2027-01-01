@@ -323,7 +323,7 @@
     {
       "id": "fugue_e5_present",
       "layer": "parameters",
-      "claim": "E5 Ult/Talent Lv.+2 raises Solar Splendor 1.1784 -> 1.3074.",
+      "claim": "E5 Ult/Talent Lv.+2 raises Solar Splendor 1.2 -> 1.32.",
       "fixtures": [
         "e5",
         "e6"
@@ -335,7 +335,7 @@
           "label": "Solar Splendor"
         },
         "field": "mult",
-        "value": 1.3074,
+        "value": 1.32,
         "tol": 0.001,
         "pick": "first"
       }
@@ -343,7 +343,7 @@
     {
       "id": "fugue_e5_locked",
       "layer": "parameters",
-      "claim": "Below E5 Solar Splendor stays at 1.1784.",
+      "claim": "Below E5 Solar Splendor stays at 1.2.",
       "fixtures": [
         "e0",
         "e1",
@@ -358,7 +358,7 @@
           "label": "Solar Splendor"
         },
         "field": "mult",
-        "value": 1.1784,
+        "value": 1.2,
         "tol": 0.001,
         "pick": "first"
       }

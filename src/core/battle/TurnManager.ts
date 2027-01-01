@@ -18,7 +18,7 @@ import type { EnemyAbilityDefinition, EnemyTargetRule } from '../enemy/ability'
 import { dispelAlienDreamOnHit, tickAlienDream } from '../effects/AlienDream'
 import { isControlDot, isCrowdControlBuff, tickTerrorGrip } from '../combat/Control'
 import { tickBlackTideFever } from '../combat/BlackTide'
-import { applyHpChange } from '../combat/HpChange'
+import { applyHpChange, applyHpDamage } from '../combat/HpChange'
 
 /** Turn execution: who acts, what they do, and how the turn unwinds. Owns every method that
  *  consumes or mutates the action order (takeTurn/takeTurnI, ult resolution, DoT ticks, end-of-turn
@@ -32,7 +32,7 @@ export class TurnManager {
     return alive.filter(u => {
       if (u.kind !== 'char' || u.dead || !u.kitId || attempted.has(u.id)) return false
       const kit = this.s.kits.get(u.kitId)!
-      return this.canUltimate(kit, u) && (ignoreHold || !kit.holdUlt?.(this.s, u, this.s.rt(u)))
+      return this.canUltimate(kit, u) && (ignoreHold || !kit.holdUlt?.(this.s.kitApi, u, this.s.rt(u)))
     })
   }
 
@@ -49,13 +49,14 @@ export class TurnManager {
     return this.castUlt(this.s.kits.get(p.kitId!)!, p, this.s.rt(p), true)
   }
 
-  /** Manual-mode ult window: same point as the auto window, with IO choosing picks. */
-  async outOfTurnUlts(alive: Unit[], next: Unit): Promise<void> {
+  /** Manual-mode ult window: same points, guard and hold rule as the auto window, IO choosing picks. */
+  async outOfTurnUlts(alive: Unit[], next?: Unit, ignoreHold = false): Promise<void> {
+    if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) return
     const attempted = new Set<string>()
     for (let round = 0; round < 16; round++) {
-      const ready = this.outOfTurnReady(alive, attempted, true)
+      const ready = this.outOfTurnReady(alive, attempted, ignoreHold)
       if (!ready.length) return
-      const picked = await this.s.io!.pickUlts(ready, this.s.view(next.id))
+      const picked = await this.s.io!.pickUlts(ready, this.s.view(next?.id))
       if (!picked.length) return
       let firedAny = false
       for (const p of picked) {
@@ -74,7 +75,7 @@ export class TurnManager {
       const ready = this.outOfTurnReady(alive, attempted, ignoreHold)
       if (!ready.length) return
       let firedAny = false
-      for (const p of autoPickUlts(this.s, ready)) {
+      for (const p of autoPickUlts(this.s.kitApi, ready)) {
         if (!this.s.roster.some(u => !u.dead && u.side === 'enemy')) return
         if (this.castOutOfTurn(p, attempted, { emitCancel: false })) firedAny = true
       }
@@ -101,7 +102,7 @@ export class TurnManager {
       const at = act.at === 'half' ? u.maxEnergy / 2 : act.at ?? u.maxEnergy
       return u.maxEnergy > 0 && u.energy >= at
     }
-    return act.check(this.s, u, this.s.rt(u))
+    return act.check(this.s.kitApi, u, this.s.rt(u))
   }
 
 /** A char is off the action order while either (a) an ally 'transformed' unit (Phainon's Khaslana)
@@ -159,39 +160,37 @@ export class TurnManager {
 
   takeTurn(u: Unit): void {
     if (u.dead) return
-    const prevActive = this.s.activeTurnActor
-    this.s.activeTurnActor = u
+    const prevActive = this.s.state.setActiveTurnActor(u)
     try {
       if (!this.enterTurn(u, false)) return
       this.dispatchTurn(u)
       this.finishTurn(u)
     } finally {
-      this.s.activeTurnActor = prevActive
+      this.s.state.setActiveTurnActor(prevActive)
     }
   }
 
   /** shared pre-turn resolution: DoTs, Freeze skip, enemy break recovery */
   turnPrologue(u: Unit): 'go' | 'done' | 'frozen' {
-    this.s.currentActor = u
-    this.s.battleTurn++
-    this.s.turnCount.set(u.id, (this.s.turnCount.get(u.id) ?? 0) + 1)
+    this.s.state.setCurrentActor(u)
+    this.s.state.beginUnitTurn(u.id)
     // per-turn SP spend counter (Tengoku planar gate)
     if (u.side === 'ally' && u.kind === 'char') this.s.res.spThisTurn = 0
     if (u.side === 'ally' && u.kind === 'char') this.s.res.spHigh = false
     // action-target signal resets each turn (ally-target gear gates)
-    this.s.lastAbilityTarget = undefined
+    this.s.state.setLastAbilityTarget(undefined)
 
     // fire kit onTurnStart hook
     const kit = u.kitId ? this.s.kits.get(u.kitId) : undefined
-    kit?.onTurnStart?.(this.s, u, this.s.rt(u))
+    kit?.onTurnStart?.(this.s.kitApi, u, this.s.rt(u))
 // fire gear onTurnStart hooks (Guard etc.)
-    this.s.gearMap.get(u.id)?.relicSets4?.forEach(s => s.onTurnStart?.(this.s, u))
-    this.s.gearMap.get(u.id)?.cone?.onTurnStart?.(this.s, u, this.s.gearMap.get(u.id)!.coneSi)
+    this.s.gearMap.get(u.id)?.relicSets4?.forEach(s => s.onTurnStart?.(this.s.kitApi, u))
+    this.s.gearMap.get(u.id)?.cone?.onTurnStart?.(this.s.kitApi, u, this.s.gearMap.get(u.id)!.coneSi)
 
     // fire onAllyTurnStart for other kits when an ally's turn begins
     if (u.side === 'ally' && u.kind === 'char') this.s.fireAllyTurnStart(u)
 
-    if (u.side === 'ally' && u.kind === 'char') tickBlackTideFever(this.s, u)
+    if (u.side === 'ally' && u.kind === 'char') tickBlackTideFever(this.s.kitApi, u)
     if (u.dots.length) this.tickDots(u)
     // A turn-start DoT can kill the unit in the prologue: it must not tick Entanglement, Freeze,
     // or take its action (it already has no HP to act with).
@@ -199,7 +198,7 @@ export class TurnManager {
     this.tickEntanglement(u)
     if (u.dead) return 'done'
 
-    if (tickAlienDream(this.s, u)) {
+    if (tickAlienDream(this.s.kitApi, u)) {
       u.av = this.s.baseAv(u) * 0.5
       return 'frozen'
     }
@@ -240,7 +239,7 @@ export class TurnManager {
     // restore the temporary state (Sublimation weakness removal).
     // Terror Grip converts to Terrified on the owner's second turn (delayed control), so it is
     // resolved before the lock check to consume that same turn.
-    if (u.side === 'ally' && u.kind === 'char') tickTerrorGrip(this.s, u)
+    if (u.side === 'ally' && u.kind === 'char') tickTerrorGrip(this.s.kitApi, u)
     const lock = u.buffs.find(b => b.actionLock === true)
     if (lock) {
       if (u.side === 'enemy') this.fireEnemyTurnStartHooks(u)
@@ -252,11 +251,7 @@ export class TurnManager {
     }
 
     if (u.side === 'enemy' && u.broken) {
-      let keepBroken = false
-      for (const a of this.s.roster) {
-        if (a.dead || a.side !== 'ally' || a.kind !== 'char' || !a.kitId) continue
-        if (this.s.kits.get(a.kitId)?.onEnemyBreakRecover?.(this.s, a, u, this.s.rt(a))) keepBroken = true
-      }
+      const keepBroken = this.s.events.fireEnemyBreakRecover(u)
       if (keepBroken) {
         // Rebloom-style extension: the enemy's recovery attempt is delayed and its turn is used up
         // (canon: "works similarly to the Frozen status effect ... using up the enemy's turn").
@@ -282,8 +277,7 @@ export class TurnManager {
   }
   async takeTurnI(u: Unit): Promise<void> {
     if (u.dead) return
-    const prevActive = this.s.activeTurnActor
-    this.s.activeTurnActor = u
+    const prevActive = this.s.state.setActiveTurnActor(u)
     try {
       if (!this.enterTurn(u, true)) return
       // nested immediateTurn (Bronya skill) resolves via auto AI — sync kits can't await prompts
@@ -291,7 +285,7 @@ export class TurnManager {
       else this.dispatchTurn(u)
       this.finishTurn(u)
     } finally {
-      this.s.activeTurnActor = prevActive
+      this.s.state.setActiveTurnActor(prevActive)
     }
   }
 
@@ -312,7 +306,7 @@ export class TurnManager {
         }
         continue
       }
-      this.s.lastAbilityTarget = undefined
+      this.s.state.setLastAbilityTarget(undefined)
       const assistProvider = c.kind === 'assist' ? this.s.events.assistProviderFor(u) : undefined
       this.performActionCard(u, kit, ctx, c, { extra: isExtra, assistMode: 'auto', assistProvider })
       if (this.consumeEndTurnRequest(u)) break
@@ -337,9 +331,9 @@ export class TurnManager {
     if (!u.dead && !morbidTrapped) this.s.buffs.expireOnSource(u)
     // end-of-turn hooks: the unit's own kit + gear (Venture Forth Luminflux removal, DH Permanent, Hyacine After Rain)
     if (!u.dead) {
-      this.s.kits.get(u.kitId ?? '')?.onTurnEnd?.(this.s, u, this.s.rt(u))
+      this.s.kits.get(u.kitId ?? '')?.onTurnEnd?.(this.s.kitApi, u, this.s.rt(u))
       const eg = this.s.gearMap.get(u.id)
-      eg?.cone?.onTurnEnd?.(this.s, u, eg.coneSi)
+      eg?.cone?.onTurnEnd?.(this.s.kitApi, u, eg.coneSi)
     }
     this.s.fireAllyActionEnd(u)
     this.s.mechanics.onAnyActionEnd(u)
@@ -365,10 +359,7 @@ export class TurnManager {
         this.s.log(raw)
         this.s.logger.emit({ type: 'RESOURCE_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { resource: 'Certified Banger', action: 'expire', amount: pts, total: this.s.cbOf(u), turns: 0, stacks: (this.s.rt(u).cbStacks as CBStack[]).length }, raw })
         if (u.side !== 'ally' || u.kind !== 'char') continue
-        for (const listener of this.s.kitListeners()) {
-          const kit = this.s.kits.get(listener.kitId!)
-          kit?.onCbEnd?.(this.s, u, pts, this.s.rt(listener))
-        }
+        this.s.events.fireCbEnd(u, pts)
       }
     }
     if (u.dead) return
@@ -409,9 +400,9 @@ export class TurnManager {
         case 'WindShear': base = lvlM; break
         default: base = d.baseDmg || lvlM
       }
-	const dotMult = (attacker.kitId ? this.s.kits.get(attacker.kitId)?.dotDamageMult?.(this.s, attacker, u, dot, this.s.rt(attacker)) : undefined) ?? 1
+	const dotMult = (attacker.kitId ? this.s.kits.get(attacker.kitId)?.dotDamageMult?.(this.s.kitApi, attacker, u, dot, this.s.rt(attacker)) : undefined) ?? 1
 	const dmg = computeDotDamage(attacker, u, { ...d, baseDmg: base * (d.sourceBe !== undefined ? 1 + d.sourceBe : 1) }, dotMult)
-      const applied = resolveIncoming(this.s, u, {
+      const applied = resolveIncoming(this.s.kitApi, u, {
         kind: 'dot', source: attacker, elem: d.elem, base: dmg, label: `DoT ${d.kind}`,
         // DoT ticks keep DOT_TICK as their only damage event
         emitDamage: false,
@@ -460,7 +451,7 @@ export class TurnManager {
     const mitM = mitigationMult(u, 'add')
     const brokenM = u.maxToughness > 0 ? (u.broken ? 1.0 : 0.9) : 1.0
     const dmg = Math.floor(baseDmg * (1 + be) * boostM * defM * resM * vulnM * mitM * brokenM)
-    const applied = resolveIncoming(this.s, u, {
+    const applied = resolveIncoming(this.s.kitApi, u, {
       kind: 'additional', source: attacker, elem: ent.elem, base: dmg,
       label: `Entanglement ×${stacks}`, provenance: ent.provenance,
     })
@@ -496,13 +487,13 @@ export class TurnManager {
       parts.push(`DoT:${d.kind}${(d.stacks ?? 1) > 1 ? `×${d.stacks}` : ''} ${d.turns}t`)
     }
     const rt = runtimeString(this.s.rt(u))
-    const joy = isElation(this.s, u) ? ` CB:${this.s.cbOf(u)} P:${this.s.punchline}` : ''
+    const joy = isElation(this.s.kitApi, u) ? ` CB:${this.s.cbOf(u)} P:${this.s.punchline}` : ''
     return ` ${stats} B:${nb} D:${nd}${joy}${rt ? ' R:{' + rt + '}' : ''}${parts.length ? ' | ' + parts.join(', ') : ''}`
   }
 
   /** "Outrage" forced action: strike a random living ally of the same side, then tick the status. */
   private outragedAction(u: Unit, outrage: { id: string; turns?: number; sourceId?: string }): void {
-    this.s.logger.turnStart(u.name, 'attack', { hp: u.hp, maxHp: u.maxHp, outraged: true }, u.id)
+    this.s.actionContext.turnStart(u.name, 'attack', { hp: u.hp, maxHp: u.maxHp, outraged: true }, u.id)
     const allies = this.s.allies(u.side).filter(a => a !== u && a.kind === 'char')
     const victim = allies.length ? this.s.rngPick(allies) : undefined
     if (victim) {
@@ -518,7 +509,7 @@ export class TurnManager {
     } else {
       outrage.turns = (outrage.turns ?? 1) - 1
     }
-    this.s.logger.turnEnd(u.name, 'attack', u.id)
+    this.s.actionContext.turnEnd(u.name, 'attack', u.id)
   }
 
   /** the target an ally-targeting Skill actually hit: the ability target the kit recorded via
@@ -546,10 +537,10 @@ export class TurnManager {
 
   /** One logged in-turn Ultimate card (auto/manual share the same card + cast path). */
   private performUltCard(u: Unit, kit: KitDef, ctx: KitRuntime, extra: boolean): void {
-    this.s.logger.turnStart(u.name, 'ultimate', { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra }, u.id)
+    this.s.actionContext.turnStart(u.name, 'ultimate', { hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy, extra }, u.id)
     this.s.log(`>>> ${u.name} [ULT] HP:${Math.round(u.hp)}/${u.maxHp} EN:${u.energy.toFixed(2)}/${u.maxEnergy}${this.stateSuffix(u)}`)
     this.castUlt(kit, u, ctx, false)
-    this.s.logger.turnEnd(u.name, 'ultimate', u.id)
+    this.s.actionContext.turnEnd(u.name, 'ultimate', u.id)
     this.drainAhaExtras()
   }
 
@@ -564,7 +555,7 @@ export class TurnManager {
     const logSource = opts.assistProvider && opts.assistProvider.id !== u.id ? opts.assistProvider : u
     const logKind = opts.assistMode === 'auto' ? (isAssist ? 'skill' : action.kind) : action.kind
     const tag = assistLog ? 'ASSIST' : action.kind === 'skill' ? 'SKILL' : action.kind === 'enhance' ? 'ENHANCE' : 'BASIC'
-    this.s.logger.turnStart(logSource.name, logKind, {
+    this.s.actionContext.turnStart(logSource.name, logKind, {
       hp: u.hp, maxHp: u.maxHp, energy: u.energy, maxEnergy: u.maxEnergy,
       extra: opts.extra, sp: this.s.sp(),
       ...(assistLog ? { abilitySlot: 'skill', assist: true, assistUserId: u.id, assistUserName: u.name } : {}),
@@ -574,7 +565,7 @@ export class TurnManager {
     this.s.log(`>>> ${logSource.name} [${tag}] HP:${Math.round(logSource.hp)}/${logSource.maxHp} EN:${logSource.energy.toFixed(2)}/${logSource.maxEnergy}${this.stateSuffix(logSource)}`)
     this.s.performAbility(kit, u, action, ctx)
     if (action.kind === 'skill' || assistLog) this.s.fireGear('onAfterSkill', u, this.skillGearTarget())
-    this.s.logger.turnEnd(logSource.name, logKind, logSource.id)
+    this.s.actionContext.turnEnd(logSource.name, logKind, logSource.id)
   }
 
   private finishCharTurn(ctx: KitRuntime): void {
@@ -589,7 +580,7 @@ export class TurnManager {
     if (this.handleOutrage(u, ctx)) return
     const isExtra = !!ctx.inExtraTurn
 
-    const holdUlt = kit.holdUlt ? kit.holdUlt(this.s, u, ctx) : false
+    const holdUlt = kit.holdUlt ? kit.holdUlt(this.s.kitApi, u, ctx) : false
     // HSR Ultimate contract: an Ultimate does not replace the unit's normal action. It resolves
     // immediately when ready, then the unit still performs its Basic/Skill for the turn.
     let ultThisTurn = false
@@ -606,12 +597,12 @@ export class TurnManager {
       }
     }
     if (!u.dead) {
-      let chosen = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
+      let chosen = autoDecide(this.s.kitApi, u, ctx, kit) ?? kit.decide(this.s.kitApi, u, ctx)
       // An Ultimate already resolved this turn must not be chosen a second time unless the kit
       // explicitly permits it (Cyrene: Verse ◦ Vow ∞ -> immediate Reunion at First Sight).
-      if (ultThisTurn && chosen.kind === 'ult' && !kit.allowSecondUlt?.(this.s, u, ctx))
+      if (ultThisTurn && chosen.kind === 'ult' && !kit.allowSecondUlt?.(this.s.kitApi, u, ctx))
         chosen = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
-      const targeted = autoTargetAction(this.s, u, chosen)
+      const targeted = autoTargetAction(this.s.kitApi, u, chosen)
       // §P4: a granted Assist Skill replaces another ally's action for this turn (Himeko • Nova
       // Talent 151004 — an ally may spend its turn using the Assist Skill instead of acting).
       // The provider's own turn follows its AI decision (Skill upkeep / Enkindle Basic — aiProfiles);
@@ -629,9 +620,9 @@ export class TurnManager {
           return
         }
         // The Ultimate does not consume the turn: resolve the unit's normal action now.
-        let normal = autoDecide(this.s, u, ctx, kit) ?? kit.decide(this.s, u, ctx)
+        let normal = autoDecide(this.s.kitApi, u, ctx, kit) ?? kit.decide(this.s.kitApi, u, ctx)
         if (normal.kind === 'ult') normal = { kind: this.s.sp() >= 1 ? 'skill' : 'basic' }
-        const normalAction = autoTargetAction(this.s, u, normal)
+        const normalAction = autoTargetAction(this.s.kitApi, u, normal)
         this.performActionCard(u, kit, ctx, normalAction, { extra: isExtra, assistMode: 'raw' })
         if (this.consumeEndTurnRequest(u)) { this.finishCharTurn(ctx); return }
       } else {
@@ -653,12 +644,12 @@ export class TurnManager {
     const seqBefore = (ctx.ultCastSeq as number) ?? 0
     const prevActor = this.s.currentActor
     const prevDuringActor = this.s.ultDuringActor
-    this.s.currentActor = u
-    this.s.ultDuringActor = this.s.activeTurnActor && this.s.activeTurnActor.id !== u.id
+    this.s.state.setCurrentActor(u)
+    this.s.state.setUltDuringActor(this.s.activeTurnActor && this.s.activeTurnActor.id !== u.id
       ? this.s.activeTurnActor
-      : undefined
-    this.s.lastUltOutOfTurn = outOfTurn
-    this.s.lastAbilityTarget = undefined
+      : undefined)
+    this.s.state.setLastUltOutOfTurn(outOfTurn)
+    this.s.state.setLastAbilityTarget(undefined)
 
     // Get current combatActionId before creating new context
     const parentActionId = this.s.actionContext.current()?.combatActionId
@@ -670,7 +661,7 @@ export class TurnManager {
       this.s.actionContext.push({
         combatActionId: ids.combatActionId,
         attackId: ids.attackId,
-        actionId: this.s.logger.actNo,
+        actionId: this.s.actionContext.actNo,
         actionCategory: 'ultimate',
         parentActionId: ids.parentActionId,
         provenance: { sourceKind: 'ability', abilityName: kit.name, abilitySlot: 'ult', triggeredByUnitId: u.id, triggeredByUnitName: u.name },
@@ -690,7 +681,7 @@ export class TurnManager {
         const antinomy = u.buffs.find(b => b.id === 'antinomy')
         if (antinomy) {
           const cost = Math.round(u.maxHp * 0.5)
-          const afterShield = absorbWithShields(this.s, u, cost)
+          const afterShield = absorbWithShields(this.s.kitApi, u, cost)
           const hpCost = Math.max(0, Math.min(afterShield, u.hp - 1))
           applyHpChange(u, -hpCost, 'cost', { floor: 1 })
           this.s.logger.emit({ type: 'STAT_CHANGED', source: u.name, target: u.name, sourceId: u.id, targetId: u.id, payload: { stat: 'hp', before: u.hp + hpCost, after: u.hp, amount: hpCost, reason: 'antinomy', requested: cost, shielded: cost - afterShield } })
@@ -714,11 +705,11 @@ export class TurnManager {
         this.s.fireGear('onAfterUlt', u, this.skillGearTarget(), outOfTurn)
         if (u.side === 'ally' && u.kind === 'char') {
           this.s.fireAllyUlt(u)
-          kit.onSelfUlt?.(this.s, u, ctx)
+          kit.onSelfUlt?.(this.s.kitApi, u, ctx)
         }
         return true
       } finally {
-        this.s.lastUltOutOfTurn = false
+        this.s.state.setLastUltOutOfTurn(false)
         if (outOfTurn) {
           this.s.flushEnemyPhaseTransitions()
           this.s.logger.emit({ type: 'ACTION_END', source: u.name, sourceId: u.id, payload: { action: 'ultimate' } })
@@ -726,8 +717,8 @@ export class TurnManager {
         }
       }
     } finally {
-      this.s.currentActor = prevActor
-      this.s.ultDuringActor = prevDuringActor
+      this.s.state.setCurrentActor(prevActor)
+      this.s.state.setUltDuringActor(prevDuringActor)
       // Out-of-turn Ultimates have no enclosing takeTurn to drain the queue: resolve the
       // fixed-Punchline extra Aha Instant immediately, after the Ultimate's own action closes.
       if (outOfTurn) this.drainAhaExtras()
@@ -748,22 +739,16 @@ export class TurnManager {
     const kit = this.s.kits.get(ally.kitId)
     if (!kit || !this.canUltimate(kit, ally)) return false
     if (this.departed(ally)) return false
-    const prevActor = this.s.currentActor
-    this.s.currentActor = ally
+    const prevActor = this.s.state.setCurrentActor(ally)
     this.castUlt(this.s.kits.get(ally.kitId!)!, ally, this.s.rt(ally), true)
-    this.s.currentActor = prevActor
+    this.s.state.setCurrentActor(prevActor)
     return true
   }
 
   /** Gear/kit "enemy turn starts" hooks (Anaxa Sublimation expiry, Mortenax-style reaction
    *  systems). Also fired for an action-locked turn that is skipped before dispatch. */
   private fireEnemyTurnStartHooks(e: Unit): void {
-    for (const u of this.s.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
-      const cg = this.s.gearMap.get(u.id)
-      cg?.cone?.onEnemyTurnStart?.(this.s, u, e, cg.coneSi)
-      if (u.kitId) this.s.kits.get(u.kitId)?.onEnemyTurnStart?.(this.s, u, e, this.s.rt(u))
-    }
+    this.s.events.fireEnemyTurnStart(e)
   }
 
   /** Resolve queued extra Aha Instants without moving Aha's main timeline AV. */
@@ -869,7 +854,7 @@ export class TurnManager {
     this.s.mintEnemyAttack(e)
     const atkPower = (e as EnemyExt).atkPower ?? 800
 this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math.round(e.toughness)}/${e.maxToughness}${this.stateSuffix(e)}`)
-    this.s.logger.turnStart(e.name, 'attack', { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
+    this.s.actionContext.turnStart(e.name, 'attack', { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
     if (tc % 3 === 0 && targets.length > 1) {
       this.s.log(`${e.name} uses AoE attack`)
       this.emitTargetSelected(e, this.enemyTarget(e, targets, 'aoe'), 'aoe')
@@ -879,7 +864,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       this.emitTargetSelected(e, sel, sel.rule === 'forced' ? 'forced' : 'single')
       this.enemyHit(e, sel.targets[0]!, atkPower)
     }
-    this.s.logger.turnEnd(e.name, 'attack', e.id)
+    this.s.actionContext.turnEnd(e.name, 'attack', e.id)
   }
 
   /** §54 — one enemy turn driven by a declarative behavior: AI picks an ability (or charges a
@@ -893,7 +878,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     if (!action) { this.defaultEnemyAttack(e, tc, targets, extra); return }
     const ab = action.ability
     this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math.round(e.toughness)}/${e.maxToughness} [${ab.name}]${this.stateSuffix(e)}`)
-    this.s.logger.turnStart(e.name, ab.name, { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, phase: action.phase, abilityId: ab.id, abilityName: ab.name, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
+    this.s.actionContext.turnStart(e.name, ab.name, { hp: e.hp, maxHp: e.maxHp, toughness: e.toughness, maxToughness: e.maxToughness, turnCount: tc, phase: action.phase, abilityId: ab.id, abilityName: ab.name, ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}) }, e.id)
     if (action.phase === 'charge') {
       this.s.logger.note(`${e.name} is charging ${ab.name}`)
     } else {
@@ -908,7 +893,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
         this.s.mechanics.onAllyAttack(ally, e, passiveTargets, ab)
       }
     }
-    this.s.logger.turnEnd(e.name, ab.id, e.id)
+    this.s.actionContext.turnEnd(e.name, ab.id, e.id)
   }
 
   /** resolve the ability's targets by rule, reusing the §62 target resolver (forced-target + aggro) */
@@ -985,10 +970,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
   }
 
   private fireEnemyTurnEnd(e: Unit): void {
-    for (const u of this.s.roster) {
-      if (u.dead || u.side !== 'ally' || u.kind !== 'char') continue
-      if (u.kitId) this.s.kits.get(u.kitId)?.onEnemyTurnEnd?.(this.s, u, e, this.s.rt(u))
-    }
+    this.s.events.fireEnemyTurnEnd(e)
   }
 
   /** §25 forced-target (Taunt): the attacker's mark (if any) pins its single-target selection onto
@@ -999,14 +981,14 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     if (!ov) return undefined
     const live = this.s.find(ov.targetId)
     if (!live || !pool.includes(live)) {
-      this.s.targetOverrides.delete(e.id)
+      this.s.state.deleteTargetOverride(e.id)
       return undefined
     }
     // the mark forces the CURRENT attacker turn, then one arm is consumed; an N-turn taunt therefore
     // forces N picks and only expires after the last arm is spent (guide: "for N turns" = N forced picks)
     const next = tickOverride(ov)
-    if (next) this.s.targetOverrides.set(e.id, next)
-    else this.s.targetOverrides.delete(e.id)
+    if (next) this.s.state.setTargetOverride(e.id, next)
+    else this.s.state.deleteTargetOverride(e.id)
     this.s.log(`${e.name} attacks ${live.name} instead [Taunt by ${this.s.find(ov.sourceId)?.name ?? ov.sourceId}, ${next ? next.turns : 0} turn(s) left]`)
     return live
   }
@@ -1018,13 +1000,13 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     const vulnM = vulnMult(target, src.elem, 'skill')
     const mitM = mitigationMult(target, 'skill')
     let dmg = Math.floor(baseDmg * weakenM * defM * resM * vulnM * mitM)
-    const applied = resolveIncoming(this.s, target, {
+    const applied = resolveIncoming(this.s.kitApi, target, {
       kind: 'attack', source: src, elem: src.elem, base: dmg, label: 'Enemy Attack', reportedIncoming: baseDmg,
     })
     dmg = applied.applied
     this.s.account(`ENEMY ${src.name}`, 'Attack', dmg, undefined, src.elem)
     this.s.log(`${src.name} hits ${target.name}: ${dmg}`)
-    dispelAlienDreamOnHit(this.s, src, target)
+    dispelAlienDreamOnHit(this.s.kitApi, src, target)
     // non-Energy Ultimate resources (ultConsumption 'none': Aureus/Severed/Newbud/Coreflame/…) gain
     // nothing from being hit — only standard-Energy characters get energy on enemy attacks
     if (this.s.kits.get(target.kitId!)?.ultConsumption !== 'none') this.s.gainEnergy(target, 10)
@@ -1040,9 +1022,8 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
    *  the drain/regeneration. With no Elation Skill, Aha uses Let There Be Laughter. */
   private ahaTurn(extra = false): void {
     const a = this.s.aha!
-    const prevActor = this.s.currentActor
+    const prevActor = this.s.state.setCurrentActor(a)
     const prevInAha = this.s.inAhaInstant
-    this.s.currentActor = a
     this.s.inAhaInstant = true
     try {
       this.s.ahaSync(a)
@@ -1053,7 +1034,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       const fixed = this.s.ahaFixedP
       const pool = fixed ?? this.s.punchline
       this.s.log(`>>> Aha [AHA INSTANT] Punchline:${pool}${fixed !== undefined ? ' (fixed)' : ''} SPD:${Math.round(eff(a).spd * 10) / 10}${this.stateSuffix(a)}`)
-      this.s.logger.turnStart('Aha', 'aha_instant', {
+      this.s.actionContext.turnStart('Aha', 'aha_instant', {
         punchline: pool, fixed: fixed ?? null, users: users.map(u => u.name), userIds: users.map(u => u.id),
         ...(extra ? { extra: true, actionKind: 'extraTurn' } : {}),
       }, a.id)
@@ -1066,7 +1047,7 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
         for (let i = 0; i < users.length; i++) {
           const u = users[i]!
           if (u.dead) continue
-          this.s.kits.get(u.kitId!)!.onAhaInstant!(this.s, u, this.s.rt(u))
+          this.s.events.fireAhaInstantKit(u)
           // A wave cleared mid-Aha Instant: the remaining participants continue in the next
           // wave inside the same Aha Instant action (no auto-Ult window mid-action).
           const remaining = users.slice(i + 1).some(v => !v.dead)
@@ -1089,15 +1070,15 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       // Both a natural and a fixed (Yao Guang Ultimate) Aha Instant regenerate Punchline
       // by the number of Elation characters on the team at the end; only the drain is
       // skipped for the fixed instant.
-      const elationCount = this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s, u)).length
+      const elationCount = this.s.roster.filter(u => u.side === 'ally' && u.kind === 'char' && !u.dead && isElation(this.s.kitApi, u)).length
       if (elationCount > 0) {
         this.s.gainPunchline(elationCount, a)
         this.s.log(`Aha regenerates ${elationCount} Punchline`)
       }
-      for (const u of users) this.s.kits.get(u.kitId!)?.onAhaEnd?.(this.s, u, this.s.rt(u))
+      for (const u of users) this.s.events.fireAhaEndKit(u)
       // Faces of Elation "Ex Nihilo": ascended Bliss recovers 10% of the consumed Punchline
       // when Aha Instant ends (SW LV.999 converts that gain to Hidden MMR like any Punchline).
-      if (consumed > 0 && elationAscended(this.s)) {
+      if (consumed > 0 && elationAscended(this.s.kitApi)) {
         const owner = this.s.roster.find(u => u.side === 'ally' && u.kind === 'char' && !u.dead && u.kitId === 'aeon_aha')
         const back = consumed * 0.1
         this.s.gainPunchline(back, owner ?? a)
@@ -1105,9 +1086,9 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       }
       this.s.ahaFixedP = undefined
       this.s.clearAhaSpdBonus(a)
-      this.s.logger.turnEnd('Aha', 'aha_instant', a.id)
+      this.s.actionContext.turnEnd('Aha', 'aha_instant', a.id)
     } finally {
-      this.s.currentActor = prevActor
+      this.s.state.setCurrentActor(prevActor)
       this.s.inAhaInstant = prevInAha
     }
   }
@@ -1137,16 +1118,15 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
       if (!pool.length) break
       const t = this.s.rngPick(pool)
       if (t.side === 'enemy') {
-        elationHit(this.s, a, t, 3.0, 'Let There Be Laughter', 'Quantum', false)
+        elationHit(this.s.kitApi, a, t, 3.0, 'Let There Be Laughter', 'Quantum', false)
       } else {
         let one = Math.max(0, 1 - this.s.interceptPreShieldLoss(t, 1, 'attack', a))
-        one = absorbWithShields(this.s, t, one)
+        one = absorbWithShields(this.s.kitApi, t, one)
         one = Math.max(0, one - this.s.interceptLoss(t, one, 'attack', a))
-        const hpBefore = t.hp
-        t.hp -= one
+        const hpRes = applyHpDamage(t, one, 'normal')
         this.s.account('Aha', 'Let There Be Laughter', one, 'aha', 'Quantum')
         this.s.log(`Aha → ${t.name}: 1 [Let There Be Laughter]`)
-        this.s.fireAllyHpLoss(t, Math.min(one, hpBefore))
+        this.s.fireAllyHpLoss(t, hpRes.hpLoss)
         this.s.gainEnergy(t, 2)
         if (t.hp <= 0) this.s.kill(a, t)
       }
@@ -1166,11 +1146,11 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
         this.s.log(`>> ${s.name} gains an Extra Turn!`)
         this.s.logger.emit({ type: 'EXTRA_TURN', target: s.name, targetId: s.id, sourceId: s.id, payload: { extra: true, ability: 'Extra Turn' } })
       }
-      const actionName = extra ? (ownerKit.summonActionName?.(this.s, s, owner, this.s.rt(owner)) ?? 'Extra Turn') : 'ability'
-      this.s.logger.turnStart(s.name, actionName, { kind: s.kind, owner: owner.name, ownerId: ctx.ownerId, extra, ...(extra ? { abilityName: actionName } : {}) }, s.id)
-      ownerKit.onSummonTurn(this.s, s, owner, this.s.rt(owner))
+      const actionName = extra ? (ownerKit.summonActionName?.(this.s.kitApi, s, owner, this.s.rt(owner)) ?? 'Extra Turn') : 'ability'
+      this.s.actionContext.turnStart(s.name, actionName, { kind: s.kind, owner: owner.name, ownerId: ctx.ownerId, extra, ...(extra ? { abilityName: actionName } : {}) }, s.id)
+      ownerKit.onSummonTurn(this.s.kitApi, s, owner, this.s.rt(owner))
       this.s.fireAllyMemospriteAct(s)
-      this.s.logger.turnEnd(s.name, 'ability', s.id)
+      this.s.actionContext.turnEnd(s.name, 'ability', s.id)
       return
     }
     // a summon without a turn hook is a passive/event-driven entity (e.g. Hyacine's Ica, SPD 0)
@@ -1187,8 +1167,8 @@ this.s.log(`>>> ${e.name} [ENEMY] HP:${Math.round(e.hp)}/${e.maxHp} Tough:${Math
     // next line) already carries the fact that the timer unit is gone. verify() enforces the pairing.
     if (owner) {
       const kit = owner.kitId ? this.s.kits.get(owner.kitId) : undefined
-      ;(kit as KitDef & { onCcEnd?: (sim: TurnHost, u: Unit, ctx: KitRuntime) => void })?.onCcEnd?.(this.s, owner, this.s.rt(owner))
-      ;(ctx.countdownOnEnd as ((sim: TurnHost, u: Unit) => void) | undefined)?.(this.s, owner)
+      ;(kit as KitDef & { onCcEnd?: (sim: import('../kit').SimApi, u: Unit, ctx: KitRuntime) => void })?.onCcEnd?.(this.s.kitApi, owner, this.s.rt(owner))
+      ;(ctx.countdownOnEnd as ((sim: import('../kit').SimApi, u: Unit) => void) | undefined)?.(this.s.kitApi, owner)
     }
     t.dead = true
     this.s.unregisterUnit(t.id)

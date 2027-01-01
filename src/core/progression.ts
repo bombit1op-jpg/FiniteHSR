@@ -1,9 +1,10 @@
-﻿// AUTO-GENERATED from honkai-star-rail.fandom.com wiki data. Do not edit by hand.
-// Regenerate: node scripts/gen-progression.mjs
+// AUTO-GENERATED from hsr-data/characters.json + scripts/progression-sources.json.
+// Do not edit by hand. Regenerate: node scripts/gen-progression.mjs
+// Check drift: node scripts/gen-progression.mjs --check
 
 export interface CharProg {
   base: { hp: number; atk: number; def: number; spd: number }
-  /** base stats at each ascension boundary — floor from hsr-data/characters.json */
+  /** base stats at each ascension boundary - floor from hsr-data/characters.json */
   byLevel: Record<number, { hp: number; atk: number; def: number; spd: number }>
   /** slot -> multiplier per ability level (index = level-1) */
   abilities: Record<string, number[]>
@@ -28,15 +29,15 @@ const SEELE: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     skill: [1.8, 1.98, 2.16, 2.34, 2.52, 2.7, 2.925, 3.15, 3.375, 3.6, 3.78, 3.96, 4.14, 4.32, 4.5],
     ult: [3.6, 3.96, 4.32, 4.68, 5.04, 5.4, 5.85, 6.3, 6.75, 7.2, 7.56, 7.92, 8.28, 8.64, 9],
-    talent: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1.0],
+    talent: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
   },
   eidolons: [
-    "E1: Extirpating Slash — When dealing DMG to an enemy whose HP percentage is 80% or lower, CRIT Rate increases by 15%.",
+    "E1: Extirpating Slash — When dealing DMG to an enemy whose HP percentage is 80% or lower, increases CRIT Rate by 15%, and ignores 20% of target's DEF.",
     "E2: Dancing Butterfly — The SPD Boost effect of Seele's Skill can stack up to 2 time(s).",
     "E3: Dazzling Tumult — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E4: Flitting Phantasm — Seele regenerates 15 Energy when she defeats an enemy.",
     "E5: Piercing Shards — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Shattering Shambles — After Seele uses Ultimate, inflict the attacked enemy with \"Butterfly Flurry\" for 3 turn(s). Enemies in \"Butterfly Flurry\" will additionally take 1 instance of True DMG True DMG Causes the target being hit to take extra DMG, which is not considered an attack. equal to 30% of Seele's Ultimate DMG every time they are attacked. If the target is defeated by the \"Butterfly Flurry\" state's Additional DMG Additional DMG Causes the target being hit to take extra DMG, which is not con",
+    "E6: Shattering Shambles — After attacking with Ultimate, Seele inflicts \"Butterfly Flurry\" on the target for 3 turn(s). Enemy targets in \"Butterfly Flurry\" will additionally take 1 instance of True DMG equal to 30% of Seele's Ultimate DMG after receiving an attack. When the target under the \"Butterfly Flurry\" state is defeated by any unit, Seele's Talent will also be triggered. When Seele is knocked down, the \"Butterfly Flurry\" inflicted on the enemies will be removed.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -59,9 +60,9 @@ const JINGYUAN: CharProg = {
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    skill: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25],
-    ult: [1.2,1.28,1.36,1.44,1.52,1.6,1.7,1.8,1.9,2,2.08,2.16,2.24,2.32,2.4],
-    talent: [0.33,0.363,0.396,0.429,0.462,0.495,0.53625,0.5775,0.61875,0.66,0.693,0.726,0.759,0.792,0.825],
+    skill: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    ult: [1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.7, 1.8, 1.9, 2, 2.08, 2.16, 2.24, 2.32, 2.4],
+    talent: [0.33, 0.363, 0.396, 0.429, 0.462, 0.495, 0.53625, 0.5775, 0.61875, 0.66, 0.693, 0.726, 0.759, 0.792, 0.825],
   },
   eidolons: [
     "E1: Slash, Seas Split — When Lightning-Lord attacks, the DMG multiplier on enemies adjacent to the target enemy increases by an extra amount equal to 25% of the DMG multiplier against the primary target enemy.",
@@ -70,7 +71,6 @@ const JINGYUAN: CharProg = {
     "E4: Spin, Stars Sieged — For each hit performed by the Lightning-Lord when it takes action, Jing Yuan regenerates 2 Energy.",
     "E5: Stride, Spoils Seized — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E6: Sweep, Souls Slain — Each hit performed by the Lightning-Lord when it takes action will make the target enemy Vulnerable. While Vulnerable, enemies receive 12% more DMG until the end of the Lightning-Lord's current turn, stacking up to 3 time(s).",
-    "EX: One Quiet Cup of Thunder — The Max Hits Per Action for Lightning-Lord increases by 20. When Lightning-Lord's Hits Per Action reaches its upper limit, it immediately takes action. At the start of combat and after every 1 time(s) Lightning-Lord takes action, Lightning-Lord gets enhanced, and Jing Yuan's DMG dealt increases by 240%. When using Skill/Ultimate, additionally increases Lightning-Lord's Hits Per Action by 6/12 respectively, lasting for 4 turn(s).",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -94,27 +94,27 @@ const FIREFLY: CharProg = {
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     basic_en: [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8],
-    skill: [0.5,0.51,0.52,0.53,0.54,0.55,0.5625,0.575,0.5875,0.6,0.61,0.62,0.63,0.64,0.65],
-    skill_a2: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5],
-    skill_en: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5],
-    skill_en_a2: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25],
-    ult: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25],
-    ult_a2: [30,33,36,39,42,45,48.75,52.5,56.25,60,63,66,69,72,75],
-    talent: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5],
-    talent_a2: [0.1,0.12,0.14,0.16,0.18,0.2,0.225,0.25,0.275,0.3,0.32,0.34,0.36,0.38,0.4],
+    skill: [0.5, 0.51, 0.52, 0.53, 0.54, 0.55, 0.5625, 0.575, 0.5875, 0.6, 0.61, 0.62, 0.63, 0.64, 0.65],
+    skill_a2: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    skill_en: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    skill_en_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    ult: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    ult_a2: [30, 33, 36, 39, 42, 45, 48.75, 52.5, 56.25, 60, 63, 66, 69, 72, 75],
+    talent: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    talent_a2: [0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.225, 0.25, 0.275, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4],
   },
   eidolons: [
     "E1: In Reddened Chrysalis, I Once Rest — When using the Enhanced Skill, ignores 15% of the target's DEF. The Enhanced Skill does not consume Skill Points.",
-    "E2: From Shattered Sky, I Free Fall — Description Gameplay Notes While in Complete Combustion, using the Enhanced Basic ATK or the Enhanced Skill to defeat an enemy target or to Break their Weakness Weakness Break State When enemy targets' Toughness is reduced to 0, they will enter the Weakness Break State, which delays their actions. allows SAM to immediately gain 1 extra turn Extra Turn Gain 1 extra turn that won't expend your remaining turns when taking action. During this extra turn, no Ultimate can be used. . This effect can tr",
+    "E2: From Shattered Sky, I Free Fall — While in Complete Combustion, using the Enhanced Basic ATK or the Enhanced Skill to defeat an enemy target or to Break their Weakness allows SAM to immediately gain 1 extra turn. This effect can only trigger 1 time per turn, and the trigger count resets at the start of SAM's turn.",
     "E3: Amidst Silenced Stars, I Deep Sleep — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Upon Lighted Fyrefly, I Soon Gaze — While in Complete Combustion, increases SAM's Effect RES by 50%.",
     "E5: From Undreamt Night, I Thence Shine — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: In Finalized Morrow, I Full Bloom — While in Complete Combustion, increases SAM's Fire RES PEN RES PEN When dealing DMG, ignore a part of the enemy target's resistance to the corresponding damage type. by 20%. When using the Enhanced Basic ATK or Enhanced Skill, increases Weakness Break Efficiency by 50%.",
+    "E6: In Finalized Morrow, I Full Bloom — While in Complete Combustion, increases SAM's Fire RES PEN by 20%. When using the Enhanced Basic ATK or Enhanced Skill, increases Weakness Break Efficiency by 50%.",
   ],
   traces: [
-    { stat: "effRes", value: 0.18 },
-    { stat: "spdFlat", value: 5 },
     { stat: "be", value: 0.373 },
+    { stat: "spdFlat", value: 5 },
+    { stat: "effRes", value: 0.18 },
   ],
 }
 
@@ -132,23 +132,23 @@ const BRONYA: CharProg = {
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    skill: [0.33,0.363,0.396,0.429,0.462,0.495,0.53625,0.5775,0.61875,0.66,0.693,0.726,0.759,0.792,0.825],
-    ult: [0.33,0.352,0.374,0.396,0.418,0.44,0.4675,0.495,0.5225,0.55,0.572,0.594,0.616,0.638,0.66],
-    ult_a2: [0.12,0.124,0.128,0.132,0.136,0.14,0.145,0.15,0.155,0.16,0.164,0.168,0.172,0.176,0.18],
-    ult_a3: [0.12,0.128,0.136,0.144,0.152,0.16,0.17,0.18,0.19,0.2,0.208,0.216,0.224,0.232,0.24],
-    talent: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375],
+    skill: [0.33, 0.363, 0.396, 0.429, 0.462, 0.495, 0.53625, 0.5775, 0.61875, 0.66, 0.693, 0.726, 0.759, 0.792, 0.825],
+    ult: [0.33, 0.352, 0.374, 0.396, 0.418, 0.44, 0.4675, 0.495, 0.5225, 0.55, 0.572, 0.594, 0.616, 0.638, 0.66],
+    ult_a2: [0.12, 0.124, 0.128, 0.132, 0.136, 0.14, 0.145, 0.15, 0.155, 0.16, 0.164, 0.168, 0.172, 0.176, 0.18],
+    ult_a3: [0.12, 0.128, 0.136, 0.144, 0.152, 0.16, 0.17, 0.18, 0.19, 0.2, 0.208, 0.216, 0.224, 0.232, 0.24],
+    talent: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
   },
   eidolons: [
-    "E1: Hone Your Strength — When using Skill, there is a 50% fixed chance Fixed Chance Fixed chance will not be affected by any factor. of recovering 1 Skill Point. This effect has a 1-turn cooldown.",
+    "E1: Hone Your Strength — When using Skill, there is a 50% fixed chance of recovering 1 Skill Point. This effect has a 1-turn cooldown.",
     "E2: Quick March — When using Skill, the target ally's SPD increases by 30% after taking action, lasting for 1 turn.",
     "E3: Bombardment — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E4: Take by Surprise — Description Gameplay Notes After any other ally character uses Basic ATK on an enemy target that has Wind Weakness, Bronya immediately launches 1 instance of Follow-up ATK Follow-Up ATK Unleashes an extra attack on the target. This effect is triggered automatically when requirements are met. , dealing Wind DMG to this target equal to 80% of her Basic ATK DMG. This effect can only trigger once per turn. This follow-up attack deals 10 Toughness Reduction and regenerates 5 Energy . Take by Surprise",
+    "E4: Take by Surprise — After any other ally character uses Basic ATK on an enemy target that has Wind Weakness, Bronya immediately launches 1 instance of Follow-Up ATK, dealing Wind DMG to this target equal to 80% of her Basic ATK DMG. This effect can only trigger once per turn.",
     "E5: Unstoppable — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E6: Piercing Rainbow — The duration of the DMG Boost effect placed by the Skill on the target ally increases by 1 turn(s).",
   ],
   traces: [
-    { stat: "effRes", value: 0.1 },
     { stat: "critDmg", value: 0.24 },
+    { stat: "effRes", value: 0.1 },
     { stat: "dmg:Wind", value: 0.224 },
   ],
 }
@@ -167,23 +167,23 @@ const PELA: CharProg = {
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    skill: [1.05,1.155,1.26,1.365,1.47,1.575,1.70625,1.8375,1.96875,2.1,2.205,2.31,2.415,2.52,2.625],
-    ult: [0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.85, 0.9, 0.95, 1.0, 1.04, 1.08, 1.12, 1.16, 1.2],
+    skill: [1.05, 1.155, 1.26, 1.365, 1.47, 1.575, 1.70625, 1.8375, 1.96875, 2.1, 2.205, 2.31, 2.415, 2.52, 2.625],
+    ult: [0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.85, 0.9, 0.95, 1, 1.04, 1.08, 1.12, 1.16, 1.2],
     ult_a2: [0.3, 0.31, 0.32, 0.33, 0.34, 0.35, 0.3625, 0.375, 0.3875, 0.4, 0.41, 0.42, 0.43, 0.44, 0.45],
-    talent: [5,5.5,6,6.5,7,7.5,8.125,8.75,9.375,10,10.5,11,11.5,12,12.5],
+    talent: [5, 5.5, 6, 6.5, 7, 7.5, 8.125, 8.75, 9.375, 10, 10.5, 11, 11.5, 12, 12.5],
   },
   eidolons: [
     "E1: Victory Report — When an enemy is defeated, Pela regenerates 5 Energy.",
-    "E2: Adamant Charge — Using Skill to dispel buff(s) Buff Can buff combat ability for a period of time, which can be dispelled unless otherwise specified. increases SPD by 10% for 2 turn(s).",
+    "E2: Adamant Charge — Using Skill to dispel buff(s) increases SPD by 10% for 2 turn(s).",
     "E3: Suppressive Force — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Full Analysis — When using Skill, there is a 100% base chance Base Chance The base chance of applying debuffs to targets hit. The final probability is affected by the attacker's Effect Hit Rate and enemy targets' Effect RES. to reduce the target enemy's Ice RES by 12% for 2 turn(s).",
+    "E4: Full Analysis — When using Skill, there is a 100% base chance to reduce the target enemy's Ice RES by 12% for 2 turn(s).",
     "E5: Absolute Jeopardy — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Feeble Pursuit — After Pela attacks, if the enemy target is debuffed Debuff Debuffs are negative status effects that render units weaker. Unless otherwise specified, debuffs can be dispelled. , deals Ice Additional DMG Additional DMG Causes the target being hit to take extra DMG, which is not considered an attack. equal to 40% of Pela's ATK to the enemy.",
+    "E6: Feeble Pursuit — After Pela attacks, if the enemy target is debuffed, deals Ice Additional DMG equal to 40% of Pela's ATK to the enemy.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
-    { stat: "ehr", value: 0.1 },
     { stat: "dmg:Ice", value: 0.224 },
+    { stat: "ehr", value: 0.1 },
   ],
 }
 
@@ -201,15 +201,15 @@ const GUINAIFEN: CharProg = {
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    skill: [0.6,0.66,0.72,0.78,0.84,0.9,0.975,1.05,1.125,1.2,1.26,1.32,1.38,1.44,1.5],
-    skill_a2: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5],
-    skill_a3: [0.83904,0.92298,1.00692,1.09086,1.1748,1.30071,1.46859,1.67844,1.93026,2.18208,2.291202,2.400324,2.509446,2.618568,2.72769],
-    ult: [0.72,0.768,0.816,0.864,0.912,0.96,1.02,1.08,1.14,1.2,1.248,1.296,1.344,1.392,1.44],
-    ult_a2: [0.72,0.74,0.76,0.78,0.8,0.82,0.845,0.87,0.895,0.92,0.94,0.96,0.98,1,1.02],
-    talent: [0.04,0.043,0.046,0.049,0.052,0.055,0.05875,0.0625,0.06625,0.07,0.073,0.076,0.079,0.082,0.085],
+    skill: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
+    skill_a2: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    skill_a3: [0.83904, 0.92298, 1.00692, 1.09086, 1.1748, 1.30071, 1.46859, 1.67844, 1.93026, 2.18208, 2.291202, 2.400324, 2.509446, 2.618568, 2.72769],
+    ult: [0.72, 0.768, 0.816, 0.864, 0.912, 0.96, 1.02, 1.08, 1.14, 1.2, 1.248, 1.296, 1.344, 1.392, 1.44],
+    ult_a2: [0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.845, 0.87, 0.895, 0.92, 0.94, 0.96, 0.98, 1, 1.02],
+    talent: [0.04, 0.043, 0.046, 0.049, 0.052, 0.055, 0.05875, 0.0625, 0.06625, 0.07, 0.073, 0.076, 0.079, 0.082, 0.085],
   },
   eidolons: [
-    "E1: Slurping Noodles During Handstand — When Skill is used, there is a 100% base chance Base Chance The base chance of applying debuffs to targets hit. The final probability is affected by the attacker's Effect Hit Rate and enemy targets' Effect RES. to reduce the attacked target enemy's Effect RES by 10% for 2 turn(s).",
+    "E1: Slurping Noodles During Handstand — When Skill is used, there is a 100% base chance to reduce the attacked target enemy's Effect RES by 10% for 2 turn(s).",
     "E2: Brushing Teeth While Whistling — When an enemy target is being Burned, the DMG multiplier of the Burn status applied by her Basic ATK or Skill increases by 40%.",
     "E3: Smashing Boulder on Chest — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Blocking Pike with Neck — Every time the Burn status inflicted by Guinaifen causes DMG, Guinaifen regenerates 2 Energy.",
@@ -217,9 +217,9 @@ const GUINAIFEN: CharProg = {
     "E6: Catching Bullet with Hands — Increases the stackable Firekiss count by 1.",
   ],
   traces: [
-    { stat: "ehr", value: 0.1 },
     { stat: "be", value: 0.24 },
     { stat: "dmg:Fire", value: 0.224 },
+    { stat: "ehr", value: 0.1 },
   ],
 }
 
@@ -237,23 +237,23 @@ const SPARKLE: CharProg = {
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    skill: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3],
-    skill_a2: [0.27,0.288,0.306,0.324,0.342,0.36,0.3825,0.405,0.4275,0.45,0.468,0.486,0.504,0.522,0.54],
+    skill: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    skill_a2: [0.27, 0.288, 0.306, 0.324, 0.342, 0.36, 0.3825, 0.405, 0.4275, 0.45, 0.468, 0.486, 0.504, 0.522, 0.54],
     ult: [0.036, 0.0384, 0.0408, 0.0432, 0.0456, 0.048, 0.051, 0.054, 0.057, 0.06, 0.0624, 0.0648, 0.0672, 0.0696, 0.072],
     talent: [0.02, 0.022, 0.024, 0.026, 0.028, 0.03, 0.0325, 0.035, 0.0375, 0.04, 0.042, 0.044, 0.046, 0.048, 0.05],
   },
   eidolons: [
-    "E1: Suspension of Disbelief — The Cipher effect granted by the Ultimate lasts for 1 extra turn. All allies with Cipher have their ATK increased by 40%.",
-    "E2: Purely Fictitious — Every stack of the Talent's effect allows allies to additionally ignore 8% of the target's DEF when dealing DMG.",
+    "E1: Suspension of Disbelief — Increases the ATK of ally targets with \"Cipher\" by 40%. When the battle starts or when using Skill, increases Sparkle's SPD by 15%, lasting for 2 turn(s).",
+    "E2: Purely Fictitious — Each stack of the Talent's effect additionally reduces the enemy target's DEF by 10%.",
     "E3: Pipedream — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Life Is a Gamble — The Ultimate recovers 1 more Skill Point. The Talent additionally increases the Max Skill Points by 1.",
     "E5: Parallax Truth — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Narrative Polysemy — The CRIT DMG Boost effect provided by the Skill additionally increases by an amount equal to 30% of Sparkle's CRIT DMG. When Sparkle uses Skill, her Skill's CRIT DMG Boost effect will apply to all teammates with Cipher. When Sparkle uses her Ultimate, any single ally who benefits from her Skill's CRIT DMG Boost will spread that effect to teammates with Cipher.",
+    "E6: Narrative Polysemy — The CRIT DMG Boost effect provided by the Skill additionally increases by an amount equal to 30% of Sparkle's CRIT DMG. When Sparkle uses Skill, her Skill's CRIT DMG Boost effect will apply to all teammates with \"Cipher.\" When Sparkle uses her Ultimate, any single ally who benefits from her Skill's CRIT DMG Boost will spread that effect to teammates with \"Cipher.\"",
   ],
   traces: [
-    { stat: "effRes", value: 0.1 },
     { stat: "critDmg", value: 0.24 },
     { stat: "hpPct", value: 0.28 },
+    { stat: "effRes", value: 0.1 },
   ],
 }
 
@@ -273,23 +273,23 @@ const GALLAGHER: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     basic_en: [1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5],
     basic_en_a2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19],
-    skill: [200,340,480,676,830,984,1138,1292,1446,1600,1684,1768,1852,1936,2020],
-    ult: [0.75,0.825,0.9,0.975,1.05,1.125,1.21875,1.3125,1.40625,1.5,1.575,1.65,1.725,1.8,1.875],
-    talent: [0.06,0.066,0.072,0.078,0.084,0.09,0.0975,0.105,0.1125,0.12,0.126,0.132,0.138,0.144,0.15],
-    talent_a2: [80,136,192,270.4,332,393.6,455.2,516.8,578.4,640,673.6,707.2,740.8,774.4,808],
+    skill: [200, 340, 480, 676, 830, 984, 1138, 1292, 1446, 1600, 1684, 1768, 1852, 1936, 2020],
+    ult: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    talent: [0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.0975, 0.105, 0.1125, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
+    talent_a2: [80, 136, 192, 270.4, 332, 393.6, 455.2, 516.8, 578.4, 640, 673.6, 707.2, 740.8, 774.4, 808],
   },
   eidolons: [
     "E1: Salty Dog — When entering the battle, Gallagher regenerates 20 Energy and increases Effect RES by 50%.",
-    "E2: Lion's Tail — When using the Skill, dispels 1 debuff(s) Debuff Debuffs are negative status effects that render units weaker. Unless otherwise specified, debuffs can be dispelled. from the designated ally. At the same time, increases their Effect RES by 30% for 2 turn(s).",
+    "E2: Lion's Tail — When using the Skill, dispels 1 debuff(s) from the designated ally. At the same time, increases their Effect RES by 30% for 2 turn(s).",
     "E3: Corpse Reviver — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Last Word — Extends the duration of the Besotted state inflicted by Gallagher's Ultimate by 1 turn(s).",
     "E5: Death in the Afternoon — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E6: Blood and Sand — Increases Gallagher's Break Effect by 20% and Weakness Break Efficiency by 20%.",
   ],
   traces: [
-    { stat: "effRes", value: 0.28 },
     { stat: "be", value: 0.133 },
     { stat: "hpPct", value: 0.18 },
+    { stat: "effRes", value: 0.28 },
   ],
 }
 
@@ -307,24 +307,24 @@ const HUOHUO: CharProg = {
   },
   abilities: {
     basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
-    skill: [0.16,0.17,0.18,0.19,0.2,0.208,0.216,0.224,0.232,0.24,0.248,0.256,0.264,0.272,0.28],
-    skill_a2: [0.128,0.136,0.144,0.152,0.16,0.1664,0.1728,0.1792,0.1856,0.192,0.1984,0.2048,0.2112,0.2176,0.224],
-    ult: [0.24,0.256,0.272,0.288,0.304,0.32,0.34,0.36,0.38,0.4,0.416,0.432,0.448,0.464,0.48],
-    ult_a2: [0.15,0.155,0.16,0.165,0.17,0.175,0.18125,0.1875,0.19375,0.2,0.205,0.21,0.215,0.22,0.225],
-    talent: [0.03,0.031875,0.03375,0.035625,0.0375,0.039,0.0405,0.042,0.0435,0.045,0.0465,0.048,0.0495,0.051,0.0525],
+    skill: [0.16, 0.17, 0.18, 0.19, 0.2, 0.208, 0.216, 0.224, 0.232, 0.24, 0.248, 0.256, 0.264, 0.272, 0.28],
+    skill_a2: [0.128, 0.136, 0.144, 0.152, 0.16, 0.1664, 0.1728, 0.1792, 0.1856, 0.192, 0.1984, 0.2048, 0.2112, 0.2176, 0.224],
+    ult: [0.24, 0.256, 0.272, 0.288, 0.304, 0.32, 0.34, 0.36, 0.38, 0.4, 0.416, 0.432, 0.448, 0.464, 0.48],
+    ult_a2: [0.15, 0.155, 0.16, 0.165, 0.17, 0.175, 0.18125, 0.1875, 0.19375, 0.2, 0.205, 0.21, 0.215, 0.22, 0.225],
+    talent: [0.03, 0.031875, 0.03375, 0.035625, 0.0375, 0.039, 0.0405, 0.042, 0.0435, 0.045, 0.0465, 0.048, 0.0495, 0.051, 0.0525],
   },
   eidolons: [
-    'E1: Anchored to Vessel, Specters Nestled — Divine Provision gains 1 extra turn. While Huohuo has Divine Provision, her Outgoing Healing increases by 20%, and all allies gain 12% SPD.',
-    'E2: A Fully Outfitted Talisman — When an ally is hit by a killing blow while Divine Provision is active, they do not die, and are instead revived to 50% HP, while the duration of Divine Provision is reduced by 1 turn. Can trigger 2 times per battle.',
-    'E3: Houttuynia Cordata — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.',
-    'E4: Tangerine of War — When the Talent or Skill heals an ally, the healing is increased by up to 80% based on the target\'s missing HP.',
-    'E5: Lively Wormwood — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.',
-    'E6: Woven Together, Cohere Forever — The healing of characters affected by the Talent also increases their DMG dealt by 50% for 2 turns.',
+    "E1: Anchored to Vessel, Specters Nestled — The duration of \"Divine Provision\" produced by the Talent is extended by 1 turn(s). When Huohuo possesses \"Divine Provision,\" her Outgoing Healing increases by 20%, all allies' SPD increases by 12%.",
+    "E2: Sealed in Tail, Wraith Subdued — If Huohuo possesses \"Divine Provision\" when an ally target is struck by a killing blow, the ally will not be knocked down and their HP will immediately be restored by an amount equal to 50% of their Max HP. This reduces the duration of \"Divine Provision\" by 1 turn. This effect can only be triggered 2 time(s) per battle.",
+    "E3: Cursed by Fate, Moths to Flame — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Tied in Life, Bound to Strife — When healing an ally target via Skill or Talent, the less HP the target ally currently has, the higher the amount of healing they will receive. The maximum increase in healing provided by Huohuo is 80%.",
+    "E5: Mandated by Edict, Evils Evicted — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Woven Together, Cohere Forever — When healing an ally target, increases the ally target's DMG dealt by 50% for 2 turn(s).",
   ],
   traces: [
-    { stat: 'hpPct', value: 0.28 },
-    { stat: 'effRes', value: 0.18 },
-    { stat: 'spdFlat', value: 5 },
+    { stat: "hpPct", value: 0.28 },
+    { stat: "spdFlat", value: 5 },
+    { stat: "effRes", value: 0.18 },
   ],
 }
 
@@ -349,12 +349,12 @@ const MARCH7TH: CharProg = {
     talent: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
   },
   eidolons: [
-    "E1: Every time March 7th's Ultimate Freezes a target, she regenerates 6 Energy.",
-    "E2: Upon entering battle, grants a Shield equal to 24% of March 7th's DEF plus 320 to the ally with the lowest HP percentage, lasting for 3 turn(s).",
-    "E3: Ultimate Lv. +2, up to a maximum of Lv. 15. | Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: The Talent's Counter effect can be triggered 1 more time in each turn. The DMG dealt by Counter increases by an amount that is equal to 30% of March 7th's DEF.",
-    "E5: Skill Lv. +2, up to a maximum of Lv. 15. | Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Allies under the protection of the Shield granted by the Skill restore HP equal to 4% of their Max HP plus 106 at the beginning of each turn.",
+    "E1: Memory of You — Every time March 7th's Ultimate Freezes a target, she regenerates 6 Energy.",
+    "E2: Memory of It — Upon entering battle, grants a Shield equal to 24% of March 7th's DEF plus 320 to the ally with the lowest HP percentage, lasting for 3 turn(s).",
+    "E3: Memory of Everything — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Never Forfeit Again — The Talent's Counter effect can be triggered 1 more time in each turn. The DMG dealt by Counter increases by an amount that is equal to 30% of March 7th's DEF.",
+    "E5: Never Forget Again — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Just Like This, Always... — Allies under the protection of the Shield granted by the Skill restore HP equal to 4% of their Max HP plus 106 at the beginning of each turn.",
   ],
   traces: [
     { stat: "defPct", value: 0.225 },
@@ -383,12 +383,12 @@ const DANHENG: CharProg = {
     talent: [0.18, 0.198, 0.216, 0.234, 0.252, 0.27, 0.2925, 0.315, 0.3375, 0.36, 0.378, 0.396, 0.414, 0.432, 0.45],
   },
   eidolons: [
-    "E1: When the target enemy's current HP percentage is greater than or equal to 50%, CRIT Rate increases by 12%.",
-    "E2: Reduces Talent cooldown by 1 turn.",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. | Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: When Dan Heng uses his Ultimate to defeat an enemy, he will immediately take action again.",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. | Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: The Slow state triggered by Skill reduces the enemy's SPD by an extra 8%.",
+    "E1: The Higher You Fly, the Harder You Fall — When the target enemy's current HP percentage is greater than or equal to 50%, CRIT Rate increases by 12%.",
+    "E2: Quell the Venom Octet, Quench the Vice O'Flame — Reduces Talent cooldown by 1 turn.",
+    "E3: Seen and Unseen — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Roaring Dragon and Soaring Sun — When Dan Heng uses his Ultimate to defeat an enemy, he will immediately take action again.",
+    "E5: A Drop of Rain Feeds a Torrent — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: The Troubled Soul Lies in Wait — The Slow state triggered by Skill reduces the enemy's SPD by an extra 8%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
@@ -414,16 +414,16 @@ const HIMEKO: CharProg = {
     skill: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
     skill_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
     ult: [1.38, 1.472, 1.564, 1.656, 1.748, 1.84, 1.955, 2.07, 2.185, 2.3, 2.392, 2.484, 2.576, 2.668, 2.76],
-    ult_a2: Array(15).fill(5),
+    ult_a2: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
     talent: [0.7, 0.77, 0.84, 0.91, 0.98, 1.05, 1.1375, 1.225, 1.3125, 1.4, 1.47, 1.54, 1.61, 1.68, 1.75],
   },
   eidolons: [
-    "E1: After \"Victory Rush\" is triggered, Himeko's SPD increases by 20% for 2 turn(s).",
-    "E2: Deals 15% more DMG to enemies whose HP percentage is 50% or less.",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. | Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: When Himeko's Skill inflicts Weakness Break on an enemy, she gains 100 extra point(s) of Charge.",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. | Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Ultimate deals 2 extra instances of Fire DMG equal to 40% of the original DMG to one random enemy.",
+    "E1: Childhood — After \"Victory Rush\" is triggered, Himeko's SPD increases by 20% for 2 turn(s).",
+    "E2: Convergence — Deals 15% more DMG to enemies whose HP percentage is 50% or less.",
+    "E3: Poised — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Dedication — When Himeko's Skill inflicts Weakness Break on an enemy, she gains 1 extra point(s) of Charge.",
+    "E5: Aspiration — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Trailblaze! — Ultimate deals 2 extra instances of Fire DMG equal to 40% of the original DMG to one random enemy.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
@@ -452,12 +452,12 @@ const WELT: CharProg = {
     talent: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
   },
   eidolons: [
-    "E1: After using a Skill or Ultimate to hit a target in the Weightless state, additionally deals 1 instance of Imaginary Additional DMG equal to 40% of the Ultimate's DMG multiplier. Once per target per attack.",
-    "E2: When his Talent is triggered, Welt regenerates 3 Energy.",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. | Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Enemy targets in the Weightless state have their All-Type RES reduced by 30%.",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. | Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: When using Skill or Ultimate to hit an enemy target in the Slow state, increases CRIT Rate by 30% and CRIT DMG by 60% for the DMG dealt.",
+    "E1: Legacy of Honor — After using a Skill or Ultimate to hit a target in the \"Weightless\" state, additionally deals 1 instance of Imaginary Additional DMG equal to 40% of the Ultimate's DMG multiplier. This effect can only be triggered once per target per attack.",
+    "E2: Conflux of Stars — When his Talent is triggered, Welt regenerates 3 Energy.",
+    "E3: Prayer of Peace — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Appellation of Justice — Enemy targets in the \"Weightless\" state have their All-Type RES reduced by 30%.",
+    "E5: Power of Kindness — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Prospect of Glory — When using Skill or Ultimate to hit an enemy target in the Slow state, increases CRIT Rate by 30% and CRIT DMG by 60% for the DMG dealt.",
   ],
   traces: [
     { stat: "dmg:Imaginary", value: 0.144 },
@@ -488,18 +488,18 @@ const KAFKA: CharProg = {
     ult_a2: [1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.125, 1.15, 1.175, 1.2, 1.22, 1.24, 1.26, 1.28, 1.3],
     ult_a3: [1.16, 1.26875, 1.3775, 1.48625, 1.595, 1.758125, 1.975625, 2.2475, 2.57375, 2.9, 3.041375, 3.18275, 3.324125, 3.4655, 3.606875],
     talent: [0.42, 0.518, 0.616, 0.714, 0.812, 0.91, 1.0325, 1.155, 1.2775, 1.4, 1.498, 1.596, 1.694, 1.792, 1.89],
-    talent_a2: Array(15).fill(1),
-    talent_a3: Array(15).fill(2),
-    talent_a4: Array(15).fill(1),
-    talent_a5: Array(15).fill(2),
+    talent_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a5: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   },
   eidolons: [
-    "E1: When using an attack, there is a 100% base chance to increase the DoT received by the target by 30% for 2 turn(s).",
-    "E2: While Kafka is on the field, DoT dealt by all allies increases by 33%.",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. | Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: When an enemy target takes DMG from the Shock status inflicted by Kafka, Kafka additionally regenerates 2 Energy.",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. | Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: The Shock state has a DMG multiplier increase of 156% and lasts 1 turn(s) longer.",
+    "E1: Da Capo — When using an attack, has a 100% base chance to increase the DoT taken by the target by 30% for 2 turn(s).",
+    "E2: Fortississimo — While Kafka is on the field, DoT dealt by all allies increases by 33%.",
+    "E3: Capriccio — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Recitativo — When an enemy target takes DMG from the Shock status inflicted by Kafka, Kafka additionally regenerates 2 Energy.",
+    "E5: Doloroso — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Leggiero — The Shock state inflicted on the enemy target by the Ultimate, Technique, or the Talent-triggered Follow-Up ATK has a DMG multiplier increase of 156% and lasts 1 turn(s) longer.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -523,27 +523,27 @@ const SILVERWOLF: CharProg = {
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     skill: [0.98, 1.078, 1.176, 1.274, 1.372, 1.47, 1.5925, 1.715, 1.8375, 1.96, 2.058, 2.156, 2.254, 2.352, 2.45],
-    skill_a2: [0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.04, 1.08, 1.12, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2],
+    skill_a2: [0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.05, 1.1, 1.15, 1.2, 1.24, 1.28, 1.32, 1.36, 1.4],
     skill_a3: [0.105, 0.1075, 0.11, 0.1125, 0.115, 0.1175, 0.120625, 0.12375, 0.126875, 0.13, 0.1325, 0.135, 0.1375, 0.14, 0.1425],
-    skill_a4: Array(15).fill(0.2),
-    skill_a5: Array(15).fill(3),
-    skill_a6: Array(15).fill(1),
-    skill_a7: Array(15).fill(2),
+    skill_a4: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    skill_a5: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_a6: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a7: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
     ult: [2.28, 2.432, 2.584, 2.736, 2.888, 3.04, 3.23, 3.42, 3.61, 3.8, 3.952, 4.104, 4.256, 4.408, 4.56],
     ult_a2: [0.36, 0.369, 0.378, 0.387, 0.396, 0.405, 0.41625, 0.4275, 0.43875, 0.45, 0.459, 0.468, 0.477, 0.486, 0.495],
-    ult_a3: [0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.04, 1.08, 1.12, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2],
+    ult_a3: [0.8, 0.84, 0.88, 0.92, 0.96, 1, 1.05, 1.1, 1.15, 1.2, 1.24, 1.28, 1.32, 1.36, 1.4],
     talent: [0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.85, 0.9, 0.95, 1, 1.04, 1.08, 1.12, 1.16, 1.2],
-talent_a1: [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08125, 0.0875, 0.09375, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
+    talent_a1: [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08125, 0.0875, 0.09375, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
     talent_a2: [0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.0975, 0.105, 0.1125, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
     talent_a3: [0.03, 0.033, 0.036, 0.039, 0.042, 0.045, 0.04875, 0.0525, 0.05625, 0.06, 0.063, 0.066, 0.069, 0.072, 0.075],
   },
   eidolons: [
-    "E1: After using Ultimate, regenerates 7 Energy per debuff on the target (max 5).",
-    "E2: When an enemy enters combat, increases their DMG taken by 20%. When an enemy gets attacked by ally targets, Silver Wolf has a 100% base chance to implant 1 random Bug on that target.",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E4: After using Ultimate, deals Quantum Additional DMG equal to 20% of ATK per debuff on the target (max 5).",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: DMG to a target increases by 20% per debuff, up to 100%.",
+    "E1: Social Engineering — After using Ultimate to attack an enemy target, Silver Wolf regenerates 7 Energy for every debuff on the target. This effect can trigger up to 5 time(s) in each use of Ultimate.",
+    "E2: Zombie Network — When an enemy target enters combat, increases their DMG taken by 20%. When an enemy target gets attacked by ally targets, Silver Wolf has a 100% base chance to implant 1 random \"Bug\" on the attacked enemy target.",
+    "E3: Payload — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Bounce Attack — After using Ultimate to attack an enemy target, deals Quantum Additional DMG equal to 20% of Silver Wolf's ATK for every debuff on the target. This effect can trigger up to 5 time(s) per target during each use of Ultimate.",
+    "E5: Brute Force Attack — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Overlay Network — For every debuff the enemy target has, the DMG dealt by Silver Wolf to it increases by 20%, up to a max increase of 100%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -574,12 +574,12 @@ const LUOCHA: CharProg = {
     talent_a3: [60, 96, 123, 150, 168, 186, 199.5, 213, 226.5, 240, 253.5, 267, 280.5, 294, 307.5],
   },
   eidolons: [
-    "E1: While the Zone is active, ATK of all allies increases by 20%.",
-    "E2: When the Skill triggers, the ally heals 30% more (HP<50%) or gains a shield (18% ATK + 240).",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: While the Zone is active, enemies are Weakened (deal 12% less DMG).",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: When Ultimate is used, reduces all enemies' All-Type RES by 20% for 2 turn(s).",
+    "E1: Ablution of the Quick — While the Zone is active, ATK of all allies increases by 20%.",
+    "E2: Bestowal From the Pure — When his Skill is triggered, if the target ally's HP percentage is lower than 50%, Luocha's Outgoing Healing increases by 30%. If the target ally's HP percentage is at 50% or higher, the ally receives a Shield that can absorb DMG equal to 18% of Luocha's ATK plus 240, lasting for 2 turns.",
+    "E3: Surveyal by the Fool — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Heavy Lies the Crown — When Luocha's Zone is active, enemies become Weakened and deal 12% less DMG.",
+    "E5: Cicatrix 'Neath the Pain — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Reunion With the Dust — When Ultimate is used, there is a 100% fixed chance to reduce all enemies' All-Type RES by 20% for 2 turn(s).",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -609,12 +609,12 @@ const YUKONG: CharProg = {
     talent: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
   },
   eidolons: [
-    "E1: At the start of battle, increases the SPD of all allies by 10% for 2 turn(s).",
-    "E2: When an ally's energy equals the limit, Yukong regenerates an additional 5 energy (once per ally, resets on Ultimate).",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: While Roaring Bowstrings is active, Yukong deals 30% more DMG.",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: When Yukong uses her Ultimate, she immediately gains Roaring Bowstrings.",
+    "E1: Aerial Marshal — At the start of battle, increases the SPD of all allies by 10% for 2 turn(s).",
+    "E2: Skyward Command — When any ally's current energy is equal to its energy limit, Yukong regenerates an additional 5 energy. This effect can only be triggered once for each ally. The trigger count is reset after Yukong uses her Ultimate.",
+    "E3: Torrential Fusillade — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Zephyrean Echoes — When \"Roaring Bowstrings\" is active, Yukong deals 30% more DMG to enemies.",
+    "E5: August Deadshot — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Bowstring Thunderclap — When Yukong uses her Ultimate, she immediately gains 1 stack(s) of \"Roaring Bowstrings.\"",
   ],
   traces: [
     { stat: "atkPct", value: 0.1 },
@@ -647,12 +647,12 @@ const BLADE: CharProg = {
     talent: [0.65, 0.715, 0.78, 0.845, 0.91, 0.975, 1.05625, 1.1375, 1.21875, 1.3, 1.365, 1.43, 1.495, 1.56, 1.625],
   },
   eidolons: [
-    "E1: Ultimate deals extra DMG equal to 1% of the tally of HP loss per tally (cap 90% Max HP).",
-    "E2: While in Hellscape, CRIT Rate increases by 15%.",
-    "E3: Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E4: When HP в‰¤ 50% of Max HP, Max HP increases by 20% (stacks up to 2).",
-    "E5: Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Charge limit reduced to 4; Talent FUA deals extra DMG equal to 50% of Max HP.",
+    "E1: Blade Cuts the Deepest in Hell — Enhanced Basic ATK and Ultimate deal additionally increased DMG to one designated enemy, with the increased amount equal to 150% of the tally of HP loss from Ultimate.",
+    "E2: Ten Thousand Sorrows From One Broken Dream — When Blade is in the \"Hellscape\" state, his CRIT Rate increases by 15%.",
+    "E3: Hardened Blade Bleeds Coldest Shade — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Rejected by Death, Infected With Life — When Blade's current HP percentage drops from above 50% to 50% of his Max HP or lower, increases his Max HP by 20%. Stacks up to 2 time(s).",
+    "E5: Death By Ten Lords' Gaze — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Reborn Into an Empty Husk — The maximum number of Charge stacks is reduced to 4. The Follow-Up ATK triggered by Talent deals additionally increased DMG, with the increased amount equal to 50% of Blade's Max HP.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
@@ -684,12 +684,12 @@ const LUKA: CharProg = {
     talent: [0.68, 0.697, 0.714, 0.731, 0.748, 0.765, 0.78625, 0.8075, 0.82875, 0.85, 0.867, 0.884, 0.901, 0.918, 0.935],
   },
   eidolons: [
-    "E1: When Luka takes action and the target is Bleeding, DMG increases by 15% for 2 turn(s).",
-    "E2: If the Skill hits a Physical-weak target, gain 1 stack(s) of Fighting Will.",
-    "E3: Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E4: For every stack of Fighting Will, ATK increases by 5% (up to 4).",
-    "E5: Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Enhanced Basic's Rising Uppercut on a Bleeding target deals extra Bleed DMG equal to 8% per Direct Punch hit.",
+    "E1: Fighting Endlessly — When Luka takes action, if the target enemy is Bleeding, increases DMG dealt by Luka by 15% for 2 turn(s).",
+    "E2: The Enemy is Weak, I am Strong — If the Skill hits an enemy target with Physical Weakness, gain 1 stack(s) of Fighting Will.",
+    "E3: Born for the Ring — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Never Turning Back — For every stack of Fighting Will obtained, increases ATK by 5%, stacking up to 4 time(s).",
+    "E5: The Spirit of Wildfire — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: A Champion's Applause — After the Enhanced Basic ATK's \"Rising Uppercut\" hits a Bleeding enemy target, the Bleed status will immediately deal DMG 1 time equal to 8% of the original DMG for every hit of Direct Punch already unleashed during the current Enhanced Basic ATK.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -711,24 +711,24 @@ const DANHENGIL: CharProg = {
     80: { hp: 1241, atk: 698, def: 363, spd: 102 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4],
-    basic_en: [1.3,1.56,1.82,2.08,2.34,2.6,2.86,3.12,3.38,3.64],
-    basic_en_a2: [1.9,2.28,2.66,3.04,3.42,3.8,4.18,4.56,4.94,5.32],
-    basic_en_a2_adj: [0.3,0.36,0.42,0.48,0.54,0.6,0.66,0.72,0.78,0.84],
-    basic_en_a3: [2.5,3,3.5,4,4.5,5,5.5,6,6.5,7],
-    basic_en_a3_adj: [0.9,1.08,1.26,1.44,1.62,1.8,1.98,2.16,2.34,2.52],
-    skill: [0.06,0.066,0.072,0.078,0.084,0.09,0.0975,0.105,0.1125,0.12,0.126,0.132,0.138,0.144,0.15],
-    ult: [1.8,1.92,2.04,2.16,2.28,2.4,2.55,2.7,2.85,3,3.12,3.24,3.36,3.48,3.6],
-    ult_a2: [0.84,0.896,0.952,1.008,1.064,1.12,1.19,1.26,1.33,1.4,1.456,1.512,1.568,1.624,1.68],
-    talent: [0.05,0.055,0.06,0.065,0.07,0.075,0.0813,0.0875,0.0938,0.1,0.105,0.11,0.115,0.12,0.125],
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_en: [1.3, 1.56, 1.82, 2.08, 2.34, 2.6, 2.86, 3.12, 3.38, 3.64],
+    basic_en_a2: [1.9, 2.28, 2.66, 3.04, 3.42, 3.8, 4.18, 4.56, 4.94, 5.32],
+    basic_en_a2_adj: [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.72, 0.78, 0.84],
+    basic_en_a3: [2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7],
+    basic_en_a3_adj: [0.9, 1.08, 1.26, 1.44, 1.62, 1.8, 1.98, 2.16, 2.34, 2.52],
+    skill: [0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.0975, 0.105, 0.1125, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
+    ult: [1.8, 1.92, 2.04, 2.16, 2.28, 2.4, 2.55, 2.7, 2.85, 3, 3.12, 3.24, 3.36, 3.48, 3.6],
+    ult_a2: [0.84, 0.896, 0.952, 1.008, 1.064, 1.12, 1.19, 1.26, 1.33, 1.4, 1.456, 1.512, 1.568, 1.624, 1.68],
+    talent: [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08125, 0.0875, 0.09375, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
   },
   eidolons: [
-    "E1: Tethered to Sky — Righteous Heart max 10, +1 stack per hit.",
-    "E2: Imperium on Cloud Nine — after Ultimate, action advanced 100% + 1 Squama.",
-    "E3: Clothed in Clouds — Skill Lv. +2, Basic ATK Lv. +1.",
-    "E4: Zephyr's Bliss — Outroar buff lasts until end of next turn.",
-    "E5: Fall is the Pride — Ultimate Lv. +2, Talent Lv. +2.",
-    "E6: Reign, Returned — after ally Ultimate, next Fulgurant Leap +20% Imaginary RES PEN (max 3).",
+    "E1: Tethered to Sky — Increases the stackable Righteous Heart count by 4, and gains 1 extra stack of Righteous Heart for each hit during an attack.",
+    "E2: Imperium On Cloud Nine — After using his Ultimate, Dan Heng • Imbibitor Lunae's action advances by 100% and gains 1 extra \"Squama Sacrosancta.\"",
+    "E3: Clothed in Clouds — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Zephyr's Bliss — The buff effect granted by \"Outroar\" lasts until the end of this unit's next turn.",
+    "E5: Fall is the Pride — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Reign, Returned — After another ally character uses their Ultimate, the Imaginary RES PEN of Dan Heng • Imbibitor Lunae's next \"Fulgurant Leap\" attack increases by 20%. This effect can stack up to 3 time(s).",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
@@ -750,21 +750,21 @@ const FUXUAN: CharProg = {
     80: { hp: 1474, atk: 465, def: 606, spd: 100 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7],
-    skill: [0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65,0.65],
-    skill_a2: [0.03,0.033,0.036,0.039,0.042,0.045,0.0488,0.0525,0.0563,0.06,0.063,0.066,0.069,0.072,0.075],
-    skill_a3: [0.06,0.066,0.072,0.078,0.084,0.09,0.0975,0.105,0.1125,0.12,0.126,0.132,0.138,0.144,0.15],
-    ult: [0.6,0.64,0.68,0.72,0.76,0.8,0.85,0.9,0.95,1,1.04,1.08,1.12,1.16,1.2],
-    talent: [0.1,0.108,0.116,0.124,0.132,0.14,0.15,0.16,0.17,0.18,0.188,0.196,0.204,0.212,0.22],
-    talent_a2: [0.8,0.81,0.82,0.83,0.84,0.85,0.8625,0.875,0.8875,0.9,0.91,0.92,0.93,0.94,0.95],
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65],
+    skill_a2: [0.03, 0.033, 0.036, 0.039, 0.042, 0.045, 0.04875, 0.0525, 0.05625, 0.06, 0.063, 0.066, 0.069, 0.072, 0.075],
+    skill_a3: [0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.0975, 0.105, 0.1125, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
+    ult: [0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.85, 0.9, 0.95, 1, 1.04, 1.08, 1.12, 1.16, 1.2],
+    talent: [0.1, 0.108, 0.116, 0.124, 0.132, 0.14, 0.15, 0.16, 0.17, 0.18, 0.188, 0.196, 0.204, 0.212, 0.22],
+    talent_a2: [0.8, 0.81, 0.82, 0.83, 0.84, 0.85, 0.8625, 0.875, 0.8875, 0.9, 0.91, 0.92, 0.93, 0.94, 0.95],
   },
   eidolons: [
-    "E1: Dominus Pacis — Knowledge CRIT DMG +30%.",
-    "E2: Optimus Felix — killing blow under Matrix instead restores 70% Max HP (1 per battle).",
-    "E3: Apex Nexus — Skill Lv. +2, Talent Lv. +2.",
-    "E4: Fortuna Stellaris — allies hit under Matrix → Fu Xuan +5 Energy.",
-    "E5: Arbiter Primus — Ultimate Lv. +2, Basic ATK Lv. +1.",
-    "E6: Omnia Vita — Ultimate DMG +2% of team HP-loss tally (cap 120% of Max HP), resets after Ultimate.",
+    "E1: Dominus Pacis — The Knowledge effect increases CRIT DMG by 30%.",
+    "E2: Optimus Felix — If any ally target is struck by a killing blow while \"Matrix of Prescience\" is active, then all ally targets who were struck by a killing blow during this action will not be knocked down, and 70% of their Max HP is immediately restored. This effect can trigger 1 time per battle.",
+    "E3: Apex Nexus — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Fortuna Stellaris — When other allies under Matrix of Prescience are attacked, Fu Xuan regenerates 5 Energy.",
+    "E5: Arbiter Primus — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Omnia Vita — Once Matrix of Prescience is activated, it will keep a tally of the total HP lost by all team members in the current battle. The DMG dealt by Fu Xuan's Ultimate will increase by 200% of this tally of HP loss. This tally is also capped at 120% of Fu Xuan's Max HP and the tally value will reset and re-accumulate after Fu Xuan's Ultimate is used.",
   ],
   traces: [
     { stat: "critRate", value: 0.187 },
@@ -786,27 +786,27 @@ const LYNX: CharProg = {
     80: { hp: 1058, atk: 493, def: 551, spd: 100 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7],
-    skill: [0.05,0.0525,0.055,0.0575,0.06,0.0625,0.0656,0.0688,0.0719,0.075,0.0775,0.08,0.0825,0.085,0.0875],
-    skill_a2: [50,80,102.5,125,140,155,166.25,177.5,188.75,200,211.25,222.5,233.75,245,256.25],
-    skill_a3: [0.08,0.085,0.09,0.095,0.1,0.104,0.108,0.112,0.116,0.12,0.124,0.128,0.132,0.136,0.14],
-    skill_a4: [80,128,164,200,224,248,266,284,302,320,338,356,374,392,410],
-    ult: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-    ult_a2: [0.09,0.0956,0.1013,0.1069,0.1125,0.117,0.1215,0.126,0.1305,0.135,0.1395,0.144,0.1485,0.153,0.1575],
-    ult_a3: [90,144,184.5,225,252,279,299.25,319.5,339.75,360,380.25,400.5,420.75,441,461.25],
-    talent: [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
-    talent_a2: [0.024,0.0255,0.027,0.0285,0.03,0.0312,0.0324,0.0336,0.0348,0.036,0.0372,0.0384,0.0396,0.0408,0.042],
-    talent_a3: [24,38.4,49.2,60,67.2,74.4,79.8,85.2,90.6,96,101.4,106.8,112.2,117.6,123],
-    talent_a4: [0.03,0.0319,0.0338,0.0356,0.0375,0.039,0.0405,0.042,0.0435,0.045,0.0465,0.048,0.0495,0.051,0.0525],
-    talent_a5: [30,48,61.5,75,84,93,99.75,106.5,113.25,120,126.75,133.5,140.25,147,153.75],
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.05, 0.0525, 0.055, 0.0575, 0.06, 0.0625, 0.065625, 0.06875, 0.071875, 0.075, 0.0775, 0.08, 0.0825, 0.085, 0.0875],
+    skill_a2: [50, 80, 102.5, 125, 140, 155, 166.25, 177.5, 188.75, 200, 211.25, 222.5, 233.75, 245, 256.25],
+    skill_a3: [0.08, 0.085, 0.09, 0.095, 0.1, 0.104, 0.108, 0.112, 0.116, 0.12, 0.124, 0.128, 0.132, 0.136, 0.14],
+    skill_a4: [80, 128, 164, 200, 224, 248, 266, 284, 302, 320, 338, 356, 374, 392, 410],
+    ult: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a2: [0.09, 0.095625, 0.10125, 0.106875, 0.1125, 0.117, 0.1215, 0.126, 0.1305, 0.135, 0.1395, 0.144, 0.1485, 0.153, 0.1575],
+    ult_a3: [90, 144, 184.5, 225, 252, 279, 299.25, 319.5, 339.75, 360, 380.25, 400.5, 420.75, 441, 461.25],
+    talent: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a2: [0.024, 0.0255, 0.027, 0.0285, 0.03, 0.0312, 0.0324, 0.0336, 0.0348, 0.036, 0.0372, 0.0384, 0.0396, 0.0408, 0.042],
+    talent_a3: [24, 38.4, 49.2, 60, 67.2, 74.4, 79.8, 85.2, 90.6, 96, 101.4, 106.8, 112.2, 117.6, 123],
+    talent_a4: [0.03, 0.031875, 0.03375, 0.035625, 0.0375, 0.039, 0.0405, 0.042, 0.0435, 0.045, 0.0465, 0.048, 0.0495, 0.051, 0.0525],
+    talent_a5: [30, 48, 61.5, 75, 84, 93, 99.75, 106.5, 113.25, 120, 126.75, 133.5, 140.25, 147, 153.75],
   },
   eidolons: [
-    "E1: Morning of Snow Hike — healing allies at в‰¤50% HP +20% Outgoing.",
-    "E2: Noon of Portable Furnace — Survival Response target resists 1 debuff.",
-    "E3: Afternoon of Avalanche Beacon — Skill Lv. +2, Basic ATK Lv. +1.",
-    "E4: Dusk of Warm Campfire — Survival Response gives target ATK +3% of Lynx Max HP.",
-    "E5: Night of Aurora Tea — Ultimate Lv. +2, Talent Lv. +2.",
-    "E6: Dawn of Explorers' Chart — Survival Response Max HP bonus +6% of Lynx Max HP, Effect RES +30%.",
+    "E1: Morning of Snow Hike — When healing allies with HP percentage equal to or lower than 50%, Lynx's Outgoing Healing increases by 20%. This effect also works on continuous healing.",
+    "E2: Noon of Portable Furnace — A target with \"Survival Response\" can resist debuff application for 1 time(s).",
+    "E3: Afternoon of Avalanche Beacon — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Dusk of Warm Campfire — When \"Survival Response\" is gained, increases the target's ATK by an amount equal to 3.0% of Lynx's Max HP for 1 turn(s).",
+    "E5: Night of Aurora Tea — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Dawn of Explorers' Chart — Additionally boosts the Max HP increasing effect of \"Survival Response\" by an amount equal to 6.0% of Lynx's Max HP and increases Effect RES by 30%.",
   ],
   traces: [
     { stat: "defPct", value: 0.225 },
@@ -828,21 +828,21 @@ const TOPAZ: CharProg = {
     80: { hp: 931, atk: 620, def: 412, spd: 110 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4],
-    skill: [0.75,0.825,0.9,0.975,1.05,1.125,1.2188,1.3125,1.4063,1.5,1.575,1.65,1.725,1.8,1.875],
-    skill_a2: [0.25,0.275,0.3,0.325,0.35,0.375,0.4063,0.4375,0.4688,0.5,0.525,0.55,0.575,0.6,0.625],
-    ult: [0.75,0.825,0.9,0.975,1.05,1.125,1.2188,1.3125,1.4063,1.5,1.575,1.65,1.725,1.8,1.875],
-    ult_a2: [0.125,0.1375,0.15,0.1625,0.175,0.1875,0.2031,0.2188,0.2344,0.25,0.2625,0.275,0.2875,0.3,0.3125],
-    talent: [0.75,0.825,0.9,0.975,1.05,1.125,1.2188,1.3125,1.4063,1.5,1.575,1.65,1.725,1.8,1.875],
-    talent_a2: [0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    skill_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    ult: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    ult_a2: [0.125, 0.1375, 0.15, 0.1625, 0.175, 0.1875, 0.203125, 0.21875, 0.234375, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125],
+    talent: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    talent_a2: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
   },
   eidolons: [
-    "E1: Future Market — FUA on Proof of Debt enemy gives Debtor (+25% FUA CRIT DMG, 2 stacks).",
-    "E2: Bona Fide Acquisition — Numby attacks → Topaz +5 Energy.",
-    "E3: Seize the Big and Free the Small — Skill Lv. +2, Basic ATK Lv. +1.",
-    "E4: Agile Operation — Numby acts → Topaz +20% action advance.",
-    "E5: Inflationary Demand — Ultimate Lv. +2, Talent Lv. +2.",
-    "E6: Incentive Mechanism — Windfall attack count +1 (= 3), Numby Fire RES PEN +10%.",
+    "E1: Future Market — When enemies afflicted with \"Proof of Debt\" receive Follow-Up ATKs, they will enter the \"Debtor\" state. This can take effect only once within a single attack. The \"Debtor\" state increases the CRIT DMG of Follow-Up ATKs inflicted on the enemy target by 25%, stacking up to 2 time(s). When \"Proof of Debt\" is removed, the \"Debtor\" state is also removed.",
+    "E2: Bona Fide Acquisition — After Numby takes action and launches an attack, Topaz regenerates 5 Energy.",
+    "E3: Seize the Big and Free the Small — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Agile Operation — After Numby's turn begins, Topaz's action advances by 20%.",
+    "E5: Inflationary Demand — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Incentive Mechanism — Numby's attack count during the \"Windfall Bonanza!\" state increases by 1, and its Fire RES PEN increases by 10% when it attacks.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
@@ -864,27 +864,27 @@ const JINGLIU: CharProg = {
     80: { hp: 1435, atk: 679, def: 485, spd: 96 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7],
-    skill: [0.75,0.825,0.9,0.975,1.05,1.125,1.2188,1.3125,1.4063,1.5,1.575,1.65,1.725,1.8,1.875],
-    skill_en: [0.75,0.825,0.9,0.975,1.05,1.125,1.2188,1.3125,1.4063,1.5,1.575,1.65,1.725,1.8,1.875],
-    skill_en_a2: [0.375,0.4125,0.45,0.4875,0.525,0.5625,0.6094,0.6563,0.7031,0.75,0.7875,0.825,0.8625,0.9,0.9375],
-    ult: [0.9,0.99,1.08,1.17,1.26,1.35,1.4625,1.575,1.6875,1.8,1.89,1.98,2.07,2.16,2.25],
-    ult_a2: [0.45,0.495,0.54,0.585,0.63,0.675,0.7313,0.7875,0.8438,0.9,0.945,0.99,1.035,1.08,1.125],
-    talent: [0.22,0.242,0.264,0.286,0.308,0.33,0.3575,0.385,0.4125,0.44,0.462,0.484,0.506,0.528,0.55],
-    talent_a2: [0.4,0.41,0.42,0.43,0.44,0.45,0.4625,0.475,0.4875,0.5,0.51,0.52,0.53,0.54,0.55],
-    talent_a3: [20,20,20,20,20,20,20,20,20,20,20,20,20,20,20],
-    talent_hp: [0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05,0.05],
-    talent_adv: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-    talent_cap: [5,5,5,5,5,5,5,5,5,5,5,5,5,5,5],
-    talent_entry: [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    skill_en: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    skill_en_a2: [0.375, 0.4125, 0.45, 0.4875, 0.525, 0.5625, 0.609375, 0.65625, 0.703125, 0.75, 0.7875, 0.825, 0.8625, 0.9, 0.9375],
+    ult: [0.9, 0.99, 1.08, 1.17, 1.26, 1.35, 1.4625, 1.575, 1.6875, 1.8, 1.89, 1.98, 2.07, 2.16, 2.25],
+    ult_a2: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125],
+    talent: [0.22, 0.242, 0.264, 0.286, 0.308, 0.33, 0.3575, 0.385, 0.4125, 0.44, 0.462, 0.484, 0.506, 0.528, 0.55],
+    talent_a2: [0.4, 0.41, 0.42, 0.43, 0.44, 0.45, 0.4625, 0.475, 0.4875, 0.5, 0.51, 0.52, 0.53, 0.54, 0.55],
+    talent_a3: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    talent_hp: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05],
+    talent_adv: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_cap: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    talent_entry: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   },
   eidolons: [
-    "E1: Moon Crashes Tianguan Gate — Ult/Enhanced Skill CRIT DMG +36% (1 turn); also 1 instance Ice DMG = 80% of Max HP to primary target.",
-    "E2: Crescent Shadows Qixing Dipper — after Ultimate, next Enhanced Skill DMG +80%.",
-    "E3: Halfmoon Gapes Mercurial Haze — Ultimate Lv. +2, Talent Lv. +2.",
-    "E4: Lunarlance Shines Skyward Dome — in Spectral state, each Moonlight stack additionally +20% CRIT DMG.",
-    "E5: Night Shades Astral Radiance — Skill Lv. +2, Basic ATK Lv. +1.",
-    "E6: Eclipse Hollows Corporeal Husk — Syzygy stack limit +1; entering Spectral +2 stacks; in state Ice RES PEN +30%.",
+    "E1: Moon Crashes Tianguan Gate — When using Ultimate or Enhanced Skill, Jingliu's CRIT DMG increases by 36% for 1 turn(s). Moreover, additionally deals 1 instance of Ice DMG equal to 80% of Jingliu's Max HP to the primary target.",
+    "E2: Crescent Shadows Qixing Dipper — After using Ultimate, increases the DMG of the next Enhanced Skill by 80%.",
+    "E3: Halfmoon Gapes Mercurial Haze — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Lunarlance Shines Skyward Dome — During the \"Spectral Transmigration\" state, each \"Moonlight\" stack additionally increases CRIT DMG by 20%.",
+    "E5: Night Shades Astral Radiance — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Eclipse Hollows Corporeal Husk — When Jingliu enters the \"Spectral Transmigration\" state, the \"Syzygy\" stack limit increases by 1, and Jingliu additionally gains 2 stack(s) of \"Syzygy.\" During the \"Spectral Transmigration\" state, her Ice RES PEN increases by 30%.",
   ],
   traces: [
     { stat: "critDmg", value: 0.373 },
@@ -906,12 +906,12 @@ const TINGYUN: CharProg = {
     80: { hp: 846, atk: 529, def: 396, spd: 112 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4],
-    skill: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5],
-    skill_a2: [0.25,0.275,0.3,0.325,0.35,0.375,0.40625,0.4375,0.46875,0.5,0.525,0.55,0.575,0.6,0.625],
-    skill_a3: [0.15,0.16,0.17,0.18,0.19,0.2,0.2125,0.225,0.2375,0.25,0.26,0.27,0.28,0.29,0.3],
-    ult: [0.2,0.23,0.26,0.29,0.32,0.35,0.3875,0.425,0.4625,0.5,0.53,0.56,0.59,0.62,0.65],
-    talent: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75],
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    skill_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    skill_a3: [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3],
+    ult: [0.2, 0.23, 0.26, 0.29, 0.32, 0.35, 0.3875, 0.425, 0.4625, 0.5, 0.53, 0.56, 0.59, 0.62, 0.65],
+    talent: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
   },
   eidolons: [
     "E1: Windfall of Lucky Springs — After using their Ultimate, the ally with Benediction gains a 20% increase in SPD for 1 turn.",
@@ -947,17 +947,17 @@ const BLACKSWAN: CharProg = {
     ult: [0.72, 0.768, 0.816, 0.864, 0.912, 0.96, 1.02, 1.08, 1.14, 1.2, 1.248, 1.296, 1.344, 1.392, 1.44],
     ult_a2: [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3],
     talent: [0.96, 1.1184, 1.2768, 1.4352, 1.5936, 1.752, 1.896, 2.04, 2.22, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
-    talent_a2: [0.5, 0.515, 0.53, 0.545, 0.56, 0.575, 0.5937, 0.6125, 0.63125, 0.65, 0.665, 0.68, 0.695, 0.71, 0.725],
+    talent_a2: [0.5, 0.515, 0.53, 0.545, 0.56, 0.575, 0.59375, 0.6125, 0.63125, 0.65, 0.665, 0.68, 0.695, 0.71, 0.725],
     talent_a3: [0.048, 0.05592, 0.06384, 0.07176, 0.07968, 0.0876, 0.0948, 0.102, 0.111, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
     talent_a4: [0.72, 0.8388, 0.9576, 1.0764, 1.1952, 1.314, 1.422, 1.53, 1.665, 1.8, 1.89, 1.98, 2.07, 2.16, 2.25],
   },
   eidolons: [
-    "E1: Seven Pillars of Wisdom — Enemies afflicted with Wind Shear, Bleed, Burn, or Shock have their corresponding Wind, Physical, Fire, or Lightning RES reduced by 25%.",
-    "E2: Weep Not For Me, My Lamb — When enemy targets enter combat, 100% base chance to inflict 30 stacks of Arcana.",
-    "E3: As Above, So Below — Skill Lv. +2, Talent Lv. +2.",
-    "E4: In Tears We Gift — While in Epiphany, enemies take 20% increased DMG; at start of their turns or when defeated, Black Swan regenerates 8 Energy.",
-    "E5: Linnutee Flyway — Ultimate Lv. +2, Basic ATK Lv. +1.",
-    "E6: Pantheon Merciful, Masses Pitiful — Arcana stack cap +30; allies attacking the target: 65% base chance to inflict 1 Arcana stack; every Arcana stack Black Swan inflicts adds +1 extra.",
+    "E1: Seven Pillars of Wisdom — While Black Swan is active in combat, enemies afflicted with Wind Shear, Bleed, Burn, or Shock will have their corresponding Wind, Physical, Fire, or Lightning RES respectively reduced by 25%.",
+    "E2: Weep Not For Me, My Lamb — When enemy targets enter combat, there is a 100% base chance to inflict 30 stack(s) of \"Arcana\" on them.",
+    "E3: As Above, So Below — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: In Tears We Gift — While in the \"Epiphany\" state, enemy targets take 20% increased DMG. And at the start of every turn or when they get defeated, regenerates 8 Energy for Black Swan.",
+    "E5: Linnutee Flyway — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Pantheon Merciful, Masses Pitiful — The upper limit of stackable \"Arcana\" increases by 30. When an enemy target gets attacked by Black Swan's teammates, Black Swan has a 65% base chance of inflicting 1 stack of \"Arcana\" on the target. For every 1 stack of \"Arcana\" Black Swan inflicts on an enemy target, additionally increases the number of \"Arcana\" stacked this time by 1.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -966,7 +966,6 @@ const BLACKSWAN: CharProg = {
   ],
 }
 
-// base = round(row6 stat × 2.16), spd = row6.spd (wiki level-80 values)
 const SPARXIE: CharProg = {
   base: { hp: 1047, atk: 640, def: 460, spd: 107 },
   byLevel: {
@@ -983,24 +982,26 @@ const SPARXIE: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     basic_en: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     basic_en_a2: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
-    skill: Array(15).fill(20), // Boom!: Engagement Farming cap per livestream
+    skill: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
     ult: [0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.425, 0.45, 0.475, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6],
-    ult_a2: Array(15).fill(0.6), // Elation coefficient on Ult
+    ult_a2: [0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6],
     talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
     talent_a2: [0.24, 0.264, 0.288, 0.312, 0.336, 0.36, 0.39, 0.42, 0.45, 0.48, 0.504, 0.528, 0.552, 0.576, 0.6],
     talent_a3: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
     talent_a4: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
     el_skill: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
     el_skill_a2: [0.125, 0.1375, 0.15, 0.1625, 0.175, 0.1875, 0.203125, 0.21875, 0.234375, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125],
-    el_skill_a3: Array(15).fill(20), // extra DMG instances
+    el_skill_a3: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
     engage: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
     engage_a2: [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08125, 0.0875, 0.09375, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
   },
   eidolons: [
-    "E1: Going Viral WhoIsShe — When Aha Instant ends, gains 5 Punchline. Per Punchline, all allies All-Type RES PEN +1.5% (max 15%).",
-    "E2: AudienceKnows — When Aha Instant ends, +1 extra turn and 2 Thrill. Per Thrill consumed, CRIT DMG +10% for 2 turns (max 4 stacks).",
-    "E4: LockedIn FaceCard — Ult additionally +5 Punchline and Elation +36% for 3 turns.",
-    "E6: BuiltDifferent — All-Type RES PEN +20%. Per Punchline, +1 Elation Skill extra DMG instance (max 40).",
+    "E1: #GoingViral #WhoIsShe — When Aha Instant ends, gains 5 Punchline. For every 1 Punchline owned, increases All-Type RES PEN for all allies by 1.5%, up to a max increase of 15%.",
+    "E2: #AudienceKnows — When Aha Instant ends, Sparxie gains 1 extra turn and 2 \"Thrill.\" For every 1 \"Thrill\" consumed, increases this unit's CRIT DMG by 10%, lasting for 2 turn(s) and stacking up to 4 time(s).",
+    "E3: #LinkUp #HeartSkip — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
+    "E4: #LockedIn #FaceCard — When using Ultimate, additionally gains 5 Punchline and increases this unit's Elation by 36% for 3 turn(s).",
+    "E5: #HealingTheWorld #GoodVibesOnly — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
+    "E6: #BuiltDifferent #GoingExtinct — Increases All-Type RES PEN by 20%. For every 1 Punchline taken into account, the number of additional DMG instances dealt by the Elation Skill increases by 1, up to a max of 40.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
@@ -1029,20 +1030,22 @@ const AGLAEA: CharProg = {
     basic_en_a4: [0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 0.99, 1.08, 1.17, 1.26],
     skill: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
     ult: [0.1, 0.105, 0.11, 0.115, 0.12, 0.125, 0.13125, 0.1375, 0.14375, 0.15, 0.155, 0.16, 0.165, 0.17, 0.175],
-    ult_a2: Array(15).fill(100), // countdown SPD
+    ult_a2: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
     talent: [0.12, 0.138, 0.156, 0.174, 0.192, 0.21, 0.2325, 0.255, 0.2775, 0.3, 0.318, 0.336, 0.354, 0.372, 0.39],
-    talent_a2: Array(15).fill(0.35), // mem SPD = % of Aglaea SPD
+    talent_a2: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35],
     talent_a3: [0.44, 0.4675, 0.495, 0.5225, 0.55, 0.572, 0.594, 0.616, 0.638, 0.66, 0.682, 0.704, 0.726, 0.748, 0.77],
     talent_a4: [180, 247.5, 315, 382.5, 450, 504, 558, 612, 666, 720, 774, 828, 882, 936, 990],
     mem_skill: [0.55, 0.66, 0.77, 0.88, 0.99, 1.1, 1.21, 1.32, 1.43, 1.54],
     mem_skill_a2: [0.33, 0.396, 0.462, 0.528, 0.594, 0.66, 0.726, 0.792, 0.858, 0.924],
-    mem_talent: [44, 46.2, 48.4, 50.6, 52.8, 55, 57.2, 59.4, 61.6, 63.8], // SPD boost on Seam Stitch hit
+    mem_talent: [44, 46.2, 48.4, 50.6, 52.8, 55, 57.2, 59.4, 61.6, 63.8],
   },
   eidolons: [
-    "E1: Drift at the Whim of Venus — Seam Stitch target takes +15% DMG; Aglaea/Garmentmaker attack → +20 Energy.",
-    "E2: Sail on the Raft of Eyelids — A/G action: 14% DEF ignore, stacks 3×.",
-    "E4: Flicker Below the Surface of Marble — mem SPD boost max stacks +1.",
-    "E6: Fluctuate in the Tapestry of Fates — Supreme Stance: A/G Lightning RES PEN +20%; SPD>160/240/320 → Joint ATK +10/30/60%.",
+    "E1: Drift at the Whim of Venus — The enemy afflicted with \"Seam Stitch\" takes 15% increased DMG. After Aglaea or Garmentmaker attacks this target, additionally regenerates 20 Energy.",
+    "E2: Sail on the Raft of Eyelids — When Aglaea or Garmentmaker takes action, enables the DMG dealt by Aglaea and Garmentmaker to ignore 14% of the target's DEF. This effect stacks up to 3 time(s) and lasts until any unit, other than Aglaea or Garmentmaker, actively uses an ability.",
+    "E3: Bequeath in the Coalescence of Dew — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Memosprite Talent Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Flicker Below the Surface of Marble — The SPD Boost effect from the Memosprite Talent has its max stack limit increased by 1. After Aglaea uses an attack, can also make Garmentmaker gain the SPD Boost effect from the Memosprite Talent.",
+    "E5: Weave Under the Shroud of Woe — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Fluctuate in the Tapestry of Fates — While Aglaea is in \"Supreme Stance,\" increases her and Garmentmaker's Lightning RES PEN by 20%. When Aglaea's or Garmentmaker's SPD is greater than 160/240/320, the Joint ATK DMG dealt by them increases by 10%/30%/60%.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
@@ -1051,9 +1054,6 @@ const AGLAEA: CharProg = {
   ],
 }
 
-// Hyacine — Remembrance/Wind, Abundance-РєР»Р°СЃСЃРЅС‹Р№ С…РёР»РµСЂ+СЃСѓР±-DPS С‡РµСЂРµР· РјРµРјРѕСЃРїСЂР°Р№С‚ Little Ica.
-// base = round(character.json lv80 stat × 2.16), spd = lv80 spd (110).
-// Ica: 0 SPD, РќР• РІ Р±РѕРµРІРѕРј РїРѕСЂСЏРґРєРµ, РґРµР№СЃС‚РІСѓРµС‚ СЃРѕР±С‹С‚РёР№РЅРѕ (onAllyTurnStart/onAllyHeal/After Rain extra turn).
 const HYACINE: CharProg = {
   base: { hp: 1086, atk: 388, def: 630, spd: 110 },
   byLevel: {
@@ -1067,51 +1067,48 @@ const HYACINE: CharProg = {
     80: { hp: 1086, atk: 388, def: 630, spd: 110 }
   },
   abilities: {
-    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7], // %MaxHP
-    skill: [0.04, 0.045, 0.05, 0.055, 0.06, 0.064, 0.068, 0.072, 0.076, 0.08, 0.084, 0.088, 0.092, 0.096, 0.1], // heal all %MaxHP
-    skill_a2: [0.05, 0.05625, 0.0625, 0.06875, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125], // heal Ica %MaxHP
-    skill_flat: [40, 64, 82, 100, 112, 124, 133, 142, 151, 160, 169, 178, 187, 196, 205], // heal all flat (140902 #2)
-    skill_a2_flat: [50, 80, 102.5, 125, 140, 155, 166.25, 177.5, 188.75, 200, 211.25, 222.5, 233.75, 245, 256.25], // heal Ica flat (140902 #4)
-    ult: [0.05, 0.05625, 0.0625, 0.06875, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125], // heal all %MaxHP
-    ult_a2: [0.06, 0.0675, 0.075, 0.0825, 0.09, 0.096, 0.102, 0.108, 0.114, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15], // heal Ica %MaxHP
-    ult_flat: [50, 80, 102.5, 125, 140, 155, 166.25, 177.5, 188.75, 200, 211.25, 222.5, 233.75, 245, 256.25], // heal all flat (140903 #2)
-    ult_a2_flat: [60, 96, 123, 150, 168, 186, 199.5, 213, 226.5, 240, 253.5, 267, 280.5, 294, 307.5], // heal Ica flat (140903 #7)
-    ult_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // After Rain: ally MaxHP % (140903 #3)
-    ult_a4: [150, 240, 307.5, 375, 420, 465, 498.75, 532.5, 566.25, 600, 633.75, 667.5, 701.25, 735, 768.75], // After Rain: ally MaxHP flat (140903 #4)
-    ult_turns: Array(15).fill(3), // After Rain duration (turns)
-    talent: Array(15).fill(0.5), // Ica MaxHP = % of Hyacine MaxHP
-    talent_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1], // Ica DMG+ per heal stack
-    talent_a3: Array(15).fill(2), // heal-stack turns
-    talent_a4: Array(15).fill(3), // max DMG+ stacks
-    mem_skill: [0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28], // Rainclouds: % of healing tally
-    mem_skill_a2: Array(10).fill(0.5), // % of tally cleared (E6 → 0.12, handled in kit)
-    mem_talent: Array(10).fill(0.04), // Take Sky: Ica consumes % of own MaxHP
-    mem_talent_a2: [0.01, 0.012, 0.014, 0.016, 0.018, 0.02, 0.022, 0.024, 0.026, 0.028], // Take Sky: heal % of Hyacine MaxHP
-    mem_talent_a3: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28], // Take Sky: flat heal
-    mem_talent_a4: [0.01, 0.012, 0.014, 0.016, 0.018, 0.02, 0.022, 0.024, 0.026, 0.028], // Take Sky: AoE heal % of Hyacine MaxHP (all other allies)
-    mem_talent_a5: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28], // Take Sky: AoE flat heal
-    mem_skill2: Array(10).fill(15), // Soar: +Energy on summon
-    mem_skill2_a2: Array(10).fill(30), // Soar: extra Energy on FIRST summon
-    mem_talent_a6: Array(10).fill(0.3), // Fall, Then Take Wing: Hyacine action advance on Ica disappear (1140906 #1 = 0.3)
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.04, 0.045, 0.05, 0.055, 0.06, 0.064, 0.068, 0.072, 0.076, 0.08, 0.084, 0.088, 0.092, 0.096, 0.1],
+    skill_a2: [0.05, 0.05625, 0.0625, 0.06875, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
+    skill_flat: [40, 64, 82, 100, 112, 124, 133, 142, 151, 160, 169, 178, 187, 196, 205],
+    skill_a2_flat: [50, 80, 102.5, 125, 140, 155, 166.25, 177.5, 188.75, 200, 211.25, 222.5, 233.75, 245, 256.25],
+    ult: [0.05, 0.05625, 0.0625, 0.06875, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
+    ult_a2: [0.06, 0.0675, 0.075, 0.0825, 0.09, 0.096, 0.102, 0.108, 0.114, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
+    ult_flat: [50, 80, 102.5, 125, 140, 155, 166.25, 177.5, 188.75, 200, 211.25, 222.5, 233.75, 245, 256.25],
+    ult_a2_flat: [60, 96, 123, 150, 168, 186, 199.5, 213, 226.5, 240, 253.5, 267, 280.5, 294, 307.5],
+    ult_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    ult_a4: [150, 240, 307.5, 375, 420, 465, 498.75, 532.5, 566.25, 600, 633.75, 667.5, 701.25, 735, 768.75],
+    ult_turns: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    talent_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    talent_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    mem_skill: [0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28],
+    mem_skill_a2: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    mem_talent: [0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04, 0.04],
+    mem_talent_a2: [0.01, 0.012, 0.014, 0.016, 0.018, 0.02, 0.022, 0.024, 0.026, 0.028],
+    mem_talent_a3: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
+    mem_talent_a4: [0.01, 0.012, 0.014, 0.016, 0.018, 0.02, 0.022, 0.024, 0.026, 0.028],
+    mem_talent_a5: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28],
+    mem_skill2: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15],
+    mem_skill2_a2: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    mem_talent_a6: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
   },
   eidolons: [
-    "E1: Cradle the Candle of Night — After Rain: all allies MaxHP+50%; after ally attack, restore 8% Hyacine MaxHP.",
-    "E2: Come Sit in My Courtyard — ally HP drops → their SPD+30% for 2 turns.",
-    "E3: Depart, Unto the Sun! — Ult Lv.+2, Basic Lv.+1, Memosprite Skill Lv.+1.",
-    "E4: Sunlit Amber, Yours to Keep — Tempestuous Halt enhanced: excess SPD also +2% CRIT DMG.",
-    "E5: Twilight Drapes the Tide — Skill Lv.+2, Talent Lv.+2, Memosprite Talent Lv.+1.",
-    "E6: O Sky, Heed My Plea — Ica clears 12% of tally; while Ica on field, all allies All-Type RES PEN+20%.",
+    "E1: Cradle the Candle of Night — While Hyacine is in the \"After Rain\" state, all ally targets additionally increase their Max HP by 50%, and after using an attack, immediately restore their HP by an amount equal to 8% of Hyacine's Max HP.",
+    "E2: Come Sit in My Courtyard — When an ally target's HP decreases, SPD increases by 30%, lasting for 2 turn(s).",
+    "E3: Depart, Unto the Sun! — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Sunlit Amber, Yours to Keep — The \"Tempestuous Halt\" Trace gets enhanced: For every 1 excess SPD, additionally increases Hyacine's and Little Ica's CRIT DMG by 2%.",
+    "E5: Twilight Drapes the Tide — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Talent Lv. +1, up to a maximum of Lv. 10.",
+    "E6: O Sky, Heed My Plea — When Little Ica uses Memosprite Skill, the amount cleared from the tally of healing is changed to 12%. While Little Ica is on the field, all ally targets' All-Type RES PEN increases by 20%.",
   ],
   traces: [
-    { stat: "hpPct", value: 0.10 },
+    { stat: "hpPct", value: 0.1 },
     { stat: "spdFlat", value: 14 },
     { stat: "effRes", value: 0.18 },
   ],
 }
 
-// Tribbie — Quantum/Shaman (Harmony). MaxHP-scaled support-DPS: skill Numinosity (all-ally RES PEN),
-// ult Zone (enemy DMG-taken vuln + per-hit Additional DMG), talent FUA after ally ults.
-// base = round(character.json lv80 stat × 2.16), spd = lv80 spd (96).
 const TRIBBie: CharProg = {
   base: { hp: 1047, atk: 523, def: 727, spd: 96 },
   byLevel: {
@@ -1125,23 +1122,23 @@ const TRIBBie: CharProg = {
     80: { hp: 1047, atk: 523, def: 727, spd: 96 }
   },
   abilities: {
-    basic: [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33, 0.36, 0.39, 0.42], // %MaxHP main
-    basic_en: [0.075, 0.09, 0.105, 0.12, 0.135, 0.15, 0.165, 0.18, 0.195, 0.21], // %MaxHP adjacent
-    skill: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3], // all-ally RES PEN
-    skill_a2: Array(15).fill(3), // Numinosity duration (turns)
-    ult: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // %MaxHP AoE
-    ult_a2: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // enemy DMG-taken vuln
-    ult_a3: [0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.0975, 0.105, 0.1125, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15], // Additional DMG %MaxHP per hit
-    ult_turns: Array(15).fill(2), // Zone duration
-    talent: [0.09, 0.099, 0.108, 0.117, 0.126, 0.135, 0.14625, 0.1575, 0.16875, 0.18, 0.189, 0.198, 0.207, 0.216, 0.225], // FUA %MaxHP AoE
+    basic: [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33, 0.36, 0.39, 0.42],
+    basic_en: [0.075, 0.09, 0.105, 0.12, 0.135, 0.15, 0.165, 0.18, 0.195, 0.21],
+    skill: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    skill_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    ult_a2: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    ult_a3: [0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.0975, 0.105, 0.1125, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
+    ult_turns: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent: [0.09, 0.099, 0.108, 0.117, 0.126, 0.135, 0.14625, 0.1575, 0.16875, 0.18, 0.189, 0.198, 0.207, 0.216, 0.225],
   },
   eidolons: [
-    "E1: While Zone lasts, ally attacks deal True DMG = 24% of this attack's total DMG to targets dealt Zone Additional DMG.",
-    "E2: Zone Additional DMG ×120% + 1 extra instance.",
-    "E3: Ult Lv.+2, Basic Lv.+1.",
-    "E4: While Numinosity, all allies ignore 18% DEF.",
-    "E5: Skill Lv.+2, Talent Lv.+2.",
-    "E6: After Tribbie Ult, launches Talent FUA, FUA DMG +729%.",
+    "E1: Rite of Sugar Scoop — While the Zone lasts and after ally targets attack enemies, additionally deals True DMG equal to 24% of the total DMG of this attack to targets that have been dealt Additional DMG by the Zone.",
+    "E2: Guide of Dream Tour — The Additional DMG dealt by the Zone increases to 120% of the original DMG. When the Zone deals Additional DMG, further deals 1 instance(s) of Additional DMG.",
+    "E3: Trove of Morning Glow — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Peace of Empathy Bond — While \"Numinosity\" lasts, the DMG dealt by all allies ignores 18% of the target's DEF.",
+    "E5: Clock of Wonder Origin — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Morrow of Star Shine — After Tribbie uses Ultimate, launches her Talent's Follow-Up ATK against all enemies. The DMG dealt by Talent's Follow-Up ATK increases by 729%.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
@@ -1150,9 +1147,6 @@ const TRIBBie: CharProg = {
   ],
 }
 
-// Sunday — Imaginary/Shaman (Harmony). Support: skill immediate-advances a target (+DMG, more with a
-// summon, Talent CRIT Rate), ult turns target & summon "Beatified" (CRIT DMG = frac of Sunday's CD).
-// base = round(character.json lv80 stat × 2.16), spd = lv80 spd (96).
 const SUNDAY: CharProg = {
   base: { hp: 1241, atk: 640, def: 533, spd: 96 },
   byLevel: {
@@ -1166,21 +1160,21 @@ const SUNDAY: CharProg = {
     80: { hp: 1241, atk: 640, def: 533, spd: 96 }
   },
   abilities: {
-    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // Imaginary DMG %ATK
-    skill: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // DMG+ %
-    skill_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625], // extra DMG+ w/ summon
-    ult: Array(15).fill(0.2), // energy regen % of target max energy
-    ult_a2: [0.12, 0.138, 0.156, 0.174, 0.192, 0.21, 0.2325, 0.255, 0.2775, 0.3, 0.318, 0.336, 0.354, 0.372, 0.39], // CRIT DMG = frac of Sunday CD
-    ult_a3: [0.08, 0.084, 0.088, 0.092, 0.096, 0.1, 0.105, 0.11, 0.115, 0.12, 0.124, 0.128, 0.132, 0.136, 0.14], // flat CD added to The Beatified (ult #4)
-    talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25], // Talent CRIT Rate %
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    skill_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    ult: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult_a2: [0.12, 0.138, 0.156, 0.174, 0.192, 0.21, 0.2325, 0.255, 0.2775, 0.3, 0.318, 0.336, 0.354, 0.372, 0.39],
+    ult_a3: [0.08, 0.084, 0.088, 0.092, 0.096, 0.1, 0.105, 0.11, 0.115, 0.12, 0.124, 0.128, 0.132, 0.136, 0.14],
+    talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
   },
   eidolons: [
-    "E1: Skill -> target ignores 16% DEF, their summon ignores 40% DEF, 2 turns.",
-    "E2: First ult recovers 2 SP. The Beatified deal +30% DMG.",
-    "E3: Ult Lv.+2, Basic Lv.+1.",
-    "E4: +8 Energy at turn start.",
-    "E5: Skill Lv.+2, Talent Lv.+2.",
-    "E6: Talent CRIT Rate stacks up to 3x, +1 turn. Ult also applies the Talent CRIT Rate boost.",
+    "E1: Millennium's Quietus — When Sunday uses Skill, the target character can ignore 16% of enemy target's DEF to deal DMG and their summon can ignore 40% of enemy target's DEF to deal DMG, lasting for 2 turn(s).",
+    "E2: Faith Outstrips Frailty — After the first use of Ultimate, recovers 2 Skill Point(s). The DMG dealt by \"The Beatified\" increases by 30%.",
+    "E3: Hermitage of Thorns — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Sculpture's Preamble — When the turn starts, regenerates 8 Energy.",
+    "E5: Paper Raft in Silver Bay — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Dawn of Sidereal Cacophony — The Talent's CRIT Rate boost effect becomes stackable up to 3 time(s), and the Talent's duration increases by 1 turn(s). When Sunday uses Ultimate, can also apply the Talent's CRIT Rate boost effect to the target. When the Talent's CRIT Rate boost takes effect and the target's CRIT Rate exceeds 100%, every 1% of excess CRIT Rate increases CRIT DMG by 2%.",
   ],
   traces: [
     { stat: "critDmg", value: 0.373 },
@@ -1189,8 +1183,6 @@ const SUNDAY: CharProg = {
   ],
 }
 
-// Dan Heng вЂў Permansor Terrae — Physical/Shaman (Preservation). Bondmate + team shields + Souldragon
-// guardian summon (event-driven). base = round(character.json lv80 stat × 2.16), spd = lv80 spd (97).
 const DANHENGPERMAN: CharProg = {
   base: { hp: 1047, atk: 582, def: 776, spd: 97 },
   byLevel: {
@@ -1204,25 +1196,25 @@ const DANHENGPERMAN: CharProg = {
     80: { hp: 1047, atk: 582, def: 776, spd: 97 }
   },
   abilities: {
-    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // Physical DMG %ATK
-    skill: [0.14, 0.1475, 0.155, 0.1625, 0.17, 0.176, 0.182, 0.188, 0.194, 0.2, 0.206, 0.212, 0.218, 0.224, 0.23], // skill shield % DH ATK
-    skill_a2: [100, 160, 205, 250, 280, 310, 332.5, 355, 377.5, 400, 422.5, 445, 467.5, 490, 512.5], // skill shield flat
-    talent: [0.07, 0.07375, 0.0775, 0.08125, 0.085, 0.088, 0.091, 0.094, 0.097, 0.1, 0.103, 0.106, 0.109, 0.112, 0.115], // dragon shield % DH ATK
-    talent_a2: [50, 80, 102.5, 125, 140, 155, 166.25, 177.5, 188.75, 200, 211.25, 222.5, 233.75, 245, 256.25], // dragon shield flat
-    talent_a3: Array(15).fill(3), // dragon shield turns
-    ult: [1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4375, 2.625, 2.8125, 3, 3.15, 3.3, 3.45, 3.6, 3.75], // AoE Physical %ATK
-    ult_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1], // enhanced dragon FUA Phys %ATK
-    ult_a3: [0.14, 0.1475, 0.155, 0.1625, 0.17, 0.176, 0.182, 0.188, 0.194, 0.2, 0.206, 0.212, 0.218, 0.224, 0.23], // ult shield % DH ATK
-    ult_a4: [100, 160, 205, 250, 280, 310, 332.5, 355, 377.5, 400, 422.5, 445, 467.5, 490, 512.5], // ult shield flat
-    ult_a5: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1], // bondmate-type add DMG % bondmate ATK
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.14, 0.1475, 0.155, 0.1625, 0.17, 0.176, 0.182, 0.188, 0.194, 0.2, 0.206, 0.212, 0.218, 0.224, 0.23],
+    skill_a2: [100, 160, 205, 250, 280, 310, 332.5, 355, 377.5, 400, 422.5, 445, 467.5, 490, 512.5],
+    talent: [0.07, 0.07375, 0.0775, 0.08125, 0.085, 0.088, 0.091, 0.094, 0.097, 0.1, 0.103, 0.106, 0.109, 0.112, 0.115],
+    talent_a2: [50, 80, 102.5, 125, 140, 155, 166.25, 177.5, 188.75, 200, 211.25, 222.5, 233.75, 245, 256.25],
+    talent_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4375, 2.625, 2.8125, 3, 3.15, 3.3, 3.45, 3.6, 3.75],
+    ult_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    ult_a3: [0.14, 0.1475, 0.155, 0.1625, 0.17, 0.176, 0.182, 0.188, 0.194, 0.2, 0.206, 0.212, 0.218, 0.224, 0.23],
+    ult_a4: [100, 160, 205, 250, 280, 310, 332.5, 355, 377.5, 400, 422.5, 445, 467.5, 490, 512.5],
+    ult_a5: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
   },
   eidolons: [
-    "E1: Ult recovers 1 SP, Bondmate All-Type RES PEN +18% (3 turns).",
-    "E2: Enhanced Souldragon actions +2; ult advances Souldragon 100%; enhanced dragon add-DMG & shield ×200%.",
-    "E3: Ult Lv.+2, Basic Lv.+1.",
-    "E4: Bondmate takes 20% less DMG.",
-    "E5: Skill Lv.+2, Talent Lv.+2.",
-    "E6: Bondmate on field → all enemies take +20% DMG; Bondmate ignores 12% DEF; ult → Bondmate deals 330% ATK Additional DMG AoE.",
+    "E1: Shed Scales of Old — When Dan Heng • Permansor Terrae uses Ultimate, recovers 1 Skill Point(s) and increases the \"Bondmate's\" All-Type RES PEN by 18%, lasting for 3 turn(s).",
+    "E2: Watch Trails to Blaze — Additionally increases the number of actions for the enhanced Souldragon from Ultimate by 2. After Dan Heng • Permansor Terrae uses Ultimate, Souldragon advances action by 100%. When the enhanced \"Souldragon\" takes action, the Additional DMG dealt by the \"Bondmate\" becomes 200% of its original DMG, and the Shield Effect provided in this instance becomes 200% of its original Shield Effect.",
+    "E3: Bear Weight of Worlds — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: By Oath, This Vessel Is I — Reduces the DMG taken by the \"Bondmate\" by 20%.",
+    "E5: The Path of Permanence Sweeps Far — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: One Dream to Enfold All Wilds — When the \"Bondmate\" is on the field, increases the DMG taken by all enemies by 20%. When the \"Bondmate\" deals DMG, ignores 12% of the enemy targets' DEF. When Dan Heng • Permansor Terrae uses Ultimate, the \"Bondmate\" will deal Additional DMG of the Bondmate's Type to all enemies, equal to 330% of the Bondmate's ATK.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -1231,8 +1223,6 @@ const DANHENGPERMAN: CharProg = {
   ],
 }
 
-// Cipher — Quantum/Shaman (Nihility). Patron + DMG tally → True DMG ult, FUA vs Patron.
-// base = round(character.json lv80 stat × 2.16), spd = lv80 spd (106).
 const CIPHER: CharProg = {
   base: { hp: 931, atk: 640, def: 509, spd: 106 },
   byLevel: {
@@ -1246,27 +1236,27 @@ const CIPHER: CharProg = {
     80: { hp: 931, atk: 640, def: 509, spd: 106 }
   },
   abilities: {
-    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // Quantum DMG %ATK
-    skill: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5], // main Quantum %
-    skill_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25], // adj Quantum %
-    skill_a3: Array(15).fill(0.1), // Weaken -DMG
-    skill_a4: Array(15).fill(0.3), // Cipher ATK+ %
-    skill_a5: Array(15).fill(2), // Weaken duration (turns)
-    ult: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5], // main Quantum %
-    ult_a2: Array(15).fill(0.25), // True DMG % of tally (main)
-    ult_a3: Array(15).fill(0.75), // True DMG % of tally (distributed adj)
-    ult_a4: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5], // adj Quantum %
-    talent: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875], // FUA %ATK vs Patron
-    talent_a2: Array(15).fill(0.12), // tally % of non-True DMG vs Patron
-    talent_a3: Array(15).fill(1), // FUA cap per turn
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    skill_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    skill_a3: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    skill_a4: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
+    skill_a5: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
+    ult_a2: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
+    ult_a3: [0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75],
+    ult_a4: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    talent: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    talent_a2: [0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12],
+    talent_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
   eidolons: [
-    "E1: Tally x1.5; Talent FUA -> Cipher ATK+80% (2 turns).",
-    "E2: Cipher hits enemy → 120% base chance: enemy DMG taken +30% (2 turns).",
-    "E3: Ult Lv.+2, Basic Lv.+1.",
-    "E4: Patron attacked by ally → Cipher Quantum Additional DMG 50% ATK.",
-    "E5: Skill Lv.+2, Talent Lv.+2.",
-    "E6: Talent FUA DMG +350%; tally an extra 16% non-Overflow DMG.",
+    "E1: Read the Room, Seek the Glee — Cipher's tally of DMG is 150% of its original value. When using the Talent's Follow-Up ATK, increases Cipher's ATK by 80%, lasting for 2 turn(s).",
+    "E2: In the Fray, Nab On a Spree — When Cipher hits an enemy target, there is a 120% base chance to increase the DMG it receives by 30%, lasting for 2 turn(s).",
+    "E3: From Thin Air, Hard to Foresee — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: The Jig Is Up, Quick to Flee — After the \"Patron\" gets attacked by an ally target, Cipher deals Quantum Additional DMG to it equal to 50% of Cipher's ATK.",
+    "E5: Safe in Numbers, Light as a Bee — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: The Thief's Game, Unsung and Free — The DMG dealt by Follow-Up ATK from Cipher's Talent increases by 350%. During the tally, an additional 16% of non-Overflow DMG dealt by this attack is tallied. After the tally is cleared by using Ultimate, 20% of the cleared tally is returned.",
   ],
   traces: [
     { stat: "dmg:Quantum", value: 0.144 },
@@ -1275,9 +1265,6 @@ const CIPHER: CharProg = {
   ],
 }
 
-// Cerydra — Wind/Harmony. Support-hypercarry: Military Merit (+Peerage) on one ally,
-// Charge system (cap 8, Peerage at 6), self AoE Ult, Wind Additional DMG after carrier attacks.
-// base = character.json byLevel L80 (1358/620/485/99).
 const CERYDRA: CharProg = {
   base: { hp: 1358, atk: 620, def: 485, spd: 99 },
   byLevel: {
@@ -1291,30 +1278,28 @@ const CERYDRA: CharProg = {
     80: { hp: 1358, atk: 620, def: 485, spd: 99 }
   },
   abilities: {
-    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // King's Castling Wind %ATK
-    skill: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72, 0.756, 0.792, 0.828, 0.864, 0.9], // Peerage Skill CRIT DMG
-    skill_a5: [0.08, 0.082, 0.084, 0.086, 0.088, 0.09, 0.0925, 0.095, 0.0975, 0.1, 0.102, 0.104, 0.106, 0.108, 0.11], // Peerage All RES PEN
-    ult: [1.44, 1.536, 1.632, 1.728, 1.824, 1.92, 2.04, 2.16, 2.28, 2.4, 2.496, 2.592, 2.688, 2.784, 2.88], // Scholar's Mate AoE Wind %ATK
-    talent: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75], // Add DMG %ATK after carrier attack
-    talent_a2: [0.18, 0.186, 0.192, 0.198, 0.204, 0.21, 0.2175, 0.225, 0.2325, 0.24, 0.246, 0.252, 0.258, 0.264, 0.27], // Merit carrier ATK+ % of Cerydra ATK
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72, 0.756, 0.792, 0.828, 0.864, 0.9],
+    skill_a5: [0.08, 0.082, 0.084, 0.086, 0.088, 0.09, 0.0925, 0.095, 0.0975, 0.1, 0.102, 0.104, 0.106, 0.108, 0.11],
+    ult: [1.44, 1.536, 1.632, 1.728, 1.824, 1.92, 2.04, 2.16, 2.28, 2.4, 2.496, 2.592, 2.688, 2.784, 2.88],
+    talent: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    talent_a2: [0.18, 0.186, 0.192, 0.198, 0.204, 0.21, 0.2175, 0.225, 0.2325, 0.24, 0.246, 0.252, 0.258, 0.264, 0.27],
   },
   eidolons: [
-    "E1: Merit carrier ignores 16% DEF; Peerage additionally ignores 20% for Skill DMG only.",
-    "E2: Merit carrier +40% DMG; while a teammate holds Merit, Cerydra +160% DMG.",
-    "E3: Skill Lv.+2, Basic Lv.+1 (caps 15/10).",
-    "E4: Ultimate DMG multiplier +240% additive.",
-    "E5: Ult Lv.+2, Talent Lv.+2 (cap 15).",
-    "E6: Merit carrier All-Type RES PEN +20%; Add DMG multiplier +300% (×4); Cerydra +20% RES PEN while teammate holds Merit.",
+    "E1: Seize the Crowns of All — The character with \"Military Merit\" ignores 16% of the targets' DEF when dealing DMG. If \"Military Merit\" has been upgraded to \"Peerage,\" then the character additionally ignores 20% of the targets' DEF when dealing Skill DMG. When Cerydra uses her Skill, regenerates 2 Energy for the designated ally target.",
+    "E2: Forge the Dreams of Many — The character with \"Military Merit\" deals 40% increased DMG. While a teammate on the field has \"Military Merit,\" Cerydra's DMG dealt increases by 160%.",
+    "E3: Torch the Laws of Old — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Remake the Realms of Men — Increases Ultimate's DMG multiplier by 240%.",
+    "E5: Help and Hurt Repaid in Full — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: A Journey Set Starward — The character with \"Military Merit\" increases their All-Type RES PEN by 20%, and the multiplier for the Additional DMG triggered via \"Military Merit\" increases by 300%. While a teammate on the field has \"Military Merit,\" Cerydra's All-Type RES PEN increases by 20%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
-    { stat: "hpPct", value: 0.10 },
+    { stat: "hpPct", value: 0.1 },
     { stat: "dmg:Wind", value: 0.224 },
   ],
 }
 
-// Castorice — Quantum/Remembrance. HP-scaled everything: flat = % of her Max HP.
-// Newbud (HP-loss pool) gates Ult; Netherwing memosprite + Territory. base = lv80 × 2.16, spd 95.
 const CASTORICE: CharProg = {
   base: { hp: 1629, atk: 523, def: 485, spd: 95 },
   byLevel: {
@@ -1328,33 +1313,33 @@ const CASTORICE: CharProg = {
     80: { hp: 1629, atk: 523, def: 485, spd: 95 }
   },
   abilities: {
-    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7], // Nethersea Ripple main %MaxHP
-    skill: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625], // Wraithfly main %MaxHP
-    skill_a2: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // Wraithfly adj %MaxHP
-    skill_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // Boneclaw Castorice %MaxHP
-    skill_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625], // Boneclaw Netherwing %MaxHP
-    ult: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25], // Lost Netherland enemy All-RES down
-    talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25], // DMG+ per ally HP-loss stack
-    talent_a3: Array(15).fill(3), // max DMG+ stacks (param #3)
-    talent_a4: Array(15).fill(3), // DMG+ duration turns (param #4)
-    mem_skill: Array(10).fill(0.25), // Breath HP cost % of Netherwing MaxHP (param#1, const)
-    mem_skill_a2: [0.12, 0.144, 0.168, 0.192, 0.216, 0.24, 0.264, 0.288, 0.312, 0.336], // Breath all-enemies %MaxHP (1st launch)
-    mem_skill_a3: [0.14, 0.168, 0.196, 0.224, 0.252, 0.28, 0.308, 0.336, 0.364, 0.392], // Breath all-enemies %MaxHP (2nd launch)
-    mem_skill_a4: [0.17, 0.204, 0.238, 0.272, 0.306, 0.34, 0.374, 0.408, 0.442, 0.476], // Breath all-enemies %MaxHP (3rd launch+, cap)
-    mem_skill_a5: Array(10).fill(0.25), // Breath self-destruct threshold % of Netherwing MaxHP (param#5, const)
-    mem_claw: [0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56], // Claw Splits the Veil all-enemies %MaxHP (1140701 #1, 10-level ladder)
-    mem_talent: [0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56], // Wings bounce %MaxHP
-    mem_talent_a2: Array(10).fill(6), // Wings bounce count
-    mem_talent_a3: [0.03, 0.036, 0.042, 0.048, 0.054, 0.06, 0.066, 0.072, 0.078, 0.084], // Wings ally heal %MaxHP
-    mem_talent_a4: [400, 480, 560, 640, 720, 800, 880, 960, 1040, 1120], // Wings ally heal flat
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    skill_a2: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    skill_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    skill_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    ult: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    talent_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    mem_skill: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
+    mem_skill_a2: [0.12, 0.144, 0.168, 0.192, 0.216, 0.24, 0.264, 0.288, 0.312, 0.336],
+    mem_skill_a3: [0.14, 0.168, 0.196, 0.224, 0.252, 0.28, 0.308, 0.336, 0.364, 0.392],
+    mem_skill_a4: [0.17, 0.204, 0.238, 0.272, 0.306, 0.34, 0.374, 0.408, 0.442, 0.476],
+    mem_skill_a5: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
+    mem_claw: [0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56],
+    mem_talent: [0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56],
+    mem_talent_a2: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+    mem_talent_a3: [0.03, 0.036, 0.042, 0.048, 0.054, 0.06, 0.066, 0.072, 0.078, 0.084],
+    mem_talent_a4: [400, 480, 560, 640, 720, 800, 880, 960, 1040, 1120],
   },
   eidolons: [
-    "E1: enemy HP≤80%/50% → Boneclaw/Claw/Breath/Wings DMG to it ×1.2/×1.4, resolved per enemy (random bounce targets included).",
-    "E2: +2 Ardent Will after summoning Netherwing (offset Breath HP cost) + advance 100% + next Enhanced Skill grants 30% of max Newbud.",
-    "E3: Ult Lv.+2, Basic Lv.+1, Memosprite Talent Lv.+1.",
-    "E4: all allies healing received +20% (inHeal) while Castorice is on the field.",
-    "E5: Skill Lv.+2, Talent Lv.+2, Memosprite Skill Lv.+1.",
-    "E6: Castorice/Netherwing Quantum RES PEN +20%; Netherwing's attacks strip Toughness regardless of Weakness Type (pierceRatio 1) and Wings gets +3 Bounces.",
+    "E1: Snowbound Maiden, Memory to Tomb — When the enemy target's current HP is 80%/50% of Max HP or lower, the DMG dealt to it by \"Boneclaw, Doomdrake's Embrace,\" \"Claw Splits the Veil,\" \"Breath Scorches the Shadow,\" and \"Wings Sweep the Ruins\" is 120%/140% of the original DMG respectively.",
+    "E2: Crown on Wings of Bloom — After summoning the memosprite Netherwing, Castorice gains 2 stack(s) of \"Ardent Will.\" \"Ardent Will\" can stack up to 2 time(s) and can be used to offset the HP cost of Netherwing's Memosprite Skill, \"Breath Scorches the Shadow\" and advance Castorice's action by 100%. When using the next Enhanced Skill, Castorice gains \"Newbud\" by an amount equal to 30% of max \"Newbud.\"",
+    "E3: Pious Pilgrim, Dance in Doom — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Memosprite Talent Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Rest in Songs of Gloom — While Castorice is on the field, all allies' HP restored when receiving healing increases by 20%.",
+    "E5: Pristine Pages, Prophecy as Plume — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Await for Years to Loom — When Castorice or Netherwing deals DMG, increases Quantum RES PEN by 20%. During Netherwing's attacks, can reduce enemy Toughness regardless of Weakness Types. When breaking Weaknesses, triggers the Quantum Weakness Break effect. And the number of Bounces for Netherwing's Talent \"Wings Sweep the Ruins\" additionally increases by 3.",
   ],
   traces: [
     { stat: "critRate", value: 0.187 },
@@ -1363,9 +1348,6 @@ const CASTORICE: CharProg = {
   ],
 }
 
-// Phainon — Physical/Warrior. Coreflame resource (cap 12) gates Khaslana transformation:
-// Territory + summon Khaslana (8 extra turns, SPD-inherited), Scourge economy, Enhanced Basic /
-// Soulscorch Edict (counter) / Stardeath Verdict (Scourge spend) / Final AoE hit. base = lv80 × 2.16, spd 94.
 const PHAINON: CharProg = {
   base: { hp: 1435, atk: 582, def: 703, spd: 94 },
   byLevel: {
@@ -1379,30 +1361,30 @@ const PHAINON: CharProg = {
     80: { hp: 1435, atk: 582, def: 703, spd: 94 }
   },
   abilities: {
-    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // Stride to Deliverance single
-    skill: [1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4375, 2.625, 2.8125, 3, 3.15, 3.3, 3.45, 3.6, 3.75], // Let There Be Light main
-    skill_a2: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5], // adj
-    ult: [4.8, 5.28, 5.76, 6.24, 6.72, 7.2, 7.8, 8.4, 9, 9.6, 10.08, 10.56, 11.04, 11.52, 12], // Final Ult hit (distributed)
-    talent: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // CRIT DMG per teammate-target
-    mem_basic: [1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5], // Bloodthorn main
-    mem_basic_a2: [0.375, 0.45, 0.525, 0.6, 0.675, 0.75, 0.825, 0.9, 0.975, 1.05], // Bloodthorn adj
-    mem_edict: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5], // Soulscorch counter AoE
-    mem_edict_a2: Array(15).fill(4), // counter instances
-    mem_edict_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // counter per-instance
-    mem_verdict: [2.25, 2.475, 2.7, 2.925, 3.15, 3.375, 3.65625, 3.9375, 4.21875, 4.5, 4.725, 4.95, 5.175, 5.4, 5.625], // Verdict even-AoE
-    mem_verdict_a2: [0.225, 0.2475, 0.27, 0.2925, 0.315, 0.3375, 0.365625, 0.39375, 0.421875, 0.45, 0.4725, 0.495, 0.5175, 0.54, 0.5625], // Verdict per-instance
-    mem_verdict_a3: Array(15).fill(4), // instances per Scourge
-    mem_verdict_a4: Array(15).fill(4), // Scourge threshold for even-AoE
-    mem_talent: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1], // Khaslana ATK+
-    mem_talent_a5: [1.35, 1.485, 1.62, 1.755, 1.89, 2.025, 2.19375, 2.3625, 2.53125, 2.7, 2.835, 2.97, 3.105, 3.24, 3.375], // Khaslana MaxHP+
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4375, 2.625, 2.8125, 3, 3.15, 3.3, 3.45, 3.6, 3.75],
+    skill_a2: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
+    ult: [4.8, 5.28, 5.76, 6.24, 6.72, 7.2, 7.8, 8.4, 9, 9.6, 10.08, 10.56, 11.04, 11.52, 12],
+    talent: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    mem_basic: [1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5],
+    mem_basic_a2: [0.375, 0.45, 0.525, 0.6, 0.675, 0.75, 0.825, 0.9, 0.975, 1.05],
+    mem_edict: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    mem_edict_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    mem_edict_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    mem_verdict: [2.25, 2.475, 2.7, 2.925, 3.15, 3.375, 3.65625, 3.9375, 4.21875, 4.5, 4.725, 4.95, 5.175, 5.4, 5.625],
+    mem_verdict_a2: [0.225, 0.2475, 0.27, 0.2925, 0.315, 0.3375, 0.365625, 0.39375, 0.421875, 0.45, 0.4725, 0.495, 0.5175, 0.54, 0.5625],
+    mem_verdict_a3: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    mem_verdict_a4: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    mem_talent: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    mem_talent_a5: [1.35, 1.485, 1.62, 1.755, 1.89, 2.025, 2.19375, 2.3625, 2.53125, 2.7, 2.835, 2.97, 3.105, 3.24, 3.375],
   },
   eidolons: [
-    "E1: Khaslana extra-turn SPD inheritance 60→66%, +1.5%/kill (max 84%).",
-    "E2: Khaslana Physical RES PEN +20%; Verdict consuming 4+ Scourge → extra turn.",
-    "E3: Ult Lv.+2, Basic Lv.+1.",
-    "E4: Soulscorch Edict additionally +4 Soulscorch stacks.",
-    "E5: Skill Lv.+2, Talent Lv.+2.",
-    "E6: Coreflame overflow unlimited; battle start +6; Verdict → extra (truncated).",
+    "E1: Fire and Light Bind Virtue and Vice — The base SPD inheritance ratio for Khaslana's extra turn increases to 66%. For every enemy target defeated in one battle, additionally increases this ratio by 1.5%, up to a max of 84%. When using Ultimate, increases CRIT DMG by 50%, lasting for 3 turn(s).",
+    "E2: Sky and Earth Churn Mortal Froth — Khaslana's Physical RES PEN increases by 20%. When one use of \"Foundation: Stardeath Verdict\" consumes 4 \"Scourge\" point(s), gains 1 extra turn.",
+    "E3: Depths of Quiet, Entombed in Ruin — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Faces of Titans, Blurred by Time — When using \"Calamity: Soulscorch Edict,\" additionally gains 4 stack(s) of \"Soulscorch.\"",
+    "E5: The Wheel Spins Forevermore — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Embers of Old Rise Still — The number of overflow points allowed for \"Coreflame\" no longer has an upper limit. When the battle starts, gains 6 point(s) of \"Coreflame.\" After using the attack from \"Foundation: Stardeath Verdict,\" additionally deals True DMG equal to 36% of the total DMG dealt in this attack to the enemy target with the highest HP.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
@@ -1411,8 +1393,6 @@ const PHAINON: CharProg = {
   ],
 }
 
-// Aventurine — Imaginary/Knight. DEF-scaled FUA shield-tank: Fortified Wager (shield all allies),
-// Blind Bet (7 → FUA poppy shots), Unnerved ult debuff. base = lv80 × 2.16, spd 106.
 const AVENTURINE: CharProg = {
   base: { hp: 1203, atk: 446, def: 654, spd: 106 },
   byLevel: {
@@ -1426,30 +1406,30 @@ const AVENTURINE: CharProg = {
     80: { hp: 1203, atk: 446, def: 654, spd: 106 }
   },
   abilities: {
-    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // Straight Bet DEF%
-    skill: [0.16, 0.17, 0.18, 0.19, 0.2, 0.208, 0.216, 0.224, 0.232, 0.24, 0.248, 0.256, 0.264, 0.272, 0.28], // FW shield DEF%
-    skill_a2: [80, 128, 164, 200, 224, 248, 266, 284, 302, 320, 338, 356, 374, 392, 410], // FW shield flat
-    skill_a3: Array(15).fill(3), // FW duration
-    ult: [1.62, 1.728, 1.836, 1.944, 2.052, 2.16, 2.295, 2.43, 2.565, 2.7, 2.808, 2.916, 3.024, 3.132, 3.24], // Roulette Shark DEF%
-    ult_a2: [1.62, 1.728, 1.836, 1.944, 2.052, 2.16, 2.295, 2.43, 2.565, 2.7, 2.808, 2.916, 3.024, 3.132, 3.24], // (mirror, DEF main)
-    ult_a3: [0.09, 0.096, 0.102, 0.108, 0.114, 0.12, 0.1275, 0.135, 0.1425, 0.15, 0.156, 0.162, 0.168, 0.174, 0.18], // Unnerved CRIT taken
-    ult_a4: Array(15).fill(3), // Unnerved turns
-    talent: Array(15).fill(1), // Shot Loaded Right param#1: extra Blind Bet when Aventurine himself is attacked
-    talent_a2: Array(15).fill(7), // Shot Loaded Right param#2: FUA hits per trigger
-    talent_a3: [0.125, 0.1375, 0.15, 0.1625, 0.175, 0.1875, 0.203125, 0.21875, 0.234375, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125], // FUA per-hit DEF%
-    talent_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625], // Fortified Wager ally Effect RES
-    technique: Array(15).fill(0.24), // The Red or the Black param#1: DEF+24% (30% odds)
-    technique_a2: Array(15).fill(0.36), // param#2: DEF+36% (60% odds)
-    technique_a3: Array(15).fill(0.6), // param#3: DEF+60% (10% odds)
-    technique_a4: Array(15).fill(3), // param#4: duration (turns)
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.16, 0.17, 0.18, 0.19, 0.2, 0.208, 0.216, 0.224, 0.232, 0.24, 0.248, 0.256, 0.264, 0.272, 0.28],
+    skill_a2: [80, 128, 164, 200, 224, 248, 266, 284, 302, 320, 338, 356, 374, 392, 410],
+    skill_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [1.62, 1.728, 1.836, 1.944, 2.052, 2.16, 2.295, 2.43, 2.565, 2.7, 2.808, 2.916, 3.024, 3.132, 3.24],
+    ult_a2: [1.62, 1.728, 1.836, 1.944, 2.052, 2.16, 2.295, 2.43, 2.565, 2.7, 2.808, 2.916, 3.024, 3.132, 3.24],
+    ult_a3: [0.09, 0.096, 0.102, 0.108, 0.114, 0.12, 0.1275, 0.135, 0.1425, 0.15, 0.156, 0.162, 0.168, 0.174, 0.18],
+    ult_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a2: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+    talent_a3: [0.125, 0.1375, 0.15, 0.1625, 0.175, 0.1875, 0.203125, 0.21875, 0.234375, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125],
+    talent_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    technique: [0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24, 0.24],
+    technique_a2: [0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36],
+    technique_a3: [0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6],
+    technique_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
   },
   eidolons: [
-    "E1: FW allies +20% CRIT DMG; ult also grants FW shield.",
-    "E2: basic reduces target All-RES 12% (3 turns).",
-    "E3: Ult Lv.+2, Basic Lv.+1.",
-    "E4: FUA first → DEF+40% (2 turns) + more hits.",
-    "E5: Skill Lv.+2, Talent Lv.+2.",
-    "E6: +50% DMG per shielded teammate (max 150%) — not modeled.",
+    "E1: Prisoner's Dilemma — Increases CRIT DMG by 20% for ally targets with Fortified Wager. After using the Ultimate, provides all allies with a Fortified Wager shield, whose Shield Effect is equal to 100% of the one provided by the Skill, lasting for 3 turn(s).",
+    "E2: Bounded Rationality — When using the Basic ATK, reduces the target's All-Type RES by 12% for 3 turn(s).",
+    "E3: Droprate Maxing — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Unexpected Hanging Paradox — When triggering his Talent's Follow-Up ATK, first increases Aventurine's DEF by 40% for 2 turn(s), and additionally increases the Hits Per Action for his talent's Follow-Up ATK by 3.",
+    "E5: Ambiguity Aversion — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Stag Hunt Game — For every teammate that holds a Shield, the DMG dealt by Aventurine increases by 50%, up to a maximum of 150%.",
   ],
   traces: [
     { stat: "defPct", value: 0.35 },
@@ -1458,8 +1438,6 @@ const AVENTURINE: CharProg = {
   ],
 }
 
-// Fugue — Fire/Warlock. Break-support: Foxian Prayer (+Break Effect to ally, Torrid Scorch up),
-// Solar Splendor Fire AoE ult. base = lv80 × 2.16, spd 102.
 const HERTA: CharProg = {
   base: { hp: 952, atk: 582, def: 396, spd: 100 },
   byLevel: {
@@ -1470,28 +1448,28 @@ const HERTA: CharProg = {
     50: { hp: 602, atk: 368, def: 251, spd: 100 },
     60: { hp: 719, atk: 439, def: 299, spd: 100 },
     70: { hp: 835, atk: 510, def: 348, spd: 100 },
-    80: { hp: 952, atk: 582, def: 396, spd: 100 },
+    80: { hp: 952, atk: 582, def: 396, spd: 100 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4],
-    skill: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1.0,1.05,1.1,1.15,1.2,1.25],
-    skill_a2: Array(15).fill(0.5),
-    skill_a3: Array(15).fill(0.2),
-    ult: [1.2,1.28,1.36,1.44,1.52,1.6,1.7,1.8,1.9,2,2.08,2.16,2.24,2.32,2.4],
-    talent: [0.25,0.265,0.28,0.295,0.31,0.325,0.34375,0.3625,0.38125,0.4,0.415,0.43,0.445,0.46,0.475], // FUA DMG (Fine, I'll Do It Myself #2)
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    skill_a2: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    skill_a3: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult: [1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.7, 1.8, 1.9, 2, 2.08, 2.16, 2.24, 2.32, 2.4],
+    talent: [0.25, 0.265, 0.28, 0.295, 0.31, 0.325, 0.34375, 0.3625, 0.38125, 0.4, 0.415, 0.43, 0.445, 0.46, 0.475],
   },
   eidolons: [
-    "E1: When Basic ATK hits enemy ≤50% HP, deals 40% ATK Ice Additional DMG.",
-    "E2: After triggering Talent, CRIT Rate +3% (max 5 stacks).",
-    "E3: Skill Lv.+2, Basic Lv.+1.",
-    "E4: After triggering Talent, DMG +10% for 1 turn.",
-    "E5: Ult Lv.+2, Talent Lv.+2.",
-    "E6: After using Ultimate, ATK +25% for 1 turn.",
+    "E1: Kick You When You're Down — When using Basic ATK, if the designated enemy's HP percentage is at 50% or less, additionally deals Ice Additional DMG equal to 40% of Herta's ATK.",
+    "E2: Keep the Ball Rolling — Every time Talent is triggered, this character's CRIT Rate increases by 3%. This effect can stack up to 5 time(s).",
+    "E3: That's the Kind of Girl I Am — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Hit Where It Hurts — When Talent is triggered, DMG increases by 10%.",
+    "E5: Cuss Big or Cuss Nothing — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: No One Can Betray Me — After using Ultimate, this character's ATK increases by 25% for 1 turn(s).",
   ],
   traces: [
-    { stat: 'critRate', value: 0.067 },
-    { stat: 'defPct', value: 0.225 },
-    { stat: 'dmg:Ice', value: 0.224 },
+    { stat: "critRate", value: 0.067 },
+    { stat: "defPct", value: 0.225 },
+    { stat: "dmg:Ice", value: 0.224 },
   ],
 }
 
@@ -1505,30 +1483,30 @@ const SERVAL: CharProg = {
     50: { hp: 580, atk: 412, def: 237, spd: 104 },
     60: { hp: 692, atk: 492, def: 283, spd: 104 },
     70: { hp: 804, atk: 572, def: 328, spd: 104 },
-    80: { hp: 917, atk: 652, def: 374, spd: 104 },
+    80: { hp: 917, atk: 652, def: 374, spd: 104 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4],
-    skill: [0.7,0.77,0.84,0.91,0.98,1.05,1.1375,1.225,1.3125,1.4,1.47,1.54,1.61,1.68,1.75], // main (#1)
-    skill_a2: Array(15).fill(0.8), // Shock base chance (#3[2])
-    skill_a3: [0.4,0.44,0.48,0.52,0.56,0.62,0.7,0.8,0.92,1.04,1.092,1.144,1.196,1.248,1.3], // Shock DoT (#5[4])
-    skill_a4: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // adjacent (#2)
-    ult: [1.08,1.152,1.224,1.296,1.368,1.44,1.53,1.62,1.71,1.8,1.872,1.944,2.016,2.088,2.16],
-    talent: [0.36,0.396,0.432,0.468,0.504,0.54,0.585,0.63,0.675,0.72,0.756,0.792,0.828,0.864,0.90],
-    ult_a2: Array(15).fill(2.0),
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.7, 0.77, 0.84, 0.91, 0.98, 1.05, 1.1375, 1.225, 1.3125, 1.4, 1.47, 1.54, 1.61, 1.68, 1.75],
+    skill_a2: [0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8],
+    skill_a3: [0.4, 0.44, 0.48, 0.52, 0.56, 0.62, 0.7, 0.8, 0.92, 1.04, 1.092, 1.144, 1.196, 1.248, 1.3],
+    skill_a4: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    ult: [1.08, 1.152, 1.224, 1.296, 1.368, 1.44, 1.53, 1.62, 1.71, 1.8, 1.872, 1.944, 2.016, 2.088, 2.16],
+    talent: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72, 0.756, 0.792, 0.828, 0.864, 0.9],
+    ult_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   },
   eidolons: [
     "E1: Echo Chamber — Basic ATK deals Lightning DMG equal to 60% of Basic ATK DMG to a random target adjacent to the target enemy.",
-    "E2: Encore! — Every time Talent triggers to deal Additional DMG, Serval regenerates 4 Energy.",
-    "E3: Skill Lv.+2, Basic Lv.+1.",
-    "E4: Make Some Noise! — Ultimate has a 100% base chance to apply Shock to any enemies not currently Shocked (same effects as Skill).",
-    "E5: Ult Lv.+2, Talent Lv.+2.",
+    "E2: Encore! — Every time Serval's Talent is triggered to deal Additional DMG, she regenerates 4 Energy.",
+    "E3: Listen, the Heartbeat of the Gears — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Make Some Noise! — Ultimate has a 100% base chance to apply Shock to any enemies not currently Shocked. This Shock has the same effects as the one applied by Skill.",
+    "E5: Belobog's Loudest Roar! — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E6: This Song Rocks to Heaven! — Serval deals 30% more DMG to Shocked enemies.",
   ],
   traces: [
-    { stat: 'critRate', value: 0.187 },
-    { stat: 'ehr', value: 0.18 },
-    { stat: 'effRes', value: 0.1 },
+    { stat: "critRate", value: 0.187 },
+    { stat: "ehr", value: 0.18 },
+    { stat: "effRes", value: 0.1 },
   ],
 }
 
@@ -1542,30 +1520,30 @@ const GEPARD: CharProg = {
     50: { hp: 883, atk: 343, def: 414, spd: 92 },
     60: { hp: 1054, atk: 410, def: 494, spd: 92 },
     70: { hp: 1226, atk: 476, def: 574, spd: 92 },
-    80: { hp: 1397, atk: 543, def: 654, spd: 92 },
+    80: { hp: 1397, atk: 543, def: 654, spd: 92 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4],
-    skill: [1.0,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2.0,2.1,2.2,2.3,2.4,2.5],
-    skill_a2: Array(15).fill(0.65),
-    skill_a4: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75],
-    ult: [0.3,0.319,0.338,0.356,0.375,0.39,0.405,0.42,0.435,0.45,0.465,0.48,0.495,0.51,0.525],
-    ult_a2: Array(15).fill(3),
-    ult_a3: [150,240,308,375,420,465,499,533,566,600,634,668,701,735,769],
-    talent: [0.25,0.275,0.3,0.325,0.35,0.375,0.406,0.438,0.469,0.5,0.525,0.55,0.575,0.6,0.625],
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    skill_a2: [0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65],
+    skill_a4: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    ult: [0.3, 0.31875, 0.3375, 0.35625, 0.375, 0.39, 0.405, 0.42, 0.435, 0.45, 0.465, 0.48, 0.495, 0.51, 0.525],
+    ult_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a3: [150, 240, 307.5, 375, 420, 465, 498.75, 532.5, 566.25, 600, 633.75, 667.5, 701.25, 735, 768.75],
+    talent: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
   },
   eidolons: [
-    "E1: Skill +35% base chance to Freeze.",
-    "E2: Frozen enemies SPD -20% for 1 turn after unfreezing.",
-    "E3: Ult Lv.+2, Talent Lv.+2.",
-    "E4: All allies Effect RES +20%.",
-    "E5: Skill Lv.+2, Basic Lv.+1.",
-    "E6: Revive +50% MaxHP extra heal, immediately takes action.",
+    "E1: Due Diligence — When using Skill, increases the base chance to Freeze the attacked target enemy by 35%.",
+    "E2: Lingering Cold — After an enemy Frozen by Skill is unfrozen, their SPD is reduced by 20% for 1 turn(s).",
+    "E3: Never Surrender — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Faith Moves Mountains — When Gepard is in battle, all allies' Effect RES increases by 20%.",
+    "E5: Cold Iron Fist — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Unyielding Resolve — When his Talent is triggered, Gepard immediately takes action and restores extra HP equal to 50% of his Max HP.",
   ],
   traces: [
-    { stat: 'defPct', value: 0.125 },
-    { stat: 'dmg:Ice', value: 0.224 },
-    { stat: 'effRes', value: 0.18 },
+    { stat: "defPct", value: 0.125 },
+    { stat: "dmg:Ice", value: 0.224 },
+    { stat: "effRes", value: 0.18 },
   ],
 }
 
@@ -1579,31 +1557,31 @@ const NATASHA: CharProg = {
     50: { hp: 736, atk: 301, def: 320, spd: 98 },
     60: { hp: 879, atk: 359, def: 382, spd: 98 },
     70: { hp: 1021, atk: 417, def: 445, spd: 98 },
-    80: { hp: 1164, atk: 476, def: 507, spd: 98 },
+    80: { hp: 1164, atk: 476, def: 507, spd: 98 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4],
-    skill: [0.07,0.074,0.079,0.083,0.088,0.091,0.095,0.098,0.102,0.105,0.109,0.112,0.116,0.119,0.123],
-    skill_a2: [0.048,0.051,0.054,0.057,0.06,0.062,0.065,0.067,0.07,0.072,0.074,0.077,0.079,0.082,0.084],
-    skill_a3: [70,112,144,175,196,217,233,249,264,280,296,312,327,343,359],
-    skill_a4: [48,77,98,120,134,149,160,170,181,192,203,214,224,235,246],
-    ult: [0.092,0.098,0.104,0.109,0.115,0.12,0.124,0.129,0.133,0.138,0.143,0.147,0.152,0.156,0.161],
-    ult_a2: [92,147,189,230,258,285,306,327,347,368,389,409,430,451,472],
-    talent: Array(15).fill(0.3), // Innervation HP threshold (#1[0])
-    talent_a2: [0.25,0.275,0.3,0.325,0.35,0.375,0.406,0.438,0.469,0.5,0.525,0.55,0.575,0.6,0.625],
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.07, 0.074375, 0.07875, 0.083125, 0.0875, 0.091, 0.0945, 0.098, 0.1015, 0.105, 0.1085, 0.112, 0.1155, 0.119, 0.1225],
+    skill_a2: [0.048, 0.051, 0.054, 0.057, 0.06, 0.0624, 0.0648, 0.0672, 0.0696, 0.072, 0.0744, 0.0768, 0.0792, 0.0816, 0.084],
+    skill_a3: [70, 112, 143.5, 175, 196, 217, 232.75, 248.5, 264.25, 280, 295.75, 311.5, 327.25, 343, 358.75],
+    skill_a4: [48, 76.8, 98.4, 120, 134.4, 148.8, 159.6, 170.4, 181.2, 192, 202.8, 213.6, 224.4, 235.2, 246],
+    ult: [0.092, 0.09775, 0.1035, 0.10925, 0.115, 0.1196, 0.1242, 0.1288, 0.1334, 0.138, 0.1426, 0.1472, 0.1518, 0.1564, 0.161],
+    ult_a2: [92, 147.2, 188.6, 230, 257.6, 285.2, 305.9, 326.6, 347.3, 368, 388.7, 409.4, 430.1, 450.8, 471.5],
+    talent: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
+    talent_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
   },
   eidolons: [
-    "E1: When HP ≤30% after being attacked, heal self 15% MaxHP + 400 (once per battle).",
-    "E2: Ult applies Regeneration to allies ≤30% HP for 1 turn (6% MaxHP + 160 per turn).",
-    "E3: Skill Lv.+2, Basic Lv.+1.",
-    "E4: After being attacked, +5 Energy.",
-    "E5: Ult Lv.+2, Talent Lv.+2.",
-    "E6: Basic ATK +40% MaxHP Physical DMG.",
+    "E1: Pharmacology Expertise — After being attacked, if the current HP percentage is 30% or lower, heals self for 1 time to restore HP by an amount equal to 15% of Max HP plus 400. This effect can only be triggered 1 time per battle.",
+    "E2: Clinical Research — When Natasha uses her Ultimate, grant continuous healing for 1 turn(s) to allies whose HP percentage is at 30% or lower. And at the beginning of their turn, their HP is restored by an amount equal to 6% of Natasha's Max HP plus 160.",
+    "E3: The Right Cure — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Miracle Cure — After being attacked, regenerates 5 extra Energy.",
+    "E5: Preventive Treatment — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Doctor's Grace — Natasha's Basic ATK additionally deals Physical DMG equal to 40% of her Max HP.",
   ],
   traces: [
-    { stat: 'defPct', value: 0.125 },
-    { stat: 'hpPct', value: 0.28 },
-    { stat: 'effRes', value: 0.18 },
+    { stat: "defPct", value: 0.125 },
+    { stat: "hpPct", value: 0.28 },
+    { stat: "effRes", value: 0.18 },
   ],
 }
 
@@ -1620,28 +1598,28 @@ const FUGUE: CharProg = {
     80: { hp: 1125, atk: 582, def: 557, spd: 102 }
   },
   abilities: {
-    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4], // Radiant Streak (single)
-    basic_a2: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7], // Fiery Caress (enhanced Basic, adjacent #2)
-    skill: Array(15).fill(3), // Torrid Scorch duration
-    skill_a2: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // Foxian Prayer Break Effect+
-    skill_a3: Array(15).fill(1), // Torrid Scorch DEF Reduction base chance (#3)
-    skill_def: [0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.1425, 0.155, 0.1675, 0.18, 0.19, 0.2, 0.21, 0.22, 0.23], // Torrid Scorch DEF Reduction value (#4)
-    skill_a4: Array(15).fill(2), // Torrid Scorch DEF Reduction duration (#5)
-    skill_a6: Array(15).fill(0.5), // Foxian Prayer weakness-ignore toughness (#6)
-    talent: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25], // Talent #1: Super Break conversion
-    ult: [1, 1.107, 1.214, 1.321, 1.429, 1.536, 1.643, 1.75, 1.857, 1.964, 2.071, 2.179, 2.286, 2.393, 2.5], // Solar Splendor AoE
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_a2: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_a2: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    skill_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_def: [0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.1425, 0.155, 0.1675, 0.18, 0.19, 0.2, 0.21, 0.22, 0.23],
+    skill_a4: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_a6: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    talent: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    ult: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
   },
   eidolons: [
-    "E1: Foxian Prayer ally weakness-break efficiency +50% (approx).",
-    "E2: ult regenerates Fugue 3 Energy + advances all allies 24%.",
-    "E3: Skill Lv.+2, Basic Lv.+1.",
-    "E4: Foxian Prayer ally Break DMG +20%.",
-    "E5: Ult Lv.+2, Talent Lv.+2.",
-    "E6: Fugue weakness-break efficiency +50%; prayer applies to all allies while Torrid Scorch.",
+    "E1: Earthbound I Was, Cloudward I Be — Ally target with \"Foxian Prayer\" increases their Weakness Break Efficiency by 50%.",
+    "E2: Beatitude Dawns for the Worthy — When an enemy target's Weakness gets broken, Fugue regenerates 3 Energy. After using Ultimate, advances the action of all allies by 24%.",
+    "E3: Verity Weaves Thoughts to Blade — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Bereft of Form, Which Name to Bear — Ally target with \"Foxian Prayer\" increases their Break DMG dealt by 20%.",
+    "E5: Colored Cloud Rains Fortune — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Clairvoyance of Boom and Doom — Increases Fugue's Weakness Break Efficiency by 50%. While Fugue is in the \"Torrid Scorch\" state, \"Foxian Prayer\" takes effect on all allies.",
   ],
   traces: [
     { stat: "be", value: 0.24 },
-    { stat: "hpPct", value: 0.10 },
+    { stat: "hpPct", value: 0.1 },
     { stat: "spdFlat", value: 14 },
   ],
 }
@@ -1665,12 +1643,12 @@ const ASTA: CharProg = {
     talent: [0.07, 0.077, 0.084, 0.091, 0.098, 0.105, 0.11375, 0.1225, 0.13125, 0.14, 0.147, 0.154, 0.161, 0.168, 0.175],
   },
   eidolons: [
-    "E1: Skill deals DMG 1 extra time to a random enemy.",
-    "E2: After Ultimate, Charging stacks not reduced next turn.",
-    "E3: Skill Lv.+2, Talent Lv.+2.",
-    "E4: Energy Regeneration Rate +15% with 2+ Charging stacks.",
-    "E5: Ult Lv.+2, Basic Lv.+1.",
-    "E6: Charging stacks lost per turn reduced by 1.",
+    "E1: Star Sings Sans Verses or Vocals — When using Skill, deals DMG for 1 extra time to a random enemy.",
+    "E2: Moon Speaks in Wax and Wane — After using her Ultimate, Asta's Charging stacks will not be reduced in the next turn.",
+    "E3: Meteor Showers for Wish and Want — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Aurora Basks in Beauty and Bliss — Asta's Energy Regeneration Rate increases by 15% when she has 2 or more Charging stacks.",
+    "E5: Nebula Secludes in Runes and Riddles — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Cosmos Dreams in Calm and Comfort — Charging stack(s) lost in each turn is reduced by 1.",
   ],
   traces: [
     { stat: "critRate", value: 0.067 },
@@ -1693,18 +1671,18 @@ const ARLAN: CharProg = {
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    skill: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3.0],
+    skill: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
     ult: [1.92, 2.048, 2.176, 2.304, 2.432, 2.56, 2.72, 2.88, 3.04, 3.2, 3.328, 3.456, 3.584, 3.712, 3.84],
     ult_a2: [0.96, 1.024, 1.088, 1.152, 1.216, 1.28, 1.36, 1.44, 1.52, 1.6, 1.664, 1.728, 1.792, 1.856, 1.92],
     talent: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72, 0.756, 0.792, 0.828, 0.864, 0.9],
   },
   eidolons: [
-    "E1: HP ≤50% → Skill DMG +10%.",
-    "E2: Using Skill or Ult removes 1 debuff from Arlan.",
-    "E3: Skill Lv.+2, Basic Lv.+1.",
-    "E4: On killing blow, revive to 25% Max HP (once / after 2 turns).",
-    "E5: Ult Lv.+2, Talent Lv.+2.",
-    "E6: HP ≤50% → Ult DMG +20%, adjacent targets DMG raised to main level.",
+    "E1: To the Bitter End — When HP percentage is lower than or equal to 50% of Max HP, increases DMG dealt by Skill by 10%.",
+    "E2: Breaking Free — Using Skill or Ultimate removes 1 debuff from this unit.",
+    "E3: Power Through — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Turn the Tables — When struck by a killing blow after entering battle, instead of becoming knocked down, Arlan immediately restores his HP to 25% of his Max HP. This effect is automatically removed after it is triggered once or after 2 turn(s) have elapsed.",
+    "E5: Hammer and Tongs — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Self-Sacrifice — When the current HP percentage drops to 50% or below, Ultimate deals 20% more DMG, and the DMG multiplier for adjacent targets is raised to the same level as that for the primary target.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -1723,23 +1701,23 @@ const CLARA: CharProg = {
     50: { hp: 785, atk: 466, def: 306, spd: 90 },
     60: { hp: 937, atk: 556, def: 366, spd: 90 },
     70: { hp: 1089, atk: 647, def: 425, spd: 90 },
-    80: { hp: 1241, atk: 737, def: 485, spd: 90 },
+    80: { hp: 1241, atk: 737, def: 485, spd: 90 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4],
-    skill: [0.6,0.66,0.72,0.78,0.84,0.9,0.975,1.05,1.125,1.2,1.26,1.32,1.38,1.44,1.5],
-    skill_a2: [0.6,0.66,0.72,0.78,0.84,0.9,0.975,1.05,1.125,1.2,1.26,1.32,1.38,1.44,1.5], // Mark of Counter extra DMG (#2) — identical ladder to #1
-    ult: [0.96,1.04,1.12,1.2,1.28,1.36,1.44,1.52,1.6,1.68,1.76,1.84,1.92,1.92,1.92],
-    ult_a2: [0.96,1.024,1.088,1.152,1.216,1.28,1.36,1.44,1.52,1.6,1.664,1.728,1.792,1.856,1.92], // enhanced counter +DMG (#2)
-    talent: [0.8,0.88,0.96,1.04,1.12,1.2,1.3,1.4,1.5,1.6,1.68,1.76,1.84,1.92,2.0],
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
+    skill_a2: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
+    ult: [0.96, 1.024, 1.088, 1.152, 1.216, 1.28, 1.36, 1.44, 1.52, 1.6, 1.664, 1.728, 1.792, 1.856, 1.92],
+    ult_a2: [0.96, 1.024, 1.088, 1.152, 1.216, 1.28, 1.36, 1.44, 1.52, 1.6, 1.664, 1.728, 1.792, 1.856, 1.92],
+    talent: [0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.76, 1.84, 1.92, 2],
   },
   eidolons: [
-    "E1: A Tall Figure — Skill does not remove Marks of Counter.",
-    "E2: A Tight Embrace — After using Ultimate, ATK +30% for 2 turns.",
-    "E3: Cold Steel Armor — Skill Lv.+2, Basic Lv.+1.",
-    "E4: Family's Warmth — After Clara is hit, DMG taken -30% until next turn.",
-    "E5: A Small Promise — Ult Lv.+2, Talent Lv.+2.",
-    "E6: Long Company — After other allies are attacked, Svarog 50% fixed chance to counter + mark. Ult gains +1 enhanced counter.",
+    "E1: A Tall Figure — Using Skill will not remove Marks of Counter on the enemy.",
+    "E2: A Tight Embrace — After using the Ultimate, ATK increases by 30% for 2 turn(s).",
+    "E3: Cold Steel Armor — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Family's Warmth — After Clara is hit, the DMG taken by Clara is reduced by 30%. This effect lasts until the start of her next turn.",
+    "E5: A Small Promise — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Long Company — After other allies are attacked, Svarog also has a 50% fixed chance to trigger a Counter on the attacker and mark them with a \"Mark of Counter.\" When using Ultimate, the number of Enhanced Counters increases by 1.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -1758,22 +1736,22 @@ const SAMPO: CharProg = {
     50: { hp: 647, atk: 390, def: 251, spd: 102 },
     60: { hp: 772, atk: 466, def: 299, spd: 102 },
     70: { hp: 897, atk: 541, def: 348, spd: 102 },
-    80: { hp: 1023, atk: 617, def: 396, spd: 102 },
+    80: { hp: 1023, atk: 617, def: 396, spd: 102 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4],
-    skill: [0.28,0.308,0.336,0.364,0.392,0.42,0.455,0.49,0.525,0.56,0.588,0.616,0.644,0.672,0.7],
-    ult: [0.96,1.024,1.088,1.152,1.216,1.28,1.36,1.44,1.52,1.6,1.664,1.728,1.792,1.856,1.92],
-    ult_a2: [0.2,0.21,0.22,0.23,0.24,0.25,0.2625,0.275,0.2875,0.3,0.31,0.32,0.33,0.34,0.35],
-    talent: [0.2,0.22,0.24,0.26,0.28,0.31,0.35,0.4,0.46,0.52,0.546,0.572,0.598,0.624,0.65], // Wind Shear DoT (Windtorn Dagger #2[1])
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.28, 0.308, 0.336, 0.364, 0.392, 0.42, 0.455, 0.49, 0.525, 0.56, 0.588, 0.616, 0.644, 0.672, 0.7],
+    ult: [0.96, 1.024, 1.088, 1.152, 1.216, 1.28, 1.36, 1.44, 1.52, 1.6, 1.664, 1.728, 1.792, 1.856, 1.92],
+    ult_a2: [0.2, 0.21, 0.22, 0.23, 0.24, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.31, 0.32, 0.33, 0.34, 0.35],
+    talent: [0.2, 0.22, 0.24, 0.26, 0.28, 0.31, 0.35, 0.4, 0.46, 0.52, 0.546, 0.572, 0.598, 0.624, 0.65],
   },
   eidolons: [
-    "E1: Rising Love — Skill deals 1 extra bounce.",
-    "E2: Infectious Enthusiasm — Defeating Wind Shear enemy → 100% base chance to apply Wind Shear to all enemies.",
-    "E3: Big Money! — Skill Lv.+2, Basic Lv.+1.",
-    "E4: The Deeper the Love — When Skill hits enemy with 5+ Wind Shear stacks, immediately takes 8% of current Wind Shear DMG.",
-    "E5: Huuuuge Money! — Ult Lv.+2, Talent Lv.+2.",
-    "E6: Increased Spending — Talent Wind Shear DMG multiplier +15%.",
+    "E1: Rising Love — When using Skill, deals DMG for 1 extra time(s) to a random enemy.",
+    "E2: Infectious Enthusiasm — Defeating an enemy afflicted with Wind Shear has a 100% base chance to inflict all enemies with 1 stack(s) of Wind Shear, equivalent to that of Skill.",
+    "E3: Big Money! — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: The Deeper the Love, the Stronger the Hate — When Skill hits an enemy with 5 or more stack(s) of Wind Shear, the enemy immediately takes 8% of current Wind Shear DMG.",
+    "E5: Huuuuge Money! — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Increased Spending — Talent's Wind Shear DMG multiplier increases by 15%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -1798,20 +1776,19 @@ const QINGQUE: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     basic_en: [1.2, 1.44, 1.68, 1.92, 2.16, 2.4, 2.64, 2.88, 3.12, 3.36],
     basic_en_a2: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    // canon 120102 params: [tiles drawn=2 (const), DMG Boost per stack, max stacks=4 (const)]
-    skill: Array(15).fill(2),
+    skill: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
     skill_a2: [0.14, 0.154, 0.168, 0.182, 0.196, 0.21, 0.2275, 0.245, 0.2625, 0.28, 0.294, 0.308, 0.322, 0.336, 0.35],
-    skill_a3: Array(15).fill(4),
+    skill_a3: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
     ult: [1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.7, 1.8, 1.9, 2, 2.08, 2.16, 2.24, 2.32, 2.4],
     talent: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72, 0.756, 0.792, 0.828, 0.864, 0.9],
   },
   eidolons: [
     "E1: Rise Through the Tiles — Ultimate deals 10% more DMG.",
     "E2: Sleep on the Tiles — Every time Draw Tile is triggered, Qingque immediately regenerates 1 Energy.",
-    "E3: Read Between the Tiles — Ultimate Lv.+2, Talent Lv.+2.",
-    "E4: Right on the Tiles — After Skill, 24% fixed chance to gain Self-Sufficer; Basic/Enhanced Basic launches 1 FUA on same target (100% Basic/Enhanced Basic DMG).",
-    "E5: Gambit for the Tiles — Skill Lv.+2, Basic Lv.+1.",
-    "E6: Prevail Beyond the Tiles — Recovers 1 SP after using Enhanced Basic ATK.",
+    "E3: Read Between the Tiles — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Right on the Tiles — After using Skill, there is a 24% fixed chance to gain \"Self-Sufficer,\" lasting until the end of the current turn. While \"Self-Sufficer\" is active, using Basic ATK or Enhanced Basic ATK immediately launches 1 Follow-Up ATK on the same target, dealing Quantum DMG equal to 100% of Basic ATK DMG or Enhanced Basic ATK DMG.",
+    "E5: Gambit for the Tiles — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Prevail Beyond the Tiles — Recovers 1 Skill Point after using Enhanced Basic ATK.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -1837,21 +1814,20 @@ const YANQING: CharProg = {
     skill: [1.1, 1.21, 1.32, 1.43, 1.54, 1.65, 1.7875, 1.925, 2.0625, 2.2, 2.31, 2.42, 2.53, 2.64, 2.75],
     ult: [2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.975, 3.15, 3.325, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2],
     ult_a2: [0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.425, 0.45, 0.475, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6],
-    // canon 120904 params order: p1 CRIT Rate / p2 CRIT DMG / p3 follow-up chance / p4 follow-up DMG / p5 Frozen DMG / p6 Frozen chance
     talent: [0.5, 0.51, 0.52, 0.53, 0.54, 0.55, 0.5625, 0.575, 0.5875, 0.6, 0.61, 0.62, 0.63, 0.64, 0.65],
     talent_a2: [0.15, 0.155, 0.16, 0.165, 0.17, 0.175, 0.18125, 0.1875, 0.19375, 0.2, 0.205, 0.21, 0.215, 0.22, 0.225],
     talent_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
-    talent_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.4063, 0.4375, 0.4688, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    talent_a4: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
     talent_a5: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
     talent_a6: [0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65, 0.65],
   },
   eidolons: [
-    "E1: Svelte Saber — When attacking a Frozen enemy, deals Ice Additional DMG equal to 60% ATK.",
-    "E2: Supine Serenade — When Soulsteel Sync is active, Energy Regeneration Rate +10%.",
-    "E3: Sword Savant — Skill Lv.+2, Basic Lv.+1.",
-    "E4: Searing Sting — HP≥80% → Ice RES PEN +12%.",
-    "E5: Surging Strife — Ult Lv.+2, Talent Lv.+2.",
-    "E6: Swift Swoop — When Soulsteel Sync or Ult buffs active, defeating an enemy extends their duration by 1 turn.",
+    "E1: Svelte Saber — When Yanqing attacks a Frozen enemy, he deals Ice Additional DMG equal to 60% of his ATK.",
+    "E2: Supine Serenade — When Soulsteel Sync is active, Energy Regeneration Rate increases by an extra 10%.",
+    "E3: Sword Savant — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Searing Sting — When the current HP percentage is 80% or higher, this unit's Ice RES PEN increases by 12%.",
+    "E5: Surging Strife — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Swift Swoop — If the buffs from \"Soulsteel Sync\" or the Ultimate are in effect when an enemy is defeated, the duration of these buffs is extended by 1 turn.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -1870,24 +1846,24 @@ const HOOK: CharProg = {
     50: { hp: 848, atk: 390, def: 223, spd: 94 },
     60: { hp: 1012, atk: 466, def: 266, spd: 94 },
     70: { hp: 1176, atk: 541, def: 309, spd: 94 },
-    80: { hp: 1340, atk: 617, def: 352, spd: 94 },
+    80: { hp: 1340, atk: 617, def: 352, spd: 94 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.4],
-    skill: [1.2,1.32,1.44,1.56,1.68,1.8,1.95,2.1,2.25,2.4,2.52,2.64,2.76,2.88,3.0],
-    skill_a2: [0.25,0.275,0.3,0.325,0.35,0.3875,0.4375,0.5,0.575,0.65,0.6825,0.715,0.7475,0.78,0.8125],
-    skill_en: [1.4,1.54,1.68,1.82,1.96,2.1,2.275,2.45,2.625,2.8,2.94,3.08,3.22,3.36,3.5],
-    skill_en_a2: [0.4,0.44,0.48,0.52,0.56,0.6,0.65,0.7,0.75,0.8,0.84,0.88,0.92,0.96,1.0],
-    ult: [2.4,2.56,2.72,2.88,3.04,3.2,3.4,3.6,3.8,4.0,4.16,4.32,4.48,4.64,4.8],
-    talent: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1.0,1.05,1.1,1.15,1.2,1.25],
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
+    skill_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.3875, 0.4375, 0.5, 0.575, 0.65, 0.6825, 0.715, 0.7475, 0.78, 0.8125],
+    skill_en: [1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.275, 2.45, 2.625, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5],
+    skill_en_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    ult: [2.4, 2.56, 2.72, 2.88, 3.04, 3.2, 3.4, 3.6, 3.8, 4, 4.16, 4.32, 4.48, 4.64, 4.8],
+    talent: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
   },
   eidolons: [
-    "E1: Early to Bed, Early to Rise — Enhanced Skill DMG +20%.",
-    "E2: Happy Tummy, Happy Body — Burn from Skill lasts 1 extra turn.",
-    "E3: Don't Be Picky — Skill Lv.+2, Basic Lv.+1.",
-    "E4: It's Okay to Not Know — Talent trigger → 100% base chance to Burn adjacent enemies.",
-    "E5: Let the Moles' Deeds Be Known — Ult Lv.+2, Talent Lv.+2.",
-    "E6: Always Ready to Punch and Kick — Hook deals +20% DMG to Burned enemies.",
+    "E1: Early to Bed, Early to Rise — Enhanced Skill deals 20% increased DMG.",
+    "E2: Happy Tummy, Happy Body — Extends the duration of Burn caused by Skill by 1 turn(s).",
+    "E3: Don't Be Picky, Nothing's Icky — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: It's Okay to Not Know — When Talent is triggered, there is a 100% base chance to Burn enemies adjacent to the designated enemy target, equivalent to that of Skill.",
+    "E5: Let the Moles' Deeds Be Known — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Always Ready to Punch and Kick — Hook deals 20% more DMG to enemies afflicted with Burn.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -1906,7 +1882,7 @@ const BAILU: CharProg = {
     50: { hp: 834, atk: 356, def: 306, spd: 98 },
     60: { hp: 996, atk: 424, def: 366, spd: 98 },
     70: { hp: 1157, atk: 493, def: 425, spd: 98 },
-    80: { hp: 1319, atk: 562, def: 485, spd: 98 },
+    80: { hp: 1319, atk: 562, def: 485, spd: 98 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -1923,12 +1899,12 @@ const BAILU: CharProg = {
     ult_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   },
   eidolons: [
-    "E1: Ambrosial Aqua — If target ally's HP is full when Invigoration ends, regenerates 8 extra Energy for them.",
-    "E2: Sylphic Slumber — After using Ult, Bailu's Outgoing Healing increases by 15% for 2 turns.",
-    "E3: Omniscient Opulence — Skill Lv.+2, Talent Lv.+2.",
-    "E4: Evil Excision — Every Skill heal makes the recipient deal 10% more DMG for 2 turns (stacks ×3).",
-    "E5: Waning Worries — Ult Lv.+2, Basic Lv.+1.",
-    "E6: Drooling Drop of Draconic Divinity — Bailu can heal allies who received a killing blow 1 more time per battle.",
+    "E1: Ambrosial Aqua — If the target ally's current HP is equal to their Max HP when Invigoration ends, regenerates 8 extra Energy for this target.",
+    "E2: Sylphic Slumber — After using her Ultimate, Bailu's Outgoing Healing increases by an additional 15% for 2 turn(s).",
+    "E3: Omniscient Opulence — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Evil Excision — Every healing provided by the Skill makes the recipient deal 10% more DMG for 2 turn(s). This effect can stack up to 3 time(s).",
+    "E5: Waning Worries — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Drooling Drop of Draconic Divinity — Bailu can heal allies who received a killing blow 1 more time(s) in a single battle.",
   ],
   traces: [
     { stat: "defPct", value: 0.225 },
@@ -1947,7 +1923,7 @@ const XUEYI: CharProg = {
     50: { hp: 669, atk: 379, def: 251, spd: 103 },
     60: { hp: 799, atk: 452, def: 299, spd: 103 },
     70: { hp: 928, atk: 526, def: 348, spd: 103 },
-    80: { hp: 1058, atk: 599, def: 396, spd: 103 },
+    80: { hp: 1058, atk: 599, def: 396, spd: 103 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -1959,12 +1935,12 @@ const XUEYI: CharProg = {
     talent: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125],
   },
   eidolons: [
-    "E1: Dvesha, Inhibited — Talent FUA DMG +40%.",
-    "E2: Klesha, Breached — Talent FUA ignores Weakness types + heals 5% MaxHP.",
-    "E3: Duḥkha, Ceased — Skill Lv.+2, Basic Lv.+1.",
-    "E4: Karma, Severed — Using Ult increases Break Effect by 40% for 2 turns.",
-    "E5: Deva, Enthralled — Ult Lv.+2, Talent Lv.+2.",
-    "E6: Saṃsāra, Mastered — Max Karma stack limit decreases to 6.",
+    "E1: Dvesha, Inhibited — Increases the DMG dealt by the Talent's Follow-Up ATK by 40%.",
+    "E2: Klesha, Breached — Talent's Follow-Up ATK Reduces enemy Toughness regardless of Weakness types. At the same time, restores Xueyi's HP by an amount equal to 5% of her Max HP. When breaking Weakness, triggers the Quantum Break Effect.",
+    "E3: Duḥkha, Ceased — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Karma, Severed — When using Ultimate, increases Break Effect by 40% for 2 turn(s).",
+    "E5: Deva, Enthralled — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Saṃsāra, Mastered — The max stack limit for Karma decreases to 6.",
   ],
   traces: [
     { stat: "be", value: 0.373 },
@@ -1983,7 +1959,7 @@ const HANYA: CharProg = {
     50: { hp: 580, atk: 357, def: 223, spd: 110 },
     60: { hp: 692, atk: 426, def: 266, spd: 110 },
     70: { hp: 804, atk: 495, def: 309, spd: 110 },
-    80: { hp: 917, atk: 564, def: 352, spd: 110 },
+    80: { hp: 917, atk: 564, def: 352, spd: 110 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -1996,12 +1972,12 @@ const HANYA: CharProg = {
     talent_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   },
   eidolons: [
-    "E1: One Heart — When an ally with Hanya's Ult effect defeats an enemy, Hanya's action advances 15% (1×/turn).",
-    "E2: Two Views — After using Skill, Hanya's SPD increases by 20% for 1 turn.",
-    "E3: Three Temptations — Skill Lv.+2, Basic Lv.+1.",
-    "E4: Four Truths — Ultimate duration +1 turn.",
-    "E5: Five Skandhas — Ult Lv.+2, Talent Lv.+2.",
-    "E6: Six Reverences — Talent DMG Boost +10%.",
+    "E1: One Heart — When an ally target with Hanya's Ultimate effect defeats an enemy, Hanya's action advances by 15%. This effect can only be triggered 1 time(s) per turn.",
+    "E2: Two Views — After using the Skill, this character's SPD increases by 20% for 1 turn(s).",
+    "E3: Three Temptations — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Four Truths — The Ultimate's duration is additionally extended for 1 turn(s).",
+    "E5: Five Skandhas — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Six Reverences — Increase the DMG Boost effect of the Talent by an additional 10%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2035,12 +2011,12 @@ const JIAOQIU: CharProg = {
     talent_a3: [0.9, 0.99, 1.08, 1.17, 1.26, 1.35, 1.4625, 1.575, 1.6875, 1.8, 1.89, 1.98, 2.07, 2.16, 2.25],
   },
   eidolons: [
-    "E1: Pentapathic Transference — Allies deal 40% increased DMG to Ashen Roast enemies.",
-    "E2: From Savor Comes Suffer — Ashen Roast Fire DoT multiplier ×300%.",
-    "E3: Flavored Euphony Reigns Supreme — Skill Lv.+2, Basic Lv.+1.",
-    "E4: Leisure In, Luster Out — While Zone exists, enemy ATK −15%.",
-    "E5: Duel in Dawn, Dash in Dusk — Ult Lv.+2, Talent Lv.+2.",
-    "E6: Nonamorphic Pyrobind — Max Ashen Roast stacks 9, each stack −3% All RES.",
+    "E1: Pentapathic Transference — Allies deal 40% increased DMG to enemy targets afflicted with Ashen Roast. Whenever inflicting Ashen Roast on an enemy target via triggering the Talent's effect, additionally increases the number of \"Ashen Roast\" stacks applied this time by 1.",
+    "E2: From Savor Comes Suffer — When an enemy target is afflicted with Ashen Roast, increases the multiplier for the Fire DoT dealt by Ashen Roast to this target by 300%.",
+    "E3: Flavored Euphony Reigns Supreme — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Leisure In, Luster Out — When the Zone exists, reduces enemy target's ATK by 15%.",
+    "E5: Duel in Dawn, Dash in Dusk — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Nonamorphic Pyrobind — When an enemy target gets defeated, their accumulated \"Ashen Roast\" stacks will transfer to the enemy with the lowest number of \"Ashen Roast\" stacks on the battlefield. The maximum stack limit of Ashen Roast increases to 9, and each \"Ashen Roast\" stack reduces the target's All-Type RES by 3%.",
   ],
   traces: [
     { stat: "dmg:Fire", value: 0.144 },
@@ -2072,12 +2048,12 @@ const FEIXIAO: CharProg = {
     blitz_a2: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
   },
   eidolons: [
-    "E1: Skyward I Quell — After Blitz/Waraxe, Ultimate DMG +10% per stack, max 5.",
-    "E2: Moonward I Wish — Each ally FUA grants +1 Flying Aureus (6×/turn).",
-    "E3: Starward I Bode — Ult Lv.+2, Basic Lv.+1.",
-    "E4: Stormward I Hear — Talent FUA Toughness Reduction +100%; launching it +8% SPD 2t.",
-    "E5: Heavenward I Leap — Skill Lv.+2, Talent Lv.+2.",
-    "E6: Homeward I Near — Ultimate All-Type RES PEN +20%; Talent FUA counted as Ult +140% mult.",
+    "E1: Skyward I Quell — After launching \"Boltsunder Blitz\" or \"Waraxe Skyward,\" additionally increases the Ultimate DMG dealt by Feixiao by an amount equal to 10% of the original DMG, stacking up to 5 time(s) and lasting until the end of the Ultimate action.",
+    "E2: Moonward I Wish — In the Talent's effect, for every 1 instance of Follow-Up ATK launched by ally targets, Feixiao gains 1 point of \"Flying Aureus.\" This effect can trigger up to 6 time(s) per turn.",
+    "E3: Starward I Bode — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Stormward I Hear — The Toughness Reduction from the Talent's Follow-Up ATK increases by 100% and, when launched, increases this unit's SPD by 8%, lasting for 2 turn(s).",
+    "E5: Heavenward I Leap — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Homeward I Near — Increases the All-Type RES PEN of Ultimate DMG dealt by Feixiao by 20%. Talent's Follow-Up ATK DMG is considered as Ultimate DMG at the same time, and its DMG multiplier increases by 140%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2113,12 +2089,12 @@ const YUNLI: CharProg = {
     talent_a3: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15],
   },
   eidolons: [
-    "E1: Weathered Blade Does Not Sully — Intuit Slash/Cull DMG +20%, Cull +3 extra hits.",
-    "E2: First Luster Breaks Dawn — Counter ignores 20% DEF.",
-    "E3: Mastlength Twirls Mountweight — Ult Lv.+2, Basic Lv.+1.",
-    "E4: Artisan's Ironsong — After Intuit, Effect RES +50% 1t.",
-    "E5: Blade of Old Outlasts All — Skill Lv.+2, Talent Lv.+2.",
-    "E6: Walk in Blade, Talk in Zither — Parry: any enemy active ability triggers Cull; Intuit CRIT Rate +15% + Physical RES PEN 20%.",
+    "E1: Weathered Blade Does Not Sully — Increases DMG dealt by \"Intuit: Slash\" and \"Intuit: Cull\" by 20%. Increases the number of additional DMG instances for \"Intuit: Cull\" by 3.",
+    "E2: First Luster Breaks Dawn — When dealing DMG via Counter, ignores 20% of the target's DEF.",
+    "E3: Mastlength Twirls Mountweight — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Artisan's Ironsong — After launching \"Intuit: Slash\" or \"Intuit: Cull,\" increases this unit's Effect RES by 50%, lasting for 1 turn(s).",
+    "E5: Blade of Old Outlasts All — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Walk in Blade, Talk in Zither — While \"Parry\" is active, if an enemy actively uses their abilities, regardless of whether it attacks Yunli or not, it will trigger \"Intuit: Cull\" and remove the \"Parry\" effect. When dealing DMG via \"Intuit: Slash\" or \"Intuit: Cull,\" increases CRIT Rate by 15% and Physical RES PEN by 20%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2154,12 +2130,12 @@ const LINGSHA: CharProg = {
     talent_a4: [90, 144, 184.5, 225, 252, 279, 299.25, 319.5, 339.75, 360, 380.25, 400.5, 420.75, 441, 461.25],
   },
   eidolons: [
-    "E1: Bloom on Vileward Bouquet — Weakness Break Efficiency +50%; broken enemies DEF −20%.",
-    "E2: Leisure in Carmine Smokeveil — After Ult, all allies Break Effect +40% 3t.",
-    "E3: Shine of Floral Wick — Ult Lv.+2, Talent Lv.+2.",
-    "E4: Redolence from Canopied Banquet — When Fuyuan acts, heal lowest-HP ally 40% ATK.",
-    "E5: Poise Atop Twists and Turns — Skill Lv.+2, Basic Lv.+1.",
-    "E6: Arcadia Under Deep Seclusion — Fuyuan on field: all enemies All-RES −20%; Fuyuan attacks +4× 50% ATK hits.",
+    "E1: Bloom on Vileward Bouquet — Lingsha's Weakness Break Efficiency increases by 50%. When an enemy unit's Weakness is Broken, reduces their DEF by 20%.",
+    "E2: Leisure in Carmine Smokeveil — When using Ultimate, increases all allies' Break Effect by 40%, lasting for 3 turn(s).",
+    "E3: Shine of Floral Wick — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Redolence from Canopied Banquet — When Fuyuan takes action, restores HP equal to 40% of Lingsha's ATK for the ally target whose current HP is the lowest.",
+    "E5: Poise Atop Twists and Turns — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Arcadia Under Deep Seclusion — While \"Fuyuan\" is on the field, reduces all enemies' All-Type RES by 20%. When \"Fuyuan\" attacks, additionally deals 4 instance(s) of DMG, with each instance dealing Fire DMG equal to 50% of Lingsha's ATK and 5 Toughness Reduction to one random enemy. This prioritizes targets with both Toughness greater than 0 and Fire Weakness.",
   ],
   traces: [
     { stat: "atkPct", value: 0.1 },
@@ -2178,7 +2154,7 @@ const MISHA: CharProg = {
     50: { hp: 803, atk: 379, def: 251, spd: 96 },
     60: { hp: 959, atk: 452, def: 299, spd: 96 },
     70: { hp: 1114, atk: 526, def: 348, spd: 96 },
-    80: { hp: 1270, atk: 599, def: 396, spd: 96 },
+    80: { hp: 1270, atk: 599, def: 396, spd: 96 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -2192,12 +2168,12 @@ const MISHA: CharProg = {
     talent_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
   eidolons: [
-    "E1: Whimsicality of Fancy — For every enemy on the field, Ult Hits Per Action +1 (max +5).",
-    "E2: Yearning of Youth — Before each Ult hit lands, 24% base chance to reduce target's DEF by 16% for 3 turns.",
-    "E3: Vestige of Happiness — Ult Lv.+2, Basic Lv.+1.",
-    "E4: Visage of Kinship — Each Ult hit DMG multiplier +6%.",
-    "E5: Genesis of First Love — Skill Lv.+2, Talent Lv.+2.",
-    "E6: Estrangement of Dream — Using Ult increases own DMG by 30% until end of turn; next Skill recovers 1 SP.",
+    "E1: Whimsicality of Fancy — When using the Ultimate, for every enemy on the field, additionally increases the Hits Per Action for the current Ultimate by 1 hit(s), up to a maximum increase of 5 hit(s).",
+    "E2: Yearning of Youth — Before each hit of the Ultimate lands, there is a 24% base chance of reducing the target's DEF by 16% for 3 turn(s).",
+    "E3: Vestige of Happiness — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Visage of Kinship — Increases the DMG multiplier for each hit of the Ultimate by 6%.",
+    "E5: Genesis of First Love — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Estrangement of Dream — When using the Ultimate, increases own DMG by 30%, lasting until the end of the turn. In addition, the next time the Skill is used, recovers 1 Skill Point(s) for the team.",
   ],
   traces: [
     { stat: "critRate", value: 0.067 },
@@ -2216,13 +2192,13 @@ const ACHERON: CharProg = {
     50: { hp: 712, atk: 441, def: 276, spd: 101 },
     60: { hp: 849, atk: 527, def: 329, spd: 101 },
     70: { hp: 987, atk: 613, def: 383, spd: 101 },
-    80: { hp: 1125, atk: 698, def: 436, spd: 101 },
+    80: { hp: 1125, atk: 698, def: 436, spd: 101 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     skill: [0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.76, 1.84, 1.92, 2],
     skill_a2: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
-    skill_a3: Array(15).fill(1), // SD gained + Crimson Knot stacks per Skill press
+    skill_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     ult: [0.144, 0.1536, 0.1632, 0.1728, 0.1824, 0.192, 0.204, 0.216, 0.228, 0.24, 0.2496, 0.2592, 0.2688, 0.2784, 0.288],
     ult_a2: [0.09, 0.096, 0.102, 0.108, 0.114, 0.12, 0.1275, 0.135, 0.1425, 0.15, 0.156, 0.162, 0.168, 0.174, 0.18],
     ult_a3: [0.72, 0.768, 0.816, 0.864, 0.912, 0.96, 1.02, 1.08, 1.14, 1.2, 1.248, 1.296, 1.344, 1.392, 1.44],
@@ -2230,12 +2206,12 @@ const ACHERON: CharProg = {
     talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
   },
   eidolons: [
-    "E1: Silenced Sky Spake Sooth — CRIT Rate +18% vs debuffed enemies.",
-    "E2: Mute Thunder in Still Tempest — Abyss Nihility requirement −1; turn start +1 SD/+1 CK.",
-    "E3: Frost Bites in Death — Ult Lv.+2, Basic Lv.+1.",
-    "E4: Shrined Fire for Mirrored Soul — enemies take +8% Ultimate DMG Vuln.",
-    "E5: Strewn Souls on Erased Earths — Skill Lv.+2, Talent Lv.+2.",
-    "E6: Apocalypse, the Emancipator — Ult All-RES PEN +20%; Basic/Skill count as Ult DMG; toughness ignore.",
+    "E1: Silenced Sky Spake Sooth — When dealing DMG to debuffed enemies, increases CRIT Rate by 18%.",
+    "E2: Mute Thunder in Still Tempest — The number of Nihility characters required for the Trace \"The Abyss\" to achieve its highest possible effect is reduced by 1. When this unit's turn starts, gains 1 point of Slashed Dream and inflicts 1 stack of Crimson Knot on the enemy with the most Crimson Knot stacks.",
+    "E3: Frost Bites in Death — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Shrined Fire for Mirrored Soul — When enemy targets enter combat, inflicts them with the Ultimate DMG Vulnerability, increasing the amount of Ultimate DMG they take by 8%.",
+    "E5: Strewn Souls on Erased Earths — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Apocalypse, the Emancipator — Increases the All-Type RES PEN for the Ultimate DMG dealt by Acheron by 20%. The DMG dealt by Basic ATK and Skill will also be considered as Ultimate DMG and can Reduce enemy Toughness regardless of Weakness Types. When breaking Weaknesses, triggers the Lightning Weakness Break effect.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2254,7 +2230,7 @@ const MOZE: CharProg = {
     50: { hp: 513, atk: 379, def: 223, spd: 111 },
     60: { hp: 612, atk: 452, def: 266, spd: 111 },
     70: { hp: 712, atk: 526, def: 309, spd: 111 },
-    80: { hp: 811, atk: 599, def: 352, spd: 111 },
+    80: { hp: 811, atk: 599, def: 352, spd: 111 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -2265,12 +2241,12 @@ const MOZE: CharProg = {
     talent_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
   },
   eidolons: [
-    "E1: Oathkeeper — Battle-start +20 Energy; Talent Additional DMG triggers +2 Energy.",
-    "E2: Wrathbearer — All allies deal +40% CRIT DMG to the Prey target.",
-    "E3: Deathchaser — Ult Lv.+2, Talent Lv.+2.",
-    "E4: Heathprowler — After Ult, Moze DMG +30% 2t.",
-    "E5: Truthbender — Skill Lv.+2, Basic Lv.+1.",
-    "E6: Faithbinder — Talent FUA DMG multiplier +25%.",
+    "E1: Oathkeeper — After entering battle, Moze regenerates 20 Energy. Each time the Additional DMG from his Talent is triggered, Moze regenerates 2 Energy.",
+    "E2: Wrathbearer — When all allies deal DMG to the enemy target marked as \"Prey,\" increases CRIT DMG by 40%.",
+    "E3: Deathchaser — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Heathprowler — When using Ultimate, increases the DMG dealt by Moze by 30.0%, lasting for 2 turn(s).",
+    "E5: Truthbender — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Faithbinder — Increases the DMG multiplier of the Talent's Follow-Up ATK by 25%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
@@ -2289,7 +2265,7 @@ const ROBIN: CharProg = {
     50: { hp: 810, atk: 405, def: 306, spd: 102 },
     60: { hp: 967, atk: 483, def: 366, spd: 102 },
     70: { hp: 1123, atk: 561, def: 425, spd: 102 },
-    80: { hp: 1280, atk: 640, def: 485, spd: 102 },
+    80: { hp: 1280, atk: 640, def: 485, spd: 102 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -2300,12 +2276,12 @@ const ROBIN: CharProg = {
     talent: [0.05, 0.065, 0.08, 0.095, 0.11, 0.125, 0.14375, 0.1625, 0.18125, 0.2, 0.215, 0.23, 0.245, 0.26, 0.275],
   },
   eidolons: [
-    "E1: Land of Smiles — While Concerto active, all allies All-Type RES PEN +24%.",
-    "E2: Afternoon Tea For Two — While Concerto active, all allies SPD +16%; Talent Energy Regeneration +1.",
-    "E3: Inverted Tuning — Skill Lv. +2, Ultimate Lv. +2.",
-    "E4: Raindrop Key — Ultimate dispels ally CC; while Concerto, all allies Effect RES +50%.",
-    "E5: Lonestar's Lament — Basic ATK Lv. +1, Talent Lv. +2.",
-    "E6: Moonless Midnight — Concerto Additional Physical DMG CRIT DMG +450%, trigger max 8 per Ult.",
+    "E1: Land of Smiles — While the \"Concerto\" state is active, all allies' All-Type RES PEN increases by 24%.",
+    "E2: Afternoon Tea For Two — While the \"Concerto\" state is active, all allies' SPD increases by 16%. The Talent's Energy Regeneration effect additionally increases by 1.",
+    "E3: Inverted Tuning — Skill Lv. +2, up to a maximum of Lv. 15. Ultimate Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Raindrop Key — When using the Ultimate, dispels Crowd Control debuffs from all allies. While Robin is in the \"Concerto\" state, increases the Effect RES of all allies by 50%.",
+    "E5: Lonestar's Lament — Basic ATK Lv. +1, up to a maximum of Lv. 10. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Moonless Midnight — While the \"Concerto\" state is active, the CRIT DMG for the Physical Additional DMG caused by the Ultimate increases by 450%. The effect of \"Moonless Midnight\" can trigger up to 8 time(s) and the trigger count resets each time the Ultimate is used.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2324,24 +2300,24 @@ const JADE: CharProg = {
     50: { hp: 687, atk: 417, def: 322, spd: 103 },
     60: { hp: 820, atk: 498, def: 384, spd: 103 },
     70: { hp: 953, atk: 578, def: 446, spd: 103 },
-    80: { hp: 1086, atk: 659, def: 509, spd: 103 },
+    80: { hp: 1086, atk: 659, def: 509, spd: 103 }
   },
   abilities: {
     basic: [0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 0.99, 1.08, 1.17, 1.26],
     basic_a2: [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33, 0.36, 0.39, 0.42],
     skill: [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3],
-    ult: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3.0],
-    ult_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1.0],
+    ult: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
+    ult_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
     talent: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
     talent_a2: [0.012, 0.0132, 0.0144, 0.0156, 0.0168, 0.018, 0.0195, 0.021, 0.0225, 0.024, 0.0252, 0.0264, 0.0276, 0.0288, 0.03],
   },
   eidolons: [
-    "E1: Altruism? Nevertheless Tradable — Talent FUA DMG +32%; after Debt Collector attacks, hitting 2/1 enemies grants +1/+2 extra Charge.",
-    "E2: Morality? Herein Authenticated — At 15+ Pawned Asset stacks: CRIT Rate +18%.",
-    "E3: Honesty? Soon Mortgaged — Skill Lv. +2, Talent Lv. +2.",
-    "E4: Sincerity? Put Option Only — Ult: Jade ignores 12% enemy DEF for 3 turns.",
-    "E5: Hope? Hitherto Forfeited — Ult Lv. +2, Basic ATK Lv. +1.",
-    "E6: Equity? Pending Sponsorship — While Debt Collector exists: Quantum RES PEN +20%, Jade gains Debt Collector state.",
+    "E1: Altruism? Nevertheless Tradable — The Follow-Up ATK DMG from Jade's Talent increases by 32%. After the \"Debt Collector\" character attacks and the number of the enemy target(s) hit is either 2 or 1, Jade additionally gains 1 or 2 point(s) of Charge respectively.",
+    "E2: Morality? Herein Authenticated — When there are 15 stacks of Pawned Asset, Jade's CRIT Rate increases by 18%.",
+    "E3: Honesty? Soon Mortgaged — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Sincerity? Put Option Only — When using Ultimate, enables the DMG dealt by Jade to ignore 12% of enemy targets' DEF, lasting for 3 turn(s).",
+    "E5: Hope? Hitherto Forfeited — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Equity? Pending Sponsorship — While the \"Debt Collector\" character exists on the field, Jade's Quantum RES PEN increases by 20%, and Jade gains the \"Debt Collector\" state.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
@@ -2360,7 +2336,7 @@ const BOOTHILL: CharProg = {
     50: { hp: 761, atk: 392, def: 276, spd: 107 },
     60: { hp: 908, atk: 468, def: 329, spd: 107 },
     70: { hp: 1055, atk: 544, def: 383, spd: 107 },
-    80: { hp: 1203, atk: 620, def: 436, spd: 107 },
+    80: { hp: 1203, atk: 620, def: 436, spd: 107 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -2374,12 +2350,12 @@ const BOOTHILL: CharProg = {
     talent_a4: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
   },
   eidolons: [
-    "E1: Dusty Trail's Lone Star — Battle start +1 Pocket Trickshot; DMG ignores 16% enemy DEF.",
-    "E2: Milestonemonger — In Standoff, gaining Pocket Trickshot → +1 SP and BE+30% 2t (once/turn, incl. overflow).",
-    "E3: Marble Orchard's Guard — Ult Lv.+2, Basic ATK Lv.+1.",
-    "E4: Cold Cuts Chef — Standoff enemy takes +12% DMG from Boothill; Boothill's +15% taken offset by 12%.",
-    "E5: Stump Speech — Skill Lv.+2, Talent Lv.+2.",
-    "E6: Crowbar Hotel's Raccoon — Talent Break DMG: +40% to target, +70% to adjacent targets.",
+    "E1: Dusty Trail's Lone Star — When the battle starts, obtains 1 stack of Pocket Trickshot. When Boothill deals DMG, ignores 16% of the enemy target's DEF.",
+    "E2: Milestonemonger — When in Standoff and gaining Pocket Trickshot, recovers 1 Skill Point(s) and increases Break Effect by 30%, lasting for 2 turn(s). Can also trigger this effect when gaining Pocket Trickshot stacks that exceed the max limit. But cannot trigger repeatedly within one turn.",
+    "E3: Marble Orchard's Guard — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Cold Cuts Chef — When the enemy target in the Standoff is attacked by Boothill, the DMG they receive additionally increases by 12%. When Boothill is attacked by the enemy target in the Standoff, the effect of him receiving increased DMG is offset by 12%.",
+    "E5: Stump Speech — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Crowbar Hotel's Raccoon — When triggering the Talent's Break DMG, additionally deals Break DMG to the target equal to 40% of the original DMG multiplier and additionally deals Break DMG to adjacent targets equal to 70% of the original DMG multiplier.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
@@ -2398,13 +2374,13 @@ const RAPPA: CharProg = {
     50: { hp: 687, atk: 454, def: 291, spd: 96 },
     60: { hp: 820, atk: 542, def: 347, spd: 96 },
     70: { hp: 953, atk: 630, def: 404, spd: 96 },
-    80: { hp: 1086, atk: 717, def: 460, spd: 96 },
+    80: { hp: 1086, atk: 717, def: 460, spd: 96 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     basic_en: [0.6, 0.68, 0.76, 0.84, 0.92, 1, 1.08, 1.16, 1.24, 1.32],
     basic_en_a2: [0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54, 0.58, 0.62, 0.66],
-    basic_en_a3: [0.6, 0.68, 0.76, 0.84, 0.92, 1, 1.08, 1.16, 1.24, 1.32], // 3rd hit: all enemies
+    basic_en_a3: [0.6, 0.68, 0.76, 0.84, 0.92, 1, 1.08, 1.16, 1.24, 1.32],
     skill: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
     ult: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
     ult_a2: [0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.225, 0.25, 0.275, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4],
@@ -2414,12 +2390,12 @@ const RAPPA: CharProg = {
     talent_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
   eidolons: [
-    "E1: Returned Is the Revenant With No Ferry Toll — In Sealform DMG ignores 15% DEF; +20 Energy on exiting Sealform.",
-    "E2: Free Is the Mind Enlightened by Haikus — Enhanced Basic first 2 hits deal +50% toughness to the designated enemy.",
-    "E3: Many Are the Shrines That Repel No Hell — Skill Lv.+2, Talent Lv.+2.",
-    "E4: Lost Is the Nindō Devoured by Time — All allies SPD +12% while in Sealform.",
-    "E5: Steady Is The Ranger With Unerring Arrows — Ult Lv.+2, Basic ATK Lv.+1.",
-    "E6: Righteous Is the Wrath That Spares No Evil — Battle-start +5 Charge, cap +5; +5 Charge after 3rd Petalblade hit.",
+    "E1: Returned Is the Revenant With No Ferry Toll — During the \"Sealform\" state entered by using Ultimate, DMG dealt by Rappa ignores 15% of the targets' DEF. After exiting the \"Sealform\" state, regenerates 20 Energy.",
+    "E2: Free Is the Mind Enlightened by Haikus — The Enhanced Basic ATK's first 2 hits have their Toughness Reduction against the one designated enemy increased by 50%.",
+    "E3: Many Are the Shrines That Repel No Hell — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Lost Is the Nindō Devoured by Time — While in the \"Sealform\" state, increases all allies' SPD by 12%.",
+    "E5: Steady Is The Ranger With Unerring Arrows — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Righteous Is the Wrath That Spares No Evil — When battle starts, Rappa gains 5 point(s) of her Talent's Charge, and its upper limit increases by 5 point(s). After launching the third hit of \"Ningu: Demonbane Petalblade,\" gains 5 point(s) of Charge.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2438,7 +2414,7 @@ const ARGENTI: CharProg = {
     50: { hp: 662, atk: 466, def: 230, spd: 103 },
     60: { hp: 791, atk: 556, def: 274, spd: 103 },
     70: { hp: 919, atk: 647, def: 319, spd: 103 },
-    80: { hp: 1047, atk: 737, def: 363, spd: 103 },
+    80: { hp: 1047, atk: 737, def: 363, spd: 103 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -2449,12 +2425,12 @@ const ARGENTI: CharProg = {
     talent: [0.01, 0.0115, 0.013, 0.0145, 0.016, 0.0175, 0.019375, 0.02125, 0.023125, 0.025, 0.0265, 0.028, 0.0295, 0.031, 0.0325],
   },
   eidolons: [
-    "E1: A Lacuna in Kingdom of Aesthetics — Each Apotheosis stack +4% CRIT DMG.",
-    "E2: Agate's Humility — Ult used vs 3+ enemies: ATK +40% 1t.",
-    "E3: Thorny Road's Glory — Skill Lv.+2, Talent Lv.+2.",
-    "E4: Trumpet's Dedication — Battle-start +2 Apotheosis; stack cap +2.",
-    "E5: Snow, From Somewhere in Cosmos — Ult Lv.+2, Basic Lv.+1.",
-    "E6: Your Resplendence — Ult ignores 30% enemy DEF.",
+    "E1: A Lacuna in Kingdom of Aesthetics — Each stack of Apotheosis additionally increases CRIT DMG by 4%.",
+    "E2: Agate's Humility — If the number of enemies on the field equals to 3 or more when the Ultimate is used, ATK increases by 40% for 1 turn(s).",
+    "E3: Thorny Road's Glory — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Trumpet's Dedication — At the start of battle, gains 2 stack(s) of Apotheosis and increases the maximum stack limit of the Talent's effect by 2.",
+    "E5: Snow, From Somewhere in Cosmos — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: \"Your\" Resplendence — When using Ultimate, ignores 30% of enemy targets' DEF.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2473,7 +2449,7 @@ const RUANMEI: CharProg = {
     50: { hp: 687, atk: 417, def: 306, spd: 104 },
     60: { hp: 820, atk: 498, def: 366, spd: 104 },
     70: { hp: 953, atk: 578, def: 425, spd: 104 },
-    80: { hp: 1086, atk: 659, def: 485, spd: 104 },
+    80: { hp: 1086, atk: 659, def: 485, spd: 104 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -2481,19 +2457,19 @@ const RUANMEI: CharProg = {
     skill_a2: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
     skill_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
     ult: [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3],
-    talent: [0.08, 0.082, 0.084, 0.086, 0.088, 0.09, 0.0925, 0.095, 0.0975, 0.1, 0.102, 0.104, 0.106, 0.108, 0.11], // teammate SPD (#1[0])
-    talent_a2: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5], // Ice Break DMG on ally break (#2[1])
-    ult_a3: Array(15).fill(0.2), // Thanatoplum Rebloom delay = #3 x Break Effect
-    ult_a4: Array(15).fill(0.1), // Thanatoplum Rebloom delay flat
-    ult_a5: [0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6], // Thanatoplum Rebloom Break DMG (#5 x Ice Break DMG)
+    talent: [0.08, 0.082, 0.084, 0.086, 0.088, 0.09, 0.0925, 0.095, 0.0975, 0.1, 0.102, 0.104, 0.106, 0.108, 0.11],
+    talent_a2: [0.6, 0.66, 0.72, 0.78, 0.84, 0.9, 0.975, 1.05, 1.125, 1.2, 1.26, 1.32, 1.38, 1.44, 1.5],
+    ult_a3: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult_a4: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    ult_a5: [0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.425, 0.45, 0.475, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6],
   },
   eidolons: [
-    "E1: Neuronic Embroidery — Zone up: all allies ignore 20% enemy DEF.",
-    "E2: Reedside Promenade — Allies deal +40% ATK to Weakness-Broken enemies.",
-    "E3: Viridescent Pirouette — Ult Lv.+2, Talent Lv.+2.",
-    "E4: Chatoyant Eclat — Enemy Weakness-Broken: Break Effect +100% 3t.",
-    "E5: Languid Barrette — Skill Lv.+2, Basic Lv.+1.",
-    "E6: Sash Cascade — Zone duration +1; Talent Break DMG multiplier +200%.",
+    "E1: Neuronic Embroidery — While the Ultimate's Zone is deployed, the DMG dealt by all allies ignores 20% of the target's DEF.",
+    "E2: Reedside Promenade — While Ruan Mei is on the field, all allies increase their ATK by 40% when dealing DMG to enemies that are Weakness Broken.",
+    "E3: Viridescent Pirouette — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E4: Chatoyant Éclat — When an enemy target's Weakness is Broken, Ruan Mei's Break Effect increases by 100% for 3 turn(s).",
+    "E5: Languid Barrette — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Sash Cascade — Extends the duration of the Ultimate's Zone by 1 turn(s). The Talent's Break DMG multiplier additionally increases by 200%.",
   ],
   traces: [
     { stat: "be", value: 0.373 },
@@ -2512,7 +2488,7 @@ const DR_RATIO: CharProg = {
     50: { hp: 662, atk: 491, def: 291, spd: 103 },
     60: { hp: 791, atk: 586, def: 347, spd: 103 },
     70: { hp: 919, atk: 681, def: 404, spd: 103 },
-    80: { hp: 1047, atk: 776, def: 460, spd: 103 },
+    80: { hp: 1047, atk: 776, def: 460, spd: 103 }
   },
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
@@ -2521,12 +2497,12 @@ const DR_RATIO: CharProg = {
     talent: [1.35, 1.485, 1.62, 1.755, 1.89, 2.025, 2.19375, 2.3625, 2.53125, 2.7, 2.835, 2.97, 3.105, 3.24, 3.375],
   },
   eidolons: [
-    "E1: Pride Comes Before a Fall — Summation cap +4; battle-start 4 stacks.",
-    "E2: The Divine Is in the Details — FUA hit: +20% ATK per debuff on target (max 4/FUA).",
-    "E3: Know Thyself — Ult Lv.+2, Basic Lv.+1.",
-    "E4: Ignorance Is Blight — Triggering Talent +15 Energy.",
-    "E5: Sic Itur Ad Astra — Skill Lv.+2, Talent Lv.+2.",
-    "E6: Vincit Omnia Veritas — Wiseman's Folly +1 trigger; Talent FUA DMG +50%.",
+    "E1: Pride Comes Before a Fall — The maximum stackable count for the Trace \"Summation\" increases by 4. When a battle begins, immediately obtains 4 stacks of Summation. Needs to unlock Summation first.",
+    "E2: The Divine Is in the Details — When his Talent's Follow-Up ATK hits a target, for every debuff the target has, deals Imaginary Additional DMG equal to 20% of Dr. Ratio's ATK. This effect can be triggered for a maximum of 4 time(s) during each Follow-Up ATK.",
+    "E3: Know Thyself — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Ignorance Is Blight — When triggering the Talent, additionally regenerates 15 Energy for Dr. Ratio.",
+    "E5: Sic Itur Ad Astra — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Vincit Omnia Veritas — Additionally increases the trigger count for \"Wiseman's Folly\" by 1. The DMG dealt by the Talent's Follow-Up ATK increases by 50%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
@@ -2535,10 +2511,6 @@ const DR_RATIO: CharProg = {
   ],
 }
 
-
-
-
-// The Herta — Mage (Ice). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const THE_HERTA: CharProg = {
   base: { hp: 1164, atk: 679, def: 485, spd: 99 },
   byLevel: {
@@ -2552,44 +2524,43 @@ const THE_HERTA: CharProg = {
     80: { hp: 1164, atk: 679, def: 485, spd: 99 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Did You Get It
-    basic_a2: Array(10).fill(3), // Did You Get It param#2
-    basic_a3: Array(10).fill(1), // Did You Get It param#3
-    basic_a4: Array(10).fill(0.3), // Did You Get It param#4
-    skill: [0.35,0.385,0.42,0.455,0.49,0.525,0.56875,0.6125,0.65625,0.7,0.735,0.77,0.805,0.84,0.875], // Big Brain Energy
-    skill_a2: Array(15).fill(1), // Big Brain Energy param#2
-    ult: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak>
-    ult_a2: Array(15).fill(2), // <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> param#2
-    ult_a3: Array(15).fill(1), // <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> param#3
-    ult_a4: [0.4,0.44,0.48,0.52,0.56,0.6,0.65,0.7,0.75,0.8,0.84,0.88,0.92,0.96,1], // <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> param#4
-    ult_a5: Array(15).fill(3), // <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> param#5
-    ult_a6: Array(15).fill(4), // <unbreak>Told Ya!</unbreak> <unbreak>Magic Happens</unbreak> param#6
-    talent: [0.04,0.044,0.048,0.052,0.056,0.06,0.065,0.07,0.075,0.08,0.084,0.088,0.092,0.096,0.1], // Hand Them Over
-    talent_a2: [0.02,0.022,0.024,0.026,0.028,0.03,0.0325,0.035,0.0375,0.04,0.042,0.044,0.046,0.048,0.05], // Hand Them Over param#2
-    talent_a3: Array(15).fill(42), // Hand Them Over param#3
-    talent_a4: Array(15).fill(1), // Hand Them Over param#4
-    talent_a5: Array(15).fill(42), // Hand Them Over param#5
-    talent_a6: Array(15).fill(25), // Hand Them Over param#6
-    skill_en: [0.4,0.44,0.48,0.52,0.56,0.6,0.65,0.7,0.75,0.8,0.84,0.88,0.92,0.96,1], // Hear Me Out
-    skill_en_a2: Array(15).fill(1), // Hear Me Out param#2
-    skill_en_a3: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // Hear Me Out param#3
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    basic_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    basic_a4: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
+    skill: [0.35, 0.385, 0.42, 0.455, 0.49, 0.525, 0.56875, 0.6125, 0.65625, 0.7, 0.735, 0.77, 0.805, 0.84, 0.875],
+    skill_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    ult_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a4: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    ult_a5: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a6: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    talent: [0.04, 0.044, 0.048, 0.052, 0.056, 0.06, 0.065, 0.07, 0.075, 0.08, 0.084, 0.088, 0.092, 0.096, 0.1],
+    talent_a2: [0.02, 0.022, 0.024, 0.026, 0.028, 0.03, 0.0325, 0.035, 0.0375, 0.04, 0.042, 0.044, 0.046, 0.048, 0.05],
+    talent_a3: [42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42],
+    talent_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a5: [42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42, 42],
+    talent_a6: [25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
+    skill_en: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    skill_en_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_en_a3: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
   },
   eidolons: [
-    "E1: Night at Shorefall — When the Enhanced Skill calculates the number of Interpretation stacks, additionally counts 50% of the number of Interpretation stacks on the 1 target",
-    "E2: Wind Through Keyhole — After The Herta enters combat or uses Ultimate, additionally gains 1 Inspiration stack. After using Enhanced Skill, advances The Herta's next action b",
+    "E1: Night at Shorefall — When the Enhanced Skill calculates the number of \"Interpretation\" stacks, additionally counts 50% of the number of \"Interpretation\" stacks on the 1 target with the most stacks among the primary target and adjacent targets. When \"Interpretation\" is reset by using the Enhanced Skill, its stack number is reset to 15 instead.",
+    "E2: Wind Through Keyhole — After The Herta enters combat or uses Ultimate, additionally gains 1 \"Inspiration\" stack. After using Enhanced Skill, advances The Herta's next action by 35%.",
     "E3: Door into Summer — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E4: The Sixteenth Key — The SPD of Erudition characters in the team increases by 12%.",
     "E5: Bitter Pill of Truth — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Sweet Lure of Answer — The Herta's Ice RES PEN increases by 20%. When the number of enemy targets on the field is (≥3)/2/1, Ultimate's DMG multiplier increases by 140%/250%/"
+    "E6: Sweet Lure of Answer — The Herta's Ice RES PEN increases by 20%. When the number of enemy targets on the field is (≥3)/2/1, Ultimate's DMG multiplier increases by 140%/250%/400% respectively.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
     { stat: "dmg:Ice", value: 0.224 },
-    { stat: "spdFlat", value: 5 }
+    { stat: "spdFlat", value: 5 },
   ],
 }
 
-// Mydei — Warrior (Imaginary). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const MYDEI: CharProg = {
   base: { hp: 1552, atk: 426, def: 194, spd: 95 },
   byLevel: {
@@ -2603,43 +2574,42 @@ const MYDEI: CharProg = {
     80: { hp: 1552, atk: 426, def: 194, spd: 95 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // Vow of Voyage
-    skill: [0.45,0.495,0.54,0.585,0.63,0.675,0.73125,0.7875,0.84375,0.9,0.945,0.99,1.035,1.08,1.125], // Deaths are Legion, Regrets are None
-    skill_a2: [0.25,0.275,0.3,0.325,0.35,0.375,0.40625,0.4375,0.46875,0.5,0.525,0.55,0.575,0.6,0.625], // Deaths are Legion, Regrets are None param#2
-    skill_a3: Array(15).fill(0.5), // Deaths are Legion, Regrets are None param#3
-    ult: [0.96,1.024,1.088,1.152,1.216,1.28,1.36,1.44,1.52,1.6,1.664,1.728,1.792,1.856,1.92], // Throne of Bones
-    ult_a2: [0.6,0.64,0.68,0.72,0.76,0.8,0.85,0.9,0.95,1,1.04,1.08,1.12,1.16,1.2], // Throne of Bones param#2
-    ult_a3: [0.15,0.155,0.16,0.165,0.17,0.175,0.18125,0.1875,0.19375,0.2,0.205,0.21,0.215,0.22,0.225], // Throne of Bones param#3
-    ult_a4: Array(15).fill(2), // Throne of Bones param#4
-    ult_a5: Array(15).fill(20), // Throne of Bones param#5
-    talent: [0.15,0.16,0.17,0.18,0.19,0.2,0.2125,0.225,0.2375,0.25,0.26,0.27,0.28,0.29,0.3], // Blood for Blood
-    talent_a2: Array(15).fill(0), // Blood for Blood param#2
-    talent_a3: Array(15).fill(150), // Blood for Blood param#3
-    talent_a4: Array(15).fill(0.5), // Blood for Blood param#4
-    talent_a5: Array(15).fill(0.5), // Blood for Blood param#5
-    skill_en: [0.55,0.605,0.66,0.715,0.77,0.825,0.89375,0.9625,1.03125,1.1,1.155,1.21,1.265,1.32,1.375], // Kingslayer Be King
-    skill_en_a2: [0.33,0.363,0.396,0.429,0.462,0.495,0.53625,0.5775,0.61875,0.66,0.693,0.726,0.759,0.792,0.825], // Kingslayer Be King param#2
-    skill_en_a3: Array(15).fill(0.35), // Kingslayer Be King param#3
-    skill_en2: [1.4,1.54,1.68,1.82,1.96,2.1,2.275,2.45,2.625,2.8,2.94,3.08,3.22,3.36,3.5], // Godslayer Be God
-    skill_en2_a2: [0.84,0.924,1.008,1.092,1.176,1.26,1.365,1.47,1.575,1.68,1.764,1.848,1.932,2.016,2.1], // Godslayer Be God param#2
-    skill_en2_a3: Array(15).fill(150), // Godslayer Be God param#3
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125],
+    skill_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    skill_a3: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    ult: [0.96, 1.024, 1.088, 1.152, 1.216, 1.28, 1.36, 1.44, 1.52, 1.6, 1.664, 1.728, 1.792, 1.856, 1.92],
+    ult_a2: [0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.85, 0.9, 0.95, 1, 1.04, 1.08, 1.12, 1.16, 1.2],
+    ult_a3: [0.15, 0.155, 0.16, 0.165, 0.17, 0.175, 0.18125, 0.1875, 0.19375, 0.2, 0.205, 0.21, 0.215, 0.22, 0.225],
+    ult_a4: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_a5: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    talent: [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3],
+    talent_a2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    talent_a3: [150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150],
+    talent_a4: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    talent_a5: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    skill_en: [0.55, 0.605, 0.66, 0.715, 0.77, 0.825, 0.89375, 0.9625, 1.03125, 1.1, 1.155, 1.21, 1.265, 1.32, 1.375],
+    skill_en_a2: [0.33, 0.363, 0.396, 0.429, 0.462, 0.495, 0.53625, 0.5775, 0.61875, 0.66, 0.693, 0.726, 0.759, 0.792, 0.825],
+    skill_en_a3: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35],
+    skill_en2: [1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.275, 2.45, 2.625, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5],
+    skill_en2_a2: [0.84, 0.924, 1.008, 1.092, 1.176, 1.26, 1.365, 1.47, 1.575, 1.68, 1.764, 1.848, 1.932, 2.016, 2.1],
+    skill_en2_a3: [150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150],
   },
   eidolons: [
-    "E1: Frost Hones Spine of Steel — Increases the DMG multiplier dealt by Godslayer Be God to the primary target by 30%. This ability now deals to all enemies Imaginary DMG equal to the ",
-    "E2: Strife Beholds Cry of Dead — During Vendetta, the DMG dealt by Mydei ignores 15% of enemy targets' DEF. After he receives healing, converts 40% of the healed amount to Charge. The",
+    "E1: Frost Hones Spine of Steel — Increases the DMG multiplier dealt by \"Godslayer Be God\" to the primary target by 30%. This ability now deals to all enemies Imaginary DMG equal to the DMG multiplier dealt to the primary target.",
+    "E2: Strife Beholds Cry of Dead — During \"Vendetta,\" the DMG dealt by Mydei ignores 15% of enemy targets' DEF. After he receives healing, converts 40% of the healed amount to Charge. The tally of the converted Charge cannot exceed 40 point(s). Resets this tally of Charge after any unit takes action.",
     "E3: Honor Exalts Feast of Faith — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Siren Jolts the Laconic Lion — While in Vendetta, increases CRIT DMG by 30% and restores HP by 10% of this unit's Max HP after receiving attacks from enemy targets.",
+    "E4: Siren Jolts the Laconic Lion — While in \"Vendetta,\" increases CRIT DMG by 30% and restores HP by 10% of this unit's Max HP after receiving attacks from enemy targets.",
     "E5: War Chisels Flesh of Flame — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Legacy Scales Mound of Blood — When entering battle, immediately enters the Vendetta state, and lowers the Charge required for Godslayer Be God to 100 point(s)."
+    "E6: Legacy Scales Mound of Blood — When entering battle, immediately enters the \"Vendetta\" state, and lowers the Charge required for \"Godslayer Be God\" to 100 point(s).",
   ],
   traces: [
     { stat: "critDmg", value: 0.373 },
     { stat: "hpPct", value: 0.18 },
-    { stat: "spdFlat", value: 5 }
+    { stat: "spdFlat", value: 5 },
   ],
 }
 
-// Anaxa — Mage (Wind). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const ANAXA: CharProg = {
   base: { hp: 970, atk: 756, def: 557, spd: 97 },
   byLevel: {
@@ -2653,31 +2623,30 @@ const ANAXA: CharProg = {
     80: { hp: 970, atk: 756, def: 557, spd: 97 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Pain, Brews Truth
-    skill: [0.35,0.385,0.42,0.455,0.49,0.525,0.56875,0.6125,0.65625,0.7,0.735,0.77,0.805,0.84,0.875], // Fractal, Exiles Fallacy
-    skill_a2: Array(15).fill(4), // Fractal, Exiles Fallacy param#2
-    skill_a3: Array(15).fill(0.2), // Fractal, Exiles Fallacy param#3
-    ult: [0.8,0.88,0.96,1.04,1.12,1.2,1.3,1.4,1.5,1.6,1.68,1.76,1.84,1.92,2], // Sprouting Life Sculpts Earth
-    talent: [0.18,0.192,0.204,0.216,0.228,0.24,0.255,0.27,0.285,0.3,0.312,0.324,0.336,0.348,0.36], // Tetrad Wisdom Reigns Thrice
-    talent_a2: Array(15).fill(3), // Tetrad Wisdom Reigns Thrice param#2
-    talent_a3: Array(15).fill(5), // Tetrad Wisdom Reigns Thrice param#3
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.35, 0.385, 0.42, 0.455, 0.49, 0.525, 0.56875, 0.6125, 0.65625, 0.7, 0.735, 0.77, 0.805, 0.84, 0.875],
+    skill_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    skill_a3: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult: [0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.76, 1.84, 1.92, 2],
+    talent: [0.18, 0.192, 0.204, 0.216, 0.228, 0.24, 0.255, 0.27, 0.285, 0.3, 0.312, 0.324, 0.336, 0.348, 0.36],
+    talent_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a3: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
   },
   eidolons: [
-    "E1: Magician, Isolated by Stars — After using Skill for the first time, recovers 1 Skill Point(s). When using Skill to hit enemy targets, decreases the targets' DEF by 16%, lasting for",
+    "E1: Magician, Isolated by Stars — After using Skill for the first time, recovers 1 Skill Point(s). When using Skill to hit enemy targets, decreases the targets' DEF by 16%, lasting for 2 turn(s).",
     "E2: Soul, True to History — When enemy targets enter the battlefield, triggers 1 instance of the Talent's Weakness Implant effect, and reduces their All-Type RES by 20%.",
     "E3: Pupil, Etched into Cosmos — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Blaze, Plunged to Canyon — When using Skill, increases ATK by 30%, lasting for 2 turn(s). This effect can stack up to 2 time(s).",
     "E5: Embryo, Set Beyond Vortex — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Everything Is in Everything — The DMG dealt by Anaxa is 130% of the original DMG. The 2 effects in the Trace Imperative Hiatus will be triggered directly and will no longer depend "
+    "E6: Everything Is in Everything — The DMG dealt by Anaxa is 130% of the original DMG. The 2 effects in the Trace \"Imperative Hiatus\" will be triggered directly and will no longer depend on the number of \"Erudition\" characters in the team.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
     { stat: "hpPct", value: 0.1 },
-    { stat: "dmg:Wind", value: 0.224 }
+    { stat: "dmg:Wind", value: 0.224 },
   ],
 }
 
-// Hysilens — Warlock (Physical). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const HYSILENS: CharProg = {
   base: { hp: 1203, atk: 601, def: 485, spd: 102 },
   byLevel: {
@@ -2691,41 +2660,40 @@ const HYSILENS: CharProg = {
     80: { hp: 1203, atk: 601, def: 485, spd: 102 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Aeolian Mode: Echoes in Still Waters
-    basic_a2: Array(10).fill(1), // Aeolian Mode: Echoes in Still Waters param#2
-    basic_a3: Array(10).fill(3), // Aeolian Mode: Echoes in Still Waters param#3
-    skill: [0.7,0.77,0.84,0.91,0.98,1.05,1.1375,1.225,1.3125,1.4,1.47,1.54,1.61,1.68,1.75], // Overtone Hum: Chorus After Dark Tides
-    skill_a2: Array(15).fill(1), // Overtone Hum: Chorus After Dark Tides param#2
-    skill_a3: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Overtone Hum: Chorus After Dark Tides param#3
-    skill_a4: Array(15).fill(3), // Overtone Hum: Chorus After Dark Tides param#4
-    ult: [1.2,1.28,1.36,1.44,1.52,1.6,1.7,1.8,1.9,2,2.08,2.16,2.24,2.32,2.4], // Maelstrom Rhapsody
-    ult_a2: Array(15).fill(3), // Maelstrom Rhapsody param#2
-    ult_a3: [0.15,0.16,0.17,0.18,0.19,0.2,0.2125,0.225,0.2375,0.25,0.26,0.27,0.28,0.29,0.3], // Maelstrom Rhapsody param#3
-    ult_a4: [0.32,0.3728,0.4256,0.4784,0.5312,0.584,0.632,0.68,0.74,0.8,0.84,0.88,0.92,0.96,1], // Maelstrom Rhapsody param#4
-    ult_a5: Array(15).fill(8), // Maelstrom Rhapsody param#5
-    ult_a6: Array(15).fill(0.15), // Maelstrom Rhapsody param#6
-    talent: Array(15).fill(1), // Sirenic Serenade
-    talent_a2: [0.1,0.1165,0.133,0.1495,0.166,0.1825,0.1975,0.2125,0.23125,0.25,0.2625,0.275,0.2875,0.3,0.3125], // Sirenic Serenade param#2
-    talent_a3: Array(15).fill(0.2), // Sirenic Serenade param#3
-    talent_a4: [0.1,0.1165,0.133,0.1495,0.166,0.1825,0.1975,0.2125,0.23125,0.25,0.2625,0.275,0.2875,0.3,0.3125], // Sirenic Serenade param#4
-    talent_a5: Array(15).fill(2), // Sirenic Serenade param#5
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    basic_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill: [0.7, 0.77, 0.84, 0.91, 0.98, 1.05, 1.1375, 1.225, 1.3125, 1.4, 1.47, 1.54, 1.61, 1.68, 1.75],
+    skill_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a3: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    skill_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.7, 1.8, 1.9, 2, 2.08, 2.16, 2.24, 2.32, 2.4],
+    ult_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a3: [0.15, 0.16, 0.17, 0.18, 0.19, 0.2, 0.2125, 0.225, 0.2375, 0.25, 0.26, 0.27, 0.28, 0.29, 0.3],
+    ult_a4: [0.32, 0.3728, 0.4256, 0.4784, 0.5312, 0.584, 0.632, 0.68, 0.74, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    ult_a5: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    ult_a6: [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
+    talent: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a2: [0.1, 0.1165, 0.133, 0.1495, 0.166, 0.1825, 0.1975, 0.2125, 0.23125, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125],
+    talent_a3: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    talent_a4: [0.1, 0.1165, 0.133, 0.1495, 0.166, 0.1825, 0.1975, 0.2125, 0.23125, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125],
+    talent_a5: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   },
   eidolons: [
-    "E1: You Ask Why Hearts Cry — While Hysilens is on the field, the DoT dealt by ally targets is equal to 116% of their original value. When Hysilens inflicts Wind Shear/Bleed/Burn/S",
-    "E2: Tell Me Why Waves Roar High — While the Zone is active, the DMG Boost effect from Trace The Fiddle of Pearls applies to all allies.",
+    "E1: You Ask Why Hearts Cry — While Hysilens is on the field, the DoT dealt by ally targets is equal to 116% of their original value. When Hysilens inflicts Wind Shear/Bleed/Burn/Shock on enemies via her Talent, there is a 100% base chance to additionally inflict the target with 1 instance of Wind Shear/Bleed/Burn/Shock state that is equivalent to those from the original Talent effect and can coexist with such pre-existing states.",
+    "E2: Tell Me Why Waves Roar High — While the Zone is active, the DMG Boost effect from Trace \"The Fiddle of Pearls\" applies to all allies.",
     "E3: Why Do Lights Bid Goodbye — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Lo, How Time Flows By — While the Zone is active, reduces All-Type RES of all enemies by 20%.",
     "E5: In Ablution, I Hum and Sigh — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: When to Return From Where You Lie — While the Zone is active, at the start of each turn or after one attack by an ally target, increases the maximum trigger count for Hysilens's Physical"
+    "E6: When to Return From Where You Lie — While the Zone is active, at the start of each turn or after one attack by an ally target, increases the maximum trigger count for Hysilens's Physical DoT effect to 12, and increases the multiplier of the DMG dealt by 20%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
     { stat: "spdFlat", value: 14 },
-    { stat: "ehr", value: 0.1 }
+    { stat: "ehr", value: 0.1 },
   ],
 }
 
-// Evernight — Memory (Ice). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const EVERNIGHT: CharProg = {
   base: { hp: 1319, atk: 543, def: 582, spd: 99 },
   byLevel: {
@@ -2739,59 +2707,58 @@ const EVERNIGHT: CharProg = {
     80: { hp: 1319, atk: 543, def: 582, spd: 99 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // Time Thence Blurs
-    skill: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3], // Day Gently Slips
-    skill_a2: Array(15).fill(2), // Day Gently Slips param#2
-    skill_a3: Array(15).fill(2), // Day Gently Slips param#3
-    skill_a4: Array(15).fill(0.5), // Day Gently Slips param#4
-    skill_a5: Array(15).fill(12), // Day Gently Slips param#5
-    skill_a6: Array(15).fill(0.1), // Day Gently Slips param#6
-    ult: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // O Wakeful World, Goodnight
-    ult_a2: Array(15).fill(2), // O Wakeful World, Goodnight param#2
-    ult_a3: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // O Wakeful World, Goodnight param#3
-    ult_a4: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375], // O Wakeful World, Goodnight param#4
-    talent: Array(15).fill(2), // With Me, This Night
-    talent_a2: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // With Me, This Night param#2
-    talent_a3: Array(15).fill(2), // With Me, This Night param#3
-    talent_a4: Array(15).fill(160), // With Me, This Night param#4
-    talent_a5: Array(15).fill(0.5), // With Me, This Night param#5
-    talent_a6: Array(15).fill(16), // With Me, This Night param#6
-    talent_a7: Array(15).fill(0.05), // With Me, This Night param#7
-    skill_en: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // Day Gently Slips
-    skill_en_a2: Array(15).fill(2), // Day Gently Slips param#2
-    skill_en_a3: Array(15).fill(2), // Day Gently Slips param#3
-    skill_en_a4: Array(15).fill(0.5), // Day Gently Slips param#4
-    skill_en_a5: Array(15).fill(12), // Day Gently Slips param#5
-    skill_en_a6: Array(15).fill(0.1), // Day Gently Slips param#6
-    mem_skill: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // Remembrance, Whirling, Like Rain
-    mem_skill_a2: [0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14], // Remembrance, Whirling, Like Rain param#2
-    mem_skill_a3: Array(10).fill(4), // Remembrance, Whirling, Like Rain param#3
-    mem_skill_a4: Array(10).fill(1), // Remembrance, Whirling, Like Rain param#4
-    mem_talent: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // Solitude, Drifting, In Murk
-    mem_talent_a2: Array(10).fill(3), // Solitude, Drifting, In Murk param#2
-    mem_talent_en2: Array(10).fill(0.1), // You, Parting, Beyond Reach
-    mem_talent_en2_a2: Array(10).fill(0.01), // You, Parting, Beyond Reach param#2
-    mem_talent_en2_a3: Array(10).fill(40), // You, Parting, Beyond Reach param#3
-    mem_skill_en: [0.06,0.072,0.084,0.096,0.108,0.12,0.132,0.144,0.156,0.168], // Dream, Dissolving, as Dew
-    mem_skill_en_a2: [0.03,0.036,0.042,0.048,0.054,0.06,0.066,0.072,0.078,0.084], // Dream, Dissolving, as Dew param#2
-    mem_skill_en_a3: Array(10).fill(16), // Dream, Dissolving, as Dew param#3
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    skill_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_a4: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    skill_a5: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    skill_a6: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    ult: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    ult_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_a3: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    ult_a4: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    talent: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a2: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    talent_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a4: [160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160],
+    talent_a5: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    talent_a6: [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
+    talent_a7: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05],
+    skill_en: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    skill_en_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_en_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_en_a4: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    skill_en_a5: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    skill_en_a6: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    mem_skill: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    mem_skill_a2: [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.14],
+    mem_skill_a3: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    mem_skill_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    mem_talent: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    mem_talent_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    mem_talent_en2: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    mem_talent_en2_a2: [0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01],
+    mem_talent_en2_a3: [40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+    mem_skill_en: [0.06, 0.072, 0.084, 0.096, 0.108, 0.12, 0.132, 0.144, 0.156, 0.168],
+    mem_skill_en_a2: [0.03, 0.036, 0.042, 0.048, 0.054, 0.06, 0.066, 0.072, 0.078, 0.084],
+    mem_skill_en_a3: [16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
   },
   eidolons: [
-    "E1: Sleep Tight, the Night Dreams Long — When Evernight is on the field, if there are (≥4)/3/2/1 enemy targets on the field, ally memosprites deal DMG equal to 120%/125%/130%/150% of their or",
-    "E2: Listen Up, the Slumber Speaks Soft — Increases Evernight's and the memosprite Evey's CRIT DMG by 40%. Each time Evernight gains Memoria, increases the amount of Memoria gain by 2 point(s)",
+    "E1: Sleep Tight, the Night Dreams Long — When Evernight is on the field, if there are (≥4)/3/2/1 enemy targets on the field, ally memosprites deal DMG equal to 120%/125%/130%/150% of their original DMG respectively.",
+    "E2: Listen Up, the Slumber Speaks Soft — Increases Evernight's and the memosprite Evey's CRIT DMG by 40%. Each time Evernight gains \"Memoria,\" increases the amount of \"Memoria\" gain by 2 point(s). When using Ultimate, additionally gains 2 Charge for \"Darkest Riddle.\"",
     "E3: Fear Not, the Nightmare Lies Past — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Memosprite Talent Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Wake Up, the Tomorrow is Yours — While Evernight is on the field, ally memosprites' Weakness Break Efficiency increases by 25%, and the memosprite Evey's Weakness Break Efficiency add",
-    "E5: Let Go, the Me in Memories — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Like This, Always — While Evernight is on the field, all ally targets' All-Type RES PEN increases by 20%. After the memosprite Evey uses Dream, Dissolving, as Dew, Everni"
+    "E4: Wake Up, the Tomorrow is Yours — While Evernight is on the field, ally memosprites' Weakness Break Efficiency increases by 25%, and the memosprite Evey's Weakness Break Efficiency additionally increases by 25%.",
+    "E5: Let Go, the \"Me\" in Memories — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
+    "E6: Like This, Always — While Evernight is on the field, all ally targets' All-Type RES PEN increases by 20%. After the memosprite Evey uses \"Dream, Dissolving, as Dew,\" Evernight gains 30% of the amount of \"Memoria\" consumed in this attack.",
   ],
   traces: [
     { stat: "critRate", value: 0.187 },
     { stat: "critDmg", value: 0.133 },
-    { stat: "hpPct", value: 0.18 }
+    { stat: "hpPct", value: 0.18 },
   ],
 }
 
-// Cyrene — Memory (Ice). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const CYRENE: CharProg = {
   base: { hp: 1397, atk: 446, def: 582, spd: 101 },
   byLevel: {
@@ -2805,104 +2772,102 @@ const CYRENE: CharProg = {
     80: { hp: 1397, atk: 446, def: 582, spd: 101 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // Lo, Hope Takes Flight!
-    basic_a2: Array(10).fill(1), // Lo, Hope Takes Flight! param#2
-    skill: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3], // Bloom, Elysium of Beyond
-    skill_a2: Array(15).fill(2), // Bloom, Elysium of Beyond param#2
-    skill_a3: Array(15).fill(3), // Bloom, Elysium of Beyond param#3
-    ult: Array(15).fill(1), // Verse ◦ Vow ∞
-    ult_a2: Array(15).fill(24), // Verse ◦ Vow ∞ param#2
-    ult_a3: [0.25,0.275,0.3,0.325,0.35,0.375,0.40625,0.4375,0.46875,0.5,0.525,0.55,0.575,0.6,0.625], // Verse ◦ Vow ∞ param#3
-    ult_a4: Array(15).fill(12), // Verse ◦ Vow ∞ param#4
-    talent: Array(15).fill(1), // Hearts Gather as One
-    talent_a2: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Hearts Gather as One param#2
-    talent_a3: Array(15).fill(27), // Hearts Gather as One param#3
-    talent_a4: Array(15).fill(24), // Hearts Gather as One param#4
-    talent_a5: Array(15).fill(12), // Hearts Gather as One param#5
-    basic_en: [0.15,0.18,0.21,0.24,0.27,0.3,0.33,0.36,0.39,0.42], // To Love and Tomorrow ♪
-    basic_en_a2: Array(10).fill(3), // To Love and Tomorrow ♪ param#2
-    basic_en_a3: [0.15,0.18,0.21,0.24,0.27,0.3,0.33,0.36,0.39,0.42], // To Love and Tomorrow ♪ param#3
-    ult_en: Array(15).fill(12), // <unbreak>Reunion at</unbreak> <unbreak>First Sight</unbreak>
-    mem_skill: [0.3,0.36,0.42,0.48,0.54,0.6,0.66,0.72,0.78,0.84], // Minuet of Blooms and Plumes
-    mem_skill_a2: Array(10).fill(12), // Minuet of Blooms and Plumes param#2
-    mem_skill_en: Array(10).fill(12), // This Ode, to All Lives
-    mem_skill_en_a2: [0.2,0.24,0.28,0.32,0.36,0.4,0.44,0.48,0.52,0.56], // This Ode, to All Lives param#2
-    mem_skill_en_a3: Array(10).fill(2), // This Ode, to All Lives param#3
-    mem_talent: [0.12,0.144,0.168,0.192,0.216,0.24,0.264,0.288,0.312,0.336], // Waiting, In Every Past
-    mem_talent_a2: Array(10).fill(0), // Waiting, In Every Past param#2
-    mem_skill_en2: [0.08,0.096,0.112,0.128,0.144,0.16,0.176,0.192,0.208,0.224], // Ode to Genesis
-    mem_skill_en2_a2: [0.36,0.432,0.504,0.576,0.648,0.72,0.792,0.864,0.936,1.008], // Ode to Genesis param#2
-    mem_skill_en2_a3: Array(10).fill(1), // Ode to Genesis param#3
-    mem_skill_en3: Array(10).fill(70), // Ode to Romance
-    mem_skill_en3_a2: [0.36,0.432,0.504,0.576,0.648,0.72,0.792,0.864,0.936,1.008], // Ode to Romance param#2
-    mem_skill_en3_a3: [0.18,0.216,0.252,0.288,0.324,0.36,0.396,0.432,0.468,0.504], // Ode to Romance param#3
-    // Ode to Life and Death (1141517): Newbud overflow and the Wings Sweep multiplier it buys.
-    ode_life_overflow: Array(10).fill(2), // param#3: total cap as a multiplier of max Newbud (2 = 200%, i.e. 100% overflow)
-    ode_life_per: [0.0012,0.00144,0.00168,0.00192,0.00216,0.0024,0.00264,0.00288,0.00312,0.00336], // param#2 per 1% overflow
-    ode_life_bonus: [0.0024,0.00288,0.00336,0.00384,0.00432,0.0048,0.00528,0.00576,0.00624,0.00672], // param#5 small-field bonus
-    ode_life_threshold: Array(10).fill(2), // param#6 enemy-count threshold
-    mem_skill_en4: Array(10).fill(1), // Ode to Passage
-    mem_skill_en4_a2: [0.06,0.072,0.084,0.096,0.108,0.12,0.132,0.144,0.156,0.168], // Ode to Passage param#2
-    mem_skill_en4_a3: Array(10).fill(3), // Ode to Passage param#3
-    mem_skill_en5: [1,1.2,1.4,1.6,1.8,2,2.2,2.4,2.6,2.8], // Ode to Strife
-    mem_skill_en5_a2: Array(10).fill(1), // Ode to Strife param#2
-    mem_skill_en6: Array(10).fill(0), // Ode to Life and Death
-    mem_skill_en6_a2: [0.0012,0.00144,0.00168,0.00192,0.00216,0.0024,0.00264,0.00288,0.00312,0.00336], // Ode to Life and Death param#2
-    mem_skill_en6_a3: Array(10).fill(2), // Ode to Life and Death param#3
-    mem_skill_en6_a4: Array(10).fill(0), // Ode to Life and Death param#4
-    mem_skill_en6_a5: [0.0024,0.00288,0.00336,0.00384,0.00432,0.0048,0.00528,0.00576,0.00624,0.00672], // Ode to Life and Death param#5
-    mem_skill_en6_a6: Array(10).fill(2), // Ode to Life and Death param#6
-    mem_skill_en7: Array(10).fill(3), // Ode to Reason
-    mem_skill_en7_a2: [0.2,0.24,0.28,0.32,0.36,0.4,0.44,0.48,0.52,0.56], // Ode to Reason param#2
-    mem_skill_en7_a3: [0.3,0.36,0.42,0.48,0.54,0.6,0.66,0.72,0.78,0.84], // Ode to Reason param#3
-    mem_skill_en7_a4: Array(10).fill(1), // Ode to Reason param#4
-    mem_skill_en8: [0.36,0.432,0.504,0.576,0.648,0.72,0.792,0.864,0.936,1.008], // Ode to Sky
-    mem_skill_en8_a2: [12,14.4,16.8,19.2,21.6,24,26.4,28.8,31.2,33.6], // Ode to Sky param#2
-    mem_skill_en9: [0.18,0.216,0.252,0.288,0.324,0.36,0.396,0.432,0.468,0.504], // Ode to Trickery
-    mem_skill_en9_a2: [0.1,0.12,0.14,0.16,0.18,0.2,0.22,0.24,0.26,0.28], // Ode to Trickery param#2
-    mem_skill_en9_a3: [0.06,0.072,0.084,0.096,0.108,0.12,0.132,0.144,0.156,0.168], // Ode to Trickery param#3
-    mem_skill_en10: [0.08,0.096,0.112,0.128,0.144,0.16,0.176,0.192,0.208,0.224], // Ode to Worldbearing
-    mem_skill_en10_a2: Array(10).fill(0.15), // Ode to Worldbearing param#2
-    mem_skill_en10_a3: Array(10).fill(5), // Ode to Worldbearing param#3
-    mem_skill_en10_a4: [0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14], // Ode to Worldbearing param#4
-    mem_skill_en10_a5: Array(10).fill(12), // Ode to Worldbearing param#5
-    mem_skill_en10_a6: [0.06,0.072,0.084,0.096,0.108,0.12,0.132,0.144,0.156,0.168], // Ode to Worldbearing param#6
-    mem_skill_en10_a7: [0.36,0.432,0.504,0.576,0.648,0.72,0.792,0.864,0.936,1.008], // Ode to Worldbearing param#7
-    mem_skill_en10_a8: Array(10).fill(6), // Ode to Worldbearing param#8
-    mem_skill_en10_a9: Array(10).fill(4), // Ode to Worldbearing param#9
-    mem_skill_en11: [0.6,0.72,0.84,0.96,1.08,1.2,1.32,1.44,1.56,1.68], // Ode to Ocean
-    mem_skill_en11_a2: [0.3,0.36,0.42,0.48,0.54,0.6,0.66,0.72,0.78,0.84], // Ode to Ocean param#2
-    mem_skill_en11_a3: [0.4,0.48,0.56,0.64,0.72,0.8,0.88,0.96,1.04,1.12], // Ode to Ocean param#3
-    mem_skill_en11_a4: Array(10).fill(60), // Ode to Ocean param#4
-    mem_skill_en12: [0.15,0.18,0.21,0.24,0.27,0.3,0.33,0.36,0.39,0.42], // Ode to Law
-    mem_skill_en12_a2: Array(10).fill(1), // Ode to Law param#2
-    mem_skill_en13: [0.09,0.108,0.126,0.144,0.162,0.18,0.198,0.216,0.234,0.252], // Ode to Time
-    mem_skill_en13_a2: Array(10).fill(1), // Ode to Time param#2
-    mem_skill_en13_a3: [0.06,0.072,0.084,0.096,0.108,0.12,0.132,0.144,0.156,0.168], // Ode to Time param#3
-    mem_skill_en14: [0.12,0.144,0.168,0.192,0.216,0.24,0.264,0.288,0.312,0.336], // Ode to Earth
-    mem_skill_en14_a2: Array(10).fill(2), // Ode to Earth param#2
-    mem_skill_en14_a3: Array(10).fill(3), // Ode to Earth param#3
-    mem_skill_en14_a4: [0.4,0.48,0.56,0.64,0.72,0.8,0.88,0.96,1.04,1.12], // Ode to Earth param#4
-    mem_skill_en14_a5: Array(10).fill(1.5), // Ode to Earth param#5
-    mem_skill_en15: [0.3,0.36,0.42,0.48,0.54,0.6,0.66,0.72,0.78,0.84], // Ode to Ego
-    mem_skill_en15_a2: Array(10).fill(3), // Ode to Ego param#2
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    basic_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    skill_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a2: [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24],
+    ult_a3: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    ult_a4: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    talent: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    talent_a3: [27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27],
+    talent_a4: [24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24],
+    talent_a5: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    basic_en: [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33, 0.36, 0.39, 0.42],
+    basic_en_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    basic_en_a3: [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33, 0.36, 0.39, 0.42],
+    ult_en: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    mem_skill: [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.72, 0.78, 0.84],
+    mem_skill_a2: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    mem_skill_en: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    mem_skill_en_a2: [0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56],
+    mem_skill_en_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    mem_talent: [0.12, 0.144, 0.168, 0.192, 0.216, 0.24, 0.264, 0.288, 0.312, 0.336],
+    mem_talent_a2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    mem_skill_en2: [0.08, 0.096, 0.112, 0.128, 0.144, 0.16, 0.176, 0.192, 0.208, 0.224],
+    mem_skill_en2_a2: [0.36, 0.432, 0.504, 0.576, 0.648, 0.72, 0.792, 0.864, 0.936, 1.008],
+    mem_skill_en2_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    mem_skill_en3: [70, 70, 70, 70, 70, 70, 70, 70, 70, 70],
+    mem_skill_en3_a2: [0.36, 0.432, 0.504, 0.576, 0.648, 0.72, 0.792, 0.864, 0.936, 1.008],
+    mem_skill_en3_a3: [0.18, 0.216, 0.252, 0.288, 0.324, 0.36, 0.396, 0.432, 0.468, 0.504],
+    ode_life_overflow: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ode_life_per: [0.0012, 0.00144, 0.00168, 0.00192, 0.00216, 0.0024, 0.00264, 0.00288, 0.00312, 0.00336],
+    ode_life_bonus: [0.0024, 0.00288, 0.00336, 0.00384, 0.00432, 0.0048, 0.00528, 0.00576, 0.00624, 0.00672],
+    ode_life_threshold: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    mem_skill_en4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    mem_skill_en4_a2: [0.06, 0.072, 0.084, 0.096, 0.108, 0.12, 0.132, 0.144, 0.156, 0.168],
+    mem_skill_en4_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    mem_skill_en5: [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8],
+    mem_skill_en5_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    mem_skill_en6: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    mem_skill_en6_a2: [0.0012, 0.00144, 0.00168, 0.00192, 0.00216, 0.0024, 0.00264, 0.00288, 0.00312, 0.00336],
+    mem_skill_en6_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    mem_skill_en6_a4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    mem_skill_en6_a5: [0.0024, 0.00288, 0.00336, 0.00384, 0.00432, 0.0048, 0.00528, 0.00576, 0.00624, 0.00672],
+    mem_skill_en6_a6: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    mem_skill_en7: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    mem_skill_en7_a2: [0.2, 0.24, 0.28, 0.32, 0.36, 0.4, 0.44, 0.48, 0.52, 0.56],
+    mem_skill_en7_a3: [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.72, 0.78, 0.84],
+    mem_skill_en7_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    mem_skill_en8: [0.36, 0.432, 0.504, 0.576, 0.648, 0.72, 0.792, 0.864, 0.936, 1.008],
+    mem_skill_en8_a2: [12, 14.4, 16.8, 19.2, 21.6, 24, 26.4, 28.8, 31.2, 33.6],
+    mem_skill_en9: [0.18, 0.216, 0.252, 0.288, 0.324, 0.36, 0.396, 0.432, 0.468, 0.504],
+    mem_skill_en9_a2: [0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28],
+    mem_skill_en9_a3: [0.06, 0.072, 0.084, 0.096, 0.108, 0.12, 0.132, 0.144, 0.156, 0.168],
+    mem_skill_en10: [0.08, 0.096, 0.112, 0.128, 0.144, 0.16, 0.176, 0.192, 0.208, 0.224],
+    mem_skill_en10_a2: [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
+    mem_skill_en10_a3: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    mem_skill_en10_a4: [0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.14],
+    mem_skill_en10_a5: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    mem_skill_en10_a6: [0.06, 0.072, 0.084, 0.096, 0.108, 0.12, 0.132, 0.144, 0.156, 0.168],
+    mem_skill_en10_a7: [0.36, 0.432, 0.504, 0.576, 0.648, 0.72, 0.792, 0.864, 0.936, 1.008],
+    mem_skill_en10_a8: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+    mem_skill_en10_a9: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    mem_skill_en11: [0.6, 0.72, 0.84, 0.96, 1.08, 1.2, 1.32, 1.44, 1.56, 1.68],
+    mem_skill_en11_a2: [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.72, 0.78, 0.84],
+    mem_skill_en11_a3: [0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12],
+    mem_skill_en11_a4: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+    mem_skill_en12: [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33, 0.36, 0.39, 0.42],
+    mem_skill_en12_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    mem_skill_en13: [0.09, 0.108, 0.126, 0.144, 0.162, 0.18, 0.198, 0.216, 0.234, 0.252],
+    mem_skill_en13_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    mem_skill_en13_a3: [0.06, 0.072, 0.084, 0.096, 0.108, 0.12, 0.132, 0.144, 0.156, 0.168],
+    mem_skill_en14: [0.12, 0.144, 0.168, 0.192, 0.216, 0.24, 0.264, 0.288, 0.312, 0.336],
+    mem_skill_en14_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    mem_skill_en14_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    mem_skill_en14_a4: [0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12],
+    mem_skill_en14_a5: [1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5],
+    mem_skill_en15: [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.72, 0.78, 0.84],
+    mem_skill_en15_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
   },
   eidolons: [
-    "E1: Epics, Born on a Blank Slate — When Demiurge triggers the Memosprite Skill Ode to Ego during the use of Minuet of Blooms and Plumes, gains 6 Recollection point(s) and increases the ",
-    "E2: A Tomorrow in Thirteen Shades — When entering combat, additionally gains 12 Recollection point(s). For every 1 different ally character that gains the Memosprite Skill buff from Demi",
+    "E1: Epics, Born on a Blank Slate — When Demiurge triggers the Memosprite Skill \"Ode to Ego\" during the use of \"Minuet of Blooms and Plumes,\" gains 6 \"Recollection\" point(s) and increases the number of bounces for this attack by 12.",
+    "E2: A Tomorrow in Thirteen Shades — When entering combat, additionally gains 12 \"Recollection\" point(s). For every 1 different ally character that gains the Memosprite Skill buff from Demiurge, the DMG multiplier for the True DMG dealt by ally targets via the Skill's Zone increases by 6%, up to a max increase of 24%.",
     "E3: By Thy Being, As I've Written — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Please Write On, With a Smile — After every 1 use of Minuet of Blooms and Plumes by Demiurge, the Bounce DMG multiplier for the triggered Memosprite Skill Ode to Ego increases by 6% ",
+    "E4: Please Write On, With a Smile — After every 1 use of \"Minuet of Blooms and Plumes\" by Demiurge, the Bounce DMG multiplier for the triggered Memosprite Skill \"Ode to Ego\" increases by 6% in the current battle, stacking up to 24 times.",
     "E5: Gaze, Steeped in Yesterbloom — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Memosprite Talent Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Remembrance, Sung in Ripples ♪ — When Cyrene uses Ultimate for the first time, all allies advance action by 100%. Each time Demiurge triggers the Memosprite Skill Ode to Ego during th"
+    "E6: Remembrance, Sung in Ripples ♪ — When Cyrene uses Ultimate for the first time, all allies advance action by 100%. Each time Demiurge triggers the Memosprite Skill \"Ode to Ego\" during the use of \"Minuet of Blooms and Plumes,\" gains the following effects based on the number of times it has been triggered in the current battle: 1 time: When Demiurge is on the field, reduces all enemy targets' DEF by 20%. 2 times and more: All allies advance action by 24%.",
   ],
   traces: [
     { stat: "critDmg", value: 0.373 },
     { stat: "hpPct", value: 0.1 },
-    { stat: "spdFlat", value: 9 }
+    { stat: "spdFlat", value: 9 },
   ],
 }
 
-// Fate/Stay Night collab kits (hsr-data/characters.json verbatim)
 const SABER: CharProg = {
   base: { hp: 1241, atk: 601, def: 654, spd: 101 },
   byLevel: {
@@ -2919,36 +2884,36 @@ const SABER: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     skill: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
     skill_a2: [0.375, 0.4125, 0.45, 0.4875, 0.525, 0.5625, 0.609375, 0.65625, 0.703125, 0.75, 0.7875, 0.825, 0.8625, 0.9, 0.9375],
-    skill_a3: Array(15).fill(3), // Core Resonance gained by normal Skill
-    skill_a4: [0.07, 0.077, 0.084, 0.091, 0.098, 0.105, 0.11375, 0.1225, 0.13125, 0.14, 0.147, 0.154, 0.161, 0.168, 0.175], // per-CR Skill mult boost
-    ult: [1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.275, 2.45, 2.625, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5], // Excalibur AoE
-    ult_a2: [0.55, 0.605, 0.66, 0.715, 0.77, 0.825, 0.89375, 0.9625, 1.03125, 1.1, 1.155, 1.21, 1.265, 1.32, 1.375], // per random instance
-    ult_a3: Array(15).fill(10), // instance count
-    talent: Array(15).fill(3), // +CR on any ally Ultimate
-    talent_a2: Array(15).fill(25), // +Energy on any ally Ultimate
-    talent_a3: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75], // Saber DMG after ally ult (2t)
-    talent_a4: Array(15).fill(2), // buff turns
-    talent_a5: Array(15).fill(8), // Energy regenerated per Core Resonance consumed
-    talent_a6: [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08125, 0.0875, 0.09375, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125], // unused param (#6 not in desc)
-    talent_a7: Array(15).fill(99), // Core Resonance cap
-    talent_a8: Array(15).fill(1), // battle-start Core Resonance
-    basic_en: [0.75, 0.9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.1], // Release, the Golden Scepter (AoE)
-    basic_en_a2: Array(10).fill(2), // +CR
-    basic_en_a3: [0.75, 0.9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.1], // extra AoE when enemy targets are 2
-    basic_en_a4: [1.1, 1.32, 1.54, 1.76, 1.98, 2.2, 2.42, 2.64, 2.86, 3.08], // extra AoE when 1 enemy target
+    skill_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_a4: [0.07, 0.077, 0.084, 0.091, 0.098, 0.105, 0.11375, 0.1225, 0.13125, 0.14, 0.147, 0.154, 0.161, 0.168, 0.175],
+    ult: [1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.275, 2.45, 2.625, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5],
+    ult_a2: [0.55, 0.605, 0.66, 0.715, 0.77, 0.825, 0.89375, 0.9625, 1.03125, 1.1, 1.155, 1.21, 1.265, 1.32, 1.375],
+    ult_a3: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a2: [25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
+    talent_a3: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    talent_a4: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a5: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    talent_a6: [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08125, 0.0875, 0.09375, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
+    talent_a7: [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99],
+    talent_a8: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    basic_en: [0.75, 0.9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.1],
+    basic_en_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    basic_en_a3: [0.75, 0.9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.1],
+    basic_en_a4: [1.1, 1.32, 1.54, 1.76, 1.98, 2.2, 2.42, 2.64, 2.86, 3.08],
   },
   eidolons: [
-    "E1: The Lost White Walls: Increases the Ultimate DMG dealt by Saber by 60%. After Saber uses Basic ATK or Skill, gains 1 Core Resonance.",
-    "E2: The Lost Oath of the Round Table: For every 1 Core Resonance gained, Saber's DMG ignores 1.0% DEF, stacking up to 15. When triggering the Core Resonance effect to boost Skill's multiplier, each point additionally increases the current instance's DMG multiplier by 7%.",
-    "E3: A Wish Across Fifteen Centuries: Ultimate Lv. +2. Basic ATK Lv. +1.",
-    "E4: The Saga of Sixteen Winter Days: Increases Saber's Wind RES PEN by 8%. After Ultimate, Wind RES PEN +4%, stacking up to 3.",
-    "E5: The Dreamed Utopian Dawn: Skill Lv. +2. Talent Lv. +2.",
-    "E6: The Long Fated Night: Ultimate Wind RES PEN +20%. Overflow Energy cap increases to 200. After using Ultimate for the first time upon entering combat, regenerates 300 Energy; triggers 1 time after every 3 Ultimate uses.",
+    "E1: The Lost White Walls — Increases the Ultimate DMG dealt by Saber by 60%. After Saber uses Basic ATK or Skill, gains 1 \"Core Resonance.\"",
+    "E2: The Lost Oath of the Round Table — For every 1 point of \"Core Resonance\" gained in this battle, Saber's DMG dealt ignores 1.0% of the target's DEF. This effect stacks up to 15 time(s). When triggering the \"Core Resonance\" effect to boost Skill's multiplier, each point of \"Core Resonance\" additionally increases the DMG multiplier for the current instance of Skill by 7%.",
+    "E3: A Wish Across Fifteen Centuries — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: The Saga of Sixteen Winter Days — Increases Saber's Wind RES PEN by 8%. After using Ultimate, increases Saber's Wind RES PEN by 4%. This effect stacks up to 3 time(s).",
+    "E5: The Dreamed Utopian Dawn — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: The Long Fated Night — The Wind RES PEN of the Ultimate DMG dealt by Saber increases by 20%. The amount of overflow Energy that can be accumulated with the Trace \"Blessing of the Lake\" increases to 200. After using Ultimate for the first time upon entering combat, regenerates a fixed amount of 300 Energy for Saber. This effect can trigger 1 time after every 3 Ultimate use(s).",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
     { stat: "hpPct", value: 0.1 },
-    { stat: "dmg:Wind", value: 0.224 }
+    { stat: "dmg:Wind", value: 0.224 },
   ],
 }
 
@@ -2968,26 +2933,26 @@ const ARCHER: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3],
     skill: [1.8, 1.98, 2.16, 2.34, 2.52, 2.7, 2.925, 3.15, 3.375, 3.6, 3.78, 3.96, 4.14, 4.32, 4.5],
     skill_a2: [0.6, 0.64, 0.68, 0.72, 0.76, 0.8, 0.85, 0.9, 0.95, 1, 1.04, 1.08, 1.12, 1.16, 1.2],
-    skill_a3: Array(15).fill(2), // Skill DMG boost stack cap per Circuit Connection
-    skill_a4: Array(15).fill(1), // unused param (Insight)
-    skill_a5: Array(15).fill(5), // active Skill uses per Circuit Connection
-    ult: [6, 6.4, 6.8, 7.2, 7.6, 8, 8.5, 9, 9.5, 10, 10.4, 10.8, 11.2, 11.6, 12], // Unlimited Blade Works
-    ult_a2: Array(15).fill(2), // Charge gained
-    ult_a3: Array(15).fill(4), // Charge cap
-    talent: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5], // Mind's Eye (True) FUA
+    skill_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a5: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ult: [6, 6.4, 6.8, 7.2, 7.6, 8, 8.5, 9, 9.5, 10, 10.4, 10.8, 11.2, 11.6, 12],
+    ult_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_a3: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    talent: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
   },
   eidolons: [
-    "E1: The Unreached Dream: After using Skill 3 times within one turn, recovers 2 Skill Points.",
-    "E2: The Unfulfilled Happiness: On Ultimate, reduces the enemy target's Quantum RES by 20% and applies Quantum Weakness, 2 turns.",
-    "E3: The Untamed Will: Skill Lv. +2. Basic ATK Lv. +1.",
-    "E4: The Unsung Life: Increases Ultimate DMG by 150%.",
-    "E5: The Nameless Watch: Ultimate Lv. +2. Talent Lv. +2.",
-    "E6: The Endless Pilgrimage: At turn start, recovers 1 Skill Point. Circuit Connection max stacks +1. Skill DMG ignores 20% DEF.",
+    "E1: The Unreached Dream — After using Skill 3 time(s) within one turn, recovers 2 Skill Point(s) for allies.",
+    "E2: The Unfulfilled Happiness — When using Ultimate, reduces the enemy target's Quantum RES by 20%, and applies Quantum Weakness to it, lasting for 2 turn(s).",
+    "E3: The Untamed Will — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: The Unsung Life — Increases the Ultimate DMG dealt by 150%.",
+    "E5: The Nameless Watch — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: The Endless Pilgrimage — When the turn starts, recovers 1 Skill Point for allies. The maximum number of stacks allowed for the DMG boost effect provided by this unit's Skill increases by 1. The Skill DMG dealt ignores 20% of DEF.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
     { stat: "critRate", value: 0.067 },
-    { stat: "dmg:Quantum", value: 0.224 }
+    { stat: "dmg:Quantum", value: 0.224 },
   ],
 }
 
@@ -3007,42 +2972,42 @@ const RIN: CharProg = {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     skill: [0.9, 0.99, 1.08, 1.17, 1.26, 1.35, 1.4625, 1.575, 1.6875, 1.8, 1.89, 1.98, 2.07, 2.16, 2.25],
     ult: [3, 3.3, 3.6, 3.9, 4.2, 4.5, 4.875, 5.25, 5.625, 6, 6.3, 6.6, 6.9, 7.2, 7.5],
-    ult_a2: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5], // other enemies
-    ult_a3: Array(15).fill(12), // Gem Energy gained
-    ult_a4: Array(15).fill(1), // Skill Points recovered for allies
-    ult_a5: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25], // DMG taken boost
-    ult_a6: Array(15).fill(3), // debuff turns
-    talent: Array(15).fill(20), // battle-start Gem Energy
-    talent_a2: Array(15).fill(2), // CRIT DMG buff turns
-    talent_a3: [0.35, 0.385, 0.42, 0.455, 0.49, 0.525, 0.56875, 0.6125, 0.65625, 0.7, 0.735, 0.77, 0.805, 0.84, 0.875], // ally CRIT DMG share
-    talent_a4: Array(15).fill(7), // SP threshold for Enhanced Skill (current SP ≥ this)
-    talent_a5: Array(15).fill(15), // Gem Energy threshold for Enhanced Skill
-    talent_a6: Array(15).fill(999),
-    technique: Array(15).fill(10), // Conversion Charge: battle-start Gem Energy
-    talent2: [1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4375, 2.625, 2.8125, 3, 3.15, 3.3, 3.45, 3.6, 3.75], // Freeform Tohsaka Style: Rin ATK%
-    talent2_a2: Array(15).fill(4), // Freeform: SP recovered for allies
-    talent2_a3: Array(15).fill(3), // Freeform: Skill Points ≤ this triggers
-    talent2_a4: Array(15).fill(3), // Freeform: Archer ATK%
-    skill_en: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125], // Second Magic Experiment AoE
-    skill_en_a2: Array(15).fill(3), // Gem Energy consumed per instance
-    skill_en_a3: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125], // per random instance
-    skill_en_a4: Array(15).fill(2), // SP floor consumed down to
-    skill_en_a5: Array(15).fill(2), // Gem per SP consumed
-    skill_en_a6: Array(15).fill(33), // max instance cycles
-    skill_en_a7: Array(15).fill(30), // E1 Zelretch's Apprentice: Shadow Gem threshold
+    ult_a2: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    ult_a3: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    ult_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a5: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    ult_a6: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    talent_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a3: [0.35, 0.385, 0.42, 0.455, 0.49, 0.525, 0.56875, 0.6125, 0.65625, 0.7, 0.735, 0.77, 0.805, 0.84, 0.875],
+    talent_a4: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+    talent_a5: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15],
+    talent_a6: [999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999],
+    technique: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    talent2: [1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4375, 2.625, 2.8125, 3, 3.15, 3.3, 3.45, 3.6, 3.75],
+    talent2_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    talent2_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent2_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_en: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125],
+    skill_en_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_en_a3: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125],
+    skill_en_a4: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_en_a5: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    skill_en_a6: [33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33],
+    skill_en_a7: [33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33],
   },
   eidolons: [
-    "E1: Zelretch's Apprentice: If one Enhanced Skill instance consumes 30+ Gem Energy, gains Shadow Gem equal to the amount consumed, enhancing Skill to Second Magic Experiment.",
-    "E2: Dimensional Traveler: Rin's Skill DMG +30%. While on field, all allies' Skill DMG becomes 130%.",
-    "E3: Holy Grail War: Victory Memorial: Skill Lv. +2. Basic ATK Lv. +1.",
-    "E4: Red Devil: Triple Speed: Gem Magecraft CRIT DMG buff on Rin can stack up to 2.",
-    "E5: Goddess of Venus's Favor: Ultimate Lv. +2. Talent Lv. +2.",
-    "E6: Nailed It This Time!: All-Type RES PEN +20%. On Ultimate, gains 24 Gem Energy and 1 extra turn.",
+    "E1: Zelretch's Apprentice — If one instance of the Enhanced Skill consumes 30 or more \"Gem Energy,\" Rin Tohsaka gains \"Shadow Gem\" equal to the amount of \"Gem Energy\" consumed. While holding \"Shadow Gem,\" enhances Skill to \"Second Magic Experiment.\" The Enhanced Skill consumes all \"Shadow Gem,\" does not trigger the effect that converts Skill Points into \"Gem Energy,\" and does not consume \"Gem Energy.\"",
+    "E2: Dimensional Traveler — Rin Tohsaka's Skill DMG dealt increases by 30%. While Rin Tohsaka is on the field, Skill DMG dealt by all allies becomes 130% of the original DMG.",
+    "E3: Holy Grail War: Victory Memorial — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: Red Devil: Triple Speed — When the CRIT DMG boost effect from the Talent \"Gem Magecraft\" applies to Rin Tohsaka, the effect can stack, up to 2 time(s).",
+    "E5: Goddess of Venus's Favor — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Nailed It This Time! — Rin Tohsaka's All-Type RES PEN increases by 20%. When using Ultimate, gains 24 \"Gem Energy\" and 1 extra turn.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
     { stat: "critDmg", value: 0.373 },
-    { stat: "dmg:Quantum", value: 0.08 }
+    { stat: "dmg:Quantum", value: 0.08 },
   ],
 }
 
@@ -3061,43 +3026,41 @@ const GILGAMESH: CharProg = {
   abilities: {
     basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
     basic2: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
-    skill: [1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.275, 2.45, 2.625, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5], // Gate of Babylon main
-    skill_a2: [0.7, 0.77, 0.84, 0.91, 0.98, 1.05, 1.1375, 1.225, 1.3125, 1.4, 1.47, 1.54, 1.61, 1.68, 1.75], // adjacent
-    skill_a3: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25], // unreferenced wiki param (not in Skill desc)
-    skill_a4: Array(15).fill(10), // unreferenced wiki param (not in Skill desc)
-    skill_a5: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375], // King's Acknowledgement DEF-ignore
-    skill_a6: Array(15).fill(3), // acknowledgement turns
-    ult: [2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 4.2, 4.4, 4.6, 4.8, 5], // Enuma Elish AoE
-    ult_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25], // per random instance
-    ult_a3: Array(15).fill(10), // instance count
-    talent: Array(15).fill(3), // King's Burden turns
-    talent_a2: Array(15).fill(10), // Interest threshold to enter "Interest Piqued!"
-    talent_a3: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5], // Ult DMG share
-    talent_a4: Array(15).fill(0.1), // SPD% per Interest
-    talent2: [2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 4.2, 4.4, 4.6, 4.8, 5], // Joint FUA base (Lightning, all enemies)
-    talent2_a2: [3, 3.3, 3.6, 3.9, 4.2, 4.5, 4.875, 5.25, 5.625, 6, 6.3, 6.6, 6.9, 7.2, 7.5], // Saber share (Wind, all enemies)
-    talent2_a3: Array(15).fill(3), // Interest on Joint FUA trigger
-    talent2_a4: Array(15).fill(120), // Saber Energy on Joint FUA
-    talent2_a5: Array(15).fill(8), // attack tally threshold (Gilgamesh or Saber attacks)
-    talent2_a6: [1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.7, 1.8, 1.9, 2, 2.08, 2.16, 2.24, 2.32, 2.4], // Saber next-Ult DMG ×
+    skill: [1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.275, 2.45, 2.625, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5],
+    skill_a2: [0.7, 0.77, 0.84, 0.91, 0.98, 1.05, 1.1375, 1.225, 1.3125, 1.4, 1.47, 1.54, 1.61, 1.68, 1.75],
+    skill_a3: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    skill_a4: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    skill_a5: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    skill_a6: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 4.2, 4.4, 4.6, 4.8, 5],
+    ult_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    ult_a3: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a2: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent_a3: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    talent_a4: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    talent2: [2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 4.2, 4.4, 4.6, 4.8, 5],
+    talent2_a2: [3, 3.3, 3.6, 3.9, 4.2, 4.5, 4.875, 5.25, 5.625, 6, 6.3, 6.6, 6.9, 7.2, 7.5],
+    talent2_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent2_a4: [120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120],
+    talent2_a5: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    talent2_a6: [1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.7, 1.8, 1.9, 2, 2.08, 2.16, 2.24, 2.32, 2.4],
   },
   eidolons: [
-    "E1: He Who Saw the Deep: King's Acknowledgement DEF-ignore also applies to teammates; +60% ATK on Gilgamesh; Skill additionally regenerates Energy.",
-    "E2: Wisdom That Encompassed All: +5 Interest at combat start; +5 on Ultimate; Gate of Babylon primary DMG multiplier +100%.",
-    "E3: Journey That Spanned Far: Skill Lv. +2. Basic ATK Lv. +1.",
-    "E4: King Who Bowed to None: Energy Regeneration Rate +20%.",
-    "E5: Sword That Parted Gods from Man: Ultimate Lv. +2. Talent Lv. +2.",
-    "E6: Soul That Bore Friendship: Enuma Elish bounce DMG multiplier +80%; allies' All-Type RES PEN +20%.",
+    "E1: He Who Saw the Deep — When Gilgamesh holds \"King's Acknowledgement,\" its DEF-ignoring effect also applies to other teammates, and \"King's Acknowledgement\" additionally increases Gilgamesh's ATK by 60%. When using Skill, additionally regenerates a fixed 40 Energy.",
+    "E2: Wisdom That Encompassed All — When entering combat, Gilgamesh gains 5 \"Interest.\" When using Ultimate, additionally gains 5 \"Interest.\" The DMG multiplier of the Skill \"Gate of Babylon\" against the primary target increases by 100%, and its DMG multiplier against adjacent targets increases by 50%.",
+    "E3: Journey That Spanned Far — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
+    "E4: King Who Bowed to None — Gilgamesh's Energy Regeneration Rate increases by 20%.",
+    "E5: Sword That Parted Gods from Man — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
+    "E6: Soul That Bore Friendship — Increases the bounce DMG multiplier of the Ultimate \"Enuma Elish\" by 80%. While Gilgamesh is on the field, increases ally characters' All-Type RES PEN by 20%. When a teammate uses Ultimate, Gilgamesh gains 1 point of \"Golden Rule,\" up to a total of 3 points. When this unit uses Ultimate, consumes all \"Golden Rule\" points, and each point of \"Golden Rule\" consumed increases the CRIT DMG for the Ultimate DMG dealt by 100%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
     { stat: "critRate", value: 0.187 },
-    { stat: "dmg:Lightning", value: 0.08 }
+    { stat: "dmg:Lightning", value: 0.08 },
   ],
 }
 
-
-// Ashveil — The Hunt (Lightning). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const ASHVEIL: CharProg = {
   base: { hp: 853, atk: 776, def: 388, spd: 106 },
   byLevel: {
@@ -3111,40 +3074,39 @@ const ASHVEIL: CharProg = {
     80: { hp: 853, atk: 776, def: 388, spd: 106 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Talons: Inculcate Decorum
-    skill: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // Flog: Smite Evil
-    skill_a2: Array(15).fill(1), // Flog: Smite Evil param#2
-    skill_a3: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Flog: Smite Evil param#3
-    skill_a4: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // Flog: Smite Evil param#4
-    skill_a5: Array(15).fill(1), // Flog: Smite Evil param#5
-    ult: [2,2.2,2.4,2.6,2.8,3,3.25,3.5,3.75,4,4.2,4.4,4.6,4.8,5], // Banquet: Insatiable Appetite
-    ult_a2: Array(15).fill(3), // Banquet: Insatiable Appetite param#2
-    ult_a3: Array(15).fill(4), // Banquet: Insatiable Appetite param#3
-    ult_a4: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // Banquet: Insatiable Appetite param#4
-    talent: Array(15).fill(2), // Rancor: Enmity Reprisal
-    talent_a2: Array(15).fill(3), // Rancor: Enmity Reprisal param#2
-    talent_a3: Array(15).fill(1), // Rancor: Enmity Reprisal param#3
-    talent_a4: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // Rancor: Enmity Reprisal param#4
-    talent_a5: Array(15).fill(2), // Rancor: Enmity Reprisal param#5
-    talent_a6: Array(15).fill(12), // Rancor: Enmity Reprisal param#6
-    talent_a7: Array(15).fill(8), // Rancor: Enmity Reprisal param#7
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    skill_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a3: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    skill_a4: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    skill_a5: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult: [2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 4.2, 4.4, 4.6, 4.8, 5],
+    ult_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a3: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    ult_a4: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    talent: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a4: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    talent_a5: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a6: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    talent_a7: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
   },
   eidolons: [
-    "E1: Beware: Venture Not at Full Moon — While Ashveil is on the field, increases DMG taken by all enemies by 24%. When an enemy target's current HP percentage is 50% or lower, the DMG they t",
-    "E2: Knock: Where Snickers Echo — The max stack limit of Gluttony increases to 18. After each time Ashveil launches the enhanced Talent's Follow-Up ATK, refunds 35% of the removed Glut",
+    "E1: Beware: Venture Not at Full Moon — While Ashveil is on the field, increases DMG taken by all enemies by 24%. When an enemy target's current HP percentage is 50% or lower, the DMG they take increases to 36%.",
+    "E2: Knock: Where Snickers Echo — The max stack limit of \"Gluttony\" increases to 18. After each time Ashveil launches the enhanced Talent's Follow-Up ATK, refunds 35% of the removed \"Gluttony\" stacks.",
     "E3: Hush: Unsaid Between Friends — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Heed: Swallow Truth Whole — When Ashveil uses Ultimate, increases ATK by 40% for 3 turn(s).",
     "E5: Caution: Sleuth Turns Slayer — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Finale: And Then There Were None — When the Bait exists on the field, reduces all enemies' All-Type RES by 20%. For every 1 stack of Gluttony Ashveil has gained, the DMG dealt increases"
+    "E6: Finale: And Then There Were None — When the \"Bait\" exists on the field, reduces all enemies' All-Type RES by 20%. For every 1 stack of \"Gluttony\" Ashveil has gained, the DMG dealt increases by 4%. This effect can stack up to 30 time(s).",
   ],
   traces: [
     { stat: "atkPct", value: 0.1 },
     { stat: "critDmg", value: 0.373 },
-    { stat: "dmg:Lightning", value: 0.144 }
+    { stat: "dmg:Lightning", value: 0.144 },
   ],
 }
 
-// The Dahlia — Nihility (Fire). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const THE_DAHLIA: CharProg = {
   base: { hp: 1086, atk: 679, def: 606, spd: 96 },
   byLevel: {
@@ -3158,35 +3120,34 @@ const THE_DAHLIA: CharProg = {
     80: { hp: 1086, atk: 679, def: 606, spd: 96 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Fiddle... Fissured Memory
-    skill: [0.8,0.88,0.96,1.04,1.12,1.2,1.3,1.4,1.5,1.6,1.68,1.76,1.84,1.92,2], // Lick... Enkindled Betrayal
-    skill_a2: Array(15).fill(3), // Lick... Enkindled Betrayal param#2
-    skill_a3: Array(15).fill(0.5), // Lick... Enkindled Betrayal param#3
-    ult: [1.8,1.92,2.04,2.16,2.28,2.4,2.55,2.7,2.85,3,3.12,3.24,3.36,3.48,3.6], // Wallow... <unbreak>Entombed Ash</unbreak>
-    ult_a2: Array(15).fill(4), // Wallow... <unbreak>Entombed Ash</unbreak> param#2
-    ult_a3: [0.08,0.09,0.1,0.11,0.12,0.13,0.1425,0.155,0.1675,0.18,0.19,0.2,0.21,0.22,0.23], // Wallow... <unbreak>Entombed Ash</unbreak> param#3
-    talent: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375], // Who's Afraid of Constance?
-    talent_a2: Array(15).fill(5), // Who's Afraid of Constance? param#2
-    talent_a3: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // Who's Afraid of Constance? param#3
-    talent_a4: Array(15).fill(35), // Who's Afraid of Constance? param#4
-    talent_a5: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // Who's Afraid of Constance? param#5
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.76, 1.84, 1.92, 2],
+    skill_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_a3: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    ult: [1.8, 1.92, 2.04, 2.16, 2.28, 2.4, 2.55, 2.7, 2.85, 3, 3.12, 3.24, 3.36, 3.48, 3.6],
+    ult_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    ult_a3: [0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.1425, 0.155, 0.1675, 0.18, 0.19, 0.2, 0.21, 0.22, 0.23],
+    talent: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    talent_a2: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    talent_a3: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    talent_a4: [35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35],
+    talent_a5: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
   },
   eidolons: [
-    "E1: When a Bud Readies to Bloom — The Super Break DMG multiplier provided by Talent to Dance Partners now applies to all ally characters, with Dance Partners additionally receiving a 4",
-    "E2: Fresh, Ethereal, and Beloved — When The Dahlia is on the field, decreases all enemies' All-Type RES by 20%. When an enemy target enters the field, immediately inflicts Wilt on them,",
+    "E1: When a Bud Readies to Bloom — The Super Break DMG multiplier provided by Talent to \"Dance Partners\" now applies to all ally characters, with \"Dance Partners\" additionally receiving a 40% boost. After \"Dance Partners\" use an attack, additionally deals the attacked enemy targets a fixed amount of Toughness Reduction equal to 25% of their Max Toughness (minimum 10, maximum 300). This effect can only trigger once per enemy target, and this trigger count resets after the enemy target receives a killing blow.",
+    "E2: Fresh, Ethereal, and Beloved — When The Dahlia is on the field, decreases all enemies' All-Type RES by 20%. When an enemy target enters the field, immediately inflicts \"Wilt\" on them, lasting for 3 turn(s).",
     "E3: Pity Its Petals Thin as Mist — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Pity Its Heart Gnawed by Worms — Increases the number of DMG instances dealt by Talent's Follow-Up ATK by 5. Upon its use, the DMG taken by all enemy targets increases by 12%, lasting",
+    "E4: Pity Its Heart Gnawed by Worms — Increases the number of DMG instances dealt by Talent's Follow-Up ATK by 5. Upon its use, the DMG taken by all enemy targets increases by 12%, lasting for 2 turn(s).",
     "E5: Fallen, Decayed, and Despised — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: And Yet, Always, Deathly Beautiful — Increases Dance Partners' Break Effect by 150%. When using Talent's Follow-Up ATK, advances the next action of all Dance Partners by 20%."
+    "E6: And Yet, Always, Deathly Beautiful — Increases Dance Partners' Break Effect by 150%. When using Talent's Follow-Up ATK, advances the next action of all \"Dance Partners\" by 20%.",
   ],
   traces: [
+    { stat: "be", value: 0.373 },
     { stat: "spdFlat", value: 5 },
     { stat: "effRes", value: 0.18 },
-    { stat: "be", value: 0.373 }
   ],
 }
 
-// Yao Guang — Elation (Physical). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const YAO_GUANG: CharProg = {
   base: { hp: 1241, atk: 465, def: 654, spd: 101 },
   byLevel: {
@@ -3200,40 +3161,39 @@ const YAO_GUANG: CharProg = {
     80: { hp: 1241, atk: 465, def: 654, spd: 101 }
   },
   abilities: {
-    basic: [0.45,0.54,0.63,0.72,0.81,0.9,0.99,1.08,1.17,1.26], // Whistlebolt Sings Joy
-    basic_a2: [0.15,0.18,0.21,0.24,0.27,0.3,0.33,0.36,0.39,0.42], // Whistlebolt Sings Joy param#2
-    skill: Array(15).fill(3), // Decalight Unveils All
-    skill_a2: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Decalight Unveils All param#2
-    skill_a3: Array(15).fill(3), // Decalight Unveils All param#3
-    ult: Array(15).fill(5), // Hexagram of Feathered Fortune
-    ult_a2: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Hexagram of Feathered Fortune param#2
-    ult_a3: Array(15).fill(3), // Hexagram of Feathered Fortune param#3
-    ult_a4: Array(15).fill(20), // Hexagram of Feathered Fortune param#4
-    ult_a5: Array(15).fill(1), // Hexagram of Feathered Fortune param#5
-    talent: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Behold Wherever Light Unfolds
-    el_skill: Array(15).fill(1), // Let Thy Fortune Burst in Flames
-    el_skill_a2: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Let Thy Fortune Burst in Flames param#2
-    el_skill_a3: Array(15).fill(0.16), // Let Thy Fortune Burst in Flames param#3
-    el_skill_a4: Array(15).fill(3), // Let Thy Fortune Burst in Flames param#4
-    el_skill_a5: Array(15).fill(5), // Let Thy Fortune Burst in Flames param#5
-    el_skill_a6: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Let Thy Fortune Burst in Flames param#6
+    basic: [0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 0.99, 1.08, 1.17, 1.26],
+    basic_a2: [0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33, 0.36, 0.39, 0.42],
+    skill: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_a2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    skill_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ult_a2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    ult_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a4: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    ult_a5: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    el_skill: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    el_skill_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    el_skill_a3: [0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16, 0.16],
+    el_skill_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    el_skill_a5: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    el_skill_a6: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
   },
   eidolons: [
-    "E1: Chuckle Chimes Where Jade Falls — In Aha's extra turn triggered by Ultimate, the fixed amount of Punchline taken into account increases to 40. When dealing Elation DMG, all ally target",
+    "E1: Chuckle Chimes Where Jade Falls — In Aha's extra turn triggered by Ultimate, the fixed amount of Punchline taken into account increases to 40. When dealing Elation DMG, all ally targets ignore 20% of the target's DEF.",
     "E2: Blind Arrows Guided by Feathers — While the Zone is active, increases all ally targets' SPD by 12%, and additionally increases Elation by 16%.",
     "E3: Auspices Mirrored In Decalight — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
     "E4: Threads of Fate Colored by Plumes — In Aha's extra turn triggered by Yao Guang's Ultimate, the DMG dealt by all ally characters' Elation Skill becomes 150% of the original DMG.",
     "E5: Bejeweled in Radiant Grace — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E6: Ferried Along the Astral Arc — All ally targets' Elation DMG merrymakes by 25%. Increases the DMG multiplier of Yao Guang's Elation Skill by 100% of its original multiplier."
+    "E6: Ferried Along the Astral Arc — All ally targets' Elation DMG merrymakes by 25%. Increases the DMG multiplier of Yao Guang's Elation Skill by 100% of its original multiplier.",
   ],
   traces: [
     { stat: "critRate", value: 0.187 },
+    { stat: "elation", value: 0.1 },
     { stat: "spdFlat", value: 9 },
-    { stat: "elation", value: 0.1 }
   ],
 }
 
-// Pearl — Elation (Ice). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const PEARL: CharProg = {
   base: { hp: 1203, atk: 465, def: 727, spd: 99 },
   byLevel: {
@@ -3247,54 +3207,53 @@ const PEARL: CharProg = {
     80: { hp: 1203, atk: 465, def: 727, spd: 99 }
   },
   abilities: {
-    basic: [0.45,0.54,0.63,0.72,0.81,0.9,0.99,1.08,1.17,1.26], // Brushstroke: Trace the Severed Stream
-    skill: Array(15).fill(15), // Relume Life's Light
-    skill_a2: [0.06,0.066,0.072,0.078,0.084,0.09,0.0975,0.105,0.1125,0.12,0.126,0.132,0.138,0.144,0.15], // Relume Life's Light param#2
-    skill_a3: [120,132,144,156,168,180,195,210,225,240,252,264,276,288,300], // Relume Life's Light param#3
-    ult: Array(15).fill(3), // Appraise Soul's Ground
-    ult_a2: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // Appraise Soul's Ground param#2
-    ult_a3: Array(15).fill(20), // Appraise Soul's Ground param#3
-    ult_a4: Array(15).fill(0.1), // Appraise Soul's Ground param#4
-    ult_a5: Array(15).fill(0.15), // Appraise Soul's Ground param#5
-    ult_a6: Array(15).fill(0.3), // Appraise Soul's Ground param#6
-    ult_a7: Array(15).fill(60), // Appraise Soul's Ground param#7
-    ult_a8: Array(15).fill(30), // Appraise Soul's Ground param#8
-    talent: Array(15).fill(0.5), // Grow Grace from Grit
-    talent_a2: Array(15).fill(0.6), // Grow Grace from Grit param#2
-    talent_a3: Array(15).fill(50), // Grow Grace from Grit param#3
-    talent_a4: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375], // Grow Grace from Grit param#4
-    talent_a5: Array(15).fill(200), // Grow Grace from Grit param#5
-    basic_en: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Brushstroke: Imagenate the Starry Night
-    basic_en_a2: [0.04,0.048,0.056,0.064,0.072,0.08,0.088,0.096,0.104,0.112], // Brushstroke: Imagenate the Starry Night param#2
-    basic_en_a3: Array(10).fill(1), // Brushstroke: Imagenate the Starry Night param#3
-    basic_en_a4: [80,96,112,128,144,160,176,192,208,224], // Brushstroke: Imagenate the Starry Night param#4
-    basic_en_a5: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2], // Brushstroke: Imagenate the Starry Night param#5
-    basic_en2: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Brushstroke: Render the Great Wave
-    basic_en2_a2: [0.04,0.048,0.056,0.064,0.072,0.08,0.088,0.096,0.104,0.112], // Brushstroke: Render the Great Wave param#2
-    basic_en2_a3: Array(10).fill(1), // Brushstroke: Render the Great Wave param#3
-    basic_en2_a4: [80,96,112,128,144,160,176,192,208,224], // Brushstroke: Render the Great Wave param#4
-    el_skill: [0.05,0.055,0.06,0.065,0.07,0.075,0.08125,0.0875,0.09375,0.1,0.105,0.11,0.115,0.12,0.125], // Dissolve Reason into Elation
-    el_skill_a2: [0.075,0.0825,0.09,0.0975,0.105,0.1125,0.121875,0.13125,0.140625,0.15,0.1575,0.165,0.1725,0.18,0.1875], // Dissolve Reason into Elation param#2
-    el_skill_a3: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Dissolve Reason into Elation param#3
-    el_skill_a4: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // Dissolve Reason into Elation param#4
+    basic: [0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 0.99, 1.08, 1.17, 1.26],
+    skill: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15],
+    skill_a2: [0.06, 0.066, 0.072, 0.078, 0.084, 0.09, 0.0975, 0.105, 0.1125, 0.12, 0.126, 0.132, 0.138, 0.144, 0.15],
+    skill_a3: [120, 132, 144, 156, 168, 180, 195, 210, 225, 240, 252, 264, 276, 288, 300],
+    ult: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a2: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    ult_a3: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    ult_a4: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    ult_a5: [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
+    ult_a6: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
+    ult_a7: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+    ult_a8: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    talent: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    talent_a2: [0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6],
+    talent_a3: [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],
+    talent_a4: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    talent_a5: [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200],
+    basic_en: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_en_a2: [0.04, 0.048, 0.056, 0.064, 0.072, 0.08, 0.088, 0.096, 0.104, 0.112],
+    basic_en_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    basic_en_a4: [80, 96, 112, 128, 144, 160, 176, 192, 208, 224],
+    basic_en_a5: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2],
+    basic_en2: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_en2_a2: [0.04, 0.048, 0.056, 0.064, 0.072, 0.08, 0.088, 0.096, 0.104, 0.112],
+    basic_en2_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    basic_en2_a4: [80, 96, 112, 128, 144, 160, 176, 192, 208, 224],
+    el_skill: [0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08125, 0.0875, 0.09375, 0.1, 0.105, 0.11, 0.115, 0.12, 0.125],
+    el_skill_a2: [0.075, 0.0825, 0.09, 0.0975, 0.105, 0.1125, 0.121875, 0.13125, 0.140625, 0.15, 0.1575, 0.165, 0.1725, 0.18, 0.1875],
+    el_skill_a3: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    el_skill_a4: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
   },
   eidolons: [
-    "E1: Nestle That Pearl in Uninked Tides — When there are 2/3/4 or more Elation characters in the team, increases Elation for all allies by 10%/20%/60%. Fatal damage on an ally → restore 50% Max HP, 2x per battle.",
-    "E2: Crop That Dappled Dawn — Merrymakes all ally targets' Elation DMG by 15%. When using Ultimate, causes other ally Elation characters (excluding Pearl and Aesthetic Archetype ) ",
+    "E1: Nestle That Pearl in Uninked Tides — When the number of Elation Path characters on the team equals 2/3/(4 or more), increases Elation for all allies by 10%/20%/60% respectively. If an ally target takes fatal damage, they will not get knocked down. Instead, immediately restores their HP by an amount equal to 50% of their Max HP. This effect can trigger 2 time(s) per battle.",
+    "E2: Crop That Dappled Dawn — Merrymakes all ally targets' Elation DMG by 15%. When using Ultimate, causes other ally Elation characters (excluding Pearl and \"Aesthetic Archetype\") to also trigger the action advance effect. And the \"Certified Banger\" and Punchline gained at the start of the extra turn provided by the Ultimate increase by 100%.",
     "E3: Sketch That Suspended Wave — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E4: Study That Veiled Smile — Increases the Elation DMG multiplier provided by the Elation Skill for all allies by 100%.",
+    "E4: Study That Veiled Smile — The Elation DMG provided by Elation Skill to all ally targets has its multiplier increased by 100% of its original multiplier.",
     "E5: Render Those Starlit Swirls — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E6: Compute Life From One Shell — While in Deep Learning, all allies' All-Type RES PEN increases by 20%. Pearl's Enhanced Basic ATK additionally deals Ice Elation DMG equal to 240% of "
+    "E6: Compute Life From One Shell — While \"Deep Learning,\" all ally targets' All-Type RES PEN increases by 20%. Pearl's Enhanced Basic ATK additionally deals 240% Ice Elation DMG, which is calculated based on the stats of \"Aesthetic Archetype.\"",
   ],
   traces: [
     { stat: "defPct", value: 0.225 },
+    { stat: "elation", value: 0.1 },
     { stat: "spdFlat", value: 9 },
     { stat: "effRes", value: 0.1 },
-    { stat: "elation", value: 0.1 }
   ],
 }
 
-// Evanescia — Elation (Physical). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const EVANESCIA: CharProg = {
   base: { hp: 1047, atk: 737, def: 460, spd: 104 },
   byLevel: {
@@ -3308,42 +3267,41 @@ const EVANESCIA: CharProg = {
     80: { hp: 1047, atk: 737, def: 460, spd: 104 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Syllabus: Pop Quiz
-    skill: Array(15).fill(1), // Discipline: Final Verdict
-    skill_a2: [1.5,1.65,1.8,1.95,2.1,2.25,2.4375,2.625,2.8125,3,3.15,3.3,3.45,3.6,3.75], // Discipline: Final Verdict param#2
-    skill_a3: [0.75,0.825,0.9,0.975,1.05,1.125,1.21875,1.3125,1.40625,1.5,1.575,1.65,1.725,1.8,1.875], // Discipline: Final Verdict param#3
-    skill_a4: Array(15).fill(10), // Discipline: Final Verdict param#4
-    ult: [0.8,0.88,0.96,1.04,1.12,1.2,1.3,1.4,1.5,1.6,1.68,1.76,1.84,1.92,2], // Swordsong: Absolution Denied
-    ult_a2: Array(15).fill(5), // Swordsong: Absolution Denied param#2
-    ult_a3: [0.72,0.768,0.816,0.864,0.912,0.96,1.02,1.08,1.14,1.2,1.248,1.296,1.344,1.392,1.44], // Swordsong: Absolution Denied param#3
-    ult_a4: Array(15).fill(88), // Swordsong: Absolution Denied param#4
-    talent: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Youth: Halcyon Evermore
-    talent_a2: [0.125,0.1375,0.15,0.1625,0.175,0.1875,0.203125,0.21875,0.234375,0.25,0.2625,0.275,0.2875,0.3,0.3125], // Youth: Halcyon Evermore param#2
-    talent_a3: Array(15).fill(240), // Youth: Halcyon Evermore param#3
-    talent_a4: Array(15).fill(10), // Youth: Halcyon Evermore param#4
-    talent_a5: Array(15).fill(0.2), // Youth: Halcyon Evermore param#5
-    talent_a6: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3], // Youth: Halcyon Evermore param#6
-    talent_a7: [0.08,0.088,0.096,0.104,0.112,0.12,0.13,0.14,0.15,0.16,0.168,0.176,0.184,0.192,0.2], // Youth: Halcyon Evermore param#7
-    talent_a8: [0.14,0.154,0.168,0.182,0.196,0.21,0.2275,0.245,0.2625,0.28,0.294,0.308,0.322,0.336,0.35], // Youth: Halcyon Evermore param#8
-    el_skill: Array(15).fill(5), // Scarlet: Elation or Execution
-    el_skill_a2: [0.55,0.605,0.66,0.715,0.77,0.825,0.89375,0.9625,1.03125,1.1,1.155,1.21,1.265,1.32,1.375], // Scarlet: Elation or Execution param#2
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a2: [1.5, 1.65, 1.8, 1.95, 2.1, 2.25, 2.4375, 2.625, 2.8125, 3, 3.15, 3.3, 3.45, 3.6, 3.75],
+    skill_a3: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    skill_a4: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    ult: [0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.76, 1.84, 1.92, 2],
+    ult_a2: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ult_a3: [0.72, 0.768, 0.816, 0.864, 0.912, 0.96, 1.02, 1.08, 1.14, 1.2, 1.248, 1.296, 1.344, 1.392, 1.44],
+    ult_a4: [88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88],
+    talent: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    talent_a2: [0.125, 0.1375, 0.15, 0.1625, 0.175, 0.1875, 0.203125, 0.21875, 0.234375, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.3125],
+    talent_a3: [240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240],
+    talent_a4: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent_a5: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    talent_a6: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    talent_a7: [0.08, 0.088, 0.096, 0.104, 0.112, 0.12, 0.13, 0.14, 0.15, 0.16, 0.168, 0.176, 0.184, 0.192, 0.2],
+    talent_a8: [0.14, 0.154, 0.168, 0.182, 0.196, 0.21, 0.2275, 0.245, 0.2625, 0.28, 0.294, 0.308, 0.322, 0.336, 0.35],
+    el_skill: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    el_skill_a2: [0.55, 0.605, 0.66, 0.715, 0.77, 0.825, 0.89375, 0.9625, 1.03125, 1.1, 1.155, 1.21, 1.265, 1.32, 1.375],
   },
   eidolons: [
-    "E1: Home: A Prayer in Dance — Increases All-Type RES PEN by 20%. After Master Fox uses an attack, additionally triggers 1 instance of Elation Skill. Elation Skill additionally gran",
-    "E2: Voyage: A Wish for Everbloom — CRIT DMG increases by 36%. When triggering the Certified Banger gain effect from the Trace Watch All Revels / Best All Blooms , additionally gains Cer",
+    "E1: Home: A Prayer in Dance — Increases All-Type RES PEN by 20%. After \"Master Fox\" uses an attack, additionally triggers 1 instance of Elation Skill. Elation Skill additionally grants this unit 10 \"Certified Banger\" point(s).",
+    "E2: Voyage: A Wish for Everbloom — CRIT DMG increases by 36%. When triggering the Certified Banger gain effect from the Trace \"Watch All Revels\"/\"Best All Blooms\", additionally gains \"Certified Banger\" equal to 50%/100% of the \"Certified Banger\" gained this time.",
     "E3: Blade: A Feast on Evils — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
     "E4: Meadow: A Ruin by Vice — Evanescia's DMG dealt ignores 15% of the enemy targets' DEF.",
     "E5: Arcadia: A Glimpse of Fates — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E6: Maiden: A Step into Dreams — The duration of Evanescia's Certified Banger increases by 1 turn(s). The Elation DMG dealt by Evanescia merrymakes by 15%. For every 100 points of Cer"
+    "E6: Maiden: A Step into Dreams — The duration of Evanescia's \"Certified Banger\" increases by 1 turn(s). The Elation DMG dealt by Evanescia merrymakes by 15%. For every 100 points of \"Certified Banger\" held, it additionally merrymakes by 2.0%. Up to 1000 points of \"Certified Banger\" can be taken into account. After using Ultimate for the first time upon entering combat, regenerates a fixed amount of 120 Energy for Evanescia. This effect can trigger 1 time for every 4 more instances of Ultimate used.",
   ],
   traces: [
     { stat: "critRate", value: 0.187 },
+    { stat: "elation", value: 0.18 },
     { stat: "spdFlat", value: 5 },
-    { stat: "elation", value: 0.18 }
   ],
 }
 
-// Mortenax Blade — Nihility (Fire). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const MORTENAX_BLADE: CharProg = {
   base: { hp: 1358, atk: 543, def: 485, spd: 107 },
   byLevel: {
@@ -3357,41 +3315,40 @@ const MORTENAX_BLADE: CharProg = {
     80: { hp: 1358, atk: 543, def: 485, spd: 107 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // A Broken Blade Still Slays
-    skill: [0.36,0.396,0.432,0.468,0.504,0.54,0.585,0.63,0.675,0.72,0.756,0.792,0.828,0.864,0.9], // A Rain of Blades Seals Fate
-    skill_a2: Array(15).fill(4), // A Rain of Blades Seals Fate param#2
-    skill_a3: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3], // A Rain of Blades Seals Fate param#3
-    skill_a4: Array(15).fill(0.1), // A Rain of Blades Seals Fate param#4
-    ult: Array(15).fill(0.2), // Fornax Ex Corpore
-    ult_a2: Array(15).fill(0.2), // Fornax Ex Corpore param#2
-    ult_a3: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // Fornax Ex Corpore param#3
-    ult_a4: [0.3,0.32,0.34,0.36,0.38,0.4,0.425,0.45,0.475,0.5,0.52,0.54,0.56,0.58,0.6], // Fornax Ex Corpore param#4
-    ult_a5: Array(15).fill(70), // Fornax Ex Corpore param#5
-    ult_a6: Array(15).fill(0.5), // Fornax Ex Corpore param#6
-    ult_a7: [0.2,0.21,0.22,0.23,0.24,0.25,0.2625,0.275,0.2875,0.3,0.31,0.32,0.33,0.34,0.35], // Fornax Ex Corpore param#7
-    ult_a8: Array(15).fill(2), // Fornax Ex Corpore param#8
-    talent: Array(15).fill(9), // All Karma Comes Due
-    talent_a2: [15,16,17,18,19,20,21.25,22.5,23.75,25,26,27,28,29,30], // All Karma Comes Due param#2
-    basic_en: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // A Tempered Blade Severs Souls
-    skill_en: Array(15).fill(0.1), // A Rain of Blades Seals Fate
-    ult_en: [2.1,2.24,2.38,2.52,2.66,2.8,2.975,3.15,3.325,3.5,3.64,3.78,3.92,4.06,4.2], // Tenax Per Ignem
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72, 0.756, 0.792, 0.828, 0.864, 0.9],
+    skill_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    skill_a3: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    skill_a4: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    ult: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult_a2: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult_a3: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    ult_a4: [0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.425, 0.45, 0.475, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6],
+    ult_a5: [70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70],
+    ult_a6: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    ult_a7: [0.2, 0.21, 0.22, 0.23, 0.24, 0.25, 0.2625, 0.275, 0.2875, 0.3, 0.31, 0.32, 0.33, 0.34, 0.35],
+    ult_a8: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent: [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9],
+    talent_a2: [15, 16, 17, 18, 19, 20, 21.25, 22.5, 23.75, 25, 26, 27, 28, 29, 30],
+    basic_en: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill_en: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    ult_en: [2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.975, 3.15, 3.325, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2],
   },
   eidolons: [
-    "E1: Ere My Death, I Stood Unmade — While the Zone is active, decreases all enemies' All-Type RES by 20%. After using the extra Skill from Talent, the Infinite Fury countdown has its act",
-    "E2: Ash Was My Heart, Yet the Flame Stayed — When an ally character uses Ultimate to deal DMG, it is considered as having launched Follow-Up ATK. And the Follow-Up ATK DMG dealt by ally targets i",
+    "E1: Ere My Death, I Stood Unmade — While the Zone is active, decreases all enemies' All-Type RES by 20%. After using the extra Skill from Talent, the \"Infinite Fury\" countdown has its action delayed by 15%.",
+    "E2: Ash Was My Heart, Yet the Flame Stayed — When an ally character uses Ultimate to deal DMG, it is considered as having launched Follow-Up ATK. And the Follow-Up ATK DMG dealt by ally targets increases by 75%. The upper limit of Mortenax Blade's Charge decreases to 7.",
     "E3: Across the Shore, Wrath Laid Bare — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E4: Odium I've Smitten, Thence Came the Blade — Heart, Refined ad Infinitum additionally increases ally targets' DMG dealt by 50%.",
+    "E4: Odium I've Smitten, Thence Came the Blade — \"Heart, Refined ad Infinitum\" additionally increases ally targets' DMG dealt by 50%.",
     "E5: I Severed My Woes, Knowing Death Begets Life — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: If Immortality Could Die, I Swore THEM Slain — As the Zone persists, when Mortenax Blade takes DMG or consumes HP, he gains 1 Charge. This effect can trigger again after any target's turn ends. The"
+    "E6: If Immortality Could Die, I Swore THEM Slain — As the Zone persists, when Mortenax Blade takes DMG or consumes HP, he gains 1 Charge. This effect can trigger again after any target's turn ends. The DMG multiplier of \"Tenax Per Ignem\" increases to 150% of its original value.",
   ],
   traces: [
     { stat: "critRate", value: 0.12 },
     { stat: "dmg:Fire", value: 0.224 },
-    { stat: "hpPct", value: 0.1 }
+    { stat: "hpPct", value: 0.1 },
   ],
 }
 
-// Himeko • Nova — Erudition (Fire). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const HIMEKO_NOVA: CharProg = {
   base: { hp: 1125, atk: 756, def: 485, spd: 98 },
   byLevel: {
@@ -3405,62 +3362,60 @@ const HIMEKO_NOVA: CharProg = {
     80: { hp: 1125, atk: 756, def: 485, spd: 98 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Enkindle the First Lodestar
-    skill: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Upraise the Vanward Cresset
-    skill_a2: Array(15).fill(3), // Upraise the Vanward Cresset param#2
-    ult: [0.16,0.176,0.192,0.208,0.224,0.24,0.26,0.28,0.3,0.32,0.336,0.352,0.368,0.384,0.4], // We, Too, Stride the Stars
-    ult_a2: Array(15).fill(1), // We, Too, Stride the Stars param#2
-    ult_a3: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // We, Too, Stride the Stars param#3
-    ult_a4: Array(15).fill(1), // We, Too, Stride the Stars param#4
-    ult_a5: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375], // We, Too, Stride the Stars param#5
-    ult_a6: Array(15).fill(3), // We, Too, Stride the Stars param#6
-    ult_a7: [0.4,0.44,0.48,0.52,0.56,0.6,0.65,0.7,0.75,0.8,0.84,0.88,0.92,0.96,1], // We, Too, Stride the Stars param#7
-    ult_a8: Array(15).fill(3), // We, Too, Stride the Stars param#8
-    ult_a9: [3.81,4.191,4.572,4.953,5.334,5.715,6.19125,6.6675,7.14375,7.62,8.001,8.382,8.763,9.144,9.525], // We, Too, Stride the Stars param#9
-    ult_a10: [1.26,1.386,1.512,1.638,1.764,1.89,2.0475,2.205,2.3625,2.52,2.646,2.772,2.898,3.024,3.15], // We, Too, Stride the Stars param#10
-    talent: [0.4,0.44,0.48,0.52,0.56,0.6,0.65,0.7,0.75,0.8,0.84,0.88,0.92,0.96,1], // Of Fire and Far Faring
-    talent_a2: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Of Fire and Far Faring param#2
-    talent_a3: Array(15).fill(4), // Of Fire and Far Faring param#3
-    ult_en: [0.16,0.176,0.192,0.208,0.224,0.24,0.26,0.28,0.3,0.32,0.336,0.352,0.368,0.384,0.4], // Hyperluminal Particle Beam
-    ult_en_a2: Array(15).fill(1), // Hyperluminal Particle Beam param#2
-    ult_en_a3: Array(15).fill(3), // Hyperluminal Particle Beam param#3
-    ult_en2: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Orbital Annihilation Pulse
-    ult_en2_a2: Array(15).fill(1), // Orbital Annihilation Pulse param#2
-    ult_en2_a3: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375], // Orbital Annihilation Pulse param#3
-    ult_en3: Array(15).fill(3), // We, Too, Stride the Stars
-    ult_en3_a2: [0.4,0.44,0.48,0.52,0.56,0.6,0.65,0.7,0.75,0.8,0.84,0.88,0.92,0.96,1], // We, Too, Stride the Stars param#2
-    // Assist Skills (151022/151025/151026) are NOT emitted by gen-newprog (no damage in the standard ladder) — hand-added from characters.json
-    assist: [0.8,0.88,0.96,1.04,1.12,1.2,1.3,1.4,1.5,1.6,1.68,1.76,1.84,1.92,2], // Trailblaze, By Your Side param#1 (non-Himeko user, AoE)
-    assist_a2: Array(15).fill(3), // Trailblaze, By Your Side param#2 (extra instances, non-Himeko user)
-    assist_a3: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3], // Trailblaze, By Your Side param#3
-    assist_a4: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // Trailblaze, By Your Side param#4 (Himeko user, AoE)
-    assist_a5: Array(15).fill(4), // Trailblaze, By Your Side param#5 (extra instances, Himeko user)
-    assist_a6: [0.18,0.194,0.208,0.222,0.236,0.25,0.2675,0.285,0.3025,0.32,0.334,0.348,0.362,0.376,0.39], // Trailblaze, By Your Side param#6
-    assist_a7: Array(15).fill(4), // Trailblaze, By Your Side param#7 (Special Effects count)
-    assist_a8: Array(15).fill(2), // Trailblaze, By Your Side param#8 (extra Assists per battle)
-    verdict_a2: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Companion Protocol: Verdict param#8 (Himeko DMG+)
-    verdict_a3: Array(15).fill(2), // Companion Protocol: Verdict param#9 (ally Ult count -> free Assist)
-    verdict_a4: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Companion Protocol: Verdict param#10 (Himeko Ult DMG+)
-    decimation_a2: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Companion Protocol: Decimation param#8 (all-ally CRIT DMG+)
-    decimation_a3: Array(15).fill(9), // Companion Protocol: Decimation param#9 (Charge -> free Assist)
-    decimation_a4: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Companion Protocol: Decimation param#10 (Skill CRIT DMG+)
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    skill_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult: [0.16, 0.176, 0.192, 0.208, 0.224, 0.24, 0.26, 0.28, 0.3, 0.32, 0.336, 0.352, 0.368, 0.384, 0.4],
+    ult_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a3: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    ult_a4: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a5: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    ult_a6: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a7: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    ult_a8: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a9: [3.81, 4.191, 4.572, 4.953, 5.334, 5.715, 6.19125, 6.6675, 7.14375, 7.62, 8.001, 8.382, 8.763, 9.144, 9.525],
+    ult_a10: [1.26, 1.386, 1.512, 1.638, 1.764, 1.89, 2.0475, 2.205, 2.3625, 2.52, 2.646, 2.772, 2.898, 3.024, 3.15],
+    talent: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    talent_a2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    talent_a3: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    ult_en: [0.16, 0.176, 0.192, 0.208, 0.224, 0.24, 0.26, 0.28, 0.3, 0.32, 0.336, 0.352, 0.368, 0.384, 0.4],
+    ult_en_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_en_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_en2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    ult_en2_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_en2_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    ult_en3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_en3_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    assist: [0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.76, 1.84, 1.92, 2],
+    assist_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    assist_a3: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    assist_a4: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    assist_a5: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    assist_a6: [0.18, 0.194, 0.208, 0.222, 0.236, 0.25, 0.2675, 0.285, 0.3025, 0.32, 0.334, 0.348, 0.362, 0.376, 0.39],
+    assist_a7: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    assist_a8: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    verdict_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    verdict_a3: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    verdict_a4: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    decimation_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    decimation_a3: [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9],
+    decimation_a4: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
   },
   eidolons: [
-    "E1: That Which We Stride Is the Trailblaze — The number of extra Assist Skill uses from Talent additionally increases by 1. While in the Companion Protocol: Verdict state, reduces the number of U",
-    "E2: The Colors We Never Strike — The cap of Himeko • Nova's Assist Skill uses increases to 2, and the DMG dealt by Ultimate and Assist Skill becomes 130% of their original DMG. During",
+    "E1: That Which We Stride Is the Trailblaze — The number of extra Assist Skill uses from Talent additionally increases by 1. While in the \"Companion Protocol: Verdict\" state, reduces the number of Ultimate uses required to launch Assist Skill by 1. While in the \"Companion Protocol: Decimation\" state, reduces the Charge required to launch Assist Skill by 3. When Himeko • Nova launches Assist Skill, the number of extra DMG instances increases by 1.",
+    "E2: The Colors We Never Strike — The cap of Himeko • Nova's Assist Skill uses increases to 2, and the DMG dealt by Ultimate and Assist Skill becomes 130% of their original DMG. During the \"Navigator's Semaphore\" state, at the start of each turn, additionally recovers 1 use of Assist Skill immediately. When a non-Trailblaze Companions character uses Assist Skill, the Trace \"Hark! The Express's Pulse Roars\" now also grants them 1 extra turn.",
     "E3: We Who Are Starborn Muse Starward — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Let No Skyward Hand Stay Unheld — When using Assist Skill via the Talent Of Fire and Far Faring, the All-Type RES PEN boost now applies to all allies. And when Himeko • Nova gains this",
+    "E4: Let No Skyward Hand Stay Unheld — When using Assist Skill via the Talent \"Of Fire and Far Faring,\" the All-Type RES PEN boost now applies to all allies. And when Himeko • Nova gains this effect, her All-Type RES PEN additionally increases by 10%.",
     "E5: To Cross the Cosmos and Beyond — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Ours Is the Oath to Sail Starward — Himeko • Nova's Fire RES PEN increases by 20%. The cap of Source Energy increases to 6. When an ally uses or launches Assist Skill, DMG dealt by Assis"
+    "E6: Ours Is the Oath to Sail Starward — Himeko • Nova's Fire RES PEN increases by 20%. The cap of \"Source Energy\" increases to 6. When an ally uses or launches Assist Skill, DMG dealt by Assist Skill increases by 75%, and Himeko • Nova gains 1 \"Source Energy.\" When launching \"Hyperluminal Particle Beam\" during Ultimate, additionally gains 1 \"Source Energy\". When launching \"Orbital Annihilation Pulse,\" if the current \"Source Energy\" is 6 or more, additionally deals 1 instance of Fire DMG to all enemies, equal to 160% of Himeko • Nova's ATK.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
     { stat: "critRate", value: 0.12 },
-    { stat: "dmg:Fire", value: 0.08 }
+    { stat: "dmg:Fire", value: 0.08 },
   ],
 }
 
-// Robin • Summeretto — Remembrance (Wind). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const AEON_AHA: CharProg = {
   base: { hp: 1047, atk: 679, def: 509, spd: 94 },
   byLevel: {
@@ -3471,47 +3426,55 @@ const AEON_AHA: CharProg = {
     50: { hp: 662, atk: 429, def: 322, spd: 94 },
     60: { hp: 791, atk: 512, def: 384, spd: 94 },
     70: { hp: 919, atk: 595, def: 446, spd: 94 },
-    80: { hp: 1047, atk: 679, def: 509, spd: 94 },
+    80: { hp: 1047, atk: 679, def: 509, spd: 94 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // Starfrost, Showtime!
-    basic_a2: Array(10).fill(1),
-    skill: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Emanator Elation stat
-    skill_a2: [0.25,0.275,0.3,0.325,0.35,0.375,0.40625,0.4375,0.46875,0.5,0.525,0.55,0.575,0.6,0.625], // FUA Elation DMG
-    skill_a3: Array(15).fill(0), skill_a4: Array(15).fill(0),
-    skill_a5: Array(15).fill(1), skill_a6: Array(15).fill(1),
-    ult: Array(15).fill(8), // Wishpower threshold
-    ult_a2: [1.2,1.28,1.36,1.44,1.52,1.6,1.7,1.8,1.9,2,2.08,2.16,2.24,2.32,2.4], // AoE
-    ult_a3: Array(15).fill(5), // extra instances
-    ult_a4: [0.36,0.384,0.408,0.432,0.456,0.48,0.51,0.54,0.57,0.6,0.624,0.648,0.672,0.696,0.72], // per instance
-    ult_a5: Array(15).fill(0.2), // advance
-    ult_a6: Array(15).fill(3), // Faces turns
-    talent: Array(15).fill(1), // Wishpower gain per ability
-    talent_a2: Array(15).fill(40), // ally Punchline threshold
-    talent_a3: Array(15).fill(1), // bonus Wishpower at threshold
-    talent_a5: Array(15).fill(20),
-    talent_a6: Array(15).fill(8),
-    talent_a7: Array(15).fill(1),
-    talent_a8: Array(15).fill(8), // ultimate threshold
-    talent_a9: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // team CRIT DMG
-    talent_a10: Array(15).fill(3),
-    talent_a11: Array(15).fill(10), // overflow
-    el_skill: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // Yes Aha At Full Moon
-    el_skill_a2: Array(15).fill(0.2), // True DMG share
-    innate: Array(2).fill(0.1),
-    innate_a2: [0.3, 0.6], // DEF ignore
-    innate_a3: [0.12, 0.2], // CRIT Rate
-    e6_debt: [0.2], // E6: minimum Elation Debt = 20% Max HP
-    authority: [0.25], authority_a2: [1], authority_a3: [0.1],
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    basic_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    skill_a2: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    skill_a3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    skill_a4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    skill_a5: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a6: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    ult_a2: [1.2, 1.28, 1.36, 1.44, 1.52, 1.6, 1.7, 1.8, 1.9, 2, 2.08, 2.16, 2.24, 2.32, 2.4],
+    ult_a3: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ult_a4: [0.36, 0.384, 0.408, 0.432, 0.456, 0.48, 0.51, 0.54, 0.57, 0.6, 0.624, 0.648, 0.672, 0.696, 0.72],
+    ult_a5: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult_a6: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a2: [40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+    talent_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a5: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    talent_a6: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    talent_a7: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a8: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    talent_a9: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    talent_a10: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a11: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    el_skill: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    el_skill_a2: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    innate: [0.1, 0.1],
+    innate_a2: [0.3, 0.6],
+    innate_a3: [0.12, 0.2],
+    e6_debt: [0.2],
+    authority: [0.25],
+    authority_a2: [1],
+    authority_a3: [0.1],
   },
   eidolons: [
-    'E1: Who Giggled at the Primordial Hush?', 'E2: Between THEIR Eyes and Yours', 'E3: A Stacked Deck of Sorrow and Joy',
-    "E4: A Joke's Fate Boxed in Black", 'E5: Moi Onstage and Me Offstage', 'E6: For THEY Said: You Are Elation',
+    "E1: Who Giggled at the Primordial Hush? — When entering combat, immediately gains 5 \"Wishpower.\" When Aeon ★ Aha is present, Elation DMG dealt by all ally targets merrymakes by 15%.",
+    "E2: Between THEIR Eyes and Yours — Enhances the \"Elation\" Path Ascension effects: #{series_ref_skill_desc:UIText_SeriesSkillDescFormat,151129,2}",
+    "E3: A Stacked Deck of Sorrow and Joy — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
+    "E4: A Joke's Fate Boxed in Black — The multiplier of the True DMG dealt by Elation Skill increases by 25% of its original value. When Aeon ★ Aha deals Elation DMG, an additional 100% of the total \"Certified Banger\" held by teammates will be taken into account.",
+    "E5: Moi Onstage and Me Offstage — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
+    "E6: For THEY Said: You Are Elation — Enemy targets always carry an \"Elation Debt\" effect that claims at least 20% of their Max HP. After Aeon ★ Aha uses Ultimate for the first time, Aha's action advances by 100%, and Aha gains 100 Punchline.",
   ],
   traces: [
-    { stat: 'critRate', value: 0.12 },
-    { stat: 'critDmg', value: 0.373 },
-    { stat: 'spdFlat', value: 5 },
+    { stat: "critRate", value: 0.12 },
+    { stat: "critDmg", value: 0.373 },
+    { stat: "spdFlat", value: 5 },
   ],
 }
 
@@ -3525,26 +3488,26 @@ const ELLEN: CharProg = {
     50: { hp: 761, atk: 478, def: 337, spd: 96 },
     60: { hp: 908, atk: 571, def: 402, spd: 96 },
     70: { hp: 1055, atk: 664, def: 468, spd: 96 },
-    80: { hp: 1203, atk: 756, def: 533, spd: 96 },
+    80: { hp: 1203, atk: 756, def: 533, spd: 96 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Saw Teeth Trimming
-    skill: [2,2.2,2.4,2.6,2.8,3,3.25,3.5,3.75,4,4.2,4.4,4.6,4.8,5], // Blizzard du Jour
-    skill_a2: [1.2,1.32,1.44,1.56,1.68,1.8,1.95,2.1,2.25,2.4,2.52,2.64,2.76,2.88,3], // adjacent
-    skill_a3: Array(15).fill(1), // Shark's Gotta Bite gained
-    skill_a4: Array(15).fill(3), // Bite Mark duration
-    skill_a5: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Basic ATK DMG taken+
-    ult: [2,2.2,2.4,2.6,2.8,3,3.25,3.5,3.75,4,4.2,4.4,4.6,4.8,5], // Welcome to the Ice Age
-    ult_a2: [1.2,1.32,1.44,1.56,1.68,1.8,1.95,2.1,2.25,2.4,2.52,2.64,2.76,2.88,3], // Bite Mark targets
-    talent: Array(15).fill(200), // Sharkboo SPD
-    talent_a2: [3,3.3,3.6,3.9,4.2,4.5,4.875,5.25,5.625,6,6.3,6.6,6.9,7.2,7.5], // Sharkboo FUA DMG
-    talent_a3: Array(15).fill(1), // Shark's Gotta Bite on ally attack
-    talent_en: [1,1.1,1.2,1.3,1.4,1.5,1.625,1.75,1.875,2,2.1,2.2,2.3,2.4,2.5], // Zoned extra bounce DMG
-    talent_en_a2: Array(15).fill(3), // Zoned bounces
-    basic_en: [2,2.4,2.8,3.2,3.6,4,4.4,4.8,5.2,5.6], // Ice Sea Diving
-    basic_en_a2: [1.2,1.44,1.68,1.92,2.16,2.4,2.64,2.88,3.12,3.36], // adjacent
-    basic_en_a3: [1,1.2,1.4,1.6,1.8,2,2.2,2.4,2.6,2.8], // extra instance per excess bite
-    technique: [20, 3, 10, 0.5], // Roaming Hunt: seconds, bites, energy, AoE mult
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 4.2, 4.4, 4.6, 4.8, 5],
+    skill_a2: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
+    skill_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_a5: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    ult: [2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 4.2, 4.4, 4.6, 4.8, 5],
+    ult_a2: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
+    talent: [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200],
+    talent_a2: [3, 3.3, 3.6, 3.9, 4.2, 4.5, 4.875, 5.25, 5.625, 6, 6.3, 6.6, 6.9, 7.2, 7.5],
+    talent_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_en: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.625, 1.75, 1.875, 2, 2.1, 2.2, 2.3, 2.4, 2.5],
+    talent_en_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    basic_en: [2, 2.4, 2.8, 3.2, 3.6, 4, 4.4, 4.8, 5.2, 5.6],
+    basic_en_a2: [1.2, 1.44, 1.68, 1.92, 2.16, 2.4, 2.64, 2.88, 3.12, 3.36],
+    basic_en_a3: [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8],
+    technique: [20, 3, 10, 0.5],
   },
   eidolons: [
     "E1: Moods Packed and Ready — When Ellen's turn begins, she gains 4 point(s) of \"Shark's Gotta Bite.\" When Ellen uses \"Ice Sea Diving,\" the Ice RES PEN of all DMG dealt by this use of \"Ice Sea Diving\" increases by 20%. If this use of \"Ice Sea Diving\" consumes 6 points of \"Shark's Gotta Bite,\" Ellen's action advances by 25% after this attack ends.",
@@ -3552,12 +3515,12 @@ const ELLEN: CharProg = {
     "E3: The Morning Melts Sweet — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E4: A Heart Served All the Same — When Ellen uses \"Ice Sea Diving,\" all DMG dealt by this use of \"Ice Sea Diving\" ignores 24% of the targets' DEF.",
     "E5: The Ocean Swims Her Home — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Fed, Rested, and Left Alone — When Ellen uses \"Ice Sea Diving,\" the Ice RES PEN of all DMG dealt by this use of \"Ice Sea Diving\" increases by 20%. After Ellen uses her Ultimate, she gains 1 stack(s) of \"Revelry Instant.\" The max limit of \"Revelry Instant\" stacks is 2. While possessing \"Revelry Instant,\" after Ellen's turn or \"Zoned In on Zero\" ends, 1 stack of \"Revelry Instant\" is immediately consumed, granting Ellen 1 extra turn during which she can use her Ultimate, and she gains 6 point(s) of \"Shark's Gotta Bite.\""
+    "E6: Fed, Rested, and Left Alone — When Ellen uses \"Ice Sea Diving,\" the Ice RES PEN of all DMG dealt by this use of \"Ice Sea Diving\" increases by 20%. After Ellen uses her Ultimate, she gains 1 stack(s) of \"Revelry Instant.\" The max limit of \"Revelry Instant\" stacks is 2. While possessing \"Revelry Instant,\" after Ellen's turn or \"Zoned In on Zero\" ends, 1 stack of \"Revelry Instant\" is immediately consumed, granting Ellen 1 extra turn during which she can use her Ultimate, and she gains 6 point(s) of \"Shark's Gotta Bite.\"",
   ],
   traces: [
-    { stat: 'critRate', value: 0.187 },
-    { stat: 'dmg:Ice', value: 0.144 },
-    { stat: 'spdFlat', value: 5 },
+    { stat: "critRate", value: 0.187 },
+    { stat: "dmg:Ice", value: 0.144 },
+    { stat: "spdFlat", value: 5 },
   ],
 }
 
@@ -3571,24 +3534,24 @@ const ASTRA_YAO: CharProg = {
     50: { hp: 785, atk: 417, def: 291, spd: 99 },
     60: { hp: 937, atk: 498, def: 347, spd: 99 },
     70: { hp: 1089, atk: 578, def: 404, spd: 99 },
-    80: { hp: 1241, atk: 659, def: 460, spd: 99 },
+    80: { hp: 1241, atk: 659, def: 460, spd: 99 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Pirouette Pianissimo
-    skill: [0.12,0.132,0.144,0.156,0.168,0.18,0.195,0.21,0.225,0.24,0.252,0.264,0.276,0.288,0.3], // ATK buff %
-    skill_a2: Array(15).fill(3), // turns
-    skill_a3: [150,165,180,195,210,225,243.75,262.5,281.25,300,315,330,345,360,375], // flat ATK
-    ult: [1.6,1.76,1.92,2.08,2.24,2.4,2.6,2.8,3,3.2,3.36,3.52,3.68,3.84,4], // Astral Encore
-    ult_a2: Array(15).fill(4), // Zone turns
-    ult_a3: [0.16,0.176,0.192,0.208,0.224,0.24,0.26,0.28,0.3,0.32,0.336,0.352,0.368,0.384,0.4], // enemies DMG taken+
-    ult_a4: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // Basic ATK Additional DMG
-    talent: [0.025,0.0275,0.03,0.0325,0.035,0.0375,0.040625,0.04375,0.046875,0.05,0.0525,0.055,0.0575,0.06,0.0625], // Syncopation Basic ATK DMG+
-    talent_a2: Array(15).fill(3), // Syncopation turns
-    talent_a3: Array(15).fill(10), // cap
-    talent_en: Array(15).fill(40), // Zoned In on Zero energy (no Ellen)
-    basic_en: [0.8,0.96,1.12,1.28,1.44,1.6,1.76,1.92,2.08,2.24], // Cadenza Cascade
-    basic_en2: [0.9,1.08,1.26,1.44,1.62,1.8,1.98,2.16,2.34,2.52], // Minuet Pianissimo
-    basic_en2_a2: [0.45,0.54,0.63,0.72,0.81,0.9,0.99,1.08,1.17,1.26], // adjacent
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.12, 0.132, 0.144, 0.156, 0.168, 0.18, 0.195, 0.21, 0.225, 0.24, 0.252, 0.264, 0.276, 0.288, 0.3],
+    skill_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    skill_a3: [150, 165, 180, 195, 210, 225, 243.75, 262.5, 281.25, 300, 315, 330, 345, 360, 375],
+    ult: [1.6, 1.76, 1.92, 2.08, 2.24, 2.4, 2.6, 2.8, 3, 3.2, 3.36, 3.52, 3.68, 3.84, 4],
+    ult_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    ult_a3: [0.16, 0.176, 0.192, 0.208, 0.224, 0.24, 0.26, 0.28, 0.3, 0.32, 0.336, 0.352, 0.368, 0.384, 0.4],
+    ult_a4: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    talent: [0.025, 0.0275, 0.03, 0.0325, 0.035, 0.0375, 0.040625, 0.04375, 0.046875, 0.05, 0.0525, 0.055, 0.0575, 0.06, 0.0625],
+    talent_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a3: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent_en: [40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40],
+    basic_en: [0.8, 0.96, 1.12, 1.28, 1.44, 1.6, 1.76, 1.92, 2.08, 2.24],
+    basic_en2: [0.9, 1.08, 1.26, 1.44, 1.62, 1.8, 1.98, 2.16, 2.34, 2.52],
+    basic_en2_a2: [0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 0.99, 1.08, 1.17, 1.26],
   },
   eidolons: [
     "E1: Her Drumbeat Moves the Stars — While the Zone is active, after an ally character uses an attack that deals Basic ATK DMG, they additionally deal 1 instance of True DMG equal to 24% of the total DMG of this attack to the hit target with the highest current HP. The Energy regeneration effect of the Trace \"Filigree Aria\" increases to 20.",
@@ -3596,12 +3559,12 @@ const ASTRA_YAO: CharProg = {
     "E3: Shh, the Wind Has Ears — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E4: Toasted Alone on Both Sides — The DMG multiplier of \"Cadenza Cascade\" increases by 60% of the original multiplier, and the DMG multiplier of the Ultimate increases by 100% of the original multiplier.",
     "E5: The Stylus Scripts Her Soul — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Until the Footlights Flare — While the Zone is active, all ally targets' All-Type RES PEN increases by 20%. After Astra Yao uses her Ultimate, regenerates a fixed 240 Energy. This effect can be triggered again after every 4 Ultimate(s) used. At the start of combat, Astra Yao gains 10 \"Syncopation.\""
+    "E6: Until the Footlights Flare — While the Zone is active, all ally targets' All-Type RES PEN increases by 20%. After Astra Yao uses her Ultimate, regenerates a fixed 240 Energy. This effect can be triggered again after every 4 Ultimate(s) used. At the start of combat, Astra Yao gains 10 \"Syncopation.\"",
   ],
   traces: [
-    { stat: 'atkPct', value: 0.18 },
-    { stat: 'dmg:Quantum', value: 0.224 },
-    { stat: 'spdFlat', value: 5 },
+    { stat: "atkPct", value: 0.18 },
+    { stat: "dmg:Quantum", value: 0.224 },
+    { stat: "spdFlat", value: 5 },
   ],
 }
 
@@ -3618,53 +3581,52 @@ const ROBIN_SUMMERETTO: CharProg = {
     80: { hp: 1203, atk: 601, def: 485, spd: 95 }
   },
   abilities: {
-    basic: [0.25,0.3,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7], // The Sea Sings in My Key
-    skill: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Summer Strums the Soul
-    skill_a2: Array(15).fill(6), // Summer Strums the Soul param#2
-    ult: Array(15).fill(1), // Ascend That Rhapsody in Blue
-    ult_a2: Array(15).fill(2), // Ascend That Rhapsody in Blue param#2
-    ult_a3: [0.12,0.128,0.136,0.144,0.152,0.16,0.17,0.18,0.19,0.2,0.208,0.216,0.224,0.232,0.24], // Ascend That Rhapsody in Blue param#3
-    ult_a4: Array(15).fill(0), // Ascend That Rhapsody in Blue param#4
-    talent: Array(15).fill(0.7), // Wings Heed No Borders
-    talent_a2: Array(15).fill(1.8), // Wings Heed No Borders param#2
-    talent_a3: Array(15).fill(0), // Wings Heed No Borders param#3
-    talent_a4: Array(15).fill(0), // Wings Heed No Borders param#4
-    talent_a5: Array(15).fill(50), // Wings Heed No Borders param#5
-    talent_a6: Array(15).fill(6), // Wings Heed No Borders param#6
-    talent_a7: Array(15).fill(12), // Wings Heed No Borders param#7
-    talent_a8: [0.1,0.105,0.11,0.115,0.12,0.125,0.13125,0.1375,0.14375,0.15,0.155,0.16,0.165,0.17,0.175], // Wings Heed No Borders param#8
-    talent_a9: Array(15).fill(0.005), // Wings Heed No Borders param#9
-    mem_skill: Array(10).fill(0), // Chirrup Quartet
-    mem_skill_a2: [0.75,0.9,1.05,1.2,1.35,1.5,1.65,1.8,1.95,2.1], // Chirrup Quartet param#2
-    mem_talent: [0.3,0.36,0.42,0.48,0.54,0.6,0.66,0.72,0.78,0.84], // A Warble of Wings
-    mem_talent_a2: [0.01,0.012,0.014,0.016,0.018,0.02,0.022,0.024,0.026,0.028], // A Warble of Wings param#2
-    mem_talent_a3: [0.04,0.048,0.056,0.064,0.072,0.08,0.088,0.096,0.104,0.112], // A Warble of Wings param#3
-    mem_talent_a4: [0.06,0.072,0.084,0.096,0.108,0.12,0.132,0.144,0.156,0.168], // A Warble of Wings param#4
-    mem_talent_a5: [0.08,0.096,0.112,0.128,0.144,0.16,0.176,0.192,0.208,0.224], // A Warble of Wings param#5
-    mem_talent_a6: Array(10).fill(12), // A Warble of Wings param#6
-    mem_talent_a7: Array(10).fill(0), // A Warble of Wings param#7
-    mem_talent_a8: Array(10).fill(0), // A Warble of Wings param#8
-    mem_talent_a9: Array(10).fill(140), // A Warble of Wings param#9
-    mem_talent_a10: Array(10).fill(0.5), // A Warble of Wings param#10
-    mem_talent_en: Array(10).fill(20), // Near the Sea's Heartbeat
-    mem_talent_en2: Array(10).fill(0.5), // Astride Summer's Nightwind
+    basic: [0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7],
+    skill: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    skill_a2: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+    ult: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_a3: [0.12, 0.128, 0.136, 0.144, 0.152, 0.16, 0.17, 0.18, 0.19, 0.2, 0.208, 0.216, 0.224, 0.232, 0.24],
+    ult_a4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    talent: [0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7],
+    talent_a2: [1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8, 1.8],
+    talent_a3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    talent_a4: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    talent_a5: [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],
+    talent_a6: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+    talent_a7: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    talent_a8: [0.1, 0.105, 0.11, 0.115, 0.12, 0.125, 0.13125, 0.1375, 0.14375, 0.15, 0.155, 0.16, 0.165, 0.17, 0.175],
+    talent_a9: [0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005, 0.005],
+    mem_skill: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    mem_skill_a2: [0.75, 0.9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.1],
+    mem_talent: [0.3, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.72, 0.78, 0.84],
+    mem_talent_a2: [0.01, 0.012, 0.014, 0.016, 0.018, 0.02, 0.022, 0.024, 0.026, 0.028],
+    mem_talent_a3: [0.04, 0.048, 0.056, 0.064, 0.072, 0.08, 0.088, 0.096, 0.104, 0.112],
+    mem_talent_a4: [0.06, 0.072, 0.084, 0.096, 0.108, 0.12, 0.132, 0.144, 0.156, 0.168],
+    mem_talent_a5: [0.08, 0.096, 0.112, 0.128, 0.144, 0.16, 0.176, 0.192, 0.208, 0.224],
+    mem_talent_a6: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+    mem_talent_a7: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    mem_talent_a8: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    mem_talent_a9: [140, 140, 140, 140, 140, 140, 140, 140, 140, 140],
+    mem_talent_a10: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    mem_talent_en: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    mem_talent_en2: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
   },
   eidolons: [
-    "E1: Stray Bird of Summer — Summer Songbirds will keep a tally of 100% of the non-True DMG dealt by ally targets. When using the Memosprite Skill, additionally deals True DMG to ",
-    "E2: A Heart of Still Water — Ally targets' All-Type RES PEN increases by 18%. The upper limit of Robin • Summeretto's Vibes increases by 20. The first time an ally target uses an ",
+    "E1: Stray Bird of Summer — \"Summer Songbirds\" will keep a tally of 100% of the non-True DMG dealt by ally targets. When using the Memosprite Skill, additionally deals True DMG to the enemy target with the highest HP, equal to (11% + current Vibes × 0.1%) of the total tally. Then, clears 50% of the tally.",
+    "E2: A Heart of Still Water — Ally targets' All-Type RES PEN increases by 18%. The upper limit of Robin • Summeretto's Vibes increases by 20. The first time an ally target uses an ability during any target's turn to cause Robin • Summeretto to gain Vibes, she gains an additional 2 points.",
     "E3: Echoes Left Along the Way — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Talent Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Her Variation on the Theme — Upon entering the Fever state, immediately gains 12 Vibes, and increases the SPD of Summer Songbirds by an amount equal to (20% + current Vibes × 0.5%",
+    "E4: Her Variation on the Theme — Upon entering the \"Fever\" state, immediately gains 12 Vibes, and increases the SPD of \"Summer Songbirds\" by an amount equal to (20% + current Vibes × 0.5%).",
     "E5: To Chase the Dawn Anew — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
-    "E6: A Song Yet Unnamed — Increases the Memosprite Skill's DMG multiplier by 100% of its original value. While in the Fever state, Robin • Summeretto can store her Ultimate up "
+    "E6: A Song Yet Unnamed — Increases the Memosprite Skill's DMG multiplier by 100% of its original value. While in the \"Fever\" state, Robin • Summeretto can store her Ultimate up to 2 times. After entering the \"Fever\" state for the first time in this battle or when the \"Fever\" countdown's turn starts, regenerates a fixed 140 Energy.",
   ],
   traces: [
     { stat: "critRate", value: 0.067 },
     { stat: "hpPct", value: 0.18 },
-    { stat: "spdFlat", value: 14 }
+    { stat: "spdFlat", value: 14 },
   ],
 }
 
-// Aventurine • Waveflair — Elation (Quantum). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const AVENTURINE_WAVEFLAIR: CharProg = {
   base: { hp: 1164, atk: 485, def: 606, spd: 107 },
   byLevel: {
@@ -3678,45 +3640,45 @@ const AVENTURINE_WAVEFLAIR: CharProg = {
     80: { hp: 1164, atk: 485, def: 606, spd: 107 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Dead Center, the Torrent Hits
-    skill: [1.2,1.32,1.44,1.56,1.68,1.8,1.95,2.1,2.25,2.4,2.52,2.64,2.76,2.88,3], // Kill Shot, the Sands Boil
-    skill_a2: Array(15).fill(4), // Kill Shot, the Sands Boil param#2
-    skill_a3: Array(15).fill(4), // Kill Shot, the Sands Boil param#3
-    ult: [2.4,2.56,2.72,2.88,3.04,3.2,3.4,3.6,3.8,4,4.16,4.32,4.48,4.64,4.8], // Grand Slam, Crest That High Tide
-    ult_a2: Array(15).fill(8), // Grand Slam, Crest That High Tide param#2
-    ult_a3: Array(15).fill(6), // Grand Slam, Crest That High Tide param#3
-    ult_a4: [0.12,0.138,0.156,0.174,0.192,0.21,0.2325,0.255,0.2775,0.3,0.318,0.336,0.354,0.372,0.39], // Grand Slam, Crest That High Tide param#4
-    ult_a5: Array(15).fill(4), // Grand Slam, Crest That High Tide param#5
-    talent: Array(15).fill(10), // Ante Up, the Abyss Answers
-    talent_a2: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // Ante Up, the Abyss Answers param#2
-    talent_a3: [0.36,0.396,0.432,0.468,0.504,0.54,0.585,0.63,0.675,0.72,0.756,0.792,0.828,0.864,0.9], // Ante Up, the Abyss Answers param#3
-    talent_a4: Array(15).fill(30), // Ante Up, the Abyss Answers param#4
-    talent_a5: Array(15).fill(20), // Ante Up, the Abyss Answers param#5
-    talent_a6: Array(15).fill(1), // Ante Up, the Abyss Answers param#6
-    talent_a7: Array(15).fill(1), // Ante Up, the Abyss Answers param#7
-    el_skill: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // All In! To Summer's Blaze
-    el_skill_a2: [0.105,0.1155,0.126,0.1365,0.147,0.1575,0.170625,0.18375,0.196875,0.21,0.2205,0.231,0.2415,0.252,0.2625], // All In! To Summer's Blaze param#2
-    el_skill_a3: Array(15).fill(10), // All In! To Summer's Blaze param#3
-    el_skill_a4: [0.09,0.099,0.108,0.117,0.126,0.135,0.14625,0.1575,0.16875,0.18,0.189,0.198,0.207,0.216,0.225], // All In! To Summer's Blaze param#4
-    el_skill2: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // Cheers! To Summer's Blaze
-    el_skill2_a2: Array(15).fill(10), // Cheers! To Summer's Blaze param#2
-    el_skill2_a3: [0.09,0.099,0.108,0.117,0.126,0.135,0.14625,0.1575,0.16875,0.18,0.189,0.198,0.207,0.216,0.225], // Cheers! To Summer's Blaze param#3
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
+    skill_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    skill_a3: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    ult: [2.4, 2.56, 2.72, 2.88, 3.04, 3.2, 3.4, 3.6, 3.8, 4, 4.16, 4.32, 4.48, 4.64, 4.8],
+    ult_a2: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    ult_a3: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+    ult_a4: [0.12, 0.138, 0.156, 0.174, 0.192, 0.21, 0.2325, 0.255, 0.2775, 0.3, 0.318, 0.336, 0.354, 0.372, 0.39],
+    ult_a5: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    talent: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent_a2: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    talent_a3: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72, 0.756, 0.792, 0.828, 0.864, 0.9],
+    talent_a4: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+    talent_a5: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    talent_a6: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    talent_a7: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    el_skill: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    el_skill_a2: [0.105, 0.1155, 0.126, 0.1365, 0.147, 0.1575, 0.170625, 0.18375, 0.196875, 0.21, 0.2205, 0.231, 0.2415, 0.252, 0.2625],
+    el_skill_a3: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    el_skill_a4: [0.09, 0.099, 0.108, 0.117, 0.126, 0.135, 0.14625, 0.1575, 0.16875, 0.18, 0.189, 0.198, 0.207, 0.216, 0.225],
+    el_skill2: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    el_skill2_a2: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    el_skill2_a3: [0.09, 0.099, 0.108, 0.117, 0.126, 0.135, 0.14625, 0.1575, 0.16875, 0.18, 0.189, 0.198, 0.207, 0.216, 0.225],
   },
   eidolons: [
-    "E1: A Holiday on the Line — Increases All-Type RES PEN by 24%. Talent gets enhanced: When Fervor reaches 10/20/30 points, immediately uses Cheers! To Summer's Blaze.",
-    "E2: Idle as the Turning Tide — Increases the upper limit of Fervor to 50 points. Fervor reaching 40/50 points can also trigger the Talent to use Cheers! To Summer's Blaze. After usi",
+    "E1: A Holiday on the Line — Increases All-Type RES PEN by 24%. Talent gets enhanced: When \"Fervor\" reaches 10/20/30 points, immediately uses \"Cheers! To Summer's Blaze.\"",
+    "E2: Idle as the Turning Tide — Increases the upper limit of \"Fervor\" to 50 points. \"Fervor\" reaching 40/50 points can also trigger the Talent to use \"Cheers! To Summer's Blaze.\" After using Elation Skill, additionally gains 4 \"Fervor.\"",
     "E3: A Rendezvous Served Chilled — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
     "E4: Sunlight Runs No Tab — When Aventurine • Waveflair uses Skill, enables the DMG dealt by all allies to ignore 18% of enemy targets' DEF, lasting for 3 turn(s).",
     "E5: Into the Eye of the Jackpot — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E6: The Past in Fast Lane — Elation DMG dealt by Aventurine • Waveflair merrymakes by 25%. After Aventurine • Waveflair uses his Elation Skill 2 time(s), all subsequent Elation S"
+    "E6: The Past in Fast Lane — Elation DMG dealt by Aventurine • Waveflair merrymakes by 25%. After Aventurine • Waveflair uses his Elation Skill 2 time(s), all subsequent Elation Skills used become \"All In! To Summer's Blaze.\" And when using the Elation Skill \"All In! To Summer's Blaze\" to additionally deal DMG outside of Aha Instant, it no longer consumes \"Fervor.\"",
   ],
   traces: [
     { stat: "critRate", value: 0.187 },
+    { stat: "elation", value: 0.1 },
     { stat: "spdFlat", value: 9 },
-    { stat: "elation", value: 0.1 }
   ],
 }
-// {NICKNAME} (Destruction) — Destruction (Physical). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
+
 const TRAILBLAZER_DESTRUCTION: CharProg = {
   base: { hp: 1203, atk: 620, def: 460, spd: 100 },
   byLevel: {
@@ -3730,33 +3692,32 @@ const TRAILBLAZER_DESTRUCTION: CharProg = {
     80: { hp: 1203, atk: 620, def: 460, spd: 100 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Farewell Hit
-    skill: [0.625,0.6875,0.75,0.8125,0.875,0.9375,1.015625,1.09375,1.171875,1.25,1.3125,1.375,1.4375,1.5,1.5625], // RIP Home Run
-    ult: [3,3.15,3.3,3.45,3.6,3.75,3.9375,4.125,4.3125,4.5,4.65,4.8,4.95,5.1,5.25], // Stardust Ace
-    ult_a2: [1.8,1.89,1.98,2.07,2.16,2.25,2.3625,2.475,2.5875,2.7,2.79,2.88,2.97,3.06,3.15], // Stardust Ace param#2
-    ult_a3: [1.08,1.134,1.188,1.242,1.296,1.35,1.4175,1.485,1.5525,1.62,1.674,1.728,1.782,1.836,1.89], // Stardust Ace param#3
-    talent: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Perfect Pickoff
-    talent_a2: Array(15).fill(2), // Perfect Pickoff param#2
-    ult_en: [3,3.15,3.3,3.45,3.6,3.75,3.9375,4.125,4.3125,4.5,4.65,4.8,4.95,5.1,5.25], // Blowout: Farewell Hit
-    ult_en2: [1.8,1.89,1.98,2.07,2.16,2.25,2.3625,2.475,2.5875,2.7,2.79,2.88,2.97,3.06,3.15], // Blowout: RIP Home Run
-    ult_en2_a2: [1.08,1.134,1.188,1.242,1.296,1.35,1.4175,1.485,1.5525,1.62,1.674,1.728,1.782,1.836,1.89], // Blowout: RIP Home Run param#2
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1.015625, 1.09375, 1.171875, 1.25, 1.3125, 1.375, 1.4375, 1.5, 1.5625],
+    ult: [3, 3.15, 3.3, 3.45, 3.6, 3.75, 3.9375, 4.125, 4.3125, 4.5, 4.65, 4.8, 4.95, 5.1, 5.25],
+    ult_a2: [1.8, 1.89, 1.98, 2.07, 2.16, 2.25, 2.3625, 2.475, 2.5875, 2.7, 2.79, 2.88, 2.97, 3.06, 3.15],
+    ult_a3: [1.08, 1.134, 1.188, 1.242, 1.296, 1.35, 1.4175, 1.485, 1.5525, 1.62, 1.674, 1.728, 1.782, 1.836, 1.89],
+    talent: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    talent_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_en: [3, 3.15, 3.3, 3.45, 3.6, 3.75, 3.9375, 4.125, 4.3125, 4.5, 4.65, 4.8, 4.95, 5.1, 5.25],
+    ult_en2: [1.8, 1.89, 1.98, 2.07, 2.16, 2.25, 2.3625, 2.475, 2.5875, 2.7, 2.79, 2.88, 2.97, 3.06, 3.15],
+    ult_en2_a2: [1.08, 1.134, 1.188, 1.242, 1.296, 1.35, 1.4175, 1.485, 1.5525, 1.62, 1.674, 1.728, 1.782, 1.836, 1.89],
   },
   eidolons: [
-    "E1: A Falling Star — When enemies are defeated due to the Trailblazer's Ultimate, the Trailblazer regenerates 10 extra Energy. This effect can only be triggered once per a",
+    "E1: A Falling Star — When enemies are defeated due to the Trailblazer's Ultimate, the Trailblazer regenerates 10 extra Energy. This effect can only be triggered once per attack.",
     "E2: An Unwilling Host — Attacking enemies with Physical Weakness restores the Trailblazer's HP equal to 5% of the Trailblazer's ATK.",
     "E3: A Leading Whisper — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E4: A Destructing Glance — When attacking an enemy that is Weakness Broken, increases CRIT Rate by 25%.",
     "E5: A Surviving Hope — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: A Trailblazing Will — The Trailblazer's Talent is also triggered when they defeat an enemy."
+    "E6: A Trailblazing Will — The Trailblazer's Talent is also triggered when they defeat an enemy.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
     { stat: "defPct", value: 0.125 },
-    { stat: "hpPct", value: 0.18 }
+    { stat: "hpPct", value: 0.18 },
   ],
 }
 
-// {NICKNAME} (Preservation) — Preservation (Fire). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const TRAILBLAZER_PRESERVATION: CharProg = {
   base: { hp: 1241, atk: 601, def: 606, spd: 95 },
   byLevel: {
@@ -3770,35 +3731,34 @@ const TRAILBLAZER_PRESERVATION: CharProg = {
     80: { hp: 1241, atk: 601, def: 606, spd: 95 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Ice-Breaking Light
-    skill: [0.4,0.41,0.42,0.43,0.44,0.45,0.4625,0.475,0.4875,0.5,0.51,0.52,0.53,0.54,0.55], // Ever-Burning Amber
-    skill_a2: Array(15).fill(1), // Ever-Burning Amber param#2
-    skill_a3: Array(15).fill(1), // Ever-Burning Amber param#3
-    ult: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // War-Flaming Lance
-    ult_a2: [0.75,0.825,0.9,0.975,1.05,1.125,1.21875,1.3125,1.40625,1.5,1.575,1.65,1.725,1.8,1.875], // War-Flaming Lance param#2
-    talent: [0.04,0.0425,0.045,0.0475,0.05,0.052,0.054,0.056,0.058,0.06,0.062,0.064,0.066,0.068,0.07], // Treasure of the Architects
-    talent_a2: Array(15).fill(2), // Treasure of the Architects param#2
-    talent_a3: Array(15).fill(8), // Treasure of the Architects param#3
-    talent_a4: [20,32,41,50,56,62,66.5,71,75.5,80,84.5,89,93.5,98,102.5], // Treasure of the Architects param#4
-    basic_en: [0.9,0.99,1.08,1.17,1.26,1.35,1.4625,1.575,1.6875,1.8], // Ice-Breaking Light
-    basic_en_a2: [0.36,0.396,0.432,0.468,0.504,0.54,0.585,0.63,0.675,0.72], // Ice-Breaking Light param#2
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.4, 0.41, 0.42, 0.43, 0.44, 0.45, 0.4625, 0.475, 0.4875, 0.5, 0.51, 0.52, 0.53, 0.54, 0.55],
+    skill_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    ult_a2: [0.75, 0.825, 0.9, 0.975, 1.05, 1.125, 1.21875, 1.3125, 1.40625, 1.5, 1.575, 1.65, 1.725, 1.8, 1.875],
+    talent: [0.04, 0.0425, 0.045, 0.0475, 0.05, 0.052, 0.054, 0.056, 0.058, 0.06, 0.062, 0.064, 0.066, 0.068, 0.07],
+    talent_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent_a3: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    talent_a4: [20, 32, 41, 50, 56, 62, 66.5, 71, 75.5, 80, 84.5, 89, 93.5, 98, 102.5],
+    basic_en: [0.9, 0.99, 1.08, 1.17, 1.26, 1.35, 1.4625, 1.575, 1.6875, 1.8],
+    basic_en_a2: [0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.585, 0.63, 0.675, 0.72],
   },
   eidolons: [
-    "E1: Earth-Shaking Resonance — When the Trailblazer uses their Basic ATK, additionally deals Fire DMG equal to 25% of the Trailblazer's DEF. When the Trailblazer uses their enhanced",
+    "E1: Earth-Shaking Resonance — When the Trailblazer uses their Basic ATK, additionally deals Fire DMG equal to 25% of the Trailblazer's DEF. When the Trailblazer uses their enhanced Basic ATK, additionally deals Fire DMG equal to 50% of the Trailblazer's DEF.",
     "E2: Time-Defying Tenacity — The Shield applied to all allies from the Trailblazer's Talent will block extra DMG equal to 2% of the Trailblazer's DEF plus 27.",
     "E3: Trail-Blazing Blueprint — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E4: Nation-Building Oath — At the start of the battle, immediately gains 4 stack(s) of Magma Will.",
     "E5: Spirit-Warming Flame — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: City-Forging Bulwarks — After the Trailblazer uses enhanced Basic ATK or Ultimate, their DEF increases by 10%. Stacks up to 3 time(s)."
+    "E6: City-Forging Bulwarks — After the Trailblazer uses enhanced Basic ATK or Ultimate, their DEF increases by 10%. Stacks up to 3 time(s).",
   ],
   traces: [
     { stat: "atkPct", value: 0.18 },
     { stat: "defPct", value: 0.35 },
-    { stat: "hpPct", value: 0.1 }
+    { stat: "hpPct", value: 0.1 },
   ],
 }
 
-// {NICKNAME} (Harmony) — Harmony (Imaginary). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const TRAILBLAZER_HARMONY: CharProg = {
   base: { hp: 1086, atk: 446, def: 679, spd: 105 },
   byLevel: {
@@ -3812,30 +3772,29 @@ const TRAILBLAZER_HARMONY: CharProg = {
     80: { hp: 1086, atk: 446, def: 679, spd: 105 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Swing Dance Etiquette
-    skill: [0.25,0.275,0.3,0.325,0.35,0.375,0.40625,0.4375,0.46875,0.5,0.525,0.55,0.575,0.6,0.625], // Halftime to Make It Rain
-    skill_a2: Array(15).fill(2), // Halftime to Make It Rain param#2
-    ult: Array(15).fill(3), // <unbreak>All-Out</unbreak> <unbreak>Footlight Parade</unbreak>
-    ult_a2: Array(15).fill(1), // <unbreak>All-Out</unbreak> <unbreak>Footlight Parade</unbreak> param#2
-    ult_a3: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375], // <unbreak>All-Out</unbreak> <unbreak>Footlight Parade</unbreak> param#3
-    talent: [5,5.5,6,6.5,7,7.5,8.125,8.75,9.375,10,10.5,11,11.5,12,12.5], // Full-on Aerial Dance
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.25, 0.275, 0.3, 0.325, 0.35, 0.375, 0.40625, 0.4375, 0.46875, 0.5, 0.525, 0.55, 0.575, 0.6, 0.625],
+    skill_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    talent: [5, 5.5, 6, 6.5, 7, 7.5, 8.125, 8.75, 9.375, 10, 10.5, 11, 11.5, 12, 12.5],
   },
   eidolons: [
     "E1: Best Seat in the House — After using Skill for the first time, immediately recovers 1 Skill Point(s).",
     "E2: Jailbreaking Rainbowwalk — When the battle starts, the Trailblazer's Energy Regeneration Rate increases by 25%, lasting for 3 turn(s).",
     "E3: Sanatorium for Rest Notes — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E4: Dove in Tophat — While the Trailblazer is on the field, increases the Break Effect of all teammates (excluding the Trailblazer), by an amount equal to 15% of the Trail",
+    "E4: Dove in Tophat — While the Trailblazer is on the field, increases the Break Effect of all teammates (excluding the Trailblazer), by an amount equal to 15% of the Trailblazer's Break Effect.",
     "E5: Poem Favors Rhythms of Old — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Tomorrow, Rest in Spotlight — The number of additional DMG applications by the Skill increases by 2."
+    "E6: Tomorrow, Rest in Spotlight — The number of additional DMG applications by the Skill increases by 2.",
   ],
   traces: [
     { stat: "be", value: 0.373 },
     { stat: "dmg:Imaginary", value: 0.144 },
-    { stat: "effRes", value: 0.1 }
+    { stat: "effRes", value: 0.1 },
   ],
 }
 
-// {NICKNAME} (Remembrance) — Remembrance (Ice). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const TRAILBLAZER_REMEMBRANCE: CharProg = {
   base: { hp: 1047, atk: 543, def: 630, spd: 103 },
   byLevel: {
@@ -3849,47 +3808,46 @@ const TRAILBLAZER_REMEMBRANCE: CharProg = {
     80: { hp: 1047, atk: 543, def: 630, spd: 103 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Leave It to Me!
-    skill: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // I Choose You!
-    skill_a2: Array(15).fill(0.1), // I Choose You! param#2
-    ult: [1.2,1.32,1.44,1.56,1.68,1.8,1.95,2.1,2.25,2.4,2.52,2.64,2.76,2.88,3], // Together, Mem!
-    ult_a2: Array(15).fill(0.4), // Together, Mem! param#2
-    talent: Array(15).fill(130), // Almighty Companion
-    talent_a2: [0.5,0.53,0.56,0.59,0.62,0.65,0.6875,0.725,0.7625,0.8,0.83,0.86,0.89,0.92,0.95], // Almighty Companion param#2
-    talent_a3: Array(15).fill(10), // Almighty Companion param#3
-    talent_a4: [400,424,448,472,496,520,550,580,610,640,664,688,712,736,760], // Almighty Companion param#4
-    basic_en: [0.6,0.72,0.84,0.96,1.08,1.2,1.32,1.44,1.56,1.68], // Together, We Script Tomorrow!
-    basic_en_a2: [0.6,0.72,0.84,0.96,1.08,1.2,1.32,1.44,1.56,1.68], // Together, We Script Tomorrow! param#2
-    basic_en_a3: Array(10).fill(0.1), // Together, We Script Tomorrow! param#3
-    mem_skill: [0.18,0.216,0.252,0.288,0.324,0.36,0.396,0.432,0.468,0.504], // Baddies! Trouble!
-    mem_skill_a2: Array(10).fill(4), // Baddies! Trouble! param#2
-    mem_skill_a3: [0.45,0.54,0.63,0.72,0.81,0.9,0.99,1.08,1.17,1.26], // Baddies! Trouble! param#3
-    mem_talent: [0.06,0.072,0.084,0.096,0.108,0.12,0.132,0.144,0.156,0.168], // Friends! Together!
-    mem_talent_a2: [0.12,0.144,0.168,0.192,0.216,0.24,0.264,0.288,0.312,0.336], // Friends! Together! param#2
-    mem_talent_en: Array(10).fill(0.5), // Go, Mem, Go!
-    mem_talent_en2: Array(10).fill(0.25), // No... Regrets
-    mem_skill_en: [0.18,0.2,0.22,0.24,0.26,0.28,0.3,0.32,0.34,0.36], // Lemme! Help You!
-    mem_skill_en_a2: Array(10).fill(3), // Lemme! Help You! param#2
-    mem_skill_en_a3: Array(10).fill(1), // Lemme! Help You! param#3
-    e4_charge: Array(10).fill(0.03), // Dancer of the Muse param#1
-    e4_support: Array(10).fill(0.06), // Dancer of the Muse param#2
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    skill_a2: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    ult: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
+    ult_a2: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+    talent: [130, 130, 130, 130, 130, 130, 130, 130, 130, 130, 130, 130, 130, 130, 130],
+    talent_a2: [0.5, 0.53, 0.56, 0.59, 0.62, 0.65, 0.6875, 0.725, 0.7625, 0.8, 0.83, 0.86, 0.89, 0.92, 0.95],
+    talent_a3: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent_a4: [400, 424, 448, 472, 496, 520, 550, 580, 610, 640, 664, 688, 712, 736, 760],
+    basic_en: [0.6, 0.72, 0.84, 0.96, 1.08, 1.2, 1.32, 1.44, 1.56, 1.68],
+    basic_en_a2: [0.6, 0.72, 0.84, 0.96, 1.08, 1.2, 1.32, 1.44, 1.56, 1.68],
+    basic_en_a3: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    mem_skill: [0.18, 0.216, 0.252, 0.288, 0.324, 0.36, 0.396, 0.432, 0.468, 0.504],
+    mem_skill_a2: [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+    mem_skill_a3: [0.45, 0.54, 0.63, 0.72, 0.81, 0.9, 0.99, 1.08, 1.17, 1.26],
+    mem_talent: [0.06, 0.072, 0.084, 0.096, 0.108, 0.12, 0.132, 0.144, 0.156, 0.168],
+    mem_talent_a2: [0.12, 0.144, 0.168, 0.192, 0.216, 0.24, 0.264, 0.288, 0.312, 0.336],
+    mem_talent_en: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    mem_talent_en2: [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25],
+    mem_skill_en: [0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36],
+    mem_skill_en_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    mem_skill_en_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    e4_charge: [0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03, 0.03],
+    e4_support: [0.06, 0.06, 0.06, 0.06, 0.06, 0.06, 0.06, 0.06, 0.06, 0.06],
   },
   eidolons: [
-    "E1: Narrator of the Present — Increases the CRIT Rate of ally targets with Mem's Support by 10%. When an ally target has Mem's Support, the effect of Mem's Support also applies to ",
-    "E2: Gleaner of the Past — When ally memosprites (aside from Mem) take action, Trailblazer regenerates 8 Energy. This effect can trigger a max of 1 time(s) per turn. The trigger",
+    "E1: Narrator of the Present — Increases the CRIT Rate of ally targets with \"Mem's Support\" by 10%. When an ally target has \"Mem's Support,\" the effect of \"Mem's Support\" also applies to the target's memosprite/memomaster. This effect cannot stack.",
+    "E2: Gleaner of the Past — When ally memosprites (aside from Mem) take action, Trailblazer regenerates 8 Energy. This effect can trigger a max of 1 time(s) per turn. The trigger count resets at the start of Trailblazer's turn.",
     "E3: Chanter of the Future — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Memosprite Talent Lv. +1, up to a maximum of Lv. 10.",
-    "E4: Dancer of the Muse — When an ally target with 0 Max Energy actively uses an ability, Mem can also gain 3% Charge, and the multiplier of the True DMG dealt by this target v",
+    "E4: Dancer of the Muse — When an ally target with 0 Max Energy actively uses an ability, Mem can also gain 3% Charge, and the multiplier of the True DMG dealt by this target via \"Mem's Support\" additionally increases by 6%.",
     "E5: Seamster of the Ode — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Memosprite Skill Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Bearer of the Revelation — Ultimate's CRIT Rate is set at 100%."
+    "E6: Bearer of the Revelation — Ultimate's CRIT Rate is set at 100%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.14 },
     { stat: "critDmg", value: 0.373 },
-    { stat: "hpPct", value: 0.14 }
+    { stat: "hpPct", value: 0.14 },
   ],
 }
 
-// {NICKNAME} (Elation) — Elation (Lightning). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const TRAILBLAZER_ELATION: CharProg = {
   base: { hp: 1086, atk: 465, def: 630, spd: 106 },
   byLevel: {
@@ -3903,36 +3861,37 @@ const TRAILBLAZER_ELATION: CharProg = {
     80: { hp: 1086, atk: 465, def: 630, spd: 106 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Make Some Noise
-    skill: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // Let the Storm Rage On
-    skill_a2: Array(15).fill(20), // Let the Storm Rage On param#2
-    ult: [0.3,0.32,0.34,0.36,0.38,0.4,0.425,0.45,0.475,0.5,0.52,0.54,0.56,0.58,0.6], // May the Trailblaze Fly You Starward
-    ult_a2: Array(15).fill(3), // May the Trailblaze Fly You Starward param#2
-    ult_a3: Array(15).fill(0.5), // May the Trailblaze Fly You Starward param#3
-    ult_a4: Array(15).fill(10), // May the Trailblaze Fly You Starward param#4
-    ult_a5: Array(15).fill(20), // May the Trailblaze Fly You Starward param#5
-    ult_a6: Array(15).fill(5), // May the Trailblaze Fly You Starward param#6
-    talent: Array(15).fill(10), // That Smile Hits Different
-    talent_a2: Array(15).fill(3), // That Smile Hits Different param#2
-    talent_a3: [0.15,0.165,0.18,0.195,0.21,0.225,0.24375,0.2625,0.28125,0.3,0.315,0.33,0.345,0.36,0.375], // That Smile Hits Different param#3
-    el_skill: Array(15).fill(8), // I Said "Elation," Did I Stutter?
-    el_skill_a2: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // I Said "Elation," Did I Stutter? param#2
-    el_skill_a3: [0.3,0.33,0.36,0.39,0.42,0.45,0.4875,0.525,0.5625,0.6,0.63,0.66,0.69,0.72,0.75], // I Said "Elation," Did I Stutter? param#3
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
+    skill_a2: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    ult: [0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.425, 0.45, 0.475, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6],
+    ult_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a3: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    ult_a4: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    ult_a5: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+    ult_a6: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    talent: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    talent_a2: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a3: [0.15, 0.165, 0.18, 0.195, 0.21, 0.225, 0.24375, 0.2625, 0.28125, 0.3, 0.315, 0.33, 0.345, 0.36, 0.375],
+    el_skill: [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    el_skill_a2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    el_skill_a3: [0.3, 0.33, 0.36, 0.39, 0.42, 0.45, 0.4875, 0.525, 0.5625, 0.6, 0.63, 0.66, 0.69, 0.72, 0.75],
   },
   eidolons: [
-    "E1: Believe In the Light — After using Skill, the next Ultimate increases the amount of Certified Banger gained by ally targets by 2. This effect can stack up to 3 time(s).",
+    "E1: Believe In the Light — After using Skill, the next Ultimate increases the amount of \"Certified Banger\" gained by ally targets by 2. This effect can stack up to 3 time(s).",
     "E2: History in the Making... — Ultimate additionally increases the Elation of one designated ally by 12%, lasting for 2 turn(s).",
     "E3: Into the Spotlight — Skill Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
     "E4: Save the World. Just Because. — When using Elation Skill, increases the DMG taken by enemy targets by 10%, lasting for 2 turn(s).",
     "E5: Love & Courage: Always in Style — Ultimate Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E6: The Cosmic Legend Cometh! — When using Elation Skill, increases this unit's CRIT DMG by 100% for 3 turns."
+    "E6: The Cosmic Legend Cometh! — When using Elation Skill, increases this unit's CRIT DMG by 100% for 3 turns.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
     { stat: "critRate", value: 0.12 },
-    { stat: "critDmg", value: 0.133 }
+    { stat: "critDmg", value: 0.133 },
   ],
 }
+
 const SUSHANG: CharProg = {
   base: { hp: 917, atk: 564, def: 418, spd: 107 },
   byLevel: {
@@ -3946,16 +3905,16 @@ const SUSHANG: CharProg = {
     80: { hp: 917, atk: 564, def: 418, spd: 107 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Cloudfencer Art: Starshine
-    skill: [1.05,1.155,1.26,1.365,1.47,1.575,1.70625,1.8375,1.96875,2.1,2.205,2.31,2.415,2.52,2.625], // Cloudfencer Art: Mountainfall
-    skill_a2: [0.5,0.55,0.6,0.65,0.7,0.75,0.8125,0.875,0.9375,1,1.05,1.1,1.15,1.2,1.25], // Cloudfencer Art: Mountainfall param#2
-    skill_a3: Array(15).fill(0.33), // Cloudfencer Art: Mountainfall param#3
-    ult: [1.92,2.048,2.176,2.304,2.432,2.56,2.72,2.88,3.04,3.2,3.328,3.456,3.584,3.712,3.84], // Shape of Taixu: Dawn Herald
-    ult_a2: Array(15).fill(2), // Shape of Taixu: Dawn Herald param#2
-    ult_a3: Array(15).fill(0.5), // Shape of Taixu: Dawn Herald param#3
-    ult_a4: [0.18,0.192,0.204,0.216,0.228,0.24,0.255,0.27,0.285,0.3,0.312,0.324,0.336,0.348,0.36], // Shape of Taixu: Dawn Herald param#4
-    talent: [0.15,0.155,0.16,0.165,0.17,0.175,0.18125,0.1875,0.19375,0.2,0.205,0.21,0.215,0.22,0.225], // Dancing Blade
-    talent_a2: Array(15).fill(2), // Dancing Blade param#2
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [1.05, 1.155, 1.26, 1.365, 1.47, 1.575, 1.70625, 1.8375, 1.96875, 2.1, 2.205, 2.31, 2.415, 2.52, 2.625],
+    skill_a2: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8125, 0.875, 0.9375, 1, 1.05, 1.1, 1.15, 1.2, 1.25],
+    skill_a3: [0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33],
+    ult: [1.92, 2.048, 2.176, 2.304, 2.432, 2.56, 2.72, 2.88, 3.04, 3.2, 3.328, 3.456, 3.584, 3.712, 3.84],
+    ult_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_a3: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    ult_a4: [0.18, 0.192, 0.204, 0.216, 0.228, 0.24, 0.255, 0.27, 0.285, 0.3, 0.312, 0.324, 0.336, 0.348, 0.36],
+    talent: [0.15, 0.155, 0.16, 0.165, 0.17, 0.175, 0.18125, 0.1875, 0.19375, 0.2, 0.205, 0.21, 0.215, 0.22, 0.225],
+    talent_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
   },
   eidolons: [
     "E1: Cut With Ease — After using Skill against a Weakness Broken enemy, regenerates 1 Skill Point.",
@@ -3963,17 +3922,15 @@ const SUSHANG: CharProg = {
     "E3: Rise From Fame — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
     "E4: Cleave With Heart — Sushang's Break Effect increases by 40%.",
     "E5: Prevail via Taixu — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
-    "E6: Dwell Like Water — Talent's SPD Boost is stackable and can stack up to 2 times. Additionally, after entering battle, Sushang immediately gains 1 stack of her Talent's SP"
+    "E6: Dwell Like Water — Talent's SPD Boost is stackable and can stack up to 2 times. Additionally, after entering battle, Sushang immediately gains 1 stack of her Talent's SPD Boost.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
     { stat: "defPct", value: 0.125 },
-    { stat: "hpPct", value: 0.18 }
+    { stat: "hpPct", value: 0.18 },
   ],
 }
 
-
-// Silver Wolf LV.999 — Elation (Imaginary). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const SILVER_WOLF_LV999: CharProg = {
   base: { hp: 1047, atk: 388, def: 654, spd: 110 },
   byLevel: {
@@ -3987,51 +3944,49 @@ const SILVER_WOLF_LV999: CharProg = {
     80: { hp: 1047, atk: 388, def: 654, spd: 110 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // One Punch!
-    skill: [0.8,0.88,0.96,1.04,1.12,1.2,1.3,1.4,1.5,1.6,1.68,1.76,1.84,1.92,2], // Trigger Happy
-    skill_a2: Array(15).fill(5), // Trigger Happy param#2
-    ult: Array(15).fill(60), // God Mode: ON!
-    ult_a2: Array(15).fill(0), // God Mode: ON! param#2
-    ult_a3: [0.45,0.495,0.54,0.585,0.63,0.675,0.73125,0.7875,0.84375,0.9,0.945,0.99,1.035,1.08,1.125], // God Mode: ON! param#3
-    ult_a4: Array(15).fill(0.2), // God Mode: ON! param#4
-    ult_a5: Array(15).fill(0.2), // God Mode: ON! param#5
-    ult_a6: Array(15).fill(3), // God Mode: ON! param#6
-    ult_a7: Array(15).fill(2), // God Mode: ON! param#7
-    talent: Array(15).fill(60), // I Carry, We Win
-    talent_a2: Array(15).fill(240), // I Carry, We Win param#2
-    talent_a3: [0.2,0.22,0.24,0.26,0.28,0.3,0.325,0.35,0.375,0.4,0.42,0.44,0.46,0.48,0.5], // I Carry, We Win param#3
-    talent_a4: [0.002,0.0022,0.0024,0.0026,0.0028,0.003,0.00325,0.0035,0.00375,0.004,0.0042,0.0044,0.0046,0.0048,0.005], // I Carry, We Win param#4
-    talent_a5: Array(15).fill(3), // I Carry, We Win param#5
-    talent_a6: [0.004,0.0044,0.0048,0.0052,0.0056,0.006,0.0065,0.007,0.0075,0.008,0.0084,0.0088,0.0092,0.0096,0.01], // I Carry, We Win param#6
-    basic_en: [1.2,1.44,1.68,1.92,2.16,2.4,2.64,2.88,3.12,3.36], // Bonus Stage: αWolf Instant
-    basic_en_a2: Array(10).fill(0), // Bonus Stage: αWolf Instant param#2
-    basic_en_a3: Array(10).fill(100), // Bonus Stage: αWolf Instant param#3
-    basic_en_a4: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // Bonus Stage: αWolf Instant param#4
-    basic_en_a5: Array(10).fill(3), // Bonus Stage: αWolf Instant param#5
-    basic_en_a6: Array(10).fill(60), // Bonus Stage: αWolf Instant param#6
-    basic_en_a7: Array(10).fill(2), // Bonus Stage: αWolf Instant param#7
-    basic_en_a8: Array(10).fill(0.15), // Bonus Stage: αWolf Instant param#8
-    el_skill: Array(15).fill(15), // Pro-Gamer Move
-    el_skill_en: [0.45,0.495,0.54,0.585,0.63,0.675,0.73125,0.7875,0.84375,0.9,0.945,0.99,1.035,1.08,1.125], // Honkai-DMG Demo
-    el_skill_en_a2: Array(15).fill(6), // Honkai-DMG Demo param#2
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    skill: [0.8, 0.88, 0.96, 1.04, 1.12, 1.2, 1.3, 1.4, 1.5, 1.6, 1.68, 1.76, 1.84, 1.92, 2],
+    skill_a2: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ult: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+    ult_a2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    ult_a3: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125],
+    ult_a4: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult_a5: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    ult_a6: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    ult_a7: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    talent: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+    talent_a2: [240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240],
+    talent_a3: [0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.325, 0.35, 0.375, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5],
+    talent_a4: [0.002, 0.0022, 0.0024, 0.0026, 0.0028, 0.003, 0.00325, 0.0035, 0.00375, 0.004, 0.0042, 0.0044, 0.0046, 0.0048, 0.005],
+    talent_a5: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    talent_a6: [0.004, 0.0044, 0.0048, 0.0052, 0.0056, 0.006, 0.0065, 0.007, 0.0075, 0.008, 0.0084, 0.0088, 0.0092, 0.0096, 0.01],
+    basic_en: [1.2, 1.44, 1.68, 1.92, 2.16, 2.4, 2.64, 2.88, 3.12, 3.36],
+    basic_en_a2: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    basic_en_a3: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+    basic_en_a4: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_en_a5: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    basic_en_a6: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+    basic_en_a7: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    basic_en_a8: [0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15, 0.15],
+    el_skill: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15],
+    el_skill_en: [0.45, 0.495, 0.54, 0.585, 0.63, 0.675, 0.73125, 0.7875, 0.84375, 0.9, 0.945, 0.99, 1.035, 1.08, 1.125],
+    el_skill_en_a2: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
   },
   eidolons: [
-    "E1: Aether Editing: Eidolon +1 — Enemy targets in the Zone take 20% increased DMG. When exiting the Godmode Player state, Hidden MMR will not be cleared. Instead, 20% of Hidden MMR wi",
-    "E2: It's a Feature, Not a Bug — After entering the Godmode Player state, extends the duration of all buffs on this unit by 1 turn. In the current Godmode Player state, for every 120 ",
-    "E3: Max Lv. <unbreak>15</unbreak>? Says who? — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E4: I Came. I Saw. I One-Shot. — Elation DMG dealt by Honkai-DMG Demo additionally takes into account Punchline, equal to the original amount multiplied by 5.",
+    "E1: Aether Editing: Eidolon +1 — Enemy targets in the Zone take 20% increased DMG. When exiting the \"Godmode Player\" state, \"Hidden MMR\" will not be cleared. Instead, 20% of \"Hidden MMR\" will be retained.",
+    "E2: It's a Feature, Not a Bug — After entering the \"Godmode Player\" state, extends the duration of all buffs on this unit by 1 turn. In the current \"Godmode Player\" state, for every 120 point(s) of \"Hidden MMR\" increased (including the initial \"Hidden MMR\"), Silver Wolf LV.999 gains 1 extra turn and regains 1 use of Enhanced Basic ATK.",
+    "E3: Max Lv. 15? Says who? — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
+    "E4: I Came. I Saw. I One-Shot. — Elation DMG dealt by \"Honkai-DMG Demo\" additionally takes into account Punchline, equal to the original amount multiplied by 5.",
     "E5: Basic ATK Is the New Ultimate — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15. Elation Skill Lv. +1, up to a maximum of Lv. 15.",
-    "E6: Solo Maxxing! — Elation DMG dealt during Enhanced Basic ATK merrymakes by 50%. When enemy targets enter combat, they are implanted with Absolute Weakness : Has All-Ty"
+    "E6: Solo Maxxing! — Elation DMG dealt during Enhanced Basic ATK merrymakes by 50%. When enemy targets enter combat, they are implanted with \"Absolute Weakness\": Has All-Type Weakness, and reduces their All-Type Base RES to 0. (If Base RES is already at 0, then the corresponding Type RES decreases by 20% instead).",
   ],
-traces: [
-  { stat: "critRate", value: 0.187 },
-  { stat: "spdFlat", value: 9 },
-  { stat: "elation", value: 0.1 },
-],
+  traces: [
+    { stat: "critRate", value: 0.187 },
+    { stat: "elation", value: 0.1 },
+    { stat: "spdFlat", value: 9 },
+  ],
 }
 
-
-// March 7th • The Hunt (The Hunt) — The Hunt (Imaginary). Generated from hsr-data/characters.json by scripts/gen-newprog.mjs.
 const MARCH7TH_THE_HUNT: CharProg = {
   base: { hp: 1058, atk: 564, def: 441, spd: 102 },
   byLevel: {
@@ -4045,34 +4000,34 @@ const MARCH7TH_THE_HUNT: CharProg = {
     80: { hp: 1058, atk: 564, def: 441, spd: 102 }
   },
   abilities: {
-    basic: [0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4], // My Sword Zaps Demons
-    basic_a2: Array(10).fill(1), // My Sword Zaps Demons param#2
-    skill: [0.06,0.064,0.068,0.072,0.076,0.08,0.085,0.09,0.095,0.1,0.104,0.108,0.112,0.116,0.12], // Master, It's Tea Time!
-    skill_a2: [0.1,0.11,0.12,0.13,0.14,0.15,0.1625,0.175,0.1875,0.2,0.21,0.22,0.23,0.24,0.25], // Master, It's Tea Time! param#2
-    skill_a3: Array(15).fill(1), // Master, It's Tea Time! param#3
-    ult: [1.44,1.536,1.632,1.728,1.824,1.92,2.04,2.16,2.28,2.4,2.496,2.592,2.688,2.784,2.88], // <unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak>
-    ult_a2: Array(15).fill(2), // <unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak> param#2
-    ult_a3: Array(15).fill(0.2), // <unbreak>March 7th,</unbreak> <unbreak>the Apex Heroine</unbreak> param#3
-    talent: Array(15).fill(7), // Master, I've Ascended!
-    talent_a2: [0.4,0.44,0.48,0.52,0.56,0.6,0.65,0.7,0.75,0.8,0.84,0.88,0.92,0.96,1], // Master, I've Ascended! param#2
-    talent_a3: Array(15).fill(10), // Master, I've Ascended! param#3
-    basic_en: [0.4,0.48,0.56,0.64,0.72,0.8,0.88,0.96,1.04,1.12], // Brows Be Smitten, Heart Be Bitten
-    basic_en_a2: Array(10).fill(0.6), // Brows Be Smitten, Heart Be Bitten param#2
-    basic_en_a3: Array(10).fill(3), // Brows Be Smitten, Heart Be Bitten param#3
-    basic_en_a4: Array(10).fill(3), // Brows Be Smitten, Heart Be Bitten param#4
+    basic: [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4],
+    basic_a2: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    skill: [0.06, 0.064, 0.068, 0.072, 0.076, 0.08, 0.085, 0.09, 0.095, 0.1, 0.104, 0.108, 0.112, 0.116, 0.12],
+    skill_a2: [0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.1625, 0.175, 0.1875, 0.2, 0.21, 0.22, 0.23, 0.24, 0.25],
+    skill_a3: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ult: [1.44, 1.536, 1.632, 1.728, 1.824, 1.92, 2.04, 2.16, 2.28, 2.4, 2.496, 2.592, 2.688, 2.784, 2.88],
+    ult_a2: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    ult_a3: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2],
+    talent: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+    talent_a2: [0.4, 0.44, 0.48, 0.52, 0.56, 0.6, 0.65, 0.7, 0.75, 0.8, 0.84, 0.88, 0.92, 0.96, 1],
+    talent_a3: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    basic_en: [0.4, 0.48, 0.56, 0.64, 0.72, 0.8, 0.88, 0.96, 1.04, 1.12],
+    basic_en_a2: [0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6],
+    basic_en_a3: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    basic_en_a4: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
   },
   eidolons: [
     "E1: My Sword Stirs Starlight — When Shifu is on the field, increases March 7th's SPD by 10%.",
-    "E2: Blade Dances on Waves' Fight — After Shifu uses Basic ATK or Skill to attack an enemy target, March 7th immediately launches a Follow-Up ATK and deals Imaginary DMG equal to 60% of ",
+    "E2: Blade Dances on Waves' Fight — After \"Shifu\" uses Basic ATK or Skill to attack an enemy target, March 7th immediately launches a Follow-Up ATK and deals Imaginary DMG equal to 60% of March 7th's ATK to the primary target of this attack. Additionally, triggers the corresponding effect based on \"Shifu\"'s Path and then gains 1 point(s) of Charge. If there is no primary target available to attack, then she attacks a single random enemy instead. This effect can only trigger once per turn.",
     "E3: Sharp Wit in Martial Might — Skill Lv. +2, up to a maximum of Lv. 15. Basic ATK Lv. +1, up to a maximum of Lv. 10.",
     "E4: Being Fabulous Never Frights — At the start of the turn, regenerates 5 Energy.",
     "E5: Sword Delights, Sugar Blights — Ultimate Lv. +2, up to a maximum of Lv. 15. Talent Lv. +2, up to a maximum of Lv. 15.",
-    "E6: Me, the Best Girl in Sight — After using Ultimate, increases the CRIT DMG dealt by the next Enhanced Basic ATK by 50%."
+    "E6: Me, the Best Girl in Sight — After using Ultimate, increases the CRIT DMG dealt by the next Enhanced Basic ATK by 50%.",
   ],
   traces: [
     { stat: "atkPct", value: 0.28 },
     { stat: "critDmg", value: 0.24 },
-    { stat: "defPct", value: 0.125 }
+    { stat: "defPct", value: 0.125 },
   ],
 }
 

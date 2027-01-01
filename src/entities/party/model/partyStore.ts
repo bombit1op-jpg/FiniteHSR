@@ -10,7 +10,8 @@
  * an unparsable or older payload degrades to a valid empty collection instead of throwing, and the
  * legacy single-team array (if a future/older build ever wrote one) is migrated into one party.
  */
-import { store, type PieceState, type TeamRowState } from './store'
+import type { PieceState, TeamRowState } from './store'
+import { adoptLegacyTeam, syncActiveToStore } from './partyStoreAdapter'
 import { RELIC_SLOTS, relicToPiece, type RelicItem, type RelicSlot } from '@/core/relics'
 import { getRecommendedMainStat } from '@/core/relicScore'
 import { SLOT_MAINS } from '@/core/gear'
@@ -124,19 +125,7 @@ export function saveCollection(c: PartyCollection): void {
   try { ls.setItem(PARTIES_KEY, JSON.stringify({ schema: SCHEMA, collection: c } satisfies Persisted)) } catch { /* quota/unavailable: ignore */ }
 }
 
-// ---------------------------------------------------------------- store bridge
-
-/** replace the battle store's team slice with exactly these slots (drops any rows of the old party) */
-export function pushSlotsToStore(slots: TeamRowState[]): void {
-  const cur = store.getState().team
-  for (const r of cur) store.dispatch({ type: 'team/remove', id: r.id })
-  for (const s of slots) store.dispatch({ type: 'team/add', row: s })
-}
-
-/** refresh the store slice from a collection's active party (used on switch/create) */
-export function syncActiveToStore(c: PartyCollection): void {
-  pushSlotsToStore(activeParty(c)?.slots ?? [])
-}
+// store bridge lives in partyStoreAdapter.ts; PartyCollection is the source of truth.
 
 // ---------------------------------------------------------------- live controller
 
@@ -186,23 +175,8 @@ export class PartyStore {
   constructor(col: PartyCollection = loadCollection()) {
     this.col = col
     if (!this.col.parties.length) this.col = createParty(this.col, Array.from({ length: DEFAULT_SLOTS }, blankSlot))
-    this.adoptLiveTeam()
+    this.col = adoptLegacyTeam(this.col)
     this.commit()
-  }
-
-  /**
-   * One-time reconciliation with the battle store: if the active party is still all-blank but the
-   * store already holds real rows (typed on the Настройка боя page), adopt those rows so both views
-   * show the same team instead of the party tab silently starting empty. The store slice stays the
-   * single source of truth for `collect()`; the party layer only mirrors it.
-   */
-  private adoptLiveTeam(): void {
-    const p = activeParty(this.col)
-    if (!p || p.slots.some(s => s.kitId)) return
-    const live = store.getState().team.filter(r => r.kitId)
-    if (!live.length) return
-    const padded = live.slice(0, MAX_SLOTS)
-    this.col = { ...this.col, parties: this.col.parties.map(x => x.id === p.id ? { ...x, slots: padded } : x) }
   }
 
   get collection(): PartyCollection { return this.col }

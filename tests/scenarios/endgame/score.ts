@@ -8,7 +8,7 @@ export default () => {
   const totalDamage = Math.round([...sim.ownerDamage.values()].reduce((a, b) => a + b, 0))
   const kills = sim.roster.filter(u => u.side === 'enemy' && u.dead).length
   const cycles = sim.cycle + 1
-  const turns = sim.logger.turn
+  const turns = sim.actionContext.turn
 
   const normal = resolveScore('NORMAL', sim)
   const moc = resolveScore('MEMORY_OF_CHAOS', sim, { cycleLimit: 10 })

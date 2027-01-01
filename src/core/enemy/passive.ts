@@ -101,11 +101,18 @@ export function adjacentFriendlyUnits(sim: SimApi, self: Unit): Unit[] {
  *  the escape, exactly the in-game counter. The final tick enters the "Run... Run!" panic (the unit
  *  still acts that turn — canon: it panics instead of attacking, so the authored ability must be a
  *  no-op) and the next one flees. */
-export function fleeCountdown(turns: number): EnemyPassive {
+export function fleeCountdown(turns: number, trotterPanic = false): EnemyPassive {
+  const applyPanicGuard = (sim: SimApi, self: Unit): void => {
+    if (!sim.hasBuff(self, 'trotter_panic_guard')) {
+      sim.addBuff(self, { id: 'trotter_panic_guard', name: 'Run... Run!', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as any)
+    }
+    enemyDefenseOf(self).defense.controlImmune = true
+  }
   return {
     onSpawn(sim, self) {
       sim.rt(self).fleeTurns = turns
-      sim.log(`${self.name} is startled — will flee in ${turns} turn${turns === 1 ? '' : 's'}`)
+      if (trotterPanic && turns <= 1) applyPanicGuard(sim, self)
+      sim.log(`${self.name} is startled — will flee in ${Math.max(0, turns - 1)} turn${turns - 1 === 1 ? '' : 's'}`)
     },
     onTurnStart(sim, self) {
       const left = (sim.rt(self).fleeTurns as number | undefined) ?? turns
@@ -115,12 +122,12 @@ export function fleeCountdown(turns: number): EnemyPassive {
       }
       const next = left - 1
       sim.rt(self).fleeTurns = next
-      if (next === 1) {
-        sim.addBuff(self, { id: 'trotter_panic_guard', name: 'Run... Run!', mods: [], turns: Infinity, toughnessImmune: true, sourceId: self.id } as any)
-        const def = enemyDefenseOf(self)
-        def.defense.controlImmune = true
+      if (trotterPanic && next === 1) applyPanicGuard(sim, self)
+      if (trotterPanic) {
+        sim.log(`${self.name} is panicking - will flee in ${next} turn${next === 1 ? '' : 's'} (${next > 1 ? 'S-S-S-Scared' : 'Run... Run!'} state)`)
+      } else {
+        sim.log(`${self.name} will flee in ${next} turn${next === 1 ? '' : 's'}`)
       }
-      sim.log(`${self.name} is panicking - will flee in ${next} turn${next === 1 ? '' : 's'} (${next > 1 ? 'S-S-S-Scared' : 'Run... Run!'} state)`)
     },
   }
 }
