@@ -2955,17 +2955,25 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 /* Apple-style glass modal panels for every openOverlay dialog */
 body.modal-open { overflow: hidden; }
 .pickerOverlay {
-  background: rgba(4, 8, 12, .55);
+  background: rgba(4, 8, 12, .42);
   overscroll-behavior: contain;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+  backdrop-filter: blur(10px) saturate(125%);
 }
 .pickerOverlay .pickerPanel {
   position: relative;
   animation: none !important;
-  background: var(--color-surface-deep);
-  border: 1px solid var(--color-border-strong);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+  background: rgba(16, 23, 29, .72);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .1),
+    inset 0 0 0 1px rgba(255, 255, 255, .03);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pickerOverlay .pickerPanel {
+    background: rgba(16, 23, 29, .96);
+  }
 }
 .pickerOverlay.is-anchored .pickerPanel {
   position: absolute;
