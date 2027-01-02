@@ -2954,16 +2954,38 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 /* Apple-style glass modal panels for every openOverlay dialog */
 .pickerOverlay {
-  background: rgba(4, 8, 12, .6);
+  background:
+    radial-gradient(100% 75% at 50% 8%, rgba(86, 136, 166, .22), transparent 60%),
+    rgba(4, 8, 12, .58);
 }
 .pickerOverlay .pickerPanel {
-  background-color: rgba(16, 23, 30, .94);
+  position: relative;
+  background-color: transparent;
   background-image:
     url('/assets/glass-noise.png'),
-    linear-gradient(135deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 22%, rgba(255, 255, 255, 0) 48%),
-    linear-gradient(180deg, rgba(25, 34, 43, .92), rgba(12, 18, 24, .96));
-  background-size: 96px 96px, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat;
-  border: 1px solid rgba(255, 255, 255, .13);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .03);
+    linear-gradient(180deg, rgba(34, 50, 64, .74), rgba(11, 18, 25, .86));
+  background-size: 64px 64px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  border: 1px solid rgba(255, 255, 255, .20);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, .55),
+    inset 0 1px 0 rgba(255, 255, 255, .30),
+    inset 0 0 0 1px rgba(255, 255, 255, .06),
+    inset 0 -26px 46px rgba(0, 0, 0, .24);
+}
+.pickerOverlay .pickerPanel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(122deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .05) 16%, rgba(255, 255, 255, 0) 34%),
+    radial-gradient(75% 45% at 12% 0%, rgba(150, 215, 255, .18), transparent 70%),
+    radial-gradient(60% 40% at 98% 100%, rgba(255, 205, 125, .10), transparent 70%);
+}
+.pickerOverlay .pickerPanel > * {
+  position: relative;
+  z-index: 1;
 }
