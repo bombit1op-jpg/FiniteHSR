@@ -125,11 +125,13 @@ export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLE
     root.remove()
     const idx = overlayStack.indexOf(stackEntry)
     if (idx >= 0) overlayStack.splice(idx, 1)
+    document.body.classList.toggle('modal-open', overlayStack.length > 0)
     window.removeEventListener('resize', onResize)
     restoreFocus?.focus()
   }
   bindOverlayEsc()
   overlayStack.push(stackEntry)
+  document.body.classList.add('modal-open')
   window.addEventListener('resize', onResize)
   x.onclick = () => { close(); onDismiss() }
   root.addEventListener('click', (e) => { if (e.target === root) { close(); onDismiss() } })

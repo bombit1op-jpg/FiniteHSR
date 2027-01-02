@@ -896,7 +896,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     const filterBtn = el('button', 'relicSetFilterToggle') as HTMLButtonElement
     filterBtn.type = 'button'
     filterBtn.onclick = () => {
-      const ov = openOverlay('ФИЛЬТР ПО СЕТАМ', () => {}, filterBtn)
+      const ov = openOverlay('ФИЛЬТР ПО СЕТАМ', () => {})
       ov.root.classList.add('relicSetFilterOverlay', 'relicSetFilterCardsOverlay')
       const list = el('div', 'relicSetFilterList')
       ov.body.append(list)
@@ -937,9 +937,9 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       titleText: string,
       entries: string[],
       selected: Set<string>,
-      anchor: HTMLButtonElement,
+      _anchor: HTMLButtonElement,
     ): void => {
-      const ov = openOverlay(titleText, () => {}, anchor)
+      const ov = openOverlay(titleText, () => {})
       ov.root.classList.add('relicSetFilterOverlay', 'relicStatFilterOverlay')
       const list = el('div', 'relicStatFilterList')
       ov.body.append(list)

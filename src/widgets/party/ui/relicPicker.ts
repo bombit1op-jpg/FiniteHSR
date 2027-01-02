@@ -130,9 +130,9 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
     modalTitle: string,
     options: FilterOption[],
     selected: Set<string>,
-    anchor: HTMLButtonElement,
+    _anchor: HTMLButtonElement,
   ): void => {
-    const fov = openOverlay(modalTitle, () => {}, anchor)
+    const fov = openOverlay(modalTitle, () => {})
     fov.root.classList.add('relicPickFilterOverlay')
     const list = el('div', 'relicPickFilterList')
     fov.body.append(list)
@@ -168,7 +168,7 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
   }
 
   setBtn.onclick = () => {
-    const fov = openOverlay('ФИЛЬТР ПО СЕТАМ', () => {}, setBtn)
+    const fov = openOverlay('ФИЛЬТР ПО СЕТАМ', () => {})
     fov.root.classList.add('relicPickFilterOverlay', 'relicSetFilterCardsOverlay')
     const list = el('div', 'relicSetFilterList')
     fov.body.append(list)
@@ -206,7 +206,7 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
     kitEntries.push({ key: kid, label: kitName(kid), icon: charIconUrl(kid) })
   }
   kitBtn.onclick = () => {
-    const fov = openOverlay('ФИЛЬТР ПО ПЕРСОНАЖАМ', () => {}, kitBtn)
+    const fov = openOverlay('ФИЛЬТР ПО ПЕРСОНАЖАМ', () => {})
     fov.root.classList.add('relicPickFilterOverlay', 'relicPickCharFilterOverlay')
     const body = el('div', 'relicPickCharFilterBody')
     fov.body.append(body)

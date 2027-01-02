@@ -2953,25 +2953,33 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 
 /* Apple-style glass modal panels for every openOverlay dialog */
+/* Real frosted backdrop without per-frame backdrop-filter: blur the static page shell once
+   while a modal is open, and keep the modal panel translucent glass on top. */
+body.modal-open { overflow: hidden; }
+body.modal-open > .topbar,
+body.modal-open > .app {
+  filter: blur(7px) saturate(1.1) brightness(.92);
+  will-change: filter;
+}
 .pickerOverlay {
   background:
-    radial-gradient(100% 75% at 50% 8%, rgba(86, 136, 166, .22), transparent 60%),
-    rgba(4, 8, 12, .58);
+    radial-gradient(100% 75% at 50% 8%, rgba(86, 136, 166, .18), transparent 60%),
+    rgba(4, 8, 12, .36);
 }
 .pickerOverlay .pickerPanel {
   position: relative;
   background-color: transparent;
   background-image:
     url('/assets/glass-noise.png'),
-    linear-gradient(180deg, rgba(34, 50, 64, .74), rgba(11, 18, 25, .86));
+    linear-gradient(180deg, rgba(40, 58, 72, .54), rgba(13, 21, 28, .70));
   background-size: 64px 64px, 100% 100%;
   background-repeat: repeat, no-repeat;
-  border: 1px solid rgba(255, 255, 255, .20);
+  border: 1px solid rgba(255, 255, 255, .24);
   box-shadow:
     0 24px 80px rgba(0, 0, 0, .55),
-    inset 0 1px 0 rgba(255, 255, 255, .30),
-    inset 0 0 0 1px rgba(255, 255, 255, .06),
-    inset 0 -26px 46px rgba(0, 0, 0, .24);
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    inset 0 0 0 1px rgba(255, 255, 255, .07),
+    inset 0 -26px 46px rgba(0, 0, 0, .22);
 }
 .pickerOverlay .pickerPanel::before {
   content: '';
@@ -2981,8 +2989,8 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   border-radius: inherit;
   pointer-events: none;
   background:
-    linear-gradient(122deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .05) 16%, rgba(255, 255, 255, 0) 34%),
-    radial-gradient(75% 45% at 12% 0%, rgba(150, 215, 255, .18), transparent 70%),
+    linear-gradient(122deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .06) 16%, rgba(255, 255, 255, 0) 36%),
+    radial-gradient(75% 45% at 12% 0%, rgba(150, 215, 255, .20), transparent 70%),
     radial-gradient(60% 40% at 98% 100%, rgba(255, 205, 125, .10), transparent 70%);
 }
 .pickerOverlay .pickerPanel > * {
