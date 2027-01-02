@@ -61,11 +61,10 @@ function placePanel(panel: HTMLElement, anchor?: HTMLElement): void {
     panel.style.transform = 'none'
     return
   }
-  const w = panel.offsetWidth || Math.min(880, innerWidth - 24)
-  const h = panel.offsetHeight || Math.min(innerHeight * 0.8, 760)
-  panel.style.left = `${Math.round((innerWidth - w) / 2)}px`
-  panel.style.top = `${Math.round((innerHeight - h) / 2)}px`
-  panel.style.transform = 'none'
+  // Unanchored dialogs are centered by the overlay's flex layout; never leave inline offsets.
+  panel.style.left = ''
+  panel.style.top = ''
+  panel.style.transform = ''
 }
 
 const overlayStack: Array<{ dismiss: () => void }> = []
@@ -84,7 +83,7 @@ function bindOverlayEsc(): void {
 
 export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLElement): Overlay {
   const root = el('div', 'pickerOverlay')
-  const panel = el('div', 'pickerPanel animate__animated animate__fadeInUp')
+  const panel = el('div', 'pickerPanel')
   panel.style.height = '600px'
   panel.style.maxHeight = '90vh'
   panel.style.overflow = 'hidden'
@@ -112,7 +111,10 @@ export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLE
   panel.setAttribute('aria-modal', 'true')
   panel.setAttribute('aria-label', title)
   document.body.append(root)
-  placePanel(panel, anchor)
+  if (anchor) {
+    root.classList.add('is-anchored')
+    placePanel(panel, anchor)
+  }
   const restoreFocus = document.activeElement as HTMLElement | null
   x.focus()
 
@@ -126,13 +128,13 @@ export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLE
     const idx = overlayStack.indexOf(stackEntry)
     if (idx >= 0) overlayStack.splice(idx, 1)
     document.body.classList.toggle('modal-open', overlayStack.length > 0)
-    window.removeEventListener('resize', onResize)
+    if (anchor) window.removeEventListener('resize', onResize)
     restoreFocus?.focus()
   }
   bindOverlayEsc()
   overlayStack.push(stackEntry)
   document.body.classList.add('modal-open')
-  window.addEventListener('resize', onResize)
+  if (anchor) window.addEventListener('resize', onResize)
   x.onclick = () => { close(); onDismiss() }
   root.addEventListener('click', (e) => { if (e.target === root) { close(); onDismiss() } })
   return { root, body, close }
