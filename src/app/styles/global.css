@@ -2876,7 +2876,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 /* Relic picker: sticky toolbar flush to the scroll container top (no gap above) */
 .relicPickerOverlay .pickerBody { padding-top: 0; }
-.relicPickToolbar { position: sticky; top: 0; z-index: 3; margin: 0 0 4px; padding: 10px 0 8px; background: rgba(15, 21, 28, .82); }
+.relicPickToolbar { position: sticky; top: 0; z-index: 3; margin: 0 0 4px; padding: 10px 0 8px; background: var(--color-surface); }
 .relicPickSub { gap: 3px; }
 .relicPickSubCubes { display: inline-flex; align-items: center; gap: 2px; }
 .relicPickSubCubes .subCube { width: 7px; height: 7px; border-radius: 50%; border-width: 1px; box-shadow: none; }
@@ -2927,8 +2927,8 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 
 /* Relic picker cards mirror the Relics tab piece-card layout */
-.relicPickPiece { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; background: rgba(18, 24, 34, .82); border: 1px solid var(--color-border); border-radius: 8px; text-align: left; color: inherit; }
-@media (hover: hover) { .relicPickPiece:hover { border-color: var(--color-border-strong); background: rgba(26, 33, 46, .92); } }
+.relicPickPiece { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: 8px; text-align: left; color: inherit; }
+@media (hover: hover) { .relicPickPiece:hover { border-color: var(--color-border-strong); background: #1a212e; } }
 .relicPickPiece.current { border-color: var(--color-accent); background: rgba(242, 201, 76, .10); }
 .relicPickPieceHead { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .relicPickPieceHead .pieceBadge { width: 48px; height: 48px; flex: 0 0 48px; }
@@ -2938,7 +2938,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicPickPieceHead .relicPickOwnerBadge img { width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 50%; display: block; }
 .relicPickRating { flex: 0 0 auto; margin-left: 0; }
 .relicPickInfo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.relicPickSetRow { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: rgba(13, 17, 23, .72); font-size: 0.75rem; color: #e6ebf2; min-width: 0; }
+.relicPickSetRow { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface-deep); font-size: 0.75rem; color: #e6ebf2; min-width: 0; }
 .relicPickSetIcon { width: 24px; height: 24px; object-fit: contain; flex: 0 0 24px; }
 .relicPickSetName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .relicPickMeta { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 0.625rem; color: #9aa3b5; }
@@ -2946,7 +2946,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicPickMainRow { padding: 5px 8px; }
 .relicPickMainName { color: #6fd3ff; font-weight: 700; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .relicPickSubRows { display: flex; flex-direction: column; gap: 4px; }
-.relicPickSubRow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 58px; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--color-border); border-radius: 6px; background: rgba(13, 17, 23, .78); font-size: 0.625rem; color: var(--color-text); white-space: nowrap; overflow: hidden; }
+.relicPickSubRow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 58px; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface-deep); font-size: 0.625rem; color: var(--color-text); white-space: nowrap; overflow: hidden; }
 .relicPickSubName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .relicPickSubVal { text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-strong); }
 .relicPickSubCubes { flex: 0 0 auto; }
@@ -2955,50 +2955,21 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 /* Apple-style glass modal panels for every openOverlay dialog */
 body.modal-open { overflow: hidden; }
 .pickerOverlay {
-  background:
-    radial-gradient(60% 60% at 50% 30%, rgba(60, 90, 140, .22), transparent 70%),
-    rgba(4, 8, 14, .55);
+  background: rgba(4, 8, 12, .55);
   overscroll-behavior: contain;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
-/* Outer modal frame: never scrolls, has no backdrop-filter itself. */
 .pickerOverlay .pickerPanel {
   position: relative;
-  overflow: hidden;
-  isolation: isolate;
   animation: none !important;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, .24);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, .55);
-}
-/* Static blur layer under the content: does not move when the body scrolls. */
-.pickerOverlay .pickerPanel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-color: rgba(18, 25, 33, .62);
-  background-image:
-    url('/assets/glass-noise.png'),
-    linear-gradient(180deg, rgba(26, 36, 48, .52), rgba(12, 18, 25, .68));
-  background-size: 64px 64px, 100% 100%;
-  background-repeat: repeat, no-repeat;
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-  backdrop-filter: blur(14px) saturate(130%);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .pickerOverlay .pickerPanel::before {
-    background-color: rgba(22, 30, 39, .94);
-  }
+  background: var(--color-surface-deep);
+  border: 1px solid var(--color-border-strong);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
 }
 .pickerOverlay.is-anchored .pickerPanel {
   position: absolute;
 }
-.pickerOverlay .pickerPanel > * {
-  position: relative;
-  z-index: 1;
-}
-.pickerOverlay .pickerHead { background: transparent; }
 .pickerOverlay .pickerBody {
   background: transparent;
   overscroll-behavior: contain;
