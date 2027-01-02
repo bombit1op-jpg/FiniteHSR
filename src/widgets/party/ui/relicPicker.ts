@@ -43,10 +43,6 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
   const kitName = (kitId: string): string => KITS.find(k => k.id === kitId)?.name ?? kitId
   const setDisplay = (setId: string): string => setPool.find(s => s.id === setId)?.name ?? setId
   const ownerKitOf = (item: RelicItem): string => equipped.get(item.id)?.kitId || item.ownerKitId || ''
-  const mainLabel = (item: RelicItem): string => {
-    const value = item.main.startsWith('dmg:') ? SPHERE_DMG_MAIN : (RELIC_MAIN_VALUES[item.main] ?? 0)
-    return `${STAT_LABELS[item.main] ?? item.main} ${fmtStatVal(item.main, value)}`
-  }
   const ratingOf = (item: RelicItem): { rating: string; pct: number } => {
     const slug = opts.kitId || ownerKitOf(item)
     if (!slug) return { rating: '?', pct: 0 }
@@ -331,49 +327,79 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
       if (selMains.size && !selMains.has(item.main)) continue
       if (selSubs.size && ![...selSubs].every(st => item.subs.some(s => s.stat === st))) continue
 
-      const btn = el('button', 'relicPickRow' + (item.id === opts.currentId ? ' current' : '') + (isEquipped ? ' equipped' : ' free')) as HTMLButtonElement
+      const btn = el('button', 'relicPickRow relicPickPiece' + (item.id === opts.currentId ? ' current' : '') + (isEquipped ? ' equipped' : ' free')) as HTMLButtonElement
       btn.type = 'button'
       btn.dataset.relicId = item.id
       const badge = pieceBadge(item.setId, item.slot)
       badge.classList.add(`rarity-${item.rarity ?? 5}`)
-      btn.append(badge)
 
-      const info = el('div', 'relicPickInfo')
-      const head = el('div', 'relicPickHead')
-      const name = el('div', 'relicPickName')
-      name.textContent = `${setDisplay(item.setId)} · ${mainLabel(item)}`
-      name.title = name.textContent
-      head.append(name)
+      const owner = equipped.get(item.id)
+      const equippedKit = owner?.kitId || item.ownerKitId || ''
+      const head = el('div', 'relicPickPieceHead')
+      head.append(badge)
+      const levelEl = el('div', 'relicPickLevelTitle')
+      levelEl.textContent = `Ур. ${item.level ?? 15}`
+      head.append(levelEl)
+      if (equippedKit) {
+        const ownerBadge = charBadge(equippedKit)
+        ownerBadge.classList.add('relicPickOwnerBadge')
+        head.append(ownerBadge)
+      }
       if (rating.rating && rating.rating !== '?') {
         const ratingEl = el('span', `pieceRating relicPickRating ${ratingTierClass(rating.rating)}`)
         ratingEl.textContent = rating.rating
-        ratingEl.title = `Оценка для ${kitName(opts.kitId || ownerKit || '')}: ${rating.pct}%`
+        ratingEl.title = `Оценка для ${kitName(opts.kitId || equippedKit || '')}: ${rating.pct}%`
         head.append(ratingEl)
       }
-      info.append(head)
+      btn.append(head)
 
-      const owner = equipped.get(item.id)
-      const meta = el('div', 'relicPickMeta')
-      if (ownerKit) {
-        const ownerBadge = charBadge(ownerKit)
-        ownerBadge.classList.add('relicPickOwnerBadge')
-        meta.append(ownerBadge)
+      const info = el('div', 'relicPickInfo')
+      const setRow = el('div', 'relicPickSetRow')
+      const setIconUrl = gearIconUrl(planar ? 'planar' : 'relic', item.setId)
+      if (setIconUrl) {
+        const img = el('img', 'relicPickSetIcon') as HTMLImageElement
+        img.src = setIconUrl
+        img.alt = ''
+        img.width = 24
+        img.height = 24
+        setRow.append(img)
       }
+      const setName = el('span', 'relicPickSetName')
+      setName.textContent = setDisplay(item.setId)
+      setRow.append(setName)
+      info.append(setRow)
+
+      const meta = el('div', 'relicPickMeta')
       const status = el('span', 'relicPickOwner')
-      const equippedKit = owner?.kitId || item.ownerKitId || ''
       status.textContent = equippedKit ? `Экипировано: ${kitName(equippedKit)}` : 'Не экипировано'
       meta.append(status)
-      if (item.level) {
-        const lv = el('span', 'relicPickLevel')
-        lv.textContent = `Ур. ${item.level}`
-        meta.append(lv)
-      }
       info.append(meta)
 
-      const subs = el('div', 'relicPickSubs')
+      const mainRow = el('div', 'pieceMainRow relicPickMainRow')
+      const mainLeft = el('div', 'pieceMainLeft')
+      const mainIconWrap = el('span', 'pieceMainIcon')
+      const mainIcon = statIconUrlForKey(item.main)
+      if (mainIcon) {
+        const img = el('img') as HTMLImageElement
+        img.src = mainIcon
+        img.alt = ''
+        img.width = 18
+        img.height = 18
+        mainIconWrap.append(img)
+      }
+      const mainName = el('span', 'relicPickMainName')
+      mainName.textContent = STAT_LABELS[item.main] ?? item.main
+      mainLeft.append(mainIconWrap, mainName)
+      const mainValue = el('span', 'pieceMainValue')
+      const mainStatValue = item.main.startsWith('dmg:') ? SPHERE_DMG_MAIN : (RELIC_MAIN_VALUES[item.main] ?? 0)
+      mainValue.textContent = fmtStatVal(item.main, mainStatValue)
+      mainRow.append(mainLeft, mainValue)
+      info.append(mainRow)
+
+      const subs = el('div', 'relicPickSubs relicPickSubRows')
       const sortedItemSubs = [...item.subs].sort((a, b) => statOrderRank(a.stat) - statOrderRank(b.stat))
       for (const s of sortedItemSubs) {
-        const line = el('span', 'relicPickSub')
+        const line = el('span', 'relicPickSub relicPickSubRow')
         const ic = statIconUrlForKey(s.stat)
         if (ic) {
           const img = el('img', 'relicPickSubIcon') as HTMLImageElement
@@ -383,7 +409,7 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
           img.height = 14
           line.append(img)
         }
-        const nameSpan = document.createElement('span')
+        const nameSpan = el('span', 'relicPickSubName')
         nameSpan.textContent = `${STAT_LABELS[s.stat] ?? s.stat}`
         const cubes = el('span', 'relicPickSubCubes')
         const tiers = s.spread?.length ? s.spread : Array.from({ length: Math.max(1, s.rolls || 1) }, () => s.tier)
@@ -392,8 +418,8 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
           cube.dataset.tier = String(tier)
           cubes.append(cube)
         }
-        const valSpan = document.createElement('span')
-        valSpan.textContent = `+${fmtStatVal(s.stat, substatValue(s))}`
+        const valSpan = el('span', 'relicPickSubVal')
+        valSpan.textContent = fmtStatVal(s.stat, substatValue(s))
         line.append(nameSpan, cubes, valSpan)
         subs.append(line)
       }

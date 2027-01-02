@@ -190,7 +190,14 @@ function elationSeriesEntries(level: number): Array<{ kitId: string; name: strin
     return i < 0 ? SERIES_NAME_ORDER.length : i
   }
   entries.sort((a, b) => order(a.name) - order(b.name))
-  return entries
+  // The two Trailblazer rows (Caelus/Stelle) carry identical text — show each effect once.
+  const seen = new Set<string>()
+  return entries.filter(e => {
+    const key = `${e.name}|${e.text}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 for (const kit of KITS) {

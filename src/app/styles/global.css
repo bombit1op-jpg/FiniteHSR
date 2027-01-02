@@ -2822,9 +2822,9 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   mask-image: linear-gradient(#000 78%, transparent 100%);
 }
 .game-tooltip.expanded {
-  max-width: min(680px, calc(100vw - 24px)); min-width: 320px;
-  max-height: min(84vh, 780px); overflow-y: auto;
-  pointer-events: auto; padding: 14px 16px;
+  max-width: min(720px, calc(100vw - 24px)); min-width: 320px;
+  max-height: calc(100vh - 16px); overflow: hidden;
+  pointer-events: none; padding: 14px 16px;
 }
 .game-tooltip.expanded > .game-tooltipContent { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 .game-tooltipHint { margin-top: 7px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.08); font-size: 10px; color: #9aa3b5; }
@@ -2929,3 +2929,29 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicPickCharTile .gameIcon img { width: 44px !important; height: 44px !important; object-fit: cover; border-radius: 50%; display: block; }
 .relicPickCharFree { font-size: 1.25rem; color: #9aa3b5; }
 .relicPickCharGrid .relicPickEmpty { grid-column: 1 / -1; }
+
+
+/* Relic picker cards mirror the Relics tab piece-card layout */
+.relicPickPiece { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; background: #101812; border: 1px solid #2a4a35; border-radius: 8px; text-align: left; color: inherit; }
+.relicPickPiece:hover { border-color: #67b97b; background: #142a1c; }
+.relicPickPiece.current { border-color: var(--color-accent); background: rgba(242, 201, 76, .08); }
+.relicPickPieceHead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.relicPickPieceHead .pieceBadge { width: 48px; height: 48px; flex: 0 0 48px; }
+.relicPickLevelTitle { flex: 1 1 auto; font-size: 0.75rem; font-weight: 700; color: #e6ebf2; }
+.relicPickPieceHead .relicPickOwnerBadge { width: 26px; height: 26px; min-width: 26px; flex: 0 0 26px; overflow: hidden; border-radius: 50%; }
+.relicPickPieceHead .relicPickOwnerBadge .gameIcon, .relicPickPieceHead .relicPickOwnerBadge .gameIcon.charIcon { width: 26px; height: 26px; }
+.relicPickPieceHead .relicPickOwnerBadge img { width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 50%; display: block; }
+.relicPickRating { flex: 0 0 auto; margin-left: 0; }
+.relicPickInfo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.relicPickSetRow { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface-deep); font-size: 0.75rem; color: #e6ebf2; min-width: 0; }
+.relicPickSetIcon { width: 24px; height: 24px; object-fit: contain; flex: 0 0 24px; }
+.relicPickSetName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relicPickMeta { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 0.625rem; color: #9aa3b5; }
+.relicPickOwner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relicPickMainRow { padding: 5px 8px; }
+.relicPickMainName { color: #6fd3ff; font-weight: 700; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relicPickSubRows { display: flex; flex-direction: column; gap: 4px; }
+.relicPickSubRow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 58px; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid #2a332d; border-radius: 6px; background: #0f1813; font-size: 0.625rem; color: #cdd6e2; white-space: nowrap; overflow: hidden; }
+.relicPickSubName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.relicPickSubVal { text-align: right; font-variant-numeric: tabular-nums; color: #e6ebf2; }
+.relicPickSubCubes { flex: 0 0 auto; }

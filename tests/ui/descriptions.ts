@@ -35,9 +35,10 @@ export default async () => {
       && abilityVersions('silver_wolf_lv999', 'el_skill', 10).length === 2,
       abilityVersions('silver_wolf_lv999', 'basic', 10).map(v => v.name).join(' | ')),
     raw('Aeon Aha E2 expands the series-skill reference macro into full per-character effects',
-      (eidolonDesc('aeon_aha', 2)?.series?.length ?? 0) === 9
+      (eidolonDesc('aeon_aha', 2)?.series?.length ?? 0) === 8
       && eidolonDesc('aeon_aha', 2)?.series?.[0]?.name === 'Silver Wolf LV.999'
-      && !!eidolonDesc('aeon_aha', 2)?.series?.every(e => !/series_ref_skill_desc|#\d+\[/.test(e.text)),
+      && !!eidolonDesc('aeon_aha', 2)?.series?.every(e => !/series_ref_skill_desc|#\d+\[/.test(e.text))
+      && eidolonDesc('aeon_aha', 2)?.series?.filter(e => e.name === 'Trailblazer').length === 1,
       JSON.stringify(eidolonDesc('aeon_aha', 2)?.series?.map(e => e.name))),
   ]
 }
