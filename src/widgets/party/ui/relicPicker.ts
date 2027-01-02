@@ -312,134 +312,172 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
   const list = el('div', 'pickerList relicPickList')
   ov.body.append(list)
 
+  const rowCache = new Map<string, HTMLElement>()
+  let pendingTimer: number | undefined
+  let paintToken = 0
+
+  const buildRow = (entry: { item: RelicItem; rating: { rating: string; pct: number }; isEquipped: boolean }): HTMLElement => {
+    const { item, rating, isEquipped } = entry
+    const cached = rowCache.get(item.id)
+    if (cached) return cached
+    const btn = el('button', 'relicPickRow relicPickPiece' + (item.id === opts.currentId ? ' current' : '') + (isEquipped ? ' equipped' : ' free')) as HTMLButtonElement
+    btn.type = 'button'
+    btn.dataset.relicId = item.id
+    const badge = pieceBadge(item.setId, item.slot)
+    badge.classList.add(`rarity-${item.rarity ?? 5}`)
+
+    const owner = equipped.get(item.id)
+    const equippedKit = owner?.kitId || item.ownerKitId || ''
+    const head = el('div', 'relicPickPieceHead')
+    head.append(badge)
+    const levelEl = el('div', 'relicPickLevelTitle')
+    levelEl.textContent = `Ур. ${item.level ?? 15}`
+    head.append(levelEl)
+    if (equippedKit) {
+      const ownerBadge = charBadge(equippedKit)
+      ownerBadge.classList.add('relicPickOwnerBadge')
+      head.append(ownerBadge)
+    }
+    if (rating.rating && rating.rating !== '?') {
+      const ratingEl = el('span', `pieceRating relicPickRating ${ratingTierClass(rating.rating)}`)
+      ratingEl.textContent = rating.rating
+      ratingEl.title = `Оценка для ${kitName(opts.kitId || equippedKit || '')}: ${rating.pct}%`
+      head.append(ratingEl)
+    }
+    btn.append(head)
+
+    const info = el('div', 'relicPickInfo')
+    const setRow = el('div', 'relicPickSetRow')
+    const setIconUrl = gearIconUrl(planar ? 'planar' : 'relic', item.setId)
+    if (setIconUrl) {
+      const img = el('img', 'relicPickSetIcon') as HTMLImageElement
+      img.src = setIconUrl
+      img.alt = ''
+      img.width = 24
+      img.height = 24
+      setRow.append(img)
+    }
+    const setName = el('span', 'relicPickSetName')
+    setName.textContent = setDisplay(item.setId)
+    setRow.append(setName)
+    info.append(setRow)
+
+    const meta = el('div', 'relicPickMeta')
+    const status = el('span', 'relicPickOwner')
+    status.textContent = equippedKit ? `Экипировано: ${kitName(equippedKit)}` : 'Не экипировано'
+    meta.append(status)
+    info.append(meta)
+
+    const mainRow = el('div', 'pieceMainRow relicPickMainRow')
+    const mainLeft = el('div', 'pieceMainLeft')
+    const mainIconWrap = el('span', 'pieceMainIcon')
+    const mainIcon = statIconUrlForKey(item.main)
+    if (mainIcon) {
+      const img = el('img') as HTMLImageElement
+      img.src = mainIcon
+      img.alt = ''
+      img.width = 18
+      img.height = 18
+      mainIconWrap.append(img)
+    }
+    const mainName = el('span', 'relicPickMainName')
+    mainName.textContent = STAT_LABELS[item.main] ?? item.main
+    mainLeft.append(mainIconWrap, mainName)
+    const mainValue = el('span', 'pieceMainValue')
+    const mainStatValue = item.main.startsWith('dmg:') ? SPHERE_DMG_MAIN : (RELIC_MAIN_VALUES[item.main] ?? 0)
+    mainValue.textContent = fmtStatVal(item.main, mainStatValue)
+    mainRow.append(mainLeft, mainValue)
+    info.append(mainRow)
+
+    const subs = el('div', 'relicPickSubs relicPickSubRows')
+    const sortedItemSubs = [...item.subs].sort((a, b) => statOrderRank(a.stat) - statOrderRank(b.stat))
+    for (const s of sortedItemSubs) {
+      const line = el('span', 'relicPickSub relicPickSubRow')
+      const ic = statIconUrlForKey(s.stat)
+      if (ic) {
+        const img = el('img', 'relicPickSubIcon') as HTMLImageElement
+        img.src = ic
+        img.alt = ''
+        img.width = 14
+        img.height = 14
+        line.append(img)
+      }
+      const nameSpan = el('span', 'relicPickSubName')
+      nameSpan.textContent = `${STAT_LABELS[s.stat] ?? s.stat}`
+      const cubes = el('span', 'relicPickSubCubes')
+      const tiers = s.spread?.length ? s.spread : Array.from({ length: Math.max(1, s.rolls || 1) }, () => s.tier)
+      for (const tier of tiers) {
+        const cube = el('i', 'subCube')
+        cube.dataset.tier = String(tier)
+        cubes.append(cube)
+      }
+      const valSpan = el('span', 'relicPickSubVal')
+      valSpan.textContent = fmtStatVal(s.stat, substatValue(s))
+      line.append(nameSpan, cubes, valSpan)
+      subs.append(line)
+    }
+    if (!item.subs.length) {
+      const none = el('span', 'relicPickSub dim')
+      none.textContent = 'без субстатов'
+      subs.append(none)
+    }
+    info.append(subs)
+    btn.append(info)
+    btn.onclick = () => { ov.close(); resolve(item.id) }
+    rowCache.set(item.id, btn)
+    return btn
+  }
+
   const paint = (): void => {
     updateButtons()
+    if (pendingTimer !== undefined) { window.clearTimeout(pendingTimer); pendingTimer = undefined }
+    const token = ++paintToken
     list.innerHTML = ''
-    let shown = 0
-    for (const { item, rating, isEquipped } of sorted) {
-      if (selSets.size && !selSets.has(item.setId)) continue
+    const visible = sorted.filter(({ item }) => {
+      if (selSets.size && !selSets.has(item.setId)) return false
       const ownerKit = ownerKitOf(item)
       if (selKits.size) {
         if (ownerKit) {
-          if (!selKits.has(ownerKit)) continue
-        } else if (!selKits.has('__free')) continue
+          if (!selKits.has(ownerKit)) return false
+        } else if (!selKits.has('__free')) return false
       }
-      if (selMains.size && !selMains.has(item.main)) continue
-      if (selSubs.size && ![...selSubs].every(st => item.subs.some(s => s.stat === st))) continue
-
-      const btn = el('button', 'relicPickRow relicPickPiece' + (item.id === opts.currentId ? ' current' : '') + (isEquipped ? ' equipped' : ' free')) as HTMLButtonElement
-      btn.type = 'button'
-      btn.dataset.relicId = item.id
-      const badge = pieceBadge(item.setId, item.slot)
-      badge.classList.add(`rarity-${item.rarity ?? 5}`)
-
-      const owner = equipped.get(item.id)
-      const equippedKit = owner?.kitId || item.ownerKitId || ''
-      const head = el('div', 'relicPickPieceHead')
-      head.append(badge)
-      const levelEl = el('div', 'relicPickLevelTitle')
-      levelEl.textContent = `Ур. ${item.level ?? 15}`
-      head.append(levelEl)
-      if (equippedKit) {
-        const ownerBadge = charBadge(equippedKit)
-        ownerBadge.classList.add('relicPickOwnerBadge')
-        head.append(ownerBadge)
-      }
-      if (rating.rating && rating.rating !== '?') {
-        const ratingEl = el('span', `pieceRating relicPickRating ${ratingTierClass(rating.rating)}`)
-        ratingEl.textContent = rating.rating
-        ratingEl.title = `Оценка для ${kitName(opts.kitId || equippedKit || '')}: ${rating.pct}%`
-        head.append(ratingEl)
-      }
-      btn.append(head)
-
-      const info = el('div', 'relicPickInfo')
-      const setRow = el('div', 'relicPickSetRow')
-      const setIconUrl = gearIconUrl(planar ? 'planar' : 'relic', item.setId)
-      if (setIconUrl) {
-        const img = el('img', 'relicPickSetIcon') as HTMLImageElement
-        img.src = setIconUrl
-        img.alt = ''
-        img.width = 24
-        img.height = 24
-        setRow.append(img)
-      }
-      const setName = el('span', 'relicPickSetName')
-      setName.textContent = setDisplay(item.setId)
-      setRow.append(setName)
-      info.append(setRow)
-
-      const meta = el('div', 'relicPickMeta')
-      const status = el('span', 'relicPickOwner')
-      status.textContent = equippedKit ? `Экипировано: ${kitName(equippedKit)}` : 'Не экипировано'
-      meta.append(status)
-      info.append(meta)
-
-      const mainRow = el('div', 'pieceMainRow relicPickMainRow')
-      const mainLeft = el('div', 'pieceMainLeft')
-      const mainIconWrap = el('span', 'pieceMainIcon')
-      const mainIcon = statIconUrlForKey(item.main)
-      if (mainIcon) {
-        const img = el('img') as HTMLImageElement
-        img.src = mainIcon
-        img.alt = ''
-        img.width = 18
-        img.height = 18
-        mainIconWrap.append(img)
-      }
-      const mainName = el('span', 'relicPickMainName')
-      mainName.textContent = STAT_LABELS[item.main] ?? item.main
-      mainLeft.append(mainIconWrap, mainName)
-      const mainValue = el('span', 'pieceMainValue')
-      const mainStatValue = item.main.startsWith('dmg:') ? SPHERE_DMG_MAIN : (RELIC_MAIN_VALUES[item.main] ?? 0)
-      mainValue.textContent = fmtStatVal(item.main, mainStatValue)
-      mainRow.append(mainLeft, mainValue)
-      info.append(mainRow)
-
-      const subs = el('div', 'relicPickSubs relicPickSubRows')
-      const sortedItemSubs = [...item.subs].sort((a, b) => statOrderRank(a.stat) - statOrderRank(b.stat))
-      for (const s of sortedItemSubs) {
-        const line = el('span', 'relicPickSub relicPickSubRow')
-        const ic = statIconUrlForKey(s.stat)
-        if (ic) {
-          const img = el('img', 'relicPickSubIcon') as HTMLImageElement
-          img.src = ic
-          img.alt = ''
-          img.width = 14
-          img.height = 14
-          line.append(img)
-        }
-        const nameSpan = el('span', 'relicPickSubName')
-        nameSpan.textContent = `${STAT_LABELS[s.stat] ?? s.stat}`
-        const cubes = el('span', 'relicPickSubCubes')
-        const tiers = s.spread?.length ? s.spread : Array.from({ length: Math.max(1, s.rolls || 1) }, () => s.tier)
-        for (const tier of tiers) {
-          const cube = el('i', 'subCube')
-          cube.dataset.tier = String(tier)
-          cubes.append(cube)
-        }
-        const valSpan = el('span', 'relicPickSubVal')
-        valSpan.textContent = fmtStatVal(s.stat, substatValue(s))
-        line.append(nameSpan, cubes, valSpan)
-        subs.append(line)
-      }
-      if (!item.subs.length) {
-        const none = el('span', 'relicPickSub dim')
-        none.textContent = 'без субстатов'
-        subs.append(none)
-      }
-      info.append(subs)
-      btn.append(info)
-      btn.onclick = () => { ov.close(); resolve(item.id) }
-      list.append(btn)
-      shown++
-    }
-    if (!shown) {
+      if (selMains.size && !selMains.has(item.main)) return false
+      if (selSubs.size && ![...selSubs].every(st => item.subs.some(s => s.stat === st))) return false
+      return true
+    })
+    if (!visible.length) {
       const empty = el('div', 'relicPickEmpty')
       empty.textContent = items.length
         ? 'Ничего не найдено по выбранным фильтрам.'
         : 'Нет реликвий для этого слота. Импортируйте по UID или сгенерируйте в разделе «Реликвии».'
       list.append(empty)
+      return
+    }
+    const appendRange = (from: number, to: number): void => {
+      const frag = document.createDocumentFragment()
+      for (let i = from; i < to; i++) frag.append(buildRow(visible[i]))
+      list.append(frag)
+    }
+    if (visible.length <= 24) {
+      appendRange(0, visible.length)
+    } else {
+      const first = 12
+      appendRange(0, first)
+      let next = first
+      const step = (): void => {
+        if (token !== paintToken) return
+        const end = Math.min(visible.length, next + 8)
+        appendRange(next, end)
+        next = end
+        if (next < visible.length) pendingTimer = window.setTimeout(step, 0)
+        else pendingTimer = undefined
+      }
+      pendingTimer = window.setTimeout(step, 0)
+    }
+    if (typeof (list as { animate?: unknown }).animate === 'function') {
+      try {
+        ;(list as HTMLElement).animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 150, easing: 'ease' })
+      } catch { /* animation unsupported */ }
     }
   }
   paint()

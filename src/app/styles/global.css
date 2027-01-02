@@ -2866,10 +2866,13 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 @media (max-width: 760px) { .relicCharSidebar { width: 100%; flex: none; } }
 
 /* Smooth appearance for filtered inventory/picker lists */
-@keyframes relicListIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.relicList > .relicItemCard { animation: relicListIn .16s ease both; }
-.relicPickList > .relicPickRow { animation: relicListIn .16s ease both; }
-@media (prefers-reduced-motion: reduce) { .relicList > .relicItemCard, .relicPickList > .relicPickRow { animation: none; } }
+.relicList > .relicItemCard, .relicPickList > .relicPickPiece {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+.relicPickList > .relicPickRow { content-visibility: auto; contain-intrinsic-size: auto 180px; }
+.relicPickSubCubes .subCube { box-shadow: none !important; }
+.relicItemCard .subCube { box-shadow: none !important; }
 
 /* Relic picker: sticky toolbar flush to the scroll container top (no gap above) */
 .relicPickerOverlay .pickerBody { padding-top: 0; }
@@ -2951,12 +2954,10 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 /* Apple-style glass modal panels for every openOverlay dialog */
 .pickerOverlay {
-  background: rgba(4, 8, 12, .46);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: rgba(4, 8, 12, .6);
 }
 .pickerOverlay .pickerPanel {
-  background: rgba(16, 23, 29, .78);
-  border: 1px solid rgba(255, 255, 255, .12);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .07);
+  background: linear-gradient(180deg, rgba(24, 32, 40, .95), rgba(14, 20, 26, .97));
+  border: 1px solid rgba(255, 255, 255, .11);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
 }

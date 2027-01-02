@@ -1154,12 +1154,21 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
         listWrap.append(empty)
         return
       }
+      const fadeList = (): void => {
+        if (typeof (listWrap as { animate?: unknown }).animate === 'function') {
+          try {
+            listWrap.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 150, easing: 'ease' })
+          } catch { /* animation unsupported */ }
+        }
+      }
       if (entries.length <= 24) {
         for (const entry of entries) listWrap.append(buildEntryEl(entry))
+        fadeList()
         return
       }
       const firstCount = 10
       for (let i = 0; i < Math.min(firstCount, entries.length); i++) listWrap.append(buildEntryEl(entries[i]))
+      fadeList()
       let next = firstCount
       const step = (): void => {
         if (token !== cardRenderToken) return
