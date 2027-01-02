@@ -2957,7 +2957,13 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   background: rgba(4, 8, 12, .6);
 }
 .pickerOverlay .pickerPanel {
-  background: linear-gradient(180deg, rgba(24, 32, 40, .95), rgba(14, 20, 26, .97));
-  border: 1px solid rgba(255, 255, 255, .11);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
+  background-color: rgba(16, 23, 30, .94);
+  background-image:
+    url('/assets/glass-noise.png'),
+    linear-gradient(135deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .02) 22%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, rgba(25, 34, 43, .92), rgba(12, 18, 24, .96));
+  background-size: 96px 96px, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat;
+  border: 1px solid rgba(255, 255, 255, .13);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(255, 255, 255, .03);
 }

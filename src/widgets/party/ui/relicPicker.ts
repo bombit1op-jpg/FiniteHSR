@@ -35,6 +35,12 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
   const title = `ВЫБОР РЕЛИКВИИ — ${SLOT_TITLES[opts.slot].toUpperCase()}`
   const ov = openOverlay(title, () => resolve(null))
   ov.root.classList.add('relicPickerOverlay')
+  // Taller modal: fit at least two full rows of relic cards.
+  const pickerPanel = ov.root.querySelector<HTMLElement>('.pickerPanel')
+  if (pickerPanel) {
+    pickerPanel.style.height = 'min(92vh, 900px)'
+    pickerPanel.style.maxHeight = '92vh'
+  }
 
   const items = rstore.bySlot(opts.slot)
   const equipped = opts.store.equippedByRelic()
