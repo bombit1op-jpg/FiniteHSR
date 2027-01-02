@@ -7,6 +7,7 @@ import {
 } from '../../src/core/party'
 import { validateCollection, loadCollection, PARTIES_KEY, PartyStore } from '@/entities/party'
 import { initPartyPanel } from '@/widgets/party'
+import { attachHoverTip, versionsTipContent } from '@/shared/ui'
 import { collect, openSetPicker } from '@/features/party-editor'
 import { KITS, defaultEidolonFor } from '../../src/core/kits'
 import { store } from '@/entities/party'
@@ -365,6 +366,36 @@ export default async () => {
     pHandle.render()
     // the panel only mirrors slots into the shared store on render — clear it again
     for (const r of [...store.getState().team]) store.dispatch({ type: 'team/remove', id: r.id })
+  }
+
+  // non-expandable tooltip: clicking its icon must keep the hover hint visible; version icons render
+  {
+    const tipTarget = doc.createElement('button')
+    const tipIcon = doc.createElement('span')
+    tipTarget.append(tipIcon)
+    doc.body.append(tipTarget)
+    attachHoverTip(tipTarget, () => versionsTipContent([
+      { name: 'Ode to Genesis', type: 'Memosprite Skill', text: 'ATK up 16%.', kitId: 'trailblazer_remembrance' },
+    ], {
+      renderIcon: (kitId, name) => {
+        const icon = doc.createElement('span')
+        icon.dataset.kitId = kitId
+        icon.textContent = name.slice(0, 1)
+        return icon
+      },
+    }), { expandOn: tipIcon, delay: 0 })
+    tipTarget.dispatchEvent(new win.Event('mouseenter') as unknown as Event)
+    await new Promise(resolve => setTimeout(resolve, 30))
+    const shown = doc.body.querySelector<HTMLElement>('.game-tooltip.visible')
+    const icon = shown?.querySelector<HTMLElement>('.enemy-tooltip__header .versionTipIcon')
+    tipIcon.dispatchEvent(new win.Event('click', { bubbles: true }) as unknown as Event)
+    await new Promise(resolve => setTimeout(resolve, 30))
+    const stillVisible = !!doc.body.querySelector<HTMLElement>('.game-tooltip.visible')
+    cases.push(raw('short tooltip icon click keeps the hint open and renders version icons',
+      !!shown && icon?.dataset.kitId === 'trailblazer_remembrance' && stillVisible,
+      `shown=${!!shown} icon=${icon?.dataset.kitId ?? 'none'} visibleAfterClick=${stillVisible}`))
+    tipTarget.dispatchEvent(new win.Event('mouseleave') as unknown as Event)
+    tipTarget.remove()
   }
 
   return cases

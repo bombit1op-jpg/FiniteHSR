@@ -1118,7 +1118,15 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
         await ensureDescriptions()
         const versions = abilityVersions(kitId, slot, tipLevel)
         if (!versions.length) return null
-        return versionsTipContent(versions)
+        return versionsTipContent(versions, {
+          renderIcon: (iconKitId, fallbackName) => {
+            const title = KITS.find(k => k.id === iconKitId)?.name ?? fallbackName
+            return iconNode(charIconUrl(iconKitId), title, {
+              cls: 'versionTipIcon', size: 22, fit: 'cover',
+              fallbackText: title.charAt(0), tint: '#7fb3ff', title,
+            })
+          },
+        })
       }, { expandOn: badge as HTMLElement })
       view.skillsBox.append(line)
     }

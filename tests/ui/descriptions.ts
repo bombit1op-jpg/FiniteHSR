@@ -40,5 +40,17 @@ export default async () => {
       && !!eidolonDesc('aeon_aha', 2)?.series?.every(e => !/series_ref_skill_desc|#\d+\[/.test(e.text))
       && eidolonDesc('aeon_aha', 2)?.series?.filter(e => e.name === 'Trailblazer').length === 1,
       JSON.stringify(eidolonDesc('aeon_aha', 2)?.series?.map(e => e.name))),
+    raw('Cyrene Ode memosprite skills expose recipient kit ids for unique-buff icons',
+      (() => {
+        const memo = abilityVersions('cyrene', 'mem_skill', 10)
+        const kitOf = (name: string) => memo.find(v => v.name === name)?.kitId
+        return kitOf('Ode to Genesis') === 'trailblazer_remembrance'
+          && kitOf('Ode to Romance') === 'aglaea'
+          && kitOf('Ode to Life and Death') === 'castorice'
+          && kitOf('Ode to Sky') === 'hyacine'
+          && kitOf('Ode to Ego') === 'cyrene'
+          && kitOf('Minuet of Blooms and Plumes') === 'cyrene'
+      })(),
+      abilityVersions('cyrene', 'mem_skill', 10).map(v => `${v.name}:${v.kitId ?? '-'}`).join(' | ')),
   ]
 }

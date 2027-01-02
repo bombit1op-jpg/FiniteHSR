@@ -146,13 +146,19 @@ export function attachHoverTip(
     if (pinnedTarget === target) { e.stopPropagation(); closePinned(); return }
     if (opts.isLong && !opts.isLong()) return // keep the element's own click action for short tooltips
     e.stopPropagation()
-    if (tipEl?.classList.contains('visible')) hideTip()
     const token = ++hoverToken
     const content = await resolveContent(build)
     if (token !== hoverToken) return
     if (!content) return
     const long = content.classList.contains('game-tooltipLong') || content.dataset.long === '1'
-    if (!long) return
+    if (!long) {
+      // Short (non-expandable) tooltip: clicking its icon must not dismiss the hover hint.
+      if (tipEl?.classList.contains('visible')) return
+      activeTarget = target
+      presentTip(target, content, opts, false)
+      return
+    }
+    if (tipEl?.classList.contains('visible')) hideTip()
     presentTip(target, content, opts, true)
     pinnedTarget = target
     pinnedOpts = opts
@@ -209,15 +215,36 @@ export function descTipContent(title: string, sub: string | undefined, text: str
   return wrap
 }
 
+export interface VersionTipEntry { name: string; type?: string; text: string; kitId?: string }
+
+function addVersionIcon(content: HTMLElement, entry: VersionTipEntry, renderIcon?: (kitId: string, name: string) => HTMLElement | null): void {
+  if (!entry.kitId || !renderIcon) return
+  const header = content.querySelector<HTMLElement>('.enemy-tooltip__header')
+  if (!header) return
+  const icon = renderIcon(entry.kitId, entry.name)
+  if (!icon) return
+  icon.classList.add('versionTipIcon')
+  header.prepend(icon)
+}
+
 /** Tooltip body listing several versions of one ability (name + type + description each). */
-export function versionsTipContent(versions: Array<{ name: string; type?: string; text: string }>): HTMLElement {
-  if (versions.length === 1) return descTipContent(versions[0].name, versions[0].type, versions[0].text)
+export function versionsTipContent(
+  versions: VersionTipEntry[],
+  opts: { renderIcon?: (kitId: string, name: string) => HTMLElement | null } = {},
+): HTMLElement {
+  if (versions.length === 1) {
+    const content = descTipContent(versions[0].name, versions[0].type, versions[0].text)
+    addVersionIcon(content, versions[0], opts.renderIcon)
+    return content
+  }
   const wrap = el('div', 'game-tooltipContent')
   const total = versions.reduce((n, v) => n + v.text.length, 0)
   if (versions.length > 2 || total > 380) wrap.classList.add('game-tooltipLong')
   versions.forEach((v, i) => {
     if (i > 0) wrap.append(el('div', 'game-tooltipDivider'))
-    wrap.append(descTipContent(v.name, v.type, v.text))
+    const content = descTipContent(v.name, v.type, v.text)
+    addVersionIcon(content, v, opts.renderIcon)
+    wrap.append(content)
   })
   return wrap
 }

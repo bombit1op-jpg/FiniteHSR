@@ -2827,6 +2827,8 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .eidolonSeriesEntry { display: grid; grid-template-columns: 22px 1fr; gap: 7px; align-items: start; }
 .eidolonSeriesEntryIcon { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex: 0 0 22px; }
 .eidolonSeriesEntryIcon img { width: 22px; height: 22px; object-fit: cover; display: block; }
+.versionTipIcon { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex: 0 0 22px; }
+.versionTipIcon img { width: 22px; height: 22px; object-fit: cover; display: block; }
 .eidolonSeriesEntryText { color: #d5dbe6; min-width: 0; }
 .eidolonSeriesEntryName { color: #eef1f7; font-weight: 700; margin-right: 4px; }
 .eidolonSeriesEntryBullet { color: #7f8a9a; margin-right: 3px; }

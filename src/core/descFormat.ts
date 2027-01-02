@@ -8,7 +8,7 @@ import { LIGHT_CONES } from './gear'
 import type { EidolonSeriesEntry as GenEidolonSeriesEntry } from './descriptions'
 
 export interface EidolonSeriesEntry { kitId: string; name: string; text: string }
-export interface DescText { name: string; type?: string; text: string; series?: EidolonSeriesEntry[] }
+export interface DescText { name: string; type?: string; text: string; series?: EidolonSeriesEntry[]; kitId?: string }
 
 function cleanText(raw: string): string {
   return raw
@@ -63,6 +63,7 @@ export function abilityVersions(kitId: string, slotOrCategory: string, level: nu
     name: data.name,
     type: data.type,
     text: fillDesc(data.desc, paramsAt(data.levels, level)),
+    ...(data.kitId ? { kitId: data.kitId } : {}),
   }))
 }
 

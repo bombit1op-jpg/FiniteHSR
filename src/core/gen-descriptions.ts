@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { KITS, KIT_PATH } from './kits'
+import { CYRENE_ODE_KIT_BY_SKILL, KITS, KIT_PATH } from './kits'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const OUT = join(ROOT, 'src', 'core', 'descriptions.ts')
@@ -128,7 +128,7 @@ function levelsOf(skill: RawSkill): number[][] {
   return []
 }
 
-const out: Record<string, Record<string, Array<{ name: string; type: string; desc: string; levels: number[][] }>>> = {}
+const out: Record<string, Record<string, Array<{ name: string; type: string; desc: string; levels: number[][]; kitId?: string }>>> = {}
 const eidolons: Record<string, Array<{ name: string; desc: string; params: number[] }>> = {}
 const missing: string[] = []
 
@@ -203,17 +203,22 @@ function elationSeriesEntries(level: number): Array<{ kitId: string; name: strin
 for (const kit of KITS) {
   const row = rowFor(kit.id, kit.name, kit.elem, KIT_PATH[kit.id] ?? '')
   if (!row) { missing.push(`${kit.id}: no dataset row`); continue }
-  const entry: Record<string, Array<{ name: string; type: string; desc: string; levels: number[][] }>> = {}
+  const entry: Record<string, Array<{ name: string; type: string; desc: string; levels: number[][]; kitId?: string }>> = {}
   for (const cat of ABILITY_CATEGORIES) {
     const source = cat.memo ? row.memosprite?.skills ?? {} : row.skills ?? {}
     const list = skillsByType(source, cat.type)
     if (!list.length) continue
-    entry[cat.key] = list.map(skill => ({
-      name: String(skill.name ?? '').replace(/<[^>]*>/g, '').trim(),
-      type: cat.type,
-      desc: skill.desc ?? '',
-      levels: levelsOf(skill),
-    }))
+    entry[cat.key] = list.map(skill => {
+      const name = String(skill.name ?? '').replace(/<[^>]*>/g, '').trim()
+      const kitId = kit.id === 'cyrene' && cat.key === 'mem_skill' ? CYRENE_ODE_KIT_BY_SKILL[name] : undefined
+      return {
+        name,
+        type: cat.type,
+        desc: skill.desc ?? '',
+        levels: levelsOf(skill),
+        ...(kitId ? { kitId } : {}),
+      }
+    })
   }
   out[kit.id] = entry
 
@@ -283,7 +288,7 @@ const body = `/**
  * \`levels\` / \`params\` hold the raw numbers used by descFormat.fillDesc().
  */
 
-export interface AbilityDescData { name: string; type: string; desc: string; levels: number[][] }
+export interface AbilityDescData { name: string; type: string; desc: string; levels: number[][]; kitId?: string }
 export type AbilityVersions = Record<string, Record<string, AbilityDescData[]>>
 export interface EidolonSeriesEntry { kitId: string; name: string; text: string }
 export interface EidolonDescData { name: string; desc: string; params: number[]; series?: EidolonSeriesEntry[] }

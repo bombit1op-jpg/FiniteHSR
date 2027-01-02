@@ -2397,6 +2397,14 @@ const ODE_BY_KIT: Record<string, { name: string; long: boolean }> = {
   hyacine: { name: 'Ode to Sky', long: false },
   danhengperman: { name: 'Ode to Earth', long: false },
 }
+/** Cyrene memosprite skill name -> kit whose unique buff / effect it represents (for tooltip icons). */
+export const CYRENE_ODE_KIT_BY_SKILL: Record<string, string> = {
+  'Minuet of Blooms and Plumes': 'cyrene',
+  'This Ode, to All Lives': 'cyrene',
+  'Ode to Ego': 'cyrene',
+  ...Object.fromEntries(Object.entries(ODE_BY_KIT).map(([kitId, ode]) => [ode.name, kitId])),
+}
+
 const ODE_DAMAGE_PATHS = new Set(['Destruction', 'Hunt', 'Erudition', 'Nihility', 'Elation'])
 
 /** Auto-Battle "This Ode" target: Chrysos Heir, long Odes, damage path, ATK. Anaxa is selected explicitly in `applyNextOde`. */
