@@ -2402,13 +2402,6 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicSetFilterOverlay .pickerPanel { width: min(760px, calc(100% - 24px)); height: auto !important; max-height: 80vh; }
 .relicSetFilterOverlay .pickerBody { overflow: auto; }
 .relicSetFilterList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.relicSetFilterOption {
-  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
-  border: 1px solid var(--color-border-strong); background: #111a14; color: var(--color-text-strong); cursor: pointer; font-size: 0.8125rem;
-}
-.relicSetFilterOption:hover { border-color: var(--color-accent); }
-.relicSetFilterOption input { accent-color: var(--color-accent); }
-.relicSetFilterOption .relicSetFilterIcon { width: 36px; height: 36px; }
 .relicInventoryLayout { display: flex; align-items: flex-start; gap: 12px; min-width: 0; width: 100%; }
 .relicInventoryLayout .relicInventorySection { flex: 1 1 auto; min-width: 0; }
 .relicCharSidebar {
@@ -2790,8 +2783,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicStatFilterToggle { max-width: 100%; white-space: normal; text-align: left; }
 .relicSetFilterOverlay .pickerPanel { width: min(760px, calc(100% - 24px)); }
 .relicSetFilterList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.relicSetFilterOption { position: relative; display: grid; grid-template-columns: 64px 1fr; align-items: start; gap: 2px 10px; padding: 8px; background: #111a14; border: 1px solid #26352b; border-radius: 8px; color: inherit; text-align: left; cursor: pointer; font-size: 0.8125rem; }
-@media (hover: hover) { .relicSetFilterOption:hover { border-color: #67b97b; background: #17241b; } }
+.relicSetFilterOption { position: relative; }
 .relicSetFilterCheckbox { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; accent-color: var(--color-accent); z-index: 1; }
 .relicSetFilterOption .pickSetName { padding-right: 22px; }
 .relicStatFilterList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -2908,8 +2900,8 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 
 /* Picker filter modals: unified style, set filter cards use the same card layout as set picker */
 .relicPickFilterOverlay.relicSetFilterCardsOverlay .pickerPanel { width: min(760px, calc(100vw - 24px)); }
-.relicPickFilterOption, .relicStatFilterOption { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: #111a14; color: var(--color-text-strong); cursor: pointer; font-size: 0.8125rem; }
-.relicPickFilterOption:hover, .relicStatFilterOption:hover { border-color: var(--color-accent); }
+.relicPickFilterOption, .relicStatFilterOption { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-raised); color: var(--color-text-strong); cursor: pointer; font-size: 0.8125rem; }
+@media (hover: hover) { .relicPickFilterOption:hover, .relicStatFilterOption:hover { border-color: var(--color-border-strong); background: #1a212e; } }
 .relicPickFilterOption input, .relicStatFilterOption input { accent-color: var(--color-accent); }
 .relicPickFilterIcon { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; }
 .relicPickFilterIcon img { width: 22px; height: 22px; object-fit: cover; border-radius: 50%; display: block; }
@@ -2955,3 +2947,18 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicPickSubName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .relicPickSubVal { text-align: right; font-variant-numeric: tabular-nums; color: #e6ebf2; }
 .relicPickSubCubes { flex: 0 0 auto; }
+
+
+/* Apple-style glass modal panels for every openOverlay dialog */
+.pickerOverlay {
+  background: rgba(4, 8, 12, .42);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
+}
+.pickerOverlay .pickerPanel {
+  background: rgba(20, 28, 34, .68);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
