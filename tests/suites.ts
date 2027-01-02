@@ -12,7 +12,9 @@
  * makes the run pass and prints a prune hint — the list is expected to shrink, never grow.
  */
 
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { tmpdir, availableParallelism, cpus } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -77,11 +79,28 @@ function readKnown(): Set<string> {
   return new Set(readFileSync(KNOWN_FILE, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')))
 }
 
+interface SuiteResult { file: string; name: string; cases: Case[] }
+
+async function loadSuiteSequential(entry: { file: string; name: string; path: string }): Promise<SuiteResult> {
+  try {
+    const m = await import(pathToFileURL(entry.path).href)
+    if (typeof m.default !== 'function') throw new Error(`${entry.file} has no default export`)
+    return { file: entry.file, name: entry.name, cases: await m.default() as Case[] }
+  } catch (e) {
+    return {
+      file: entry.file,
+      name: entry.name,
+      cases: [case_(`${entry.name} threw`, false, e instanceof Error ? e.message : String(e))],
+    }
+  }
+}
+
 export async function runAll(filter?: string): Promise<number> {
   const files = discoverAll()
-  const suites: Suite[] = files.map(file => ({
+  const suites: Array<Suite & { path: string }> = files.map(file => ({
     name: file.replace(/\.ts$/, '').split(/[\\/]/).pop()!,
     file,
+    path: join(TESTS_DIR, file),
     async cases() {
       const m = await import(pathToFileURL(join(TESTS_DIR, file)).href)
       if (typeof m.default !== 'function') throw new Error(`${file} has no default export`)
@@ -100,6 +119,60 @@ export async function runAll(filter?: string): Promise<number> {
     console.error('UPDATE_KNOWN with a filter would truncate the baseline — run it without a filter')
     return 1
   }
+
+  // Full runs fan out across worker processes; filtered runs stay sequential for quick iteration.
+  const requestedWorkers = Number(process.env.TEST_WORKERS || 0)
+  const defaultWorkers = Math.min(6, Math.max(1, (availableParallelism?.() ?? cpus().length) - 1))
+  const workerCount = filter ? 1 : (requestedWorkers > 0 ? Math.min(requestedWorkers, 16) : defaultWorkers)
+  const resultsByFile = new Map<string, SuiteResult>()
+  const entries = selected.map(s => ({ file: s.file, name: s.name, path: s.path }))
+
+  if (workerCount > 1 && entries.length > 1) {
+    const tmp = mkdtempSync(join(tmpdir(), 'finitehsr-tests-'))
+    const workerScript = join(TESTS_DIR, 'worker.mjs')
+    const nodeArgs = [...process.execArgv]
+    if (!nodeArgs.includes('tsx')) nodeArgs.push('--import', 'tsx')
+    // UI suites share the singleton party store and expect their original relative order;
+    // keep them together in one worker, spread the rest across the remaining workers.
+    const isUi = (file: string): boolean => file.replace(/\\/g, '/').startsWith('ui/')
+    const uiEntries = entries.filter(e => isUi(e.file))
+    const otherEntries = entries.filter(e => !isUi(e.file))
+    const buckets: Array<typeof entries> = []
+    if (uiEntries.length) buckets.push(uiEntries)
+    const otherWorkers = Math.max(1, workerCount - (uiEntries.length ? 1 : 0))
+    const otherBuckets: Array<typeof entries> = Array.from({ length: otherWorkers }, () => [])
+    otherEntries.forEach((entry, i) => otherBuckets[i % otherWorkers]!.push(entry))
+    buckets.push(...otherBuckets.filter(b => b.length))
+    const runWorker = (bucket: typeof entries, idx: number): Promise<void> => new Promise((resolve, reject) => {
+      const inPath = join(tmp, `in-${idx}.json`)
+      const outPath = join(tmp, `out-${idx}.json`)
+      writeFileSync(inPath, JSON.stringify({ entries: bucket }))
+      const child = spawn(process.execPath, [...nodeArgs, workerScript, inPath, outPath], {
+        cwd: REPO_ROOT,
+        stdio: ['ignore', 'inherit', 'inherit'],
+      })
+      child.on('error', reject)
+      child.on('exit', (code) => {
+        if (code !== 0) { reject(new Error(`worker ${idx} exited with code ${code}`)); return }
+        try {
+          const parsed = JSON.parse(readFileSync(outPath, 'utf8')) as SuiteResult[]
+          for (const r of parsed) resultsByFile.set(r.file, r)
+          resolve()
+        } catch (e) { reject(e) }
+      })
+    })
+    try {
+      await Promise.allSettled(buckets.filter(b => b.length).map((b, i) => runWorker(b, i)))
+    } finally {
+      try { rmSync(tmp, { recursive: true, force: true }) } catch { /* ignore cleanup errors */ }
+    }
+  }
+
+  for (const s of selected) {
+    if (resultsByFile.has(s.file)) continue
+    resultsByFile.set(s.file, await loadSuiteSequential({ file: s.file, name: s.name, path: s.path }))
+  }
+
   const known = update ? new Set<string>() : readKnown()
   const failures: string[] = []
   const unexpected: string[] = []
@@ -107,12 +180,7 @@ export async function runAll(filter?: string): Promise<number> {
   let total = 0
 
   for (const s of selected) {
-    let cases: Case[] = []
-    try {
-      cases = await s.cases()
-    } catch (e) {
-      cases = [case_(`${s.name} threw`, false, e instanceof Error ? e.message : String(e))]
-    }
+    const cases = resultsByFile.get(s.file)?.cases ?? []
     total += cases.length
     const bad = cases.filter(c => !c.ok)
     const fresh: Case[] = []

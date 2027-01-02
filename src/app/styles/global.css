@@ -770,7 +770,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .pickerGrid.icons { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
 .pickerGrid.cones { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .pickerGrid.sets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.setPickerOverlay .pickerPanel { width: min(1000px, calc(100% - 24px)); }
+.setPickerOverlay .pickerPanel { width: min(760px, calc(100% - 24px)); }
 .setPickerBtn::after { content: '⋯'; }
 .pickerChar { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 5px; background: #111a14; border: 1px solid #26352b; border-radius: 8px; cursor: pointer; color: inherit; text-align: center; }
 @media (hover: hover) { .pickerChar:hover { border-color: #67b97b; background: #17241b; } }
@@ -2414,7 +2414,13 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .relicCharSidebar {
   flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 44px); gap: 6px;
   align-content: start; padding: 10px; background: #12161f; border: 1px solid var(--color-border-strong); border-radius: 10px;
+  position: sticky; top: 64px; max-height: calc(100vh - 76px); overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: #2a3342 #12161f;
 }
+.relicCharSidebar::-webkit-scrollbar { width: 6px; }
+.relicCharSidebar::-webkit-scrollbar-track { background: #12161f; border-radius: 6px; }
+.relicCharSidebar::-webkit-scrollbar-thumb { background: #2a3342; border-radius: 6px; }
+.relicCharSidebar::-webkit-scrollbar-thumb:hover { background: #3a4658; }
 .relicCharBtn {
   width: 44px; height: 44px; padding: 0; border: 1px solid var(--color-border-strong); border-radius: 50%;
   background: var(--color-surface-raised); cursor: pointer; display: flex; align-items: center; justify-content: center;
@@ -2450,7 +2456,6 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
 .pieceBadge.rarity-3, .charBadge.pieceBadge.rarity-3 { background: linear-gradient(145deg, rgba(94, 169, 214, .75), rgba(94, 169, 214, .28)); border: 1px solid #5ea9d6; box-shadow: 0 0 8px rgba(94, 169, 214, .45); }
 .relicItemCard .pieceBadge { width: 48px; height: 48px; flex: 0 0 48px; }
 .relicItemCard .pieceCard.locked, .pieceCard.locked { border-color: #3a4a63; }
-.pieceCard.locked .pieceBadge + h4::after { content: ' · только просмотр'; font-size: 0.5625rem; color: var(--color-text-muted); text-transform: none; letter-spacing: 0; }
 .relicOwnerBadge { width: 30px; height: 30px; }
 .charBadge.relicOwnerBadge:has(.gameIcon img) { width: 30px; height: 30px; overflow: hidden; }
 .relicOwnerBadge img { width: 30px !important; height: 30px !important; object-fit: cover; }
@@ -2523,7 +2528,7 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
   .relicGenSetTop { grid-template-columns: 1fr; }
   .relicGenPiecePane { border-left: 0; padding-left: 0; border-top: 1px solid var(--color-border-strong); padding-top: 10px; }
   .relicInventoryLayout { flex-direction: column; width: 100%; margin-left: 0; }
-  .relicCharSidebar { grid-template-columns: repeat(5, 44px); width: 100%; }
+  .relicCharSidebar { grid-template-columns: repeat(5, 44px); width: 100%; position: static; max-height: none; overflow: visible; }
 }
 
 .encounter-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:10px 12px; border-radius:10px; background:#121622; border:1px solid rgba(255,255,255,0.06); }
@@ -2725,3 +2730,202 @@ h3 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; color
     border-left: 0;
   }
 }
+
+
+/* Generic hover tooltip (Party Setup skills/eidolons/cones, relic/planar set effects) */
+.game-tooltip { max-width: 360px; min-width: 220px; }
+.game-tooltipContent { min-width: 0; }
+.game-tooltipTitle { color: #eef1f7; }
+.game-tooltipBody { color: #d5dbe6; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.tipNum { color: #ffb84d; font-weight: 700; }
+.game-tooltip .setLine { margin-top: 4px; }
+.game-tooltip .setLine.off { color: #6f7a8c; }
+.game-tooltip .setLine.off .tipNum { color: #82776a; }
+.game-tooltip .setLineHead { color: #9aa3b5; font-weight: 700; margin-right: 4px; }
+.game-tooltip .setLine.off .setLineHead { color: #5f6a7a; }
+.game-tooltip .setCount { color: #9aa3b5; }
+
+
+/* Compact relic picker (Party Setup piece card) */
+.relicPickerOverlay .pickerPanel { width: min(920px, calc(100vw - 24px)); }
+.relicPickToolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; padding: 2px 0 8px; background: var(--color-surface); }
+.relicPickClear { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin: 0; padding: 6px 12px; font-size: 0.6875rem; font-weight: 600; letter-spacing: .02em; color: #ffb4a8; background: rgba(239, 68, 68, .09); border: 1px solid rgba(239, 68, 68, .35); border-radius: 999px; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.relicPickClear:hover { color: #fff; background: rgba(239, 68, 68, .22); border-color: rgba(248, 113, 113, .8); }
+.relicPickFilters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.relicPickSelect { height: 28px; min-width: 0; padding: 0 8px; font-size: 0.6875rem; color: #cdd6e2; background: var(--color-surface-deep); border: 1px solid var(--color-border-strong); border-radius: 6px; }
+.relicPickSearch { flex: 1 1 140px; min-width: 120px; }
+.relicPickList { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 6px; align-content: start; }
+.relicPickRow { padding: 6px 8px; gap: 8px; }
+.relicPickRow .pieceBadge { width: 36px; height: 36px; flex: 0 0 36px; }
+.relicPickInfo { flex: 1 1 auto; gap: 2px; }
+.relicPickHead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.relicPickName { flex: 1 1 auto; min-width: 0; font-size: 0.75rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.relicPickRating { flex: 0 0 auto; margin-left: 0; font-size: 0.625rem; padding: 1px 6px; }
+.relicPickMeta { gap: 4px; font-size: 0.625rem; }
+.relicPickOwnerBadge, .relicPickOwnerBadge.charBadge { width: 18px !important; height: 18px !important; min-width: 18px; }
+.relicPickLevel { color: #8b98a8; margin-left: auto; }
+.relicPickSubs { gap: 4px 8px; }
+.relicPickSub { font-size: 0.625rem; }
+.relicPickSubIcon { width: 12px; height: 12px; }
+.relicPickEmpty { grid-column: 1 / -1; }
+
+
+/* Party title as a clearly clickable button */
+.partyNameBtn { background: var(--color-accent); color: #0f1d3a; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 0 14px; height: 40px; box-sizing: border-box; display: inline-flex; align-items: center; font-size: 1.35rem; box-shadow: 0 2px 10px rgba(242,201,76,.18); transition: filter .15s, transform .15s; }
+.partyNameInput { height: 40px; box-sizing: border-box; width: min(52vw, 340px); padding: 0 10px; border-radius: 8px; border: 1px solid var(--color-accent); background: var(--color-accent); color: #0f1d3a; font: inherit; font-size: 1.35rem; font-weight: 800; letter-spacing: .04em; outline: none; box-shadow: 0 0 0 2px rgba(242,201,76,.28); }
+@media (hover: hover) { .partyNameBtn:hover { color: #0f1d3a; filter: brightness(1.08); } }
+.partyNameBtn:active { transform: translateY(1px); }
+
+/* Relic page character filters (icons only) */
+.relicCharFilters { grid-column: 1 / -1; position: sticky; top: -10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 6px 0 8px; background: #12161f; }
+.relicIconFilterRow { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.relicFilterIconBtn { width: 24px; height: 24px; padding: 2px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-border-strong); border-radius: 6px; background: var(--color-surface-deep); opacity: .5; cursor: pointer; }
+.relicFilterIconBtn:hover { opacity: .85; border-color: #4a5a6e; }
+.relicFilterIconBtn.active { opacity: 1; border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent) inset; }
+.relicFilterIconImg { width: 16px; height: 16px; }
+
+/* Relic inventory filters */
+.relicSetFilter { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 8px; }
+.relicFilterButtons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+.relicStatFilterToggle { max-width: 100%; white-space: normal; text-align: left; }
+.relicSetFilterOverlay .pickerPanel { width: min(760px, calc(100% - 24px)); }
+.relicSetFilterList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.relicSetFilterOption { position: relative; display: grid; grid-template-columns: 64px 1fr; align-items: start; gap: 2px 10px; padding: 8px; background: #111a14; border: 1px solid #26352b; border-radius: 8px; color: inherit; text-align: left; cursor: pointer; font-size: 0.8125rem; }
+@media (hover: hover) { .relicSetFilterOption:hover { border-color: #67b97b; background: #17241b; } }
+.relicSetFilterCheckbox { position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; accent-color: var(--color-accent); z-index: 1; }
+.relicSetFilterOption .pickSetName { padding-right: 22px; }
+.relicStatFilterList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.relicStatFilterOption { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: #111a14; color: var(--color-text-strong); cursor: pointer; font-size: 0.8125rem; }
+.relicStatFilterOption:hover { border-color: var(--color-accent); }
+.relicStatFilterOption input { accent-color: var(--color-accent); }
+.relicStatFilterIcon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 18px; }
+.relicStatFilterIcon img { width: 18px; height: 18px; object-fit: contain; display: block; }
+
+/* Relic piece card: combined main-stat row with icon + value */
+.pieceMainRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; background: var(--color-surface-deep); border: 1px solid #2c4a5c; border-radius: 8px; color: #6fd3ff; }
+.pieceMainLeft { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pieceMainIcon { width: 18px; height: 18px; flex: 0 0 18px; display: inline-flex; align-items: center; justify-content: center; }
+.pieceMainIcon img { width: 18px; height: 18px; object-fit: contain; display: block; }
+.pieceMainSelect { appearance: auto; background: transparent; border: 0; padding: 0 2px 0 0; color: #6fd3ff; font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer; max-width: 150px; min-width: 0; }
+.pieceMainSelect:disabled { opacity: 1; color: #6fd3ff; cursor: default; appearance: none; -webkit-appearance: none; background-image: none; padding-right: 0; }
+.pieceMainRow .pieceMainValue { padding: 0; border: 0; background: transparent; color: #6fd3ff; font-size: 0.8125rem; font-weight: 700; min-width: 0; text-align: right; }
+
+.game-tooltipDivider { height: 1px; margin: 8px 0; background: rgba(255,255,255,.1); }
+
+@media (max-width: 760px) { .relicCharFilters { position: static; } }
+
+
+/* Long tooltip: compact hover preview + wide pinned expanded view */
+.game-tooltip.long:not(.expanded) > .game-tooltipContent {
+  max-height: 260px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent 100%);
+  mask-image: linear-gradient(#000 78%, transparent 100%);
+}
+.game-tooltip.expanded {
+  max-width: min(680px, calc(100vw - 24px)); min-width: 320px;
+  max-height: min(84vh, 780px); overflow-y: auto;
+  pointer-events: auto; padding: 14px 16px;
+}
+.game-tooltip.expanded > .game-tooltipContent { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.game-tooltipHint { margin-top: 7px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.08); font-size: 10px; color: #9aa3b5; }
+.game-tooltip.expanded .game-tooltipHint { color: #7f8a9a; }
+.game-tooltip.expanded .game-tooltipHint::before { content: '× '; }
+.eidolonSeriesIntro { color: #d5dbe6; margin-bottom: 6px; }
+.eidolonSeriesEntries { display: flex; flex-direction: column; gap: 7px; }
+.eidolonSeriesEntry { display: grid; grid-template-columns: 22px 1fr; gap: 7px; align-items: start; }
+.eidolonSeriesEntryIcon { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; flex: 0 0 22px; }
+.eidolonSeriesEntryIcon img { width: 22px; height: 22px; object-fit: cover; display: block; }
+.eidolonSeriesEntryText { color: #d5dbe6; min-width: 0; }
+.eidolonSeriesEntryName { color: #eef1f7; font-weight: 700; margin-right: 4px; }
+.eidolonSeriesEntryBullet { color: #7f8a9a; margin-right: 3px; }
+
+
+/* Narrower stat/set filter modals + relic picker filter modals */
+.relicStatFilterOverlay .pickerPanel { width: min(520px, calc(100% - 24px)); height: auto !important; max-height: 80vh; }
+.relicStatFilterOverlay .pickerBody, .relicPickFilterOverlay .pickerBody { overflow: auto; }
+.relicSetFilterCardsOverlay .pickerPanel { width: min(760px, calc(100% - 24px)); }
+.relicPickerOverlay .pickerPanel { width: min(760px, calc(100vw - 24px)); }
+.relicPickSearch { flex: 1 1 150px; min-width: 130px; height: 28px; padding: 0 8px; font-size: 0.6875rem; color: #cdd6e2; background: var(--color-surface-deep); border: 1px solid var(--color-border-strong); border-radius: 6px; }
+.relicPickFilterBtn { max-width: 100%; white-space: normal; text-align: left; }
+.relicPickFilterOverlay .pickerPanel { width: min(520px, calc(100vw - 24px)); height: auto !important; max-height: 80vh; }
+.relicPickFilterList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.relicPickFilterOption { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: #111a14; color: var(--color-text-strong); cursor: pointer; font-size: 0.8125rem; }
+.relicPickFilterOption:hover { border-color: var(--color-accent); }
+.relicPickFilterOption input { accent-color: var(--color-accent); }
+.relicPickFilterIcon { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; }
+.relicPickFilterIconImg { width: 22px; height: 22px; }
+.relicPickOwnerBadge, .relicPickOwnerBadge.charBadge { width: 20px; height: 20px; min-width: 20px; flex: 0 0 20px; overflow: hidden; border-radius: 50%; }
+.relicPickOwnerBadge .gameIcon, .relicPickOwnerBadge .gameIcon.charIcon { width: 20px; height: 20px; }
+.relicPickOwnerBadge img { width: 100% !important; height: 100% !important; object-fit: cover; display: block; }
+.relicPickMeta { min-width: 0; }
+.relicPickOwner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relicPickLevel { flex: 0 0 auto; }
+
+/* Party piece slot title as a clickable yellow button */
+.pieceCard .pieceTitleBtn { background: var(--color-accent); color: #0f1d3a; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 0.625rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.35; cursor: pointer; }
+.pieceCard .pieceTitleBtn:hover { filter: brightness(1.08); }
+.relicGenSetActionsRow { flex-wrap: wrap; }
+.relicTargetSpeedField { display: inline-flex; align-items: center; gap: 4px; font-size: 0.625rem; color: var(--color-text-muted); }
+.relicTargetSpeedField input { width: 58px; height: 32px; box-sizing: border-box; padding: 0 6px; font: inherit; font-size: 0.75rem; color: #e6eaf2; background: var(--color-surface-deep); border: 1px solid var(--color-border-strong); border-radius: 6px; }
+
+
+/* Keep filtered character sidebar width stable regardless of scrollbar/row count */
+.relicCharSidebar { width: 272px; flex: 0 0 272px; scrollbar-gutter: stable; }
+@media (max-width: 760px) { .relicCharSidebar { width: 100%; flex: none; } }
+
+/* Smooth appearance for filtered inventory/picker lists */
+@keyframes relicListIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.relicList > .relicItemCard { animation: relicListIn .16s ease both; }
+.relicPickList > .relicPickRow { animation: relicListIn .16s ease both; }
+@media (prefers-reduced-motion: reduce) { .relicList > .relicItemCard, .relicPickList > .relicPickRow { animation: none; } }
+
+/* Relic picker: sticky toolbar flush to the scroll container top (no gap above) */
+.relicPickerOverlay .pickerBody { padding-top: 0; }
+.relicPickToolbar { position: sticky; top: 0; z-index: 3; margin: 0 0 4px; padding: 10px 0 8px; background: var(--color-surface); }
+.relicPickSub { gap: 3px; }
+.relicPickSubCubes { display: inline-flex; align-items: center; gap: 2px; }
+.relicPickSubCubes .subCube { width: 7px; height: 7px; border-radius: 50%; border-width: 1px; box-shadow: none; }
+
+/* Generator inputs: compact widths, no number spinners */
+.relicSetRollsInput { width: 54px; min-width: 0; flex: 0 0 54px; height: 32px; box-sizing: border-box; padding: 0 6px; font: inherit; font-size: 0.75rem; color: #e6eaf2; background: var(--color-surface-deep); border: 1px solid var(--color-border-strong); border-radius: 6px; }
+.relicTargetSpeedField input { width: 62px; min-width: 0; flex: 0 0 62px; }
+.relicTargetSpeedField input:disabled { opacity: .45; cursor: not-allowed; }
+.relicsPanel input[type="number"]::-webkit-outer-spin-button,
+.relicsPanel input[type="number"]::-webkit-inner-spin-button,
+.pieceCard input[type="number"]::-webkit-outer-spin-button,
+.pieceCard input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.relicsPanel input[type="number"],
+.pieceCard input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+
+/* Relic picker: wider 4-column grid, aligned substat columns */
+.relicPickerOverlay .pickerPanel { width: min(1400px, calc(100vw - 32px)); }
+.relicPickList { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+.relicPickSubs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+.relicPickSub { display: flex; align-items: center; gap: 3px; min-width: 0; font-size: 0.625rem; white-space: nowrap; overflow: hidden; }
+.relicPickSub > span { min-width: 0; }
+.relicPickSubCubes { flex: 0 0 auto; }
+
+/* Picker filter modals: unified style, set filter cards use the same card layout as set picker */
+.relicPickFilterOverlay.relicSetFilterCardsOverlay .pickerPanel { width: min(760px, calc(100vw - 24px)); }
+.relicPickFilterOption, .relicStatFilterOption { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border-strong); border-radius: 8px; background: #111a14; color: var(--color-text-strong); cursor: pointer; font-size: 0.8125rem; }
+.relicPickFilterOption:hover, .relicStatFilterOption:hover { border-color: var(--color-accent); }
+.relicPickFilterOption input, .relicStatFilterOption input { accent-color: var(--color-accent); }
+.relicPickFilterIcon { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; }
+.relicPickFilterIcon img { width: 22px; height: 22px; object-fit: cover; border-radius: 50%; display: block; }
+
+/* Character filter modal (picker): element/path icon filters + circular 5-column grid */
+.relicPickCharFilterOverlay .pickerPanel { width: min(340px, calc(100vw - 24px)); height: auto !important; max-height: 82vh; }
+.relicPickCharFilterOverlay .pickerBody { overflow: auto; }
+.relicPickCharFilterBody { display: flex; flex-direction: column; gap: 10px; }
+.relicPickCharFilters { display: flex; flex-direction: column; gap: 5px; }
+.relicPickCharGrid { display: grid; grid-template-columns: repeat(5, 48px); gap: 8px; justify-content: center; }
+.relicPickCharTile { width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 1px solid #2a332d; background: #141a16; overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+@media (hover: hover) { .relicPickCharTile:hover { border-color: #67b97b; } }
+.relicPickCharTile.active { border-color: var(--color-accent); box-shadow: 0 0 0 2px rgba(242, 201, 76, .35); }
+.relicPickCharTile.active::after { content: '✓'; position: absolute; right: 1px; bottom: 0; font-size: 10px; font-weight: 800; color: #0f1d3a; background: var(--color-accent); border-radius: 50%; width: 14px; height: 14px; line-height: 14px; text-align: center; }
+.relicPickCharTile { position: relative; }
+.relicPickCharTile .relicPickCharTileIcon, .relicPickCharTile .gameIcon { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; }
+.relicPickCharTile .gameIcon img { width: 44px !important; height: 44px !important; object-fit: cover; border-radius: 50%; display: block; }
+.relicPickCharFree { font-size: 1.25rem; color: #9aa3b5; }
+.relicPickCharGrid .relicPickEmpty { grid-column: 1 / -1; }

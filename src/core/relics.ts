@@ -288,6 +288,8 @@ export interface GenerateRelicOptions {
   totalRolls?: number
   /** pin to this character; `null` leaves the generated relic unbound in inventory */
   ownerKitId?: string | null
+  /** exact substat lines with pre-rolled tier spreads (e.g. SPD rolls reserved for a speed target) */
+  forcedSubs?: Array<{ stat: string; spread: number[] }>
   rng?: () => number
 }
 
@@ -307,7 +309,14 @@ function shuffled<T>(arr: readonly T[], rng: () => number): T[] {
   return out
 }
 
-export interface UsefulAllocPart { usefulStats: string[]; main: string; maxUseful?: number }
+export interface UsefulAllocPart {
+  usefulStats: string[]
+  main: string
+  maxUseful?: number
+  /** forced substat lines/rolls already occupying physical slots (e.g. target SPD rolls) */
+  forcedLines?: number
+  forcedRolls?: number
+}
 
 /** physical maximum useful rolls on one 4-line piece (rolls total minus minimum rolls on non-useful lines) */
 export function maxUsefulRolls(
@@ -326,6 +335,26 @@ export function maxUsefulRolls(
   )
 }
 
+/** max useful rolls left on a piece after forced substat lines/rolls are reserved */
+export function maxRemainingUsefulRolls(
+  usefulStats: readonly string[],
+  main: string,
+  forcedLines: number,
+  forcedRolls: number,
+  totalRolls = RELIC_TOTAL_ROLLS,
+  maxPerPiece = RELIC_MAX_USEFUL_ROLLS_PER_PIECE,
+): number {
+  const total = Math.max(4, Math.floor(Number(totalRolls) || RELIC_TOTAL_ROLLS))
+  const forcedL = Math.max(0, Math.min(4, Math.floor(Number(forcedLines) || 0)))
+  const forcedR = Math.max(0, Math.floor(Number(forcedRolls) || 0))
+  const useful = [...new Set(usefulStats)].filter(s => s !== main && !!SUBSTAT_TIERS[s])
+  const linesLeft = Math.max(0, 4 - forcedL)
+  if (!useful.length || linesLeft === 0) return 0
+  const rem = Math.max(0, total - forcedR)
+  const minNonUseful = Math.max(0, linesLeft - Math.min(linesLeft, useful.length))
+  return Math.min(maxPerPiece, Math.max(0, rem - minNonUseful))
+}
+
 /** split a total useful-roll budget across pieces (set generation) or all onto one piece */
 export function distributeUsefulRolls(
   total: number,
@@ -333,7 +362,10 @@ export function distributeUsefulRolls(
   totalRolls = RELIC_TOTAL_ROLLS,
   rng: () => number = Math.random,
 ): number[] {
-  const caps = parts.map(p => maxUsefulRolls(p.usefulStats, p.main, totalRolls, p.maxUseful))
+  const caps = parts.map(p =>
+    (p.forcedLines || p.forcedRolls)
+      ? maxRemainingUsefulRolls(p.usefulStats, p.main, p.forcedLines ?? 0, p.forcedRolls ?? 0, totalRolls, p.maxUseful ?? RELIC_MAX_USEFUL_ROLLS_PER_PIECE)
+      : maxUsefulRolls(p.usefulStats, p.main, totalRolls, p.maxUseful))
   const capSum = caps.reduce((a, b) => a + b, 0)
   let remaining = Math.max(0, Math.min(Math.floor(Number(total) || 0), capSum))
   const out = parts.map(() => 0)
@@ -362,28 +394,15 @@ export function generateRelic(cfg: GenerateRelicOptions): RelicItem {
 
   const totalRolls = Math.max(4, Math.floor(Number(cfg.totalRolls) || RELIC_TOTAL_ROLLS))
   const allStats = Object.keys(SUBSTAT_TIERS).filter(s => s !== main)
-  const useful = [...new Set(cfg.usefulStats)].filter(s => s !== main && !!SUBSTAT_TIERS[s])
+  const forced = (cfg.forcedSubs ?? [])
+    .filter(f => f.stat !== main && !!SUBSTAT_TIERS[f.stat] && f.spread.length > 0)
+    .slice(0, 4)
+    .map(f => ({ stat: f.stat, spread: [...f.spread] }))
+  const forcedSet = new Set(forced.map(f => f.stat))
+  const forcedRollsTotal = forced.reduce((n, f) => n + f.spread.length, 0)
+  const useful = [...new Set(cfg.usefulStats)].filter(s => s !== main && !forcedSet.has(s) && !!SUBSTAT_TIERS[s])
   const usefulSet = new Set(useful)
-  const filler = allStats.filter(s => !usefulSet.has(s))
-  const maxUseful = maxUsefulRolls(useful, main, totalRolls, cfg.maxUsefulPerPiece)
-  const wantUseful = Math.max(0, Math.min(maxUseful, Math.floor(Number(cfg.usefulRolls) || 0)))
-  const wantFiller = totalRolls - wantUseful
-
-  // always exactly 4 distinct substat lines; reserve one non-useful line for filler rolls
-  let uLines = Math.min(4, useful.length, wantUseful)
-  if (wantFiller > 0) uLines = Math.min(uLines, 3)
-  let fLines = 4 - uLines
-
-  const usefulChosen = shuffled(useful, rng).slice(0, uLines)
-  const fillerPool = filler.filter(s => !usefulChosen.includes(s))
-  let fillerChosen = shuffled(fillerPool, rng).slice(0, fLines)
-  if (fillerChosen.length < fLines) {
-    // edge case: almost every stat is marked useful — fill remaining lines from leftover stats
-    const rest = allStats.filter(s => !usefulChosen.includes(s) && !fillerChosen.includes(s))
-    fillerChosen = [...fillerChosen, ...shuffled(rest, rng).slice(0, fLines - fillerChosen.length)]
-  }
-  const chosenUseful = usefulChosen.slice(0, uLines)
-  const chosenFiller = fillerChosen.slice(0, fLines)
+  const filler = allStats.filter(s => !usefulSet.has(s) && !forcedSet.has(s))
 
   const alloc = (count: number, lines: number): number[] => {
     if (lines <= 0) return []
@@ -396,13 +415,57 @@ export function generateRelic(cfg: GenerateRelicOptions): RelicItem {
     }
     return out
   }
-  const usefulCounts = alloc(wantUseful, chosenUseful.length)
-  const fillerCounts = alloc(wantFiller, chosenFiller.length)
-
-  const lines: Array<[string, number[]]> = []
   const makeSpread = (n: number): number[] => Array.from({ length: n }, () => Math.floor(randomOf(rng) * 3))
-  chosenUseful.forEach((stat, i) => { if (usefulCounts[i] > 0) lines.push([stat, makeSpread(usefulCounts[i])]) })
-  chosenFiller.forEach((stat, i) => { if (fillerCounts[i] > 0) lines.push([stat, makeSpread(fillerCounts[i])]) })
+  const lines: Array<[string, number[]]> = []
+
+  if (forced.length > 0) {
+    const linesLeft = Math.max(0, 4 - forced.length)
+    const rem = Math.max(0, totalRolls - forcedRollsTotal)
+    const maxUseful = maxRemainingUsefulRolls(useful, main, forced.length, forcedRollsTotal, totalRolls, cfg.maxUsefulPerPiece)
+    const wantUseful = Math.max(0, Math.min(maxUseful, Math.floor(Number(cfg.usefulRolls) || 0)))
+    const wantFiller = Math.max(0, rem - wantUseful)
+    let uLines = Math.min(linesLeft, useful.length, wantUseful)
+    if (wantFiller > 0) uLines = Math.min(uLines, Math.max(0, linesLeft - 1))
+    const fLines = linesLeft - uLines
+    const usefulChosen = shuffled(useful, rng).slice(0, uLines)
+    const fillerPool = filler.filter(s => !usefulChosen.includes(s))
+    let fillerChosen = shuffled(fillerPool, rng).slice(0, fLines)
+    if (fillerChosen.length < fLines) {
+      const rest = allStats.filter(s => !forcedSet.has(s) && !usefulChosen.includes(s) && !fillerChosen.includes(s))
+      fillerChosen = [...fillerChosen, ...shuffled(rest, rng).slice(0, fLines - fillerChosen.length)]
+    }
+    const usefulCounts = alloc(wantUseful, usefulChosen.length)
+    const fillerCounts = alloc(wantFiller, fillerChosen.length)
+    for (const f of forced) lines.push([f.stat, f.spread])
+    usefulChosen.forEach((stat, i) => { if (usefulCounts[i] > 0) lines.push([stat, makeSpread(usefulCounts[i])]) })
+    fillerChosen.forEach((stat, i) => { if (fillerCounts[i] > 0) lines.push([stat, makeSpread(fillerCounts[i])]) })
+    for (const stat of allStats) {
+      if (lines.length >= 4) break
+      if (!lines.some(([s]) => s === stat)) lines.push([stat, [Math.floor(randomOf(rng) * 3)]])
+    }
+  } else {
+    const maxUseful = maxUsefulRolls(useful, main, totalRolls, cfg.maxUsefulPerPiece)
+    const wantUseful = Math.max(0, Math.min(maxUseful, Math.floor(Number(cfg.usefulRolls) || 0)))
+    const wantFiller = totalRolls - wantUseful
+
+    // always exactly 4 distinct substat lines; reserve one non-useful line for filler rolls
+    let uLines = Math.min(4, useful.length, wantUseful)
+    if (wantFiller > 0) uLines = Math.min(uLines, 3)
+    const fLines = 4 - uLines
+
+    const usefulChosen = shuffled(useful, rng).slice(0, uLines)
+    const fillerPool = filler.filter(s => !usefulChosen.includes(s))
+    let fillerChosen = shuffled(fillerPool, rng).slice(0, fLines)
+    if (fillerChosen.length < fLines) {
+      // edge case: almost every stat is marked useful — fill remaining lines from leftover stats
+      const rest = allStats.filter(s => !usefulChosen.includes(s) && !fillerChosen.includes(s))
+      fillerChosen = [...fillerChosen, ...shuffled(rest, rng).slice(0, fLines - fillerChosen.length)]
+    }
+    const usefulCounts = alloc(wantUseful, usefulChosen.length)
+    const fillerCounts = alloc(wantFiller, fillerChosen.length)
+    usefulChosen.forEach((stat, i) => { if (usefulCounts[i] > 0) lines.push([stat, makeSpread(usefulCounts[i])]) })
+    fillerChosen.forEach((stat, i) => { if (fillerCounts[i] > 0) lines.push([stat, makeSpread(fillerCounts[i])]) })
+  }
   // if an edge allocation left a line empty, make sure we still expose 4 substats with >=1 roll
   for (const stat of allStats) {
     if (lines.length >= 4) break

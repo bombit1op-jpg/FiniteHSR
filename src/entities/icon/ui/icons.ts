@@ -663,9 +663,10 @@ function paintPiece(node: HTMLElement, setId: string, slot: RelicSlot): void {
   const setName_ = !setId ? undefined : setName(setId)
   const url = relicPieceIconUrl(setId, slot)
   const label = setName_ ? `${setName_} — ${slot}` : 'часть'
-  const title = !setId ? 'Часть: сет не выбран' : url ? `${label}` : `нет изображения: ${label}`
   node.dataset.elem = ''
-  node.title = title
+  node.dataset.slot = slot
+  node.dataset.setId = setId
+  node.removeAttribute('title')
   node.innerHTML = ''
   node.append(iconNode(url, label, {
     cls: 'pieceIcon',
@@ -673,8 +674,9 @@ function paintPiece(node: HTMLElement, setId: string, slot: RelicSlot): void {
     fit: 'contain',
     fallbackText: '?',
     tint: setId ? tintOf(setId) : '#55606f',
-    title,
+    title: '',
   }))
+  node.querySelectorAll('[title]').forEach(n => n.removeAttribute('title'))
 }
 
 /** icon for one relic/planar piece (set id + slot); ''/unknown renders a neutral chip */

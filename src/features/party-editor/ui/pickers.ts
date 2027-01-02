@@ -8,11 +8,15 @@
 import { KITS, KIT_PATH } from '@/core/kits'
 import { LIGHT_CONES, RELIC_SETS, PLANAR_SETS } from '@/core/gear'
 import { coneOptions, signatureCone } from '@/core/gearOrder'
-import { el } from '@/shared/ui'
+import { coneDesc } from '@/core/descFormat'
+import { ensureDescriptions } from '@/core/descData'
+import { el, attachHoverTip, descTipContent } from '@/shared/ui'
 import { charIconUrl, charPortrait, gearIconUrl, iconNode, elemIconUrl, pathIconUrl } from '@/entities/icon'
 import type { Party } from '@/core/party'
 import type { TeamRowState } from '@/entities/party'
 import RELIC_SET_DATA from '@root/hsr-data/data/relicsets.json'
+
+void ensureDescriptions()
 
 // Shared rank labels used by pickers
 export const RANK_LABELS: Record<string, string> = {
@@ -64,6 +68,20 @@ function placePanel(panel: HTMLElement, anchor?: HTMLElement): void {
   panel.style.transform = 'none'
 }
 
+const overlayStack: Array<{ dismiss: () => void }> = []
+let overlayEscBound = false
+function bindOverlayEsc(): void {
+  if (overlayEscBound) return
+  overlayEscBound = true
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !overlayStack.length) return
+    const top = overlayStack[overlayStack.length - 1]!
+    e.preventDefault()
+    e.stopPropagation()
+    top.dismiss()
+  }, true)
+}
+
 export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLElement): Overlay {
   const root = el('div', 'pickerOverlay')
   const panel = el('div', 'pickerPanel animate__animated animate__fadeInUp')
@@ -100,16 +118,18 @@ export function openOverlay(title: string, onDismiss: () => void, anchor?: HTMLE
 
   let done = false
   const onResize = (): void => placePanel(panel, anchor)
+  const stackEntry = { dismiss: () => { close(); onDismiss() } }
   const close = () => {
     if (done) return
     done = true
     root.remove()
-    document.removeEventListener('keydown', onKey)
+    const idx = overlayStack.indexOf(stackEntry)
+    if (idx >= 0) overlayStack.splice(idx, 1)
     window.removeEventListener('resize', onResize)
     restoreFocus?.focus()
   }
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { close(); onDismiss() } }
-  document.addEventListener('keydown', onKey)
+  bindOverlayEsc()
+  overlayStack.push(stackEntry)
   window.addEventListener('resize', onResize)
   x.onclick = () => { close(); onDismiss() }
   root.addEventListener('click', (e) => { if (e.target === root) { close(); onDismiss() } })
@@ -492,6 +512,11 @@ ov.body.append(search, pathRow, rareRow, grid)
         fallbackText: safeInitial(cone.name), tint: '#7fb3ff', title: cone.name,
       })
       btn.append(name, art, rarity)
+      attachHoverTip(btn, async () => {
+        await ensureDescriptions()
+        const d = coneDesc(id, 1)
+        return d ? descTipContent(d.name, d.type, d.text) : null
+      })
       btn.onclick = () => { ov.close(); resolve(id) }
       grid.append(btn)
       index++

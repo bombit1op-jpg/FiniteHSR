@@ -7,7 +7,7 @@ import {
 } from '../../src/core/party'
 import { validateCollection, loadCollection, PARTIES_KEY, PartyStore } from '@/entities/party'
 import { initPartyPanel } from '@/widgets/party'
-import { collect } from '@/features/party-editor'
+import { collect, openSetPicker } from '@/features/party-editor'
 import { KITS, defaultEidolonFor } from '../../src/core/kits'
 import { store } from '@/entities/party'
 import type { TeamRowState } from '@/entities/party'
@@ -250,12 +250,9 @@ export default async () => {
   cases.push(raw('split never repeats main stat', !!storedPiece && storedPiece.subs.every(s => s.stat !== storedPiece.main)))
   cases.push(raw('quality cubes shown in row', piece0.querySelector('.subCubes .subCube') !== null))
 
-  // the set plan sits above the pieces
-  const planRow = cardA.querySelector('.setPlan') as HTMLElement
-  cases.push(raw('the set plan sits above the relic pieces', !!planRow))
-  cases.push(raw('the plan carries the relic + planar set pickers', planRow.querySelectorAll('.dd').length === 3, `${planRow.querySelectorAll('.dd').length}`))
-  const setBtn = planRow.querySelector<HTMLButtonElement>('.setPickerBtn')!
-  void setBtn.onclick?.call(setBtn, new Event('click') as never)
+  // the outdated set-plan block was removed; piece cards keep their own set pickers
+  cases.push(raw('the outdated set plan menu is removed', !cardA.querySelector('.setPlan')))
+  void openSetPicker({ kind: 'relic', current: '', entries: [['musketeer', 'Musketeer of Wild Wheat']] })
   const setOverlay = doc.querySelector('.setPickerOverlay') as HTMLElement
   const setGrid = setOverlay?.querySelector('.pickerGrid.sets')
   const setCards = [...(setGrid?.querySelectorAll<HTMLElement>('.pickSetCard') ?? [])]

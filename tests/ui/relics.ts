@@ -182,6 +182,12 @@ export default async () => {
     const rows = [...overlay.querySelectorAll<HTMLElement>('.relicPickRow')]
     cases.push(raw('piece icon opens a picker with relics for that slot', !!overlay && rows.length >= 2
       && rows.every(r => r.dataset.relicId), `rows=${rows.length}`))
+    const pickFilters = overlay?.querySelectorAll('.relicPickFilterBtn').length ?? 0
+    cases.push(raw('picker puts unequipped relics first, shows filters/clear and relic rating',
+      rows[0]?.dataset.relicId === otherHead.id && pickFilters === 4
+      && !!overlay?.querySelector('[data-relic-clear]')
+      && rows.some(r => !!r.querySelector('.relicPickRating')),
+      `first=${rows[0]?.dataset.relicId} filters=${pickFilters} clear=${!!overlay?.querySelector('[data-relic-clear]')}`))
     const targetBtn = rows.find(r => r.dataset.relicId === otherHead.id)!
     targetBtn.click()
     await click
@@ -222,7 +228,7 @@ export default async () => {
       && itemCards.some(c => !c.classList.contains('locked') && c.querySelector('.subEditInp') !== null),
     `cards=${itemCards.length}`))
     const bodyItem = relicStore.all.find(i => i.slot === 'body')!
-    const bodyCard = itemCards.find(c => c.querySelector<HTMLElement>('.pieceBadge')?.title?.includes('— body'))!
+    const bodyCard = itemCards.find(c => c.querySelector<HTMLElement>('.pieceBadge')?.dataset.slot === 'body')!
     const bodySelects = [...bodyCard.querySelectorAll<HTMLSelectElement>('select')]
     const mainSel = bodySelects[0]!
     cases.push(raw('relic editor is unlocked for editing in the Relics menu', !bodyCard.classList.contains('locked')

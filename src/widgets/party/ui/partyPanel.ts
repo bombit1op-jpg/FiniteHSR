@@ -15,17 +15,19 @@ import type { TeamSpec } from '@/core/battle'
 import { resolveLevels, EIDOLON_LV, LEVEL_CAPS } from '@/core/battle'
 import type { AbilityLevels } from '@/core/entities/Unit'
 import { EIDOLON_ICONS, EX_EIDOLON_ICONS } from '@/entities/icon'
-import { el, fillSelect, STAT_LABELS } from '@/shared/ui'
-import { relicOptions, planarOptions, signatureCone, starterGear } from '@/core/gearOrder'
+import { el, fillSelect, STAT_LABELS, attachHoverTip, descTipContent, versionsTipContent, appendHighlightedNumbers } from '@/shared/ui'
+import { signatureCone, starterGear } from '@/core/gearOrder'
 import { LIGHT_CONES } from '@/core/gear'
 import type { PieceState, TeamRowState } from '@/entities/party'
 import { relicStore } from '@/entities/relic'
 import { openRelicPicker } from './relicPicker'
 import {
   metaBadge, updateMetaBadges, gearBadge, updateGearBadge, statBadge, ratingTierClass,
-  charPortrait, updateCharPortrait, abilityBadge, gearIconUrl, charIconUrl,
+  charPortrait, updateCharPortrait, abilityBadge, charIconUrl, iconNode,
 } from '@/entities/icon'
 import { ABILITY_NAMES } from '@/core/abilityNames'
+import { abilityVersions, eidolonDesc, coneDesc, type DescText } from '@/core/descFormat'
+import { ensureDescriptions } from '@/core/descData'
 import { buildPieceEditors, pieceOf, type PieceEditor } from '@/features/party-editor'
 import { toTeamSpec } from '@/entities/party'
 import { scoreRelic } from '@/core/relicScore'
@@ -33,8 +35,10 @@ import { charFinalStats, SKILL_LABELS, ELEMENT_DMG_KEYS } from '@/core/charStats
 import { traceMods } from '@/core/progression'
 import { PartyStore, partyStore } from '@/entities/party'
 import { MAX_SLOTS } from '@/core/party'
-import { openCharacterPicker, openConePicker, openPartyListPicker, SetPicker } from '@/features/party-editor'
+import { openCharacterPicker, openConePicker, openPartyListPicker } from '@/features/party-editor'
 import { survivingTechniqueUses } from '@/entities/party'
+
+void ensureDescriptions()
 
 const KIT_TO_EIDOLON_NAME: Record<string, string> = {
   'tb_dest_fw': 'Trailblazer (Destruction)',
@@ -234,6 +238,11 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   partyNameBtn.title = 'Открыть список отрядов'
   const partyNameText = el('span', 'partyNameText')
   partyNameBtn.append(partyNameText)
+  const partyNameInput = el('input', 'partyNameInput') as HTMLInputElement
+  partyNameInput.type = 'text'
+  partyNameInput.maxLength = 40
+  partyNameInput.style.display = 'none'
+  partyNameInput.setAttribute('aria-label', 'Название отряда')
   const editNameBtn = el('button', 'partyIconBtn') as HTMLButtonElement
   editNameBtn.type = 'button'
   editNameBtn.textContent = '✎'
@@ -249,7 +258,7 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
   delPartyBtn.textContent = '🗑'
   delPartyBtn.title = 'Удалить отряд'
   delPartyBtn.setAttribute('aria-label', 'Удалить отряд')
-  partyHeader.append(partyNameBtn, editNameBtn, addPartyBtn, delPartyBtn)
+  partyHeader.append(partyNameBtn, partyNameInput, editNameBtn, addPartyBtn, delPartyBtn)
   titleRow.append(partyHeader)
   headText.append(titleRow)
   head.append(headText)
@@ -275,15 +284,37 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
       render()
     }
   }
-  editNameBtn.onclick = () => {
+  let renaming = false
+  const finishRename = (save: boolean): void => {
+    if (!renaming) return
+    renaming = false
+    const value = partyNameInput.value.trim()
+    partyNameInput.style.display = 'none'
+    partyNameBtn.style.display = ''
+    if (save && value && value !== store.active?.name) {
+      store.rename(value)
+      paintPicker()
+      render()
+    } else {
+      partyNameInput.value = store.active?.name ?? ''
+    }
+  }
+  const startRename = (): void => {
     const active = store.active
     if (!active) return
-    const name = prompt('Название отряда', active.name)
-    if (name === null) return
-    store.rename(name)
-    paintPicker()
-    render()
+    renaming = true
+    partyNameInput.value = active.name
+    partyNameBtn.style.display = 'none'
+    partyNameInput.style.display = ''
+    partyNameInput.focus()
+    partyNameInput.select()
   }
+  partyNameInput.onkeydown = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finishRename(true) }
+    else if (e.key === 'Escape') { e.preventDefault(); finishRename(false) }
+  }
+  partyNameInput.onblur = () => finishRename(true)
+  editNameBtn.onclick = () => startRename()
   addPartyBtn.onclick = () => {
     if (addPartyBtn.disabled) return
     addPartyBtn.disabled = true
@@ -513,6 +544,20 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         }
         view.refresh()
       }
+      if (e <= 6) {
+        attachHoverTip(b, async () => {
+          await ensureDescriptions()
+          const kitId = liveRow().kitId
+          const d = kitId ? eidolonDesc(kitId, e) : undefined
+          return d && d.name ? buildEidolonTip(d, e) : null
+        }, {
+          expandOn: b.querySelector<HTMLElement>('.eidolonIcon') ?? undefined,
+          isLong: () => {
+            const kitId = liveRow().kitId
+            return !!(kitId && eidolonDesc(kitId, e)?.series?.length)
+          },
+        })
+      }
       eidButtons.push(b)
       eidRow.append(b)
     }
@@ -560,6 +605,15 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     coneArt.style.cursor = 'pointer'
     coneArt.title = 'Выбрать световой конус'
     coneArt.onclick = pickCone
+    const coneTip = async () => {
+      await ensureDescriptions()
+      const r = liveRow()
+      if (!r.coneId) return null
+      const d = coneDesc(r.coneId, Number(siSel.value) || 1)
+      return d ? descTipContent(d.name, d.type, d.text) : null
+    }
+    attachHoverTip(coneArt, coneTip)
+    attachHoverTip(coneTitle, coneTip)
     coneNameEl.textContent = ''
     coneRarityEl.textContent = ''
     coneArt.classList.add('empty')
@@ -672,6 +726,17 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     techniqueSel.setAttribute('aria-label', 'Техника')
     techniqueChk.checked = (row.techniqueUses ?? 0) > 0
     techniqueChk.setAttribute('aria-label', 'Техника')
+    const techniqueTip = async (): Promise<HTMLElement | null> => {
+      await ensureDescriptions()
+      const kid = liveRow().kitId
+      if (!kid) return null
+      const d = abilityVersions(kid, 'technique', 1)[0]
+      return d ? descTipContent(d.name, d.type, d.text) : null
+    }
+    attachHoverTip(techniqueChk, techniqueTip)
+    attachHoverTip(techniqueChkWrap, techniqueTip)
+    attachHoverTip(techniqueSel, techniqueTip)
+    attachHoverTip(techniqueWrap, techniqueTip)
 
     const energySel = el('select') as HTMLSelectElement
     const empty = !row.kitId
@@ -720,7 +785,6 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
 
   // --- 6 relic/planar piece editors (SAME widget as the battle page).
     // `persistPieces` fires on every mutation (incl. the split) → store + live restat.
-    let refreshPlanFields: () => void = () => {}
     const persistPieces = () => {
       const pieceRows = view.pieces.map(pieceOf)
       const relicRows = pieceRows.filter(p => p.slot !== 'sphere' && p.slot !== 'rope' && !!p.setId)
@@ -757,14 +821,12 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     }
     view.syncPieces = () => {
       syncPiecesFromRow()
-      refreshPlanFields()
     }
     for (const p of pieces) {
-      p.pieceBadgeEl.style.cursor = 'pointer'
-      p.pieceBadgeEl.onclick = async (e) => {
+      const openPiecePicker = async (e: Event): Promise<void> => {
         e.stopPropagation()
         const currentId = liveRow().pieces?.find(s => s.slot === p.slot)?.relicId
-        const chosen = await openRelicPicker({ slot: p.slot, currentId, store })
+        const chosen = await openRelicPicker({ slot: p.slot, currentId, store, kitId: liveRow().kitId })
         if (chosen === null) return
         if (chosen === '') {
           store.clearSlotPiece(liveRow().id, p.slot)
@@ -776,112 +838,22 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
           if (kitId) relicStore.bindToCharacter(relic.id, kitId, relic.slot)
         }
         syncPiecesFromRow()
-        refreshPlanFields()
         view.refresh()
       }
+      p.pieceBadgeEl.style.cursor = 'pointer'
+      p.pieceBadgeEl.onclick = openPiecePicker
+      p.titleEl.style.cursor = 'pointer'
+      p.titleEl.onclick = openPiecePicker
+      p.titleEl.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void openPiecePicker(e) }
+      }
     }
-    const relicSection = section('РЕЛИКВИИ', '6 слотов')
+    const relicSection = section('РЕЛИКВИИ')
     relicSection.classList.add('pcBody-relics')
-
-    // set plan: 4-piece / 2+2 relic sets + the 2-piece planar set.
-    // The plan is a shortcut — it writes the per-piece set pickers, which stay editable.
-    const planRow = el('div', 'setPlan planRow')
-    const planSel = el('select') as HTMLSelectElement
-    planSel.style.width = '110px'
-    fillSelect(planSel, [['4', '4 сета'], ['2+2', '2+2']])
-    planSel.title = 'Набор сетов реликвий: один 4-сет или два 2-сета'
-    const setA = new SetPicker('relic', 'setDrop')
-    const setB = new SetPicker('relic', 'setDrop')
-    const planarSet = new SetPicker('planar', 'setDrop')
-    const fillPlan = (kitId: string): void => {
-      const relicEntries = relicOptions(kitId)
-      const planarEntries = planarOptions(kitId)
-      const relicIcons: Record<string, string> = {}
-      for (const [id] of relicEntries) { const u = gearIconUrl('relic', id); if (u) relicIcons[id] = u }
-      const planarIcons: Record<string, string> = {}
-      for (const [id] of planarEntries) { const u = gearIconUrl('planar', id); if (u) planarIcons[id] = u }
-      setA.setEntries(relicEntries, { icons: relicIcons })
-      setB.setEntries(relicEntries, { icons: relicIcons })
-      planarSet.setEntries(planarEntries, { icons: planarIcons })
-    }
-    fillPlan(row.kitId)
-    const applyPlan = (): void => {
-      const mode = planSel.value
-      let changed = false
-      for (const p of view.pieces) {
-        // scanned/generated relics are edited only in the Relics menu — keep them locked here
-        if (p.locked) continue
-        changed = true
-        const planar = p.slot === 'sphere' || p.slot === 'rope'
-        if (planar) {
-          p.setSet(planarSet.value)
-        } else if (mode === '2+2') {
-          p.setSet(p.slot === 'head' || p.slot === 'hands' ? setA.value : setB.value)
-        } else {
-          p.setSet(setA.value)
-        }
-      }
-      if (changed) persistPieces()
-    }
-    const syncPlanMode = (): void => {
-      const two = planSel.value === '2+2'
-      row2.style.display = two ? '' : 'none'
-      const first = setALab.firstChild
-      if (first) first.textContent = two ? 'Сет 1' : 'Сет'
-    }
-    planSel.onchange = () => { syncPlanMode(); applyPlan() }
-    setA.onchange = applyPlan
-    setB.onchange = applyPlan
-    planarSet.onchange = applyPlan
-    const planLab = (text: string, node: HTMLElement): HTMLElement => {
-      const l = el('label')
-      const t = el('span', 'planLabel')
-      t.textContent = text
-      l.append(t, node)
-      return l
-    }
-    const setALab = planLab('Сет', setA.root)
-    const setBLab = planLab('Сет 2', setB.root)
-    const planarLab = planLab('Планарка', planarSet.root)
-    const modeLab = planLab('Сеты', planSel)
-    const row1 = el('div', 'planRowLine')
-    const row2 = el('div', 'planRowLine')
-    row1.append(modeLab, setALab)
-    row2.append(setBLab)
-    const planarBlock = el('div', 'planarBlock')
-    planarBlock.append(planarLab)
-    planRow.append(row1, row2, planarBlock)
-    syncPlanMode()
-    refreshPlanFields = () => {
-      const r = liveRow()
-      if (r.relic1 || r.relic2 || r.planar) {
-        setA.value = r.relic1
-        setB.value = r.relic2
-        planarSet.value = r.planar
-        planSel.value = r.relic1 && r.relic1 === r.relic2 ? '4' : '2+2'
-      } else {
-        const rel = pieces.filter(p => p.slot !== 'sphere' && p.slot !== 'rope')
-        const ids = [...new Set(rel.map(p => p.setDrop.value).filter(Boolean))]
-        const top = rel.find(p => p.slot === 'head')?.setDrop.value ?? ''
-        const bottom = rel.find(p => p.slot === 'body')?.setDrop.value ?? ''
-        if (ids.length === 1) {
-          planSel.value = '4'
-          setA.value = ids[0]
-        } else if (ids.length === 2 && top && top !== bottom) {
-          planSel.value = '2+2'
-          setA.value = top
-          setB.value = bottom
-        }
-        const ord = pieces.find(p => p.slot === 'sphere')?.setDrop.value ?? pieces.find(p => p.slot === 'rope')?.setDrop.value ?? ''
-        if (ord) planarSet.value = ord
-      }
-      syncPlanMode()
-    }
-    refreshPlanFields()
 
     const relicRoot = el('div', 'relicGrid')
     for (const p of pieces) relicRoot.append(p.card)
-    relicSection.append(planRow, relicRoot)
+    relicSection.append(relicRoot)
     body.append(relicSection)
 
     // skill level controls (+/-)
@@ -946,11 +918,9 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
         // the trace set and the Technique count are kit-dependent — re-resolve them
         buildTraces(kitId)
         fillTechnique(kitId)
-        fillPlan(kitId)
         techniqueSel.value = '0'
         const next = liveRow()
         resetPieces(view, next)
-        refreshPlanFields()
       }
       const kit = KITS.find(k => k.id === kitId)
       updateCharPortrait(portrait, kitId)
@@ -1041,6 +1011,46 @@ export function initPartyPanel(host: HTMLElement, existing?: PartyStore): PartyP
     delPartyBtn.disabled = col.parties.length <= 1
   }
 
+/** Eidolon tooltip: plain description, or the rich per-character series layout for long effects. */
+function buildEidolonTip(d: DescText, e: number): HTMLElement {
+  if (!d.series?.length) return descTipContent(d.name, `E${e}`, d.text)
+  const wrap = el('div', 'game-tooltipContent game-tooltipLong')
+  const header = el('div', 'enemy-tooltip__header')
+  const titleEl = el('span', 'game-tooltipTitle')
+  titleEl.textContent = d.name
+  const sep = el('span', 'enemy-tooltip__sep')
+  sep.textContent = '·'
+  const subEl = el('span', 'enemy-tooltip__lv')
+  subEl.textContent = `E${e}`
+  header.append(titleEl, sep, subEl)
+  wrap.append(header)
+  if (d.text) {
+    const intro = el('div', 'eidolonSeriesIntro')
+    appendHighlightedNumbers(intro, d.text)
+    wrap.append(intro)
+  }
+  const list = el('div', 'eidolonSeriesEntries')
+  for (const entry of d.series) {
+    const row = el('div', 'eidolonSeriesEntry')
+    const iconUrl = entry.kitId ? charIconUrl(entry.kitId) : undefined
+    row.append(iconNode(iconUrl, entry.name, {
+      cls: 'eidolonSeriesEntryIcon', size: 22, fit: 'cover',
+      fallbackText: (entry.name || '?').charAt(0), tint: '#7fb3ff', title: entry.name,
+    }))
+    const textEl = el('div', 'eidolonSeriesEntryText')
+    const bullet = el('span', 'eidolonSeriesEntryBullet')
+    bullet.textContent = '•'
+    const nameEl = el('span', 'eidolonSeriesEntryName')
+    nameEl.textContent = entry.name
+    textEl.append(bullet, nameEl)
+    appendHighlightedNumbers(textEl, entry.text)
+    row.append(textEl)
+    list.append(row)
+  }
+  wrap.append(list)
+  return wrap
+}
+
 function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
     view.skillsBox.innerHTML = ''
 
@@ -1064,7 +1074,10 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
       const label = el('span', 'skillLabel')
       label.textContent = labelText
       const left = el('div', 'skillLeft')
-      left.append(abilityBadge(abilityName))
+      const badge = abilityBadge(abilityName)
+      badge.removeAttribute('title')
+      badge.querySelectorAll('[title]').forEach(n => n.removeAttribute('title'))
+      left.append(badge)
       const content = el('div', 'skillContent')
       if (displayLvl === null || !onChange) {
         const ro = el('span', 'lvlVal')
@@ -1100,6 +1113,13 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
         content.append(left, ctrl)
         line.append(label, content)
       }
+      const tipLevel = displayLvl ?? 1
+      attachHoverTip(line, async () => {
+        await ensureDescriptions()
+        const versions = abilityVersions(kitId, slot, tipLevel)
+        if (!versions.length) return null
+        return versionsTipContent(versions)
+      }, { expandOn: badge as HTMLElement })
       view.skillsBox.append(line)
     }
 
@@ -1108,59 +1128,52 @@ function paintSkills(view: CardView, row: TeamRowState, kitId: string): void {
       const effLvl = effLevels[slot] ?? baseLvl
       const cap = caps[slot] ?? (slot === 'basic' ? 7 : 12)
       const bonus = eidolonBonusForSlot(kitId, row.eidolon ?? 0, slot)
-      addLine(SKILL_LABELS[slot], ABILITY_NAMES[kitId]?.[slot] ?? '', slot, effLvl, cap, (v) => {
+      const onChange = (v: number): void => {
         const baseV = Math.max(1, Math.min(cap, v - bonus))
         const levels = { ...row.levels, [slot]: baseV }
         store.patchSlot(row.id, { levels })
         paintSkills(view, { ...row, levels }, kitId)
         paintStats(view, { ...row, levels }, kitId)
-      })
+      }
+      const abilityName = ABILITY_NAMES[kitId]?.[slot] ?? ''
+      addLine(SKILL_LABELS[slot], abilityName, slot, effLvl, cap, onChange)
     }
 
-    // Extra rows: Elation Skill is its own editable level; memosprite skills have their own
-    // independent levels (up to 10); el_skill2 / talent2 have no separate level.
+    // Extra categories: every version of Elation Skill / Memosprite abilities is listed inside the
+    // single row's tooltip; the row itself still carries one level control.
     const names = ABILITY_NAMES[kitId] ?? {}
-    const hideElSkill2 = kitById(kitId)?.hideElSkill2 === true
-    const extras: Array<{ key: string; label: string; slot: 'el_skill' | 'mem_skill' | 'mem_talent' | 'talent'; cap: number | 'memo'; type: ExtraType }> = [
-      { key: 'el_skill', label: 'Elation Skill', slot: 'el_skill', cap: caps.el_skill ?? 12, type: 'elation' },
-      { key: 'el_skill2', label: 'Elation Skill 2', slot: 'el_skill', cap: 0, type: 'elation' },
-      { key: 'mem_skill', label: 'Memosprite Skill', slot: 'mem_skill', cap: 7, type: 'memosprite' },
-      { key: 'mem_talent', label: 'Memosprite Talent', slot: 'mem_talent', cap: 7, type: 'memosprite' },
-      { key: 'talent2', label: 'Extra Talent', slot: 'talent', cap: 0, type: 'none' },
-    ]
-    for (const { key, label, slot, cap, type } of extras) {
-      const abilityName = names[key]
-      if (!abilityName) continue
-      // Kit declares el_skill2 as an enhanced variant with linked levels — hide the duplicate row
-      if (hideElSkill2 && key === 'el_skill2') continue
-      if (key === 'el_skill') {
-        const baseLvl = row.levels?.el_skill ?? row.levels?.skill ?? 10
-        const effLvl = effLevels.el_skill ?? baseLvl
-        const bonus = eidolonBonusForSlot(kitId, row.eidolon ?? 0, 'el_skill')
-        addLine(label, abilityName, slot, effLvl, cap as number, (v) => {
-          const baseV = Math.max(1, Math.min(cap as number, v - bonus))
+    {
+      const baseLvl = row.levels?.el_skill ?? row.levels?.skill ?? 10
+      const effLvl = effLevels.el_skill ?? baseLvl
+      const cap = caps.el_skill ?? 12
+      const bonus = eidolonBonusForSlot(kitId, row.eidolon ?? 0, 'el_skill')
+      if (names.el_skill) {
+        const onChange = (v: number): void => {
+          const baseV = Math.max(1, Math.min(cap, v - bonus))
           const levels = { ...row.levels, el_skill: baseV }
           store.patchSlot(row.id, { levels })
           paintSkills(view, { ...row, levels }, kitId)
           paintStats(view, { ...row, levels }, kitId)
-        }, type)
-      } else if (key === 'mem_skill' || key === 'mem_talent') {
-        // Compute effective memosprite levels with eidolon bonuses (mirroring engine's memLevels)
-        const memoEff = effMemoLevels(kitId, row.eidolon ?? 0, row.levels)
-        const effLvl = key === 'mem_skill' ? memoEff.mem_skill : memoEff.mem_talent
-        // Eidolon bonus for memosprite skills (from effMemoLevels): E3 -> mem_talent+1, E5 -> mem_skill+1
-        const eidolon = row.eidolon ?? 0
-        const memoBonus = key === 'mem_skill' ? (eidolon >= 5 ? 1 : 0) : (eidolon >= 3 ? 1 : 0)
-        addLine(label, abilityName, slot, effLvl, cap as number, (v) => {
-          const baseV = Math.max(1, Math.min(cap as number, v - memoBonus))
-          const levels = { ...row.levels, [key]: baseV }
-          store.patchSlot(row.id, { levels })
-          paintSkills(view, { ...row, levels }, kitId)
-          paintStats(view, { ...row, levels }, kitId)
-        }, type)
-      } else {
-        addLine(label, abilityName, slot, null, 0, undefined, type)
+        }
+        addLine('Elation Skill', names.el_skill, 'el_skill', effLvl, cap, onChange, 'elation')
       }
+    }
+    const memoEff = effMemoLevels(kitId, row.eidolon ?? 0, row.levels)
+    for (const key of ['mem_skill', 'mem_talent'] as const) {
+      const effLvl = key === 'mem_skill' ? memoEff.mem_skill : memoEff.mem_talent
+      const cap = 7
+      const eidolon = row.eidolon ?? 0
+      const memoBonus = key === 'mem_skill' ? (eidolon >= 5 ? 1 : 0) : (eidolon >= 3 ? 1 : 0)
+      if (!names[key]) continue
+      const onChange = (v: number): void => {
+        const baseV = Math.max(1, Math.min(cap, v - memoBonus))
+        const levels = { ...row.levels, [key]: baseV }
+        store.patchSlot(row.id, { levels })
+        paintSkills(view, { ...row, levels }, kitId)
+        paintStats(view, { ...row, levels }, kitId)
+      }
+      const label = key === 'mem_skill' ? 'Memosprite Skill' : 'Memosprite Talent'
+      addLine(label, names[key], key, effLvl, cap, onChange, 'memosprite')
     }
   }
 

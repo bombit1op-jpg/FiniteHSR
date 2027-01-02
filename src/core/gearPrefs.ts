@@ -71,7 +71,7 @@ export const GEAR_PREFS: Record<string, GearPref> = {
   moze: { relics: ["pioneer", "grand_duke", "eagle"], ornaments: ["duran", "izumo", "sigonia", "salsotto", "arcadia", "vonwacq", "broken_keel", "penacony", "fleet", "lushaka", "converging"], signature: "shadowed_night" },
   mydei: { relics: ["scholar", "eagle"], ornaments: ["bone", "rutilant", "sigonia", "arcadia"], signature: "flame_blood" },
   natasha: { relics: ["warrior_goddess", "passerby", "sacerdos", "eagle", "messenger"], ornaments: ["lushaka", "giant_tree", "vonwacq", "broken_keel", "penacony", "fleet", "converging"], signature: "post_op" },
-  pearl: { relics: ["passerby", "diviner", "warrior_goddess", "sacerdos", "eagle", "messenger"], ornaments: ["lushaka", "giant_tree", "vonwacq", "broken_keel", "penacony", "fleet", "converging"], signature: "mushy_shroomy" },
+  pearl: { relics: ["passerby", "diviner", "warrior_goddess", "sacerdos", "eagle", "messenger"], ornaments: ["lushaka", "giant_tree", "vonwacq", "broken_keel", "penacony", "fleet", "converging"], signature: "colors_tomorrow" },
   pela: { relics: ["hunter_glacial", "guard", "eagle"], ornaments: ["penacony", "broken_keel", "vonwacq"], signature: "gnsw" },
   phainon: { relics: ["wavestrider", "eagle"], ornaments: ["rutilant", "sigonia", "arcadia"], signature: "thus_burns" },
   qingque: { relics: ["scholar", "genius", "poet", "sacerdos", "eagle"], ornaments: ["rutilant", "tengoku", "duran", "sigonia", "salsotto", "arcadia"], signature: "tapd" },

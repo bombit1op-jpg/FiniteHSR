@@ -3,7 +3,7 @@ import { ENEMY_PRESETS } from '@/core/battle'
 import type { BattleSetup, ManualMod, TeamSpec } from '@/core/battle'
 import { LIGHT_CONES, RELIC_SETS, PLANAR_SETS, SLOT_MAINS, SUBSTAT_TIERS, RELIC_MAIN_VALUES, SPHERE_DMG_MAIN } from '@/core/gear'
 import type { RelicPiece } from '@/core/entities/Unit'
-import { el, fillSelect, STAT_LABELS } from '@/shared/ui'
+import { el, fillSelect, STAT_LABELS, attachHoverTip, appendHighlightedNumbers } from '@/shared/ui'
 import { fmtStatVal, escapeHtml } from '@/shared/lib'
 import { Dropdown } from '@/shared/ui'
 import { SetPicker } from './pickers'
@@ -17,6 +17,7 @@ import { KIT_PATH } from '@/core/kits'
 import { scoreRelic } from '@/core/relicScore'
 import { splitSubValue, getRecommendedMainStat, type SplitSub } from '@/core/relicSplit'
 import type { DebugLevel } from '@/core/battlelog'
+import { setEffectEntries, setDisplayName } from '@/core/setEffects'
 
 export interface PieceEditor {
   slot: RelicPiece['slot']
@@ -24,6 +25,7 @@ export interface PieceEditor {
   /** per-piece set picker — name + set icon */
   setDrop: SetPicker
   pieceBadgeEl: HTMLElement
+  titleEl: HTMLElement
   ratingEl: HTMLElement
   mainSel: HTMLSelectElement
   mainVal: HTMLElement
@@ -422,10 +424,18 @@ export function buildPieceEditor(
   title: string,
   onChange?: () => void,
   kitIdOf?: () => string,
+  siblings?: () => PieceEditor[],
+  withSetTip = false,
+  clickableTitle = false,
 ): PieceEditor {
   {
     const card = el('div', 'pieceCard')
     const h = el('h4'); h.textContent = title
+    if (clickableTitle) {
+      h.classList.add('pieceTitleBtn')
+      h.setAttribute('role', 'button')
+      h.tabIndex = 0
+    }
     const pieceBadgeEl = pieceBadge('', slot)
     const ratingEl = el('span', 'pieceRating'); ratingEl.textContent = '?'
     const head = el('div', 'pieceHead'); head.append(pieceBadgeEl, h, ratingEl)
@@ -443,13 +453,29 @@ export function buildPieceEditor(
     const mainSel = el('select') as HTMLSelectElement
     const mains = SLOT_MAINS[slot] || []
     fillSelect(mainSel, mains.map(m => [m, STAT_LABELS[m] ?? m] as [string, string]))
-    const mainVal = el('div', 'pieceMain')
+    const mainVal = el('div', 'pieceMain pieceMainValue')
+    const mainIconWrap = el('span', 'pieceMainIcon')
+    const mainRow = el('div', 'pieceMainRow')
+    const mainLeft = el('div', 'pieceMainLeft')
     const updateMainVal = (): void => {
       const m = mainSel.value
+      mainIconWrap.innerHTML = ''
+      const iconUrl = statIconUrlForKey(m)
+      if (iconUrl) {
+        const img = document.createElement('img')
+        img.src = iconUrl
+        img.alt = ''
+        img.width = 18
+        img.height = 18
+        mainIconWrap.append(img)
+      }
       if (!m) { mainVal.textContent = ''; return }
       const v = m.startsWith('dmg:') ? SPHERE_DMG_MAIN : (RELIC_MAIN_VALUES[m] ?? 0)
       mainVal.textContent = fmtStatVal(m, v)
     }
+    mainSel.classList.add('pieceMainSelect')
+    mainLeft.append(mainIconWrap, mainSel)
+    mainRow.append(mainLeft, mainVal)
     updateMainVal()
     if (slot === 'head' || slot === 'hands') {
       mainSel.disabled = true
@@ -535,6 +561,8 @@ export function buildPieceEditor(
     const applyLocked = (locked: boolean): void => {
       ed.locked = locked
       card.classList.toggle('locked', locked)
+      // Inventory relics: set is managed in the Relics screen, so hide the duplicate selector here.
+      setDrop.root.style.display = locked ? 'none' : ''
       const setBtn = setDrop.root.querySelector<HTMLButtonElement>('.ddBtn')
       if (setBtn) setBtn.disabled = locked
       mainSel.disabled = locked || slot === 'head' || slot === 'hands'
@@ -546,7 +574,7 @@ export function buildPieceEditor(
     }
 
     const ed: PieceEditor = {
-      slot, card, setDrop, pieceBadgeEl, ratingEl, mainSel, mainVal,
+      slot, card, setDrop, pieceBadgeEl, titleEl: h, ratingEl, mainSel, mainVal,
       valueInp: undefined as unknown as HTMLInputElement,
       subs: [], subRows,
       relicId: '', locked: false,
@@ -646,13 +674,46 @@ export function buildPieceEditor(
     updateMainVal()
     syncOptions()
 
-    card.append(head, setDrop.root, mainSel, mainVal, subRows)
+    if (withSetTip) attachHoverTip(card, () => {
+      const setId = setDrop.value
+      if (!setId) return null
+      const lines = setEffectEntries(setId)
+      if (!lines.length) return null
+      const planar = slot === 'sphere' || slot === 'rope'
+      const peers = siblings ? siblings() : [ed]
+      const count = peers.filter(p => ((p.slot === 'sphere' || p.slot === 'rope') === planar) && p.setDrop.value === setId).length
+      const wrap = el('div', 'game-tooltipContent')
+      const header = el('div', 'enemy-tooltip__header')
+      const titleEl = el('span', 'game-tooltipTitle')
+      titleEl.textContent = setDisplayName(setId)
+      const sep = el('span', 'enemy-tooltip__sep')
+      sep.textContent = '·'
+      const countEl = el('span', 'enemy-tooltip__lv setCount')
+      countEl.textContent = `${count}/${planar ? 2 : 4}`
+      header.append(titleEl, sep, countEl)
+      wrap.append(header)
+      for (const line of lines) {
+        const row = el('div', 'setLine' + (count >= line.pieces ? '' : ' off'))
+        const head = el('span', 'setLineHead')
+        head.textContent = `${line.pieces}pc: `
+        row.append(head)
+        appendHighlightedNumbers(row, line.text)
+        wrap.append(row)
+      }
+      return wrap
+    })
+
+    card.append(head, setDrop.root, mainRow, subRows)
     return ed
   }
 }
 
 export function buildPieceEditors(onChange?: () => void, kitIdOf?: () => string): PieceEditor[] {
-  return SLOT_TITLES.map(([slot, title]) => buildPieceEditor(slot, title, onChange, kitIdOf))
+  const editors: PieceEditor[] = []
+  for (const [slot, title] of SLOT_TITLES) {
+    editors.push(buildPieceEditor(slot, title, onChange, kitIdOf, () => editors, true, true))
+  }
+  return editors
 }
 
 export function rowLevels(r: CharRow) {

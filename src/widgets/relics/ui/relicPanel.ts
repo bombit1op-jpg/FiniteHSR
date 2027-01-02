@@ -4,10 +4,10 @@
  * Relic data lives in `relicStore`; equipped state is derived from `PartyStore` rows. Editing a
  * relic here syncs every equipped copy back into its party row.
  */
-import { KITS } from '@/core/kits'
+import { KITS, KIT_PATH } from '@/core/kits'
 import { el, fillSelect, STAT_LABELS } from '@/shared/ui'
 import {
-  RELIC_SETS, PLANAR_SETS, SLOT_MAINS, SUBSTAT_TIERS,
+  RELIC_SETS, PLANAR_SETS, SLOT_MAINS, SUBSTAT_TIERS, RELIC_MAIN_VALUES,
 } from '@/core/gear'
 import {
   RELIC_SLOTS, SLOT_TITLES, isPlanarSlot, usefulSubstats, recommendedSets, recommendedMains,
@@ -22,8 +22,12 @@ import {
   relicOptions, planarOptions,
 } from '@/core/gearOrder'
 import { openCharacterPicker, openOverlay, openSetPicker, openSetPickerTabs } from '@/features/party-editor'
-import { charBadge, ratingTierClass, statIconUrlForKey, gearIconUrl } from '@/entities/icon'
+import { charBadge, ratingTierClass, statIconUrlForKey, gearIconUrl, elemIconUrl, pathIconUrl, iconNode } from '@/entities/icon'
 import { scoreRelic } from '@/core/relicScore'
+import { setEffectEntries } from '@/core/setEffects'
+import { ELEMS } from '@/core/enemy'
+import { PROG, traceMods } from '@/core/progression'
+import { sortStats } from '@/core/statOrder'
 
 const SLOT_BTN_LABELS: Record<RelicSlot, string> = {
   head: 'Голова', hands: 'Руки', body: 'Тело', feet: 'Ноги', sphere: 'Сфера', rope: 'Верёвка',
@@ -75,6 +79,8 @@ interface KitGenConfig {
   useful?: string[]
   pieceRolls?: number
   setRolls?: number
+  /** target final SPD: fixed sources (base/traces/mains/sets) are covered, SPD substat rolls fill the rest */
+  targetSpeed?: number
   /** legacy single roll budget (migrated into pieceRolls/setRolls) */
   usefulRolls?: number
 }
@@ -189,6 +195,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       MAX_PIECE_USEFUL_ROLLS,
     ),
     setRolls: 2,
+    targetSpeed: 0,
     slot: savedSlot,
   }
 
@@ -338,6 +345,14 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     for (const [stat, btn] of [...statToggles, ...pieceStatToggles]) {
       btn.classList.toggle('active', genState.useful.has(stat))
     }
+    const spdSelected = genState.useful.has('spd')
+    if (typeof targetSpdInp !== 'undefined') {
+      targetSpdInp.disabled = !spdSelected
+      if (!spdSelected) {
+        targetSpdInp.value = '0'
+        genState.targetSpeed = 0
+      }
+    }
   }
   const makeUsefulRow = (target: Map<string, HTMLButtonElement>, cls: string): HTMLElement => {
     const wrap = el('div', `relicUsefulStats ${cls}`)
@@ -366,6 +381,15 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   setRollsInp.max = String(MAX_SET_USEFUL_ROLLS)
   setRollsInp.value = '2'
   setRollsInp.title = `Число полезных роллов на весь сет (до ${MAX_SET_USEFUL_ROLLS})`
+
+  const targetSpdInp = el('input', 'relicTargetSpeedInput') as HTMLInputElement
+  targetSpdInp.type = 'number'
+  targetSpdInp.min = '0'
+  targetSpdInp.max = '300'
+  targetSpdInp.value = '0'
+  targetSpdInp.placeholder = '0'
+  targetSpdInp.title = 'Нужная скорость персонажа: учитывает базу, следы, сеты и основные характеристики; сабстаты SPD добьют остаток, затем оставшиеся роллы пойдут в другие выбранные статы'
+  targetSpdInp.setAttribute('aria-label', 'Нужная скорость')
 
   const rollsInp = el('input', 'relicRollsInput relicPieceRollsInput') as HTMLInputElement
   rollsInp.type = 'number'
@@ -439,6 +463,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     mains: { ...genState.mains },
     useful: [...genState.useful],
     setRolls: genState.setRolls,
+    targetSpeed: genState.targetSpeed,
   })
 
   function saveGen(): void {
@@ -468,6 +493,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     syncUsefulToggles()
     rollsInp.value = String(genState.pieceRolls)
     setRollsInp.value = String(genState.setRolls)
+    targetSpdInp.value = String(genState.targetSpeed || 0)
     paintPieceMain()
   }
 
@@ -496,6 +522,7 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       remembered?.setRolls ?? legacyRolls ?? 2,
       MAX_SET_USEFUL_ROLLS,
     )
+    genState.targetSpeed = Math.max(0, Math.min(300, Math.round(Number(remembered?.targetSpeed) || 0)))
     fillSetPickers(kitId)
     paintGenConfig()
 
@@ -510,7 +537,16 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   const genPiecePane = el('div', 'relicGenPane relicGenPiecePane')
   const genSetTop = el('div', 'relicGenSetTop')
   genSetTop.append(genTop, mainsWrap)
-  const setActions = mkActionField('Полезные роллы для сета', setRollsInp, genSetBtn)
+  const setActions = el('div', 'relicGenActionField')
+  const setActionsLabel = el('div', 'relicFieldLabel')
+  setActionsLabel.textContent = 'Полезные роллы для сета'
+  const setActionsRow = el('div', 'relicGenActionRow relicGenSetActionsRow')
+  const targetWrap = el('label', 'relicTargetSpeedField')
+  const targetLab = el('span', 'relicTargetSpeedLabel')
+  targetLab.textContent = 'Скор.'
+  targetWrap.append(targetLab, targetSpdInp)
+  setActionsRow.append(setRollsInp, targetWrap, genSetBtn)
+  setActions.append(setActionsLabel, setActionsRow)
   genSetPane.append(genSetTop, usefulWrap, setActions)
   const pieceActions = el('div', 'relicGenPieceControls')
   const pieceTop = el('div', 'relicGenPieceTop')
@@ -566,23 +602,107 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     return out
   }
 
+  const effectiveMainForSlot = (kitId: string, slot: RelicSlot): string => {
+    const chosen = genState.mains[slot]
+    const rec = recommendedMains(kitId)
+    return chosen && SLOT_MAINS[slot].includes(chosen)
+      ? chosen
+      : (rec[slot] || SLOT_MAINS[slot][0] || '')
+  }
+  const speedFixedForSet = (): number => {
+    const kitId = genState.kitId
+    const base = PROG[kitId]?.base.spd ?? 0
+    let flat = 0
+    let pct = 0
+    for (const tr of traceMods(kitId)) {
+      if (tr.stat === 'spdPct') pct += tr.value
+      else if (tr.stat === 'spdFlat' || tr.stat === 'spd') flat += tr.value
+    }
+    for (const slot of RELIC_SLOTS) {
+      const main = effectiveMainForSlot(kitId, slot)
+      if (main === 'spd') flat += RELIC_MAIN_VALUES.spd ?? 0
+    }
+    const relicSet = RELIC_SETS.find(s => s.id === genState.relicSet)
+    for (const mods of [relicSet?.twoPc, relicSet?.fourPc]) {
+      for (const m of mods ?? []) if (m.stat === 'spdPct') pct += m.value
+    }
+    const planar = PLANAR_SETS.find(s => s.id === genState.planarSet)
+    for (const m of planar?.mods ?? []) if (m.stat === 'spdPct') pct += m.value
+    return base + flat + base * pct
+  }
+
   const runGenerate = (single: boolean): void => {
     const slots = single ? [genState.slot] : RELIC_SLOTS
     const usefulStats = [...genState.useful]
+    const setRollBudget = clampRolls(genState.setRolls, MAX_SET_USEFUL_ROLLS)
+    const targetSpeed = (!single && genState.useful.has('spd') && genState.targetSpeed > 0) ? Math.round(genState.targetSpeed) : 0
+    const spdSpreadsBySlot = new Map<RelicSlot, number[]>()
+    let effectiveUseful = usefulStats
+    let remainingSetRolls = setRollBudget
+    let spdRollsUsed = 0
+    let speedDeficit = 0
+
+    if (targetSpeed > 0) {
+      effectiveUseful = usefulStats.filter(s => s !== 'spd')
+      const fixed = speedFixedForSet()
+      speedDeficit = targetSpeed - fixed
+      if (speedDeficit > 0) {
+        const spdValues = SUBSTAT_TIERS.spd
+        const maxSpdRollsPerPiece = Math.max(0, RELIC_TOTAL_ROLLS - 3)
+        // SPD substat cannot roll on a piece whose main stat is already SPD.
+        const spdEligibleSlots = slots.filter(slot => effectiveMainForSlot(genState.kitId, slot) !== 'spd')
+        const maxTiers = Math.min(setRollBudget, spdEligibleSlots.length * maxSpdRollsPerPiece)
+        const tiers: number[] = []
+        let sum = 0
+        while (sum + 1e-9 < speedDeficit && tiers.length < maxTiers) {
+          const tier = Math.floor(Math.random() * 3)
+          tiers.push(tier)
+          sum += spdValues[tier]
+        }
+        const perSlot = new Map<RelicSlot, number[]>()
+        for (const slot of spdEligibleSlots) perSlot.set(slot, [])
+        let cursor = 0
+        for (const tier of tiers) {
+          let tries = 0
+          while (tries < spdEligibleSlots.length) {
+            const slot = spdEligibleSlots[cursor % spdEligibleSlots.length]
+            cursor++
+            tries++
+            const arr = perSlot.get(slot)!
+            if (arr.length < maxSpdRollsPerPiece) { arr.push(tier); break }
+          }
+        }
+        spdRollsUsed = 0
+        for (const [slot, arr] of perSlot) {
+          if (!arr.length) continue
+          spdSpreadsBySlot.set(slot, arr)
+          spdRollsUsed += arr.length
+        }
+        remainingSetRolls = Math.max(0, setRollBudget - spdRollsUsed)
+      }
+    }
+
     const configs = slots.map(slot => ({
       kitId: genState.kitId,
       slot,
       setId: single
         ? genState.pieceSet
         : (isPlanarSlot(slot) ? genState.planarSet : genState.relicSet),
-      main: genState.mains[slot],
-      usefulStats,
+      main: effectiveMainForSlot(genState.kitId, slot),
+      usefulStats: targetSpeed > 0 ? effectiveUseful : usefulStats,
     }))
     const allocation = single
       ? [clampRolls(genState.pieceRolls, MAX_PIECE_USEFUL_ROLLS)]
       : distributeUsefulRolls(
-        clampRolls(genState.setRolls, MAX_SET_USEFUL_ROLLS),
-        configs.map(c => ({ usefulStats, main: c.main ?? '', maxUseful: RELIC_TOTAL_ROLLS })),
+        remainingSetRolls,
+        configs.map(c => ({
+          usefulStats: c.usefulStats,
+          main: c.main ?? '',
+          maxUseful: RELIC_TOTAL_ROLLS,
+          ...(spdSpreadsBySlot.has(c.slot)
+            ? { forcedLines: 1, forcedRolls: spdSpreadsBySlot.get(c.slot)!.length }
+            : {}),
+        })),
         RELIC_TOTAL_ROLLS,
       )
     // one bound relic per character/slot: occupied slots get an unbound inventory relic
@@ -590,16 +710,21 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     const items = configs.map((cfg, i) => {
       const free = !occupied.has(cfg.slot)
       if (free) occupied.add(cfg.slot)
+      const spdTiers = spdSpreadsBySlot.get(cfg.slot)
       return generateRelic({
         ...cfg,
         usefulRolls: allocation[i] ?? 0,
         maxUsefulPerPiece: single ? MAX_PIECE_USEFUL_ROLLS : RELIC_TOTAL_ROLLS,
         ownerKitId: free ? genState.kitId : null,
+        ...(spdTiers?.length ? { forcedSubs: [{ stat: 'spd', spread: spdTiers }] } : {}),
       })
     })
     const added = relicStore.addMany(items)
     const equipped = equipGenerated(genState.kitId, added)
-    setStatus(genStatus, `Создано: ${added.length}, экипировано: ${equipped}, в инвентаре: ${added.length - equipped}`)
+    const spdNote = targetSpeed > 0
+      ? ` · SPD: цель ${targetSpeed}${speedDeficit > 0 ? `, сабстаты +${spdRollsUsed} ролл.` : ', уже покрыта пассивно'}`
+      : ''
+    setStatus(genStatus, `Создано: ${added.length}, экипировано: ${equipped}, в инвентаре: ${added.length - equipped}${spdNote}`)
     renderList()
   }
 
@@ -618,6 +743,17 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   setRollsInp.onchange = () => {
     genState.setRolls = clampRolls(setRollsInp.value, MAX_SET_USEFUL_ROLLS)
     setRollsInp.value = String(genState.setRolls)
+    saveGen()
+  }
+  targetSpdInp.oninput = () => {
+    const v = Number(targetSpdInp.value)
+    genState.targetSpeed = Number.isFinite(v) ? Math.max(0, Math.min(300, Math.round(v))) : 0
+    saveGen()
+  }
+  targetSpdInp.onchange = () => {
+    const v = Number(targetSpdInp.value)
+    genState.targetSpeed = Number.isFinite(v) ? Math.max(0, Math.min(300, Math.round(v))) : 0
+    targetSpdInp.value = String(genState.targetSpeed)
     saveGen()
   }
   rollsInp.oninput = () => {
@@ -681,6 +817,10 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
   // ---------------------------------------------------------------- inventory rendering
   let renderList = (): void => {}
   const selectedSets = new Set<string>()
+  const selectedMains = new Set<string>()
+  const selectedSubs = new Set<string>()
+  const selectedElems = new Set<string>()
+  const selectedPaths = new Set<string>()
   let selectedKit = ''
 
   const setDisplayName = (setId: string): string => {
@@ -695,6 +835,11 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     return items.some(i => i.setId === setId && isPlanarSlot(i.slot)) ? 'planar' : 'relic'
   }
 
+  let cardEntries: Array<{ item: RelicItem; el?: HTMLElement }> = []
+  let refreshFilters: () => void = () => {}
+  let pendingCardTimer: number | undefined
+  let cardRenderToken = 0
+
   renderList = () => {
     const allItems = [...relicStore.all]
     const equipped = store.equippedByRelic()
@@ -708,7 +853,6 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     }
     if (selectedKit && !(countByKit.get(selectedKit) ?? 0)) selectedKit = ''
 
-    // Top set filter: one toggle per present set, newest sets first.
     const presentSets: string[] = []
     const seenSets = new Set<string>()
     for (const item of newestFirst) {
@@ -718,48 +862,186 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
     }
     for (const id of [...selectedSets]) if (!seenSets.has(id)) selectedSets.delete(id)
 
-    // Top set filter: one button opening a checkbox list of the present sets.
+    const presentMains: string[] = []
+    const presentSubs: string[] = []
+    const seenMain = new Set<string>(), seenSub = new Set<string>()
+    for (const item of allItems) {
+      if (!seenMain.has(item.main)) { seenMain.add(item.main); presentMains.push(item.main) }
+      for (const s of item.subs) {
+        if (!s.stat || seenSub.has(s.stat)) continue
+        seenSub.add(s.stat); presentSubs.push(s.stat)
+      }
+    }
+    const sortedMains = sortStats(presentMains)
+    const sortedSubs = sortStats(presentSubs)
+    presentMains.length = 0; presentMains.push(...sortedMains)
+    presentSubs.length = 0; presentSubs.push(...sortedSubs)
+    for (const m of [...selectedMains]) if (!seenMain.has(m)) selectedMains.delete(m)
+    for (const s of [...selectedSubs]) if (!seenSub.has(s)) selectedSubs.delete(s)
+
+    const appendPctText = (parent: HTMLElement, text: string): void => {
+      for (const part of text.split(/(\d+(?:\.\d+)?%)/g)) {
+        if (!part) continue
+        if (/^\d+(?:\.\d+)?%$/.test(part)) {
+          const span = el('span', 'pickSetPct')
+          span.textContent = part
+          parent.append(span)
+        } else parent.append(document.createTextNode(part))
+      }
+    }
+
+    // Filter buttons: sets + main stats + substats; stat pickers open checkbox modals.
     setFilterWrap.innerHTML = ''
-    const filterBtn = el('button', 'relicSetFilterToggle' + (selectedSets.size ? ' active' : '')) as HTMLButtonElement
+    const filterBar = el('div', 'relicFilterButtons')
+    const filterBtn = el('button', 'relicSetFilterToggle') as HTMLButtonElement
     filterBtn.type = 'button'
-    filterBtn.setAttribute('aria-pressed', selectedSets.size ? 'true' : 'false')
-    filterBtn.textContent = selectedSets.size ? `✓ Сеты: ${selectedSets.size}` : 'Все сеты'
-    filterBtn.title = selectedSets.size
-      ? [...selectedSets].map(setDisplayName).join(', ')
-      : 'Фильтр по сетам'
     filterBtn.onclick = () => {
       const ov = openOverlay('ФИЛЬТР ПО СЕТАМ', () => {}, filterBtn)
-      ov.root.classList.add('relicSetFilterOverlay')
+      ov.root.classList.add('relicSetFilterOverlay', 'relicSetFilterCardsOverlay')
       const list = el('div', 'relicSetFilterList')
       ov.body.append(list)
       for (const setId of presentSets) {
-        const option = el('label', 'relicSetFilterOption')
+        const option = el('label', 'pickSetCard relicSetFilterOption')
         const cb = el('input', 'relicSetFilterCheckbox') as HTMLInputElement
         cb.type = 'checkbox'
         cb.dataset.setId = setId
         cb.checked = selectedSets.has(setId)
-        const iconUrl = gearIconUrl(setKindFor(setId, allItems), setId)
-        if (iconUrl) {
-          const img = el('img', 'relicSetFilterIcon') as HTMLImageElement
-          img.src = iconUrl
-          img.alt = ''
-          option.append(img)
-        }
-        const name = el('span', 'relicSetFilterOptionName')
+        const icon = iconNode(gearIconUrl(setKindFor(setId, allItems), setId), setDisplayName(setId), {
+          cls: 'gearIcon', size: 64, fit: 'contain',
+          fallbackText: setDisplayName(setId).charAt(0), tint: '#7fb3ff', title: '',
+        })
+        const name = el('div', 'pickSetName')
         name.textContent = setDisplayName(setId)
+        const effects = el('div', 'pickSetEffects')
+        for (const line of setEffectEntries(setId)) {
+          const eff = el('div', 'pickSetEffect')
+          eff.append(document.createTextNode(`${line.pieces}pc: `))
+          appendPctText(eff, line.text)
+          effects.append(eff)
+        }
+        option.append(cb, icon, name, effects)
         cb.onchange = () => {
           if (cb.checked) selectedSets.add(setId)
           else selectedSets.delete(setId)
-          renderList()
+          refreshFilters()
         }
-        option.append(cb, name)
         list.append(option)
       }
     }
-    setFilterWrap.append(filterBtn)
+    const mainFilterBtn = el('button', 'relicSetFilterToggle relicStatFilterToggle') as HTMLButtonElement
+    mainFilterBtn.type = 'button'
+    const subFilterBtn = el('button', 'relicSetFilterToggle relicStatFilterToggle') as HTMLButtonElement
+    subFilterBtn.type = 'button'
 
-    // Left character rail: every character, clickable ones with gear sorted first.
+    const openStatFilterModal = (
+      titleText: string,
+      entries: string[],
+      selected: Set<string>,
+      anchor: HTMLButtonElement,
+    ): void => {
+      const ov = openOverlay(titleText, () => {}, anchor)
+      ov.root.classList.add('relicSetFilterOverlay', 'relicStatFilterOverlay')
+      const list = el('div', 'relicStatFilterList')
+      ov.body.append(list)
+      if (!entries.length) {
+        const empty = el('div', 'relicEmpty')
+        empty.textContent = 'Нет доступных характеристик.'
+        list.append(empty)
+        return
+      }
+      for (const stat of entries) {
+        const option = el('label', 'relicStatFilterOption')
+        const cb = el('input', 'relicStatFilterCheckbox') as HTMLInputElement
+        cb.type = 'checkbox'
+        cb.dataset.stat = stat
+        cb.checked = selected.has(stat)
+        const iconUrl = statIconUrlForKey(stat)
+        const icon = el('span', 'relicStatFilterIcon')
+        if (iconUrl) {
+          const img = el('img') as HTMLImageElement
+          img.src = iconUrl
+          img.alt = ''
+          img.width = 18
+          img.height = 18
+          icon.append(img)
+        }
+        const nameEl = el('span', 'relicStatFilterName')
+        nameEl.textContent = STAT_LABELS[stat] ?? stat
+        cb.onchange = () => {
+          if (cb.checked) selected.add(stat)
+          else selected.delete(stat)
+          refreshFilters()
+        }
+        option.append(cb, icon, nameEl)
+        list.append(option)
+      }
+    }
+    mainFilterBtn.onclick = () => openStatFilterModal('ФИЛЬТР ПО ОСНОВНЫМ ХАРАКТЕРИСТИКАМ', presentMains, selectedMains, mainFilterBtn)
+    subFilterBtn.onclick = () => openStatFilterModal('ФИЛЬТР ПО ВТОРИЧНЫМ ХАРАКТЕРИСТИКАМ', presentSubs, selectedSubs, subFilterBtn)
+    filterBar.append(filterBtn, mainFilterBtn, subFilterBtn)
+    setFilterWrap.append(filterBar)
+
+    const statList = (selected: Set<string>): string =>
+      [...selected].map(s => STAT_LABELS[s] ?? s).join(', ')
+    const updateFilterButtons = (): void => {
+      filterBtn.classList.toggle('active', selectedSets.size > 0)
+      filterBtn.setAttribute('aria-pressed', selectedSets.size ? 'true' : 'false')
+      filterBtn.textContent = selectedSets.size ? `✓ Сеты: ${selectedSets.size}` : 'Все сеты'
+      filterBtn.title = selectedSets.size ? [...selectedSets].map(setDisplayName).join(', ') : 'Фильтр по сетам'
+      mainFilterBtn.classList.toggle('active', selectedMains.size > 0)
+      mainFilterBtn.setAttribute('aria-pressed', selectedMains.size ? 'true' : 'false')
+      mainFilterBtn.textContent = selectedMains.size ? `Осн. статы: ${statList(selectedMains)}` : 'Все осн. статы'
+      mainFilterBtn.title = selectedMains.size ? statList(selectedMains) : 'Фильтр по основным характеристикам'
+      subFilterBtn.classList.toggle('active', selectedSubs.size > 0)
+      subFilterBtn.setAttribute('aria-pressed', selectedSubs.size ? 'true' : 'false')
+      subFilterBtn.textContent = selectedSubs.size ? `Субстаты: ${statList(selectedSubs)}` : 'Все субстаты'
+      subFilterBtn.title = selectedSubs.size ? statList(selectedSubs) : 'Фильтр по вторичным характеристикам'
+    }
+
+    // Left character rail: icon-only element/path filters + character buttons.
     charSidebar.innerHTML = ''
+    const charFilters = el('div', 'relicCharFilters')
+    const elemFilterRow = el('div', 'relicIconFilterRow')
+    for (const elem of ELEMS) {
+      const btn = el('button', 'relicFilterIconBtn' + (selectedElems.has(elem) ? ' active' : '')) as HTMLButtonElement
+      btn.type = 'button'
+      btn.title = elem
+      btn.setAttribute('aria-label', elem)
+      btn.dataset.elem = elem
+      btn.append(iconNode(elemIconUrl(elem), elem, { cls: 'relicFilterIconImg', size: 16, fit: 'contain', fallbackText: elem[0] ?? '?', tint: '#7fb3ff', title: elem }))
+      btn.onclick = () => {
+        if (selectedElems.has(elem)) selectedElems.delete(elem)
+        else selectedElems.add(elem)
+        btn.classList.toggle('active', selectedElems.has(elem))
+        refreshFilters()
+      }
+      elemFilterRow.append(btn)
+    }
+    const pathFilterRow = el('div', 'relicIconFilterRow')
+    const allPaths = [...new Set(KITS.map(k => KIT_PATH[k.id] ?? '').filter(Boolean))].sort()
+    for (const path of allPaths) {
+      const btn = el('button', 'relicFilterIconBtn' + (selectedPaths.has(path) ? ' active' : '')) as HTMLButtonElement
+      btn.type = 'button'
+      btn.title = path
+      btn.setAttribute('aria-label', path)
+      btn.dataset.path = path
+      btn.append(iconNode(pathIconUrl(path), path, { cls: 'relicFilterIconImg', size: 16, fit: 'contain', fallbackText: path[0] ?? '?', tint: '#7fb3ff', title: path }))
+      btn.onclick = () => {
+        if (selectedPaths.has(path)) selectedPaths.delete(path)
+        else selectedPaths.add(path)
+        btn.classList.toggle('active', selectedPaths.has(path))
+        refreshFilters()
+      }
+      pathFilterRow.append(btn)
+    }
+    charFilters.append(elemFilterRow, pathFilterRow)
+    charSidebar.append(charFilters)
+    const kitMatchesFilters = (kit: { id: string; elem: string }): boolean => {
+      if (selectedElems.size && !selectedElems.has(kit.elem)) return false
+      if (selectedPaths.size && !selectedPaths.has(KIT_PATH[kit.id] ?? '')) return false
+      return true
+    }
+    const charButtons: Array<{ kit: { id: string; elem: string }; btn: HTMLButtonElement }> = []
     const withGear = KITS.filter(k => (countByKit.get(k.id) ?? 0) > 0)
     const withoutGear = KITS.filter(k => !(countByKit.get(k.id) ?? 0))
     for (const kit of [...withGear, ...withoutGear]) {
@@ -778,39 +1060,34 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       if (hasGear) {
         btn.onclick = () => {
           selectedKit = selectedKit === kit.id ? '' : kit.id
-          renderList()
+          refreshFilters()
         }
       }
+      charButtons.push({ kit, btn })
       charSidebar.append(btn)
     }
+    const updateCharButtons = (): void => {
+      for (const { kit, btn } of charButtons) {
+        btn.style.display = kitMatchesFilters(kit) ? '' : 'none'
+        btn.classList.toggle('active', selectedKit === kit.id)
+        btn.setAttribute('aria-pressed', selectedKit === kit.id ? 'true' : 'false')
+      }
+    }
 
-    listWrap.innerHTML = ''
-    if (!allItems.length) {
-      const empty = el('div', 'relicEmpty')
-      empty.textContent = 'Инвентарь пуст. Импортируйте реликвии по UID или сгенерируйте их.'
-      listWrap.append(empty)
-      return
-    }
-    let items = newestFirst
-    if (selectedSets.size) items = items.filter(i => selectedSets.has(i.setId))
-    if (selectedKit) items = items.filter(i => ownerKitOf(i) === selectedKit)
-    if (!items.length) {
-      const empty = el('div', 'relicEmpty')
-      empty.textContent = 'Нет экипировки по выбранным фильтрам.'
-      listWrap.append(empty)
-      return
-    }
-    for (const item of items) {
+    // Card DOM is built lazily in chunks: the inventory opens immediately with the first batch,
+    // filters only choose metadata and re-append/reuse built cards without re-creating DOM.
+    cardEntries = newestFirst.map(item => ({ item }))
+    const buildEntryEl = (entry: { item: RelicItem; el?: HTMLElement }): HTMLElement => {
+      if (entry.el) return entry.el
+      const item = entry.item
       const owner = equipped.get(item.id)
       const effectiveKit = owner?.kitId || item.ownerKitId || ''
       let current = item
-
       const updateRating = (ed: { ratingEl: HTMLElement; slot: RelicSlot; mainSel: HTMLSelectElement; subs: { stat: string; tier: 0 | 1 | 2; rolls: number; spread?: number[] }[] }): void => {
         const { rating } = scoreRelic(effectiveKit, ed.slot, ed.mainSel.value, ed.subs.filter(s => s.stat && s.rolls > 0))
         ed.ratingEl.textContent = rating
         ed.ratingEl.className = 'pieceRating ' + ratingTierClass(rating)
       }
-
       const ed = buildPieceEditor(item.slot, `Ур. ${item.level}`, () => {
         const piece = pieceOf(ed)
         const updated: RelicItem = {
@@ -821,12 +1098,12 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
           subs: piece.subs.map(s => ({ ...s })),
         }
         current = updated
+        entry.item = updated
         relicStore.update(updated)
         store.syncRelicItem(updated)
         ed.card.dataset.setId = piece.setId
         updateRating(ed)
       }, () => effectiveKit)
-
       const tile = ed.card
       tile.classList.add('relicItemCard')
       tile.dataset.relicId = item.id
@@ -837,7 +1114,6 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
       ed.pieceBadgeEl.classList.remove('rarity-5', 'rarity-4', 'rarity-3')
       ed.pieceBadgeEl.classList.add(`rarity-${item.rarity ?? 5}`)
       updateRating(ed)
-
       const head = tile.querySelector('.pieceHead') as HTMLElement | null
       if (effectiveKit) {
         const badge = charBadge(effectiveKit)
@@ -858,8 +1134,72 @@ export function initRelicsPanel(host: HTMLElement, existing?: PartyStore): Relic
         renderList()
       }
       head?.append(delBtn)
-      listWrap.append(tile)
+      entry.el = tile
+      return tile
     }
+
+    const renderCards = (entries: Array<{ item: RelicItem; el?: HTMLElement }>): void => {
+      if (pendingCardTimer !== undefined) { window.clearTimeout(pendingCardTimer); pendingCardTimer = undefined }
+      const token = ++cardRenderToken
+      listWrap.innerHTML = ''
+      if (!allItems.length) {
+        const empty = el('div', 'relicEmpty')
+        empty.textContent = 'Инвентарь пуст. Импортируйте реликвии по UID или сгенерируйте их.'
+        listWrap.append(empty)
+        return
+      }
+      if (!entries.length) {
+        const empty = el('div', 'relicEmpty')
+        empty.textContent = 'Нет экипировки по выбранным фильтрам.'
+        listWrap.append(empty)
+        return
+      }
+      if (entries.length <= 24) {
+        for (const entry of entries) listWrap.append(buildEntryEl(entry))
+        return
+      }
+      const firstCount = 10
+      for (let i = 0; i < Math.min(firstCount, entries.length); i++) listWrap.append(buildEntryEl(entries[i]))
+      let next = firstCount
+      const step = (): void => {
+        if (token !== cardRenderToken) return
+        const endIdx = Math.min(entries.length, next + 8)
+        const frag = document.createDocumentFragment()
+        for (; next < endIdx; next++) frag.append(buildEntryEl(entries[next]))
+        listWrap.append(frag)
+        if (next < entries.length) pendingCardTimer = window.setTimeout(step, 0)
+        else pendingCardTimer = undefined
+      }
+      if (next < entries.length) pendingCardTimer = window.setTimeout(step, 0)
+    }
+
+    const applyCardFilters = (): void => {
+      const eq = store.equippedByRelic()
+      const ownerOf = (item: RelicItem): string => eq.get(item.id)?.kitId || item.ownerKitId || ''
+      const matched = cardEntries.filter(({ item }) => {
+        if (selectedSets.size && !selectedSets.has(item.setId)) return false
+        if (selectedMains.size && !selectedMains.has(item.main)) return false
+        if (selectedSubs.size && ![...selectedSubs].every(st => item.subs.some(s => s.stat === st))) return false
+        if (selectedKit && ownerOf(item) !== selectedKit) return false
+        return true
+      })
+      renderCards(matched)
+    }
+
+    if (!allItems.length) {
+      refreshFilters = () => { updateFilterButtons(); updateCharButtons(); renderCards([]) }
+      updateFilterButtons()
+      updateCharButtons()
+      renderCards([])
+      return
+    }
+
+    refreshFilters = () => {
+      updateFilterButtons()
+      updateCharButtons()
+      applyCardFilters()
+    }
+    refreshFilters()
   }
 
   applySavedGenConfig()

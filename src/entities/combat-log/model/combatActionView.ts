@@ -568,12 +568,26 @@ export function aggregateCombatActions(
   // that opened before its first event.
   const cycleMarks: Array<{ pos: number; n: number }> = []
   const waveMarks: Array<{ pos: number; n: number }> = []
+  const waveEndMarks: number[] = []
   events.forEach((e, i) => {
     if (e.type === 'CYCLE_START') cycleMarks.push({ pos: i, n: Number(e.payload.cycle ?? 0) || 0 })
     if (e.type === 'WAVE_START') waveMarks.push({ pos: i, n: Number(e.payload.wave ?? 0) || 0 })
+    if (e.type === 'WAVE_END') waveEndMarks.push(i)
   })
   const lastMark = (marks: Array<{ pos: number; n: number }>, pos: number): number | undefined =>
     marks.filter(m => m.pos <= pos).at(-1)?.n
+  /** Wave for an event position: events fired inside a wave transition (e.g. a resume Extra Turn
+   *  from a wave-start hook) happen after WAVE_END but before the next WAVE_START marker, and
+   *  still belong to the arriving wave. */
+  const waveAt = (pos: number): number => {
+    const start = waveMarks.filter(m => m.pos <= pos).at(-1)
+    const ended = waveEndMarks.filter(m => m <= pos).at(-1)
+    if (ended !== undefined && (!start || ended > start.pos)) {
+      const upcoming = waveMarks.find(m => m.pos > pos)?.n
+      return upcoming ?? ((start?.n ?? 1) + 1)
+    }
+    return start?.n ?? 1
+  }
   // Turn-start heals (HuoHuo Talent) fire before the actor's ACTION_START, so they have no
   // combatActionId. Attach each orphan heal to the next action so it appears on that card.
   const orphanHealAction = new Map<number, string>()
@@ -840,7 +854,7 @@ export function aggregateCombatActions(
       turn: boundary.turn,
       actionId: boundary.actionId,
       cycle: lastMark(cycleMarks, boundaryPos >= 0 ? boundaryPos : 0) ?? 0,
-      wave: lastMark(waveMarks, boundaryPos >= 0 ? boundaryPos : 0) ?? 1,
+      wave: waveAt(boundaryPos >= 0 ? boundaryPos : 0),
       targetIds,
       targetNames: targetIds.map(id => sim.roster.find(u => u.id === id)?.name ?? namesById.get(id) ?? 'Unknown'),
       attacks: attacksArray,
@@ -883,7 +897,7 @@ export function aggregateCombatActions(
       turn: e.turn,
       actionId: e.actionId,
       cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 0,
-      wave: lastMark(waveMarks, eventPositions.get(e) ?? 0) ?? 1,
+      wave: waveAt(eventPositions.get(e) ?? 0),
       targetIds: targetId ? [targetId] : [],
       targetNames: targetId ? [targetName] : [],
       attacks: [],
@@ -917,7 +931,7 @@ export function aggregateCombatActions(
       turn: e.turn,
       actionId: e.actionId,
       cycle: lastMark(cycleMarks, eventPositions.get(e) ?? 0) ?? 0,
-      wave: lastMark(waveMarks, eventPositions.get(e) ?? 0) ?? 1,
+      wave: waveAt(eventPositions.get(e) ?? 0),
       targetIds: sourceId ? [sourceId] : [],
       targetNames: sourceId ? [sourceName] : [],
       attacks: [],
@@ -957,7 +971,7 @@ export function aggregateCombatActions(
       turn: e.turn,
       actionId: e.actionId,
       cycle: lastMark(cycleMarks, pos) ?? 0,
-      wave: lastMark(waveMarks, pos) ?? 1,
+      wave: waveAt(pos),
       targetIds: sourceId ? [sourceId] : [],
       targetNames: sourceId ? [sourceName] : [],
       attacks: [],
@@ -998,7 +1012,7 @@ export function aggregateCombatActions(
       actionId: e.actionId,
       season: true,
       cycle: lastMark(cycleMarks, pos) ?? 0,
-      wave: lastMark(waveMarks, pos) ?? 1,
+      wave: waveAt(pos),
       targetIds: [],
       targetNames: [],
       attacks: [],
