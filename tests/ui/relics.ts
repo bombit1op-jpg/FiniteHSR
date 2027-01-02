@@ -183,11 +183,13 @@ export default async () => {
     cases.push(raw('piece icon opens a picker with relics for that slot', !!overlay && rows.length >= 2
       && rows.every(r => r.dataset.relicId), `rows=${rows.length}`))
     const pickFilters = overlay?.querySelectorAll('.relicPickFilterBtn').length ?? 0
+    const charRail = overlay?.querySelector('.relicPickCharRail')
     cases.push(raw('picker puts unequipped relics first, shows filters/clear and relic rating',
-      rows[0]?.dataset.relicId === otherHead.id && pickFilters === 4
+      rows[0]?.dataset.relicId === otherHead.id && pickFilters === 3
       && !!overlay?.querySelector('[data-relic-clear]')
+      && !!charRail?.querySelector('.relicCharBtn')
       && rows.some(r => !!r.querySelector('.relicPickRating')),
-      `first=${rows[0]?.dataset.relicId} filters=${pickFilters} clear=${!!overlay?.querySelector('[data-relic-clear]')}`))
+      `first=${rows[0]?.dataset.relicId} filters=${pickFilters} clear=${!!overlay?.querySelector('[data-relic-clear]')} rail=${!!charRail?.querySelector('.relicCharBtn')}`))
     const targetBtn = rows.find(r => r.dataset.relicId === otherHead.id)!
     targetBtn.click()
     await click

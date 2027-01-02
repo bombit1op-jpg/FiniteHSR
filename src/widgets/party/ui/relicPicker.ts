@@ -2,12 +2,12 @@
  * Slot-filtered relic picker opened from a party card piece icon.
  *
  * Lists inventory relics for the requested slot in a compact rating-aware grid: unequipped relics
- * first, modal checkbox filters (set / character / main stat / substat), and the character's
- * scoreRelic rating badge (same rating the Relics screen uses).
+ * first, an inline character rail (like the Relics tab), modal checkbox filters for set / main
+ * stat / substat, and the character's scoreRelic rating badge (same rating the Relics screen uses).
  */
 import { el, STAT_LABELS } from '@/shared/ui'
 import { openOverlay } from '@/features/party-editor'
-import { pieceBadge, charBadge, statIconUrlForKey, ratingTierClass, charIconUrl, iconNode, gearIconUrl, elemIconUrl, pathIconUrl } from '@/entities/icon'
+import { pieceBadge, charBadge, statIconUrlForKey, ratingTierClass, iconNode, gearIconUrl, elemIconUrl, pathIconUrl } from '@/entities/icon'
 import { ELEMS } from '@/core/enemy'
 import { substatValue, RELIC_MAIN_VALUES, SPHERE_DMG_MAIN, RELIC_SETS, PLANAR_SETS } from '@/core/gear'
 import { SLOT_TITLES, type RelicSlot, type RelicItem } from '@/core/relics'
@@ -101,7 +101,10 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
   }
   const hasFree = items.some(i => !ownerKitOf(i))
 
-  // --- toolbar: clear + compact modal filter buttons ---
+  // --- toolbar: clear + compact modal filter buttons; character rail sits on the left ---
+  const layout = el('div', 'relicPickLayout')
+  const charRail = el('aside', 'relicCharSidebar relicPickCharRail')
+  const mainCol = el('div', 'relicPickMain')
   const toolbar = el('div', 'relicPickToolbar')
   const clear = el('button', 'relicPickClear') as HTMLButtonElement
   clear.type = 'button'
@@ -114,15 +117,12 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
   const filterRow = el('div', 'relicPickFilters')
   const setBtn = el('button', 'relicSetFilterToggle relicPickFilterBtn') as HTMLButtonElement
   setBtn.type = 'button'
-  const kitBtn = el('button', 'relicSetFilterToggle relicPickFilterBtn') as HTMLButtonElement
-  kitBtn.type = 'button'
   const mainBtn = el('button', 'relicSetFilterToggle relicPickFilterBtn') as HTMLButtonElement
   mainBtn.type = 'button'
   const subBtn = el('button', 'relicSetFilterToggle relicPickFilterBtn') as HTMLButtonElement
   subBtn.type = 'button'
-  filterRow.append(setBtn, kitBtn, mainBtn, subBtn)
+  filterRow.append(setBtn, mainBtn, subBtn)
   toolbar.append(filterRow)
-  ov.body.append(toolbar)
 
   interface FilterOption { key: string; label: string; icon?: string }
   const statIcon = (stat: string): string | undefined => statIconUrlForKey(stat)
@@ -203,14 +203,11 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
   const kitEntries: FilterOption[] = []
   if (hasFree) kitEntries.push({ key: '__free', label: 'Без персонажа' })
   for (const [kid] of [...ownerCounts.entries()].sort((a, b) => kitName(a[0]).localeCompare(kitName(b[0])))) {
-    kitEntries.push({ key: kid, label: kitName(kid), icon: charIconUrl(kid) })
+    kitEntries.push({ key: kid, label: kitName(kid) })
   }
-  kitBtn.onclick = () => {
-    const fov = openOverlay('ФИЛЬТР ПО ПЕРСОНАЖАМ', () => {})
-    fov.root.classList.add('relicPickFilterOverlay', 'relicPickCharFilterOverlay')
-    const body = el('div', 'relicPickCharFilterBody')
-    fov.body.append(body)
-    const toolbar = el('div', 'relicPickCharFilters')
+  {
+    const charFilters = el('div', 'relicCharFilters')
+    let repaintChars = (): void => {}
     const elemRow = el('div', 'relicIconFilterRow')
     for (const elem of ELEMS) {
       const btn = el('button', 'relicFilterIconBtn' + (charFilterElems.has(elem) ? ' active' : '')) as HTMLButtonElement
@@ -242,48 +239,46 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
       }
       pathRow.append(btn)
     }
-    toolbar.append(elemRow, pathRow)
-    const grid = el('div', 'relicPickCharGrid')
-    body.append(toolbar, grid)
-    const repaintChars = (): void => {
-      grid.innerHTML = ''
-      for (const option of kitEntries) {
-        const isFree = option.key === '__free'
-        if (isFree) {
-          if (charFilterElems.size || charFilterPaths.size) continue
-        } else {
-          if (charFilterElems.size && !charFilterElems.has(charElemOf(option.key))) continue
-          if (charFilterPaths.size && !charFilterPaths.has(charPathOf(option.key))) continue
-        }
-        const tile = el('button', 'relicPickCharTile' + (selKits.has(option.key) ? ' active' : '')) as HTMLButtonElement
-        tile.type = 'button'
-        tile.title = option.label
-        tile.dataset.kitId = option.key
-        if (option.icon) {
-          tile.append(iconNode(option.icon, option.label, {
-            cls: 'relicPickCharTileIcon', size: 44, fit: 'cover',
-            fallbackText: option.label.charAt(0), tint: '#7fb3ff', title: option.label,
-          }))
-        } else {
-          const free = el('span', 'relicPickCharFree')
-          free.textContent = '∅'
-          tile.append(free)
-        }
-        tile.onclick = () => {
-          if (selKits.has(option.key)) selKits.delete(option.key)
-          else selKits.add(option.key)
-          tile.classList.toggle('active', selKits.has(option.key))
-          paint()
-        }
-        grid.append(tile)
+    charFilters.append(elemRow, pathRow)
+    charRail.append(charFilters)
+    const charButtons: Array<{ option: FilterOption; btn: HTMLButtonElement }> = []
+    for (const option of kitEntries) {
+      const btn = el('button', 'relicCharBtn relicPickCharBtn' + (selKits.has(option.key) ? ' active' : '')) as HTMLButtonElement
+      btn.type = 'button'
+      btn.title = option.label
+      btn.dataset.kitId = option.key
+      btn.setAttribute('aria-label', option.label)
+      btn.setAttribute('aria-pressed', selKits.has(option.key) ? 'true' : 'false')
+      if (option.key === '__free') {
+        const free = el('span', 'relicPickCharFree')
+        free.textContent = '∅'
+        btn.append(free)
+      } else {
+        const badge = charBadge(option.key)
+        badge.classList.add('relicCharBadge')
+        btn.append(badge)
       }
-      if (!grid.childElementCount) {
-        const empty = el('div', 'relicPickEmpty')
-        empty.textContent = 'Нет персонажей под выбранные фильтры.'
-        grid.append(empty)
+      btn.onclick = () => {
+        if (selKits.has(option.key)) selKits.delete(option.key)
+        else selKits.add(option.key)
+        btn.classList.toggle('active', selKits.has(option.key))
+        btn.setAttribute('aria-pressed', selKits.has(option.key) ? 'true' : 'false')
+        paint()
+      }
+      charButtons.push({ option, btn })
+      charRail.append(btn)
+    }
+    repaintChars = (): void => {
+      for (const { option, btn } of charButtons) {
+        if (option.key === '__free') {
+          btn.style.display = charFilterElems.size || charFilterPaths.size ? 'none' : ''
+        } else {
+          const matchesElem = !charFilterElems.size || charFilterElems.has(charElemOf(option.key))
+          const matchesPath = !charFilterPaths.size || charFilterPaths.has(charPathOf(option.key))
+          btn.style.display = matchesElem && matchesPath ? '' : 'none'
+        }
       }
     }
-    repaintChars()
   }
   mainBtn.onclick = () => openFilterModal(
     'ФИЛЬТР ПО ОСНОВНЫМ ХАРАКТЕРИСТИКАМ',
@@ -310,13 +305,11 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
       }
     }
     setLabel(setBtn, 'Все сеты', 'Сеты', selSets, setDisplay)
-    setLabel(kitBtn, 'Все персонажи', 'Персонажи', selKits, k => k === '__free' ? 'Без персонажа' : kitName(k))
     setLabel(mainBtn, 'Все осн. статы', 'Осн. статы', selMains, s => STAT_LABELS[s] ?? s)
     setLabel(subBtn, 'Все субстаты', 'Субстаты', selSubs, s => STAT_LABELS[s] ?? s)
   }
 
   const list = el('div', 'pickerList relicPickList')
-  ov.body.append(list)
 
   const rowCache = new Map<string, HTMLElement>()
   let pendingTimer: number | undefined
@@ -367,12 +360,6 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
     setName.textContent = setDisplay(item.setId)
     setRow.append(setName)
     info.append(setRow)
-
-    const meta = el('div', 'relicPickMeta')
-    const status = el('span', 'relicPickOwner')
-    status.textContent = equippedKit ? `Экипировано: ${kitName(equippedKit)}` : 'Не экипировано'
-    meta.append(status)
-    info.append(meta)
 
     const mainRow = el('div', 'pieceMainRow relicPickMainRow')
     const mainLeft = el('div', 'pieceMainLeft')
@@ -486,6 +473,9 @@ export function openRelicPicker(opts: RelicPickerOptions): Promise<string | null
       } catch { /* animation unsupported */ }
     }
   }
+  mainCol.append(toolbar, list)
+  layout.append(charRail, mainCol)
+  ov.body.append(layout)
   paint()
   return promise
 }
